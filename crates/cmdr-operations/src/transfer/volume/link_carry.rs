@@ -14,7 +14,7 @@
 //! A move never builds one (`MergeCtx::links` stays `None`): it follows a link
 //! on purpose (`../DETAILS.md` § "Symlinks are opaque to a move").
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,7 +25,7 @@ use tokio::sync::OnceCell;
 
 use super::super::super::state::{ScanResult, WriteOperationState};
 use super::super::staged_write::{StagedWrite, WriteStaging, announce_app_on};
-use super::listed_name::{ListedName, on_volume};
+use super::listed_name::ListedName;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -41,12 +41,13 @@ pub(super) struct LinkCarry {
     /// `false` when nothing can come of asking: a destination backend with no
     /// links, or a copy inside one volume, whose behavior this leaves alone.
     possible: bool,
-    /// Where the destination proves itself, once a link turns up.
-    dest_root: PathBuf,
+    /// Where the destination proves itself, once a link turns up. `None` for the default
+    /// carry, which never asks.
+    dest_root: Option<AppPathBuf>,
     /// The destination's answer, asked at most once per operation.
     holds_links: OnceCell<bool>,
     /// The selected sources that are links, with their targets.
-    selected: HashMap<PathBuf, PathBuf>,
+    selected: HashMap<AppPathBuf, PathBuf>,
 }
 
 impl LinkCarry {
@@ -57,34 +58,30 @@ impl LinkCarry {
     pub(super) async fn for_copy(
         state: &Arc<WriteOperationState>,
         source_volume: &Arc<dyn Volume>,
-        source_paths: &[PathBuf],
+        source_paths: &[AppPathBuf],
         dest_volume: &Arc<dyn Volume>,
-        dest_root: &Path,
+        dest_root: &AppPath,
     ) -> Self {
         let mut carry = Self {
             possible: !Arc::ptr_eq(source_volume, dest_volume) && dest_volume.can_hold_links(),
-            dest_root: dest_root.to_path_buf(),
+            dest_root: Some(dest_root.to_owned()),
             ..Self::default()
         };
         if !carry.possible {
             return carry;
         }
-        let read: Vec<Option<(PathBuf, PathBuf)>> = stream::iter(source_paths.to_vec())
+        let read: Vec<Option<(AppPathBuf, PathBuf)>> = stream::iter(source_paths.to_vec())
             .map(|path| {
                 let source_volume = Arc::clone(source_volume);
                 async move {
-                    let target = source_volume
-                        .read_link_target(&AppPath::legacy_unchecked(&path))
-                        .await
-                        .ok()
-                        .flatten();
+                    let target = source_volume.read_link_target(&path).await.ok().flatten();
                     target.map(|target| (path, target))
                 }
             })
             .buffer_unordered(SELECTED_READS_AT_ONCE.min(source_volume.max_concurrent_ops().max(1)))
             .collect()
             .await;
-        let selected: HashMap<PathBuf, PathBuf> = read.into_iter().flatten().collect();
+        let selected: HashMap<AppPathBuf, PathBuf> = read.into_iter().flatten().collect();
         if !selected.is_empty() && carry.destination_holds_links(state, dest_volume).await {
             carry.selected = selected;
         }
@@ -92,12 +89,12 @@ impl LinkCarry {
     }
 
     /// The target of a SELECTED source this copy lands as a link.
-    pub(super) fn selected_target(&self, source: &Path) -> Option<&Path> {
+    pub(super) fn selected_target(&self, source: &AppPath) -> Option<&Path> {
         self.selected.get(source).map(PathBuf::as_path)
     }
 
     /// The selected sources this copy lands as links.
-    pub(super) fn selected(&self) -> impl Iterator<Item = &PathBuf> {
+    pub(super) fn selected(&self) -> impl Iterator<Item = &AppPathBuf> {
         self.selected.keys()
     }
 
@@ -109,14 +106,14 @@ impl LinkCarry {
         state: &Arc<WriteOperationState>,
         source_volume: &Arc<dyn Volume>,
         dest_volume: &Arc<dyn Volume>,
-        link: &Path,
+        link: &AppPath,
     ) -> Result<Option<PathBuf>, VolumeError> {
         if !self.possible {
             return Ok(None);
         }
         // The source first, so a backend with no answer costs the destination
         // no probe.
-        let target = match source_volume.read_link_target(&AppPath::legacy_unchecked(link)).await {
+        let target = match source_volume.read_link_target(link).await {
             Ok(target) => target,
             Err(VolumeError::NotSupported) => None,
             Err(e) => return Err(e),
@@ -131,25 +128,42 @@ impl LinkCarry {
     /// a selected link counted as one leaf that this copy follows, or one this
     /// copy lands as a link counted as what it points at. Either way the source
     /// is scanned afresh (`preflight.rs`).
-    pub(super) fn disagrees_with_preview(&self, cached: &ScanResult, source_paths: &[PathBuf]) -> bool {
-        let selected: HashSet<&Path> = source_paths.iter().map(PathBuf::as_path).collect();
+    ///
+    /// The preview's file list is a local walk's, so it's read in the native space: each
+    /// selected source and carried link meets it at its native spelling
+    /// (`AppPath::native_if_any`). A carried link with none (a remote source) is counted by
+    /// no file list, so it disagrees, and the source is scanned afresh.
+    pub(super) fn disagrees_with_preview<K>(&self, cached: &ScanResult<K>, source_paths: &[AppPathBuf]) -> bool {
+        let selected: HashSet<PathBuf> = source_paths
+            .iter()
+            .filter_map(|path| crate::wire_paths::os_key(path))
+            .collect();
         let counted_as_links: HashSet<&Path> = cached
             .files
             .iter()
             .filter(|file| file.is_symlink && selected.contains(file.path.as_path()))
             .map(|file| file.path.as_path())
             .collect();
-        counted_as_links.iter().any(|link| !self.selected.contains_key(*link))
-            || self
-                .selected
-                .keys()
-                .any(|link| !counted_as_links.contains(link.as_path()))
+        let carried: Vec<Option<PathBuf>> = self
+            .selected
+            .keys()
+            .map(|link| crate::wire_paths::os_key(link))
+            .collect();
+        counted_as_links
+            .iter()
+            .any(|link| !carried.iter().flatten().any(|carried| carried == link))
+            || carried
+                .iter()
+                .any(|link| link.as_deref().is_none_or(|link| !counted_as_links.contains(link)))
     }
 
     async fn destination_holds_links(&self, state: &Arc<WriteOperationState>, dest_volume: &Arc<dyn Volume>) -> bool {
+        let Some(dest_root) = &self.dest_root else {
+            return false;
+        };
         *self
             .holds_links
-            .get_or_init(|| prove_it_holds_links(state, dest_volume, &self.dest_root))
+            .get_or_init(|| prove_it_holds_links(state, dest_volume, dest_root))
             .await
     }
 }
@@ -158,11 +172,15 @@ impl LinkCarry {
 /// crash in between leaves what any staged write leaves: a `.cmdr-tmp-*` name
 /// the sweep clears. Any refusal counts as "no": one that's about the folder
 /// rather than links meets the real writes too, with the item's own name on it.
-async fn prove_it_holds_links(state: &Arc<WriteOperationState>, dest_volume: &Arc<dyn Volume>, folder: &Path) -> bool {
+async fn prove_it_holds_links(
+    state: &Arc<WriteOperationState>,
+    dest_volume: &Arc<dyn Volume>,
+    folder: &AppPath,
+) -> bool {
     // The probe's name joins the folder as any listed name does, typed, so a
     // remote folder's text keeps its `/`.
     let Ok(final_name) = ListedName::new("link-probe").and_then(|name| {
-        name.under(&on_volume(folder))
+        name.under(folder)
             .map_err(|_| cmdr_fs::volume::NotAChildName("link-probe".into()))
     }) else {
         return false;
@@ -171,6 +189,15 @@ async fn prove_it_holds_links(state: &Arc<WriteOperationState>, dest_volume: &Ar
     let staged = StagedWrite::begin(state, &**dest_volume, announced, WriteStaging::Stage);
     let made = dest_volume.create_symlink(staged.target_app(), Path::new(".")).await;
     staged.abandon(dest_volume).await;
+    // Windows without Developer Mode refuses every symlink, but the drive holds
+    // them: each link then fails as `LinksNeedDeveloperMode`, which says what to
+    // turn on, ❌ never silently copying what it points at instead (#1376).
+    if made
+        .as_ref()
+        .is_err_and(crate::error_classification::volume_link_needs_privilege)
+    {
+        return true;
+    }
     if let Err(e) = &made {
         log::debug!(
             target: "copy",
@@ -185,3 +212,8 @@ async fn prove_it_holds_links(state: &Arc<WriteOperationState>, dest_volume: &Ar
 #[cfg(test)]
 #[path = "link_carry_tests.rs"]
 mod tests;
+
+// Windows only: `ERROR_PRIVILEGE_NOT_HELD` is a Win32 code, meaningless elsewhere.
+#[cfg(all(test, windows))]
+#[path = "link_carry_windows_tests.rs"]
+mod windows_tests;

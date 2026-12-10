@@ -3,7 +3,6 @@
 //! skip-identical check before anyone is asked, and the volume ids a prompt
 //! names. `conflict.rs` asks; the bytes are `cmdr_fs`'s.
 
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -11,34 +10,50 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume};
 
-use super::super::super::conflict_compare::{
-    ClashFile, ClashReadSides, identical_candidate, identical_for_skip, readable_sides,
-};
+use super::super::super::conflict_compare::identical_for_skip;
+use super::super::super::conflict_compare_cell::{ClashFile, ClashReadSides, identical_candidate, readable_sides};
 use super::super::super::state::WriteOperationState;
 use super::super::transfer_probe::{DriverPhase, TaskPhase, current_task_phase, set_task_phase};
+use super::transfer_error::PathedVolumeError;
 
 /// One end of a clash: its volume, its path there, and its size when the
 /// caller already knows it.
 type ClashEnd<'a> = (&'a Arc<dyn Volume>, &'a AppPath, Option<u64>);
 
-/// A clash skip identical may settle: two files whose kinds the resolver has
-/// already seen to be a file landing on a plain file.
+/// A clash skip identical may settle.
 pub(super) struct IdenticalClash<'a> {
     pub(super) source: ClashEnd<'a>,
     pub(super) destination: ClashEnd<'a>,
+    /// Whether the resolver saw a file landing on a plain file: the only clash
+    /// with two files' bytes to compare.
+    pub(super) file_on_file: bool,
 }
 
 impl IdenticalClash<'_> {
+    /// Whether skip identical, when `on`, skips this clash unasked: a file
+    /// landing on a plain file that holds the same bytes. The cancel that
+    /// stopped the comparison, as the resolver returns it.
+    pub(super) async fn skips(
+        &self,
+        on: bool,
+        state: &Arc<WriteOperationState>,
+        operation_id: &str,
+    ) -> Result<bool, PathedVolumeError> {
+        if !on || !self.file_on_file {
+            return Ok(false);
+        }
+        let dest_path = self.destination.1;
+        self.is_identical(state, operation_id)
+            .await
+            .ok_or_else(|| PathedVolumeError::cancelled_at(dest_path))
+    }
+
     /// `Some(true)` when both are plain files with the same size and the same
     /// bytes, counted as an identical skip; `Some(false)` otherwise (a link, a
     /// size that differs or is unknown, a side that can't be read: the clash
     /// goes on to the policy or the person); `None` when the operation stopped.
-    pub(super) async fn is_identical(
-        &self,
-        state: &Arc<WriteOperationState>,
-        operation_id: &str,
-        dest_path: &Path,
-    ) -> Option<bool> {
+    pub(super) async fn is_identical(&self, state: &Arc<WriteOperationState>, operation_id: &str) -> Option<bool> {
+        let dest_path = self.destination.1;
         let Some(sides) = identical_candidate(self.readable_sides().await) else {
             return Some(false);
         };
@@ -101,7 +116,7 @@ pub(super) fn prompt_sides(
 async fn compare_in_phase(
     state: &Arc<WriteOperationState>,
     operation_id: &str,
-    dest_path: &Path,
+    dest_path: &AppPath,
     sides: &ClashReadSides,
 ) -> Option<bool> {
     let task_phase = current_task_phase();

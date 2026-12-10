@@ -582,9 +582,18 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     }
 
     // The watched directory's path, from the cache (without cloning its entries).
-    let Some((_, dir_path)) = crate::listing_host::listings().location(&ListingId::new(listing_id)) else {
+    let Some((_, listed_at)) = crate::listing_host::listings().location(&ListingId::new(listing_id)) else {
         return;
     };
+    // The folder crosses down once (a listing the OS watches is local, and every local
+    // folder has a native path), then into the spelling the watch hands its event paths
+    // on in (`listing_spelling_of`). On Windows `to_native` is the verbatim `\\?\D:\…`,
+    // which no event path (`D:/…`) sits under, so every child change was dropped; on
+    // macOS and Linux the two are one spelling.
+    let Ok(native_dir) = listed_at.to_native() else {
+        return;
+    };
+    let dir_path = cmdr_local::reading::listing_spelling_of(&native_dir);
 
     // Resolve the watched dir's symlinks once per batch, so events FSEvents reports
     // under a symlinked root's real target (Google Drive's "My Drive" → `~/My Drive`)
@@ -705,13 +714,13 @@ async fn reread_with_std_fs_once(listings: &Listings, id: &ListingId) -> Option<
 fn directory_deleted(listing_id: &str, path: &AppPath) {
     log::info!(
         "Watcher: Directory deleted, notifying frontend: {}",
-        LogPrivate::dir_path(path.as_str())
+        LogPrivate::dir_path(path)
     );
     let app_handle = { WATCHER_MANAGER.read_ignore_poison().app_handle.clone() };
     if let Some(app) = &app_handle {
         let event = DirectoryDeletedEvent {
             listing_id: listing_id.to_string(),
-            path: path.as_str().to_owned(),
+            path: path.wire().into_owned(),
         };
         if let Err(emit_err) = event.emit(app) {
             log::warn!("Watcher: Failed to emit directory-deleted event: {}", emit_err);

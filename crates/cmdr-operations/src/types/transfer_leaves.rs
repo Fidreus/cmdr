@@ -1,8 +1,11 @@
 //! Where each top-level source of a copy or move lands, by name.
 
+use crate::source_keys;
 use std::collections::HashMap;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf};
 
 use serde::{Deserialize, Serialize, Serializer};
 
@@ -35,26 +38,59 @@ enum Form {
     #[default]
     Own,
     /// The ONE source lands as this leaf.
-    Single(String),
+    Single(Leaf),
     /// Each keyed source lands as its leaf; any other keeps its own name. Keyed
-    /// by the source path exactly as the engine walks it ([`TransferLeaves::rebased`]).
-    PerSource(HashMap<PathBuf, String>),
+    /// by the source's app path by the per-source key rule (`source_keys.rs`),
+    /// re-keyed where the engine re-roots its sources ([`TransferLeaves::rebased`]).
+    PerSource(HashMap<AppPathBuf, Leaf>),
+}
+
+/// A chosen leaf: the app text it was sent as, and the native name a LOCAL engine joins.
+///
+/// ❗ The text is the APP spelling (the transfer dialog maps an untouched box back to the
+/// source's own name, escapes and all), so a name that isn't Unicode text (`caf\xE9.txt`)
+/// arrives as its escape. The local engines join an `OsStr` onto a native path, and the
+/// escape's own UTF-8 there names a DIFFERENT file (`caf` + U+10FEE9, seen on the Linux E2E:
+/// a copy landed as `636166f48fbba9…`). So the native name is the text decoded through
+/// [`AppName::to_native`], once, here; `None` for text no native name spells, which the start's
+/// validation refuses before any engine asks (`leaf_validation.rs`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Leaf {
+    text: String,
+    native: Option<OsString>,
+}
+
+impl Leaf {
+    fn new(text: String) -> Self {
+        let native = native_leaf(&text);
+        Self { text, native }
+    }
+}
+
+/// The native name a local engine joins for `leaf`, app text: every escape decoded to the
+/// byte or unit it stands for. `None` for text that is no plain name or that no native name
+/// spells (a NUL, the other alphabet's escape, a Windows `:`).
+pub(crate) fn native_leaf(leaf: &str) -> Option<OsString> {
+    AppName::from_app_spelling(leaf).ok()?.to_native().ok()
 }
 
 impl TransferLeaves {
     /// The one source lands as `leaf`.
     pub fn single(leaf: impl Into<String>) -> Self {
         Self {
-            form: Form::Single(leaf.into()),
+            form: Form::Single(Leaf::new(leaf.into())),
         }
     }
 
     /// Each source in `names` lands as its leaf, and every other source keeps
-    /// its own name. Keys are source paths exactly as the transfer is given
-    /// them; a key that names no source refuses at the start, typed. No names
-    /// at all is the same as [`Self::default`].
-    pub fn per_source(names: impl IntoIterator<Item = (PathBuf, String)>) -> Self {
-        let names: HashMap<PathBuf, String> = names.into_iter().collect();
+    /// its own name. Keys are the app paths the transfer's start is given; a key
+    /// that names no source refuses at the start, typed. No names at all is the
+    /// same as [`Self::default`].
+    pub fn per_source(names: impl IntoIterator<Item = (AppPathBuf, String)>) -> Self {
+        let names: HashMap<AppPathBuf, Leaf> = names
+            .into_iter()
+            .map(|(source, leaf)| (source_keys::key(&source), Leaf::new(leaf)))
+            .collect();
         if names.is_empty() {
             return Self::default();
         }
@@ -66,16 +102,37 @@ impl TransferLeaves {
     /// The single-source leaf, for the validation that refuses it on a batch.
     pub(crate) fn single_leaf(&self) -> Option<&str> {
         match &self.form {
-            Form::Single(leaf) => Some(leaf),
+            Form::Single(leaf) => Some(&leaf.text),
             Form::Own | Form::PerSource(_) => None,
         }
     }
 
-    /// The per-source names, for the validation that checks them; `None` for
-    /// the other two forms.
-    pub(crate) fn per_source_names(&self) -> Option<&HashMap<PathBuf, String>> {
+    /// The per-source names keyed as the start files them (`source_keys::key`), for the
+    /// validation of a route whose paths are app paths (a remote volume, a zip's inner
+    /// path); `None` for the other two forms.
+    pub(crate) fn per_source_names_at(&self) -> Option<HashMap<&AppPath, &str>> {
         match &self.form {
-            Form::PerSource(names) => Some(names),
+            Form::PerSource(names) => Some(
+                names
+                    .iter()
+                    .map(|(source, leaf)| (&**source, leaf.text.as_str()))
+                    .collect(),
+            ),
+            Form::Own | Form::Single(_) => None,
+        }
+    }
+
+    /// The per-source names keyed in the local engine's `std::path` spelling, the frame of
+    /// the native sources the both-local validation checks them against; `None` for the
+    /// other two forms.
+    pub(crate) fn per_source_names(&self) -> Option<HashMap<PathBuf, &str>> {
+        match &self.form {
+            Form::PerSource(names) => Some(
+                names
+                    .iter()
+                    .map(|(source, leaf)| (source_keys::native_of(source), leaf.text.as_str()))
+                    .collect(),
+            ),
             Form::Own | Form::Single(_) => None,
         }
     }
@@ -90,32 +147,65 @@ impl TransferLeaves {
     /// maps each source path, exactly as it maps the sources themselves. The
     /// both-local facades re-root sources onto their volume (`src_root.join(p)`)
     /// and call this in the same step, so a key can't drift from its source.
+    /// Each key crosses to the start's `std::path` spelling, is mapped there, and comes
+    /// back typed, so the native bodies' lookups ([`Self::chosen_for`]) find it.
     #[must_use]
     pub(crate) fn rebased(self, to: impl Fn(&Path) -> PathBuf) -> Self {
         match self.form {
             Form::PerSource(names) => Self {
-                form: Form::PerSource(names.into_iter().map(|(source, leaf)| (to(&source), leaf)).collect()),
+                form: Form::PerSource(
+                    names
+                        .into_iter()
+                        .map(|(source, leaf)| {
+                            (
+                                source_keys::native_key(&to(&source_keys::native_of(&source))).into_owned(),
+                                leaf,
+                            )
+                        })
+                        .collect(),
+                ),
             },
             form @ (Form::Own | Form::Single(_)) => Self { form },
         }
     }
 
-    /// The name `source` lands as when its caller chose one, as the app text it
-    /// was sent; `None` when it keeps its own. The volume engine reads it by the
-    /// app path's rules (`transfer/volume/listed_name.rs::top_level`), so a POSIX
-    /// server's `a\b.txt` stays one name on Windows.
-    pub(crate) fn chosen_name(&self, source: &Path) -> Option<&str> {
+    /// The leaf `source` lands as when its caller chose one; `None` when it keeps its own.
+    /// For a body holding the source in the start's `std::path` spelling.
+    fn chosen_leaf(&self, source: &Path) -> Option<&Leaf> {
         match &self.form {
             Form::Own => None,
             Form::Single(leaf) => Some(leaf),
-            Form::PerSource(names) => names.get(source).map(String::as_str),
+            Form::PerSource(names) => names.get(&*source_keys::native_key(source)),
         }
     }
 
-    /// [`Self::chosen_name`] for the LOCAL engines, which join it onto a native
-    /// path the OS spells.
+    /// The name `source` lands as when its caller chose one, as the app text it was sent,
+    /// for a body holding the source typed (the volume engines), looked up as the start
+    /// filed it. The volume engine reads the name by the app
+    /// path's rules (`transfer/volume/listed_name.rs::top_level`), so a POSIX server's
+    /// `a\b.txt` stays one name on Windows.
+    pub(crate) fn chosen_name_at(&self, source: &AppPath) -> Option<&str> {
+        match &self.form {
+            Form::Own => None,
+            Form::Single(leaf) => Some(&leaf.text),
+            Form::PerSource(names) => names.get(&source_keys::key(source)).map(|leaf| leaf.text.as_str()),
+        }
+    }
+
+    /// The chosen name for the LOCAL engines, which join it onto a native path the OS spells: the leaf's native name, each escape decoded (`Leaf`'s doc), ❌
+    /// never the app text as an `OsStr`. A leaf no native name spells (the start's
+    /// validation refused it first) keeps the source's own name.
     pub(crate) fn chosen_for(&self, source: &Path) -> Option<&OsStr> {
-        self.chosen_name(source).map(|leaf| leaf.as_ref())
+        self.chosen_leaf(source)?.native.as_deref()
+    }
+
+    /// The chosen app text for `source` when no native name spells it, for the local
+    /// starts' refusal (`validation::validate_landings_are_distinct`); `None` when the
+    /// source keeps its own name or its chosen one crosses.
+    pub(crate) fn chosen_text_without_native(&self, source: &Path) -> Option<&str> {
+        self.chosen_leaf(source)
+            .filter(|leaf| leaf.native.is_none())
+            .map(|leaf| leaf.text.as_str())
     }
 
     /// The name `source` lands as: the chosen one, else its own. `None` only
@@ -136,7 +226,7 @@ impl specta::Type for TransferLeaves {
 impl From<Option<String>> for TransferLeaves {
     fn from(single: Option<String>) -> Self {
         Self {
-            form: single.map_or(Form::Own, Form::Single),
+            form: single.map_or(Form::Own, |leaf| Form::Single(Leaf::new(leaf))),
         }
     }
 }
@@ -145,7 +235,7 @@ impl Serialize for TransferLeaves {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match &self.form {
             Form::Own => serializer.serialize_none(),
-            Form::Single(leaf) => serializer.serialize_some(leaf),
+            Form::Single(leaf) => serializer.serialize_some(&leaf.text),
             // One leaf can't say it, and dropping the names would land every
             // file under its old name with nobody told.
             Form::PerSource(_) => Err(serde::ser::Error::custom(

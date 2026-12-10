@@ -1,6 +1,6 @@
 //! Fresh-ZIP source planning and source/destination identity checks.
 
-use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, ListedFolder, Namer};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,10 +17,14 @@ use super::super::types::{
 use super::edit_error::EditError;
 use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_source_bridge};
 use super::outage_wait::read_through_outages;
+use super::routing::app_entry_name_text;
+use crate::transfer::volume::failed_path_text;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
+use cmdr_fs::file_identity::Sameness;
 use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
+use std::borrow::Cow;
 
 pub(super) struct RemoteFeed {
     pub(super) path: AppPathBuf,
@@ -112,7 +116,7 @@ pub(super) struct PlanProgress<'a> {
     pub(super) files: usize,
     pub(super) dirs: usize,
     pub(super) bytes: u64,
-    pub(super) current_dir: &'a Path,
+    pub(super) current_dir: &'a AppPath,
 }
 
 pub(super) type PlanProgressObserver<'a> = &'a (dyn Fn(PlanProgress<'_>) + Sync);
@@ -121,7 +125,7 @@ pub(super) type PlanProgressObserver<'a> = &'a (dyn Fn(PlanProgress<'_>) + Sync)
 struct PlanConflictContext<'a> {
     events: &'a dyn OperationEventSink,
     operation_id: &'a str,
-    archive_path: &'a Path,
+    archive_path: &'a AppPath,
 }
 
 impl<'a> PlanConflictContext<'a> {
@@ -142,12 +146,12 @@ impl<'a> PlanConflictContext<'a> {
 )]
 pub(super) async fn plan_sources(
     source: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     conflict: ConflictResolution,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
     operation_id: &str,
-    archive_path: &Path,
+    archive_path: &AppPath,
     on_progress: PlanProgressObserver<'_>,
 ) -> Result<FreshPlan, EditError> {
     plan_sources_with_context(
@@ -181,7 +185,7 @@ pub(super) async fn plan_sources(
 /// start top to bottom.
 async fn plan_sources_with_context(
     source: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     conflict: ConflictResolution,
     state: &Arc<WriteOperationState>,
     conflict_context: Option<PlanConflictContext<'_>>,
@@ -205,8 +209,8 @@ async fn plan_sources_with_context(
     for (top, top_name, top_meta) in tops {
         let mut stack = vec![(top, top_name, top_meta)];
         while let Some((path, inner, meta)) = stack.pop() {
-            // The spelling the walk's `std::path` helpers (the outage wait, its
-            // error text, the progress readout, a local entry's file) read.
+            // A local entry's file, as the native engines' crossing spells it (item 6 of
+            // `docs/specs/app-path-close.md` moves it to `to_native`).
             let path_std = path.as_std_legacy();
             if state.stop_or_park_async().await {
                 return Err(EditError::Cancelled);
@@ -241,32 +245,39 @@ async fn plan_sources_with_context(
                 // A listing the dropped share cut off runs again once it's
                 // back; its children join the plan only after it answers.
                 let mut children =
-                    read_through_outages(state, source, &path_std, announce.as_ref(), volume_read_error, || {
+                    read_through_outages(state, source, &path, announce.as_ref(), volume_read_error, || {
                         source.list_directory(&path, None)
                     })
                     .await?;
                 dirs += 1;
-                report(on_progress, files, dirs, source_bytes, &path_std);
+                report(on_progress, files, dirs, source_bytes, &path);
                 // An OS junk file the person asked to leave out never enters
                 // the plan, so it's neither packed nor counted (#314).
                 children.retain(|child| {
                     !state
                         .os_junk
-                        .leaves_out_str(&child.name, child.is_directory && !child.is_symlink)
+                        .leaves_out_str(&child.name.wire(), child.is_directory && !child.is_symlink)
                 });
                 order.sort(&mut children, |child| {
-                    (child.is_directory && !child.is_symlink, child.name.as_str())
+                    (child.is_directory && !child.is_symlink, child.name.wire())
                 });
                 // Reversed onto the stack, so the first in tree order pops first.
                 let folder = ListedFolder::new(&path);
                 for child in children.into_iter().rev() {
-                    let child_inner = format!("{inner}/{}", child.name);
-                    stack.push((child_of(&folder, &path_std, &child.name)?, child_inner, child));
+                    // The entry takes the name's own text, ❌ never its app spelling;
+                    // one with none is refused and counted, a folder with its subtree.
+                    let Some(entry_text) = app_entry_name_text(child.name.as_app_name()).map(Cow::into_owned) else {
+                        skipped += 1;
+                        continue;
+                    };
+                    let child_inner = format!("{inner}/{entry_text}");
+                    let child_text = child.name.wire().into_owned();
+                    stack.push((child_of(&folder, &path, &child_text)?, child_inner, child));
                 }
             } else {
                 let size = meta.size.ok_or_else(|| {
                     EditError::Op(WriteOperationError::ReadError {
-                        path: path_std.display().to_string(),
+                        path: failed_path_text(&path),
                         message: "the source did not report its size".into(),
                     })
                 })?;
@@ -285,13 +296,7 @@ async fn plan_sources_with_context(
                     unix_mode,
                 });
                 files += 1;
-                report(
-                    on_progress,
-                    files,
-                    dirs,
-                    source_bytes,
-                    path_std.parent().unwrap_or(&path_std),
-                );
+                report(on_progress, files, dirs, source_bytes, path.parent().unwrap_or(&path));
             }
         }
     }
@@ -311,7 +316,7 @@ async fn plan_sources_with_context(
 /// the earlier one. A selected link is left out like a nested one.
 async fn settle_tops(
     source: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     conflict: ConflictResolution,
     state: &Arc<WriteOperationState>,
     conflict_context: Option<PlanConflictContext<'_>>,
@@ -319,34 +324,33 @@ async fn settle_tops(
     let mut tops: Vec<(AppPathBuf, String, FileEntry)> = Vec::new();
     let mut skipped = 0usize;
     let announce = conflict_context.map(PlanConflictContext::announce);
-    // Each planned top name's first item: its path as the caller spelled it
-    // (for error text) and as the app path the volume is asked about.
-    let mut top_names = HashMap::<String, (PathBuf, AppPathBuf)>::new();
+    // Each planned top name's first item.
+    let mut top_names = HashMap::<String, AppPathBuf>::new();
     let mut duplicate_latch = None;
     for top in source_paths {
         if state.stop_or_park_async().await {
             return Err(EditError::Cancelled);
         }
-        // The selection crosses into app paths here, once per item; the walk
-        // below it is typed.
-        let top_app = AppPath::legacy_unchecked(top).into_owned();
-        let Some(mut top_name) = top.file_name().map(|name| name.to_string_lossy().into_owned()) else {
+        let top_app = top.clone();
+        // The entry takes the name's own text, either escape alphabet decoded (a remote
+        // source's names may hold the one this host can't spell); one with none is
+        // refused and counted (`routing::entry_name_text`), ❌ never a lossy look-alike.
+        let Some(mut top_name) = top_app.file_name().and_then(app_entry_name_text).map(Cow::into_owned) else {
             skipped += 1;
             continue;
         };
-        if let Some((first, first_app)) = top_names.get(&top_name).cloned() {
+        if let Some(first_app) = top_names.get(&top_name).cloned() {
             let resolution = if let Some(latched) = duplicate_latch {
                 latched
             } else if conflict == ConflictResolution::Stop {
                 let Some(context) = conflict_context else {
                     return Err(EditError::Op(WriteOperationError::DuplicateSourceNames {
                         name: top_name,
-                        first: first.display().to_string(),
-                        second: top.display().to_string(),
+                        first: failed_path_text(&first_app),
+                        second: failed_path_text(top),
                     }));
                 };
-                let response =
-                    prompt_duplicate_source(source, (top, &top_app), &first_app, &top_name, state, context).await?;
+                let response = prompt_duplicate_source(source, &top_app, &first_app, &top_name, state, context).await?;
                 if response.apply_to_all {
                     duplicate_latch = Some(response.resolution);
                 }
@@ -365,8 +369,8 @@ async fn settle_tops(
                 ConflictResolution::Stop => {
                     return Err(EditError::Op(WriteOperationError::DuplicateSourceNames {
                         name: top_name,
-                        first: first.display().to_string(),
-                        second: top.display().to_string(),
+                        first: failed_path_text(&first_app),
+                        second: failed_path_text(top),
                     }));
                 }
                 ConflictResolution::Rename => top_name = unique_top_name(&top_name, &top_names),
@@ -381,7 +385,7 @@ async fn settle_tops(
             skipped += 1;
             continue;
         }
-        top_names.insert(top_name.clone(), (top.clone(), top_app.clone()));
+        top_names.insert(top_name.clone(), top_app.clone());
         // A selected link is skipped like a nested one. Asked with `entry_kind`
         // (an `lstat`), ❌ never read off `get_metadata`: SFTP's `stat` follows
         // the link and reports its target.
@@ -399,25 +403,26 @@ async fn settle_tops(
         .await?;
         tops.push((top_app, top_name, top_meta));
     }
-    TreeOrder::active(state.scope().host()).sort(&mut tops, |(_, name, meta)| (meta.is_directory, name.as_str()));
+    TreeOrder::active(state.scope().host())
+        .sort(&mut tops, |(_, name, meta)| (meta.is_directory, name.as_str().into()));
     Ok((tops, skipped))
 }
 
 /// `name`, listed in `dir` (its join decided once per level in `folder`), as
 /// the child the walk goes on with: the scan walk's rule (`ListedFolder`), so a
-/// listed name is literal text, as the bridge reads it, and a folder the
+/// listed name is the row's app spelling, and a folder the
 /// caller spelled with no canonical twin (a relative selection) joins as
 /// `Path::join` did.
 ///
 /// ❗ A name that isn't one plain name (`..`, a `/`, empty) fails the plan,
 /// ❌ never a join: `Path::join` of `..` re-listed the parent, and of `a/b` packed
 /// a different subtree under this folder's name.
-fn child_of(folder: &ListedFolder<'_>, dir: &Path, name: &str) -> Result<AppPathBuf, EditError> {
+fn child_of(folder: &ListedFolder<'_>, dir: &AppPath, name: &str) -> Result<AppPathBuf, EditError> {
     let refused = || {
         let name = cmdr_fs::volume::NotAChildName(name.to_string());
         volume_read_error(dir, VolumeError::InvalidName(ErrorDetail::of(name)))
     };
-    let typed = AppNameBuf::from_typed(name, Namer::HOST).map_err(|_| refused())?;
+    let typed = AppName::from_listed_text(name).map_err(|_| refused())?;
     folder.join(&typed).map_err(|_| refused())
 }
 
@@ -427,6 +432,7 @@ fn local_file(root: &Path, path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
+        // allowed-std-join: under a volume's native local root
         root.join(path)
     }
 }
@@ -445,7 +451,7 @@ fn is_skipped_kind(entry: &FileEntry) -> bool {
     entry.is_symlink || (kind != 0 && !REPRESENTABLE.contains(&kind))
 }
 
-fn report(on_progress: Option<PlanProgressObserver<'_>>, files: usize, dirs: usize, bytes: u64, current_dir: &Path) {
+fn report(on_progress: Option<PlanProgressObserver<'_>>, files: usize, dirs: usize, bytes: u64, current_dir: &AppPath) {
     if let Some(report_to) = on_progress {
         report_to(PlanProgress {
             files,
@@ -460,7 +466,7 @@ fn report(on_progress: Option<PlanProgressObserver<'_>>, files: usize, dirs: usi
 /// later item, as the caller spelled it (the prompt's text) and as its app path.
 async fn prompt_duplicate_source(
     source: &Arc<dyn Volume>,
-    (incoming, incoming_app): (&Path, &AppPath),
+    incoming_app: &AppPath,
     existing: &AppPath,
     name: &str,
     state: &Arc<WriteOperationState>,
@@ -482,8 +488,8 @@ async fn prompt_duplicate_source(
     let event = state.conflict_slot.arm(tx, |conflict_id| WriteConflictEvent {
         operation_id: context.operation_id.to_string(),
         conflict_id,
-        source_path: incoming.display().to_string(),
-        destination_path: context.archive_path.join(name).display().to_string(),
+        source_path: failed_path_text(incoming_app),
+        destination_path: format!("{}/{name}", failed_path_text(context.archive_path)),
         source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
         destination_size: destination_size.map(|bytes| KnownSize::Exact { bytes }),
         source_modified,
@@ -570,9 +576,9 @@ fn split_extension(name: &str) -> (&str, Option<&str>) {
 pub(super) async fn validate_aliases(
     runtime: &Handle,
     source: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     dest: &Arc<dyn Volume>,
-    archive_path: &Path,
+    archive_path: &AppPath,
 ) -> Result<(), WriteOperationError> {
     let source_local = source.supports_local_fs_access().then(|| source.local_path()).flatten();
     let dest_local = dest.supports_local_fs_access().then(|| dest.local_path()).flatten();
@@ -580,57 +586,78 @@ pub(super) async fn validate_aliases(
         let absolute_sources = source_paths
             .iter()
             .map(|path| {
+                // The native engines' crossing (item 6 of `docs/specs/app-path-close.md`).
+                let path = path.as_std_legacy();
                 if path.is_absolute() {
-                    path.clone()
+                    path.into_owned()
                 } else {
+                    // allowed-std-join: under a volume's native local root
                     root.as_std_legacy().join(path)
                 }
             })
             .collect::<Vec<_>>();
-        let absolute_dest = if archive_path.is_absolute() {
-            archive_path.to_path_buf()
+        let archive_std = archive_path.as_std_legacy();
+        let absolute_dest = if archive_std.is_absolute() {
+            archive_std.into_owned()
         } else {
-            dest_root.as_std_legacy().join(archive_path)
+            // allowed-std-join: under a volume's native local root
+            dest_root.as_std_legacy().join(archive_std)
         };
         return runtime
             .spawn_blocking(move || {
                 super::super::validation::validate_destination_not_inside_source(&absolute_sources, &absolute_dest)?;
+                // An existing archive that IS a source (another route to it) would be
+                // replaced by the zip that holds it. One the OS can't tell from a
+                // source file is the same hazard, unproven: the dialog already warned
+                // that the archive gets replaced, and the person said yes, so this is
+                // an Overwrite that refuses like a copy's (`CantTellIfSameFile`),
+                // ❌ never "inside the source", which it isn't known to be. A folder
+                // source is never the archive (`file_sameness` tells kinds apart).
                 for source_path in &absolute_sources {
-                    if super::super::validation::may_be_same_file(source_path, &absolute_dest) {
-                        return Err(WriteOperationError::DestinationInsideSource {
-                            source: source_path.display().to_string(),
-                            destination: absolute_dest.display().to_string(),
-                        });
+                    match super::super::validation::file_sameness(source_path, &absolute_dest) {
+                        Some(Sameness::Same) => {
+                            return Err(WriteOperationError::DestinationInsideSource {
+                                source: crate::wire_paths::path_text(source_path),
+                                destination: crate::wire_paths::path_text(&absolute_dest),
+                            });
+                        }
+                        Some(Sameness::Unknown) => {
+                            return Err(WriteOperationError::CantTellIfSameFile {
+                                path: crate::wire_paths::path_text(&absolute_dest),
+                            });
+                        }
+                        Some(Sameness::Different) | None => {}
                     }
                 }
                 Ok(())
             })
             .await
             .map_err(|error| WriteOperationError::IoError {
-                path: archive_path.display().to_string(),
+                path: failed_path_text(archive_path),
                 message: error.to_string().into(),
             })?;
     } else if Arc::ptr_eq(source, dest) || source.lane_key() == dest.lane_key() {
-        let archive_path = cmdr_fs::volume::remote_paths::normalize_remote_path(archive_path);
+        // Each compared at its canonical twin, as `normalize_remote_path` read the text.
+        let archive_path = crate::wire_paths::start_key(archive_path);
         for source_path in source_paths {
-            let source_path = cmdr_fs::volume::remote_paths::normalize_remote_path(source_path);
+            let source_path = crate::wire_paths::start_key(source_path);
             // Fails CLOSED (#1693): only a folder can hold the archive, and a
             // stat that doesn't answer is ❌ never read as "not a folder", or the
             // compressor walks a folder it is writing into.
             let inside_a_folder = source_path != archive_path
                 && archive_path.starts_with(&source_path)
                 && source
-                    .get_metadata(&AppPath::legacy_unchecked(&source_path))
+                    .get_metadata(&source_path)
                     .await
                     .map_err(|error| WriteOperationError::ReadError {
-                        path: source_path.display().to_string(),
+                        path: failed_path_text(&source_path),
                         message: ErrorDetail::of(error),
                     })?
                     .is_directory;
             if source_path == archive_path || inside_a_folder {
                 return Err(WriteOperationError::DestinationInsideSource {
-                    source: source_path.display().to_string(),
-                    destination: archive_path.display().to_string(),
+                    source: failed_path_text(&source_path),
+                    destination: failed_path_text(&archive_path),
                 });
             }
         }
@@ -638,9 +665,9 @@ pub(super) async fn validate_aliases(
     Ok(())
 }
 
-fn volume_read_error(path: &Path, error: VolumeError) -> EditError {
+fn volume_read_error(path: &AppPath, error: VolumeError) -> EditError {
     EditError::Op(WriteOperationError::ReadError {
-        path: path.display().to_string(),
+        path: failed_path_text(path),
         message: ErrorDetail::of(error),
     })
 }
@@ -656,3 +683,7 @@ mod outage_tests;
 #[cfg(test)]
 #[path = "fresh_plan_walk_tests.rs"]
 mod walk_tests;
+
+#[cfg(test)]
+#[path = "fresh_plan_identity_tests.rs"]
+mod identity_tests;

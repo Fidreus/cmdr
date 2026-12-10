@@ -2,8 +2,7 @@ name: Windows lane
 
 # The Windows lane, called by `ci.yml` (`desktop-rust-windows`) on every PR run, light or land,
 # whose change reaches what the Rust lanes compile, and in `CI OK`'s `needs`, so a Windows-only compile error
-# or lint can't land. The tests job doesn't block: its red shows as a warning and in its summary
-# (David's call, 2026-12-03, after timing flakes on the busy hosted runner held landings). It answers three questions on
+# or lint can't land, and neither can a Windows test regression. It answers three questions on
 # native `windows-latest` (MSVC, the target Cmdr will ship):
 #
 #   1. Does the workspace compile and pass clippy there? `desktop-rust-clippy` selects every
@@ -113,18 +112,11 @@ jobs:
           if-no-files-found: warn
 
   # The Rust suites on native Windows, held against a known-failures list that may only shrink
-  # (`scripts/windows-test-baseline/ci-known-failures.tsv`, read by its `ratchet` command): a
-  # mismatch on a failure the list doesn't name, or on a listed failure that passes now, until the
-  # list drops it (the error prints the exact `ratchet -run <this run's id> -write` to run and
+  # (`scripts/windows-test-baseline/ci-known-failures.tsv`, read by its `ratchet` command): red on
+  # a failure the list doesn't name, and red on a listed failure that passes now, until the list
+  # drops it (the job's error prints the exact `ratchet -run <this run's id> -write` to run and
   # commit in the same PR; the branch's light run shows it before any land). Its own job, in
   # parallel with clippy, so neither waits on the other's build. `docs/tooling/ci.md` § Windows lane.
-  #
-  # Non-blocking (David's call, 2026-12-03): the steps from the nextest install on are
-  # `continue-on-error`, so a red build, run, or ratchet leaves the job green and `CI OK` with it,
-  # and the last step shouts instead (a `::warning` plus a summary line). Step-level on purpose:
-  # a job-level `continue-on-error` leaves the job itself red, and `pnpm land` stops waiting at the
-  # first red job `CI OK` needs (`failedRequiredJobs`). The setup steps before it are the ones
-  # `lane` runs too, so their red is `lane`'s red as well. A green job still saves the marker.
   tests:
     name: Tests against the known-failures list
     runs-on: windows-latest
@@ -183,8 +175,6 @@ jobs:
 
       # The check runner owns the pin and prints it here.
       - name: Install cargo-nextest (pinned)
-        id: nextest
-        continue-on-error: true
         run: |
           nextest="$(./scripts/check/check.exe --print-nextest-version)"
           if [ "$(cargo nextest --version 2>/dev/null | head -1 | cut -d' ' -f2)" != "$nextest" ]; then
@@ -195,9 +185,6 @@ jobs:
       # so this job builds what `desktop-rust-tests` would on a Windows host. Built apart from
       # the run so the log tells build time from test time.
       - name: Build the test binaries
-        id: build
-        if: ${{ !cancelled() && steps.nextest.outcome == 'success' }}
-        continue-on-error: true
         run: |
           mapfile -t args < <(./scripts/check/check.exe --print-host-cargo-args | tr -d '\r')
           echo "cargo args: ${args[*]}"
@@ -211,10 +198,14 @@ jobs:
       # runner pushes past its cap passes on a retry, which the ratchet names as flaky without
       # going red. The console names each failure on one line and prints no output: the known
       # failures' panics would fill GitHub's log limit, and the report holds every one whole.
+      # `TMP`/`TEMP` point at the runner's local `D:` (`runner.temp`): `C:` is network-attached and
+      # its flushes cost 12x or more, so flush-heavy cells near the 8 s cap pass there (#1503). A
+      # cell that needs the boot volume asks for `TestDir::on_system_drive`.
       - name: Run the tests
         id: run
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        continue-on-error: true
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
         run: |
           mapfile -t args < <(./scripts/check/check.exe --print-host-cargo-args | tr -d '\r')
           filter="$(go -C scripts/windows-test-baseline run . ratchet -filter | tr -d '\r')"
@@ -236,9 +227,7 @@ jobs:
           fi
 
       - name: Upload the test report
-        id: upload
         if: ${{ !cancelled() && steps.run.outcome == 'success' }}
-        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-test-report
@@ -246,38 +235,13 @@ jobs:
           if-no-files-found: error
 
       - name: Hold the run against the known-failures list
-        id: ratchet
         if: ${{ !cancelled() && steps.run.outcome == 'success' }}
-        continue-on-error: true
         run: >-
           go -C scripts/windows-test-baseline run . ratchet -junit
           "$GITHUB_WORKSPACE/target/nextest/windows-baseline/junit.xml" -summary "$GITHUB_STEP_SUMMARY"
 
-      # The job stays green whatever the steps above found (non-blocking, see the job's comment),
-      # so this is where a red one shows: a warning on the run's page and a line atop the summary.
-      - name: Say the Windows tests are red
-        if: >-
-          ${{ !cancelled() && (steps.nextest.outcome == 'failure' || steps.build.outcome == 'failure' ||
-          steps.run.outcome == 'failure' || steps.upload.outcome == 'failure' || steps.ratchet.outcome == 'failure') }}
-        env:
-          NEXTEST: ${{ steps.nextest.outcome }}
-          BUILD: ${{ steps.build.outcome }}
-          RUN: ${{ steps.run.outcome }}
-          UPLOAD: ${{ steps.upload.outcome }}
-          RATCHET: ${{ steps.ratchet.outcome }}
-        run: |
-          outcomes="nextest install: $NEXTEST, build: $BUILD, run: $RUN, report upload: $UPLOAD, ratchet: $RATCHET"
-          echo "::warning title=Windows tests are red (not blocking this land)::$outcomes. The step that failed says why; a ratchet mismatch prints its fix command. Fix it or list it in scripts/windows-test-baseline/ci-known-failures.tsv (docs/tooling/ci.md § Windows lane)."
-          {
-            echo "## Windows tests are red (not blocking)"
-            echo
-            echo "$outcomes. This job doesn't block landing (David's call, 2026-12-03), so fix it or list it: \`docs/tooling/ci.md\` § Windows lane."
-          } >>"$GITHUB_STEP_SUMMARY"
-
-  # The lane's marker, once `lane` and `tests` passed (`scripts/lane-markers/DETAILS.md`). `tests`
-  # is green even when its tests are red (non-blocking), so the marker vouches for what gates: a
-  # land on the same tree skips the lane, and the light run already showed the red. A hand-run
-  # dispatch has no key, so it saves none.
+  # The lane's marker, once `lane` and `tests` passed (`scripts/lane-markers/DETAILS.md`). A
+  # hand-run dispatch has no key, so it saves none.
   marker:
     name: Lane marker
     needs: [lane, tests]

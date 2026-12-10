@@ -65,7 +65,7 @@ menu menu.bar.file id=menu_file
   21 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
   22 item quick_look menu.file.quickLook [Shift+Space] tracked
 menu menu.bar.edit id=menu_edit
-  0 predefined undo menu.edit.undo
+  0 item edit_undo menu.edit.undo [Cmd+Z] tracked
   1 predefined redo menu.edit.redo
   2 item undo_trash menu.edit.undoTrash disabled tracked
   3 separator
@@ -186,26 +186,27 @@ menu menu.bar.file
   16 item synchronize_folders menu.file.synchronizeFolders (Alt+Shift+F5) tracked
   17 separator
   18 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
-  19 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
+  19 item tell_me_about menu.file.tellMeAbout (Alt+Enter) tracked
   20 separator
   21 item quit menu.file.quit tracked
 menu menu.bar.edit
-  0 item undo_trash menu.edit.undoTrash disabled tracked
-  1 separator
-  2 item edit_cut menu.edit.cut [Ctrl+X] tracked
-  3 item edit_copy menu.edit.copy [Ctrl+C] tracked
-  4 item edit_paste menu.edit.paste [Ctrl+V] tracked
-  5 item edit_paste_move menu.edit.moveHere (Ctrl+Shift+V) tracked
-  6 separator
-  7 item copy_path menu.edit.copyPath [Ctrl+Shift+C] tracked
-  8 item copy_filename menu.edit.copyFilename tracked
-  9 separator
-  10 item search_files menu.edit.searchFiles [Ctrl+F] tracked
-  11 separator
-  12 item settings menu.app.settings [Ctrl+,] tracked
-  13 item enter_license_key menu.app.licenseEnter|menu.app.licenseDetails untracked
-  14 item check_for_updates menu.app.checkForUpdates tracked
-  15 item changelog menu.app.changelog tracked
+  0 item edit_undo menu.edit.undo (Ctrl+Z) tracked
+  1 item undo_trash menu.edit.undoTrash disabled tracked
+  2 separator
+  3 item edit_cut menu.edit.cut [Ctrl+X] tracked
+  4 item edit_copy menu.edit.copy [Ctrl+C] tracked
+  5 item edit_paste menu.edit.paste [Ctrl+V] tracked
+  6 item edit_paste_move menu.edit.moveHere (Ctrl+Shift+V) tracked
+  7 separator
+  8 item copy_path menu.edit.copyPath [Ctrl+Shift+C] tracked
+  9 item copy_filename menu.edit.copyFilename tracked
+  10 separator
+  11 item search_files menu.edit.searchFiles [Ctrl+F] tracked
+  12 separator
+  13 item settings menu.app.settings [Ctrl+,] tracked
+  14 item enter_license_key menu.app.licenseEnter|menu.app.licenseDetails untracked
+  15 item check_for_updates menu.app.checkForUpdates tracked
+  16 item changelog menu.app.changelog tracked
 menu menu.bar.select
   0 item select_all_files menu.select.all [Ctrl+A] tracked
   1 item deselect_all menu.select.deselectAll [Ctrl+Shift+A] tracked
@@ -318,26 +319,27 @@ menu menu.bar.file
   17 separator
   18 item show_in_finder menu.file.showInFileManager [Ctrl+Shift+E] tracked
   19 item open_terminal_here menu.file.openTerminalHere [F9] tracked
-  20 item tell_me_about menu.file.tellMeAbout [Ctrl+Shift+Enter] tracked
+  20 item tell_me_about menu.file.tellMeAbout (Alt+Enter) tracked
   21 separator
   22 item quit menu.file.quit tracked
 menu menu.bar.edit
-  0 item undo_trash menu.edit.undoTrash disabled tracked
-  1 separator
-  2 item edit_cut menu.edit.cut [Ctrl+X] tracked
-  3 item edit_copy menu.edit.copy [Ctrl+C] tracked
-  4 item edit_paste menu.edit.paste [Ctrl+V] tracked
-  5 item edit_paste_move menu.edit.moveHere (Ctrl+Shift+V) tracked
-  6 separator
-  7 item copy_path menu.edit.copyPath [Ctrl+Shift+C] tracked
-  8 item copy_filename menu.edit.copyFilename tracked
-  9 separator
-  10 item search_files menu.edit.searchFiles [Ctrl+F] tracked
-  11 separator
-  12 item settings menu.app.settings [Ctrl+,] tracked
-  13 item enter_license_key menu.app.licenseEnter|menu.app.licenseDetails untracked
-  14 item check_for_updates menu.app.checkForUpdates tracked
-  15 item changelog menu.app.changelog tracked
+  0 item edit_undo menu.edit.undo (Ctrl+Z) tracked
+  1 item undo_trash menu.edit.undoTrash disabled tracked
+  2 separator
+  3 item edit_cut menu.edit.cut [Ctrl+X] tracked
+  4 item edit_copy menu.edit.copy [Ctrl+C] tracked
+  5 item edit_paste menu.edit.paste [Ctrl+V] tracked
+  6 item edit_paste_move menu.edit.moveHere (Ctrl+Shift+V) tracked
+  7 separator
+  8 item copy_path menu.edit.copyPath [Ctrl+Shift+C] tracked
+  9 item copy_filename menu.edit.copyFilename tracked
+  10 separator
+  11 item search_files menu.edit.searchFiles [Ctrl+F] tracked
+  12 separator
+  13 item settings menu.app.settings [Ctrl+,] tracked
+  14 item enter_license_key menu.app.licenseEnter|menu.app.licenseDetails untracked
+  15 item check_for_updates menu.app.checkForUpdates tracked
+  16 item changelog menu.app.changelog tracked
 menu menu.bar.select
   0 item select_all_files menu.select.all [Ctrl+A] tracked
   1 item deselect_all menu.select.deselectAll [Ctrl+Shift+A] tracked
@@ -748,7 +750,6 @@ fn predefined_name(kind: Predefined) -> &'static str {
         Predefined::HideOthers => "hide_others",
         Predefined::ShowAll => "show_all",
         Predefined::Quit => "quit",
-        Predefined::Undo => "undo",
         Predefined::Redo => "redo",
         Predefined::Minimize => "minimize",
         Predefined::Maximize => "maximize",

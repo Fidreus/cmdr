@@ -100,8 +100,13 @@ struct Session {
     listing_id: String,
     volume_id: String,
     dir: PathBuf,
+    /// The folder as its listing names it: what the rename rows join their names onto.
+    folder: cmdr_fs::app_path::AppPathBuf,
     /// Which names the folder's filesystem takes, read once at open, for every preview and the apply.
     name_rules: NameRules,
+    /// The alphabet the folder's volume spells names in, read once at open: what a typed
+    /// piece of a new name is read literally through (`Compiled::for_volume`).
+    namer: cmdr_fs::app_path::Namer,
     /// The files, in rename order. A row's `row` is its index here.
     names: Arc<[String]>,
     /// Names the user typed in Results, which every preview from now on takes.
@@ -173,6 +178,16 @@ impl MultiRenameBuilder {
     }
 }
 
+/// A folder as a session's `std::path` side holds it, which the preview, the media reads,
+/// and the host's `rename_place` still take (the rename rows join onto the session's typed
+/// `folder`). The folder's one crossing,
+/// byte for byte, for the sheet's own sessions and for a host asking after them
+/// ([`MultiRename::media_over`], the MCP tool's preview), so both spell one folder alike.
+/// Goes when those take app paths (#1225).
+pub fn session_dir(folder: &cmdr_fs::app_path::AppPath) -> PathBuf {
+    folder.as_std_legacy().into_owned()
+}
+
 impl MultiRename {
     /// An engine over `listings` (where a session's files come from), running its
     /// background work (media reads, apply's blocking steps) on `runtime`, and asking
@@ -198,7 +213,7 @@ impl MultiRename {
     /// rename order; `None` for every row the pane shows), read at
     /// `expected_sequence`. Refuses with `SelectionChanged` when the pane's rows
     /// aren't the listing's state any more, rather than reading them in a newer one.
-    /// ❗ Blocks for one local mount probe (`Operations::name_rules_at`): call it off the async workers.
+    /// ❗ Blocks for one local mount probe (`Operations::naming_in_folder`): call it off the async workers.
     pub fn open(
         &self,
         listing_id: &str,
@@ -219,7 +234,8 @@ impl MultiRename {
                     listing_id: listing_id.to_string(),
                 },
             })?;
-        let (volume_id, dir) = listings.location(&id).ok_or_else(gone)?;
+        let (volume_id, listed) = listings.location(&id).ok_or_else(gone)?;
+        let dir = session_dir(&listed);
         let entries = listings.entries(&id).map_err(|_| gone())?;
         let count = names.len();
         let session_id = format!(
@@ -228,10 +244,12 @@ impl MultiRename {
         );
         let media = Arc::new(SessionMedia::seed(&session_id, dir.clone(), &names, &entries));
         // Before the sessions lock: a local folder's answer is one mount probe.
-        let name_rules = self
+        let (name_rules, namer) = self
             .host()
             .operations()
-            .map_or(NameRules::POSIX, |engine| engine.name_rules_at(&volume_id, &dir));
+            .map_or((NameRules::POSIX, cmdr_fs::app_path::Namer::HOST), |engine| {
+                engine.naming_in_folder(&volume_id, Some(&listed))
+            });
         let mut sessions = self.inner.sessions.lock_ignore_poison();
         evict_to(&mut sessions, rt::now(), self.inner.max_sessions);
         sessions.insert(
@@ -240,7 +258,9 @@ impl MultiRename {
                 listing_id: listing_id.to_string(),
                 volume_id,
                 dir,
+                folder: listed.clone(),
                 name_rules,
+                namer,
                 names: names.into(),
                 edits: Arc::default(),
                 written: None,
@@ -368,7 +388,8 @@ impl MultiRename {
     /// The sheet's live preview of `spec` over the session's files. Stores it as the
     /// session's latest unless a newer one already landed.
     pub fn preview(&self, session_id: &str, spec: &MultiRenameSpec) -> Result<MultiRenamePreview, MultiRenameError> {
-        let compiled = Compiled::new(spec).map_err(|error| MultiRenameError::Spec { error })?;
+        let namer = self.with_session(session_id, |s| s.namer)?;
+        let compiled = Compiled::for_volume(spec, namer).map_err(|error| MultiRenameError::Spec { error })?;
         let (preview_id, inputs) = self.with_session(session_id, |s| {
             let id = s.next_preview;
             s.next_preview += 1;
@@ -510,7 +531,8 @@ impl MultiRename {
     /// would run names the user never saw.
     pub(crate) fn prepare(&self, session_id: &str, preview_id: u64) -> Result<Prepared, MultiRenameError> {
         let (seen, inputs) = self.stored(session_id, preview_id)?;
-        let compiled = Compiled::new(&seen.spec).map_err(|error| MultiRenameError::Spec { error })?;
+        let compiled =
+            Compiled::for_volume(&seen.spec, inputs.namer).map_err(|error| MultiRenameError::Spec { error })?;
         let rows = self.compute(&inputs, &compiled, &seen.edits)?;
         let reading = |rows: &[PreviewRow]| rows.iter().any(|row| matches!(row.status, RowStatus::Reading));
         if reading(&rows) {
@@ -531,6 +553,7 @@ impl MultiRename {
         Ok(Prepared {
             volume_id: inputs.volume_id,
             dir: inputs.dir,
+            folder: inputs.folder,
             ready,
         })
     }
@@ -628,7 +651,9 @@ struct Inputs {
     listing_id: String,
     volume_id: String,
     dir: PathBuf,
+    folder: cmdr_fs::app_path::AppPathBuf,
     name_rules: NameRules,
+    namer: cmdr_fs::app_path::Namer,
     names: Arc<[String]>,
     edits: Arc<NameEdits>,
     media: Arc<SessionMedia>,
@@ -639,7 +664,9 @@ fn inputs_of(s: &Session) -> Inputs {
         listing_id: s.listing_id.clone(),
         volume_id: s.volume_id.clone(),
         dir: s.dir.clone(),
+        folder: s.folder.clone(),
         name_rules: s.name_rules,
+        namer: s.namer,
         names: Arc::clone(&s.names),
         edits: Arc::clone(&s.edits),
         media: Arc::clone(&s.media),
@@ -651,6 +678,7 @@ fn inputs_of(s: &Session) -> Inputs {
 pub(crate) struct Prepared {
     pub volume_id: String,
     pub dir: PathBuf,
+    pub folder: cmdr_fs::app_path::AppPathBuf,
     pub ready: Vec<PreviewRow>,
 }
 
@@ -696,7 +724,9 @@ mod tests {
             listing_id: String::new(),
             volume_id: "root".to_string(),
             dir: PathBuf::new(),
+            folder: cmdr_fs::app_path!("/").to_owned(),
             name_rules: NameRules::POSIX,
+            namer: cmdr_fs::app_path::Namer::HOST,
             names: Vec::new().into(),
             edits: Arc::default(),
             written: None,

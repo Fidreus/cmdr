@@ -8,7 +8,7 @@
 //! probe, by a cold scan preview, and by the parent's cached pane listing.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -72,7 +72,16 @@ async fn delete(
 ) -> Result<(), super::super::types::WriteOperationError> {
     let state: Arc<WriteOperationState> = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let sink = CollectorEventSink::new();
-    delete_volume_files_with_progress_inner(volume, volume_id, &sink, volume_id, &state, sources, &config).await
+    delete_volume_files_with_progress_inner(
+        volume,
+        volume_id,
+        &sink,
+        volume_id,
+        &state,
+        &crate::testing::app_paths_of(sources),
+        &config,
+    )
+    .await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -130,12 +139,12 @@ async fn a_selected_link_a_cold_preview_called_a_folder_is_removed_and_its_targe
         "preview-link".to_string(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            vec![link.clone()],
+            vec![AppPathBuf::from_native(&link).expect("a native test path")],
             1,
             13,
             13,
             vec![(
-                link.clone(),
+                AppPathBuf::from_native(&link).expect("a native test path"),
                 CopyScanResult {
                     file_count: 1,
                     dir_count: 0,
@@ -201,12 +210,7 @@ async fn a_selected_link_its_pane_listing_shows_as_a_folder_is_removed_and_its_t
     panes.show_volume(volume_id, Arc::clone(&watched));
     // What a pane shows for the link: a folder, with the link bit set.
     let project = drive.path("project");
-    let link_entry = FileEntry::new(
-        "data".to_string(),
-        drive.path("project/data").display().to_string(),
-        true,
-        true,
-    );
+    let link_entry = FileEntry::test_row("data", drive.path("project/data").display().to_string(), true, true);
     let _listing = TestListing::new()
         .volume(volume_id)
         .path(project.display().to_string())

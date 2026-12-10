@@ -158,6 +158,7 @@
         const measure = (): void => {
             takeOverflows = column.scrollHeight > column.clientHeight + 1
         }
+        // eslint-disable-next-line no-restricted-syntax -- writes only a tab stop, no layout
         const observer = new ResizeObserver(measure)
         observer.observe(column)
         for (const child of column.children) observer.observe(child)

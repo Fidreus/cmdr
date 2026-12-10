@@ -7,7 +7,6 @@
 //! or a string for arguments that don't parse, as Tauri does).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -188,7 +187,7 @@ impl Demo {
             &listings,
             Arc::clone(&sizes) as _,
             operations_sink,
-            home.map(PathBuf::from),
+            home.clone(),
         );
         let listed = Arc::clone(&volume);
         let about = Arc::new(DemoAbout::new(Arc::clone(&volume), Arc::clone(&sink)));
@@ -508,7 +507,7 @@ impl Demo {
     async fn refresh(&self, listing_id: String) -> TimedOut<()> {
         let id = ListingId::new(listing_id.clone());
         if let RefreshOutcome::DirectoryGone(path) = self.listings.refresh(&id).await {
-            let path = path.into_string();
+            let path = path.wire().into_owned();
             let event = ListingPathEvent {
                 listing_id: &listing_id,
                 path,

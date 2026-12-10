@@ -128,9 +128,9 @@ impl Volume for SyntheticShare {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
-            let mut entry = FileEntry::new("big.log".to_string(), path.to_string(), false, false);
+            let mut entry = FileEntry::new(cmdr_fs::app_name!("big.log").to_owned(), path.to_owned(), false, false);
             entry.size = Some(self.state.size.load(Ordering::SeqCst));
             Ok(entry)
         })
@@ -146,7 +146,7 @@ impl Volume for SyntheticShare {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeRandomReader>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             self.state.opens.fetch_add(1, Ordering::SeqCst);
             Ok(Box::new(SyntheticReader {
@@ -160,7 +160,7 @@ impl Volume for SyntheticShare {
 
 /// Registers a share under `id` holding one `size`-byte synthetic `big.log`, and returns
 /// the file's path, the share itself, and its counters.
-fn a_share(id: &str, size: u64, os_visible: bool) -> (String, Arc<SyntheticShare>, Arc<ShareState>) {
+fn a_share(id: &str, size: u64, os_visible: bool) -> (AppPathBuf, Arc<SyntheticShare>, Arc<ShareState>) {
     // Under `/Volumes/` like a real share, and nowhere on disk: only the volume can
     // serve it, whether or not it claims an OS mount.
     let root = AppPath::from_normalized(&format!("/Volumes/cmdr-test-share-{id}"))
@@ -178,7 +178,7 @@ fn a_share(id: &str, size: u64, os_visible: bool) -> (String, Arc<SyntheticShare
         state: Arc::clone(&state),
     });
     test_volumes().register(id, Arc::clone(&share) as Arc<dyn Volume>);
-    (file.to_string(), share, state)
+    (file.clone(), share, state)
 }
 
 /// The row number a synthetic row's text spells.
@@ -326,7 +326,7 @@ fn a_missing_file_on_the_share_is_not_found() {
         .root
         .join(AppName::from_app_spelling("nope.log").expect("a name"))
         .expect("the file joins");
-    let result = viewer().open_session(&missing.to_string(), "viewer-vsrc-missing");
+    let result = viewer().open_session(&missing, "viewer-vsrc-missing");
     assert!(
         matches!(result, Err(ViewerError::NotFound { .. })),
         "got {:?}",

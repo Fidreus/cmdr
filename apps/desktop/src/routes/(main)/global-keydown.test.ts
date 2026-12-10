@@ -170,7 +170,7 @@ describe('resolveGlobalKeyAction', () => {
       ['Tab', { key: 'Tab' }, { kind: 'dispatch', commandId: 'pane.switch' }],
       ['⇧Tab', { key: 'Tab', shiftKey: true }, IGNORE],
       ['⌘R', { key: 'r', metaKey: true }, { kind: 'dispatch', commandId: 'pane.refresh' }],
-      ['⌘↓', { key: 'ArrowDown', metaKey: true }, { kind: 'dispatch', commandId: 'nav.open' }],
+      ['⌘↓', { key: 'ArrowDown', metaKey: true }, { kind: 'dispatch', commandId: 'nav.browseInside' }],
     ]
 
     it.each(CHROME_KEYS)('%s resolves for the control with a pane chrome button focused', (_name, init, expected) => {
@@ -428,9 +428,28 @@ describe('resolveGlobalKeyAction', () => {
       ['Ctrl+Backspace', { key: 'Backspace', ctrlKey: true }],
       ['Ctrl+Home', { key: 'Home', ctrlKey: true }],
       ['Ctrl+I (not native, but it would blur a rename editor)', { key: 'i', ctrlKey: true }],
+      ['Ctrl+Shift+N (New folder would open over the field)', { key: 'N', ctrlKey: true, shiftKey: true }],
+      ['Alt+Enter (the About card would open over the field)', { key: 'Enter', altKey: true }],
+      ['Ctrl+Z (the field’s own text undo, not the operation log)', { key: 'z', ctrlKey: true }],
     ])('leaves %s to a focused text field', (_name, init) => {
       cleanupFocus = focus('input')
       expect(resolveGlobalKeyAction(new KeyboardEvent('keydown', init), NOTHING_OPEN)).toEqual({ kind: 'ignore' })
+    })
+
+    it.each([
+      ['file.newFolder', { key: 'N', ctrlKey: true, shiftKey: true }],
+      ['file.tellMeAbout', { key: 'Enter', altKey: true }],
+    ] as const)('runs %s from its Explorer key outside a text field', (commandId, init) => {
+      expect(resolveGlobalKeyAction(new KeyboardEvent('keydown', init), NOTHING_OPEN)).toEqual({
+        kind: 'dispatch',
+        commandId,
+      })
+    })
+
+    it('runs Undo (which opens the operation log) with Ctrl+Z outside a text field, and never over an open dialog', () => {
+      const undo = ctrl('z')
+      expect(resolveGlobalKeyAction(undo, NOTHING_OPEN)).toEqual({ kind: 'dispatch', commandId: 'edit.undo' })
+      expect(resolveGlobalKeyAction(undo, DIALOG_OPEN)).not.toEqual({ kind: 'dispatch', commandId: 'edit.undo' })
     })
   })
 
@@ -486,6 +505,17 @@ describe('resolveGlobalKeyAction', () => {
     ])('leaves %s to a focused text field', (_name, init) => {
       cleanupFocus = focus('input')
       expect(resolveGlobalKeyAction(new KeyboardEvent('keydown', init), NOTHING_OPEN)).toEqual({ kind: 'ignore' })
+    })
+
+    it('leaves ⌘⇧N to a focused text field, so New folder never opens over it', () => {
+      cleanupFocus = focus('input')
+      const newFolder = new KeyboardEvent('keydown', { key: 'N', metaKey: true, shiftKey: true })
+      expect(resolveGlobalKeyAction(newFolder, NOTHING_OPEN)).toEqual({ kind: 'ignore' })
+    })
+
+    it('makes a new folder with ⌘⇧N outside a text field, as Finder does', () => {
+      const newFolder = new KeyboardEvent('keydown', { key: 'N', metaKey: true, shiftKey: true })
+      expect(resolveGlobalKeyAction(newFolder, NOTHING_OPEN)).toEqual({ kind: 'dispatch', commandId: 'file.newFolder' })
     })
 
     it('still copies files with ⌘C and no text selected', () => {

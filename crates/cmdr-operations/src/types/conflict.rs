@@ -1,8 +1,10 @@
 //! The conflict vocabulary that crosses IPC: the policy, which clash an answer
-//! names, what an answer did, and a comparison's start and refusal. A child of
+//! names, what an answer did, and a comparison's start, refusal, and verdict. A child of
 //! `types` (its floor rule holds: it `use`s no engine sibling).
 
 use serde::{Deserialize, Serialize};
+
+use super::TransferRole;
 
 /// How to handle conflicts when destination files already exist.
 // DEFAULT-OK: the zero value is `Stop`, the most conservative policy there is — it asks
@@ -99,6 +101,43 @@ pub enum CompareRefusal {
     NotComparable,
     /// This clash is already being compared.
     AlreadyRunning,
+}
+
+/// What comparing a clash's two files found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub enum ConflictCompareVerdict {
+    /// Every byte matched.
+    Same,
+    /// A byte or the length differs.
+    Differs,
+    /// This side couldn't be read, so nothing is known about the bytes. ❌
+    /// Never read as "differs".
+    Unreadable { side: TransferRole },
+    /// Stopped before it knew: cancelled, or the clash was answered or went
+    /// away first.
+    Cancelled,
+}
+
+/// Where comparing the pending clash's files stands, for a reader that arrives
+/// after the events (`cmdr://state`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+#[allow(
+    missing_docs,
+    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
+)]
+pub struct ConflictCompareStatus {
+    /// The clash compared: the one the operation is parked on.
+    pub conflict_id: ConflictId,
+    pub bytes_compared: u64,
+    pub total_bytes: Option<u64>,
+    /// `None` while the comparison runs.
+    pub verdict: Option<ConflictCompareVerdict>,
 }
 
 /// What the backend did with an answer to "these items are Locked, move them

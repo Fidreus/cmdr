@@ -15,8 +15,7 @@ use cmdr_operation_log::types::Initiator;
 use cmdr_operations::OperationEventSink;
 use cmdr_sync::model::{CompareOptions, PlanAction, SyncMode};
 use cmdr_sync::presets::{
-    MAX_PRESETS, SyncLocation, SyncPreset, SyncPresetMove, SyncPresetSaveRefusal, delete_in, move_in, rename_in,
-    save_in,
+    MAX_PRESETS, PresetMove, PresetSaveRefusal, SyncLocation, SyncPreset, delete_in, move_in, rename_in, save_in,
 };
 use cmdr_sync::view::SyncShowFilters;
 
@@ -202,7 +201,7 @@ pub fn get_sync_presets() -> Vec<SyncPreset> {
 /// it stands. Answers the list after, or `listFull` past `MAX_PRESETS`.
 #[tauri::command]
 #[specta::specta]
-pub fn save_sync_preset(app: tauri::AppHandle, preset: SyncPreset) -> Result<Vec<SyncPreset>, SyncPresetSaveRefusal> {
+pub fn save_sync_preset(app: tauri::AppHandle, preset: SyncPreset) -> Result<Vec<SyncPreset>, PresetSaveRefusal> {
     let mut refused = None;
     let presets = PRESETS.edit(&app, "a save", |presets| match save_in(presets, preset, MAX_PRESETS) {
         Ok(()) => true,
@@ -233,7 +232,7 @@ pub fn rename_sync_preset(app: tauri::AppHandle, id: String, name: String) -> Ve
 /// list or for an unknown id. Answers the list after.
 #[tauri::command]
 #[specta::specta]
-pub fn move_sync_preset(app: tauri::AppHandle, id: String, direction: SyncPresetMove) -> Vec<SyncPreset> {
+pub fn move_sync_preset(app: tauri::AppHandle, id: String, direction: PresetMove) -> Vec<SyncPreset> {
     PRESETS.edit(&app, "a move", |presets| move_in(presets, &id, direction))
 }
 

@@ -303,7 +303,9 @@ fn jobs_for(request: FactsRequest) -> Vec<(FactKind, FactJob)> {
                     .iter()
                     .map(|path| crate::file_viewer::open_with_extract::listing_path(path))
                     .collect();
-                Fact::OpenWith(crate::file_system::open_with::compute_open_with_choices(listing_paths))
+                let mut choices = crate::file_system::open_with::compute_open_with_choices(listing_paths);
+                choices.always = crate::file_system::open_rules::platform::always::offer_for(&paths);
+                Fact::OpenWith(choices)
             }),
             FactKind::Share => Box::new(move || Fact::Share(crate::file_system::share::enumerate_offer(&paths))),
             FactKind::Tags => Box::new(move || {

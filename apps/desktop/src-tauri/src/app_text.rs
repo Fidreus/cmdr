@@ -3,15 +3,13 @@
 //! and so do the subsystems below it that get rows as `String`s (the sync-status badges, a
 //! favorite's folder), so there's one reading of app text, ❌ never a `Path::new` of it.
 //!
-//! While escapes aren't live (`ESCAPES_LIVE`), an escape-range code point in the text is
-//! LITERAL (no producer made it), so it parses through `from_literal_store`, and the native
-//! path out is byte for byte the text in. [`parse`](crate::app_text::parse) is `AppPathBuf::from_text`, whose pair
-//! `AppPath::to_text` is the text a value is written back as (❌ never `as_str`, which
-//! spells such a name as escapes that read back as a different file).
+//! An escape in the text is LIVE: the lossless spelling of a native byte or unit that isn't
+//! Unicode text, which `to_native` decodes back. [`parse`](crate::app_text::parse) is
+//! `AppPathBuf::from_text`, whose pair `AppPath::to_text` is the text a value is written back as.
 
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{AppPathBuf, ESCAPES_LIVE, NotAnAppPath, PathFlavor};
+use cmdr_fs::app_path::{AppPathBuf, NotAnAppPath, PathFlavor};
 /// `text` as an app path, with this host's flavor, normalized (a trailing `/` and `.` names
 /// dropped).
 ///
@@ -23,16 +21,12 @@ pub(crate) fn parse(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
 }
 
 /// [`parse`] for the POSIX flavor, whatever the host: a volume-relative `/x` on Windows (a
-/// phone's or a share's path). Text holding an escape-range code point has no literal POSIX
-/// spelling to read here, so it's refused as one this door doesn't read.
+/// phone's or a share's path).
 ///
 /// # Errors
 ///
-/// As [`parse`], and [`NotAnAppPath::WrongFlavor`] for an escape-range code point.
+/// As [`parse`].
 pub(crate) fn parse_posix(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
-    if !ESCAPES_LIVE && text.chars().any(cmdr_fs::app_path::is_escape) {
-        return Err(NotAnAppPath::WrongFlavor);
-    }
     AppPathBuf::parse(text, PathFlavor::Posix)
 }
 
@@ -56,23 +50,16 @@ pub(crate) fn routes_over_its_parent(text: &str) -> bool {
 /// a root and for text that is no app path.
 pub(crate) fn last_name(text: &str) -> Option<String> {
     use cmdr_fs::app_path::PathArithmetic;
-    parse_on_volume(text).ok()?.file_name().map(str::to_owned)
+    parse_on_volume(text)
+        .ok()?
+        .file_name()
+        .map(|name| name.wire().into_owned())
 }
 
 /// The native file `text` names: [`parse`], then `to_native`. `None` for text that's no app
 /// path and for an app path this OS's files don't hold (a scheme path).
 pub(crate) fn native(text: &str) -> Option<PathBuf> {
     parse(text).ok()?.to_native().ok()
-}
-
-/// App text handed, byte for byte, to an engine that still keys and answers by `std::path`
-/// TEXT (the git portal's rows, the listing engine's stored spelling, the write engine's
-/// pre-checks), so its answer lands back on the same row. The engine reads it lexically and
-/// hands it back; ❌ not for a path the OS opens: that's [`native`]. It goes as each engine's
-/// entry points take app paths. `commands::wire_path::as_sent_std_path` is this at the command
-/// edge.
-pub(crate) fn as_std_path_text(text: &str) -> PathBuf {
-    PathBuf::from(text)
 }
 
 /// [`native`] in the PLAIN form (no `\\?\` on Windows), for code that compares the path with
@@ -85,15 +72,13 @@ pub(crate) fn native_plain(text: &str) -> Option<PathBuf> {
 }
 
 /// The app text for a path the OS reported (a `realpath`, a resolved link), through
-/// `AppPathBuf::from_native_unicode`: the one way an OS answer becomes app text. ❌ Never
+/// `AppPathBuf::from_native`: the one way an OS answer becomes app text. ❌ Never
 /// `to_string_lossy` of one: on Windows `std::fs::canonicalize` answers the verbatim
 /// `\\?\C:\…`, which no index row, mount root, or pane path spells (#1430). `None` for a device
-/// path, and for a name that isn't Unicode text while escapes aren't live: the caller keeps the
-/// text it had.
+/// path or one `from_native` refuses (relative, a `..`): the caller keeps the text it had. A
+/// name that isn't Unicode text crosses with its escape.
 pub(crate) fn of_native(native: &Path) -> Option<String> {
-    AppPathBuf::from_native_unicode(native)
-        .ok()
-        .map(|app| app.as_str().to_owned())
+    AppPathBuf::from_native(native).ok().map(|app| app.wire().into_owned())
 }
 
 /// App text `text` with every link resolved (`realpath`), as app text ([`of_native`]). `None`

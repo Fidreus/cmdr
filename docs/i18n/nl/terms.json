@@ -1370,7 +1370,7 @@
       "askCmdr.renameReview.title": "The modal context supplies the files: Naamwijzigingen beoordelen.",
       "errors.write.readOnlyDevice.source.suggestion": "Pronoun ze for the files already named.",
       "fileOperations.rollbackConfirm.bodyStopAndMoveBack": "Restructured into a free relative (Wat daarbij is vervangen).",
-      "menu.bar.file": "The menu bar's File menu is Apple's title: Archief.",
+      "menu.bar.file": "The macos branch is Apple's menu-bar title Archief; the windows and other branches say Bestand (Microsoft TBX File menu, Thunar, KDE kxmlgui6.po).",
       "onboarding.stepAi.table.selectWith": "Quoted example prompt: selecteer alle afbeeldingen.",
       "errorReporter.bundleSavedToast.reveal": "The windows branch names the app File Explorer: Verkenner.",
       "stateRecovery.showInFinder": "The windows branch names the app File Explorer: Verkenner."
@@ -3163,7 +3163,7 @@
     "decision": "Eén ding, één naam",
     "exceptions": {
       "askCmdr.wakeToast.openThread": "\"See why\" as a terse link: Waarom?",
-      "menu.bar.view": "The menu bar's View menu is Apple's title: Weergave.",
+      "menu.bar.view": "The View menu title is Weergave in every branch: Apple's title, the Microsoft TBX View menu item, Nautilus, and Thunar (Dolphin says Beeld).",
       "queue.chip.failed": "\"To see why\" in running prose: om te zien waarom."
     },
     "forms": "See (look only) → Bekijk (Bekijk {count} favorieten); the F3 View command → Toon; the menu bar's View menu → Weergave (Apple's title)",
@@ -3842,7 +3842,7 @@
     "sources": "catalog (errors.write.destinationNotFound.message.copy, errors.write.deviceDisconnected.sided.destination.copy); macOS AppKit Document (To keep the file unchanged…): het bestand ongewijzigd laten, the verb-side form"
   },
   "update": {
-    "accept": ["updates", "bijwerken", "bijgewerkt", "bij te werken", "werkt", "werk bij"],
+    "accept": ["updates", "bijwerken", "bijgewerkt", "bij te werken", "werkt", "werk bij", "werk"],
     "avoid": [
       {
         "form": "houdt … bij (for keeping the index current)",
@@ -4597,8 +4597,15 @@
   "theme": {
     "chosen": "thema",
     "confidence": "high",
-    "forms": "the Theme card → Thema; Theme mode → Themamodus; system theme color → systeemthemakleur; compounds close up",
-    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.mode.label, settings.appearance.card.theme, settings.appearance.appColor.*)"
+    "forms": "the Theme card and picker → Thema; theme file → themabestand; themes folder → themamap; Reload theme → Laad thema opnieuw; Create starter theme → Maak startthema aan; system theme color → systeemthemakleur; compounds close up. The light/dark switch is theme-mode, never Themamodus.",
+    "sources": "Microsoft terminology (theme → thema, NLD, BEL); Double Commander (Icon theme → Pictogramthema); shipped catalog (settings.theme.active.label, settings.appearance.card.theme, settings.appearance.appColor.*)",
+    "accept": ["thema's", "themabestand", "themamap"],
+    "avoid": [
+      {
+        "form": "Themamodus",
+        "why": "reads as a mode of the color theme; the light/dark switch is theme-mode (Lichte of donkere modus)"
+      }
+    ]
   },
   "idle": {
     "chosen": "inactief",
@@ -4633,5 +4640,75 @@
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged AXBADGE7 / NE88.6: Uploading → Uploaden",
     "note": "Cloud-status badge Uploaden (Finder); compounds close up (uploadtijden)."
+  },
+  "developer-mode": {
+    "chosen": "ontwikkelaarsmodus",
+    "confidence": "high",
+    "sources": "Microsoft terminology DUTCH.tbx: developer mode → ontwikkelaarsmodus"
+  },
+  "open-with": {
+    "chosen": "Open met",
+    "accept": ["openen met", "opent", "opengaan", "gaan nu open met", "open met"],
+    "forms": "menu item and Settings field label Open met (Finder N152, AppKit MenuCommands); Open with default app → Open met standaardapp; in prose the verb agrees: … gaan open met {app}, Kies met welke app … opengaan",
+    "avoid": [
+      {
+        "form": "Openen met",
+        "why": "Microsoft, GNOME, and Thunar use the infinitive; macOS Finder and AppKit say Open met"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder LocalizableMerged N152, FR18; AppKit MenuCommands (Open With → Open met); Double Commander ulng.rsmnuopenwith"
+  },
+  "open-rule": {
+    "chosen": "regel",
+    "accept": ["regels", "Cmdr-regel"],
+    "forms": "de regel, pl. regels; submenu Cmdr-regel voor .{ext}-bestanden; Remove the rule → Verwijder de regel; Add a rule… → Voeg regel toe…; New rule → Nieuwe regel",
+    "confidence": "high",
+    "sources": "Microsoft terminology (rule, condition-action pair → regel); Double Commander (More rules → Meer regels); catalog precedent udev-regels, NFS-regels",
+    "note": "regel also means a line of text in this catalog (viewer, logregels); the open-rules strings always sit in the Opening files card or name Cmdr's rule, so context disambiguates."
+  },
+  "theme-mode": {
+    "chosen": "Lichte of donkere modus",
+    "accept": ["lichte modus", "donkere modus"],
+    "forms": "the Settings row → Lichte of donkere modus; options Licht / Donker / Systeem",
+    "avoid": [
+      {
+        "form": "Themamodus",
+        "why": "reads as a mode of the color theme"
+      },
+      {
+        "form": "Weergave",
+        "why": "macOS's own row name, but it is Cmdr's Appearance section name (settings.section.appearance)"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft terminology (dark mode → donkere modus, Light → lichte modus, NLD, BEL); shipped catalog (settings.theme.mode.opt.*)"
+  },
+  "dark-mode": {
+    "chosen": "donkere modus",
+    "accept": ["lichte modus", "donker", "licht"],
+    "forms": "in light mode → in de lichte modus; in dark mode → in de donkere modus",
+    "confidence": "high",
+    "sources": "Microsoft terminology (dark mode → donkere modus; Light → lichte modus, NLD, BEL)"
+  },
+  "appearance": {
+    "chosen": "Weergave",
+    "accept": ["weergave", "systeemweergave"],
+    "forms": "Settings > Appearance → Instellingen > Weergave; macOS System Settings > Appearance → Systeeminstellingen > Weergave",
+    "confidence": "high",
+    "sources": "GNOME Control Center (Appearance → Weergave); shipped catalog (settings.section.appearance, settings.appearance.appColor.description macos branch)"
+  },
+  "font": {
+    "chosen": "lettertype",
+    "accept": ["lettertypen", "lettertypes", "Lettertype"],
+    "forms": "pl. lettertypen; fallback font → vervangend lettertype",
+    "confidence": "high",
+    "sources": "macOS AppKit FontManager (Font → Lettertype); Microsoft terminology (font → lettertype); Nautilus, Dolphin, Double Commander (Lettertype)"
+  },
+  "plain-text": {
+    "chosen": "platte tekst",
+    "accept": ["Platte tekst"],
+    "confidence": "high",
+    "sources": "macOS Finder (Plain Text → Platte tekst); Dolphin, Double Commander (Platte tekst)"
   }
 }

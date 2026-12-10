@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Puede que sea el elemento que estás moviendo",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Esta unidad no indica si {path} es el mismo elemento que estás moviendo, solo que accesible por otra ruta. Reemplazar ese elemento o fusionarlo podría haberte hecho perder tu original, así que Cmdr ha detenido el movimiento aquí y ha dejado ese elemento como estaba.} other {Esta unidad no indica si {path} es el mismo elemento que estás moviendo, solo que accesible por otra ruta. Reemplazar ese elemento o fusionarlo podría haberte hecho perder tu original, así que Cmdr ha detenido el movimiento aquí y ha dejado ese elemento como estaba.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Si sabes con certeza que son dos elementos distintos, elimina el que está en el destino y vuelve a mover. También puedes mover a otra carpeta o conservar ambos elementos con nombres distintos.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Puede que este archivo comprimido sea uno de los archivos que estás comprimiendo",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Esta unidad no indica si el archivo comprimido {path} es uno de los archivos que estás comprimiendo, solo que accesible por otra ruta. Reemplazarlo podría haber eliminado ese archivo, así que Cmdr no ha empezado a comprimir.} other {Esta unidad no indica si el archivo comprimido {path} es uno de los archivos que estás comprimiendo, solo que accesible por otra ruta. Reemplazarlo podría haber eliminado ese archivo, así que Cmdr no ha empezado a comprimir.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Ponle otro nombre al archivo comprimido o guárdalo en otra carpeta. Si sabes con certeza que es otro archivo, elimínalo primero y vuelve a comprimir.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Hay una unidad montada de por medio",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copia en una unidad con formato APFS o Mac OS Plus, o deja el enlace fuera de lo que copias.} windows {Cmdr todavía no puede crear enlaces en Windows. Deja el enlace fuera de lo que copias, o copia el elemento al que apunta.} other {Copia en una unidad con un sistema de archivos de Linux, como ext4, o deja el enlace fuera de lo que copias.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copia en una unidad con formato APFS o Mac OS Plus, o deja el enlace fuera de lo que copias.} windows {Copia en una unidad con formato NTFS, o deja el enlace fuera de lo que copias.} other {Copia en una unidad con un sistema de archivos de Linux, como ext4, o deja el enlace fuera de lo que copias.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Activa el modo para desarrolladores si quieres copiar enlaces",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows solo deja que las apps creen enlaces simbólicos con el modo para desarrolladores activado, así que Cmdr no ha puesto el enlace en {path}. Ahí no ha cambiado nada.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Activa el modo para desarrolladores en Configuración de Windows (busca “Configuración para desarrolladores”) y vuelve a copiar. O deja el enlace fuera de lo que copias.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Tu archivo nuevo ha quedado con otro nombre",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Windows no ha querido soltar el disco esta vez. Vuelve a intentarlo o expulsa el disco desde el Explorador de archivos.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Algo ha ido mal y Cmdr no ha podido saber qué.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows ya está conectado a “{server}” con otra cuenta y solo usa una cuenta por servidor. Desconecta los demás recursos compartidos de “{server}” y vuelve a intentarlo.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows solo abre carpetas compartidas en el puerto 445, y “{server}” usa el puerto {port}. Configura el servidor para que comparta en el puerto 445 y vuelve a intentarlo.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Algo ha ido mal al conectar con “{share}” en “{server}”. Vuelve a intentarlo en un momento.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "“{server}” no puede cifrar esta conexión y Cmdr tiene activado “Requerir siempre cifrado SMB”. Comprueba los ajustes de cifrado SMB del servidor.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "“{server}” ha cerrado la conexión nada más empezar Cmdr a comunicarse con el servidor. Puede que solo use SMB1, un protocolo antiguo para compartir archivos que Cmdr no admite. Si se trata de un NAS o un router antiguo, activa SMB2 o posterior en sus ajustes.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Algo ha ido mal al pedirle a “{server}” sus recursos compartidos. Vuelve a intentarlo en un momento.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Muévelos de uno en uno, o renombra uno antes.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "No se puede copiar un elemento sobre su propio archivo comprimido",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "No se puede mover un elemento sobre su propio archivo comprimido",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "El elemento {source} está dentro de {archive}, así que copiarlo aquí reemplazaría ese archivo comprimido y todo lo demás que contiene. No ha cambiado nada.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "El elemento {source} está dentro de {archive}, así que moverlo aquí reemplazaría ese archivo comprimido y todo lo demás que contiene. No ha cambiado nada.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Elige otra carpeta para el elemento y vuelve a intentarlo.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "No se pueden usar estos nombres nuevos",
   "@errors.write.namedLeavesRefused.title": {

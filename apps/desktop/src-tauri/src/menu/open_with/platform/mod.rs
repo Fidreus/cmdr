@@ -9,6 +9,18 @@ use crate::file_system::open_with::OpenWithLaunchError;
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 mod imp;
 
+/// A click in "Cmdr rule for .ext files" (macOS only, where the submenu is offered): saves the
+/// rule and opens the files. Answers whether `id` was one.
+#[cfg(target_os = "macos")]
+#[path = "macos_always.rs"]
+mod always;
+#[cfg(target_os = "macos")]
+pub(crate) use always::handle_always_pick;
+#[cfg(target_os = "windows")]
+pub(crate) fn handle_always_pick(_app: &tauri::AppHandle<tauri::Wry>, _id: &str) -> bool {
+    false
+}
+
 const _: fn(PathBuf) -> OpenWithTarget = OpenWithTarget::app;
 const _: fn(&OpenWithTarget) -> Option<&Path> = OpenWithTarget::app_path;
 const _: fn(&OpenWithTarget) -> Option<String> = OpenWithTarget::app_name;

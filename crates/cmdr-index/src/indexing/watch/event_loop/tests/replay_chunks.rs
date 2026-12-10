@@ -114,6 +114,7 @@ impl Fixture {
                     cover::Holder::Rewriting,
                 ),
                 budget,
+                pace: None,
                 chunks,
             },
             fallback_tx,

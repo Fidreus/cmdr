@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Mode de thème",
+  "settings.theme.mode.label": "Mode clair ou sombre",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Clair",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "thème, sombre, clair, mode sombre, mode clair, nuit, apparence, couleur",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Thème",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Habille Cmdr d’un thème intégré ou de votre propre fichier de thème.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "palette, couleurs, jeu de couleurs, schéma de couleurs, personnalisé, personnaliser, habillage, skin, style, look, rétro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app’s name, kept verbatim (brand, as the @key asks)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Bleu rétro",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Gris classique",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only frame; French writes a short aside in parentheses, like English."
+  },
+  "settings.theme.option.openFolder": "Ouvrir le dossier des thèmes",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Créer un thème de départ",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Vérification…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Les thèmes nécessitent Safari 16.4 ou ultérieur. Mettez à jour macOS pour les utiliser.} other {Les thèmes nécessitent une version plus récente du moteur web du système. Mettez à jour votre système pour les utiliser.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Défini par votre thème. Choisissez un autre thème pour changer ce réglage.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Couleur de votre thème",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr n’a pas pu créer le dossier des thèmes. Vérifiez que le dossier de données de l’app n’est pas en lecture seule.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Le disque a mis trop de temps à répondre. Réessayez dans un instant.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Aucun problème dans <code>{fileName}</code>. Chaque enregistrement s’affiche ici.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, =1 {Un point à corriger dans <code>{fileName}</code> :} one {{countText} point à corriger dans <code>{fileName}</code> :} many {{countText} points à corriger dans <code>{fileName}</code> :} other {{countText} points à corriger dans <code>{fileName}</code> :}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Ce thème n’a que des couleurs sombres, donc en mode clair, Cmdr affiche son propre style.} other {Ce thème n’a que des couleurs claires, donc en mode sombre, Cmdr affiche son propre style.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Ligne {lineText}, colonne {columnText} :",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> contient un problème} one {<code>{fileName}</code> contient {countText} problème} many {<code>{fileName}</code> contient {countText} problèmes} other {<code>{fileName}</code> contient {countText} problèmes}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, =1 {Et un autre.} one {Et {countText} autre.} many {Et {countText} autres.} other {Et {countText} autres.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Ouvrir le fichier",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Afficher tous les problèmes",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Ce n’est pas du TOML valide. Vérifiez qu’il ne manque pas un guillemet ou un crochet, et qu’aucune clé n’apparaît deux fois.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr ne connaît pas <code>{key}</code> et ignore cette ligne.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr ne connaît pas <code>{key}</code>. Vouliez-vous dire <code>{suggestion}</code> ?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> attend une couleur comme <code>#4b8fe0</code>, et <code>{value}</code> n’en est pas une.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> attend une couleur unie, car cette couleur remplit aussi la fenêtre. Retirez la transparence.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> attend une liste de noms de polices entre guillemets, terminée par une famille générique comme <code>monospace</code>. <code>{value}</code> ne suit pas ce format.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> attend un nombre entier de {minText} à {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> attend du texte entre guillemets.} appearance {<code>{key}</code> attend <code>light</code>, <code>dark</code> ou <code>system</code>, entre guillemets.} builtInId {<code>{key}</code> attend l’identifiant d’un thème intégré entre guillemets, comme <code>retro-blue</code>.} color {<code>{key}</code> attend une couleur entre guillemets, comme <code>#4b8fe0</code>.} accentColor {<code>{key}</code> attend une couleur comme <code>#4b8fe0</code> ou <code>system</code>, entre guillemets.} opaqueColor {<code>{key}</code> attend une couleur unie entre guillemets, comme <code>#4b8fe0</code>.} fontStack {<code>{key}</code> attend une liste de noms de polices entre guillemets, terminée par une famille générique comme <code>monospace</code>.} integer {<code>{key}</code> attend un nombre entier.} other {<code>{key}</code> attend une section de clés, pas une valeur unique.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> ne peut pas aller sous <code>[light]</code>. Déplacez cette clé en haut du fichier, avant toutes les sections.} dark {<code>{key}</code> ne peut pas aller sous <code>[dark]</code>. Déplacez cette clé en haut du fichier, avant toutes les sections.} other {Cmdr n’a pas de section <code>{key}</code>. Déplacez ces clés en haut du fichier, ou sous <code>[light]</code> ou <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr n’a aucun thème intégré nommé <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> est une clé réservée aux couleurs par type de fichier, qu’une prochaine version ajoutera. Cmdr vérifie cette clé mais ne s’en sert pas encore.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Un autre problème ne figure pas dans la liste. Corrigez d’abord ceux-ci.} one {{countText} autre problème ne figure pas dans la liste. Corrigez d’abord ceux-ci.} many {{countText} autres problèmes ne figurent pas dans la liste. Corrigez d’abord ceux-ci.} other {{countText} autres problèmes ne figurent pas dans la liste. Corrigez d’abord ceux-ci.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Le fichier de thème est vide, Cmdr conserve donc votre dernier thème valide.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Le fichier de thème dépasse {sizeText}, Cmdr conserve donc votre dernier thème valide.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Le fichier de thème n’est pas du texte brut, Cmdr conserve donc votre dernier thème valide. Enregistrez le fichier en texte UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Le thème choisi n’est pas un fichier que Cmdr peut lire. Choisissez un autre thème.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr ne peut pas ouvrir le fichier de thème pour le moment, il conserve donc votre dernier thème valide. Vérifiez que vous pouvez ouvrir ce fichier vous-même.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Le fichier de thème a disparu, Cmdr conserve donc votre dernier thème valide. Remettez le fichier en place ou choisissez un autre thème.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Le fichier de thème s’appelle désormais <code>{newName}</code>. Choisissez ce fichier de nouveau dans la liste Thème pour continuer à vous en servir.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Le fichier de thème était absent au démarrage de Cmdr. Placez ce fichier dans le dossier des thèmes ou choisissez un autre thème.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Il n’y a pas encore de dossier des thèmes. Choisissez « Ouvrir le dossier des thèmes », ajoutez votre fichier, puis lancez « Recharger le thème ».",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Le dossier des thèmes contient plus de fichiers de thème que la liste ne peut en afficher, elle s’arrête donc à {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> nomme des polices qui ne sont pas installées (<code>{stack}</code>), Cmdr utilise donc une police de remplacement.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Le contraste des noms d’éléments est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} mutedText {Le contraste des tailles et des dates est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} cursorText {Le contraste de l’élément sous le curseur est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} selectionText {Le contraste des éléments sélectionnés est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} selectionCursorText {Le contraste d’un élément sélectionné sous le curseur est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} selectionUnfocusedCursorText {Le contraste d’un élément sélectionné sous le curseur de l’autre panneau est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} errorText {Le contraste des messages signalant un problème est de {ratioText}:1, et la lecture est confortable à partir de {minimumText}:1. Ajustez <code>{keys}</code>.} other {Le contraste des contours des champs et des boutons est de {ratioText}:1, et ces contours se voient bien à partir de {minimumText}:1. Ajustez <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Couleur de l’app",
   "@settings.appearance.appColor.label": {
@@ -594,9 +784,9 @@
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
   },
-  "settings.archives.card.bundles": "Paquets d’application",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Ce que fait la touche Entrée",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Archives zip",
   "@settings.archives.zip.label": {
@@ -606,9 +796,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Ce que fait la touche Entrée sur un fichier zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Ce que fait la touche Entrée sur une archive : {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Documents et paquets",
   "@settings.archives.ooxml.label": {
@@ -618,9 +808,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Ce que fait la touche Entrée sur un fichier .docx, .xlsx, .pptx, .jar ou .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Ce que fait la touche Entrée sur un document ou un paquet : {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Paquets d’application",
   "@settings.archives.bundle.label": {
@@ -630,9 +820,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Ce que fait la touche Entrée sur un .app, un .bundle ou un .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Ce que fait la touche Entrée sur un paquet d’application : {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Appuyez sur <openKey></openKey> pour ouvrir plutôt le fichier dans son app.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Appuyez sur <browseKey></browseKey> pour parcourir plutôt le contenu du fichier.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Appuyez sur <openKey></openKey> pour toujours ouvrir ou sur <browseKey></browseKey> pour toujours parcourir le contenu.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Parcourir",
   "@settings.archives.opt.browse": {
@@ -2035,7 +2237,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "La synchronisation ne démarre pas si elle doit supprimer plus que cette part des éléments d’un côté. Cela évite qu’un miroir depuis un dossier vide ou erroné vide l’autre dossier. La valeur 100 désactive cette vérification.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "synchro, synchronisation, miroir, effacer, limite, plafond, seuil, sécurité, protection, garde-fou, pourcentage",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2334,6 +2536,119 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Apps par type de fichier",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par macOS.} windows {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par Windows.} other {Choisissez l’app dans laquelle s’ouvrent certains types de fichiers. Vos règles passent avant l’application choisie par votre système.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Aucune règle pour l’instant, donc chaque fichier s’ouvre avec son application habituelle.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Ajouter une règle…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Modifier",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Retirer",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "App non installée : {appName}",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "La touche Entrée parcourt le contenu des fichiers {extensions}. Appuyez sur <openKey></openKey> pour les ouvrir dans {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "La touche Entrée parcourt le contenu des fichiers {extensions}. Utilisez la commande « Ouvrir dans l’app » pour les ouvrir dans {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Nouvelle règle",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Règle pour {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Extensions",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a",
+    "sameAsSourceJustification": "Mot partagé : « extension » est le terme français (terms.json extension ; menu.sort.extension et multiRename.extensionMask livrent déjà « Extension »), ici au pluriel."
+  },
+  "settings.openRules.editor.extensionsHint": "Par exemple : flac, mp3. Séparez-les par des virgules ou des espaces.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Ouvrir avec",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Choisir une app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Choisir une app…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Enregistrer",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Annuler",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Choisissez l’application avec laquelle ces fichiers s’ouvrent.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr n’a pas pu enregistrer cette règle. Réessayez dans un instant.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Saisissez au moins une extension, par exemple flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "« {extension} » ne ressemble pas à une extension de fichier.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Une autre règle ouvre déjà les fichiers .{extension} avec {appName}. Retirez d’abord l’extension de cette autre règle.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Une autre règle contient déjà .{extension}. Retirez d’abord l’extension de cette autre règle.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Les règles ont changé pendant que vous les modifiiez. Vérifiez la liste, puis enregistrez de nouveau.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Enregistré. Les fichiers {extensions} s’ouvrent maintenant avec {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Règle pour {extensions} retirée.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "ouvrir avec, toujours ouvrir avec, application par défaut, app par défaut, programme, logiciel, type de fichier, association de fichiers, associer, extension, règles, ouverture des fichiers, ouvrir un fichier, double-clic",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Quand une autre app lance « Afficher dans le Finder », Cmdr ouvre ce dossier avec le fichier sous le curseur. Pour tout le reste, le Finder reste votre gestionnaire de fichiers par défaut.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2458,6 +2773,10 @@
   "@settings.section.archives": {
     "sourceHash": "e404aa8",
     "sameAsSourceJustification": "'Archives' is identical in French (feminine plural 'archives'); macOS Finder uses 'Archive'/'archives' verbatim."
+  },
+  "settings.section.openingFiles": "Ouverture des fichiers",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Double-cliquez sur l’arrière-plan du panneau pour remonter au dossier parent",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2920,9 +3239,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Ce que fait la touche Entrée sur les archives et les paquets d’application : parcourir le contenu, ouvrir ou demander.",
+  "settings.summary.archives": "Création d’archives zip et 7z : le format et le niveau de compression.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Ce que fait la touche Entrée sur les archives et les paquets d’application, et quelle app ouvre chaque type de fichier.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Notifications de téléchargement, le raccourci global pour aller au dernier téléchargement et les avertissements d’espace disque faible.",
   "@settings.summary.notifications": {

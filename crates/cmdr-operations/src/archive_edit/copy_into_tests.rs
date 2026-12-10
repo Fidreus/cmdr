@@ -46,7 +46,7 @@ async fn copy_into_adds_a_local_directory_tree_and_skips_conflicts() {
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("payload")],
+            vec![src_root.join("payload")],
             dest,
             unique_lane_id(),
             ConflictResolution::Skip,
@@ -101,7 +101,7 @@ async fn run_policy_copy_into(
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from(src_rel)],
+            vec![src_root.join(src_rel)],
             archive.to_path_buf(),
             unique_lane_id(),
             policy,
@@ -479,7 +479,7 @@ async fn move_into_a_top_level_symlink_preserves_the_source_and_surfaces_the_ski
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("link")],
+            vec![src_root.join("link")],
             archive.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -592,7 +592,7 @@ async fn move_into_a_dir_containing_a_symlink_preserves_the_whole_source_tree() 
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("d")],
+            vec![src_root.join("d")],
             archive.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -659,7 +659,7 @@ async fn move_into_a_broken_symlink_preserves_the_source() {
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("broken")],
+            vec![src_root.join("broken")],
             archive.clone(),
             unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -720,7 +720,7 @@ async fn copy_into_a_remote_archive_lands_the_file_via_the_pulled_local_copy() {
         .route_archive_copy_into(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            vec![PathBuf::from("new.txt")],
+            vec![src_root.join("new.txt")],
             archive_path.clone(), // dest is the archive root
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -828,8 +828,8 @@ async fn a_named_copy_into_zip_uses_the_requested_leaf_and_preserves_existing_en
             .route_archive_copy_into_with_provenance(
                 events.clone(),
                 source,
-                vec![PathBuf::from("original.txt")],
-                archive.join("folder"),
+                vec![crate::testing::app_path_of(Path::new("original.txt"))],
+                crate::testing::app_path_of(&archive.join("folder")),
                 unique_lane_id(),
                 policy,
                 0,
@@ -884,8 +884,8 @@ async fn a_named_move_into_zip_deletes_only_the_source_that_landed() {
             .route_archive_copy_into_with_provenance(
                 events.clone(),
                 source,
-                vec![PathBuf::from("original.txt")],
-                archive.clone(),
+                vec![crate::testing::app_path_of(&original)],
+                crate::testing::app_path_of(&archive),
                 unique_lane_id(),
                 policy,
                 0,

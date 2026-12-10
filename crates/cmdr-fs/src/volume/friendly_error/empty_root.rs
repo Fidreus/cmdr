@@ -27,7 +27,7 @@ pub fn listing_error_for_restricted_empty_root_at(
     volume_id: &str,
     path: &crate::app_path::AppPath,
 ) -> Option<ListingError> {
-    restricted_empty_root(volume_id, path.as_str())
+    restricted_empty_root(volume_id, &path.wire())
 }
 
 fn restricted_empty_root(volume_id: &str, path_display: &str) -> Option<ListingError> {

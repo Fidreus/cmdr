@@ -24,6 +24,27 @@ fn path_reconstruction_top_level_dir() {
     assert_eq!(path, "/Users");
 }
 
+// ── A row's path in its volume's space ───────────────────────────
+//
+// A drive's root ends in `/` (`C:/`, `D:/`) where a POSIX mount root never does, so a
+// text join read `D://x` (#1453), and the Windows boot volume's rows read `/Users/…`
+// without their drive (#1452). Windows-shaped cells, on every host.
+
+#[test]
+fn a_row_path_hangs_off_a_posix_mount_root() {
+    assert_eq!(apply_path_prefix("", "/Users/x"), "/Users/x");
+    assert_eq!(apply_path_prefix("/Volumes/share", "/x/y"), "/Volumes/share/x/y");
+    assert_eq!(apply_path_prefix("/Volumes/share", "/"), "/Volumes/share");
+}
+
+#[test]
+fn a_row_path_hangs_off_a_drive_root_with_one_slash() {
+    assert_eq!(apply_path_prefix("C:/", "/Users/x"), "C:/Users/x");
+    assert_eq!(apply_path_prefix("D:/", "/x"), "D:/x");
+    assert_eq!(apply_path_prefix("D:/", "/"), "D:/", "the drive root keeps its slash");
+    assert_eq!(apply_path_prefix("//nas/share", "/x"), "//nas/share/x");
+}
+
 /// The streamed hash is the ranking hot path's substitute for
 /// `hash_path(reconstruct_path_from_index(..))`, so it has to agree with it for
 /// EVERY entry — a drifted hash silently reads the wrong (or no) importance weight,

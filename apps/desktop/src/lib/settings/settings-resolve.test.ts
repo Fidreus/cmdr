@@ -36,7 +36,7 @@ describe('resolveDefinition description placement', () => {
   it('resolves a summary line for a tip that has one', () => {
     const def = resolveDefinition({ ...base, descriptionInTip: { summaryKey: 'settings.theme.mode.label' } })
     expect(def.descriptionPlacement).toBe('tip')
-    expect(def.summary).toBe('Theme mode')
+    expect(def.summary).toBe('Light or dark mode')
   })
 })
 

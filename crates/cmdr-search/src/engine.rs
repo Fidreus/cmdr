@@ -549,16 +549,21 @@ fn sort_indices(
 
 /// Prepend a volume's mount-root prefix to an index-reconstructed path.
 ///
-/// Empty prefix (the `root` volume): return the path unchanged. Otherwise the index
-/// is mount-rooted and `path` is mount-relative (`/sub/file`, or `/` for the mount
-/// root itself), so join them into the mount-absolute path (`/Volumes/testshare/sub/file`).
+/// Empty prefix (a `/`-rooted index: the boot volume on macOS and Linux): return the
+/// path unchanged. Otherwise the index is rooted at the prefix and `path` is
+/// root-relative (`/sub/file`, or `/` for the root itself), so join them into the app
+/// path (`/Volumes/testshare/sub/file`, `C:/Users/x`).
+///
+/// A drive root ends in `/` (`D:/`) where a POSIX mount root never does, so the join
+/// drops that one slash: a plain `format!` read `D://x` (#1453). Text, ❌ not an
+/// `AppPath` join: this runs per excluded-path check on the scan's hot path.
 fn apply_path_prefix(prefix: &str, path: &str) -> String {
     if prefix.is_empty() {
         path.to_string()
     } else if path == "/" {
         prefix.to_string()
     } else {
-        format!("{prefix}{path}")
+        format!("{}{path}", prefix.strip_suffix('/').unwrap_or(prefix))
     }
 }
 
@@ -583,6 +588,7 @@ fn build_result_entry(index: &SearchIndex, idx: usize, path_prefix: &str, home_d
         modified_at: index.modified_at(idx),
         icon_id,
         entry_id,
+        shown_size: Default::default(),
     }
 }
 

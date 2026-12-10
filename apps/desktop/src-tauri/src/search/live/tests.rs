@@ -47,9 +47,10 @@ fn query(stem: &str) -> SearchQuery {
     }
 }
 
-fn covered_file(path: &str) -> CoveredEntry {
+/// A walked file at the walker's `native` path (no app path: the walk reports the OS's own).
+fn covered_file(native: &str) -> CoveredEntry {
     CoveredEntry {
-        path: crate::app_text::as_std_path_text(path),
+        path: std::path::PathBuf::from(native),
         is_directory: false,
         is_symlink: false,
         logical_size: Some(10),
@@ -68,6 +69,7 @@ fn indexed_row(path: &str) -> SearchResultEntry {
         modified_at: Some(1),
         icon_id: "file".to_string(),
         entry_id: 7,
+        shown_size: Default::default(),
     }
 }
 

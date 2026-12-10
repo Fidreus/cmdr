@@ -30,6 +30,7 @@
 use cmdr_fs::app_path;
 use cmdr_operation_log::types::OperationId;
 use std::path::Path;
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Mutex;
 use std::time::Duration;

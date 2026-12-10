@@ -28,6 +28,8 @@
 //!   or interactive Stop-mode prompt).
 //! - [`copy_into`]: the copy/move INTO a zip flow — route, changeset planning,
 //!   and its managed-op driver.
+//! - [`own_archive`]: the routed start's refusal of a copy or move out of a zip
+//!   that would land on that zip itself.
 //! - [`move_out`]: the MOVE whose source is inside a zip (extract, then a batch
 //!   `{ delete }` on a fully clean extract — all-or-nothing).
 //! - [`driver`]: the generic changeset driver (`archive_edit_start`) plus the
@@ -59,12 +61,14 @@ mod fresh_validate;
 mod fresh_zip;
 mod move_out;
 mod outage_wait;
+mod own_archive;
 mod remote;
 mod routing;
 
 pub use driver::ArchiveEditRequest;
+pub(crate) use own_archive::refuse_landing_on_its_own_archive;
 pub use routing::archive_inner_exists;
-pub(crate) use routing::{ensure_zip_writable, join_inner_path, normalize_inner_path};
+pub(crate) use routing::{archive_and_inner, ensure_zip_writable, join_inner_path, normalize_inner_path};
 // The remote edit, exposed for the live-SMB / MTP integration suites one level up.
 #[cfg(any(test, feature = "testing"))]
 pub use {edit_error::EditError, remote::pull_apply_upload_swap};
@@ -93,6 +97,10 @@ mod copy_into_tests;
 #[cfg(test)]
 mod driver_tests;
 #[cfg(test)]
+mod entry_names_tests;
+#[cfg(test)]
 mod move_out_tests;
+#[cfg(test)]
+mod own_archive_tests;
 #[cfg(test)]
 mod routing_tests;

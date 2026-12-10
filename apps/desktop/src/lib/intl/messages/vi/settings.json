@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Chế độ giao diện",
+  "settings.theme.mode.label": "Chế độ sáng hoặc tối",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Sáng",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "giao diện, chủ đề, tối, sáng, chế độ tối, chế độ sáng, nền tối, màu sắc, hệ thống",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Chủ đề",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Tô màu Cmdr bằng một chủ đề có sẵn hoặc tệp chủ đề của riêng bạn.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "bảng màu, phối màu, màu sắc, tùy chỉnh, skin, giao diện, diện mạo, hoài cổ, cổ điển, retro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "Brand name: the row names Cmdr’s own look, and Cmdr is never translated (BRAND_WORDS)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Lam hoài cổ",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Xám cổ điển",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only frame; AppKit vi keeps the `%1$@ (%2$@)` shape for a disambiguating aside (style.md, menu.dock.locationInParent)."
+  },
+  "settings.theme.option.openFolder": "Mở thư mục chủ đề",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Tạo chủ đề mẫu",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Đang kiểm tra…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Chủ đề cần Safari 16.4 trở lên. Hãy cập nhật macOS để dùng chủ đề.} other {Chủ đề cần bộ hiển thị web mới hơn của hệ thống. Hãy cập nhật hệ thống để dùng chủ đề.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Chủ đề của bạn đang đặt giá trị này. Hãy chọn chủ đề khác để thay đổi.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Màu của chủ đề",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr không thể tạo thư mục chủ đề. Hãy kiểm tra xem thư mục dữ liệu ứng dụng của Cmdr có đang ở chế độ chỉ đọc không.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Ổ đĩa mất quá nhiều thời gian để phản hồi. Hãy thử lại sau giây lát.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Không có vấn đề nào trong <code>{fileName}</code>. Kết quả mỗi lần lưu sẽ xuất hiện ở đây.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, other {Cần sửa {countText} chỗ trong <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Chủ đề này chỉ có màu tối, nên ở chế độ sáng Cmdr hiển thị diện mạo riêng của mình.} other {Chủ đề này chỉ có màu sáng, nên ở chế độ tối Cmdr hiển thị diện mạo riêng của mình.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Dòng {lineText}, cột {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, other {<code>{fileName}</code> có {countText} vấn đề}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, other {Và {countText} vấn đề nữa.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Mở tệp",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Hiển thị tất cả vấn đề",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Đây không phải TOML hợp lệ. Hãy kiểm tra xem có thiếu dấu ngoặc kép hay dấu ngoặc nào không, hoặc có khóa nào xuất hiện hai lần không.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr không biết <code>{key}</code> và bỏ qua dòng đó.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr không biết <code>{key}</code>. Có phải ý bạn là <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> cần một màu như <code>#4b8fe0</code>, và <code>{value}</code> không phải là màu.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> cần một màu đặc, vì màu này còn tô nền cửa sổ. Hãy bỏ độ trong suốt.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> nhận một danh sách tên phông chữ đặt trong dấu ngoặc kép, kết thúc bằng một họ phông chung như <code>monospace</code>. <code>{value}</code> không khớp dạng đó.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> nhận một số nguyên từ {minText} đến {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> nhận văn bản đặt trong dấu ngoặc kép.} appearance {<code>{key}</code> nhận <code>light</code>, <code>dark</code> hoặc <code>system</code>, đặt trong dấu ngoặc kép.} builtInId {<code>{key}</code> nhận id của một chủ đề có sẵn, đặt trong dấu ngoặc kép, như <code>retro-blue</code>.} color {<code>{key}</code> nhận một màu đặt trong dấu ngoặc kép, như <code>#4b8fe0</code>.} accentColor {<code>{key}</code> nhận một màu như <code>#4b8fe0</code> hoặc <code>system</code>, đặt trong dấu ngoặc kép.} opaqueColor {<code>{key}</code> nhận một màu đặc đặt trong dấu ngoặc kép, như <code>#4b8fe0</code>.} fontStack {<code>{key}</code> nhận một danh sách tên phông chữ đặt trong dấu ngoặc kép, kết thúc bằng một họ phông chung như <code>monospace</code>.} integer {<code>{key}</code> nhận một số nguyên.} other {<code>{key}</code> nhận một phần chứa các khóa, không phải một giá trị đơn lẻ.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> không thể nằm dưới <code>[light]</code>. Hãy chuyển dòng này lên đầu tệp, phía trên mọi phần.} dark {<code>{key}</code> không thể nằm dưới <code>[dark]</code>. Hãy chuyển dòng này lên đầu tệp, phía trên mọi phần.} other {Cmdr không có phần <code>{key}</code>. Hãy chuyển các khóa đó lên đầu tệp hoặc vào dưới <code>[light]</code> hay <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr không có chủ đề có sẵn nào tên <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> được dành riêng cho màu theo loại tệp, sẽ được thêm ở một phiên bản sau. Cmdr có kiểm tra khóa này nhưng chưa dùng đến.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, other {Còn {countText} vấn đề nữa chưa được liệt kê. Hãy sửa những vấn đề này trước.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Tệp chủ đề đang trống, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Tệp chủ đề lớn hơn {sizeText}, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Tệp chủ đề không phải văn bản thuần túy, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn. Hãy lưu tệp dưới dạng văn bản UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Chủ đề đã chọn không phải là tệp Cmdr đọc được. Hãy chọn chủ đề khác.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr không mở được tệp chủ đề lúc này, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn. Hãy kiểm tra xem bạn có tự mở được tệp không.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Tệp chủ đề không còn nữa, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn. Hãy đặt tệp trở lại hoặc chọn chủ đề khác.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Tệp chủ đề giờ có tên <code>{newName}</code>. Hãy chọn lại tệp trong danh sách Chủ đề để tiếp tục dùng.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Tệp chủ đề không có ở đó khi Cmdr khởi động. Hãy đặt tệp vào thư mục chủ đề hoặc chọn chủ đề khác.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Chưa có thư mục chủ đề. Hãy chọn “Mở thư mục chủ đề”, thêm tệp của bạn, rồi chạy “Tải lại chủ đề”.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Thư mục chủ đề chứa nhiều tệp chủ đề hơn mức danh sách có thể hiển thị, nên danh sách chỉ hiển thị {maxText} tệp đầu tiên.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> chỉ định các phông chữ chưa được cài đặt (<code>{stack}</code>), nên Cmdr dùng một phông chữ dự phòng.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Độ tương phản của tên mục là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} mutedText {Độ tương phản của kích cỡ và ngày tháng là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} cursorText {Độ tương phản của mục dưới con trỏ là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} selectionText {Độ tương phản của các mục đã chọn là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} selectionCursorText {Độ tương phản của mục đã chọn dưới con trỏ là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} selectionUnfocusedCursorText {Độ tương phản của mục đã chọn dưới con trỏ của khung bên kia là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} errorText {Độ tương phản của thông báo vấn đề là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ đọc. Hãy chỉnh <code>{keys}</code>.} other {Độ tương phản của viền ô nhập và nút là {ratioText}:1, còn từ {minimumText}:1 trở lên mới dễ nhìn. Hãy chỉnh <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Màu ứng dụng",
   "@settings.appearance.appColor.label": {
@@ -590,9 +780,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Gói ứng dụng",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Nhấn Enter sẽ làm gì",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Tệp nén zip",
   "@settings.archives.zip.label": {
@@ -602,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Nhấn Enter sẽ làm gì với một tệp zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Tài liệu và gói",
   "@settings.archives.ooxml.label": {
@@ -614,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Nhấn Enter sẽ làm gì với tệp .docx, .xlsx, .pptx, .jar hoặc .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Gói ứng dụng",
   "@settings.archives.bundle.label": {
@@ -626,9 +816,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Nhấn Enter sẽ làm gì với tệp .app, .bundle hoặc .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Thay vào đó, nhấn <openKey></openKey> để mở tệp bằng ứng dụng.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Thay vào đó, nhấn <browseKey></browseKey> để duyệt bên trong tệp.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Nhấn <openKey></openKey> để luôn mở hoặc <browseKey></browseKey> để luôn duyệt bên trong.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Duyệt",
   "@settings.archives.opt.browse": {
@@ -2027,7 +2229,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "“Đồng bộ hóa thư mục” sẽ không chạy nếu phải xóa nhiều hơn tỷ lệ này trong số các mục ở một bên. Nhờ vậy, việc phản chiếu từ một thư mục trống hoặc chọn nhầm sẽ bị chặn trước khi làm trống thư mục kia. Giá trị 100 sẽ tắt kiểm tra này.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "đồng bộ, phản chiếu, xóa, gỡ, giới hạn, an toàn, bảo vệ, phần trăm, tỷ lệ, chặn",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2322,6 +2524,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Ứng dụng cho từng loại tệp",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà macOS chọn.} windows {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà Windows chọn.} other {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà hệ thống chọn.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều mở bằng ứng dụng thường dùng.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Thêm quy tắc…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Sửa",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Gỡ bỏ",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "{appName} không được cài đặt",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Nhấn Enter sẽ duyệt bên trong tệp {extensions}. Nhấn <openKey></openKey> để mở các tệp này bằng {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Nhấn Enter sẽ duyệt bên trong tệp {extensions}. Hãy dùng lệnh “Mở bằng ứng dụng” để mở các tệp này bằng {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Quy tắc mới",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Quy tắc cho {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Đuôi tệp",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Ví dụ: flac, mp3. Hãy ngăn cách bằng dấu phẩy hoặc dấu cách.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Mở bằng",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Chọn ứng dụng",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Chọn ứng dụng…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Lưu",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Hủy",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Hãy chọn ứng dụng để mở các tệp này.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr không lưu được quy tắc này. Hãy thử lại sau giây lát.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Hãy nhập ít nhất một đuôi tệp, như flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "“{extension}” trông không giống một đuôi tệp.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Đuôi .{extension} đã nằm trong một quy tắc khác, mở bằng {appName}. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Đuôi .{extension} đã nằm trong một quy tắc khác. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Các quy tắc đã thay đổi trong lúc bạn đang sửa. Hãy kiểm tra danh sách, rồi lưu lần nữa.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Đã lưu. Tệp có đuôi {extensions} giờ sẽ mở bằng {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Đã gỡ bỏ quy tắc cho {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "mở bằng, luôn mở bằng, ứng dụng mặc định, chương trình mặc định, kiểu tệp, liên kết tệp, phần mở rộng, đuôi, quy tắc, luật, mở tệp, cách mở tệp",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Khi một ứng dụng khác chạy “Hiển thị trong Finder”, Cmdr sẽ mở thư mục đó với con trỏ ở ngay tệp. Ngoài ra, Finder vẫn là trình quản lý tệp mặc định của bạn.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2445,6 +2759,10 @@
   "settings.section.archives": "Tệp nén",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Cách mở tệp",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Bấm đúp vào nền khung để lên thư mục cha",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2887,7 +3205,7 @@
   "@settings.section.license": {
     "sourceHash": "c011d60"
   },
-  "settings.summary.colorsAndFormats": "Giao diện, màu ứng dụng, tô màu ngày và kích cỡ, và định dạng ngày/giờ.",
+  "settings.summary.colorsAndFormats": "Chủ đề, màu ứng dụng, tô màu ngày và kích cỡ, và định dạng ngày/giờ.",
   "@settings.summary.colorsAndFormats": {
     "sourceHash": "ad30daf"
   },
@@ -2907,9 +3225,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Nhấn Enter sẽ làm gì với tệp nén và gói ứng dụng: duyệt bên trong, mở, hoặc hỏi.",
+  "settings.summary.archives": "Tạo tệp nén zip và 7z: định dạng và mức nén.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Nhấn Enter sẽ làm gì với tệp nén và gói ứng dụng, và mỗi loại tệp mở bằng ứng dụng nào.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Thông báo tải về, phím tắt toàn cục để nhảy đến bản tải về mới nhất và cảnh báo dung lượng đĩa thấp.",
   "@settings.summary.notifications": {
@@ -3241,7 +3563,7 @@
   "@settings.appearance.card.language": {
     "sourceHash": "a4fe652"
   },
-  "settings.appearance.card.theme": "Giao diện",
+  "settings.appearance.card.theme": "Chủ đề",
   "@settings.appearance.card.theme": {
     "sourceHash": "efb52e7"
   },

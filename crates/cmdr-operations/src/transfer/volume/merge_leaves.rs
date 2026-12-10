@@ -21,7 +21,6 @@ use super::super::super::transfer_tree::NodeId;
 use super::super::transfer_driver::{FileProgress, SourceProgress};
 use super::super::transfer_probe::{CURRENT_TASK_PROBE, TaskProbeHandle, TaskRole};
 use super::folder_metadata::FolderMetadata;
-use super::listed_name::std_of;
 use super::merge_ctx::{CreatedPaths, FileWindow, MergeCtx, MergeProbe};
 use super::naming::take_back_reservation;
 use super::preflight::SourceFileFacts;
@@ -233,8 +232,8 @@ impl<'a> LeafPool<'a> {
                 // Every row this walker opens is one leaf FILE's byte copy,
                 // holding the permit reserved just above.
                 TaskRole::File,
-                &std_of(&row.source),
-                &std_of(&row.dest),
+                &row.source,
+                &row.dest,
             );
             self.next_leaf += 1;
             handle
@@ -285,10 +284,9 @@ impl<'a> LeafPool<'a> {
             let Some(ctx) = merge else {
                 return Err(refused.error);
             };
-            let (source, dest) = (std_of(&refused.source), std_of(&refused.dest));
             let subject = RefusalSubject {
-                source: &source,
-                dest: &dest,
+                source: &refused.source,
+                dest: &refused.dest,
                 source_size: refused.size,
                 source_is_directory: false,
             };
@@ -352,7 +350,7 @@ pub(super) async fn copy_leaf<'a>(
     // unfilled reservations (`naming.rs::take_back_unfilled_reservations`), which
     // is there for the leaf whose future is dropped before it gets here.
     if streamed.is_err() && reserved_placeholder {
-        take_back_reservation(dest_volume, &std_of(&write_dest), &state.claimed_names).await;
+        take_back_reservation(dest_volume, &write_dest, &state.claimed_names).await;
     }
     let piped = match streamed {
         Ok(piped) => piped,
@@ -396,15 +394,13 @@ fn leaf_stopped_short(
         progress.skip_leaf(bytes, node);
         return Ok(LeafEnd::Landed(0));
     }
-    let (source_std, dest_std) = (std_of(&source), std_of(&dest));
     let subject = RefusalSubject {
-        source: &source_std,
-        dest: &dest_std,
+        source: &source,
+        dest: &dest,
         source_size: size,
         source_is_directory: false,
     };
     if refused_here(&subject, &error).is_some() {
-        drop((source_std, dest_std));
         return Ok(LeafEnd::Refused(Box::new(RefusedLeaf {
             error,
             source,
@@ -450,7 +446,7 @@ pub(super) async fn copy_link_leaf<'a>(
     )
     .await;
     if landed.is_err() && reserved_placeholder {
-        take_back_reservation(dest_volume, &std_of(&write_dest), &state.claimed_names).await;
+        take_back_reservation(dest_volume, &write_dest, &state.claimed_names).await;
     }
     if let Err(error) = landed {
         return leaf_stopped_short(error, child_source, write_dest, listed_size, created, progress, node);
@@ -534,10 +530,9 @@ pub(super) async fn skip_if_folder_refused(
     let Some(ctx) = merge else {
         return Err(error);
     };
-    let (source_std, dest_std) = (std_of(folder.source), std_of(folder.dest));
     let subject = RefusalSubject {
-        source: &source_std,
-        dest: &dest_std,
+        source: folder.source,
+        dest: folder.dest,
         source_size: None,
         source_is_directory: true,
     };
@@ -551,7 +546,7 @@ pub(super) async fn skip_if_folder_refused(
         Err(e) => {
             log::warn!(
                 "merge: couldn't count the skipped folder {}: {}",
-                LogPrivate::path(&*source_std),
+                LogPrivate::path(folder.source),
                 LogError(&e)
             );
             (0, 0)

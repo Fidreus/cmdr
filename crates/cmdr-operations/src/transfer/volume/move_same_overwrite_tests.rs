@@ -22,6 +22,7 @@ use crate::types::ConflictResolution;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::{InMemoryVolume, VolumeError};
 use std::path::Path;
+use std::path::PathBuf;
 
 const THE_USERS_BYTES: &[u8] = b"the user's own copy";
 
@@ -76,8 +77,8 @@ async fn a_refused_rename_leaves_the_destination_the_overwrite_was_replacing() {
         "op-same-move-overwrite-rename-refused",
         &make_state(&engine),
         Arc::clone(&volume) as Arc<dyn Volume>,
-        &[PathBuf::from("/doc.txt")],
-        Path::new("/inbox"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/doc.txt")]),
+        &crate::testing::app_path_of(Path::new("/inbox")),
         &overwrite_config(),
     )
     .await;
@@ -125,8 +126,8 @@ async fn a_refused_child_rename_leaves_the_merged_destination_child() {
         "op-same-merge-child-rename-refused",
         &make_state(&engine),
         Arc::clone(&volume) as Arc<dyn Volume>,
-        &[PathBuf::from("/album")],
-        Path::new("/inbox"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
+        &crate::testing::app_path_of(Path::new("/inbox")),
         &overwrite_config(),
     )
     .await;
@@ -184,8 +185,8 @@ async fn a_refused_rename_puts_back_the_folder_a_file_was_replacing() {
         "op-same-move-cross-type-rename-refused",
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
-        &[PathBuf::from("/clash")],
-        Path::new("/inbox"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/clash")]),
+        &crate::testing::app_path_of(Path::new("/inbox")),
         &VolumeCopyConfig {
             // Only an answered prompt may cross types.
             conflict_resolution: ConflictResolution::Stop,

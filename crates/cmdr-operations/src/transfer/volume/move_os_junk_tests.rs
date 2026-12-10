@@ -11,6 +11,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_junk_files::{OsJunkFiles, SAMPLE_JUNK_NAMES};
 use std::path::Path;
+use std::path::PathBuf;
 use std::time::Duration;
 
 /// Junk names from all three OSes, so each OS checks it skips another's junk too (#1416).

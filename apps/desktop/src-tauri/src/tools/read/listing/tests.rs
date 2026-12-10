@@ -18,6 +18,7 @@ fn dir_stats(size: u64, complete: bool, stale: bool, pending: bool) -> DirStats 
         recursive_size_pending_changes_in: None,
         recursive_size_complete: complete,
         recursive_size_stale: stale,
+        shown_size: Default::default(),
     }
 }
 
@@ -87,6 +88,41 @@ fn at(path: &str) -> Location {
 fn page_of(children: Vec<ChildEntry>) -> Page {
     let total = children.len();
     Page { rows: children, total }
+}
+
+/// A child named with an escape (built by hand) reads shown and
+/// `unaddressable`, while the row keeps its real name for the size join; a plain child
+/// serializes as it always did, with no flag.
+#[test]
+fn an_escaped_child_reads_shown_and_unaddressable() {
+    let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9").into_owned();
+    let child = row(&escaped, RowKind::Folder, Some(1));
+    assert_eq!(child.name, escaped, "the row keeps the name it's joined and sized by");
+    let wire = serde_json::to_value(&child).expect("serializes");
+    assert_eq!(wire["name"], serde_json::json!("caf\u{FFFD}"));
+    assert_eq!(wire["unaddressable"], serde_json::json!(true));
+
+    let plain = serde_json::to_value(row("plain", RowKind::File, Some(1))).expect("serializes");
+    assert_eq!(plain["name"], serde_json::json!("plain"));
+    assert!(plain.get("unaddressable").is_none(), "{plain}");
+}
+
+/// A folder holding an escape reads shown, marked `unaddressable`, in the result's `location`;
+/// a plain one keeps `Location`'s own `{ volumeId, path }` shape.
+#[test]
+fn an_escaped_location_reads_shown_and_unaddressable() {
+    let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9").into_owned();
+    let opts = ListOptions::default();
+    let shown = build_list_dir(&at(&format!("/data/{escaped}")), None, None, &fresh_volume(), &opts);
+    assert_eq!(
+        serde_json::to_value(&shown).expect("serializes")["location"],
+        serde_json::json!({ "volumeId": "root", "path": "/data/caf\u{FFFD}", "unaddressable": true })
+    );
+    let plain = build_list_dir(&at("/data/plain"), None, None, &fresh_volume(), &opts);
+    assert_eq!(
+        serde_json::to_value(&plain).expect("serializes")["location"],
+        serde_json::json!({ "volumeId": "root", "path": "/data/plain" })
+    );
 }
 
 #[test]

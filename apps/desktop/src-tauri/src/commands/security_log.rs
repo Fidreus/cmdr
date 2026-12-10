@@ -33,11 +33,11 @@ pub async fn reveal_security_log(app: AppHandle) -> Result<(), RevealSecurityLog
     let target = cmdr_fs::deadline::blocking_with_timeout(REVEAL_DEADLINE, None, move || {
         let target = crate::security_log::reveal_target(&data_dir);
         // Crossed up once: the reveal takes an app path, as every sender's.
-        cmdr_fs::app_path::AppPathBuf::from_native_unicode(&target).ok()
+        cmdr_fs::app_path::AppPathBuf::from_native(&target).ok()
     })
     .await
     .ok_or(RevealSecurityLogError::Unavailable)?;
-    crate::commands::file_actions::reveal_in_file_manager(target.into_string())
+    crate::commands::file_actions::reveal_in_file_manager(target.wire().into_owned())
         .await
         .map_err(|_| RevealSecurityLogError::Unavailable)
 }

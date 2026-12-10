@@ -80,11 +80,40 @@ Frosted-glass material, and two per-window modules feed them the two macOS setti
   `--glass-backdrop` to `none`, so a surface using the tokens needs no rule of its own. `prefers-reduced-motion`
   WKWebView does honor, so that one stays a media query.
 - **Child windows' own material.** Settings, the queue, and Debug open see-through over `NSVisualEffectView` only where
-  the `windowMaterial` capability says the OS draws one (macOS) and Reduce transparency is off; anywhere else they open
-  opaque in the system appearance (`#lib/child-window-material`), and the page's translucent fill sits on that solid
-  color. Gotcha/Why: the openers checked Reduce transparency alone, so on Windows Settings and the queue showed the
-  windows behind them (verified on Windows 10 22H2 build 19045, WebView2 157.0.4341.60, by screenshot, 2026-11-19). The
-  opaque fill is fixed at creation, so a live theme flip leaves it in the old appearance until the window reopens.
+  the `windowMaterial` capability says the OS draws one (macOS; Windows 11's Mica, switched by `MICA_BACKDROP` in
+  `apps/desktop/src-tauri/src/platform/windows/mod.rs`) and Reduce transparency is off; anywhere else they open opaque
+  in the system appearance (`#lib/child-window-material`), and the page's translucent fill sits on that solid color.
+  Every opener asks for `childWindowEffects(<macOS material>)`, which adds `Effect.Mica`: Tauri applies the first effect
+  the running OS knows. Gotcha/Why: the openers checked Reduce transparency alone, so on Windows Settings and the queue
+  showed the windows behind them (verified on Windows 10 22H2 build 19045, WebView2 157.0.4341.60, by screenshot,
+  2026-11-19). The opaque fill is fixed at creation, so a live light/dark flip leaves it in the old appearance until the
+  window reopens.
+- **Window creation fill under a custom theme.** Each window's native fill has one owner at a time: the OPENER at
+  creation, Rust after. An opaque window opens on the painting theme's `windowFill` (`themeWindowFill()` in
+  `#lib/theme`; the cache stands in before Rust's first answer): a glass window that opens opaque via
+  `childWindowMaterial`, the always-opaque ones (viewer, compare, shortcuts) via `themeCreationFill()`, which adds no
+  `backgroundColor` under the house look so it keeps the platform default exactly. A see-through window never takes a
+  fill (it would cover the material). Every opener then calls `reportWindowMaterial(label, opaque, themeFill)` with the
+  theme fill it actually used (`null` for the house fill or glass), and from there Rust repaints an opaque window's fill
+  on each theme change, and at once when that creation fill was already stale (`src-tauri/src/themes/CLAUDE.md`). The
+  main window's fill is Rust's from the first `set_theme_support`.
+- **Windows 11's Mica tokens** (`app-window-material.css`, under `:root[data-window-material='mica']`, which
+  `applyPlatformAttributes()` sets on Windows with the `windowMaterial` capability). Mica isn't vibrancy: it's opaque,
+  samples only the wallpaper, and pins the result's luminosity to its tint, so macOS's frame fill would only grey it
+  out. Fluent's layering instead: the frame (`--color-bg-settings-primary`, `--color-bg-queue-window`) is transparent,
+  the sidebar card is `LayerFillColorDefault` with `CardStrokeColorDefault`, no gradient, no shadow. Plain Mica, ❌ not
+  Mica Alt: Microsoft keeps Alt for tabbed title bars. `:not(.reduce-transparency)` hands Transparency effects off and
+  contrast themes back to § Reduced transparency's opaque fill (Windows swaps Mica for `SolidBackgroundFillColorBase`
+  then too). Windows 10 never gets the attribute.
+- **Decision/Why: AA rests on Mica's luminosity layer.** WinUI's recipe (`MicaController.h`,
+  `SystemBackdropBrushFactory.cpp`, `microsoft/microsoft-ui-xaml` `winui2/main`, 2026-12-09): a luminosity blend of the
+  tint at opacity 1 over the blurred wallpaper, then a color blend of the tint (light `#F3F3F3` at 0.5, dark `#202020`
+  at 0.8). Over every wallpaper color, that leaves light Mica at relative luminance 0.886–0.918 and dark at
+  0.0136–0.0158, so the weakest text (`#666666` light, `#aaaaaa` dark) holds 5.12:1 and 6.87:1 on the frame.
+  `app-window-material.test.ts` pins it over a 4,913-color wallpaper grid. The margin is thin against a weaker
+  luminosity layer (`#666666` drops under 4.5:1 below about 0.95), so if real Windows 11 looks brighter or darker than
+  the model, give the frame a layer fill rather than trusting the math. Assumes DWM's own Mica (`DWMSBT_MAINWINDOW`,
+  what Tauri's `Effect::Mica` sets) matches WinUI's.
 - **The Liquid Glass slider** (macOS 27 Appearance). The backend reads the undocumented `NSGlassTintAmount` global
   default, re-reading it each time the app becomes active
   (`apps/desktop/src-tauri/src/system_look/platform/macos/glass_tint.rs` has why no notification works), and
@@ -182,9 +211,9 @@ tooltips, `ModalDialog`'s chrome, focus rings, and scrollbars. Same shape as the
 - **Gotcha: a house look with no border or edge** (the select trigger, the switch track) gets its Windows edge from an
   inset shadow or a whole `border` shorthand token (`none` in the house look), so the house computed style doesn't
   change at all.
-- The a11y-contrast check (`scripts/check-a11y-contrast`) inlines `app.css`'s local `@import`s before it builds its var
-  table, so it resolves these house tokens; it models the house look only, and the Windows contrast pairs are pinned by
-  `app-controls.test.ts`.
+- The a11y-contrast check (`scripts/check-a11y-contrast`) reads `app.css`'s local `@import`s in place, so it resolves
+  these house tokens, and it models the Windows look and Mica too (its README § The house cascade). Its gates sweep the
+  Windows look only for the size tiers; the Windows contrast pairs are pinned by `app-controls.test.ts`.
 
 Each Windows token's WinUI resource key and file, the elevation shadows, the computed-style proof that the house look
 didn't move, and what CSS can't express: `docs/notes/windows-port/control-look-tokens.md`.
@@ -199,6 +228,37 @@ look too; `app.html` keeps the house stack as a literal for the boot screen. The
 same token. Windows' Animation effects setting arrives as `prefers-reduced-motion` through Chromium, so no backend
 reader exists for it. `app-controls.test.ts` pins the house values and the Windows ones. Sources, the optical-size gap,
 and the before/after proof: `docs/notes/windows-port/type-and-motion.md`.
+
+## Contrast themes
+
+Windows contrast themes (`forced-colors: active`, task 64) for everything that isn't a `lib/ui` primitive or a menu
+(those carry their own WinUI `HighContrast` pairs: § Control look tokens, § Menu look tokens).
+
+- **What Chromium does** (verified on Playwright's Chromium 1255, `emulateMedia({ forcedColors: 'active' })`,
+  2026-12-08): a background in any non-system color paints as `Canvas`, a `background-image` gradient is dropped, every
+  `box-shadow` is dropped (system colors too), every text run gets a `Canvas` backplate, and a system color the page
+  writes (`CanvasText`, `Highlight`, …) is kept as written. So a line, dot, bar, tint, or hairline that carried a state
+  vanished, while borders, outlines, and text survived.
+- **Tokens first: `app-forced-colors.css`** turns the ink tokens surfaces draw lines and marks with (the border family,
+  the text family, the status trio, the tab band and cursor hairline tokens, the disk-usage fills) into system colors,
+  so each background drawn with one shows again with no per-component rule: the pane divider, the footer edge, tab
+  separators, status dots, handles. `:root:root` outranks `html.increase-contrast`, which contrast themes also switch on
+  (`prefers-contrast: more`).
+- **❗ Never map `--color-accent`**: `#lib/accent-color` writes it inline on `:root`, which no stylesheet outranks. Map
+  the token derived from it instead.
+- **A state a tint, gradient, or shadow carried gets a rule beside its component**: the cursor row and the marked-file
+  bar (`app-file-list.css`), the active tab's band as a top border (`TabBar`), the volume chevron's CSS triangle
+  (`VolumeBreadcrumb`, forced sides turn it into a bar), the chosen `ToggleGroup` cell, the current Settings section
+  (`SettingsSidebar`).
+- **Decision/Why a fill opts its subtree out, a row draws an outline**: a `Highlight` fill under forced text shows each
+  word as a `Canvas` box (the backplate), so a filled element sets `forced-color-adjust: none` with the `Highlight` /
+  `HighlightText` pair. A file row can't: its cells write their own colors at higher specificity (size tiers, dates, the
+  marked red), so the cursor is an outline (2px `Highlight` focused, dashed `CanvasText` unfocused).
+- **Every block sits in `@supports (forced-color-adjust: none)`**, the Safari 15.4 floor's guard
+  (`scripts/vite-webkit-css-floor.ts`); the build fails without it.
+- **Tested in Chromium only**: the desktop E2E runs in WebKit, which has no contrast themes, so the website's demo suite
+  checks them (`apps/website/e2e/demo.spec.ts`, "contrast theme"). David's pass on real Windows:
+  `docs/notes/windows-port/screen-reader-and-contrast-checklist.md`.
 
 ## Display accessibility classes
 
@@ -251,8 +311,6 @@ Seven sheets, all global (no Svelte scoping). Who owns what:
 
 - `app.css`: the design tokens (`:root`, plus the dark-mode, Increase contrast, reduced-transparency, and old-WebKit
   override blocks), then the base element styles (focus ring, typography layer, `html` / `body`, `#app-root`).
-- `app-palette.css`: the static Tailwind color scale. Scheme-independent reference data with no `var()` dependencies, so
-  it's order-independent.
 - `app-reset.css`: the ress-derived reset, inside `@layer ress-reset`.
 - `app-field.css`: the `.text-field*` chrome behind `lib/ui/TextInput.svelte` and `lib/ui/TextArea.svelte`. Nothing else
   may use those classes.
@@ -264,16 +322,19 @@ Seven sheets, all global (no Svelte scoping). Who owns what:
   pane's dashed cursor outline) and the lists' always-visible classic scrollbars. Only rules that were identical in both
   views live here; see `lib/file-explorer/views/DETAILS.md` for what stayed per-view and why. Also `.pane-footer-edge`,
   the top edge every pane footer shares (`lib/file-explorer/pane/DETAILS.md`, "One footer height everywhere").
+- `app-theme.css`: the theme layer, every themeable token as a formula of the `--theme-*` inputs, gated on
+  `:root[data-theme]` so nothing in it matches without a theme. `docs/design-system.md` § The theme layer.
 
 ### Cascade order is load order, and it's manual
 
-`app.css` `@import`s the two order-independent sheets (palette, reset) at its top. The other four are imported from
-`routes/+layout.svelte`, in a fixed order, AFTER `app.css`.
+`app.css` `@import`s its order-independent partials (the reset among them) at its top. The other five are imported from
+`routes/+layout.svelte`, in a fixed order, AFTER `app.css`, with `app-theme.css` last: its `:root[data-theme]` blocks
+tie the Windows look's `(0,2,0)` and must win that tie on source order.
 
 **Why:** a CSS `@import` must sit at the top of its sheet, so `@import`-ing a sheet whose rules belong at the END would
 put them BEFORE everything that precedes them today. Wherever specificity ties, the winner flips, and the regression is
 invisible until someone notices a wrong border weeks later. Importing from the layout is what reproduces the original
-single-file order exactly. So: don't convert those four to `@import`s, and don't reorder the imports in the layout.
+single-file order exactly. So: don't convert those five to `@import`s, and don't reorder the imports in the layout.
 
 ### Moving a rule out of a component costs a class of specificity
 
@@ -298,15 +359,29 @@ instead: extract every `(selector, property, value)` triple from the before and 
 `.svelte-<hash>` classes and the added container prefix, and diff the sets. Anything that shows up on one side only is a
 rule you changed, not moved.
 
+### A color used by one component still lives in the token files
+
+About 200 `--color-*` tokens (palette aside) have a single `var()` reference, which reads like component-private styling
+in the global namespace. An audit (2026-12-09) found almost none can move, so don't re-run it expecting a cleanup:
+
+- **Look tokens** (`--color-button-*`, `-checkbox-*`, `-menu-*`, `-select-*`, …, 135 of them) are the per-OS control and
+  menu API: `app-controls-windows*.css`, `app-menu.css`, and `app-forced-colors.css` redefine them.
+- **Dynamic and pinned names**: `--color-tint-*` / `--color-tag-*` / `--color-disk-*` are built in TS; the contrast
+  checker reads `--color-selection-*`, `--color-toast-<level>-bg`, and the size and age tiers from the global var table;
+  `--color-apple-*` mirrors the checker's accent matrix.
+- **Why the rest stays**: `color-no-hex` and the `rgb()` ban hold everywhere but the token files, the contrast checker
+  resolves only global tokens (a localized text or fill color drops out of the gate silently), and a `color-mix()`
+  token's old-WebKit fallback lives in `app.css`'s fallback blocks.
+
 ### Stylelint covers the global sheets too
 
 `.stylelintrc.mjs` sets `customSyntax: 'postcss-html'` ONLY for `**/*.svelte` (it's what reaches a component's style
-block). Set config-wide, it once parsed every plain `.css` as HTML, found no style block, and passed all seven sheets
+block). Set config-wide, it once parsed every plain `.css` as HTML, found no style block, and passed every global sheet
 silently: 300 findings had piled up behind it (#1056). `runStylelintCheck` probes for it every run (a known-bad `.css`
 on stdin must report `declaration-no-important`), so the gap fails the lane instead of reopening quietly.
 
-- The rules apply here as in components; `app.css` alone may write hex and `rgb()` (the `**/app.css` override), since
-  it's where the tokens are defined.
+- The rules apply here as in components; only the token files (`app.css`, `app-menu.css`, `app-controls*.css`,
+  `app-window-material.css`) may write hex and `rgb()`, since they're where the colors are defined.
 - `--pane-tint-*-pct` sits in the `pane-` custom-property namespace: mix percentages, no color or spacing token.
 - `font-weight` takes only the three `--font-weight-*` tokens (and `inherit`). `app-reset.css` keeps the UA's
   `font-weight: bolder` / `700` with a disable each: it's a reset, not a design decision.

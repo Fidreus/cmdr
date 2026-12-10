@@ -338,6 +338,53 @@ fn test_build_pane_yaml() {
     assert!(yaml.contains("i:1 id:tab-2 [pinned] Downloads (/Users/test/Downloads)"));
 }
 
+/// A pane whose folder, cursor row, and tab hold an escape (built by hand): each reads shown
+/// (every escape as U+FFFD) and says it can't be sent back.
+#[test]
+fn an_escaped_pane_reads_shown_and_marked_unaddressable() {
+    let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9").into_owned();
+    let state = PaneState {
+        path: format!("/x/{escaped}"),
+        volume_id: Some("root".to_string()),
+        files: vec![PaneFileEntry {
+            name: escaped.clone(),
+            path: format!("/x/{escaped}/{escaped}"),
+            ..Default::default()
+        }],
+        cursor_index: 0,
+        view_mode: "brief".to_string(),
+        total_files: 1,
+        loaded_end: 1,
+        tabs: vec![TabInfo {
+            id: "tab-1".to_string(),
+            path: format!("/x/{escaped}"),
+            pinned: false,
+            active: true,
+        }],
+        ..Default::default()
+    };
+
+    let yaml = build_pane_yaml_with_options(&state, "  ", &StateOptions::default());
+
+    assert!(!yaml.contains(&escaped), "no escape reaches the agent: {yaml}");
+    assert!(
+        yaml.contains("  path: /x/caf\u{FFFD}\n  unaddressable: true\n"),
+        "{yaml}"
+    );
+    assert!(
+        yaml.contains("    name: caf\u{FFFD}\n    unaddressable: true\n"),
+        "{yaml}"
+    );
+    assert!(
+        yaml.contains("  - \"i:0 f caf\u{FFFD} [cur] [unaddressable]\""),
+        "{yaml}"
+    );
+    assert!(
+        yaml.contains("i:0 id:tab-1 [active] [unaddressable] caf\u{FFFD} (/x/caf\u{FFFD})"),
+        "{yaml}"
+    );
+}
+
 #[test]
 fn test_brief_cursor_detail_respects_loaded_window() {
     // Scrolled large directory: the files vec holds the loaded window
@@ -614,7 +661,7 @@ fn a_stale_recursive_size_is_marked() {
 
 /// On-disk size rides along ONLY when it diverges enough to change a decision
 /// (compression, sparse files, cloud placeholders). Same threshold as the UI's
-/// `hasSizeMismatch`, so the two surfaces never disagree about what's worth
+/// `shownSize.onDiskDiffers` (`cmdr_fs::entry::on_disk_differs`), so the two surfaces never disagree about what's worth
 /// mentioning; below it, the second number is pure tokens.
 #[test]
 fn on_disk_size_shows_only_when_it_diverges_enough_to_matter() {

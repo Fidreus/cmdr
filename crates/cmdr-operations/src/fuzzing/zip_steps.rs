@@ -5,7 +5,6 @@
 //! each one the archive gets a fresh `ArchiveVolume` and route, since the
 //! test registry forgets no index and a stale one reads entries that are gone.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_archive::mutator::Changeset;
@@ -67,12 +66,12 @@ impl StepContext<'_> {
         while let Some(folder) = folders.pop() {
             for entry in archive.list_directory(app(&folder), None).await.unwrap_or_default() {
                 if entry.is_directory {
-                    folders.push(entry.path.clone());
+                    folders.push(entry.path.wire().into_owned());
                 }
                 entries.push(entry);
             }
         }
-        entries.sort_by(|a, b| a.path.cmp(&b.path));
+        entries.sort_by(|a, b| a.path.wire().cmp(&b.path.wire()));
         entries
     }
 
@@ -86,7 +85,7 @@ impl StepContext<'_> {
         // The archive itself is never one of its own sources.
         let candidates: Vec<(AppPathBuf, bool)> = super::user_entries(self.sides.get(from))
             .into_iter()
-            .filter(|(path, _)| !(same_side && path.as_str() == ZIP))
+            .filter(|(path, _)| !(same_side && &*path.wire() == ZIP))
             .collect();
         let sources = pick_from(&candidates, step.sources);
         let mut folders = vec![ZIP.to_owned()];
@@ -95,7 +94,7 @@ impl StepContext<'_> {
                 .await
                 .into_iter()
                 .filter(|entry| entry.is_directory)
-                .map(|entry| entry.path),
+                .map(|entry| entry.path.wire().into_owned()),
         );
         let dest = folders[usize::from(step.to) % folders.len()].clone();
         let is_move = step.kind == StepKind::MoveIntoZip;
@@ -115,7 +114,7 @@ impl StepContext<'_> {
         let act = StepAct::Transfer(Transfer {
             is_move,
             source_volume: self.sides.id(from).to_owned(),
-            sources: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            sources: sources.iter().map(|path| path.wire().into_owned()).collect(),
             dest_volume: self.sides.id(zip_side).to_owned(),
             dest_folder: snapshot_path(&dest),
             policy: step.policy,
@@ -162,7 +161,7 @@ impl StepContext<'_> {
         let act = StepAct::Transfer(Transfer {
             is_move,
             source_volume: self.sides.id(zip_side).to_owned(),
-            sources: sources.iter().map(|path| snapshot_path(path.as_str())).collect(),
+            sources: sources.iter().map(|path| snapshot_path(&path.wire())).collect(),
             dest_volume: self.sides.id(to).to_owned(),
             dest_folder: dest.clone(),
             policy: step.policy,
@@ -233,8 +232,8 @@ impl StepContext<'_> {
         let taken = |path: &str| entries.iter().any(|entry| entry.path == path);
         let (change, changeset) = match step.zip_edit {
             ZipEditKind::Delete => {
-                let deletes = picked.iter().map(|path| inner(path.as_str())).collect();
-                let targets = picked.iter().map(|path| snapshot_path(path.as_str())).collect();
+                let deletes = picked.iter().map(|path| inner(&path.wire())).collect();
+                let targets = picked.iter().map(|path| snapshot_path(&path.wire())).collect();
                 (
                     ZipChange::Delete(targets),
                     Changeset {
@@ -247,12 +246,12 @@ impl StepContext<'_> {
                 let Some(from) = picked.first() else {
                     return record("ZipEdit rename (empty archive)".to_owned(), StepOutcome::NothingToDo);
                 };
-                let to = free_name(from.as_str(), "renamed", &taken);
+                let to = free_name(&from.wire(), "renamed", &taken);
                 let change = ZipChange::Rename {
-                    from: snapshot_path(from.as_str()),
+                    from: snapshot_path(&from.wire()),
                     to: snapshot_path(&to),
                 };
-                let renames = vec![(inner(from.as_str()), inner(&to))];
+                let renames = vec![(inner(&from.wire()), inner(&to))];
                 (
                     change,
                     Changeset {
@@ -267,7 +266,7 @@ impl StepContext<'_> {
                     entries
                         .iter()
                         .filter(|entry| entry.is_directory)
-                        .map(|entry| entry.path.clone()),
+                        .map(|entry| entry.path.wire().into_owned()),
                 );
                 let parent = &folders[usize::from(step.to) % folders.len()];
                 let path = free_name(&format!("{parent}/new folder"), "", &taken);
@@ -289,11 +288,10 @@ impl StepContext<'_> {
         let sink = self.sink(step);
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
         let started = if let ZipEditKind::Delete = step.zip_edit {
-            let sources: Vec<PathBuf> = picked.iter().map(super::native).collect();
-            crate::testing::route_archive_delete(self.engine, events, &sources, volume, 0, None).await
+            crate::testing::route_archive_delete(self.engine, events, &picked, volume, 0, None).await
         } else {
             let request = ArchiveEditRequest {
-                archive_path: PathBuf::from(ZIP),
+                archive_path: app(ZIP).to_owned(),
                 parent_volume_id: volume.to_owned(),
                 changeset,
                 summary: OperationSummaryText::default(),
@@ -317,10 +315,10 @@ impl StepContext<'_> {
 fn depth_two(entries: &[FileEntry]) -> Vec<(AppPathBuf, bool)> {
     entries
         .iter()
-        .filter(|entry| inner(&entry.path).split('/').count() <= 2)
+        .filter(|entry| inner(&entry.path.wire()).split('/').count() <= 2)
         .filter_map(|entry| {
             Some((
-                AppPathBuf::parse(&entry.path, PathFlavor::Posix).ok()?,
+                AppPathBuf::parse(&entry.path.wire(), PathFlavor::Posix).ok()?,
                 entry.is_directory,
             ))
         })
@@ -333,8 +331,8 @@ fn free_name(path: &str, tag: &str, taken: &impl Fn(&str) -> bool) -> String {
     let app = AppPathBuf::parse(path, PathFlavor::Posix).expect("an archive path");
     let parent = app
         .parent()
-        .map_or_else(|| "/".to_owned(), |parent| parent.as_str().to_owned());
-    let leaf = app.file_name().unwrap_or_default().to_owned();
+        .map_or_else(|| "/".to_owned(), |parent| parent.wire().into_owned());
+    let leaf = app.file_name().map(|name| name.wire().into_owned()).unwrap_or_default();
     let (stem, ext) = match leaf.rfind('.') {
         Some(dot) if dot > 0 => (&leaf[..dot], &leaf[dot..]),
         _ => (leaf.as_str(), ""),

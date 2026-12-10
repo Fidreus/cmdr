@@ -12,7 +12,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use super::conflict_compare::{LocalClash, identical_candidate, identical_for_skip_blocking, skip_identical_on};
+use super::conflict_compare::{LocalClash, identical_for_skip_blocking, skip_identical_on};
+use super::conflict_compare_cell::identical_candidate;
 use super::conflict_slot::ConflictResolutionResponse;
 use super::error_classification::classify_io_error;
 use super::event_sinks::OperationEventSink;
@@ -20,8 +21,8 @@ use super::host::EngineHost;
 use super::look_alike::is_look_alike_clash;
 use super::state::WriteOperationState;
 use super::types::{
-    ConflictId, ConflictResolution, KnownSize, WriteConflictEvent, WriteConflictResolvedEvent, WriteOperationConfig,
-    WriteOperationError,
+    ConflictId, ConflictInfo, ConflictResolution, KnownSize, WriteConflictEvent, WriteConflictResolvedEvent,
+    WriteOperationConfig, WriteOperationError,
 };
 use super::unique_name::find_unique_name;
 
@@ -614,7 +615,7 @@ fn reduce_with_stats(
         match stat {
             Ok(meta) => Ok(Some(meta)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(classify_io_error(e, path.display().to_string())),
+            Err(e) => Err(classify_io_error(e, crate::wire_paths::path_text(path))),
         }
     }
     Ok(reduce_conditional_resolution(
@@ -702,7 +703,7 @@ fn apply_resolution(
         ConflictResolution::Stop => {
             // Should not happen - Stop waits for user input
             Err(WriteOperationError::DestinationExists {
-                path: dest_path.display().to_string(),
+                path: crate::wire_paths::path_text(dest_path),
             })
         }
         ConflictResolution::Skip => Ok(None),
@@ -810,8 +811,8 @@ fn build_conflict_event(
     WriteConflictEvent {
         operation_id: operation_id.to_string(),
         conflict_id,
-        source_path: source.path.display().to_string(),
-        destination_path: destination.path.display().to_string(),
+        source_path: crate::wire_paths::path_text(source.path),
+        destination_path: crate::wire_paths::path_text(destination.path),
         source_size,
         destination_size,
         source_modified: unix_secs(source_meta),
@@ -826,6 +827,107 @@ fn build_conflict_event(
         destination_volume_id: None,
         comparable: false,
     }
+}
+
+// ============================================================================
+// Conflict info helpers
+// ============================================================================
+
+/// Calculates destination path for a source file relative to source root.
+pub(super) fn calculate_dest_path(
+    path: &Path,
+    source_root: &Path,
+    dest_root: &Path,
+) -> Result<PathBuf, WriteOperationError> {
+    // If path is the source root itself, use the filename in dest_root
+    if path == source_root {
+        let file_name = path.file_name().ok_or_else(|| WriteOperationError::IoError {
+            path: crate::wire_paths::path_text(path),
+            message: "Invalid source path".into(),
+        })?;
+        // allowed-std-join: the local dry run's native roots
+        return Ok(dest_root.join(file_name));
+    }
+
+    // Otherwise, strip the source root's parent and join with dest_root
+    let source_parent = source_root.parent().unwrap_or(source_root);
+    let relative = path
+        .strip_prefix(source_parent)
+        .map_err(|_| WriteOperationError::IoError {
+            path: crate::wire_paths::path_text(path),
+            message: "Failed to calculate relative path".into(),
+        })?;
+
+    // allowed-std-join: the local dry run's native roots
+    Ok(dest_root.join(relative))
+}
+
+/// Creates ConflictInfo for a source/destination pair.
+pub(super) fn create_conflict_info(
+    source: &Path,
+    dest: &Path,
+    source_metadata: &fs::Metadata,
+) -> Result<Option<ConflictInfo>, WriteOperationError> {
+    let dest_metadata = match fs::symlink_metadata(dest) {
+        Ok(m) => m,
+        Err(_) => return Ok(None), // No conflict if dest doesn't exist
+    };
+
+    let source_modified = source_metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs());
+
+    let dest_modified = dest_metadata
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs());
+
+    let destination_is_newer = match (source_modified, dest_modified) {
+        (Some(s), Some(d)) => d > s,
+        _ => false,
+    };
+
+    Ok(Some(ConflictInfo {
+        source_path: crate::wire_paths::path_text(source),
+        destination_path: crate::wire_paths::path_text(dest),
+        source_size: source_metadata.len(),
+        destination_size: dest_metadata.len(),
+        source_modified,
+        destination_modified: dest_modified,
+        destination_is_newer,
+        is_directory: source_metadata.is_dir(),
+    }))
+}
+
+/// Samples conflicts if there are too many, using reservoir sampling.
+pub(super) fn sample_conflicts(conflicts: Vec<ConflictInfo>, max_count: usize) -> (Vec<ConflictInfo>, bool) {
+    if conflicts.len() <= max_count {
+        return (conflicts, false);
+    }
+
+    // Use reservoir sampling for uniform random selection
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let mut sampled: Vec<ConflictInfo> = conflicts.iter().take(max_count).cloned().collect();
+
+    for (i, conflict) in conflicts.iter().enumerate().skip(max_count) {
+        // Deterministic "random" based on path hash for reproducibility
+        let mut hasher = DefaultHasher::new();
+        conflict.source_path.hash(&mut hasher);
+        i.hash(&mut hasher);
+        let hash = hasher.finish();
+        let j = (hash as usize) % (i + 1);
+
+        if j < max_count {
+            sampled[j] = conflict.clone();
+        }
+    }
+
+    (sampled, true)
 }
 
 // The tests are split by topic into `#[path]` children so this module stays

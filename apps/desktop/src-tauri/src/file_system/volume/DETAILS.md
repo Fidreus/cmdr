@@ -839,7 +839,10 @@ that one mount left:
 
 **Windows: the drive flight** (task 39b, `eject/platform/drive_flight.rs` + `eject/platform/windows.rs`). Windows has
 no unmount tool, so an ejectable drive's `DiskutilEject` runs a flight of its own over the drive's UNIT: every volume the
-request takes down with it (no `disk_reach`, no Eject all).
+request takes down with it (no `disk_reach`, no Eject all). An SMB share's `DiskutilUnmount` runs Windows' "unmount
+tool", which is `WNetCancelConnection2W` on its drive letter (forced only for `ForceUnmount`), so open files settle as
+`UnmountRefused`; a share with no letter lets go of its UNC root (`volumes::let_go_of_share_root`). ❌ Never a tool that
+"couldn't start": that settled as `Unexpected` (real-Windows check, 2026-12-08).
 
 1. **Which drives, and how** (`cmdr_fs::volume::windows_eject`, pure; the bus read is
    `volumes/platform/windows/storage.rs`): a stick, card, or any `DRIVE_REMOVABLE` drive, and a fixed disk on USB,
@@ -847,7 +850,9 @@ request takes down with it (no `disk_reach`, no Eject all).
    what the tray's "Safely remove" does); a disc comes out with its drive staying (lock, dismount,
    `IOCTL_STORAGE_EJECT_MEDIA`); a mounted VHD, VHDX, or ISO detaches (lock, dismount, `DetachVirtualDisk` on its
    backing file, the lock held until the detach returns), whatever drive type it reports, the parity of a macOS disk
-   image. Never the system drive, an internal disk (a hot-plug SATA port included: Explorer offers no Eject there and a
+   image. An unelevated VHD or VHDX detach answers 1314 (no `SE_MANAGE_VOLUME_NAME`); then the lock and image handles
+   close and File Explorer's own Eject verb runs, which needs no privilege, and only a drive that actually left counts
+   (`eject/platform/windows_shell_eject.rs`). Never the system drive, an internal disk (a hot-plug SATA port included: Explorer offers no Eject there and a
    misclick takes a working disk offline), a share, a `subst`, or a RAM disk. Decision/Why per route and the API
    evidence: the two files' headers.
 2. **The unit** (`volumes/platform/windows/device_tree.rs`, read on the blocking pool under `DISK_RESOLVE_DEADLINE`):
@@ -868,7 +873,12 @@ request takes down with it (no `disk_reach`, no Eject all).
    device or a module, never a process Cmdr could word, and the Restart Manager scan that could isn't wired up. A denied
    open, lock, or detach (a VHD's volume opens for writing, an administrator's right) and `CR_ACCESS_DENIED` /
    `PNP_VetoInsufficientRights` → `NeedsAdministrator` (`errors.eject.needsAdministrator`), ❌ never a veto's "close
-   your files". Anything else (no removable ancestor) → `Unexpected`. On every non-eject the watcher takes back and each
+   your files". Anything else Windows turns down or Cmdr can't ask (no removable ancestor, a dismount refused, no image
+   file named) → `OsDeclined` (`errors.eject.osDeclined`: try again, or eject it from File Explorer), ❌ never the
+   catch-all `Unexpected`, whose words name nothing to do. A VHD's image file comes from
+   `GetStorageDependencyInformation` with `HOST_VOLUMES`, asked after the lock and BEFORE the dismount
+   (`windows.rs::BACKING_FILE_QUERY`; without the flag Windows lists the images stored ON the volume, which is how
+   the real-Windows check of 2026-12-07 found the eject never detaching). On every non-eject the watcher takes back and each
    index the flight stopped resumes through the gate (`DriveResume`), its epoch read at hand-back, ❌ not at the stop: a
    removal query reaching an untracked drive's watcher may have released it again. ❌ Never forced.
 5. **A timeout answers `TimedOut` at once, but the unit LINGERS in the ejecting set** (the ownership

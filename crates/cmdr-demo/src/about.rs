@@ -140,7 +140,7 @@ impl DemoAbout {
         let target = target_of(&entry);
         // The path's last name, as the desktop's plan reads it (`Path::extension`).
         let extension = (target == AboutTarget::File)
-            .then(|| path.extension().map(str::to_owned))
+            .then(|| path.extension().map(|extension| extension.wire().into_owned()))
             .flatten();
         let caps = VolumeCaps {
             // The bytes are in memory: reading the first and last of them is free.
@@ -298,8 +298,8 @@ fn identity_of(entry: &FileEntry) -> Identity {
     let seconds = |at: Option<u64>| at.and_then(|at| i64::try_from(at).ok());
     let is_dir = entry.is_directory;
     Identity {
-        name: ItemText::new(&entry.name),
-        name_hid: hidden_in_name(&entry.name),
+        name: ItemText::new(&entry.listed_name()),
+        name_hid: hidden_in_name(&entry.listed_name()),
         logical_size: if is_dir { None } else { entry.size },
         physical_size: if is_dir { None } else { entry.physical_size },
         created: seconds(entry.created_at),

@@ -104,6 +104,14 @@
   "@fileOperations.delete.scanDir": {
     "sourceHash": "46b23b5"
   },
+  "fileOperations.delete.countStoppedNothing": "Het tellen van deze onderdelen lukte niet, dus de grootte is onbekend.",
+  "@fileOperations.delete.countStoppedNothing": {
+    "sourceHash": "0ed41ec"
+  },
+  "fileOperations.delete.countStoppedPartway": "Het tellen stopte voortijdig, dus er kan meer zijn dan dit.",
+  "@fileOperations.delete.countStoppedPartway": {
+    "sourceHash": "99d0f45"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Verwijder definitief} other {Verwijder}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"
@@ -1013,6 +1021,10 @@
   "fileOperations.transferProgress.sizeProgressValueText": "{doneText} van {totalText}",
   "@fileOperations.transferProgress.sizeProgressValueText": {
     "sourceHash": "edce3be"
+  },
+  "fileOperations.transferProgress.milestoneAnnouncement": "{percentText} klaar",
+  "@fileOperations.transferProgress.milestoneAnnouncement": {
+    "sourceHash": "2ab457c"
   },
   "fileOperations.transferProgress.sizeEstimateNote": "Dit is een schatting: de exacte grootte is nog niet bekend.",
   "@fileOperations.transferProgress.sizeEstimateNote": {

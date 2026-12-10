@@ -15,11 +15,15 @@
     import { initReactiveSettings, cleanupReactiveSettings } from '#lib/settings/reactive-settings.svelte.js'
     import { initVolumeTints, cleanupVolumeTints } from '#lib/file-explorer/pane/volume/volume-tint.svelte.js'
     import { initAccentColor, cleanupAccentColor } from '#lib/accent-color.js'
+    import { initThemeFeedback } from '#lib/theme/theme-feedback.js'
+    import { initThemeContrastProbe } from '#lib/theme/theme-contrast-probe.js'
+    import { initThemeFonts } from '#lib/theme/theme-fonts.js'
     import { initGlassMaterial, cleanupGlassMaterial } from '#lib/glass-material.js'
     import { initDisplayAccessibility, cleanupDisplayAccessibility } from '#lib/display-accessibility.js'
     import { initIconDisplayVariant, cleanupIconDisplayVariant } from '#lib/icon-cache.js'
     import { logWebkitCompat } from '#lib/utils/webkit-compat.js'
     import { initFocusWatchdog } from '#lib/focus-watchdog.js'
+    import { initStrandedFocusGuard } from '#lib/stranded-focus.js'
     import { initTextSize, cleanupTextSize } from '#lib/text-size.svelte.js'
     import { initializeShortcuts } from '#lib/shortcuts/index.js'
     import {
@@ -173,6 +177,9 @@
     let mtpPermissionUnlistenPromise: Promise<() => void> | undefined
     let mtpConnectedUnlistenPromise: Promise<() => void> | undefined
     let updateCleanup: (() => void) | undefined
+    let stopThemeFeedback: (() => void) | undefined
+    let stopThemeContrastProbe: (() => void) | undefined
+    let stopThemeFonts: (() => void) | undefined
     let aiCleanup: (() => void) | undefined
     let unhostErrorReportDialog: (() => void) | undefined
 
@@ -196,6 +203,9 @@
         // while the main window is active and no dialog is open, log a WARN
         // with the offending activeElement so we can trace the culprit.
         initFocusWatchdog()
+        // And fix the commonest leak: the focused element unmounting (the corner hourglass when
+        // indexing ends) puts focus home instead of on `<body>`.
+        initStrandedFocusGuard()
 
         // All async setup, as ordered steps. Each is awaited before the next and runs inside
         // its own catch (`init-steps.ts`), so one step that throws never skips the rest.
@@ -274,6 +284,27 @@
             { name: 'shortcuts', run: initializeShortcuts },
             // Set up MCP settings bridge (allows MCP tools to query/modify settings)
             { name: 'mcpMainBridge', run: setupMcpMainBridge },
+            // The theme author's toast: each save's problems, cleared on a clean one.
+            {
+                name: 'themeFeedback',
+                run: () => {
+                    stopThemeFeedback = initThemeFeedback()
+                },
+            },
+            // A user theme's low-contrast pairs, measured where the panes paint, for Settings' status line.
+            {
+                name: 'themeContrastProbe',
+                run: () => {
+                    stopThemeContrastProbe = initThemeContrastProbe()
+                },
+            },
+            // A theme's fonts: the pane's widths follow its face, and a missing font gets a note.
+            {
+                name: 'themeFonts',
+                run: () => {
+                    stopThemeFonts = initThemeFonts()
+                },
+            },
             // Questions a tool puts to a person (`tools/ask.rs`).
             { name: 'toolAsk', run: setupToolAsk },
             // Set up the restricted-settings bridge (persists viewer-originated
@@ -355,6 +386,9 @@
         cleanupSettingsApplier()
         cleanupVolumeTints()
         cleanupMcpMainBridge()
+        stopThemeFeedback?.()
+        stopThemeContrastProbe?.()
+        stopThemeFonts?.()
         cleanupToolAsk()
         cleanupRestrictedSettingsBridge()
         cleanupAutoSendToastListener()

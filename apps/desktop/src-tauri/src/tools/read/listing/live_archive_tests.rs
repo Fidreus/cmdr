@@ -1,10 +1,6 @@
 //! `list_dir`'s live read inside an archive: the pane's archive-aware resolve
 //! serves it, the privacy gate still guards the archive's own path first, and an
 //! archive inside an archive answers `notAFolder`.
-//!
-//! Unix only: `gate_local`'s link walk starts at `/`, so on Windows it places no
-//! `C:/…` folder (#1411).
-#![cfg(unix)]
 
 use std::io::Write;
 use std::path::Path;
@@ -108,7 +104,7 @@ fn routes_through(volume: Arc<dyn Volume>, asked: Arc<AtomicBool>) -> LiveRoute 
 /// One `list_dir` live read of `path` (under `dir`) under `policy`, plus whether
 /// anything was routed.
 async fn list(dir: &TestDir, path: &str, policy: GatePolicy) -> (Value, bool) {
-    let root = native_app_path(dir).as_str().to_string();
+    let root = native_app_path(dir).wire().into_owned();
     let facts = facts_for(&root);
     let resolved = resolve(
         &facts,
@@ -163,7 +159,7 @@ async fn a_zip_root_lists_its_entries_and_says_they_come_from_an_archive() {
             .is_some_and(|note| note.contains("archive")),
         "{answer}"
     );
-    let root = native_app_path(&dir).as_str().to_string();
+    let root = native_app_path(&dir).wire().into_owned();
     assert_eq!(
         answer["location"],
         json!({ "volumeId": VOLUME_ID, "path": format!("{root}/guarded/release.zip") })
@@ -221,7 +217,7 @@ async fn an_archive_the_resolve_couldnt_decide_is_unreachable() {
     use cmdr_fs::volume::{ResolvedVolume, RoutedKind};
 
     let dir = folder_with_release_zip("live-archive-undecided");
-    let root = native_app_path(&dir).as_str().to_string();
+    let root = native_app_path(&dir).wire().into_owned();
     let facts = facts_for(&root);
     let resolved = resolve(
         &facts,

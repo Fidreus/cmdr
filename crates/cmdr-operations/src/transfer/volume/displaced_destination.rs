@@ -18,14 +18,14 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, RecordHome, TrackedRecord};
+use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, TrackedRecord, VolumeHome};
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{KeptAsideReason, RecoveredOriginal};
 use super::super::recovered_name::{rescue_out_of_temp_space, take_kept_originals};
 use super::super::staged_paths::{native_spelling, typed_aside};
 use super::super::volume_outage::{OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
 use super::cleanup::{TreeRemoval, remove_tree};
-use super::transfer_error::{PathRole, PathedVolumeError};
+use super::transfer_error::{FailedAt, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -65,7 +65,7 @@ pub(crate) struct DisplacedDestination {
     /// the rename that replaces it doesn't leave the user's file wearing a
     /// scratch name with nothing that knows what it is. `None` for an operation
     /// that never named its destination volume, which production always does.
-    record: Option<TrackedRecord>,
+    record: Option<TrackedRecord<AppPathBuf>>,
     state: Arc<WriteOperationState>,
 }
 
@@ -89,7 +89,7 @@ impl std::fmt::Debug for DisplacedDestination {
 ///
 /// ❗ The record is VOLUME-SPACE homed, ❌ never worked out from the path: these
 /// paths are the destination volume's own, and a direct SMB session's `/photos`
-/// is not this Mac's. `RecordHome::volume_space` is what keeps the sweep's
+/// is not this Mac's. `VolumeHome` is what keeps the sweep's
 /// `std::fs` off them.
 ///
 /// ❗ **Classify before acting.** A rename that fails on the transport
@@ -106,16 +106,13 @@ pub(crate) async fn displace_destination(
     original_app: &AppPath,
     is_directory: bool,
 ) -> Result<Option<DisplacedDestination>, PathedVolumeError> {
-    // The record, the mount check, and the logs read the `std::path` spelling.
-    let original_std = native_spelling(original_app);
-    let original: &Path = &original_std;
     // A folder aside goes as a tree once its replacement lands
     // ([`DisplacedDestination::discard`]), so one with a drive mounted inside it
     // is refused before it's set aside.
     if is_directory {
-        super::super::super::mount_boundary::refuse_a_volume_mount_inside(&**volume, original, state)
+        super::super::super::mount_boundary::refuse_a_volume_mount_inside(&**volume, original_app, state)
             .await
-            .map_err(|refusal| PathedVolumeError::refused(original, refusal))?;
+            .map_err(|refusal| PathedVolumeError::refused(original_app, refusal))?;
     }
     let (aside, aside_app) = mint_aside(original_app, state);
     // On disk before the rename below puts the original here (`track_in`). The
@@ -124,11 +121,11 @@ pub(crate) async fn displace_destination(
         Some(volume_id) => Some(
             in_flight_temps::track_in(
                 state,
-                RecordHome::volume_space(volume_id),
+                VolumeHome::new(volume_id),
                 ItemKind::VolumeAside {
-                    destination: original.to_path_buf(),
+                    destination: original_app.to_owned(),
                 },
-                aside.path(),
+                &aside_app,
             )
             .await
             .0,
@@ -151,7 +148,7 @@ pub(crate) async fn displace_destination(
             }
             Err(refused) if refused.transport_fault().is_none() => {
                 displaced.forget();
-                return Err(PathedVolumeError::new(PathRole::Destination, original, refused));
+                return Err(PathedVolumeError::new(PathRole::Destination, original_app, refused));
             }
             Err(cut_off) => cut_off,
         };
@@ -180,7 +177,7 @@ pub(crate) async fn displace_destination(
             continue;
         }
         settle_unfinished_aside(displaced, volume).await;
-        let failure = PathedVolumeError::new(PathRole::Destination, original, error);
+        let failure = PathedVolumeError::new(PathRole::Destination, original_app, error);
         return Err(match ended {
             OutageEnd::Cancelled => failure.into_cancelled(),
             _ => {
@@ -201,7 +198,7 @@ async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<d
         Err(VolumeError::NotFound(_)) => displaced.forget(),
         Ok(_) => {
             let state = Arc::clone(&displaced.state);
-            let original = displaced.original.clone();
+            let original = displaced.original_app.clone();
             if let Some(kept) = displaced.restore(volume).await {
                 log::warn!(
                     target: "copy",
@@ -217,7 +214,7 @@ async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<d
 
 /// Drops a record for a rename that never happened, so nothing is claimed to be
 /// on disk that isn't.
-fn retire(state: &Arc<WriteOperationState>, record: Option<&TrackedRecord>) {
+fn retire(state: &Arc<WriteOperationState>, record: Option<&TrackedRecord<AppPathBuf>>) {
     if let Some(record) = record {
         in_flight_temps::retire(state, record);
     }
@@ -249,9 +246,14 @@ pub(crate) struct KeptAside {
 }
 
 impl KeptAside {
-    /// The original that was at `path`, as the failure names it.
-    pub(crate) fn of(&self, path: &Path) -> RecoveredOriginal {
-        RecoveredOriginal::new(path, &self.at, self.reason)
+    /// The original that was at `path`, as the failure names it (spelled as
+    /// `Path::display()` spelled it, through `failed_path_text`).
+    pub(crate) fn of(&self, path: &(impl FailedAt + ?Sized)) -> RecoveredOriginal {
+        RecoveredOriginal {
+            path: failed_path_text(&path.failed_at()),
+            kept_at: crate::wire_paths::path_text(&self.at),
+            reason: self.reason,
+        }
     }
 }
 
@@ -262,7 +264,7 @@ impl DisplacedDestination {
         aside_app: AppPathBuf,
         original_app: &AppPath,
         is_directory: bool,
-        record: Option<TrackedRecord>,
+        record: Option<TrackedRecord<AppPathBuf>>,
         state: &Arc<WriteOperationState>,
     ) -> Self {
         Self {
@@ -289,13 +291,12 @@ impl DisplacedDestination {
     /// must ❌ not be renamed.
     pub(crate) async fn hold_for_swap(
         state: &Arc<WriteOperationState>,
-        home: Option<RecordHome>,
+        home: Option<VolumeHome>,
         original_app: &AppPath,
         replacement_size: u64,
     ) -> Result<Self, NotOnDisk> {
         let (aside, aside_app) = mint_aside(original_app, state);
-        let original = native_spelling(original_app);
-        let record = in_flight_temps::hold_aside(state, home, aside.path(), &original, replacement_size).await?;
+        let record = in_flight_temps::hold_aside(state, home, &aside_app, original_app, replacement_size).await?;
         Ok(Self::new(aside, aside_app, original_app, false, record, state))
     }
 
@@ -513,9 +514,9 @@ impl DisplacedLedger {
 
     /// The top-level source that landed at `dest_root` finished in full, so every
     /// aside at or under it was replaced by something complete.
-    pub(super) fn landed_under(&self, dest_root: &Path) {
+    pub(super) fn landed_under(&self, dest_root: &AppPath) {
         for held in self.held.lock_ignore_poison().iter_mut() {
-            if held.displaced.original.starts_with(dest_root) {
+            if super::copy::at_or_under(&held.displaced.original_app, dest_root) {
                 held.landed = true;
             }
         }
@@ -583,7 +584,7 @@ async fn restore_into(
     volume: &Arc<dyn Volume>,
     recovered: &mut Vec<RecoveredOriginal>,
 ) {
-    let original = displaced.original.clone();
+    let original = displaced.original_app.clone();
     if let Some(kept) = displaced.restore(volume).await {
         log::warn!(
             target: "copy",

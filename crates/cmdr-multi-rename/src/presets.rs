@@ -1,16 +1,17 @@
 //! Saved Multi-Rename settings: named presets in the user's order (TC's F2
 //! "Load/save settings" list), and the settings the last sheet closed with. Pure
-//! list ops and types: the host keeps the lists and their files.
+//! list ops and types: the host keeps the lists and their files. The list rules
+//! (`save_in`, `move_in`, `rename_in`, `delete_in`) are `cmdr-presets`', which
+//! Synchronize folders' presets keep too; the seeds and Update are this sheet's own.
 
 use serde::{Deserialize, Serialize};
 
+pub use cmdr_presets::{MAX_PRESETS, PresetMove, PresetSaveRefusal, delete_in, move_in, rename_in, save_in};
+use cmdr_presets::{Preset, name_key};
 use cmdr_recents::RecentItem;
 
 use super::mask::fill_counter_defaults;
 use super::plan::MultiRenameSpec;
-
-/// How many presets the list holds; saving a new one past it is refused.
-pub const MAX_PRESETS: usize = 200;
 
 /// One saved preset.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -65,85 +66,22 @@ impl<'de> Deserialize<'de> for MultiRenamePreset {
     }
 }
 
-impl MultiRenamePreset {
-    /// A preset is its name, trimmed and in any case: saving under a name that's
-    /// taken replaces that preset.
-    fn key(&self) -> String {
-        name_key(&self.name)
+impl Preset for MultiRenamePreset {
+    fn id(&self) -> &str {
+        &self.id
     }
-}
 
-fn name_key(name: &str) -> String {
-    name.trim().to_lowercase()
-}
-
-/// Why a save didn't change the list. Typed, so the sheet words it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub enum PresetSaveRefusal {
-    /// The list holds `max` presets already, and this name is a new one.
-    ListFull { max: u32 },
-}
-
-/// Saves `preset`: over the preset with its name, where that one stands, or as a
-/// new one at the end, so no other preset's number moves. A new one past `max` is
-/// refused, and the list stays as it was.
-pub fn save_in(
-    presets: &mut Vec<MultiRenamePreset>,
-    mut preset: MultiRenamePreset,
-    max: usize,
-) -> Result<(), PresetSaveRefusal> {
-    let key = preset.key();
-    if let Some(at) = presets.iter().position(|p| p.key() == key) {
-        presets[at] = preset;
-        // A list that somehow grew two presets with one name heals here.
-        let id = presets[at].id.clone();
-        presets.retain(|p| p.id == id || p.key() != key);
-        return Ok(());
+    fn set_id(&mut self, id: String) {
+        self.id = id;
     }
-    if presets.len() >= max {
-        return Err(PresetSaveRefusal::ListFull {
-            max: u32::try_from(max).unwrap_or(u32::MAX),
-        });
+
+    fn name(&self) -> &str {
+        &self.name
     }
-    // Keep ids unique even when the caller hands over one the list holds.
-    if presets.iter().any(|p| p.id == preset.id) {
-        preset.id = uuid::Uuid::new_v4().to_string();
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
     }
-    presets.push(preset);
-    Ok(())
-}
-
-/// Which way Move up / Move down takes a preset in the list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub enum PresetMove {
-    Up,
-    Down,
-}
-
-/// Swaps preset `id` with its neighbor above or below. Returns whether it moved:
-/// `false` at that end of the list, or for an unknown id.
-pub fn move_in(presets: &mut [MultiRenamePreset], id: &str, direction: PresetMove) -> bool {
-    let Some(at) = presets.iter().position(|p| p.id == id) else {
-        return false;
-    };
-    let to = match direction {
-        PresetMove::Up => at.checked_sub(1),
-        PresetMove::Down => Some(at + 1).filter(|&to| to < presets.len()),
-    };
-    let Some(to) = to else {
-        return false;
-    };
-    presets.swap(at, to);
-    true
-}
-
-/// Deletes preset `id`; the rest keep their order. Returns whether it was there.
-pub fn delete_in(presets: &mut Vec<MultiRenamePreset>, id: &str) -> bool {
-    let before = presets.len();
-    presets.retain(|p| p.id != id);
-    presets.len() != before
 }
 
 /// The presets, top to bottom, and whether this list ever took the seeds.
@@ -183,24 +121,6 @@ pub fn seed_in(list: &mut PresetList, seeds: Vec<PresetSeed>, max: usize) -> boo
         });
     }
     list.seeded = true;
-    true
-}
-
-/// Renames preset `id` to `name` (trimmed) where it stands in the list. Another
-/// preset already called that is dropped: a preset is its name, and the sheet asks
-/// before replacing one. Returns whether anything changed: `false` for an unknown
-/// id or an empty name.
-pub fn rename_in(presets: &mut Vec<MultiRenamePreset>, id: &str, name: &str) -> bool {
-    let name = name.trim();
-    let Some(at) = presets.iter().position(|p| p.id == id) else {
-        return false;
-    };
-    if name.is_empty() || presets[at].name == name {
-        return false;
-    }
-    presets[at].name = name.to_string();
-    let key = presets[at].key();
-    presets.retain(|p| p.id == id || p.key() != key);
     true
 }
 

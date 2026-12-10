@@ -499,7 +499,7 @@
     "sources": "no direct source; Kompakt matches macOS density wording"
   },
   "browse": {
-    "accept": ["durchsieht", "durchgesehen", "durchsieh"],
+    "accept": ["durchsieht", "durchgesehen", "durchsieh", "durchzuseh"],
     "avoid": [
       {
         "form": "durchsuchen",
@@ -792,7 +792,7 @@
     "sources": "macOS Finder (Der Vorgang kann nicht abgeschlossen werden., LA33 … beschädigt oder unvollständig ist.)"
   },
   "compress": {
-    "accept": ["komprimiert", "Komprimierung", "Kompression", "komprimiere"],
+    "accept": ["komprimiert", "Komprimierung", "Kompression", "komprimiere", "komprimierst"],
     "chosen": "komprimieren",
     "confidence": "high",
     "decision": "Archive-password dialog",
@@ -1260,7 +1260,8 @@
     "chosen": "Laufwerk",
     "confidence": "high",
     "exceptions": {
-      "settings.summary.notifications": "English sense: the free-space concept (proposed notMatch: low disk space)"
+      "settings.summary.notifications": "English sense: the free-space concept (proposed notMatch: low disk space)",
+      "fileExplorer.navigation.driveIndex.refusedCloudDrive": "English \"system drive\" in a plain value; German names it with macOS's Startvolume (the startup-disk ruling) until the English becomes a per-OS block."
     },
     "forms": "Laufwerksindizierung, Laufwerksdurchlauf; the thing a user plugged in (eject lines, drive pulled) → Laufwerk; Volume stays the technical sense",
     "sources": "MS terminology (drive → Laufwerk)"
@@ -1479,7 +1480,7 @@
     "confidence": "high",
     "exceptions": {
       "errors.eject.busy": "the message also covers copying and deleting, so it names the Vorgang instead of the files",
-      "menu.bar.file": "the native File menu is Apple’s Ablage"
+      "menu.bar.file": "the macos branch is Apple's menu-bar title Ablage; the windows and other branches say Datei (Microsoft TBX File menu, Thunar, KDE kxmlgui6.po)"
     },
     "note": "The native File MENU is Apple's Ablage; everything else, a table column included, says Datei.",
     "sources": "macOS Finder, MS terminology"
@@ -2676,7 +2677,20 @@
     ],
     "chosen": "einsetzen",
     "confidence": "high",
-    "sources": "macOS Finder/AppKit (Einsetzen)"
+    "sources": "macOS Finder/AppKit (Einsetzen)",
+    "windows": {
+      "chosen": "einfügen",
+      "accept": ["Einfügen", "eingefügt", "füge"],
+      "note": "German Windows (Microsoft TBX paste → einfügen, Ctrl+V) says Einfügen; Einsetzen is Apple's word, kept for the macos branch."
+    },
+    "other": {
+      "chosen": "einfügen",
+      "accept": ["Einfügen", "eingefügt", "füge"],
+      "note": "Nautilus, Thunar, and Dolphin all say Einfügen (nautilus.po, thunar.po, kconfigwidgets6.po)."
+    },
+    "exceptions": {
+      "goToPath.dialog.inputPlaceholder": "its windows and other branches still say einsetzen, a macOS word on Windows and Linux; they should say einfügen like menu.edit.paste (queued as a per-OS follow-up to #1638)"
+    }
   },
   "path": {
     "accept": ["Pfade"],
@@ -3259,7 +3273,7 @@
     "decision": "Ein englisches Wort, ein deutsches Wort: die Drift-Prüfung",
     "exceptions": {
       "askCmdr.wakeToast.openThread": "See why as a terse link → Warum?",
-      "menu.bar.view": "the native View menu is Apple’s Darstellung"
+      "menu.bar.view": "a menu title, not the see/F3 verb: the macos branch is Apple's Darstellung, the windows and other branches Ansicht (Microsoft TBX View menu item, Nautilus, Thunar, Dolphin)"
     },
     "forms": "look at something → ansehen (Vollständiges Änderungsprotokoll ansehen, Dateien ansehen); the F3 View action → Ansehen; the View MENU title → Darstellung",
     "sources": "catalog (settings.appearance.showFunctionKeyBar.description … Ansehen, Kopieren usw.)"
@@ -3794,7 +3808,7 @@
     "chosen": "Widerrufen",
     "confidence": "high",
     "decision": "Papierkorb-Toast: Widerrufen und Zurücklegen",
-    "forms": "the Undo button and menu item → Widerrufen (Redo → Wiederholen); undoing a rename run in prose → zurücksetzen",
+    "forms": "the Undo button and menu item → Widerrufen (Redo → Wiederholen); undoing a rename run in prose → zurücksetzen; the Linux Edit menu's Undo (menu.edit.undo other branch) → Rückgängig (Nautilus, KDE kxmlgui6.po; Thunar says Rückgängig machen)",
     "sources": "macOS AppKit MenuCommands (Undo Smart Dash → Intelligenten Bindestrich widerrufen)",
     "windows": {
       "chosen": "rückgängig machen",
@@ -4807,5 +4821,67 @@
     "forms": "Nächste Änderung, Änderung 2 von 5; a difference is Unterschied (DC)",
     "confidence": "tentative",
     "sources": "DC de (Nächster/Voriger Unterschied) for difference; Änderung by analogy"
+  },
+  "developer-mode": {
+    "chosen": "Entwicklermodus",
+    "confidence": "high",
+    "sources": "Microsoft terminology GERMAN.tbx: developer mode → Entwicklermodus; learn.microsoft.com/de-de Einstellungen für Entwickler"
+  },
+  "open-with": {
+    "chosen": "Öffnen mit",
+    "accept": ["öffnen mit", "Mit Standard-App öffnen", "Standard-App", "öffnet", "öffnen"],
+    "forms": "the Open With label → Öffnen mit (no ellipsis unless English has one: Öffnen mit …); Always Open With → Immer öffnen mit; open with the default app → Mit Standard-App öffnen; prose → mit {app} öffnen, never in {app}",
+    "confidence": "confirmed",
+    "sources": "macOS AppKit MenuCommands „Open With“ → „Öffnen mit“, Finder N152/N161 (Immer öffnen mit); Microsoft TBX Open with → Öffnen mit; Nautilus, Thunar, Double Commander Öffnen mit"
+  },
+  "open-rule": {
+    "chosen": "Regel",
+    "accept": ["Regeln", "Cmdr-Regel"],
+    "forms": "the submenu → Cmdr-Regel für .{ext}-Dateien; Remove the rule → Regel entfernen; Add a rule … → Regel hinzufügen …",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) → Regel; catalog mtp.permissionDialog udev-Regeln"
+  },
+  "theme": {
+    "chosen": "Design",
+    "accept": ["Designs", "Designdatei", "Designordner", "Designvorlage"],
+    "forms": "a color theme → Design (n.), compounds close up: Designdatei, Designordner, Designvorlage; Cmdr's own look → sein eigenes Design",
+    "confidence": "high",
+    "sources": "de/microsoft-terminology/GERMAN.tbx (theme, desktop theme → Design); de/kde-desktop/plasma-desktop._json_.po (splash screen theme → Startbildschirm-Design); catalog settings.theme.active.label, settings.appearance.card.theme",
+    "note": "The Theme card (settings.appearance.card.theme) holds the Design picker, so it reads Design too; its Theme mode row is theme-mode (Erscheinungsbild), and the Colors and formats summary (settings.summary.colorsAndFormats) lists the picker as Design.",
+    "exceptions": {
+      "settings.appearance.appColor.opt.system": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.appColorHintPrefix": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.themeColorSwatchAria": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.appColor.description": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe."
+    }
+  },
+  "theme-mode": {
+    "chosen": "Erscheinungsbild",
+    "forms": "in light mode → im hellen Erscheinungsbild; in dark mode → im dunklen Erscheinungsbild; the options → Hell / Dunkel / System",
+    "confidence": "high",
+    "sources": "macOS de names the light/dark switch Erscheinungsbild (Systemeinstellungen > Erscheinungsbild: Hell, Dunkel); catalog settings.theme.mode.label",
+    "note": "Design is the color theme (theme); Erscheinungsbild is only the light/dark/system switch, so the two read apart in one card."
+  },
+  "dark-mode": {
+    "chosen": "dunkles Erscheinungsbild",
+    "forms": "in dark mode → im dunklen Erscheinungsbild; in light mode → im hellen Erscheinungsbild",
+    "confidence": "high",
+    "sources": "macOS de Systemeinstellungen > Erscheinungsbild (Hell / Dunkel); de/microsoft-terminology/GERMAN.tbx dark mode → dunkler Modus (Windows); catalog settings.theme.status.oneMode",
+    "note": "Follows theme-mode (Erscheinungsbild) so prose matches the switch's label; Dunkelmodus / Hellmodus stay search keywords only.",
+    "accept": ["dunklen Erscheinungsbild", "hellen Erscheinungsbild", "helles Erscheinungsbild"]
+  },
+  "font": {
+    "chosen": "Schrift",
+    "accept": ["Schriften", "Schriftnamen", "Ersatzschrift", "Schriftart"],
+    "forms": "font names → Schriftnamen; a fallback font → Ersatzschrift",
+    "confidence": "high",
+    "sources": "de/macOS/AppKit/FontManager.json (Font → Schrift, Wähle eine Schrift aus.); catalog aboutThis.kind.font; Microsoft and GNOME say Schriftart"
+  },
+  "plain-text": {
+    "chosen": "reiner Text",
+    "accept": ["Reiner Text", "reiner", "reines"],
+    "forms": "isn't plain text → ist kein reiner Text",
+    "confidence": "high",
+    "sources": "de/macOS/Finder/LocalizableMerged.json (Plain Text → Reiner Text, Plain Text Document → Reines Textdokument); catalog settings.theme.problem.notText"
   }
 }

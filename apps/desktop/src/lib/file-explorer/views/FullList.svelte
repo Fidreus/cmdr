@@ -12,7 +12,7 @@
         MenuAnchor,
     } from '#lib/tauri-commands/index.js'
     import { calculateVirtualWindow, getScrollToPosition } from './virtual-scroll'
-    import { startSelectionDragTracking } from '../drag/drag-drop'
+    import { rightButtonDrags, startSelectionDragTracking } from '../drag/drag-drop'
     import {
         computeDragAutoScrollStep,
         type DragAutoScrollFrameResult,
@@ -56,12 +56,11 @@
         getVirtualizationBufferRows,
         buildDirSizeTooltip,
         buildFileSizeTooltip,
-        getDisplaySize,
+        shownSize,
         getDirSizeDisplayState,
         isDirSizeUpdating,
         LOWER_BOUND_GLYPH,
         showsPausedSizeWarning,
-        hasSizeMismatch,
         extCellText,
         wordResticSnapshot,
         rowDescription,
@@ -72,6 +71,7 @@
     import { computeFullListColumnWidths, holdSizeColumnWidth } from './measure-column-widths'
     import { fitFullListColumns } from './full-list-column-fit'
     import { nameKindOf } from '#lib/utils/file-extension.js'
+    import { shownName } from '#lib/path/escape.js'
     import { dateOf, displayedDateColumn } from '../displayed-date'
     import { buildDateTooltip } from '../selection/selection-info-utils'
     import { sortFallbackNote } from '../pane/sorting/sort-fallback'
@@ -91,6 +91,7 @@
     } from '#lib/settings/reactive-settings.svelte.js'
     import { iconCacheCleared } from '#lib/icon-cache.js'
     import { onDebouncedScaleChange, getEffectiveScale } from '#lib/text-size.svelte.js'
+    import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
@@ -398,6 +399,12 @@
             unsubscribeScale?.()
             unsubscribeScale = undefined
         }
+    })
+    // A theme's pane font (family, size, or weight) re-measures the same way.
+    $effect(() => {
+        return onPaneFontChanged(() => {
+            scaleSettleTick++
+        })
     })
 
     /**
@@ -741,11 +748,23 @@
             usingStaticEntries,
             isRenaming: renameState?.active ?? false,
             canStartRename: onStartRename !== undefined,
+            rightButtonDrags: rightButtonDrags(),
         })
 
         if (plan.kind === 'ignore') return
         if (plan.kind === 'select') {
             onSelect(rowSelectPayload(event, index))
+            return
+        }
+        if (event.button === 2) {
+            // A right press only arms a drag: the row it carries gets the cursor once the drag
+            // starts, and a right-click without one stays the context menu's.
+            startSelectionDragTracking(event, plan.context, {
+                onDragStart: () => {
+                    onSelect(rowSelectPayload(event, index))
+                },
+                onDragInitiate,
+            })
             return
         }
 
@@ -965,11 +984,9 @@
                     {@const imageIndexBadge = file.isDirectory
                         ? getFolderCoverageBadge(folderCoverageMap[file.path], tString)
                         : getImageIndexBadge(indexStatusMap[file.path])}
-                    {@const dirDisplaySize = file.isDirectory
-                        ? getDisplaySize(file.recursiveSize, file.recursivePhysicalSize, sizeDisplayMode)
-                        : undefined}
+                    {@const dirDisplaySize = file.isDirectory ? shownSize(file.shownSize, sizeDisplayMode) : undefined}
                     {@const fileDisplaySize = !file.isDirectory
-                        ? getDisplaySize(file.size, file.physicalSize, sizeDisplayMode)
+                        ? shownSize(file.shownSize, sizeDisplayMode)
                         : undefined}
                     {@const fileIsRestricted = isRestricted(file.path)}
                     {@const sizeOverride = pickSizeDisplay(file, fileIsRestricted)}
@@ -1076,7 +1093,7 @@
                                         preferBreakAt: file.name.includes('/') ? '/' : '.',
                                         startRatio: 0.7,
                                         tooltipWhenTruncated: true,
-                                        tooltip: snapshotTooltip !== undefined ? `${file.name}\n\n${snapshotTooltip}` : undefined,
+                                        tooltip: snapshotTooltip !== undefined ? `${shownName(file.name)}\n\n${snapshotTooltip}` : undefined,
                                     }}
                                 ></span>{#if fileIsRestricted}<StatusGlyph
                                     name="info"
@@ -1170,7 +1187,7 @@
                                             ><Icon name="triangle-alert" size={12} /></span
                                         >
                                     {/if}
-                                    {#if showSizeMismatchWarning && hasSizeMismatch(file.recursiveSize, file.recursivePhysicalSize)}
+                                    {#if showSizeMismatchWarning && file.shownSize?.onDiskDiffers === true}
                                         {@const dirTooltip = buildDirSizeTooltip(
                                             file.recursiveSize,
                                             file.recursivePhysicalSize,
@@ -1316,8 +1333,9 @@
         position: relative;
         overflow-y: auto;
         overflow-x: hidden;
-        font-family: var(--font-system), sans-serif;
+        font-family: var(--font-pane), sans-serif;
         font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
+        font-weight: var(--font-weight-pane); /* allowed-typography: a theme's pane weight, measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
@@ -1397,7 +1415,7 @@
     .file-entry.is-restricted .col-size,
     .file-entry.is-restricted .col-date {
         font-style: italic;
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     /* Under an active cursor (pane focused), a restricted row keeps its
@@ -1414,7 +1432,8 @@
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-name,
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-size,
     .full-list-container.is-focused .file-entry.is-under-cursor.is-restricted .col-date {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
 
     /* The stripe / selection / cursor fills and the selected-row hairline are
@@ -1433,7 +1452,7 @@
        `opacity` into its check. */
     .col-name-text.is-hidden,
     .col-ext.is-hidden {
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     .file-entry.no-transition {
@@ -1476,6 +1495,24 @@
     .full-list-container.is-compact .file-entry {
         padding-top: 0;
         padding-bottom: var(--spacing-xs);
+    }
+
+    /* Under the None palettes the size and date tiers are the muted text, and on the pane
+       that's the pane's own (`--color-pane-text-muted`, which a custom theme can color apart
+       from the window's; in the house look it IS the window's). The other palettes are hues. */
+    :global(:root[data-size-colors='none']) .full-list-container {
+        --color-size-bytes: var(--color-pane-text-muted);
+        --color-size-kb: var(--color-pane-text-muted);
+        --color-size-mb: var(--color-pane-text-muted);
+        --color-size-gb: var(--color-pane-text-muted);
+        --color-size-tb: var(--color-pane-text-muted);
+    }
+
+    :global(:root[data-date-colors='none']) .full-list-container {
+        --color-age-fresh: var(--color-pane-text-muted);
+        --color-age-recent: var(--color-pane-text-muted);
+        --color-age-aging: var(--color-pane-text-muted);
+        --color-age-old: var(--color-pane-text-muted);
     }
 
     /* The `--color-selection-fg` swap for a cursor-on-selected row lives in
@@ -1575,7 +1612,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
     }
 
     .col-size {
@@ -1596,7 +1633,7 @@
     }
 
     .size-dir {
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
     }
 
     .icon-indicator {
@@ -1615,7 +1652,7 @@
     /* `≥` lower-bound prefix: secondary color so it reads as a qualifier on the
        number, not a digit. The number itself keeps its size-tier color. */
     .size-lower-bound-prefix {
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
         margin-right: 1px;
     }
 
@@ -1636,7 +1673,7 @@
     .col-date {
         overflow: hidden;
         text-overflow: ellipsis;
-        color: var(--color-text-secondary);
+        color: var(--color-pane-text-muted);
         white-space: nowrap;
         /* Equal-width digits so every row's date lines up into vertical columns
            (the slashes/colons stack) without a monospace font. Each token format
@@ -1661,7 +1698,8 @@
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-recent),
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-aging),
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date :global(.age-old) {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
     .full-list-container.is-focused .file-entry.is-under-cursor.is-selected .col-date :global(.age-fresh),
     .full-list-container.is-focused .file-entry.is-under-cursor.is-selected .col-date :global(.age-recent),
@@ -1710,7 +1748,48 @@
        text color while the row is under the focused cursor. The selected
        case above keeps winning by additional specificity. */
     .full-list-container.is-focused .file-entry.is-under-cursor .col-date {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the theme cursor text, unset in the house look (see "Theme cursor text" below) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
+
+    /* Theme cursor text: a custom theme's `cursor-text` (`--color-cursor-fg`) paints every
+       text cell on the focused cursor row, the way the selection color takes over a
+       selected row's cells, so a solid cursor bar keeps its text readable. The house look
+       leaves the token unset, so each `var()` falls back to the cell's own color and
+       nothing changes. That fallback IS the mechanism, hence the disabled no-fallback
+       lint. The row's own color (names) is the shared rule in `src/app-file-list.css`; a
+       selected row keeps the selection's cursor variant, and status glyphs (the paused
+       and mismatch marks, the accent indicator) keep their meaning colors. */
+    /* stylelint-disable declaration-property-value-disallowed-list -- the fallback is the house color; see above */
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-ext,
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-dir,
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .size-lower-bound-prefix {
+        color: var(--color-cursor-fg, var(--color-pane-text-muted));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) .col-git {
+        color: var(--color-cursor-fg, var(--color-git-portal));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-bytes) {
+        color: var(--color-cursor-fg, var(--color-size-bytes));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-kb) {
+        color: var(--color-cursor-fg, var(--color-size-kb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-mb) {
+        color: var(--color-cursor-fg, var(--color-size-mb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-gb) {
+        color: var(--color-cursor-fg, var(--color-size-gb));
+    }
+
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) :global(.size-tb) {
+        color: var(--color-cursor-fg, var(--color-size-tb));
+    }
+    /* stylelint-enable declaration-property-value-disallowed-list */
 
 </style>

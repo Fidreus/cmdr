@@ -6,16 +6,15 @@
 //! to "a name on the way is already taken", and a backend that gets one wrong
 //! usually got it wrong by not asking what took the name.
 
-use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
-use std::path::Path;
+use crate::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 
 /// `names` under `dir`, joined as app paths with `/`: a `std::path` join puts a `\` into a
 /// remote path on Windows (`adb://…/notes.txt\inside`), one legal name on a phone.
-fn below(dir: &Path, names: &[&str]) -> AppPathBuf {
-    let mut at = AppPath::legacy_unchecked(dir).into_owned();
+fn below(dir: &AppPath, names: &[&str]) -> AppPathBuf {
+    let mut at = dir.to_owned();
     for name in names {
         let name = AppName::from_app_spelling(name).expect("a plain name");
-        at = ListedFolder::new(&at).join(name).expect("joins");
+        at = at.join(name).expect("joins");
     }
     at
 }
@@ -36,19 +35,19 @@ use crate::volume::{DirectoryCreation, EntryKind, Volume, VolumeError};
 /// every file in the copy. Only the dangerous direction is pinned here — a
 /// backend that answers `AlreadyExisted` when it did create the leaf is merely
 /// slower, which is why the trait says "when in doubt, answer `AlreadyExisted`".
-pub async fn assert_create_directory_all_reports_an_existing_dir_honestly(volume: &dyn Volume, dir: &Path) {
+pub async fn assert_create_directory_all_reports_an_existing_dir_honestly(volume: &dyn Volume, dir: &AppPath) {
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(dir)).await,
+        volume.exists(dir).await,
         "fixture precondition: {} must already exist",
-        dir.display()
+        dir.wire()
     );
 
-    let outcome = volume.create_directory_all(&AppPath::legacy_unchecked(dir)).await;
+    let outcome = volume.create_directory_all(dir).await;
     assert!(
         matches!(outcome, Ok(DirectoryCreation::AlreadyExisted)),
         "create_directory_all over the existing {} must answer AlreadyExisted; \
          a Created answer tells the transfer driver it may skip every destination conflict probe inside. Got {outcome:?}",
-        dir.display(),
+        dir.wire(),
     );
 }
 
@@ -70,21 +69,21 @@ pub async fn assert_create_directory_all_reports_an_existing_dir_honestly(volume
 /// folder the user asked Cmdr to CREATE as the thing that's missing. Each
 /// backend finds out its own way (a stat after the refusal, the probe it already
 /// makes), so there is no shared mechanism to trust, only a shared promise.
-pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn Volume, file: &Path) {
+pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn Volume, file: &AppPath) {
     let before = volume
-        .get_metadata(&AppPath::legacy_unchecked(file))
+        .get_metadata(file)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: {} must exist, got {e:?}", file.display()));
+        .unwrap_or_else(|e| panic!("fixture precondition: {} must exist, got {e:?}", file.wire()));
     assert!(
         !before.is_directory,
         "fixture precondition: {} must be a file, and it is a directory",
-        file.display()
+        file.wire()
     );
     let name = file
         .file_name()
         .expect("fixture precondition: the blocking file must have a final component");
 
-    let own = AppPath::legacy_unchecked(file).into_owned();
+    let own = file.to_owned();
     let inside = below(file, &["inside"]);
     let deeper = below(file, &["inside", "deeper"]);
     for asked in [&own, &inside, &deeper] {
@@ -93,36 +92,36 @@ pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn 
             panic!(
                 "create_directory_all({}) on {} must refuse with NotADirectory, because the FILE {} is in the way; \
                  got {outcome:?}",
-                asked.as_str(),
+                asked.wire(),
                 volume.name(),
-                file.display(),
+                file.wire(),
             );
         };
         assert_eq!(
-            Path::new(&carried).file_name(),
+            AppPath::from_listed_row(&carried)
+                .ok()
+                .and_then(|p| p.file_name().map(AppName::to_owned))
+                .as_deref(),
             Some(name),
             "NotADirectory must carry the path of the thing IN THE WAY ({}), and for create_directory_all({}) \
              {} carried {carried:?}. The frontend renders that string as the file to move aside.",
-            file.display(),
-            asked.as_str(),
+            file.wire(),
+            asked.wire(),
             volume.name(),
         );
     }
 
-    let after = volume
-        .get_metadata(&AppPath::legacy_unchecked(file))
-        .await
-        .unwrap_or_else(|e| {
-            panic!(
-                "a refused create_directory_all must leave {} in place, got {e:?}",
-                file.display()
-            )
-        });
+    let after = volume.get_metadata(file).await.unwrap_or_else(|e| {
+        panic!(
+            "a refused create_directory_all must leave {} in place, got {e:?}",
+            file.wire()
+        )
+    });
     assert!(
         !after.is_directory && after.size == before.size,
         "a refused create_directory_all must not touch the file in the way, but {} went from {:?} bytes to {:?} \
          (is_directory: {})",
-        file.display(),
+        file.wire(),
         before.size,
         after.size,
         after.is_directory,
@@ -152,27 +151,27 @@ pub async fn assert_create_directory_all_refuses_a_file_in_the_way(volume: &dyn 
 /// run this against.
 pub async fn assert_create_directory_all_goes_through_a_link_to_a_folder(
     volume: &dyn Volume,
-    link: &Path,
-    target: &Path,
+    link: &AppPath,
+    target: &AppPath,
 ) {
     let kind = volume
-        .entry_kind(&AppPath::legacy_unchecked(link))
+        .entry_kind(link)
         .await
-        .unwrap_or_else(|e| panic!("fixture precondition: {} must exist, got {e:?}", link.display()));
+        .unwrap_or_else(|e| panic!("fixture precondition: {} must exist, got {e:?}", link.wire()));
     assert_eq!(
         kind,
         EntryKind::Symlink,
         "fixture precondition: {} must be a symbolic link",
-        link.display()
+        link.wire()
     );
 
-    let outcome = volume.create_directory_all(&AppPath::legacy_unchecked(link)).await;
+    let outcome = volume.create_directory_all(link).await;
     assert!(
         matches!(outcome, Ok(DirectoryCreation::AlreadyExisted)),
         "create_directory_all({}) on {} must answer AlreadyExisted: the link leads to the folder {}. Got {outcome:?}",
-        link.display(),
+        link.wire(),
         volume.name(),
-        target.display(),
+        target.wire(),
     );
 
     let asked = below(link, &["made-through-the-link", "deeper"]);
@@ -180,13 +179,13 @@ pub async fn assert_create_directory_all_goes_through_a_link_to_a_folder(
     assert!(
         matches!(outcome, Ok(DirectoryCreation::Created)),
         "create_directory_all({}) on {} must create the folder through the link. Got {outcome:?}",
-        asked.as_str(),
+        asked.wire(),
         volume.name(),
     );
     let landed = below(target, &["made-through-the-link", "deeper"]);
     assert!(
         matches!(volume.is_directory(&landed).await, Ok(true)),
         "the folder asked for through the link must exist inside its target, at {}",
-        landed.as_str(),
+        landed.wire(),
     );
 }

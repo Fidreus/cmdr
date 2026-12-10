@@ -5,12 +5,16 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use tauri::menu::{MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime};
 
 use super::super::{OPEN_WITH_ID_PREFIX, OPEN_WITH_OTHER_ID, OPEN_WITH_SUBMENU_ID};
+use crate::file_system::open_rules::platform::always::{
+    self, ALWAYS_CURRENT_ID, ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, ALWAYS_SUBMENU_ID, AlwaysOpenOffer,
+    AlwaysRow, ListedApp,
+};
 use crate::file_system::open_with::{AppCandidate, OpenWithLaunchError};
-use crate::intl::menu_t;
+use crate::intl::{menu_t, menu_t_with};
 use crate::menu::context_menu_slots::Placeheld;
 
 /// An app to open the files in: macOS has no open-with dialog of its own, so "Other…" picks one
@@ -46,10 +50,11 @@ pub(crate) fn other_target(_app: &AppHandle<tauri::Wry>) -> Option<OpenWithTarge
 
 /// Builds the "Open with" submenu and returns it alongside a `bundle_id → app_path`
 /// map that the caller stores in `MenuState` so click events can resolve the launch
-/// target.
+/// target. `always` is the "Cmdr rule for .ext files" offer, when the selection shares one extension.
 pub(crate) fn build_open_with_submenu<R: Runtime>(
     app: &AppHandle<R>,
     candidates: &[AppCandidate],
+    always: Option<&AlwaysOpenOffer>,
 ) -> tauri::Result<(Submenu<R>, HashMap<String, PathBuf>)> {
     let submenu = Submenu::with_id(app, OPEN_WITH_SUBMENU_ID, menu_t("menu.context.openWith"), true)?;
     // An empty intersection (a mixed selection, or no apps registered) still gets "Other…",
@@ -62,6 +67,7 @@ pub(crate) fn build_open_with_submenu<R: Runtime>(
         submenu.append(&PredefinedMenuItem::separator(app)?)?;
     }
     submenu.append(&other_item(app)?)?;
+    append_always_submenu(app, &submenu, always, candidates)?;
     Ok((submenu, bundle_to_path))
 }
 
@@ -91,6 +97,7 @@ pub(crate) fn fill_open_with_submenu<R: Runtime>(
     app: &AppHandle<R>,
     pending: &Placeheld<R>,
     candidates: &[AppCandidate],
+    always: Option<&AlwaysOpenOffer>,
 ) -> tauri::Result<HashMap<String, PathBuf>> {
     let (items, bundle_to_path) = candidate_items(app, candidates)?;
     pending.submenu.remove(&pending.placeholder)?;
@@ -100,7 +107,78 @@ pub(crate) fn fill_open_with_submenu<R: Runtime>(
     for (position, item) in items.iter().enumerate() {
         pending.submenu.insert(item, position)?;
     }
+    // Appended below "Other…", so nothing the pointer may be over moves.
+    append_always_submenu(app, &pending.submenu, always, candidates)?;
     Ok(bundle_to_path)
+}
+
+/// A separator and the "Cmdr rule for .ext files" submenu at the end of `submenu`, when `always`
+/// says the selection has one extension. The rows are `open_rules::platform::always::rows`: the same
+/// candidates (the rule's app checked), "Other…", and "Stop" when a rule has the extension. A
+/// click's app resolves through the same `bundle_id → app_path` map as the plain list. No app
+/// icons: a check mark takes the image's place.
+fn append_always_submenu<R: Runtime>(
+    app: &AppHandle<R>,
+    submenu: &Submenu<R>,
+    always: Option<&AlwaysOpenOffer>,
+    candidates: &[AppCandidate],
+) -> tauri::Result<()> {
+    let Some(offer) = always else {
+        return Ok(());
+    };
+    let ext = offer.extension.as_str();
+    let always_submenu = Submenu::with_id(
+        app,
+        ALWAYS_SUBMENU_ID,
+        menu_t_with("menu.context.openWithAlways", &[("ext", ext)]),
+        true,
+    )?;
+    let listed: Vec<ListedApp<'_>> = candidates
+        .iter()
+        .map(|candidate| ListedApp {
+            bundle_id: &candidate.bundle_id,
+            name: &candidate.display_name,
+            app_path: &candidate.app_path,
+        })
+        .collect();
+    for row in always::rows(offer, &listed) {
+        match row {
+            AlwaysRow::App {
+                bundle_id,
+                name,
+                checked,
+            } => {
+                let id = format!("{ALWAYS_ID_PREFIX}{bundle_id}");
+                always_submenu.append(&CheckMenuItem::with_id(app, id, name, true, checked, None::<&str>)?)?;
+            }
+            AlwaysRow::Current { name } => always_submenu.append(&CheckMenuItem::with_id(
+                app,
+                ALWAYS_CURRENT_ID,
+                name,
+                true,
+                true,
+                None::<&str>,
+            )?)?,
+            AlwaysRow::Separator => always_submenu.append(&PredefinedMenuItem::separator(app)?)?,
+            AlwaysRow::Other => always_submenu.append(&MenuItem::with_id(
+                app,
+                ALWAYS_OTHER_ID,
+                menu_t("menu.context.openWithAlwaysOther"),
+                true,
+                None::<&str>,
+            )?)?,
+            AlwaysRow::Stop => always_submenu.append(&MenuItem::with_id(
+                app,
+                ALWAYS_STOP_ID,
+                menu_t("menu.context.openWithAlwaysStop"),
+                true,
+                None::<&str>,
+            )?)?,
+        }
+    }
+    submenu.append(&PredefinedMenuItem::separator(app)?)?;
+    submenu.append(&always_submenu)?;
+    Ok(())
 }
 
 /// The candidates' items, and the `bundle_id → app_path` map a click resolves its app through.

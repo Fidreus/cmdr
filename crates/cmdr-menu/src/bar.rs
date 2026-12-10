@@ -41,8 +41,8 @@ use crate::ids::{
     ABOUT_ID, ACKNOWLEDGEMENTS_ID, APP_MENU_ID, ASK_CMDR_ID, CALCULATE_FOLDER_SIZES_ID, CHANGELOG_ID,
     CHECK_FOR_UPDATES_ID, CLI_INSTALL_ID, CLONE_PANE_ID, CLOSE_OTHER_TABS_ID, CLOSE_TAB_ID, COMMAND_PALETTE_ID,
     COMPARE_DIRECTORIES_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID, EDIT_COPY_ID,
-    EDIT_CUT_ID, EDIT_ID, EDIT_MENU_ID, EDIT_PASTE_ID, EDIT_PASTE_MOVE_ID, ENTER_LICENSE_KEY_ID, FAVORITES_ADD_ID,
-    FAVORITES_OPEN_ID, FILE_COMPARE_BY_CONTENT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID,
+    EDIT_CUT_ID, EDIT_ID, EDIT_MENU_ID, EDIT_PASTE_ID, EDIT_PASTE_MOVE_ID, EDIT_UNDO_ID, ENTER_LICENSE_KEY_ID,
+    FAVORITES_ADD_ID, FAVORITES_OPEN_ID, FILE_COMPARE_BY_CONTENT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID,
     FILE_DELETE_PERMANENTLY_ID, FILE_DUPLICATE_ID, FILE_MENU_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID,
     FILE_VIEW_ID, GET_INFO_ID, GO_BACK_ID, GO_FORWARD_ID, GO_HOME_ID, GO_LATEST_DOWNLOAD_ID, GO_MENU_ID, GO_PARENT_ID,
     GO_ROOT_ID, GO_TO_PATH_ID, HELP_ACCESSIBILITY_ID, HELP_DEBUG_LOG_ID, HELP_MENU_ID, HELP_SEND_ERROR_REPORT_ID,
@@ -346,12 +346,10 @@ pub const MENU_BAR: &[BarMenu] = &[
             // `get_info` and `quick_look` capabilities (the app's `menu/capability_rows_test.rs`
             // keeps the two in step).
             macos_only(item(GET_INFO_ID, "menu.file.getInfo", cmd_or_ctrl!("I"))),
-            // Cmdr's own card, so on every OS, unlike the two macOS panels around it.
-            item(
-                TELL_ME_ABOUT_ID,
-                "menu.file.tellMeAbout",
-                split("Cmd+Shift+I", "Ctrl+Shift+Enter", "Ctrl+Shift+Enter"),
-            ),
+            // Cmdr's own card, so on every OS, unlike the two macOS panels around it. Off macOS it
+            // answers Properties' `Alt+Enter`, which a focused text field keeps, so the bar shows it
+            // and keydown dispatch runs it (`page_owned_keys.tsv`).
+            item(TELL_ME_ABOUT_ID, "menu.file.tellMeAbout", macos("Cmd+Shift+I")).shown(shown_off_macos("Alt+Enter")),
             // Shift+Space, not plain Space: AppKit consumes modifier accelerators before the webview
             // can, so the menu fires. Plain Space was dead, eaten by the webview's selection toggle
             // before AppKit's menu dispatcher saw it.
@@ -367,7 +365,16 @@ pub const MENU_BAR: &[BarMenu] = &[
         EDIT_MENU_ID,
         "menu.bar.edit",
         &[
-            macos_only(predefined(Predefined::Undo, "menu.edit.undo")),
+            // Custom, not AppKit's predefined Undo, which owns ⌘Z and only ever undoes text. This one
+            // routes like Cut / Copy / Paste below: in the main window the frontend undoes a focused
+            // field's text, else opens the operation log, ❌ never undoing a file operation by itself
+            // ("a sudden undo is a lot worse than having to click one more", David, 2026-12-09);
+            // elsewhere it sends `undo:` to the focused field. Redo stays predefined: there is no file
+            // redo, so ⌘⇧Z only ever means text. On Windows and Linux `Ctrl+Z` is a text field's own
+            // undo, and a page bar fires its row keys, so there it's shown and keydown dispatch runs
+            // it, which leaves it to a focused field (`page_owned_keys.tsv`); a pick from a menu opened
+            // over a field undoes that field's text (`page_bar::page_text_edit`).
+            item(EDIT_UNDO_ID, "menu.edit.undo", macos("Cmd+Z")).shown(shown_off_macos("Ctrl+Z")),
             macos_only(predefined(Predefined::Redo, "menu.edit.redo")),
             // Files, unlike the text Undo above: the trash toast's Undo, for keyboard users and
             // for after the toast has gone. Starts disabled; `update_undo_trash_menu` turns it on

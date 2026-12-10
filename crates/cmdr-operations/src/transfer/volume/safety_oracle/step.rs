@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file};
+use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_class, outer_file, recovered_marks_of};
 use crate::types::{
     CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
@@ -245,7 +245,7 @@ pub(crate) fn assert_step_was_safe(
                 }
             }
             if transfer.is_move {
-                assert_moved_sources_landed(before, after, transfer, &plan.authorized, &ctx);
+                assert_moved_sources_landed(before, after, transfer, &plan.authorized, &accounts, &ctx);
             } else {
                 assert_copy_left_sources_alone(before, after, transfer, &plan.authorized, &ctx);
             }
@@ -300,19 +300,31 @@ pub(crate) fn assert_step_was_safe(
 }
 
 /// Clause 5: a moved source file gone from its place has its bytes at the
-/// destination, under a name that isn't scratch.
+/// destination, under a name that isn't scratch. An archive's entry may
+/// instead be as it was inside an aside the outcome names for that archive (a
+/// swap the share cut off, #1697), clause 2's rule for the same aside.
 fn assert_moved_sources_landed(
     before: &Snapshot,
     after: &Snapshot,
     transfer: &Transfer,
     authorized: &BTreeSet<(String, String)>,
+    accounts: &Accounts,
     ctx: &Ctx<'_>,
 ) {
     let volume = &transfer.source_volume;
     for source in &transfer.sources {
         for (path, node) in before.under(volume, source) {
             let Some(bytes) = node.bytes() else { continue };
+            let file = outer_file(path);
+            let at_named_aside = file != path
+                && accounts.kept_asides(file).any(|aside| {
+                    after
+                        .get(volume, &format!("{aside}{}", &path[file.len()..]))
+                        .and_then(Node::bytes)
+                        == Some(bytes)
+                });
             if after.get(volume, path).and_then(Node::bytes) == Some(bytes)
+                || at_named_aside
                 || authorized.contains(&(volume.clone(), path.to_owned()))
             {
                 continue;
@@ -642,10 +654,14 @@ fn assert_no_user_bytes_lost(
             .filter(|(_, _, held)| held == bytes)
             .map(|(volume, path, _)| (volume, path))
             .collect();
-        let at_user_name = now.iter().any(|(volume, path)| match name_class(path) {
+        let at_user_name = now.iter().any(|(_, path)| match name_class(path) {
             NameClass::User => true,
-            // A rescue name it already had is the user's by now.
-            NameClass::Rescue => before.get(volume, path).and_then(Node::bytes) == Some(*bytes),
+            // A rescue name it already had is the user's by now, wherever the
+            // step carried it: a move or copy keeps a source's own name (or a
+            // ` (N)` of it), and only a fresh rescue adds a ` (recovered)`.
+            NameClass::Rescue => held.iter().any(|(_, was)| {
+                name_class(was) == NameClass::Rescue && recovered_marks_of(was) == recovered_marks_of(path)
+            }),
             NameClass::Scratch => false,
         });
         if at_user_name {

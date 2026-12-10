@@ -26,6 +26,7 @@
         'File and folder sizes': 'settings.summary.fileAndFolderSizes',
         Listing: 'settings.summary.listing',
         'Navigation & file ops': 'settings.summary.navigationAndFileOps',
+        'Opening files': 'settings.summary.openingFiles',
         Archives: 'settings.summary.archives',
         Notifications: 'settings.summary.notifications',
         Search: 'settings.summary.search',

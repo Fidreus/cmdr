@@ -52,12 +52,8 @@ fn a_replaced_root_is_the_active_one() {
     let RootReplacement::Replaced { previous } = outcome else {
         panic!("the id is registered, so the replace must happen");
     };
-    assert_eq!(
-        previous.root().as_str(),
-        NARROW,
-        "it hands back the instance it replaced"
-    );
-    assert_eq!(manager.get(ID).expect("still registered").root().as_str(), WIDE);
+    assert_eq!(previous.root().wire(), NARROW, "it hands back the instance it replaced");
+    assert_eq!(manager.get(ID).expect("still registered").root().wire(), WIDE);
     assert_eq!(manager.known_roots(ID), vec![at(WIDE).to_owned()]);
 }
 

@@ -48,7 +48,7 @@ async fn a_finder_made_zip_carries_tags_on_files_and_folders() {
         .list_directory(&at(volume.root(), ""), None)
         .await
         .expect("lists");
-    let listed: Vec<&str> = root.iter().map(|entry| entry.name.as_str()).collect();
+    let listed: Vec<String> = root.iter().map(|entry| entry.name.wire().into_owned()).collect();
     assert_eq!(listed, vec!["tagged-dir", "plain.txt", "tagged.txt"]);
 
     assert_eq!(
@@ -130,7 +130,7 @@ async fn a_macos_tar_carries_tags_through_the_one_pass_extract_and_on_folders() 
     while let Some(file) = extract.next_file().await.expect("next member") {
         let carried = extract.current_stream().metadata(MetadataClasses::ALL);
         if !carried.xattrs.is_empty() {
-            tagged.push(file.source_path.file_name().map(str::to_owned));
+            tagged.push(file.source_path.file_name().map(|name| name.wire().into_owned()));
         }
     }
     assert_eq!(tagged, vec![Some("tagged.txt".to_string())]);

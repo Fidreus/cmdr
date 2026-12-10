@@ -35,6 +35,11 @@ Distilled rulings too long for a `terms.json` line. Voice: `style.md`; open ques
 - `arkiv` is neuter and never meets the menu title `Arkiv` in one string. App bundle `Appaket`; the OOXML row says
   `Dokument` and bare `paket`. Out of a zip: `ta bort … ur`.
 
+## Open in app (`commands.navOpenInDefaultApp.label`, `fileExplorer.archiveEnterMenu.open`, `*EnterBrowsesWithoutKey`)
+
+- `Öppna i tillhörande app` over `Öppna i appen`, because `I appen` already means in-Cmdr (`downloads.*.inApp*`). Prose
+  quotes it in `”…”`. A joined `{extensions}` list takes `filer som slutar på {extensions}`, never `{extensions}-filer`.
+
 ## Paste clipboard as a file (`settings.fileOperations.pasteClipboardAsFile.*`, `fileExplorer.clipboard.pastedAsFile*`)
 
 - Active `Klistrade in … som {filename}` over `Inklistrad`; `{kind}` arms carry their article, `från urklipp` covers all
@@ -378,3 +383,9 @@ Distilled rulings too long for a `terms.json` line. Voice: `style.md`; open ques
 - Name `Jämför innehåll` (TC sv 1558/6201) quoted as `”Jämför innehåll”` in prose so it never reads as an imperative.
   change → `ändring`, difference → `skillnad` (TC 1314), whitespace → `blanktecken` (git sv; ❌ `blanksteg`, the space
   key), line ending → `radslut` (git sv), align → `Rada upp` (coined, tentative).
+
+## Color themes (`settings.theme.*`, `commands.viewReloadTheme.*`, `settings.appearance.card.theme`)
+
+- `tema` is the color theme only; the light/dark switch is `Ljust eller mörkt läge` (MS mörkt/ljust läge), ❌
+  `Temaläge`, which read as a mode of the theme. starter theme → `temamall`; font → `typsnitt` (macOS); a theme key →
+  `nyckel`.

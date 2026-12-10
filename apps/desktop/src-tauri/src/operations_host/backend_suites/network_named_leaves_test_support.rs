@@ -154,7 +154,7 @@ async fn names_on(volume: &dyn Volume, dir: &Path) -> Vec<String> {
         .await
         .unwrap_or_else(|e| panic!("list {}: {e:?}", dir.display()))
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     names.sort();
     names
@@ -206,7 +206,7 @@ async fn put(volume: &dyn Volume, path: &Path, bytes: &[u8]) {
     std::fs::write(staged.join("bytes"), bytes).expect("the fixture's bytes");
     let local = LocalVolume::local_folder("Staged", &*staged, crate::volume_host::host());
     let stream = local
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new("bytes")))
+        .open_read_stream(&cmdr_operations::testing::under_root(&local, "bytes"))
         .await
         .expect("the fixture's stream");
     volume
@@ -247,13 +247,19 @@ pub(super) async fn local_items_land_named_on_the_server_and_undo_restores_them(
     put(remote.as_ref(), &dest.join("Invoice-X.pdf"), b"bystander").await;
     let ids = (rig.register("local", &local), rig.register("remote", &remote));
 
-    let invoice = PathBuf::from("downloads/Invoice-X.pdf");
-    let scans = PathBuf::from("downloads/scans");
+    let invoice = local_dir.join("downloads/Invoice-X.pdf");
+    let scans = local_dir.join("downloads/scans");
     let leaves = TransferLeaves::per_source([
-        (invoice.clone(), "2026-09-27 OpenAI invoice Testco.pdf".to_string()),
-        (scans.clone(), "2026-09 scans".to_string()),
+        (
+            cmdr_operations::testing::app_path_of(&invoice),
+            "2026-09-27 OpenAI invoice Testco.pdf".to_string(),
+        ),
+        (
+            cmdr_operations::testing::app_path_of(&scans),
+            "2026-09 scans".to_string(),
+        ),
     ]);
-    let sources = vec![invoice, PathBuf::from("downloads/receipt.pdf"), scans];
+    let sources = vec![invoice, local_dir.join("downloads/receipt.pdf"), scans];
     let op_id = rig.run(verb, (&ids.0, &ids.1), sources, &dest, leaves).await;
 
     assert_eq!(
@@ -319,8 +325,14 @@ pub(super) async fn items_move_named_within_the_server_and_undo_restores_them(re
     let id = rig.register("remote", &remote);
 
     let leaves = TransferLeaves::per_source([
-        (src.join("Invoice-X.pdf"), "2026-09-27 invoice.pdf".to_string()),
-        (src.join("scans"), "2026-09 scans".to_string()),
+        (
+            cmdr_operations::testing::app_path_of(&src.join("Invoice-X.pdf")),
+            "2026-09-27 invoice.pdf".to_string(),
+        ),
+        (
+            cmdr_operations::testing::app_path_of(&src.join("scans")),
+            "2026-09 scans".to_string(),
+        ),
     ]);
     let sources = vec![src.join("Invoice-X.pdf"), src.join("scans")];
     let op_id = rig.run(Verb::Move, (&id, &id), sources, &dest, leaves).await;

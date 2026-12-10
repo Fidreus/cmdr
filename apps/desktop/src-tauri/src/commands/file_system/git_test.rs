@@ -18,7 +18,7 @@ async fn the_reported_repo_root_is_the_one_subscribe_and_status_take_back() {
     std::fs::write(dir.join("README.md"), b"changed\n").expect("modify the file");
     // The pane's path, as a pane holds it: the app path of the folder's long, canonical spelling.
     let canonical = std::fs::canonicalize(&dir).expect("the repo is there");
-    let pane = crate::test_support::native_app_path(&canonical).into_string();
+    let pane = crate::test_support::native_app_path(&canonical).wire().into_owned();
 
     let info = get_git_repo_info(pane.clone())
         .await

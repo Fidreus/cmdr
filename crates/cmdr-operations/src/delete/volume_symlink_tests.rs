@@ -227,7 +227,7 @@ async fn delete(
         &events,
         "op-delete-link",
         &state,
-        sources,
+        &crate::testing::app_paths_of(sources),
         &config,
     )
     .await;
@@ -239,7 +239,7 @@ async fn delete(
 #[must_use = "bind the guard; dropping it immediately removes the listing"]
 async fn pane_shows(panes: &PaneListings, volume: &LinkRig, volume_id: &str, parent: &str) -> TestListingGuard {
     let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(parent)), None)
+        .list_directory(&crate::testing::under_root(volume, parent), None)
         .await
         .expect("list");
     let link = entries
@@ -266,7 +266,7 @@ async fn a_folder_link_inside_a_deleted_folder_goes_as_a_link_and_its_target_sta
     let volume = tree.volume(false, false);
     engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
 
-    delete(&engine, volume, &vid, &[PathBuf::from("dir")], None).await;
+    delete(&engine, volume, &vid, &[tree.root().join("dir")], None).await;
 
     tree.assert_target_intact();
     assert!(!tree.root().join("dir").exists(), "the selected folder goes");
@@ -285,7 +285,7 @@ async fn a_folder_link_a_listing_hides_inside_a_deleted_folder_goes_as_a_link_an
     let volume = tree.samba_volume();
     engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
     let listed = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("dir")), None)
+        .list_directory(&crate::testing::under_root(&*volume, "dir"), None)
         .await
         .expect("list");
     let link = listed.iter().find(|e| e.name == "link").expect("listed");
@@ -294,7 +294,7 @@ async fn a_folder_link_a_listing_hides_inside_a_deleted_folder_goes_as_a_link_an
         "precondition: the listing calls the link a plain folder"
     );
 
-    delete(&engine, volume.clone(), &vid, &[PathBuf::from("dir")], None).await;
+    delete(&engine, volume.clone(), &vid, &[tree.root().join("dir")], None).await;
 
     tree.assert_target_intact();
     assert!(!tree.root().join("dir").exists(), "the selected folder goes");
@@ -313,7 +313,7 @@ async fn a_selected_folder_link_on_a_link_following_backend_goes_as_a_link() {
     let volume = tree.volume(true, false);
     engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
 
-    delete(&engine, volume, &vid, &[PathBuf::from("dir/link")], None).await;
+    delete(&engine, volume, &vid, &[tree.root().join("dir/link")], None).await;
 
     tree.assert_target_intact();
     tree.assert_link_gone();
@@ -384,7 +384,7 @@ async fn pane_shows_hidden_link(
     parent: &str,
 ) -> TestListingGuard {
     let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(parent)), None)
+        .list_directory(&crate::testing::under_root(volume, parent), None)
         .await
         .expect("list");
     let link = entries.iter().find(|e| e.name == "link").expect("listed");
@@ -409,7 +409,7 @@ async fn a_selected_folder_link_with_a_cold_preview_goes_as_a_link() {
     let vid = unique("cold_preview");
     let volume = tree.volume(false, false);
     engine.volumes().register(&vid, volume.clone() as Arc<dyn Volume>);
-    let sources = vec![PathBuf::from("dir/link")];
+    let sources = vec![tree.root().join("dir/link")];
     let batch = volume.scan_for_copy_batch(&app_paths(&sources)).await.expect("scan");
     assert!(
         batch.per_path[0].1.top_level_is_directory,
@@ -420,15 +420,11 @@ async fn a_selected_folder_link_with_a_cold_preview_goes_as_a_link() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            sources.clone(),
+            vec![crate::testing::app_path_of(&tree.root().join("dir/link"))],
             batch.aggregate.file_count,
             batch.aggregate.total_bytes,
             batch.aggregate.dedup_bytes,
-            batch
-                .per_path
-                .into_iter()
-                .map(|(path, scan)| (path.as_std_legacy().into_owned(), scan))
-                .collect(),
+            batch.per_path,
         ),
     );
 
@@ -446,7 +442,7 @@ async fn a_delete_preview_counts_a_selected_folder_link_as_one_leaf() {
     let panes = PaneListings::new();
     let vid = unique("preview_count");
     let volume = tree.volume(false, false);
-    let sources = [PathBuf::from("dir/link"), PathBuf::from("dir/plain.txt")];
+    let sources = [tree.root().join("dir/link"), tree.root().join("dir/plain.txt")];
     let mut batch = volume.scan_for_copy_batch(&app_paths(&sources)).await.expect("scan");
     assert_eq!(
         batch.aggregate.total_bytes, 9,

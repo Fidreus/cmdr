@@ -12,6 +12,8 @@ import type { FileEntry } from '../../types'
 
 const m = vi.hoisted(() => ({
   openFile: vi.fn<(path: string, volumeId: string | null) => Promise<void>>(),
+  openFileIgnoringRules: vi.fn<(path: string, volumeId: string | null) => Promise<void>>(),
+  defaultAppName: vi.fn<(path: string, options: { ignoreRules: boolean }) => Promise<string | null>>(),
   announceOpening: vi.fn<() => Promise<void>>(),
   addToast: vi.fn(),
   liveShortcuts: vi.fn<(commandId: string) => string[]>(),
@@ -28,6 +30,8 @@ class Refused extends Error {
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   openFile: m.openFile,
+  openFileIgnoringRules: m.openFileIgnoringRules,
+  defaultAppName: m.defaultAppName,
   asOpenPathError: (error: unknown) => (error instanceof Refused ? error.failure : null),
 }))
 vi.mock('./opening-toast', () => ({ announceOpening: m.announceOpening, OPENING_TOAST_ID: 'opening-file' }))
@@ -45,7 +49,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({ getVolumes: () => [] }))
 
 import { openWithDefaultAppOrExplain } from './default-app-open'
 
-const { openFile, announceOpening, addToast } = m
+const { openFile, openFileIgnoringRules, announceOpening, addToast } = m
 
 function fileAt(path: string): FileEntry {
   return {
@@ -69,7 +73,9 @@ function onlyToast(): [string, { id?: string; level?: string }] {
 beforeEach(() => {
   vi.clearAllMocks()
   openFile.mockResolvedValue(undefined)
+  openFileIgnoringRules.mockResolvedValue(undefined)
   announceOpening.mockResolvedValue(undefined)
+  m.defaultAppName.mockResolvedValue('Music')
   m.liveShortcuts.mockImplementation((commandId) => (commandId === 'file.view' ? ['F3'] : []))
 })
 
@@ -112,7 +118,7 @@ describe('a row that looks openable', () => {
     await expect(openWithDefaultAppOrExplain('root', entry)).resolves.toBe('opened')
 
     expect(openFile).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/notes.txt', 'root')
-    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(entry)
+    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(entry, { ignoreRules: false })
     expect(addToast).not.toHaveBeenCalled()
   })
 
@@ -193,5 +199,70 @@ describe('a row that looks openable', () => {
     landOpeningToast()
     await opening
     expect(addToast).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a file whose open-with rule names an app that’s gone', () => {
+  const song = fileAt('/Users/test_user_10/Music/song.flac')
+
+  beforeEach(() => {
+    openFile.mockRejectedValue(new Refused({ type: 'ruleAppMissing', extension: 'flac', appName: 'foobar2000' }))
+  })
+
+  it('opens nothing else and says which rule and app, with a way on', async () => {
+    await expect(openWithDefaultAppOrExplain('root', song)).resolves.toBe('notOpened')
+
+    expect(openFileIgnoringRules).not.toHaveBeenCalled()
+    expect(addToast).toHaveBeenCalledOnce()
+    const [content, options] = addToast.mock.calls[0] as [unknown, Record<string, unknown>]
+    expect(typeof content).not.toBe('string')
+    expect(options).toMatchObject({ id: 'opening-file', level: 'warn', dismissal: 'persistent' })
+    const props = options.props as { message: string; defaultAppName: string | null }
+    expect(props.message).toContain('fileExplorer.open.ruleAppMissing.message')
+    expect(props.message).toContain('"fileName":"song.flac"')
+    expect(props.message).toContain('"extension":"flac"')
+    expect(props.message).toContain('"appName":"foobar2000"')
+  })
+
+  // "Open with default app" read like ⇧⏎'s "Open in default app", which follows the rules: the
+  // button names the app it really opens, the one the OS picks.
+  it('names the OS’s own app on the button, the app the open past the rules lands in', async () => {
+    await openWithDefaultAppOrExplain('root', song)
+
+    expect(m.defaultAppName).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/Music/song.flac', {
+      ignoreRules: true,
+    })
+    const props = (addToast.mock.calls[0] as [unknown, { props: { defaultAppName: string | null } }])[1].props
+    expect(props.defaultAppName).toBe('Music')
+  })
+
+  it('leaves the button nameless when the OS names no app for the type', async () => {
+    m.defaultAppName.mockResolvedValue(null)
+    await openWithDefaultAppOrExplain('root', song)
+
+    const props = (addToast.mock.calls[0] as [unknown, { props: { defaultAppName: string | null } }])[1].props
+    expect(props.defaultAppName).toBeNull()
+  })
+
+  it('the button opens the same file past the rules, naming the OS’s app', async () => {
+    await openWithDefaultAppOrExplain('root', song)
+    const props = (addToast.mock.calls[0] as [unknown, { props: { onOpenIgnoringRule: () => void } }])[1].props
+    announceOpening.mockClear()
+
+    props.onOpenIgnoringRule()
+    await vi.waitFor(() => {
+      expect(openFileIgnoringRules).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/Music/song.flac', 'root')
+    })
+    expect(announceOpening).toHaveBeenCalledExactlyOnceWith(song, { ignoreRules: true })
+    expect(openFile).toHaveBeenCalledOnce()
+  })
+
+  it('still says why when the default app then refuses too', async () => {
+    openFileIgnoringRules.mockRejectedValue(new Refused({ type: 'notOpened', exitCode: 1 }))
+
+    await expect(openWithDefaultAppOrExplain('root', song, { ignoreRules: true })).resolves.toBe('notOpened')
+
+    const [text] = onlyToast()
+    expect(text).toContain('fileExplorer.open.didNotOpen')
   })
 })

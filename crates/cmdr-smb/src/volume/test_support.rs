@@ -24,7 +24,6 @@ pub(super) use super::testing::*;
 pub(super) use cmdr_fs::entry::FileEntry;
 pub(super) use cmdr_fs::volume::host::VolumeHost;
 pub(super) use cmdr_fs::volume::{SourceItemInfo, Volume, VolumeError, VolumeReadStream, WatchCoverage};
-pub(super) use std::path::PathBuf;
 pub(super) use std::sync::Arc;
 pub(super) use std::sync::atomic::Ordering;
 pub(super) use std::time::Duration;
@@ -80,14 +79,14 @@ fn make_test_volume_from(
     mount_path: &str,
 ) -> SmbVolume {
     let share_name = params.share_name.clone();
-    let mount_path = PathBuf::from(mount_path);
+    let mount_path = cmdr_fs::native_text::os_path(mount_path).to_path_buf();
     let share_root = share_root.to_string();
     let volume_id = volume_id.to_string();
     let params = Arc::new(tokio::sync::RwLock::new(params));
     let transfer = transfer_session::TransferSession::new(Arc::clone(&params), volume_id.clone(), host.runtime());
     SmbVolume {
         name: share_name.clone(),
-        mount_path: BridgedPath::new(mount_path.clone()),
+        mount_path: MountRoot::new(mount_path.clone()),
         share_root: share_root.clone(),
         mount_root_gone: AtomicBool::new(false),
         inner: Arc::new_cyclic(|me| SmbVolumeInner {

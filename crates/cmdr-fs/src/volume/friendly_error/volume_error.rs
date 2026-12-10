@@ -198,7 +198,7 @@ pub fn listing_error_from_volume_error(err: &VolumeError, path: &Path) -> Listin
 /// app text, and only the permission arm's local probes cross it to the OS
 /// (`to_native`), after the remote split.
 pub fn listing_error_at(err: &VolumeError, path: &AppPath) -> ListingError {
-    classify(err, path.as_str().to_string(), &|| path.native_if_any())
+    classify(err, path.wire().into_owned(), &|| path.native_if_any())
 }
 
 fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option<PathBuf>) -> ListingError {

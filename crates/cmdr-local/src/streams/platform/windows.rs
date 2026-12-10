@@ -60,8 +60,6 @@ pub(crate) fn read_at(file: &File, buf: &mut [u8], offset: u64) -> io::Result<us
 pub(crate) fn owner_only(_options: &mut OpenOptions) {}
 
 pub(crate) fn shown(os: &Path) -> String {
-    crate::platform::local_windows::paths::app_of(os).map_or_else(
-        |_| os.to_string_lossy().into_owned(),
-        cmdr_fs::app_path::AppPathBuf::into_string,
-    )
+    crate::platform::local_windows::paths::app_of(os)
+        .map_or_else(|_| os.to_string_lossy().into_owned(), |path| path.wire().into_owned())
 }

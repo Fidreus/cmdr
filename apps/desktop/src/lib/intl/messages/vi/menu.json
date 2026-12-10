@@ -1,36 +1,36 @@
 {
-  "menu.bar.file": "Tệp",
+  "menu.bar.file": "{platform, select, macos {Tệp} windows {Tệp} other {Tệp}}",
   "@menu.bar.file": {
-    "sourceHash": "50009ce"
+    "sourceHash": "7ed14ee"
   },
-  "menu.bar.edit": "Sửa",
+  "menu.bar.edit": "{platform, select, macos {Sửa} windows {Sửa} other {Sửa}}",
   "@menu.bar.edit": {
-    "sourceHash": "464c4ff"
+    "sourceHash": "610bf54"
   },
-  "menu.bar.select": "Chọn",
+  "menu.bar.select": "{platform, select, macos {Chọn} windows {Chọn} other {Chọn}}",
   "@menu.bar.select": {
-    "sourceHash": "2a78025"
+    "sourceHash": "648fc5e"
   },
-  "menu.bar.view": "Xem",
+  "menu.bar.view": "{platform, select, macos {Xem} windows {Xem} other {Xem}}",
   "@menu.bar.view": {
-    "sourceHash": "dcc839a"
+    "sourceHash": "6c4e106"
   },
-  "menu.bar.go": "Đi",
+  "menu.bar.go": "{platform, select, macos {Đi} windows {Đi} other {Đi}}",
   "@menu.bar.go": {
-    "sourceHash": "6cc8519"
+    "sourceHash": "0f6508a"
   },
-  "menu.bar.tab": "Tab",
+  "menu.bar.tab": "{platform, select, macos {Tab} windows {Tab} other {Tab}}",
   "@menu.bar.tab": {
-    "sourceHash": "90ddf19",
-    "sameAsSourceJustification": "macOS Vietnamese keeps the loanword \"tab\" for a UI tab: Finder vi \"Hiển thị Tất cả Tab\" and \"Ẩn Thanh Tab\", Safari vi \"Tab mới\" / \"Đóng tab\" / \"Ghim tab\" (macOS 26.6.2, per-nib MenuBar.strings, verified 2026-08-30). The menu title IS that word, so it matches English by evidence, not by omission. \"Thẻ\" is reserved for a Finder tag."
+    "sourceHash": "8445cfc",
+    "sameAsSourceJustification": "Vietnamese keeps the loanword tab in every branch: the vi termbase rules tab (thẻ is the Finder tag), the Microsoft TBX lists tab beside thẻ, Thunar says Tab mới, and Cmdr's own rows (Tab mới, Đóng tab) need the menu title to match."
   },
   "menu.bar.window": "Cửa sổ",
   "@menu.bar.window": {
     "sourceHash": "19734a1"
   },
-  "menu.bar.help": "Trợ giúp",
+  "menu.bar.help": "{platform, select, macos {Trợ giúp} windows {Trợ giúp} other {Trợ giúp}}",
   "@menu.bar.help": {
-    "sourceHash": "b79cac9"
+    "sourceHash": "c577278"
   },
   "menu.app.about": "Giới thiệu về Cmdr",
   "@menu.app.about": {
@@ -176,13 +176,13 @@
   "@menu.file.quickLook": {
     "sourceHash": "f5616ce"
   },
-  "menu.edit.undo": "Hoàn tác",
+  "menu.edit.undo": "{platform, select, macos {Hoàn tác} windows {Hoàn tác} other {Hoàn tác}}",
   "@menu.edit.undo": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "menu.edit.redo": "Làm lại",
+  "menu.edit.redo": "{platform, select, macos {Làm lại} windows {Làm lại} other {Làm lại}}",
   "@menu.edit.redo": {
-    "sourceHash": "7427398"
+    "sourceHash": "d0e315f"
   },
   "menu.edit.undoTrash": "{platform, select, windows {Hoàn tác thao tác xóa} other {Hoàn tác thao tác chuyển vào thùng rác}}",
   "@menu.edit.undoTrash": {
@@ -204,9 +204,9 @@
   "@menu.edit.copy": {
     "sourceHash": "e21f935"
   },
-  "menu.edit.paste": "Dán",
+  "menu.edit.paste": "{platform, select, macos {Dán} windows {Dán} other {Dán}}",
   "@menu.edit.paste": {
-    "sourceHash": "f3380f7"
+    "sourceHash": "c613b0b"
   },
   "menu.edit.moveHere": "Di chuyển vào đây",
   "@menu.edit.moveHere": {
@@ -473,9 +473,9 @@
   "@menu.tab.closeOtherTabs": {
     "sourceHash": "0ddc2c5"
   },
-  "menu.window.minimize": "Thu nhỏ",
+  "menu.window.minimize": "{platform, select, macos {Thu nhỏ} windows {Thu nhỏ} other {Thu nhỏ}}",
   "@menu.window.minimize": {
-    "sourceHash": "d72e311"
+    "sourceHash": "f94cdca"
   },
   "menu.window.zoom": "Thu phóng",
   "@menu.window.zoom": {
@@ -504,6 +504,18 @@
   "menu.context.edit": "Sửa",
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
+  },
+  "menu.context.browseInside": "Duyệt bên trong",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Mở bằng ứng dụng mặc định",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
+  "menu.context.openInRuleApp": "Mở bằng {appName}",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7"
   },
   "menu.context.selection": "Lựa chọn",
   "@menu.context.selection": {
@@ -596,6 +608,18 @@
   "menu.context.openWithOther": "Khác…",
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlways": "Quy tắc của Cmdr cho tệp .{ext}",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "Khác…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "Gỡ bỏ quy tắc",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
   },
   "menu.tag.red": "Đỏ",
   "@menu.tag.red": {
@@ -765,6 +789,10 @@
   "@menu.dock.locationInParent": {
     "sourceHash": "0bf83e2",
     "sameAsSourceJustification": "Apple ships this exact disambiguation frame unchanged in Vietnamese: AppKit vi renders the \"%@ (%@)\" pattern as \"%1$@ (%2$@)\" (Common.json, InfoPanel.json), same order, same parentheses, same spacing. Vietnamese is head-initial, so the qualifier follows the name just as in English, and no vi source in the pile adds a preposition inside the parentheses. Only the two folder names, taken from disk, ever differ."
+  },
+  "menu.jumpList.recentPaths": "Đường dẫn gần đây",
+  "@menu.jumpList.recentPaths": {
+    "sourceHash": "b698143"
   },
   "menu.help.viewDebugLog": "Xem nhật ký gỡ lỗi",
   "@menu.help.viewDebugLog": {

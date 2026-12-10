@@ -17,7 +17,6 @@
 //! file's final name.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::log_private::LogPrivate;
@@ -40,11 +39,16 @@ pub(super) fn after_landing(source: &dyn Volume, dest: &dyn Volume, stream: &dyn
 
 /// Puts `set` on the file that just landed at `landed`. Best effort: a refusal
 /// is a `warn!` and a counted loss, never a failed copy.
-pub(super) async fn put_on(dest: &Arc<dyn Volume>, landed: &Path, set: &CarriedMetadata, state: &WriteOperationState) {
+pub(super) async fn put_on(
+    dest: &Arc<dyn Volume>,
+    landed: &AppPath,
+    set: &CarriedMetadata,
+    state: &WriteOperationState,
+) {
     if set.is_empty() {
         return;
     }
-    let report = dest.apply_metadata(&AppPath::legacy_unchecked(landed), set, None).await;
+    let report = dest.apply_metadata(landed, set, None).await;
     if report.flags == ClassOutcome::Refused {
         log::warn!(
             target: "transfer",

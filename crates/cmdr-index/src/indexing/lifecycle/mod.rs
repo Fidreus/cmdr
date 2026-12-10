@@ -17,7 +17,8 @@
 //!   intent. Every start/resume path passes through its gate.
 //! - [`progress_reporter`]: the 500 ms scan-progress + partial-aggregation pump
 //!   both scan paths spawn alongside their scan. [`partial_agg`]: its pure
-//!   send-decision and hot-path collection.
+//!   send-decision and hot-path collection. [`scan_pulse`]: the once-a-minute log
+//!   line a whole-volume local walk gets on that same tick.
 //! - [`rescan_request`]: what a scan start answers when it can't run, and the one
 //!   walk a volume remembers it owes.
 //! - [`completion_retry`]: the in-memory per-volume backoff that offers a first
@@ -45,6 +46,7 @@ pub(crate) mod phases;
 pub(crate) mod progress_reporter;
 pub(crate) mod rescan_request;
 pub(crate) mod scan_completion;
+pub(crate) mod scan_pulse;
 pub(crate) mod signals;
 pub(crate) mod state;
 pub(crate) mod steps_ahead;

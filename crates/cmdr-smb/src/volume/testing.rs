@@ -231,10 +231,7 @@ async fn ensure_clean_at(vol: &SmbVolume, dir: &AppPath) {
         // Delete contents recursively
         if let Ok(entries) = vol.list_directory(dir, None).await {
             for entry in entries {
-                let Some(child) = AppName::from_app_spelling(&entry.name)
-                    .ok()
-                    .and_then(|name| dir.join(name).ok())
-                else {
+                let Ok(child) = dir.join(entry.name.as_app_name()) else {
                     continue;
                 };
                 // A link goes as the one entry it is, never through it.
@@ -315,15 +312,12 @@ pub async fn cleanup_test_prefix(vol: &SmbVolume, mount_path: &Path, unique_pref
     }
     let rel_of = |abs: &AppPath| -> String {
         abs.strip_prefix(&mount)
-            .map_or_else(|| abs.as_str().to_string(), |rel| rel.as_str().to_string())
+            .map_or_else(|| abs.wire().into_owned(), |rel| rel.wire().into_owned())
     };
     match vol.list_directory(&dir, None).await {
         Ok(entries) => {
             for entry in entries {
-                let Some(abs) = AppName::from_app_spelling(&entry.name)
-                    .ok()
-                    .and_then(|name| dir.join(name).ok())
-                else {
+                let Ok(abs) = dir.join(entry.name.as_app_name()) else {
                     continue;
                 };
                 let rel = rel_of(&abs);
@@ -344,7 +338,7 @@ pub async fn cleanup_test_prefix(vol: &SmbVolume, mount_path: &Path, unique_pref
         }
         Err(e) => log::warn!(
             "cleanup_test_prefix: list_directory failed for {:?}: {e:?}",
-            LogPrivate::dir_path(dir.as_str())
+            LogPrivate::dir_path(&dir)
         ),
     }
     let rel_dir = rel_of(&dir);

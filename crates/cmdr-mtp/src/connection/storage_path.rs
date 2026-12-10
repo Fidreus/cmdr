@@ -13,7 +13,7 @@
 
 use std::borrow::Cow;
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, PathFlavor};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, Namer, PathArithmetic, PathFlavor};
 
 use super::errors::MtpConnectionError;
 
@@ -61,11 +61,11 @@ pub(crate) fn child(folder: &AppPath, name: &str) -> Option<AppPathBuf> {
 pub(crate) fn child_and_text(folder: &AppPath, name: &str) -> (Option<AppPathBuf>, String) {
     match child(folder, name) {
         Some(path) => {
-            let text = path.as_str().to_string();
+            let text = path.wire().into_owned();
             (Some(path), text)
         }
         None if folder.is_root() => (None, format!("/{name}")),
-        None => (None, format!("{}/{name}", folder.as_str())),
+        None => (None, format!("{}/{name}", folder.wire())),
     }
 }
 
@@ -81,14 +81,19 @@ pub(crate) fn storage_url(device_id: &str, storage_id: u32) -> Option<AppPathBuf
 
 /// `dir` (a storage path) at its storage's URL, `mtp://{device}/{storage}[/inner]`, in app
 /// spelling: a storage path holds the device's literal text, and the URL is what the host
-/// keys a pane by, so a name holding an escape-range code point goes through the
-/// listed-text door, as the app spells that folder's row (#1310).
+/// keys a pane by, so every name spells through MTP's own alphabet (`Namer::Units`), as
+/// the app spells that folder's row (#1310).
 pub(crate) fn url_of(device_id: &str, storage_id: u32, dir: &AppPath) -> Option<AppPathBuf> {
     let url = storage_url(device_id, storage_id)?;
     if dir.is_root() {
         return Some(url);
     }
-    AppPathBuf::from_listed_text(&format!("{}{}", url.as_str(), dir.as_str()), PathFlavor::Posix).ok()
+    AppPathBuf::from_native_text(
+        &format!("{}{}", url.wire(), dir.wire()),
+        Namer::Units,
+        PathFlavor::Posix,
+    )
+    .ok()
 }
 
 /// The folder holding `path`, stepping over a twin's pick, and the storage root for the
@@ -126,7 +131,7 @@ mod tests {
             ("/a\\b:c", "/a\\b:c"),
         ] {
             assert_eq!(
-                storage_path(text).as_deref().map(AppPath::as_str),
+                storage_path(text).as_deref().map(|path| path.wire()).as_deref(),
                 Some(canonical),
                 "{text:?}"
             );
@@ -140,8 +145,8 @@ mod tests {
     fn a_name_holding_a_backslash_or_colon_is_one_name_on_every_os() {
         let folder = storage_path("/Documents").expect("a storage path");
         let file = child(&folder, "a\\b 12:00.txt").expect("one plain name");
-        assert_eq!(file.as_str(), "/Documents/a\\b 12:00.txt");
-        assert_eq!(file.file_name(), Some("a\\b 12:00.txt"));
+        assert_eq!(file.wire(), "/Documents/a\\b 12:00.txt");
+        assert_eq!(file.file_name().map(AppName::wire).as_deref(), Some("a\\b 12:00.txt"));
         assert_eq!(folder_or_root(&file), folder.as_app_path());
         for name in ["", ".", "..", "a/b", "a\0b"] {
             assert_eq!(child(&folder, name), None, "{name:?}");
@@ -149,8 +154,8 @@ mod tests {
     }
 
     /// #1310: a folder the device names with an escape-range code point is reported at the
-    /// URL the app holds for its row (the wire's spelling of the row text, which the bridge
-    /// spells alike), ❌ never the literal text read as an escape (another name's bytes).
+    /// URL the app holds for its row (the row text through MTP's own alphabet, UTF-16 units), ❌
+    /// never the literal text read as an escape (another name's bytes).
     #[test]
     fn a_report_url_spells_a_listed_escape_range_name_as_the_app_does() {
         use cmdr_fs::app_path::Namer;
@@ -160,17 +165,14 @@ mod tests {
             let row = format!("mtp://mtp-0-1/65537/{name}");
             assert_eq!(
                 url,
-                AppPathBuf::from_literal_store(&row, Namer::HOST).expect("an app path"),
+                AppPathBuf::from_native_text(&row, Namer::Units, PathFlavor::Posix).expect("an app path"),
                 "{name:?}"
             );
-            assert_eq!(
-                cmdr_fs::app_path::listed_text(url.as_str()).as_deref(),
-                Some(row.as_str())
-            );
+            assert_eq!(url.native_text_in(Namer::Units).as_deref(), Some(row.as_str()));
         }
         assert_eq!(
             url_of("mtp-0-1", 65537, storage_root())
-                .map(AppPathBuf::into_string)
+                .map(|path| path.wire().into_owned())
                 .as_deref(),
             Some("mtp://mtp-0-1/65537")
         );

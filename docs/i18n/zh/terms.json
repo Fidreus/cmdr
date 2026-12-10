@@ -3115,7 +3115,7 @@
     "decision": "Deliberate splits",
     "exceptions": {
       "askCmdr.wakeToast.openThread": "\"See why\" is a quiet link, the spoken 看看原因.",
-      "menu.bar.view": "The menu bar's View menu is Apple's own title 显示, not the F3 view command."
+      "menu.bar.view": "The View menu title, not the F3 view command: Apple's 显示 in the macos branch, 查看 in windows (Windows Notepad and File Explorer; the Microsoft TBX says 视图), 视图 in other (Nautilus, Thunar, Dolphin)."
     },
     "forms": "reading contents 查看 (查看报告, 查看 {count} 项个人收藏); the View menu is 显示",
     "sources": "macOS NE57"
@@ -3517,11 +3517,17 @@
     "sources": "MS terminology"
   },
   "theme": {
-    "accept": ["浅色", "深色"],
     "chosen": "主题",
     "confidence": "high",
-    "forms": "Light / Dark / System 浅色 / 深色 / 跟随系统",
-    "sources": "macOS"
+    "forms": "Reload theme → 重新加载主题; the themes folder → 主题文件夹; built-in theme → 内置主题; the Settings card heading (settings.appearance.card.theme) stays 主题, since it holds the Theme picker, the light/dark switch, and the app color",
+    "sources": "macOS; catalog settings.theme.active.label",
+    "avoid": [
+      {
+        "form": "主题模式",
+        "why": "主题 now names the color theme file (settings.theme.active.label), so 主题模式 reads as a mode of that file; the light/dark/system switch is theme-mode (浅色或深色模式)"
+      }
+    ],
+    "note": "macOS's 系统主题色 (Apple's accent color label) also matches this concept and keeps Apple's wording."
   },
   "thinking": {
     "chosen": "思考",
@@ -4531,5 +4537,55 @@
     "confidence": "high",
     "sources": "macOS Finder zh-CN LocalizableMerged AXBADGE4 正在等待上传; Microsoft terminology upload 上传",
     "note": "Upload times (S3 dates) → 上传时间."
+  },
+  "developer-mode": {
+    "chosen": "开发人员模式",
+    "confidence": "high",
+    "sources": "Microsoft terminology CHINESE (SIMPLIFIED).tbx: developer mode → 开发人员模式"
+  },
+  "open-with": {
+    "chosen": "打开方式",
+    "accept": ["打开"],
+    "confidence": "high",
+    "sources": "macOS Finder/AppKit zh-CN Open With = 打开方式; Microsoft TBX Open with = 打开方式; Nautilus/Thunar/Double Commander 打开方式; Nautilus Open With Default App = 使用默认应用打开",
+    "note": "打开方式 names the submenu, the form label, and the Settings card (文件打开方式). In prose and on an action button, open with X is 用 X 打开; Open in {app} = 用 {app} 打开.",
+    "forms": "label, submenu, card 打开方式; prose and buttons split around the app: 用 {appName} 打开, 用来打开这些文件的 App; Open with default app 用默认应用打开"
+  },
+  "open-rule": {
+    "chosen": "规则",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) = 规则; Double Commander 规则; the catalog's own udev 规则 and 重命名规则",
+    "note": "Classifier 条 (这条规则, 另一条规则). Remove the rule = 移除规则; the Settings section is 文件打开方式, its rules card 文件类型对应的 App; the Open in app command is 用应用打开 (menu.context.openInDefaultApp minus 默认)."
+  },
+  "theme-mode": {
+    "chosen": "浅色或深色模式",
+    "accept": ["浅色模式", "深色模式"],
+    "forms": "the Settings row (settings.theme.mode.label) → 浅色或深色模式; options 浅色 / 深色 / 系统; in light mode → 在浅色模式下",
+    "avoid": [
+      {
+        "form": "主题模式",
+        "why": "主题 is the color theme picker in the same card, so 主题模式 reads as a setting of that theme"
+      },
+      {
+        "form": "外观",
+        "why": "macOS's word for the switch, but it's already the Settings section holding this row (settings.section.appearance)"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "zh/microsoft-terminology/CHINESE (SIMPLIFIED).tbx (Dark Mode → 深色模式, Light Mode → 浅色模式); zh/double-commander/doublecmd.po (Dark mode → 深色模式); catalog settings.theme.mode.opt.light/dark (浅色 / 深色)",
+    "note": "Names both modes so it reads apart from the 主题 picker in the same card."
+  },
+  "dark-mode": {
+    "chosen": "深色模式",
+    "accept": ["浅色模式", "深色", "浅色"],
+    "forms": "in dark mode → 在深色模式下; in light mode → 在浅色模式下",
+    "confidence": "high",
+    "sources": "zh/microsoft-terminology/CHINESE (SIMPLIFIED).tbx (dark mode → 深色模式); zh/double-commander/doublecmd.po (Dark mode → 深色模式); catalog settings.theme.status.oneMode"
+  },
+  "plain-text": {
+    "chosen": "纯文本",
+    "forms": "isn’t plain text → 不是纯文本",
+    "confidence": "high",
+    "sources": "zh/macOS/Finder/LocalizableMerged.json (KIND_FORMATTER_4_1 Plain Text → 纯文本); zh/microsoft-terminology/CHINESE (SIMPLIFIED).tbx; zh/kde-dolphin/dolphin.po; catalog settings.theme.problem.notText"
   }
 }

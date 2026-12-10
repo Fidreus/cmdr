@@ -77,7 +77,7 @@ pub(super) fn move_with_rename(
     // rename takes a folder whole and walks nothing (`from_sources`).
     state.transfer_tree.install(
         from_sources(sources, is_real_directory, &TreeOrder::active(state.scope().host())),
-        TreeLanding::under(destination, &config.leaves),
+        TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
     state.scope().status().update(
@@ -102,16 +102,17 @@ pub(super) fn move_with_rename(
             }
 
             let file_name = source.file_name().ok_or_else(|| WriteOperationError::IoError {
-                path: source.display().to_string(),
+                path: crate::wire_paths::path_text(source),
                 message: "Invalid source path".into(),
             })?;
             let leaf = config.leaves.chosen_for(source).unwrap_or(file_name);
+            // allowed-std-join: the local move engine's native paths
             let dest_path = destination.join(leaf);
 
             // Locked, and the person said to leave it (or the system locked it):
             // it stays exactly where it is, the way a Skip on a clash leaves it.
             if locked.skips(source) {
-                tree.skip_whole(tree.source(source));
+                tree.skip_whole(tree.native_source(source));
                 files_skipped += 1;
                 if is_real_directory(source) {
                     top_level_skipped.folders += 1;
@@ -120,7 +121,7 @@ pub(super) fn move_with_rename(
                 }
                 events.emit_source_item_done(WriteSourceItemDoneEvent {
                     operation_id: operation_id.to_string(),
-                    source_path: source.display().to_string(),
+                    source_path: crate::wire_paths::path_text(source),
                     source_removed: false,
                     outcome: SourceItemOutcome::Skipped,
                     skip_reason: None,
@@ -231,7 +232,7 @@ pub(super) fn move_with_rename(
                     }
                     None => {
                         // Skip this file
-                        tree.skip_whole(tree.source(source));
+                        tree.skip_whole(tree.native_source(source));
                         files_skipped += 1;
                         if is_real_directory(source) {
                             top_level_skipped.folders += 1;
@@ -295,7 +296,7 @@ pub(super) fn move_with_rename(
             }
 
             files_done += 1;
-            tree.complete_whole(tree.source(source));
+            tree.complete_whole(tree.native_source(source));
             state.scope().status().update(
                 operation_id,
                 WriteOperationPhase::Copying,
@@ -308,7 +309,7 @@ pub(super) fn move_with_rename(
 
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
-                source_path: source.display().to_string(),
+                source_path: crate::wire_paths::path_text(source),
                 // Usually true (the rename took the whole item), but a directory
                 // MERGE whose children were partly skipped leaves the source dir
                 // standing. One `lstat` per top-level item is cheap next to the

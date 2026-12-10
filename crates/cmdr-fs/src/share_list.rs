@@ -79,6 +79,14 @@ pub enum ShareListError {
         /// Diagnostic detail, for logs.
         message: String,
     },
+    /// The server took the connection and hung up on the SMB2 NEGOTIATE without a reply, so
+    /// it most likely only speaks SMB1, which Cmdr's direct client doesn't (ERR-BAJ53). The
+    /// guest CLI fallback gets a turn, since the OS's client may still speak SMB1.
+    #[error("Protocol unsupported: {message}")]
+    ProtocolUnsupported {
+        /// Diagnostic detail, for logs.
+        message: String,
+    },
     /// The exchange broke down in a way none of the other variants describes.
     #[error("Protocol error: {message}")]
     ProtocolError {
@@ -127,6 +135,7 @@ impl ShareListError {
             Self::NegotiationInvalid { .. } => "negotiation_invalid",
             Self::EncryptionUnavailable { .. } => "encryption_unavailable",
             Self::EncryptionRequired { .. } => "encryption_required",
+            Self::ProtocolUnsupported { .. } => "protocol_unsupported",
             Self::ProtocolError { .. } => "protocol_error",
             Self::ResolutionFailed { .. } => "resolution_failed",
             Self::MissingDependency { .. } => "missing_dependency",

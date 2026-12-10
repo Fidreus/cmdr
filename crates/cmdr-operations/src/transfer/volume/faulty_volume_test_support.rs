@@ -73,6 +73,8 @@ pub enum FaultyOp {
     ReadStream,
     /// `write_from_stream`.
     WriteFromStream,
+    /// `create_symlink`.
+    CreateSymlink,
     /// `flush_writes`, the closing device barrier: a drive that took every
     /// write and then wouldn't confirm them. Never matched by path.
     FlushWrites,
@@ -160,7 +162,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
     /// The refusal for `path` when its name is over the cap.
     fn over_name_cap(&self, path: &AppPath) -> Option<VolumeError> {
         let cap = self.name_cap?;
-        let leaf = path.file_name()?.len();
+        let leaf = path.file_name()?.wire().len();
         (leaf > cap).then(|| {
             self.names_refused.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             VolumeError::InvalidName("STATUS_OBJECT_NAME_INVALID".into())
@@ -308,7 +310,10 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         path: &'a AppPath,
         target: &'a Path,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        self.inner.create_symlink(path, target)
+        match self.fault_for(FaultyOp::CreateSymlink, path) {
+            Some(e) => Box::pin(async move { Err(e) }),
+            None => self.inner.create_symlink(path, target),
+        }
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

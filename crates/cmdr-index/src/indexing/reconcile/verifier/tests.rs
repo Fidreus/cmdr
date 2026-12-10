@@ -12,6 +12,7 @@ use crate::indexing::writer::AggSource;
 use crate::indexing::writer::IndexWriter;
 use crate::indexing::writer::tests::settle_the_writer;
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 /// Create a temp dir in the crate root instead of `/tmp/`.
@@ -87,10 +88,10 @@ fn ensure_path_in_db(db_path: &Path, path: &Path, writer: &IndexWriter) -> i64 {
 fn insert_children_from_disk(writer: &IndexWriter, parent_id: i64, dir_path: &Path) {
     for entry in cmdr_fs::dir_read::read_dir(dir_path).unwrap().flatten() {
         let name = native_name(&entry.file_name()).into_owned();
-        let metadata = fs::symlink_metadata(entry.path()).unwrap();
-        let is_dir = metadata.is_dir();
-        let is_symlink = metadata.is_symlink();
-        let snap = extract_metadata(&metadata, is_dir, is_symlink);
+        let stat = NodeStat::lstat(&entry.path()).unwrap();
+        let is_dir = stat.metadata().is_dir();
+        let is_symlink = stat.metadata().is_symlink();
+        let snap = extract_metadata(&stat, is_dir, is_symlink);
 
         let _ = writer.send(WriteMessage::UpsertEntryV2 {
             parent_id,

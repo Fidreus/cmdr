@@ -2,7 +2,6 @@
 //! volume doesn't claim through [`Volume::supported_dates`].
 
 use crate::app_path::AppPath;
-use std::path::Path;
 
 use crate::volume::Volume;
 
@@ -20,38 +19,38 @@ use crate::volume::Volume;
 /// date the user never sees honored; one that claims less than it fills hides
 /// a real date behind the fallback. The claim is a hand-written answer per
 /// backend, and nothing but this keeps it in step with the mapping code.
-pub async fn assert_listing_dates_are_claimed(volume: &dyn Volume, dir: &Path) {
+pub async fn assert_listing_dates_are_claimed(volume: &dyn Volume, dir: &AppPath) {
     let listed = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(dir, None)
         .await
-        .unwrap_or_else(|e| panic!("{} must be listable, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("{} must be listable, got {e:?}", dir.wire()));
     assert!(
         !listed.is_empty(),
         "fixture precondition: {} must hold at least one entry",
-        dir.display()
+        dir.wire()
     );
-    let claimed = volume.supported_dates(&AppPath::legacy_unchecked(dir)).await;
+    let claimed = volume.supported_dates(dir).await;
 
     for entry in &listed {
         let stat = volume
-            .get_metadata(&AppPath::legacy_unchecked(Path::new(&entry.path)))
+            .get_metadata(&entry.path)
             .await
-            .unwrap_or_else(|e| panic!("{} must be stattable, got {e:?}", entry.path));
+            .unwrap_or_else(|e| panic!("{} must be stattable, got {e:?}", entry.path.wire()));
         for (read, entry) in [("its folder's listing", entry), ("get_metadata", &stat)] {
             if let Some(created) = entry.created_at {
                 assert!(
                     claimed.created,
                     "{} carries a creation date ({created}) in {read}, but supported_dates({}) claims none ({claimed:?})",
-                    entry.path,
-                    dir.display()
+                    entry.path.wire(),
+                    dir.wire()
                 );
             }
             if let Some(added) = entry.added_at {
                 assert!(
                     claimed.added,
                     "{} carries an added date ({added}) in {read}, but supported_dates({}) claims none ({claimed:?})",
-                    entry.path,
-                    dir.display()
+                    entry.path.wire(),
+                    dir.wire()
                 );
             }
         }

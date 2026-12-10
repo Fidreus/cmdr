@@ -226,8 +226,8 @@ impl Inner {
             return 0;
         }
 
-        let names: HashSet<&str> = contributed.iter().map(|entry| entry.name.as_str()).collect();
-        entries.retain(|entry| !names.contains(entry.name.as_str()));
+        let names: HashSet<std::borrow::Cow<'_, str>> = contributed.iter().map(|entry| entry.listed_name()).collect();
+        entries.retain(|entry| !names.contains(&entry.listed_name()));
         let added = contributed.len();
         entries.extend(contributed);
         added

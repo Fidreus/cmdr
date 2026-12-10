@@ -406,7 +406,7 @@ pub(crate) fn is_virtual_path(path: &str) -> bool {
 /// answers has no inode to offer. The frontend's navigation/open path is the
 /// authority for both, and it refuses an unreachable one honestly.
 ///
-/// The local probe runs on the blocking pool under a 2 s timeout because
+/// The local probe crosses at `app_text::native` and runs on the blocking pool under a 2 s timeout because
 /// `Path::exists()` on a dead network mount can block indefinitely, and an MCP handler
 /// must never do un-timed filesystem I/O (same contract as `cmdr_fs::deadline`).
 async fn validate_path_exists(path: &str) -> Result<(), ToolError> {
@@ -417,10 +417,11 @@ async fn validate_path_exists(path: &str) -> Result<(), ToolError> {
     if is_virtual_path(path) || routed {
         return Ok(());
     }
-    let owned = path.to_string();
+    let native = crate::app_text::native(path)
+        .ok_or_else(|| ToolError::invalid_params(format!("Path does not exist: {path}")))?;
     let exists = tokio::time::timeout(
         std::time::Duration::from_secs(2),
-        tokio::task::spawn_blocking(move || std::path::Path::new(&owned).exists()),
+        tokio::task::spawn_blocking(move || native.exists()),
     )
     .await;
     match exists {

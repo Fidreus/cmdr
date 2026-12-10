@@ -384,7 +384,12 @@ import tryItLive from '../assets/hero/try-it-live.svg?raw'
 
         // The app focuses its file pane on boot, which would take the home page's keyboard (Space
         // and the arrows would drive the app, not scroll the page). So the iframe may only hold
-        // focus once the visitor has clicked into it or tabbed to it.
+        // focus once the visitor has clicked into it or tabbed to it. That focus also scrolls the
+        // iframe into view, yanking a visitor who already scrolled down the page back up to the
+        // hero (it broke the clip E2E's drag coordinates, 2026-12-09), so the hand-back restores
+        // the scroll position too. The window's `blur` fires inside the app's `focus()` call,
+        // before that scroll applies, so the position read there is still the visitor's own
+        // (verified on Playwright's Chromium, `e2e/demo-smoke.spec.ts`'s hero-scroll test, 2026-12-09).
         let allowFocus = false
         let lastTabAt = Number.NEGATIVE_INFINITY
         document.addEventListener('keydown', (event) => {
@@ -396,6 +401,13 @@ import tryItLive from '../assets/hero/try-it-live.svg?raw'
                 root.classList.add('is-engaged')
                 return
             }
+            // Undo the scroll as soon as the app's `focus()` returns, before the next frame paints
+            // it. `instant` also stops the smooth scroll it started (`global.css` sets
+            // `scroll-behavior: smooth`).
+            const { scrollX, scrollY } = window
+            queueMicrotask(() => {
+                if (!allowFocus) window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' })
+            })
             // After the focus move settles, hand the keyboard back to the page.
             setTimeout(() => {
                 if (document.activeElement === frame && !allowFocus) {

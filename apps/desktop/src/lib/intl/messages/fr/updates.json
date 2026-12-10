@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr a été mis à jour en arrière-plan. Redémarrez Cmdr pour utiliser cette fonction.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Plus tard",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

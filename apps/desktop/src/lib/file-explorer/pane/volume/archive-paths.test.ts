@@ -124,7 +124,7 @@ describe('archive suffix table ↔ the backend`s `format_for_name`', () => {
 
   it('treats every document container as browsable but NOT writable', () => {
     // The asymmetry that makes browsing a `.docx` safe to offer at all.
-    for (const suffix of ['.docx', '.xlsx', '.pptx', '.jar', '.apk']) {
+    for (const suffix of ['.docx', '.xlsx', '.pptx', '.jar', '.apk', '.epub', '.ipa', '.xpi', '.vsix', '.whl']) {
       expect(SUPPORTED_ARCHIVE_SUFFIXES, suffix).toContain(suffix)
       expect(WRITABLE_ARCHIVE_SUFFIXES, suffix).not.toContain(suffix)
     }

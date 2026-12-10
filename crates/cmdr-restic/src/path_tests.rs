@@ -1,7 +1,6 @@
-use super::{SnapshotRef, VIRTUAL_ENTRY_NAME, VirtualPath, child_text, classify, restic_route, short_id_of};
+use super::{SnapshotRef, VIRTUAL_ENTRY_NAME, VirtualPath, child_text, classify, restic_route, short_id_of, text_of};
 use crate::test_fixtures::{app, path_in as at};
-use cmdr_fs::app_path::AppPathBuf;
-use std::path::Path;
+use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 
 const VIEW: &str = "/Volumes/testshare/backups/test-restic/Browse snapshots";
 
@@ -16,12 +15,14 @@ fn view() -> AppPathBuf {
 /// A path spelled as only a transition-bridge value spells one (relative, a
 /// `..`, a trailing `/`), the shapes the `std::path` forms still hand in.
 fn bridge_value(text: &str) -> AppPathBuf {
-    crate::hub::bridged(Path::new(text)).into_owned()
+    cmdr_fs::app_path::AppPath::from_listed_row(text)
+        .expect("a listed row")
+        .into_owned()
 }
 
 /// [`restic_route`]'s answer for `text`, as text.
 fn route(text: &str) -> Option<String> {
-    restic_route(&app(text)).map(|root| root.as_str().to_owned())
+    restic_route(&app(text)).map(|root| root.wire().into_owned())
 }
 
 #[test]
@@ -49,7 +50,8 @@ fn a_path_without_the_component_never_routes() {
 #[test]
 fn the_view_root_classifies_as_the_snapshot_list() {
     assert_eq!(classify(&view(), &view()), Some(VirtualPath::Root));
-    assert_eq!(classify(&view(), &bridge_value("")), Some(VirtualPath::Root));
+    // An empty path names no row: no caller can hand the view one.
+    assert!(cmdr_fs::app_path::AppPath::from_listed_row("").is_err());
 }
 
 #[test]
@@ -132,7 +134,8 @@ fn names_that_name_no_snapshot_classify_as_nothing() {
         );
     }
     assert_eq!(classify(&view(), &app("/elsewhere/latest")), None);
-    assert_eq!(classify(&view(), &bridge_value(&format!("{VIEW}/latest/../x"))), None);
+    // A `..` names no row: a climb out of `latest` never reaches the view.
+    assert!(cmdr_fs::app_path::AppPath::from_listed_row(&format!("{VIEW}/latest/../x")).is_err());
 }
 
 #[test]
@@ -163,4 +166,22 @@ fn a_row_joins_its_folder_as_the_path_join_did() {
     assert_eq!(child_text(&view(), "a/b"), format!("{VIEW}/a/b"));
     assert_eq!(child_text(&view(), ".."), format!("{VIEW}/.."));
     assert_eq!(child_text(&view(), "/etc"), "/etc");
+}
+
+/// A folder literally named with an escape-range code point (the wire carried it as text)
+/// keeps that code point in the text an error names: `text_of` reads the path's text once,
+/// ❌ never decodes the wire text a second time into U+FFFD.
+#[test]
+fn a_literal_escape_range_name_survives_in_the_text_an_error_names() {
+    let text = "/Volumes/testshare/caf\u{10FEE9}/repo";
+    let path = AppPathBuf::parse(text, PathFlavor::Posix).expect("a listed path");
+    assert_eq!(text_of(&path), text);
+}
+
+/// The same for a row's text: a child joined typed under a folder literally named with an
+/// escape-range code point keeps that code point, ❌ never U+FFFD.
+#[test]
+fn a_child_under_a_literal_escape_range_folder_keeps_its_folder_name() {
+    let dir = AppPathBuf::parse("/Volumes/testshare/caf\u{10FEE9}", PathFlavor::Posix).expect("a listed path");
+    assert_eq!(child_text(&dir, "x"), "/Volumes/testshare/caf\u{10FEE9}/x");
 }

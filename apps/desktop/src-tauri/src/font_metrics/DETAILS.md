@@ -10,6 +10,14 @@ reads it (never human-edited). A file starts at the frontend's eager set (~5,000
 merges in what filenames actually need, so its size tracks the scripts a user's files are named in. The key a file
 loads under is its file stem, not the `font_id` inside it.
 
+## Pruning
+
+`prune_font_metrics(keep_families)` (`commands/font_metrics.rs`, 5 s write tier) drops every entry and every
+`{font_id}.bin` whose family part (the ID up to its first `-`) is neither `system` nor in `keep_families`; other files in
+the folder stay. The frontend calls it on each pane font change with the current family and any still measuring
+(`lib/font-metrics/DETAILS.md` § Theme fonts and the font ID). The store's `retain` does the memory half, so
+`has_font_metrics` and the width queries stop answering for a pruned family at once.
+
 ## Decisions
 
 **Decision**: binary format (bincode2, a maintained fork of bincode) on disk instead of JSON.

@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Abrir con la app por omisión",
+  "fileExplorer.archiveEnterMenu.open": "Abrir en la app",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Configurar…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "Ahora mismo no se puede acceder a {server}, así que este recurso compartido sigue usando la conexión del sistema.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr no ha podido encontrar {server} por su nombre, así que este recurso compartido sigue usando la conexión del sistema.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Algo en este Mac impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Prueba a desactivar y volver a activar Cmdr en {localNetwork}, o revisa tu app de cortafuegos.} windows {Algo en este PC impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa la configuración del firewall.} other {Algo en este ordenador impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa los ajustes del cortafuegos.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Otras apps no pueden abrir {fileName} por su ruta. La ruta es más larga de lo que admiten las apps de Windows, o un nombre en ella termina en punto o espacio, o es un nombre reservado como CON. Acorta la ruta o renombra el archivo o la carpeta, o míralo en Cmdr.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este Mac.} windows {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este PC.} other {Cmdr no ha abierto {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este ordenador.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Abrir en {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Abrir sin la regla",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Editar reglas",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "A partir de ahora, Cmdr abre los archivos .{extension} con {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "A partir de ahora, Cmdr abre los archivos .{extension} con {appName} cuando pulsas {openKey}. Intro sigue explorándolos por dentro.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "A partir de ahora, el comando “Abrir en la app” abre los archivos .{extension} con {appName}. Intro sigue explorándolos por dentro.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr vuelve a abrir los archivos .{extension} con su app habitual.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Ajustes}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder no ha podido mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.} windows {El Explorador de archivos no ha podido mostrar este elemento. Puede que se haya movido, o que su unidad o recurso compartido de red no esté disponible.} other {Tu gestor de archivos no ha podido mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1489,6 +1529,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Siempre disponible",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Cargando",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2272,6 +2316,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} no necesita su propio índice. Sus archivos están en una carpeta de este ordenador y Cmdr ya los indexa junto con el resto de tu disco de arranque.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {La indexación de unidades está desactivada en Configuración, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxGnome {La indexación de unidades está desactivada en Preferencias, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxKde {La indexación de unidades está desactivada en Configurar Cmdr, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} other {La indexación de unidades está desactivada en Ajustes, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2299,6 +2347,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr no puede leer dónde están uno o varios de los elementos arrastrados, así que ha omitido todo lo que has soltado. Vuelve a intentarlo sin esos elementos.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Soltar",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Copiar aquí",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Mover aquí",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Cancelar",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} de {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

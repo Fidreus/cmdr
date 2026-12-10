@@ -11,24 +11,17 @@ fn store() -> InMemoryVolume {
     InMemoryVolume::with_entries(
         "imports",
         vec![
-            FileEntry::new("home".into(), "/home".into(), true, false),
-            FileEntry::new("notes.md".into(), "/home/notes.md".into(), false, false),
+            FileEntry::test_row("home", "/home", true, false),
+            FileEntry::test_row("notes.md", "/home/notes.md", false, false),
         ],
     )
     .with_content("/home/notes.md", InMemoryContent::synthetic(7, 100))
 }
 
 async fn read_all(volume: &InMemoryVolume, path: &str) -> Vec<u8> {
-    let size = volume
-        .get_metadata(&AppPath::legacy_unchecked(Path::new(path)))
-        .await
-        .expect("held")
-        .size
-        .unwrap_or(0);
-    volume
-        .read_range(&AppPath::legacy_unchecked(Path::new(path)), 0, size as usize)
-        .await
-        .expect("readable")
+    let path = AppPath::from_normalized(path).expect("a canonical app path");
+    let size = volume.get_metadata(path).await.expect("held").size.unwrap_or(0);
+    volume.read_range(path, 0, size as usize).await.expect("readable")
 }
 
 #[tokio::test]

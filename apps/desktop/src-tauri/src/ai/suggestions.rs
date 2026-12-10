@@ -28,7 +28,7 @@ fn get_file_names(listing_id: &str, include_hidden: bool) -> Vec<String> {
     let id = ListingId::new(listing_id);
     for i in 0..MAX_CONTEXT_ENTRIES {
         match listings.file_at(&id, i, include_hidden) {
-            Ok(Some(entry)) => names.push(entry.name),
+            Ok(Some(entry)) => names.push(entry.listed_name().into_owned()),
             _ => break,
         }
     }

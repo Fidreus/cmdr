@@ -5,12 +5,12 @@
 //! journaled, so the operation log's undo reverses it. Where the rename lands
 //! (read-only route, local disk, a volume) is the host's answer.
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::stream::{self, StreamExt};
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::deadline::{Deadline, blocking_typed_result_with_timeout_on, timeout_detached_within};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::Initiator;
@@ -35,22 +35,38 @@ const FINGERPRINT_CONCURRENCY: usize = 8;
 /// The deadline of each of apply's blocking steps: the proof, and the local fingerprints.
 const BLOCKING_STEP_TIMEOUT: Duration = Duration::from_secs(5);
 
-fn bulk_row(dir: &Path, row: &PreviewRow, expected_fingerprint: SourceFingerprint) -> BulkRenameRow {
-    BulkRenameRow {
-        row_id: row.row.to_string(),
-        source: dir.join(&row.old_name),
-        destination: dir.join(&row.new_name),
+/// The executor's row for `row`, its two names joined onto `folder` typed
+/// (`BulkRenameRow::in_folder`). A name the folder can't hold as one name never gets
+/// here (the preview's status checks refuse it), so one that does is the worker's
+/// failure, ❌ never a dropped row.
+fn bulk_row(
+    folder: &AppPath,
+    row: &PreviewRow,
+    expected_fingerprint: SourceFingerprint,
+) -> Result<BulkRenameRow, MultiRenameError> {
+    BulkRenameRow::in_folder(
+        row.row.to_string(),
+        folder,
+        (&row.old_name, &row.new_name),
         expected_fingerprint,
+    )
+    .map_err(|why| not_one_name(row, why))
+}
+
+/// [`bulk_row`]'s failure for a name `folder` can't hold as one name.
+fn not_one_name(row: &PreviewRow, why: cmdr_fs::validation::ValidationError) -> MultiRenameError {
+    MultiRenameError::Internal {
+        detail: format!("row {} isn't one name in its folder: {why:?}", row.row),
     }
 }
 
-/// Each ready row's source, fingerprinted through `volume`, several at once
-/// under one deadline. A row whose file vanished since the preview is left out,
+/// Each ready row's source, fingerprinted through `volume` by its app path, several at
+/// once under one deadline. A row whose file vanished since the preview is left out,
 /// not failed.
 async fn remote_rows(
     volume: Arc<dyn Volume>,
     budget: Duration,
-    dir: PathBuf,
+    folder: AppPathBuf,
     ready: Vec<PreviewRow>,
 ) -> Result<Vec<BulkRenameRow>, MultiRenameError> {
     let deadline = Deadline::new(budget);
@@ -59,20 +75,25 @@ async fn remote_rows(
         || MultiRenameError::TimedOut,
         |detail| MultiRenameError::Internal { detail },
         async move {
-            let captured: Vec<Option<BulkRenameRow>> = stream::iter(ready)
+            let captured: Vec<Option<Result<BulkRenameRow, MultiRenameError>>> = stream::iter(ready)
                 .map(|row| {
                     let volume = Arc::clone(&volume);
-                    let dir = dir.clone();
+                    let folder = folder.clone();
                     async move {
-                        SourceFingerprint::capture_remote(volume.as_ref(), &dir.join(&row.old_name))
+                        let source = match BulkRenameRow::source_in(&folder, &row.old_name) {
+                            Ok(source) => source,
+                            Err(why) => return Some(Err(not_one_name(&row, why))),
+                        };
+                        SourceFingerprint::read_remote_at(volume.as_ref(), &source)
                             .await
-                            .map(|fingerprint| bulk_row(&dir, &row, fingerprint))
+                            .ok()
+                            .map(|fingerprint| bulk_row(&folder, &row, fingerprint))
                     }
                 })
                 .buffered(FINGERPRINT_CONCURRENCY)
                 .collect()
                 .await;
-            Ok(captured.into_iter().flatten().collect())
+            captured.into_iter().flatten().collect()
         },
     )
     .await
@@ -126,7 +147,12 @@ impl MultiRename {
             .rename_place(&prepared.volume_id, &prepared.dir, &prepared.ready)
             .await;
 
-        let Prepared { volume_id, dir, ready } = prepared;
+        let Prepared {
+            volume_id,
+            dir,
+            folder,
+            ready,
+        } = prepared;
         let bulk: Vec<BulkRenameRow> = match place {
             RenamePlace::ReadOnly(place) => return Err(MultiRenameError::ReadOnly { place }),
             RenamePlace::NotConnected => return Err(MultiRenameError::NotConnected { volume_id }),
@@ -138,20 +164,20 @@ impl MultiRename {
                     |detail| MultiRenameError::Internal { detail },
                     move || {
                         // A row whose file vanished since the preview is left out, not failed.
-                        Ok(ready
+                        ready
                             .iter()
                             .filter_map(|row| {
                                 SourceFingerprint::capture_local(&dir.join(&row.old_name))
-                                    .map(|fingerprint| bulk_row(&dir, row, fingerprint))
+                                    .map(|fingerprint| bulk_row(&folder, row, fingerprint))
                             })
-                            .collect())
+                            .collect()
                     },
                 )
                 .await?
             }
             RenamePlace::Volume(volume) => {
                 let budget = self.host().io_budget(&volume_id, REMOTE_FINGERPRINT_TIMEOUT);
-                remote_rows(volume, budget, dir, ready).await?
+                remote_rows(volume, budget, folder, ready).await?
             }
         };
         if bulk.is_empty() {

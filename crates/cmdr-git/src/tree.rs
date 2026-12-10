@@ -51,19 +51,19 @@ pub fn list_tree(
     for entry in tree.iter() {
         let entry =
             entry.map_err(|e| FriendlyGitError::with_source(FriendlyGitErrorKind::CorruptRepo, e.to_string(), e))?;
+        // The row's name is git's bytes through the bytes door, so a literal escape-range code
+        // point stays literal and a name that isn't UTF-8 lists as its escape. `name` is the
+        // text this module walks and keys dates by.
+        let raw: &[u8] = entry.filename();
         let name = entry.filename().to_string();
         let kind = entry.mode().kind();
         // A name that is no name (`..`, an empty one) is a hostile repo's: no row, since a
         // copy or delete of it would act on another folder.
-        let Some(display_path) = display_parent.child(&name).map(RowPath::into_text) else {
+        let Some(mut fe) = display_parent.child(raw).and_then(|display_path| {
+            display_path.listed_row(raw, matches!(kind, EntryKind::Tree), matches!(kind, EntryKind::Link))
+        }) else {
             continue;
         };
-        let mut fe = FileEntry::new(
-            name.clone(),
-            display_path,
-            matches!(kind, EntryKind::Tree),
-            matches!(kind, EntryKind::Link),
-        );
         apply_kind(&mut fe, kind, &repo, entry.oid())?;
         fe.icon_id = pick_icon_id(&fe);
         if matches!(kind, EntryKind::Tree) {
@@ -93,7 +93,7 @@ pub fn list_tree(
     out.sort_by(|a, b| match (a.is_directory, b.is_directory) {
         (true, false) => std::cmp::Ordering::Less,
         (false, true) => std::cmp::Ordering::Greater,
-        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+        _ => a.name.wire().to_lowercase().cmp(&b.name.wire().to_lowercase()),
     });
 
     Ok(Some(out))
@@ -108,7 +108,9 @@ pub fn get_tree_entry(
 ) -> Lookup<FileEntry> {
     let repo = handle.to_thread_local();
     if sub_path.is_empty() {
-        let mut fe = FileEntry::new(display_path.file_name(), display_path.clone().into_text(), true, false);
+        let Some(mut fe) = display_path.clone().row(display_path.file_name(), true, false) else {
+            return Ok(None);
+        };
         fe.permissions = 0o755;
         fe.icon_id = "dir".to_string();
         return Ok(Some(fe));
@@ -134,12 +136,13 @@ pub fn get_tree_entry(
     if name.is_empty() {
         name = sub_path.split('/').next_back().unwrap_or("").to_string();
     }
-    let mut fe = FileEntry::new(
-        name,
-        display_path.clone().into_text(),
-        matches!(kind, EntryKind::Tree),
-        matches!(kind, EntryKind::Link),
-    );
+    let Some(mut fe) =
+        display_path
+            .clone()
+            .row(&name, matches!(kind, EntryKind::Tree), matches!(kind, EntryKind::Link))
+    else {
+        return Ok(None);
+    };
     apply_kind(&mut fe, kind, &repo, entry.oid())?;
     fe.icon_id = pick_icon_id(&fe);
     // Per-file date for the Modified cell. We compute the parent dir's
@@ -312,7 +315,7 @@ fn pick_icon_id(fe: &FileEntry) -> String {
     if fe.is_directory {
         return "dir".into();
     }
-    if let Some(ext) = extension_of(&fe.name) {
+    if let Some(ext) = extension_of(&fe.name.wire()) {
         return format!("ext:{}", ext.to_lowercase());
     }
     "file".into()

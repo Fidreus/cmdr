@@ -1,6 +1,5 @@
 use crate::invoke::demo_path;
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 
 use cmdr_fs::volume::Volume;
 
@@ -36,7 +35,10 @@ fn a_home_makes_the_volume_stand_in_for_the_own_disk() {
     let mut with_home = tree(vec![entry("/Users", DemoKind::Dir)]);
     with_home.home = Some("/Users/you".into());
     let volume = with_home.into_in_memory().expect("builds");
-    assert_eq!(volume.stands_in_for_own_disk().map(AppPath::as_str), Some("/Users/you"));
+    assert_eq!(
+        volume.stands_in_for_own_disk().map(|path| path.wire()).as_deref(),
+        Some("/Users/you")
+    );
     let plain = tree(vec![]).into_in_memory().expect("builds");
     assert_eq!(plain.stands_in_for_own_disk(), None);
 }
@@ -66,7 +68,7 @@ async fn the_page_shape_parses_and_lists_by_folder() {
     let volume = tree.into_volume().expect("a valid tree");
 
     let rows = list(volume.as_ref(), "/Users/you").await;
-    let names: Vec<&str> = rows.iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = rows.iter().map(|e| e.name.wire().into_owned()).collect();
     assert_eq!(names, [".zshrc", "report.pdf"]);
     let report = &rows[1];
     assert_eq!(report.size, Some(4096));

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::sync::OnceCell;
 
-/// Our cask's token in `vdavid/tap` (`apps/desktop/packaging/homebrew/cmdr.rb`). A tap cask lives
-/// under `Caskroom/<token>` like an official one, without the tap prefix.
+/// The official cask's token (`docs/guides/homebrew-cask.md`). A third-party tap cask lives under
+/// `Caskroom/<token>` too, without the tap prefix, so installs from the retired `vdavid/tap` match.
 const CASK_TOKEN: &str = "cmdr";
 
 /// Homebrew's default prefixes: Apple silicon, then Intel.

@@ -71,8 +71,8 @@ impl AppHost {
 
     /// The volume holding `path`, or `NotConnected` when none is registered (a server
     /// nobody connected): no volume to ask means no answer, ❌ never a lexical guess.
-    fn volume(&self, path: &AppPath) -> Result<Arc<dyn Volume>, VolumeError> {
-        (self.volume_for)(path).ok_or_else(|| VolumeError::NotConnected(path.to_string()))
+    pub(crate) fn volume(&self, path: &AppPath) -> Result<Arc<dyn Volume>, VolumeError> {
+        (self.volume_for)(path).ok_or_else(|| VolumeError::NotConnected(path.wire().into_owned()))
     }
 
     /// The root of the volume holding `path`, `None` when none does: what the MCP tools' path
@@ -110,7 +110,7 @@ fn registry_volume_for(path: &AppPath) -> Option<Arc<dyn Volume>> {
         .list_volumes_with_handles()
         .into_iter()
         .filter(|(_, volume)| !volume.routes_over_a_parent() && path.is_on_volume(volume.root()))
-        .max_by_key(|(_, volume)| volume.root().as_str().len())
+        .max_by_key(|(_, volume)| volume.root().wire().len())
         .map(|(_, volume)| volume);
     // A local path always has a disk: the boot volume, when no registered root is closer.
     held.or_else(|| {
@@ -181,13 +181,12 @@ impl GoToHost for AppHost {
     /// zip magic, so a directory named `foo.zip` or a mislabeled file still classifies
     /// normally. Local disks only.
     async fn enters_archive(&self, path: &AppPath) -> bool {
-        // The plain form where one names the file (no `\\?\` on Windows), as the app's other
-        // OS reads of a person's path take it.
-        let Ok(native) = path.to_native_plain().or_else(|_| path.to_native()) else {
-            return false;
-        };
+        // Split as an app path, crossing to the OS only for the archive file: the
+        // `std::path` form splits at `/` only, so a Windows native path never entered.
+        let path = path.to_owned();
         let check = self.within(async move {
-            let crosses = tokio::task::spawn_blocking(move || cmdr_archive::path_crosses_archive_boundary(&native));
+            let crosses =
+                tokio::task::spawn_blocking(move || cmdr_archive::confirm_archive_boundary_at(&path).is_some());
             Ok(crosses.await.unwrap_or(false))
         });
         matches!(check.await, Ok(true))
@@ -220,7 +219,7 @@ impl AppHost {
     /// wait out a dead share. Any miss (the deadline, a name that isn't Unicode) keeps the
     /// typed spelling, which still opens the same folder.
     async fn spelled_long(&self, typed: TypedPath) -> TypedPath {
-        if PathFlavor::HOST != PathFlavor::Windows || !typed.path.as_str().contains('~') {
+        if PathFlavor::HOST != PathFlavor::Windows || !typed.path.wire().contains('~') {
             return typed;
         }
         let Ok(native) = typed.path.to_native_plain() else {
@@ -234,7 +233,7 @@ impl AppHost {
                 Ok(spelled.await.ok().flatten())
             })
             .await;
-        match long.ok().flatten().map(|long| AppPathBuf::from_native_unicode(&long)) {
+        match long.ok().flatten().map(|long| AppPathBuf::from_native(&long)) {
             Some(Ok(path)) => TypedPath { path, ..typed },
             _ => typed,
         }

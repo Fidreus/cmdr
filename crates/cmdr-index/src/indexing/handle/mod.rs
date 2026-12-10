@@ -32,7 +32,7 @@
 //! every call site is written against the shape that survives de-globalization,
 //! so moving the state inside costs no call-site churn.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
@@ -207,6 +207,16 @@ impl Index {
     /// user asked for this drive" and nothing else. `state::record_drive_index_enabled`
     /// says why it's written before the start rather than after it.
     pub async fn start_volume(&self, volume_id: &str) -> Result<StartOutcome, IndexError> {
+        use cmdr_fs::volume::VolumeScheme;
+        // A cloud drive's folder is on the boot disk, so `root`'s index already
+        // holds it (`paths/DETAILS.md` § routing). Refused by scheme, registered
+        // or not, and before anything is recorded: an unregistered one used to
+        // fall through to the SMB gate's "isn't connected" (`ERR-T52CG`), and a
+        // registered one to a second, never-read index of the same files.
+        if VolumeScheme::of(volume_id) == VolumeScheme::Cloud {
+            log::info!(target: "indexing", "start_volume: refusing '{volume_id}', a cloud drive is indexed with the boot disk");
+            return Ok(StartOutcome::Refused(DriveIndexRefusal::CloudDrive));
+        }
         // ❗ A registered volume no drive index can serve is refused FIRST: before
         // the enable is recorded (the marker would name a drive nobody could have
         // asked for) and before a search walk's writer-only instance on it is
@@ -265,7 +275,6 @@ impl Index {
         // a phone still waiting for its USB debugging tap has no registration, and
         // routing on one sent it to the SMB gate (`ERR-JUCNB`). Exhaustive on
         // purpose, so a new scheme has to say where it goes.
-        use cmdr_fs::volume::VolumeScheme;
         match VolumeScheme::of(volume_id) {
             VolumeScheme::Root => {
                 state::start_indexing()?;
@@ -273,14 +282,16 @@ impl Index {
             }
             VolumeScheme::Mtp | VolumeScheme::Adb => Self::start_phone(volume_id),
             VolumeScheme::Smb => Ok(Self::start_share(volume_id).await),
+            // Refused at the top, before the record; this arm only keeps the
+            // match exhaustive with the same answer.
+            VolumeScheme::Cloud => Ok(StartOutcome::Refused(DriveIndexRefusal::CloudDrive)),
             // A local drive, or a mount whose id doesn't say what it is (a `path-`
-            // network mount, a cloud folder): the local-external walk takes it if
-            // the mount is a local disk, and the SMB gate gets the rest. The
-            // server schemes land here only when unregistered, since a registered
-            // one was refused above, and the gate answers `NotConnected` for them.
+            // network mount): the local-external walk takes it if the mount is a
+            // local disk, and the SMB gate gets the rest. The server schemes land
+            // here only when unregistered, since a registered one was refused
+            // above, and the gate answers `NotConnected` for them.
             VolumeScheme::Local
             | VolumeScheme::Path
-            | VolumeScheme::Cloud
             | VolumeScheme::Favorite
             | VolumeScheme::Sftp
             | VolumeScheme::Webdav
@@ -760,7 +771,12 @@ impl Index {
     ///
     /// Cheap and non-blocking. During a walk of that volume the change is
     /// buffered and replayed afterwards, so a live stream can't race the walk.
-    pub fn apply_directory_change(&self, volume_id: &str, parent_path: &Path, change: &DirectoryChange) {
+    pub fn apply_directory_change(
+        &self,
+        volume_id: &str,
+        parent_path: &cmdr_fs::app_path::AppPath,
+        change: &DirectoryChange,
+    ) {
         crate::indexing::transports::smb::watch::apply_smb_change(volume_id, parent_path, change);
     }
 

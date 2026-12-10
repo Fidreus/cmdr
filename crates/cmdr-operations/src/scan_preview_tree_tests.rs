@@ -167,6 +167,10 @@ async fn a_transfer_preview_of_a_volume_records_its_tree() {
         .await
         .unwrap();
     volume.create_file(app_path!("/src/notes.txt"), b"nn").await.unwrap();
+    let typed = vec![
+        app_path!("/src/photos").to_owned(),
+        app_path!("/src/notes.txt").to_owned(),
+    ];
     let sources = vec![PathBuf::from("/src/photos"), PathBuf::from("/src/notes.txt")];
     let preview_id = format!("tree-volume-{}", std::process::id());
 
@@ -174,7 +178,7 @@ async fn a_transfer_preview_of_a_volume_records_its_tree() {
         engine.clone(),
         Arc::new(CollectorScanPreviewSink::new()),
         preview_id.clone(),
-        sources.clone(),
+        typed,
         Arc::new(volume) as Arc<dyn Volume>,
         String::from("tree-volume"),
         fresh_state(),

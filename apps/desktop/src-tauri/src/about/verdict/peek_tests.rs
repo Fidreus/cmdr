@@ -58,7 +58,7 @@ fn photo_with_gps() -> Vec<u8> {
 
 /// As a card hands it over: the item's app path (`C:/…` on Windows).
 fn path_of(path: &Path) -> String {
-    crate::test_support::native_app_path(path).into_string()
+    crate::test_support::native_app_path(path).wire().into_owned()
 }
 
 /// ❗ The core hands the GPS back (the agent's `inspect_file` gets it); the verdict's look

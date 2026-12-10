@@ -195,7 +195,7 @@ async fn a_path_past_max_path_lists_renames_and_deletes() {
             .expect("mkdir under a long path");
     }
     let file = format!("{deep}/file.txt");
-    let full = format!("{}/{file}", volume.root().as_str());
+    let full = format!("{}/{file}", volume.root().wire());
     assert!(
         full.len() > 300,
         "the cell must pass MAX_PATH, got {} chars",
@@ -418,31 +418,27 @@ async fn a_symlink_is_a_folder_link_exactly_when_its_target_is_a_folder() {
     );
 }
 
-/// A relative transition-bridge path (what a caller's crate still hands in, built with `/` or
-/// with `Path::join`'s `\`) lands under the root; a `..` is refused typed, ❌ never resolved by
-/// text, and creates nothing. Goes with the bridge (plan milestone 11).
+/// A relative row path (spelled with `/` or with `Path::join`'s `\`) lands under the root; a
+/// `..` is refused typed at the row door, ❌ never resolved by text, and creates nothing.
 #[tokio::test]
-async fn a_relative_bridge_path_lands_under_the_root_and_a_dot_dot_is_refused() {
+async fn a_relative_row_path_lands_under_the_root_and_a_dot_dot_is_refused() {
     use cmdr_fs::app_path::AppPath;
-    use std::path::Path;
 
     let test_dir = AppTestDir::new("win_relative");
     let volume = volume_at(&test_dir);
     std::fs::create_dir(test_dir.native().join("a")).expect("a");
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("a/one.txt")), b"1")
+        .create_file(&AppPath::from_listed_row("a/one.txt").expect("a row path"), b"1")
         .await
         .expect("a slashed relative path");
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(r"a\two.txt")), b"2")
+        .create_file(&AppPath::from_listed_row(r"a\two.txt").expect("a row path"), b"2")
         .await
         .expect("a backslashed relative path");
     assert_eq!(std::fs::read(test_dir.native().join("a/one.txt")).expect("read"), b"1");
     assert_eq!(std::fs::read(test_dir.native().join("a/two.txt")).expect("read"), b"2");
 
-    let refused = volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("a/../three.txt")), b"3")
-        .await;
+    let refused = AppPath::from_listed_row("a/../three.txt");
     assert!(refused.is_err(), "{refused:?}");
     assert!(!test_dir.native().join("three.txt").exists());
 }
@@ -457,7 +453,7 @@ fn a_case_only_rename_leaves_the_old_spelling_gone_for_the_watcher() {
     std::fs::write(test_dir.native().join("a.txt"), b"x").expect("write");
     std::fs::rename(test_dir.native().join("a.txt"), test_dir.native().join("A.txt")).expect("case-only rename");
 
-    let root = test_dir.app_path().as_str();
+    let root = test_dir.app_path().wire();
     let old = std::path::PathBuf::from(format!("{root}/a.txt"));
     let new = std::path::PathBuf::from(format!("{root}/A.txt"));
     assert!(std::fs::metadata(&old).is_ok(), "NTFS answers case-insensitively");
@@ -494,7 +490,7 @@ fn a_watch_opens_the_verbatim_path_and_its_events_read_back_in_the_app_spelling(
     );
 
     let test_dir = AppTestDir::new("win_watch_long");
-    let mut long = test_dir.app_path().as_str().to_owned();
+    let mut long = test_dir.app_path().wire().into_owned();
     while long.len() < 300 {
         long.push_str("/a-folder-name-of-forty-characters-123456");
     }
@@ -518,8 +514,10 @@ fn a_local_drive_watches_its_listings_and_asks_the_host_in_the_app_spelling() {
     use std::sync::Arc;
 
     let test_dir = AppTestDir::new("win_watch_coverage");
-    let shown = std::path::PathBuf::from(format!("{}/shown", test_dir.app_path().as_str()));
-    let listings = RecordingListings::new().with_local_watch_coverage(shown, WatchCoverage::EveryWriter);
+    let shown = cmdr_fs::app_path::AppPath::from_normalized(&format!("{}/shown", test_dir.app_path().wire()))
+        .expect("the test dir's app path")
+        .to_owned();
+    let listings = RecordingListings::new().with_local_watch_coverage(&shown, WatchCoverage::EveryWriter);
     let host = VolumeHost::builder().listings(Arc::new(listings)).build();
     let volume = crate::LocalWindowsVolume::local_folder_at("Test", test_dir.app_path().to_owned(), host);
 

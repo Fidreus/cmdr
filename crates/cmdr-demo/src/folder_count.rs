@@ -50,7 +50,7 @@ fn count(
         .with_rows(&id, include_hidden, |rows| {
             rows.iter()
                 .filter(|entry| entry.is_directory && !entry.is_symlink)
-                .filter(|entry| only.is_none_or(|paths| paths.contains(&entry.path)))
+                .filter(|entry| only.is_none_or(|paths| paths.iter().any(|path| entry.path == *path)))
                 .filter(|entry| entry.recursive_size.is_none())
                 .count()
         })

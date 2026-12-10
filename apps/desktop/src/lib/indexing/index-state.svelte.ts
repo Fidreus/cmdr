@@ -44,7 +44,7 @@ import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { NO_WALKED_GROUND, type WalkedGround } from './walked-ground'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import type { ScanRunKind, StepsAheadMs } from '#lib/ipc/bindings.js'
+import type { RescanReason, ScanRunKind, StepsAheadMs } from '#lib/ipc/bindings.js'
 
 /** The local volume's id (mirrors `DEFAULT_VOLUME_ID` in `tauri-commands/storage`).
  *  Exported so the checklist can tell a local scan (all four steps) from a
@@ -342,13 +342,19 @@ export function getEntriesScanned(): number {
 // Maps the backend's typed rescan-reason discriminator to its catalog message
 // key (resolved via `tString` at toast time). Branching on the typed `reason`
 // enum, not on message wording — copy lives in `messages/en/indexing.json`.
-const rescanReasonToMessageKey: Record<string, MessageKey> = {
+// Keyed by the full `RescanReason` union, so a new backend reason that lacks
+// copy is a compile error rather than a silent generic toast.
+const rescanReasonToMessageKey: Record<RescanReason, MessageKey> = {
   journal_gap: 'indexing.rescan.journalGap',
   replay_overflow: 'indexing.rescan.replayOverflow',
+  // Same story for the person: lots changed, so a fresh scan beats replaying it.
+  replay_slower_than_walk: 'indexing.rescan.replayOverflow',
   watcher_start_failed: 'indexing.rescan.watcherStartFailed',
   reconciler_buffer_overflow: 'indexing.rescan.reconcilerBufferOverflow',
   incomplete_previous_scan: 'indexing.rescan.incompletePreviousScan',
   watcher_channel_overflow: 'indexing.rescan.watcherChannelOverflow',
+  // The live loop fell too far behind its own event queue: heavy activity, same story.
+  ingestion_backlog: 'indexing.rescan.reconcilerBufferOverflow',
 }
 
 // Event listener cleanup handles
@@ -499,8 +505,7 @@ export async function initIndexState(): Promise<void> {
   unlistenHandles.push(unlistenAggComplete)
 
   const unlistenRescan = await onIndexRescanNotification((payload) => {
-    const messageKey = rescanReasonToMessageKey[payload.reason] ?? 'indexing.rescan.fallback'
-    addToast(tString(messageKey), { level: 'info', timeoutMs: 8000, id: 'index-rescan' })
+    addToast(tString(rescanReasonToMessageKey[payload.reason]), { level: 'info', timeoutMs: 8000, id: 'index-rescan' })
   })
   unlistenHandles.push(unlistenRescan)
 

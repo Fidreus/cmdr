@@ -18,7 +18,6 @@
 //! the other. The cells stay here because the integration lane selects them by
 //! the `sftp_integration_` name prefix.
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -121,7 +120,10 @@ async fn sftp_integration_copying_onto_a_server_lands_every_byte() {
         crate::volume_host::host(),
     ));
     local
-        .create_file(&AppPath::legacy_unchecked(Path::new("uploaded.bin")), &content)
+        .create_file(
+            &super::network_transfer_test_support::place_on(local.as_ref(), Path::new("uploaded.bin")),
+            &content,
+        )
         .await
         .expect("seed the local file");
 

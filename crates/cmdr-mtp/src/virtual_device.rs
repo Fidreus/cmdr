@@ -155,12 +155,15 @@ pub fn setup_virtual_mtp_device() -> VirtualDeviceFixture {
 
 /// [`setup_virtual_mtp_device`] for a device that answers a `SendObject` only
 /// `delay` after its last byte, the way a GPS unit storing a big file did
-/// (ERR-K5BBD). Only a held-open upload (a dated one, on this device) waits.
+/// (ERR-K5BBD). Not Android, like that unit: since mtp-rs 0.42 an Android phone's
+/// abandoned answer is owed, so the next operation waits it out (nothing stops a
+/// phone's work), while here recovery cancels the transaction.
 #[cfg(test)]
 pub(crate) fn setup_virtual_mtp_device_answering_uploads_after(delay: Duration) -> VirtualDeviceFixture {
     let root = tempfile::tempdir().expect("failed to create a virtual-device fixture root");
     let shape = DeviceShape {
         upload_answer_delay: delay,
+        android: false,
         ..DeviceShape::PIXEL
     };
     let location_id = register_virtual_mtp_device_at(root.path(), false, shape);
@@ -189,12 +192,15 @@ struct DeviceShape {
     partial_reads: PartialReads,
     /// How long after an upload's last byte the device answers its `SendObject`.
     upload_answer_delay: Duration,
+    /// Whether it runs Android's MTP server (`android.com`, the edit operations).
+    android: bool,
 }
 
 impl DeviceShape {
     const PIXEL: Self = Self {
         partial_reads: PartialReads::Supported,
         upload_answer_delay: Duration::ZERO,
+        android: true,
     };
 }
 
@@ -227,6 +233,7 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: 
     let DeviceShape {
         partial_reads,
         upload_answer_delay,
+        android,
     } = shape;
     let internal = root.join("internal");
     let readonly = root.join("readonly");
@@ -308,6 +315,8 @@ fn register_virtual_mtp_device_at(root: &Path, watch_backing_dirs: bool, shape: 
         // the zone passed in.
         dates_include_offset: true,
         send_object_answer_delay: upload_answer_delay,
+        android,
+        supports_edit_objects: android,
         ..Default::default()
     };
 

@@ -4,8 +4,8 @@
 //! (`remote.rs`) and fresh compression (`fresh_compress.rs`), whose planning
 //! walk (`fresh_plan.rs`) reads through [`read_through_outages`].
 
+use cmdr_fs::app_path::AppPath;
 use std::future::Future;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::state::WriteOperationState;
@@ -45,7 +45,7 @@ impl StepError {
 
     /// `error` from `role`'s volume at `path`, reported as itself when the wait
     /// doesn't ride it out.
-    pub(super) fn at(path: &Path, role: PathRole, error: VolumeError) -> Self {
+    pub(super) fn at(path: &AppPath, role: PathRole, error: VolumeError) -> Self {
         let otherwise = EditError::Op(map_failure_after_wait(path, role, error.clone(), None));
         Self::fault(error, otherwise)
     }
@@ -69,7 +69,7 @@ pub(super) async fn wait_out(
     volumes: &[&Arc<dyn Volume>],
     started_on: &StartedOn,
     outages: &mut u32,
-    path: &Path,
+    path: &AppPath,
 ) -> Next {
     let at = FailedAt {
         path,
@@ -81,7 +81,7 @@ pub(super) async fn wait_out(
 /// Where a step failed, for the error a wait that ends without the share reports.
 #[derive(Clone, Copy)]
 struct FailedAt<'a> {
-    path: &'a Path,
+    path: &'a AppPath,
     role: PathRole,
 }
 
@@ -127,9 +127,9 @@ async fn wait_out_announcing(
 pub(super) async fn read_through_outages<T, F, Fut>(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
-    path: &Path,
+    path: &AppPath,
     announce: Option<&OutageAnnounce<'_>>,
-    otherwise: fn(&Path, VolumeError) -> EditError,
+    otherwise: fn(&AppPath, VolumeError) -> EditError,
     mut read: F,
 ) -> Result<T, EditError>
 where
@@ -162,7 +162,7 @@ where
 pub(super) async fn rerun_through_outages<T, F, Fut>(
     state: &Arc<WriteOperationState>,
     volumes: &[&Arc<dyn Volume>],
-    path: &Path,
+    path: &AppPath,
     mut step: F,
 ) -> Result<T, EditError>
 where
@@ -186,7 +186,7 @@ where
 /// A landing that ended without the bytes at `path`: where the new bytes went
 /// when the way was cleared (that outranks everything), else the lost
 /// connection, else the destination's own refusal.
-pub(super) fn landing_failure(path: &Path, failure: FinalizeFailure, lost: Option<LostConnection>) -> EditError {
+pub(super) fn landing_failure(path: &AppPath, failure: FinalizeFailure, lost: Option<LostConnection>) -> EditError {
     EditError::Op(if failure.aftermath.is_some() {
         map_finalize_failure(path, failure)
     } else {
@@ -197,7 +197,7 @@ pub(super) fn landing_failure(path: &Path, failure: FinalizeFailure, lost: Optio
 /// A whole-publish that ended without the bytes at `path`: the original kept
 /// beside its name when it couldn't go back (that outranks everything), with
 /// the lost connection or the refusal as its cause.
-pub(super) fn publish_failure(path: &Path, failure: PublishFailure, lost: Option<LostConnection>) -> EditError {
+pub(super) fn publish_failure(path: &AppPath, failure: PublishFailure, lost: Option<LostConnection>) -> EditError {
     let cause = map_failure_after_wait(path, PathRole::Destination, failure.error, lost);
     EditError::Op(match failure.recovered {
         Some(recovered) => WriteOperationError::OriginalsKeptAside {

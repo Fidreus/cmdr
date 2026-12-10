@@ -698,10 +698,10 @@ mod quarantine {
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
                 "root".to_string(),
                 local_archive_volume(&zip_path, cmdr_archive::ArchiveFormat::Zip),
-                vec![zip_path.join("readme.txt"), zip_path.join("docs")],
+                crate::testing::app_paths_of([zip_path.join("readme.txt"), zip_path.join("docs")]),
                 "dest".to_string(),
                 local_dest(dest_dir.path()),
-                dest_dir.path().to_path_buf(),
+                crate::testing::app_path_of(dest_dir.path()),
                 VolumeCopyConfig {
                     progress_interval_ms: 0,
                     ..VolumeCopyConfig::default()

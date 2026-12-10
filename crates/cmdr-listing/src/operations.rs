@@ -66,8 +66,12 @@ impl Inner {
                     .collect()
             }
         });
-        let cursor_path =
-            cursor_filename.and_then(|name| old_rows.iter().find(|e| e.name == name).map(|e| e.path.clone()));
+        let cursor_path = cursor_filename.and_then(|name| {
+            old_rows
+                .iter()
+                .find(|e| e.listed_name() == name)
+                .map(|e| e.path.clone())
+        });
         drop(old_rows);
         if listing.set_include_hidden(include_hidden) {
             listing.advance_sequence();
@@ -271,8 +275,8 @@ impl Inner {
             let mut result = HashMap::with_capacity(names.len());
 
             for (row, entry) in listing.rows(include_hidden).iter().enumerate() {
-                if lookup.contains(entry.name.as_str()) {
-                    result.insert(entry.name.clone(), row);
+                if lookup.contains(&*entry.listed_name()) {
+                    result.insert(entry.listed_name().into_owned(), row);
                 }
             }
 
@@ -302,7 +306,7 @@ impl Inner {
                     index,
                     listing_id,
                     rows.len(),
-                    LogPrivate::dir_path(listing.path.as_path().as_str())
+                    LogPrivate::dir_path(listing.path.as_path())
                 );
             }
             result
@@ -413,7 +417,7 @@ impl Inner {
                 let rows = listing.rows(include_hidden);
                 indices
                     .iter()
-                    .filter_map(|&idx| rows.get(idx).map(|e| e.name.clone()))
+                    .filter_map(|&idx| rows.get(idx).map(|e| e.listed_name().into_owned()))
                     .collect()
             })
         };
@@ -437,10 +441,10 @@ impl Inner {
             Some((0..rows.len()).collect())
         } else {
             selected_filenames.map(|filenames| {
-                let names_to_rows: HashMap<&str, usize> = rows
+                let names_to_rows: HashMap<std::borrow::Cow<'_, str>, usize> = rows
                     .iter()
                     .enumerate()
-                    .map(|(row, entry)| (entry.name.as_str(), row))
+                    .map(|(row, entry)| (entry.listed_name(), row))
                     .collect();
                 filenames
                     .iter()
@@ -534,7 +538,10 @@ impl Inner {
             Ok(SelectionSnapshot {
                 file_count: entries.len() - folder_count,
                 folder_count,
-                paths: entries.into_iter().map(|entry| entry.path.clone()).collect(),
+                paths: entries
+                    .into_iter()
+                    .map(|entry| entry.path.wire().into_owned())
+                    .collect(),
             })
         })
     }
@@ -570,9 +577,9 @@ impl Inner {
             Ok(match selected {
                 Some(selected) => Self::guarded_selected_rows(listing_id, rows, selected)?
                     .into_iter()
-                    .map(|entry| entry.name.clone())
+                    .map(|entry| entry.listed_name().into_owned())
                     .collect(),
-                None => rows.iter().map(|entry| entry.name.clone()).collect(),
+                None => rows.iter().map(|entry| entry.listed_name().into_owned()).collect(),
             })
         })
     }

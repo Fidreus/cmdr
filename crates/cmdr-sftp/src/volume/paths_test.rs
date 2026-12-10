@@ -6,8 +6,9 @@
 use super::*;
 use crate::volume::test_support::*;
 use crate::volume::testing::app_at;
-use cmdr_fs::app_path::PathFlavor;
+use cmdr_fs::app_path::{Namer, PathFlavor};
 use cmdr_fs::volume::Volume;
+use std::path::Path;
 
 /// A bare POSIX app path (`/srv/data/photos`), a value any host holds.
 fn posix(text: &str) -> AppPathBuf {
@@ -151,7 +152,7 @@ fn a_relative_path_cannot_climb_out_of_the_root() {
 #[test]
 fn the_volume_root_is_the_app_spelling() {
     let vol = make_test_volume();
-    assert_eq!(vol.root().as_str(), format!("{PREFIX}{TEST_ROOT}"));
+    assert_eq!(vol.root().wire(), format!("{PREFIX}{TEST_ROOT}"));
 }
 
 /// ❗ **A name Cmdr creates goes out composed (NFC).** macOS hands out many local
@@ -181,14 +182,15 @@ fn a_path_to_an_existing_entry_keeps_its_exact_bytes() {
 }
 
 /// #1310: a name the server lists with an escape-range code point reaches it as listed: the
-/// row's text through the app's door (the listed-text one, which the wire and the bridge
-/// spell alike), and what the listing-cache patcher spells comes back the same value.
+/// row's path through the server's own alphabet (bytes) and back over the wire, and what the
+/// listing patcher spells comes back the same value.
 #[test]
 fn a_listed_escape_range_name_reaches_the_server_as_listed() {
     let vol = make_test_volume();
     let listed = "/srv/data/x\u{10FEFF}/caf\u{10FEC3}\u{10FEA9}";
     let row = vol.app_text_of(listed).expect("a row");
-    let sent = AppPathBuf::from_listed_text(&row, PathFlavor::Posix).expect("an app path");
+    let own = AppPathBuf::from_native_text(&row, Namer::Bytes, PathFlavor::Posix).expect("the row's path");
+    let sent = AppPathBuf::from_text(&own.wire()).expect("an app path");
     assert_eq!(vol.to_remote_path(&sent).unwrap(), listed);
     assert_eq!(vol.display_path_for(&sent), Some(sent.clone()));
 }

@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "主題模式",
+  "settings.theme.mode.label": "淺色或深色模式",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "淺色",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,195 @@
   "settings.theme.mode.keywords": "主題, 佈景主題, 深色, 淺色, 深色模式, 淺色模式, 暗色, 夜間模式, 外觀, 顏色, 色彩",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "主題",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "用內建主題或你自己的主題檔案來妝點 Cmdr。",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "配色, 配色方案, 調色盤, 顏色, 色彩, 自訂, 佈景主題, 佈景, 造型, 換膚, 面板外觀, 復古, 樣式, 風格",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept verbatim (BRAND_WORDS); the @key description says to keep it as is."
+  },
+  "settings.theme.option.builtIn.retroBlue": "復古藍",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "經典灰",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name}（{fileName}）",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4"
+  },
+  "settings.theme.option.openFolder": "開啟主題資料夾",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "建立起始主題",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "正在檢查⋯",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {主題需要 Safari 16.4 或以上版本。請更新 macOS 後再使用。} other {主題需要較新的系統網頁元件。請更新你的系統後再使用。}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "由你的主題決定。換一個主題就能更改。",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "你的主題顏色",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr 無法建立主題資料夾。請確認 Cmdr 存放 App 資料的資料夾不是唯讀的。",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "磁碟太久沒有回應。請稍後再試一次。",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "<code>{fileName}</code> 裡沒有問題。每次儲存的結果都會顯示在這裡。",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, other {<code>{fileName}</code> 裡有 {countText} 處要修正：}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {這個主題只有深色配色，所以在淺色模式下，Cmdr 會改為顯示自己原本的樣式。} other {這個主題只有淺色配色，所以在深色模式下，Cmdr 會改為顯示自己原本的樣式。}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "第 {lineText} 行，第 {columnText} 欄：",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, other {<code>{fileName}</code> 有 {countText} 個問題}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, other {還有 {countText} 個。}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "開啟檔案",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "顯示所有問題",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "這不是有效的 TOML。請檢查是不是少了引號或括號，或是有某個鍵出現了兩次。",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr 不認得 <code>{key}</code>，會略過這一行。",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr 不認得 <code>{key}</code>。你是想寫 <code>{suggestion}</code> 嗎？",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> 需要像 <code>#4b8fe0</code> 這樣的顏色，但 <code>{value}</code> 不是。",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> 需要不透明的顏色，因為它也會用來填滿視窗。請拿掉透明度。",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> 需要一個加上引號的字型名稱列表，並以 <code>monospace</code> 這類通用字型家族結尾。<code>{value}</code> 不符合這個格式。",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> 需要 {minText} 到 {maxText} 之間的整數。",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> 需要加上引號的文字。} appearance {<code>{key}</code> 需要加上引號的 <code>light</code>、<code>dark</code> 或 <code>system</code>。} builtInId {<code>{key}</code> 需要加上引號的內建主題 ID，例如 <code>retro-blue</code>。} color {<code>{key}</code> 需要加上引號的顏色，例如 <code>#4b8fe0</code>。} accentColor {<code>{key}</code> 需要加上引號的顏色（例如 <code>#4b8fe0</code>）或 <code>system</code>。} opaqueColor {<code>{key}</code> 需要加上引號的不透明顏色，例如 <code>#4b8fe0</code>。} fontStack {<code>{key}</code> 需要一個加上引號的字型名稱列表，並以 <code>monospace</code> 這類通用字型家族結尾。} integer {<code>{key}</code> 需要一個整數。} other {<code>{key}</code> 需要一個包含多個鍵的區段，而不是單一的值。}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> 不能放在 <code>[light]</code> 底下。請把它移到檔案最上方，放在所有區段之前。} dark {<code>{key}</code> 不能放在 <code>[dark]</code> 底下。請把它移到檔案最上方，放在所有區段之前。} other {Cmdr 沒有 <code>{key}</code> 這個區段。請把這些鍵移到檔案最上方，或放到 <code>[light]</code> 或 <code>[dark]</code> 底下。}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr 沒有名為 <code>{id}</code> 的內建主題。",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> 保留給依檔案類型區分的顏色，之後的版本會加入這項功能。Cmdr 會檢查它，但目前還不會用到。",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, other {還有 {countText} 個問題沒有列出。請先修正這些。}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "主題檔案是空的，所以 Cmdr 會繼續使用你上次可用的主題。",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "主題檔案超過 {sizeText}，所以 Cmdr 會繼續使用你上次可用的主題。",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "主題檔案不是純文字，所以 Cmdr 會繼續使用你上次可用的主題。請把它儲存成 UTF-8 文字。",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "你選擇的主題不是 Cmdr 能讀取的檔案。請換一個主題。",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr 目前打不開主題檔案，所以會繼續使用你上次可用的主題。請確認你自己能開啟這個檔案。",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "主題檔案不見了，所以 Cmdr 會繼續使用你上次可用的主題。請把它放回去，或換一個主題。",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "主題檔案現在叫做 <code>{newName}</code>。請在「主題」列表中重新選擇它，才能繼續使用。",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Cmdr 啟動時找不到主題檔案。請把它放進主題資料夾，或換一個主題。",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "還沒有主題資料夾。請選擇「開啟主題資料夾」，加入你的檔案，然後執行「重新載入主題」。",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "主題資料夾裡的主題檔案太多，列表顯示不下，所以只顯示前 {maxText} 個。",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> 指定的字型（<code>{stack}</code>）都沒有安裝，所以 Cmdr 改用備用字型。",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {項目名稱的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} mutedText {大小和日期的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} cursorText {游標所在項目的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} selectionText {所選項目的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} selectionCursorText {游標所在的所選項目的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} selectionUnfocusedCursorText {另一個窗格游標所在的所選項目的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} errorText {問題訊息的對比度是 {ratioText}:1，要 {minimumText}:1 以上讀起來才舒服。請調整 <code>{keys}</code>。} other {欄位和按鈕外框的對比度是 {ratioText}:1，要 {minimumText}:1 以上才容易看清楚。請調整 <code>{keys}</code>。}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "App 顏色",
   "@settings.appearance.appColor.label": {
@@ -592,9 +781,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "App 套件",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "按 Enter 鍵時的行為",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip 壓縮檔",
   "@settings.archives.zip.label": {
@@ -604,9 +793,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "在 zip 檔案上按 Enter 鍵時的行為。",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "在封存檔上按 Enter 鍵時的行為：{extensions}。",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "文件和套件",
   "@settings.archives.ooxml.label": {
@@ -616,9 +805,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "在 .docx、.xlsx、.pptx、.jar 或 .apk 上按 Enter 鍵時的行為。",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "在文件或套件上按 Enter 鍵時的行為：{extensions}。",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "App 套件",
   "@settings.archives.bundle.label": {
@@ -628,9 +817,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "在 .app、.bundle 或 .framework 上按 Enter 鍵時的行為。",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "在 App 套件上按 Enter 鍵時的行為：{extensions}。",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "按 <openKey></openKey> 可改用對應的 App 開啟。",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "按 <browseKey></browseKey> 可改為進去瀏覽。",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "按 <openKey></openKey> 總是開啟，按 <browseKey></browseKey> 總是進去瀏覽。",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "瀏覽",
   "@settings.archives.opt.browse": {
@@ -2029,7 +2230,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "如果「同步資料夾」要刪除的項目超過一側項目的這個比例，就不會執行。這樣一來，從空的或選錯的資料夾做鏡像時，能在清空另一個資料夾之前先擋下來。設為 100 就會關閉這項檢查。",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "同步, 鏡像, 刪除, 刪掉, 移除, 上限, 限制, 安全, 保護, 百分比, 防呆",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2323,6 +2524,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "檔案類型對應的 App",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {選擇某些類型的檔案要用哪個 App 開啟。你的規則會優先於 macOS 選的 App。} windows {選擇某些類型的檔案要用哪個 App 開啟。你的規則會優先於 Windows 選的 App。} other {選擇某些類型的檔案要用哪個 App 開啟。你的規則會優先於系統選的 App。}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "還沒有規則，所以每個檔案都會用平常的 App 開啟。",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "加入規則⋯",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "編輯",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "移除",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "沒有安裝 {appName}",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "按 Enter 鍵會進去瀏覽 {extensions} 檔案。按 <openKey></openKey> 就能用 {appName} 開啟。",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "按 Enter 鍵會進去瀏覽 {extensions} 檔案。執行「用 App 開啟」就能用 {appName} 開啟。",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "新規則",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "{extensions} 的規則",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "副檔名",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "例如 flac, mp3。請用逗號或空格分隔。",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "開啟檔案的應用程式",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "選擇 App",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "選擇 App⋯",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "儲存",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "取消",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "請選擇要用來開啟這些檔案的 App。",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr 無法儲存這條規則。請稍後再試一次。",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "請至少輸入一個副檔名，例如 flac。",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "「{extension}」看起來不像副檔名。",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} 已經在另一條規則裡設定用 {appName} 開啟。請先把它從那條規則裡移除。",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} 已經在另一條規則裡。請先把它從那條規則裡移除。",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "你在編輯時，規則有了變動。請檢查列表，然後再儲存一次。",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "已儲存。副檔名是 {extensions} 的檔案現在會用 {appName} 開啟。",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "已移除 {extensions} 的規則。",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "開啟方式, 開啟檔案, 開檔, 打開, 預設, 預設 App, 預設程式, 應用程式, 檔案類型, 類型, 檔案關聯, 關聯, 副檔名, 規則, 每次都用, 一律, 用什麼開",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "當其他 App 執行「在 Finder 中顯示」時，Cmdr 會開啟那個資料夾，並把游標停在那個檔案上。其餘情況下，Finder 仍是你的預設檔案管理程式。",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2446,6 +2759,10 @@
   "settings.section.archives": "壓縮檔",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "開啟檔案",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "按兩下窗格背景前往上層資料夾",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2907,9 +3224,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "在壓縮檔和 App 套件上按 Enter 鍵時的行為：進去瀏覽、開啟，或者詢問。",
+  "settings.summary.archives": "製作 zip 和 7z 壓縮檔：格式和壓縮層級。",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "在壓縮檔和 App 套件上按 Enter 鍵時的行為，以及每種檔案類型要用哪個 App 開啟。",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "下載通知、跳至最新下載項目的全域快速鍵，以及磁碟空間不足的警告。",
   "@settings.summary.notifications": {

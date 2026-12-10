@@ -357,11 +357,21 @@ async fn a_new_folder_and_a_new_file_are_announced_before_they_exist() {
     let parent = rig.join("dst").to_string_lossy().into_owned();
 
     rig.engine
-        .create_directory_managed(None, parent.clone(), "new folder".to_string(), Initiator::User)
+        .create_directory_managed(
+            None,
+            crate::testing::app_path_of(Path::new(&parent.clone())),
+            "new folder".to_string(),
+            Initiator::User,
+        )
         .await
         .expect("mkdir");
     rig.engine
-        .create_file_managed(None, parent, "new.txt".to_string(), Initiator::User)
+        .create_file_managed(
+            None,
+            crate::testing::app_path_of(Path::new(&parent)),
+            "new.txt".to_string(),
+            Initiator::User,
+        )
         .await
         .expect("mkfile");
 
@@ -382,8 +392,8 @@ async fn a_bulk_rename_announces_both_ends_of_every_hop() {
         BulkRenameRow {
             row_id: id.to_string(),
             expected_fingerprint: SourceFingerprint::capture_local(&source).expect("fingerprint"),
-            source,
-            destination: rig.join("src").join(to),
+            source: crate::testing::app_path_of(&source),
+            destination: crate::testing::app_path_of(&rig.join("src").join(to)),
         }
     };
     let rows = vec![row("1", "a.txt", "x.txt"), row("2", "b.txt", "y.txt")];
@@ -427,7 +437,7 @@ async fn an_archive_edit_announces_its_temp_then_the_archive_it_replaces() {
 
     let events = Arc::new(CollectorEventSink::new());
     let request = ArchiveEditRequest {
-        archive_path: archive.clone(),
+        archive_path: crate::testing::app_path_of(&archive),
         // A unique parent keeps the op off every shared lane.
         parent_volume_id: format!("announce-archive-{}", uuid::Uuid::new_v4()),
         changeset: Changeset {
@@ -472,8 +482,8 @@ async fn a_fresh_compress_announces_its_zip_and_temp_before_they_exist() {
     rig.engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source,
-            vec![PathBuf::from("a.txt")],
+            Arc::clone(&source),
+            crate::testing::local_sources(&source, &["a.txt"]),
             rig.join("dst/a.zip"),
             // A unique parent keeps the op off every shared lane.
             format!("announce-compress-{}", uuid::Uuid::new_v4()),
@@ -547,8 +557,8 @@ async fn a_same_volume_move_on_a_local_disk_announces_both_ends() {
         "announce-volume-move",
         &rig.state(),
         volume,
-        &[PathBuf::from("/src/a.txt")],
-        Path::new("/dst"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),
+        &crate::testing::app_path_of(Path::new("/dst")),
         &VolumeCopyConfig::default(),
     )
     .await

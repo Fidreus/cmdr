@@ -2,9 +2,9 @@
 //! transfer asks (`commands/file_system/{write_ops,volume_copy}.rs` and
 //! `commands/volumes.rs`'s `get_volume_space` in the app).
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
+use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::deadline::{Deadline, TimedOut};
 use cmdr_fs::volume::{SpaceInfo, WriteAccess, anchor_at_root};
 use cmdr_operation_log::types::{Initiator, OperationId};
@@ -35,6 +35,7 @@ pub(super) const NAMES: &[&str] = &[
     "check_scan_preview_status",
     "scan_volume_for_conflicts",
     "destination_write_access",
+    "edited_destination",
     "resolve_write_conflict",
     "continue_without_gone_sources",
     "answer_locked_sources",
@@ -151,8 +152,11 @@ impl DemoOperations {
             "check_home_folder_guard" => {
                 let a: HomeFolderGuardArgs = parse(command, args)?;
                 let volume_id = a.volume_id.unwrap_or_else(|| self.volume_id.clone());
-                let sources: Vec<PathBuf> = a.sources.iter().map(PathBuf::from).collect();
-                ok(e.home_folder_guard(&volume_id, &sources, a.action))
+                // A row the page can't have sent is refused as the guard's own answer.
+                match self.wire_paths(&a.sources) {
+                    Ok(sources) => ok(e.home_folder_guard(&volume_id, &sources, a.action)),
+                    Err(refused) => ok(Some(refused)),
+                }
             }
             "cancel_write_operation" => {
                 let a: CancelArgs = parse(command, args)?;
@@ -167,7 +171,8 @@ impl DemoOperations {
                     Arc::new(DemoScanPreviewSink {
                         sink: Arc::clone(&self.sink),
                     }),
-                    a.sources.iter().map(PathBuf::from).collect(),
+                    // A row the page can't have sent has nothing to preview; the start refuses it.
+                    a.sources.iter().filter_map(|text| self.wire_path(text).ok()).collect(),
                     None,
                     volume_id,
                     a.progress_interval_ms.unwrap_or(500),
@@ -197,6 +202,23 @@ impl DemoOperations {
                     )
                     .await,
                 )
+            }
+            // The desktop's `edited_destination`: the box's text back to its address.
+            "edited_destination" => {
+                let a: EditedDestinationArgs = parse(command, args)?;
+                let sources: Vec<cmdr_fs::app_path::AppNameBuf> = a
+                    .source_paths
+                    .iter()
+                    .filter_map(|path| self.wire_mutation_path(path).ok())
+                    .filter_map(|path| path.file_name().map(ToOwned::to_owned))
+                    .collect();
+                let sources: Vec<_> = sources.iter().map(cmdr_fs::app_path::AppNameBuf::as_app_name).collect();
+                ok(cmdr_fs::app_path::edited_address(
+                    &a.prefill,
+                    &a.edited,
+                    &sources,
+                    cmdr_fs::typed_path::namer_of(&a.edited),
+                ))
             }
             "destination_write_access" => {
                 let a: DestArgs = parse(command, args)?;
@@ -325,6 +347,14 @@ struct ConflictScanArgs {
     dest_path: String,
     source_volume_id: Option<String>,
     source_paths: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EditedDestinationArgs {
+    prefill: String,
+    edited: String,
+    source_paths: Vec<String>,
 }
 
 #[derive(Deserialize)]

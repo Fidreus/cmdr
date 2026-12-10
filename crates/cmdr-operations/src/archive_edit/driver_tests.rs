@@ -21,7 +21,7 @@ async fn a_successful_edit_rewrites_the_archive_and_emits_complete_then_settled(
     // WITHOUT reserving the `"root"` lane (its lanes come from the volume objects).
     let parent = unique_lane_id();
     let request = ArchiveEditRequest {
-        archive_path: path.clone(),
+        archive_path: crate::testing::app_path_of(&path),
         parent_volume_id: parent.clone(),
         changeset: Changeset {
             adds: vec![AddEntry {
@@ -92,7 +92,7 @@ async fn route_archive_delete_removes_entries_and_completes() {
     engine
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &parent,
             0,
             None,
@@ -130,7 +130,7 @@ async fn an_edit_inside_a_cbz_rewrites_it_like_a_zip() {
     engine
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            &[path.join("page_02.png")],
+            &crate::testing::app_paths_of([path.join("page_02.png")]),
             &unique_lane_id(),
             0,
             None,
@@ -161,7 +161,7 @@ async fn deleting_inside_a_remote_archive_reports_its_upload() {
     engine
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            &[archive_path.join("drop.txt")],
+            &crate::testing::app_paths_of([archive_path.join("drop.txt")]),
             &parent_id,
             0,
             None,
@@ -199,7 +199,7 @@ async fn route_archive_delete_reports_the_deleted_count_not_the_retained_count()
     engine
         .route_archive_delete(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            &[path.join("drop.txt")],
+            &crate::testing::app_paths_of([path.join("drop.txt")]),
             &parent,
             0,
             None,
@@ -227,7 +227,7 @@ async fn a_missing_archive_emits_a_write_error_not_a_panic() {
 
     let events = Arc::new(CollectorEventSink::new());
     let request = ArchiveEditRequest {
-        archive_path: path.clone(),
+        archive_path: crate::testing::app_path_of(&path),
         parent_volume_id: unique_lane_id(),
         changeset: Changeset {
             mkdirs: vec!["dir".to_string()],

@@ -72,7 +72,7 @@ async fn volume_delete_hardlinked_files_reports_dedup_d_bytes() {
         &sink,
         op.id().as_str(),
         op.state(),
-        &sources,
+        &crate::testing::app_paths_of(&sources),
         &config,
     )
     .await;

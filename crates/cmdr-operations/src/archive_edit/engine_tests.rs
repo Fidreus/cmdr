@@ -5,6 +5,7 @@ use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::testing::TestOperations;
 use cmdr_fs::app_path;
+use std::path::PathBuf;
 
 #[test]
 fn paced_sleep_gives_way_to_a_cancel_within_a_slice() {
@@ -58,7 +59,7 @@ fn every_emitted_phase_of_a_compress_reaches_the_status_cache() {
             files: 2,
             dirs: 1,
             bytes: 100,
-            current_dir: Path::new("/src"),
+            current_dir: cmdr_fs::app_path!("/src"),
         },
         None,
         true,
@@ -231,7 +232,11 @@ async fn a_temp_a_stopped_edit_left_on_a_share_that_is_out_waits_for_the_drives_
                 late_landing_recheck: Duration::from_millis(20),
             }),
     );
-    in_flight_temps::track_temp(&state, Some(RecordHome::volume_space(NAS_ID)), &temp);
+    in_flight_temps::track_temp(
+        &state,
+        Some(VolumeHome::new(NAS_ID)),
+        &crate::testing::app_path_of(&temp),
+    );
     nas.go_away();
     let events = CollectorEventSink::new();
 

@@ -1,6 +1,5 @@
 //! Skip identical's check in the volume resolver: which sizes it trusts.
 
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,8 +26,9 @@ async fn a_stale_empty_size_hint_never_skips_a_source_that_grew() {
     let clash = IdenticalClash {
         source: (&src, app_path!("/a.txt"), Some(0)),
         destination: (&dst, app_path!("/a.txt"), Some(0)),
+        file_on_file: true,
     };
-    let identical = clash.is_identical(&state, "op-stale-hint", Path::new("/a.txt")).await;
+    let identical = clash.is_identical(&state, "op-stale-hint").await;
 
     assert_eq!(identical, Some(false), "the source holds bytes the destination lacks");
     assert_eq!(state.skipped_identical(), 0);

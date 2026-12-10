@@ -167,8 +167,8 @@ fn make_file_entry(name: &str, parent: &str, size: u64, is_dir: bool) -> FileEnt
         permissions: if is_dir { 0o755 } else { 0o644 },
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            name.to_string(),
+        ..FileEntry::test_row(
+            name,
             format!("{}/{}", parent.trim_end_matches('/'), name),
             is_dir,
             false,
@@ -227,13 +227,13 @@ async fn delete_consumes_preview_id_skips_rescan() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Delete,
-            vec![PathBuf::from("/a.jpg"), PathBuf::from("/b.jpg")],
+            crate::testing::app_path_bufs(["/a.jpg", "/b.jpg"]),
             2,
             11,
             11,
             vec![
                 (
-                    PathBuf::from("/a.jpg"),
+                    crate::testing::app_path_buf("/a.jpg"),
                     CopyScanResult {
                         file_count: 1,
                         dir_count: 0,
@@ -245,7 +245,7 @@ async fn delete_consumes_preview_id_skips_rescan() {
                     },
                 ),
                 (
-                    PathBuf::from("/b.jpg"),
+                    crate::testing::app_path_buf("/b.jpg"),
                     CopyScanResult {
                         file_count: 1,
                         dir_count: 0,
@@ -273,7 +273,10 @@ async fn delete_consumes_preview_id_skips_rescan() {
         events.as_ref(),
         "test-op-delete-reuse",
         &state,
-        &[PathBuf::from("/a.jpg"), PathBuf::from("/b.jpg")],
+        &[
+            crate::testing::app_path_of("/a.jpg".as_ref()),
+            crate::testing::app_path_of("/b.jpg".as_ref()),
+        ],
         &config,
     )
     .await;
@@ -314,7 +317,10 @@ async fn delete_without_preview_id_still_walks() {
         events.as_ref(),
         "test-op-no-preview",
         &state,
-        &[PathBuf::from("/x.txt"), PathBuf::from("/y.txt")],
+        &[
+            crate::testing::app_path_of("/x.txt".as_ref()),
+            crate::testing::app_path_of("/y.txt".as_ref()),
+        ],
         &config,
     )
     .await;
@@ -367,7 +373,10 @@ async fn delete_top_level_files_no_is_directory_probes() {
         events.as_ref(),
         "test-op-oracle-top-level",
         &state,
-        &[PathBuf::from("/dcim/a.jpg"), PathBuf::from("/dcim/b.jpg")],
+        &[
+            crate::testing::app_path_of("/dcim/a.jpg".as_ref()),
+            crate::testing::app_path_of("/dcim/b.jpg".as_ref()),
+        ],
         &config,
     )
     .await;
@@ -436,7 +445,7 @@ async fn delete_mid_scan_listing_close() {
         events.as_ref(),
         "test-op-mid-scan-close",
         &state,
-        &[PathBuf::from("/root/sub")],
+        &[crate::testing::app_path_of("/root/sub".as_ref())],
         &config,
     )
     .await;
@@ -496,7 +505,7 @@ async fn delete_cancel_during_scan_emits_write_cancelled() {
         events.as_ref(),
         "test-op-cancel-scan-emits",
         &state,
-        &[PathBuf::from("/dir")],
+        &[crate::testing::app_path_of("/dir".as_ref())],
         &config,
     )
     .await;
@@ -560,7 +569,7 @@ async fn a_source_whose_stat_fails_surfaces_that_failure_instead_of_being_guesse
         events.as_ref(),
         "test-op-stat-fails",
         &state,
-        &[PathBuf::from("/album")],
+        &[crate::testing::app_path_of("/album".as_ref())],
         &config,
     )
     .await;
@@ -626,7 +635,7 @@ async fn a_cache_hit_with_no_per_source_results_still_deletes_the_right_tree() {
         events.as_ref(),
         "test-op-empty-per-path",
         &state,
-        &[PathBuf::from("/album")],
+        &[crate::testing::app_path_of("/album".as_ref())],
         &config,
     )
     .await;

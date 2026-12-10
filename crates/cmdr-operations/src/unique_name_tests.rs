@@ -54,6 +54,29 @@ fn a_volume_rescue_keeps_a_backslash_name_whole_in_its_folder() {
     }
 }
 
+/// A volume name that isn't UTF-8 (an escaped byte) numbers and rescues with its byte kept,
+/// as the native namer does, ❌ never as the U+FFFD look-alike `caf\u{FFFD} (1).txt`.
+#[test]
+fn a_volume_name_that_isnt_utf8_numbers_with_its_byte_kept() {
+    use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+    let orig = AppPathBuf::from_native_posix(b"/dest/caf\xe9.txt", PathFlavor::Posix).expect("an app path");
+    let numbered = AppNameCandidates::for_file(&orig).current().expect("a pick");
+    assert_eq!(
+        numbered,
+        AppPathBuf::from_native_posix(b"/dest/caf\xe9 (1).txt", PathFlavor::Posix).expect("an app path")
+    );
+    let rescued = recovered_sibling_app(&orig).expect("a rescue name");
+    assert_eq!(
+        rescued,
+        AppPathBuf::from_native_posix(b"/dest/caf\xe9 (recovered).txt", PathFlavor::Posix).expect("an app path")
+    );
+    let folder = AppPathBuf::from_native_posix(b"/dest/caf\xe9.d", PathFlavor::Posix).expect("an app path");
+    assert_eq!(
+        AppNameCandidates::for_directory(&folder).current(),
+        Some(AppPathBuf::from_native_posix(b"/dest/caf\xe9.d (1)", PathFlavor::Posix).expect("an app path"))
+    );
+}
+
 #[test]
 fn reserves_the_chosen_name_on_disk() {
     let temp = TempDir::new().unwrap();
@@ -364,6 +387,11 @@ fn app_name_candidates_number_a_name_holding_a_backslash_beside_it() {
         Some("/inbox/photo (2).jpg")
     );
     assert_eq!(next("/inbox/my.dir", true).as_deref(), Some("/inbox/my.dir (1)"));
+    // Split as `Path` splits, where `PathArithmetic` departs from it (an `AppName` is never
+    // empty, `.`, or `..`): the native namer numbers these the same way.
+    assert_eq!(next("/inbox/trail.", false).as_deref(), Some("/inbox/trail (1)."));
+    assert_eq!(next("/inbox/..x", false).as_deref(), Some("/inbox/. (1).x"));
+    assert_eq!(next("/inbox/...", false).as_deref(), Some("/inbox/.. (1)."));
     assert_eq!(
         next("sftp://h/x/notes.txt", false).as_deref(),
         Some("sftp://h/x/notes (1).txt")

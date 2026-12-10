@@ -27,6 +27,7 @@
     import { getAppLogger } from '#lib/logging/logger.js'
     import { ROOT_VOLUME_ID } from '#lib/indexing/index.js'
     import { mediaIndexFolderCoverage, pickOneAsAppPath, type FolderCoverage } from '#lib/tauri-commands/index.js'
+    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import { getFolderCoverageBadge } from '#lib/file-explorer/views/file-list-utils.js'
     import Button from '#lib/ui/Button.svelte'
     import Icon from '#lib/ui/Icon.svelte'
@@ -78,8 +79,11 @@
             log.warn('The folder picker did not open: {err}', { err })
             return
         }
-        // The user cancelled, or picked a place no app path names.
-        if (picked === null) return
+        // The user cancelled, macOS refused the picker, or it picked a place no app path names.
+        if (picked === null) {
+            await noticeIfPickerRefused()
+            return
+        }
         // Adding the same folder twice would be a no-op backend-side (it's a set) but would
         // show a duplicate row, so drop it here.
         if (isFolderChosen(picked)) return

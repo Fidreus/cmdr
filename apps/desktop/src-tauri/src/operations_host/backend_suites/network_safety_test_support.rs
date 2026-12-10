@@ -17,7 +17,7 @@
 //! scratch directory in, the directory gone afterwards, and the `#[tokio::test]`
 //! cells in the backend files the lane selects by name prefix.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -111,7 +111,10 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
         "failed-merge-copy",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("album")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("album"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,
@@ -123,7 +126,10 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
     for (relative, _) in ARRIVING_ALBUM {
         assert!(
             local
-                .exists(&AppPath::legacy_unchecked(&Path::new("album").join(relative)))
+                .exists(&super::network_transfer_test_support::place_on(
+                    local.as_ref(),
+                    &Path::new("album").join(relative)
+                ))
                 .await,
             "a failed copy never takes a source file, yet album/{relative} is gone"
         );
@@ -146,7 +152,10 @@ pub(super) async fn a_failed_folder_move_onto_a_users_folder_loses_no_byte(remot
         "failed-merge-move",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("album")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("album"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,
@@ -206,7 +215,10 @@ pub(super) async fn delete_on(
         &CollectorEventSink::new(),
         label,
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
-        sources,
+        &sources
+            .iter()
+            .map(|source| cmdr_operations::testing::app_path_of(source))
+            .collect::<Vec<_>>(),
         &config,
     )
     .await
@@ -571,7 +583,14 @@ pub(super) async fn a_failed_upload_takes_every_staging_sibling_away(remote: Arc
             self_describing_bytes(CANCEL_PAYLOAD_BYTES, name),
         )
     }));
-    let sources: Vec<PathBuf> = files.iter().map(|(path, _)| PathBuf::from(path)).collect();
+    let sources: Vec<AppPathBuf> = files
+        .iter()
+        .map(|(path, _)| {
+            AppPath::from_normalized(path)
+                .expect("a gated source's path is a canonical app path")
+                .to_owned()
+        })
+        .collect();
     let (source, cue) = gated_files_failing_at(files, "/drain/fail.bin").await;
 
     let running = start_copy(

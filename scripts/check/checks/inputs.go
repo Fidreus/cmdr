@@ -133,6 +133,7 @@ var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr-operation-log", Kind: KindApp, Glob: "crates/cmdr-operation-log/**"},
 	{Pkg: "cmdr-operations", Kind: KindApp, Glob: "crates/cmdr-operations/**"},
 	{Pkg: "cmdr-platform-cfg", Kind: KindApp, Glob: "crates/cmdr-platform-cfg/**"},
+	{Pkg: "cmdr-presets", Kind: KindApp, Glob: "crates/cmdr-presets/**"},
 	{Pkg: "cmdr-recents", Kind: KindApp, Glob: "crates/cmdr-recents/**"},
 	{Pkg: "cmdr-restic", Kind: KindApp, Glob: "crates/cmdr-restic/**"},
 	{Pkg: "cmdr-s3", Kind: KindApp, Glob: "crates/cmdr-s3/**"},
@@ -141,6 +142,7 @@ var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr-smb", Kind: KindApp, Glob: "crates/cmdr-smb/**"},
 	{Pkg: "cmdr-sort", Kind: KindApp, Glob: "crates/cmdr-sort/**"},
 	{Pkg: "cmdr-sync", Kind: KindApp, Glob: "crates/cmdr-sync/**"},
+	{Pkg: "cmdr-theme", Kind: KindApp, Glob: "crates/cmdr-theme/**"},
 	{Pkg: "cmdr-update-manifest", Kind: KindApp, Glob: "crates/cmdr-update-manifest/**"},
 	{Pkg: "cmdr-update-trust", Kind: KindApp, Glob: "crates/cmdr-update-trust/**"},
 	{Pkg: "cmdr-viewer", Kind: KindApp, Glob: "crates/cmdr-viewer/**"},
@@ -242,6 +244,13 @@ var rustEmbeddedInputs = []string{
 	"crates/cmdr-menu/src/ids.rs",
 	// `cmdr-menu`'s `bar.rs` embeds the keys the bar leaves to the page, which the frontend writes.
 	"crates/cmdr-menu/src/page_owned_keys.tsv",
+	// `cmdr-theme`'s drift tests diff the files its key table generates (`generated_tests.rs`),
+	// and its defaults test reads the contrast checker's house snapshot.
+	"apps/desktop/src/lib/theme/theme-keys.generated.json",
+	"apps/website/public/theme.schema.json",
+	"apps/website/src/lib/theme-reference.generated.json",
+	"scripts/check-a11y-contrast/testdata/builtin-themes.resolved.json",
+	"scripts/check-a11y-contrast/testdata/house-snapshot.golden.json",
 }
 
 // rustScanInputs is what a Rust source scanner of the given jurisdiction reads:
@@ -428,6 +437,7 @@ var websiteDemoInputs = []string{
 	"crates/cmdr-sync/**",
 	"crates/cmdr-search/**",
 	"crates/cmdr-recents/**",
+	"crates/cmdr-presets/**",
 	"crates/cmdr-multi-rename/**",
 	"crates/cmdr-media-meta/**",
 	"vendor/**",

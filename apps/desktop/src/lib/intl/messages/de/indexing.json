@@ -189,10 +189,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Ein neuer Laufwerksdurchlauf hält den Index genau.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "{name} wurde getrennt, während Cmdr gerade seinen Index aktualisiert hat. Der nächste Durchlauf dieses Laufwerks startet von vorn, damit die Ordnergrößen wieder stimmen.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"

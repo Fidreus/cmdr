@@ -20,7 +20,8 @@ use crate::volume::{
 use std::future::Future;
 use std::path::{Path, PathBuf};
 
-use super::{name_of, shown};
+use super::{row_text, shown};
+use crate::volume::NotAChildName;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -186,9 +187,10 @@ impl Volume for InMemoryVolume {
                 (false, true) => std::cmp::Ordering::Greater,
                 _ => a
                     .name
+                    .wire()
                     .to_lowercase()
-                    .cmp(&b.name.to_lowercase())
-                    .then_with(|| a.name.cmp(&b.name)),
+                    .cmp(&b.name.wire().to_lowercase())
+                    .then_with(|| a.name.wire().cmp(&b.name.wire())),
             });
 
             Ok(result)
@@ -260,7 +262,7 @@ impl Volume for InMemoryVolume {
             if entries.contains_key(&normalized) {
                 return Err(VolumeError::AlreadyExists(shown(&normalized)));
             }
-            self.insert_link(&mut entries, normalized, target);
+            self.insert_link(&mut entries, normalized, target)?;
             Ok(())
         })
     }
@@ -285,12 +287,12 @@ impl Volume for InMemoryVolume {
                     return Err(VolumeError::AlreadyExists(shown(&normalized)));
                 }
 
-                self.insert_file(&mut entries, normalized, InMemoryContent::bytes(content));
+                self.insert_file(&mut entries, normalized, InMemoryContent::bytes(content))?;
                 Ok(())
             }
             .await;
             if result.is_ok() {
-                self.patch_created_at(&self.normalize(path)).await;
+                self.patch_created(&self.normalize(path)).await;
             }
             result
         })
@@ -323,15 +325,13 @@ impl Volume for InMemoryVolume {
                     return Err(VolumeError::AlreadyExists(shown(&normalized)));
                 }
 
-                let name = name_of(&normalized);
-
                 let metadata = FileEntry {
                     modified_at: Some(self.now_secs()),
                     created_at: Some(self.now_secs()),
                     permissions: 0o755,
                     owner: "testuser".to_string(),
                     group: "staff".to_string(),
-                    ..FileEntry::new(name, shown(&normalized), true, false)
+                    ..super::listed_row(&normalized, true, false)?
                 };
 
                 self.touch_parent_of(&mut entries, &normalized);
@@ -341,7 +341,7 @@ impl Volume for InMemoryVolume {
             }
             .await;
             if result.is_ok() {
-                self.patch_created_at(&self.normalize(path)).await;
+                self.patch_created(&self.normalize(path)).await;
             }
             result
         })
@@ -482,7 +482,7 @@ impl Volume for InMemoryVolume {
             }
             .await;
             if result.is_ok() {
-                self.patch_deleted_at(&self.normalize(path)).await;
+                self.patch_deleted(&self.normalize(path)).await;
             }
             result
         })
@@ -585,8 +585,9 @@ impl Volume for InMemoryVolume {
                     .ok_or_else(|| VolumeError::NotFound(shown(&from_normalized)))?;
 
                 // Update the metadata to reflect the new name and path
-                entry.metadata.name = name_of(&to_normalized);
-                entry.metadata.path = shown(&to_normalized);
+                let renamed = super::listed_row(&to_normalized, false, false)?;
+                entry.metadata.name = renamed.name;
+                entry.metadata.path = renamed.path;
 
                 self.touch_parent_of(&mut entries, &from_normalized);
                 self.touch_parent_of(&mut entries, &to_normalized);
@@ -594,7 +595,9 @@ impl Volume for InMemoryVolume {
 
                 for (old_key, new_key) in moves {
                     if let Some(mut moved) = entries.remove(&old_key) {
-                        moved.metadata.path = shown(&new_key);
+                        moved.metadata.path = AppPath::from_listed_row(&row_text(&new_key))
+                            .map_err(|_| VolumeError::from(NotAChildName(shown(&new_key))))?
+                            .into_owned();
                         entries.insert(new_key, moved);
                     }
                 }
@@ -602,7 +605,7 @@ impl Volume for InMemoryVolume {
             }
             .await;
             if result.is_ok() {
-                self.patch_renamed_at(&self.normalize(from), &self.normalize(to)).await;
+                self.patch_renamed(&self.normalize(from), &self.normalize(to)).await;
             }
             result
         })
@@ -660,7 +663,7 @@ impl Volume for InMemoryVolume {
                 boundary.counted(&scan).await?;
                 per_path.push((path.clone(), scan));
             }
-            let mut batch = crate::volume::scan_walk::fold_batch_at(per_path);
+            let mut batch = crate::volume::scan_walk::fold_batch(per_path);
             // The default's aggregate, which never claims a type for the batch.
             batch.aggregate.top_level_is_directory = false;
             batch.aggregate.top_level_modified_at = None;
@@ -906,7 +909,7 @@ impl Volume for InMemoryVolume {
             }
             .await;
             if result.is_ok() {
-                self.patch_created_at(&self.normalize(dest)).await;
+                self.patch_created(&self.normalize(dest)).await;
             }
             result
         })

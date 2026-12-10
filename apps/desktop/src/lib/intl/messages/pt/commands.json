@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Desfazer} windows {Desfazer} other {Desfazer}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Abre o registro de operações para você escolher o que reverter. Em um campo de texto, desfaz o que você digitou.} windows {Abre o registro de operações para você escolher o que reverter. Em um campo de texto, desfaz o que você digitou.} other {Abre o registro de operações para você escolher o que reverter. Em um campo de texto, desfaz o que você digitou.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Alternar barra de menus",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Recarregar tema",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Lê seu arquivo de tema de novo e aplica o tema",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurações > Aparência > Cores e formatos.} linuxGnome {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Preferências > Aparência > Cores e formatos.} linuxKde {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurar Cmdr > Aparência > Cores e formatos.} other {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Ajustes > Aparência > Cores e formatos.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "O Cmdr recarregou seu arquivo de tema. Está tudo certo.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Ordenar por nome",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Abrir arquivo ou pasta",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Navegar dentro",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Entra no arquivo compactado, documento ou pacote de aplicativo sob o cursor, seja qual for a ação do Enter. Abre todo o resto como o Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Abrir no app",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Abre o item sob o cursor no app que as suas regras escolhem para ele, ou então no aplicativo padrão, seja qual for a ação do Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ir para a pasta superior",
   "@commands.navParent.label": {

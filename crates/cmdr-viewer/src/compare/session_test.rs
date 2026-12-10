@@ -26,6 +26,7 @@ use crate::pending_open::{AbandonReason, PendingOpen};
 use crate::testing::{test_viewer, test_volumes};
 use crate::volume_error::map_volume_error;
 use crate::{Viewer, ViewerError};
+use cmdr_fs::testing::app_path_of_native;
 
 fn view() -> CompareView {
     CompareView {
@@ -39,9 +40,9 @@ fn view() -> CompareView {
 fn request(window: &str, left: &Path, left_volume: &str, right: &Path, right_volume: &str) -> CompareRequest {
     CompareRequest {
         window_label: window.to_string(),
-        left_path: left.to_string_lossy().into_owned(),
+        left_path: app_path_of_native(left),
         left_volume_id: left_volume.to_string(),
-        right_path: right.to_string_lossy().into_owned(),
+        right_path: app_path_of_native(right),
         right_volume_id: right_volume.to_string(),
         mode: CompareMode::Auto,
         view: view(),
@@ -436,9 +437,14 @@ impl Volume for OneFileShare {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
-            let mut entry = FileEntry::new("notes.txt".to_string(), path.to_string(), false, false);
+            let mut entry = FileEntry::new(
+                cmdr_fs::app_name!("notes.txt").to_owned(),
+                path.to_owned(),
+                false,
+                false,
+            );
             entry.size = Some(self.bytes.len() as u64);
             Ok(entry)
         })
@@ -454,7 +460,7 @@ impl Volume for OneFileShare {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeRandomReader>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             if *path != *self.file {
-                return Err(VolumeError::NotFound(path.to_string()));
+                return Err(VolumeError::NotFound(path.wire().into_owned()));
             }
             Ok(Box::new(OneFileReader(self.bytes.clone())) as Box<dyn VolumeRandomReader>)
         })
@@ -478,8 +484,8 @@ fn a_side_on_a_share_reads_through_its_held_reader() {
     let dir = TestDir::new("compare_session_share");
     let local = write(&dir, "notes.txt", b"shared\nLINE\n");
 
-    let mut asked = request("", &local, "root", Path::new(""), "compare-share");
-    asked.right_path = file.to_string();
+    let mut asked = request("", &local, "root", &local, "compare-share");
+    asked.right_path = file.clone();
     let opened = open_local(test_viewer(), &asked).expect("opens");
     assert_eq!(opened.right.file_name, "notes.txt");
     assert_eq!(opened.layout.expect("a layout").modified_lines, 1);
@@ -511,7 +517,7 @@ struct TestPulls {
 impl ViewerPulls for TestPulls {
     fn pull_for_viewer(
         &self,
-        requested: &Path,
+        requested: &AppPath,
         volume_id: &str,
         open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError> {
@@ -522,19 +528,20 @@ impl ViewerPulls for TestPulls {
                     wrong_attempt: false,
                 },
                 Some(RoutedKind::Archive),
-                &crate::volume_source::app_path_of(requested),
+                requested,
             )),
             "pulled" => {
                 let mut temps = self.temps.lock_ignore_poison();
                 let dir = self.root.join(format!("pull-{}", temps.len()));
                 std::fs::create_dir_all(&dir)?;
-                let temp_file = dir.join(requested.file_name().expect("a file name"));
-                let copied = std::fs::copy(requested, &temp_file)?;
+                let temp_file = dir.join(&*requested.file_name().expect("a file name").wire());
+                let native = requested.to_native().expect("a pulled test file is local");
+                let copied = std::fs::copy(native, &temp_file)?;
                 open.record_pull(copied, Some(copied));
                 temps.push(temp_file.clone());
                 Ok(Some(PreviewTemp::new(
                     temp_file,
-                    requested.to_path_buf(),
+                    requested.to_owned(),
                     volume_id,
                     Box::new(RemoveDir(dir)),
                 )))
@@ -551,7 +558,7 @@ impl ViewerVolumes for NoVolumesHere {
         None
     }
 
-    fn routes_over_its_parent(&self, _path: &Path) -> bool {
+    fn routes_over_its_parent(&self, _path: &AppPath) -> bool {
         false
     }
 }

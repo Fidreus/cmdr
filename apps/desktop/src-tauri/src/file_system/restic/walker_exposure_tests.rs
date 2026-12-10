@@ -29,17 +29,19 @@ async fn local_repo() -> (tempfile::TempDir, PathBuf, Arc<dyn Volume>) {
         crate::volume_host::host(),
     ));
     let repo = dir.path().join("repo");
-    FixtureRepo::init("pw").write_into(volume.as_ref(), &repo).await;
+    FixtureRepo::init("pw")
+        .write_into(volume.as_ref(), &cmdr_fs::testing::app_path_of_native(&repo))
+        .await;
     (dir, repo, volume)
 }
 
 /// A scratch path on disk, crossed in once: the tempdir is plain Unicode text.
 fn app(native: &Path) -> AppPathBuf {
-    AppPathBuf::from_native_unicode(native).expect("a scratch folder is an app path")
+    AppPathBuf::from_native(native).expect("a scratch folder is an app path")
 }
 
-fn names(entries: &[FileEntry]) -> Vec<&str> {
-    entries.iter().map(|entry| entry.name.as_str()).collect()
+fn names(entries: &[FileEntry]) -> Vec<String> {
+    entries.iter().map(|entry| entry.name.wire().into_owned()).collect()
 }
 
 /// The volume's own answer for the repo folder is what's on disk, nothing more.
@@ -48,8 +50,16 @@ async fn a_volume_listing_of_the_repo_carries_no_row() {
     let (_dir, repo, volume) = local_repo().await;
 
     let entries = volume.list_directory(&app(&repo), None).await.expect("lists the repo");
-    assert!(names(&entries).contains(&"config"), "{:?}", names(&entries));
-    assert!(!names(&entries).contains(&VIRTUAL_ENTRY_NAME), "{:?}", names(&entries));
+    assert!(
+        names(&entries).iter().any(|name| name == "config"),
+        "{:?}",
+        names(&entries)
+    );
+    assert!(
+        !names(&entries).iter().any(|name| name == VIRTUAL_ENTRY_NAME),
+        "{:?}",
+        names(&entries)
+    );
 }
 
 /// A PANE's listing of the same folder: the real entries plus the one row.
@@ -67,8 +77,12 @@ async fn a_decorated_listing_of_the_repo_shows_the_row() {
     )
     .await;
     assert_eq!(added, 1);
-    assert!(names(&entries).contains(&VIRTUAL_ENTRY_NAME), "{:?}", names(&entries));
-    assert!(names(&entries).contains(&"config"), "real entries stay");
+    assert!(
+        names(&entries).iter().any(|name| name == VIRTUAL_ENTRY_NAME),
+        "{:?}",
+        names(&entries)
+    );
+    assert!(names(&entries).iter().any(|name| name == "config"), "real entries stay");
 }
 
 /// The volume-aware delete walker lists through `Volume`, so it never meets
@@ -86,7 +100,7 @@ async fn the_delete_walker_never_meets_the_row_and_deletes_the_repo() {
             .expect("listing a real dir")
         {
             assert_ne!(child.name, VIRTUAL_ENTRY_NAME, "the walker met the row");
-            let path = next.join(&child.name);
+            let path = next.join(&*child.name.wire());
             if child.is_directory {
                 stack.push(path);
             } else {
@@ -175,14 +189,14 @@ async fn the_listing_oracle_declines_a_decorated_repo_listing() {
 
     let _guard = TestListing::new()
         .volume(crate::file_system::volume::DEFAULT_VOLUME_ID)
-        .path(app(&repo).as_str())
+        .path(&*app(&repo).wire())
         .entries(cached)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "restic_oracle_decorated");
 
     assert!(
         crate::listing_host::listings()
-            .authoritative_listing(crate::file_system::volume::DEFAULT_VOLUME_ID, &repo)
+            .authoritative_listing(crate::file_system::volume::DEFAULT_VOLUME_ID, &app(&repo))
             .is_none()
     );
 }
@@ -206,10 +220,10 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
     );
     let _guard = TestListing::new()
         .volume(volume_id)
-        .path(app(&inside).as_str())
-        .entries(vec![FileEntry::new(
-            "Users".to_string(),
-            inside.join("Users").to_string_lossy().into_owned(),
+        .path(&*app(&inside).wire())
+        .entries(vec![FileEntry::test_row(
+            "Users",
+            inside.join("Users").to_string_lossy(),
             true,
             false,
         )])
@@ -217,7 +231,7 @@ async fn the_listing_oracle_declines_an_unrouted_path_under_the_row() {
 
     assert!(
         crate::listing_host::listings()
-            .authoritative_listing(volume_id, &inside)
+            .authoritative_listing(volume_id, &app(&inside))
             .is_none(),
         "an unconfirmed view path is never answered from the cache"
     );
@@ -232,11 +246,11 @@ async fn the_drive_index_walk_never_records_the_view() {
 
     let share = InMemoryVolume::new("Share");
     FixtureRepo::init("pw")
-        .write_into(&share, Path::new("/share/repo"))
+        .write_into(&share, &cmdr_fs::testing::app_path_of_wire("/share/repo"))
         .await;
     let share: Arc<dyn Volume> = Arc::new(share);
     // A pane listed the repo first, so the hub knows it's one.
-    super::wiring::repos().overlay_row("walker-index", Path::new("/share/repo"));
+    super::wiring::repos().overlay_row("walker-index", &cmdr_fs::testing::app_path_of_wire("/share/repo"));
 
     let db_dir = tempfile::tempdir().expect("db dir");
     let db_path = db_dir.path().join("index.db");
@@ -297,11 +311,12 @@ async fn folder_size_counting_skips_the_row_unless_asked_for_it() {
         .find(|entry| entry.name == VIRTUAL_ENTRY_NAME)
         .expect("the decorated listing holds the row")
         .path
-        .clone();
+        .wire()
+        .into_owned();
 
     let listing = TestListing::new()
         .volume("walker-count")
-        .path(app(&repo).as_str())
+        .path(&*app(&repo).wire())
         .entries(entries)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "restic_count_plan");

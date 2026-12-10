@@ -44,7 +44,7 @@ fn re_proposing_a_pending_group_replaces_its_ops() {
     let group = get_group(&conn, group_id).expect("read").expect("exists");
     assert_eq!(group.verb, ProposalVerb::Move);
     assert_eq!(
-        group.destination.as_ref().map(|p| p.as_str()),
+        group.destination.as_ref().map(|p| p.wire()).as_deref(),
         Some("/Users/someone/Documents/Invoices")
     );
 }

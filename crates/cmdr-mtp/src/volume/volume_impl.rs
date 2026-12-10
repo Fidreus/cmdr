@@ -7,7 +7,7 @@ use super::mapping::map_mtp_error;
 use super::streams::{MtpReadStream, mtp_read_pacing, volume_read_stream_to_chunk_stream};
 use super::{MtpVolume, app_spelling_of, device_name, device_spelling, device_text};
 use crate::connection::storage_path::{folder_or_root, storage_path};
-use crate::connection::{MtpConnectionError, UploadedFile, std_path_for_host, twins};
+use crate::connection::{MtpConnectionError, UploadedFile, twins};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
@@ -74,7 +74,7 @@ impl Volume for MtpVolume {
                 "MtpVolume::list_directory: device={}, storage={}, input_path={}, mtp_path={}, cancel={}",
                 self.device_id,
                 self.storage_id,
-                LogPrivate::dir_path(path.as_str()),
+                LogPrivate::dir_path(path),
                 LogPrivate::dir_path(&mtp_path),
                 cancel_ref.is_some()
             );
@@ -151,17 +151,22 @@ impl Volume for MtpVolume {
         Box::pin(async move {
             // MTP has no single-file stat: list the parent directory and find the entry.
             let path_str = device_text(path);
-            let root_entry = || FileEntry::new(self.name.clone(), self.root.as_str().to_string(), true, false);
+            let root_entry = || {
+                FileEntry::labeled(self.name.as_str(), self.root.clone(), true, false)
+                    .map_err(cmdr_fs::entry::NotARow::into_volume_error)
+            };
             if path_str.is_empty() || path_str == "/" || path_str == "." {
                 // Root: synthesize a directory entry
-                return Ok(root_entry());
+                return root_entry();
             }
 
             let Some(parent) = twins::folder_of(path) else {
-                return Ok(root_entry());
+                return root_entry();
             };
 
-            let Some(name) = path.file_name().and_then(device_name) else {
+            // Rows carry the app spelling, so a lookup compares that; a name no device lists
+            // (`device_name` refuses it) names nothing here.
+            let Some(name) = path.file_name().filter(|name| device_name(name).is_some()) else {
                 return Err(VolumeError::NotFound(path_str.into_owned()));
             };
 
@@ -171,10 +176,10 @@ impl Volume for MtpVolume {
             if let Some(pick) = twins::pick_in(path) {
                 return entries
                     .into_iter()
-                    .find(|e| e.name == name && e.inode == Some(pick.0))
+                    .find(|e| *e.name == *name && e.inode == Some(pick.0))
                     .ok_or_else(|| VolumeError::NotFound(path_str.into_owned()));
             }
-            let mut named = entries.into_iter().filter(|e| e.name == name);
+            let mut named = entries.into_iter().filter(|e| *e.name == *name);
             match (named.next(), named.next()) {
                 (Some(entry), None) => Ok(entry),
                 (Some(_), Some(_)) => Err(VolumeError::DuplicateName(path_str.into_owned())),
@@ -260,11 +265,7 @@ impl Volume for MtpVolume {
             // the folder is re-read instead.
             if let Some(folder) = twins::picked_folder(parent_path) {
                 if let Some(folder_url) = self.to_url_path(folder) {
-                    listings.directory_changed(
-                        &self.volume_id,
-                        &std_path_for_host(&folder_url),
-                        DirectoryChange::FullRefresh,
-                    );
+                    listings.directory_changed(&self.volume_id, &folder_url, DirectoryChange::FullRefresh);
                 }
                 return;
             }
@@ -274,7 +275,7 @@ impl Volume for MtpVolume {
             let Some(parent_url) = self.to_url_path(parent_path) else {
                 return;
             };
-            let parent_ref = &std_path_for_host(&parent_url);
+            let parent_ref = &parent_url;
             // A child joins as the folder joins (`ListedFolder`): typed under a canonical
             // one, so a name holding `\` stays one name on Windows. Every name here is LISTED
             // row text (`MutationEvent`'s spelling), so it crosses the listed-name door into
@@ -302,7 +303,7 @@ impl Volume for MtpVolume {
                         Err(e) => {
                             debug!(
                                 "MtpVolume::notify_mutation: couldn't stat {}: {}",
-                                LogPrivate::path(entry_path.as_str()),
+                                LogPrivate::path(&entry_path),
                                 LogError(&e)
                             );
                         }
@@ -327,7 +328,7 @@ impl Volume for MtpVolume {
                         Err(e) => {
                             debug!(
                                 "MtpVolume::notify_mutation: couldn't stat renamed entry {}: {}",
-                                LogPrivate::path(new_path.as_str()),
+                                LogPrivate::path(&new_path),
                                 LogError(&e)
                             );
                         }
@@ -376,9 +377,15 @@ impl Volume for MtpVolume {
                 .map(|_| ())
                 .map_err(map_mtp_error)?;
 
-            // By the name the device now lists (`MutationEvent`'s spelling).
-            self.notify_mutation(&self.volume_id, parent, MutationEvent::Created(folder_name))
+            // By the name its row now carries (`MutationEvent`'s spelling).
+            if let Some(typed_name) = typed_name {
+                self.notify_mutation(
+                    &self.volume_id,
+                    parent,
+                    MutationEvent::Created(device_spelling(typed_name).into_owned()),
+                )
                 .await;
+            }
             Ok(())
         })
     }
@@ -457,10 +464,14 @@ impl Volume for MtpVolume {
             let to_parent = folder_or_root(&to_storage);
             let same_parent = folder_or_root(&from_storage) == to_parent;
 
-            let from_name = from_storage.file_name().ok_or_else(|| invalid("Invalid source path"))?;
+            let from_name = from_storage
+                .file_name()
+                .ok_or_else(|| invalid("Invalid source path"))?
+                .wire();
             let to_name = to_storage
                 .file_name()
-                .ok_or_else(|| invalid("Invalid destination path"))?;
+                .ok_or_else(|| invalid("Invalid destination path"))?
+                .wire();
             let same_name = from_name == to_name;
 
             if same_parent {
@@ -494,21 +505,21 @@ impl Volume for MtpVolume {
                 // the item is renamed where it is first, and moves under a name
                 // the destination doesn't hold. `DETAILS.md` § "A move that also
                 // renames".
-                let to_parent_str = to_parent.as_str();
+                let to_parent_str = to_parent.wire();
                 let old_name_taken_there = !same_name
                     && match to.parent() {
-                        Some(folder) => match super::move_rename::sibling(folder, from_name) {
+                        Some(folder) => match super::move_rename::sibling(folder, &from_name) {
                             Some(sibling) => self.exists(&sibling).await,
                             None => true,
                         },
                         None => false,
                     };
                 if old_name_taken_there {
-                    self.rename_then_move(from, &from_storage, from_name, to_parent_str, to_name)
+                    self.rename_then_move(from, &from_storage, &from_name, &to_parent_str, &to_name)
                         .await?;
                 } else {
                     self.manager
-                        .move_object(&self.device_id, self.storage_id, &from_mtp, to_parent_str)
+                        .move_object(&self.device_id, self.storage_id, &from_mtp, &to_parent_str)
                         .await
                         .map(|_| ())
                         .map_err(map_mtp_error)?;
@@ -517,8 +528,8 @@ impl Volume for MtpVolume {
                             .rename_object(
                                 &self.device_id,
                                 self.storage_id,
-                                &super::move_rename::child_of(to_parent_str, from_name),
-                                to_name,
+                                &super::move_rename::child_of(&to_parent_str, &from_name),
+                                &to_name,
                             )
                             .await
                             .map(|_| ())

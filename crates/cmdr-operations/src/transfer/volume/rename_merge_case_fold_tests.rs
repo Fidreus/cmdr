@@ -52,8 +52,8 @@ impl CaseInsensitiveVolume {
             .await
         {
             for e in entries {
-                if e.name.to_lowercase() == name {
-                    return parent.join(&e.name);
+                if e.name.wire().to_lowercase() == name {
+                    return parent.join(&*e.name.wire());
                 }
             }
         }
@@ -185,8 +185,8 @@ async fn case_folded_file_collision_prompts_exactly_once() {
         "op-casefold-file",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("src/album")],
-        Path::new("dst"),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;
@@ -235,8 +235,8 @@ async fn case_folded_overwrite_does_not_prompt_twice() {
         "op-casefold-overwrite",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("src/album")],
-        Path::new("dst"),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config,
     )
     .await;
@@ -250,14 +250,14 @@ async fn case_folded_overwrite_does_not_prompt_twice() {
     // The overwrite landed: exactly one file under the dest album, holding the
     // new bytes (the dest's case-folded name is replaced in place).
     let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("dst/album")), None)
+        .list_directory(&crate::testing::app_path_of(&root.join("dst/album")), None)
         .await
         .unwrap();
     let jpgs: Vec<_> = entries
         .iter()
-        .filter(|e| e.name.to_lowercase().ends_with(".jpg"))
+        .filter(|e| e.name.wire().to_lowercase().ends_with(".jpg"))
         .collect();
     assert_eq!(jpgs.len(), 1, "case-folded overwrite must not leave a duplicate");
-    let landed = read(root, &format!("dst/album/{}", jpgs[0].name));
+    let landed = read(root, &format!("dst/album/{}", jpgs[0].name.wire()));
     assert_eq!(landed, b"SRC-NEW", "the overwrite must land the source bytes");
 }

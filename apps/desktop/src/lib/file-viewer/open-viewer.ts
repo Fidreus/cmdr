@@ -10,6 +10,7 @@ import {
 } from '#lib/window-positioning.js'
 import { getMessage } from '#lib/intl/messages.svelte.js'
 import { lastName } from '#lib/path/grammar.js'
+import { reportWindowMaterial, themeCreationFill } from '#lib/child-window-material.js'
 
 const VIEWER_WIDTH = 800
 const VIEWER_HEIGHT = 600
@@ -70,6 +71,7 @@ export async function openFileViewer(
 
   const rect = await resolveViewerFrame()
 
+  const creationFill = themeCreationFill()
   const win = new WebviewWindow(label, {
     url: `/viewer?path=${encodedPath}&volume=${encodedVolume}${tail ? '&tail=1' : ''}${logView ? '&log=1' : ''}`,
     title: decorateChildWindowTitle(lastName(filePath) || getMessage('viewer.window.fallbackTitle')),
@@ -93,7 +95,10 @@ export async function openFileViewer(
     titleBarStyle: 'overlay',
     trafficLightPosition: new LogicalPosition(9, 17),
     hiddenTitle: true,
+    // A theme's opaque background, so the window shows no frame of the house color.
+    ...creationFill,
   })
+  reportWindowMaterial(label, true, creationFill.backgroundColor ?? null)
   if (!isE2e) scheduleShowFallback(label)
   // E2E: push the window behind everything so a run's viewers don't pop in front
   // of the developer's work. No-op outside E2E. See `orderChildWindowToBackInE2e`.

@@ -107,10 +107,10 @@ fn mount_rooted_volume() -> (tempfile::TempDir, LoadedVolume) {
 }
 
 /// The boot volume's shape: `ROOT_ID` is the boot volume root, so the arena's
-/// `/photos` sits at `C:/photos` on Windows and at `/photos` elsewhere, and no mount
-/// root is recorded.
+/// `/photos` sits at `C:/photos` on Windows and at `/photos` elsewhere, with the
+/// mount root the loader gives `root`.
 fn boot_volume() -> (tempfile::TempDir, LoadedVolume) {
-    volume_with_photos(None)
+    volume_with_photos(crate::search::volumes::boot_mount_root().as_deref())
 }
 
 fn mount_rooted_volume_at(mount: &str) -> (tempfile::TempDir, LoadedVolume) {
@@ -152,13 +152,48 @@ fn a_boot_volume_scope_loses_the_boot_root() {
     assert_eq!(whole.scope, ResolvedScope::Whole, "the boot root is the whole volume");
 }
 
-/// A volume-relative `/photos` names the same folder on the boot volume, on every
-/// host: it's how a whole-drive search lists the boot volume's rows.
+/// Regression (#1452): the boot volume's rows carry its root, so a whole-drive search
+/// on Windows lists `C:/photos`, the path a pane and the live walk spell, ❌ not the
+/// index's `/photos`. Elsewhere the root is `/` and the rows are the index's paths.
 #[test]
-fn a_volume_relative_boot_scope_resolves() {
+fn a_boot_volume_row_carries_the_boot_root() {
     let (_dir, loaded) = boot_volume();
-    let r = resolved(&loaded, &["/photos"]);
-    assert_eq!(r.scope, ResolvedScope::Ids(vec![photos_id(&loaded)]));
+    let weights = crate::search::ranking::ImportanceWeights::empty();
+    let ctx = crate::search::context::SearchContext::for_test(&weights);
+    let query = crate::search::SearchQuery {
+        name_pattern: Some("photos".to_string()),
+        pattern_type: crate::search::PatternType::Glob,
+        min_size: None,
+        max_size: None,
+        modified_after: None,
+        modified_before: None,
+        is_directory: None,
+        include_paths: None,
+        exclude_dir_names: None,
+        include_path_ids: None,
+        count_only: false,
+        limit: 30,
+        case_sensitive: Some(false),
+        exclude_system_dirs: Some(false),
+        sort_by: None,
+    };
+    let half = crate::search::seam::search_covered(&IndexSource(&loaded), &IndexSource(&loaded), &query, &[], &ctx)
+        .expect("the search answers");
+    let root = cmdr_fs::mount_layout::boot_volume_root();
+    assert_eq!(half.entries[0].path, format!("{root}photos"));
+
+    // So a volume-relative `/photos` is no scope there: nothing lists it that way.
+    #[cfg(windows)]
+    assert_eq!(resolved(&loaded, &["/photos"]).unresolved, ["/photos"]);
+}
+
+#[test]
+fn the_boot_volume_is_mount_rooted_only_where_its_root_is_a_drive() {
+    let root = cmdr_fs::mount_layout::boot_volume_root();
+    let want = (root != "/").then_some(root);
+    assert_eq!(crate::search::volumes::boot_mount_root(), want);
+    #[cfg(windows)]
+    assert!(want.is_some_and(|root| root.ends_with(":/")));
 }
 
 fn resolved(loaded: &LoadedVolume, paths: &[&str]) -> crate::search::seam::ScopeResolution {

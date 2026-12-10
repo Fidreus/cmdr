@@ -48,6 +48,10 @@
   "@updates.toast.versionChangeAria": {
     "sourceHash": "911d79c"
   },
+  "updates.pickerRefused.message": "Cmdr wurde im Hintergrund aktualisiert. Starte Cmdr neu, um das zu nutzen.",
+  "@updates.pickerRefused.message": {
+    "sourceHash": "7bf74d6"
+  },
   "updates.toast.later": "Später",
   "@updates.toast.later": {
     "sourceHash": "73b6e48"

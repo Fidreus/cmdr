@@ -67,7 +67,7 @@ impl WriteFailure {
 impl From<(VolumeError, PathBuf)> for WriteFailure {
     fn from(ctx: (VolumeError, PathBuf)) -> Self {
         let (volume_error, path) = ctx;
-        let error = map_volume_error(&path.display().to_string(), PathRole::Source, volume_error);
+        let error = map_volume_error(&crate::wire_paths::path_text(&path), PathRole::Source, volume_error);
         Self { error }
     }
 }
@@ -86,7 +86,10 @@ impl From<(VolumeError, PathBuf)> for WriteFailure {
 /// record couldn't reach the disk is `LandingNotRecorded`. Any other landing
 /// that cleared nothing rescued nothing and lost nothing, so it maps like any
 /// other destination failure.
-pub(crate) fn map_finalize_failure(dest_path: &Path, failure: FinalizeFailure) -> WriteOperationError {
+pub(crate) fn map_finalize_failure(
+    dest_path: &(impl FailedAt + ?Sized),
+    failure: FinalizeFailure,
+) -> WriteOperationError {
     WriteFailure::from(PathedVolumeError::from_landing(failure, dest_path)).error
 }
 
@@ -95,7 +98,7 @@ pub(crate) fn map_finalize_failure(dest_path: &Path, failure: FinalizeFailure) -
 /// work (the volume delete). What the wait learned about the connection
 /// (`lost`) outranks the errno, exactly as for a transfer.
 pub(crate) fn map_failure_after_wait(
-    path: &Path,
+    path: &(impl FailedAt + ?Sized),
     role: PathRole,
     error: VolumeError,
     lost: Option<LostConnection>,
@@ -193,7 +196,7 @@ impl From<PathedVolumeError> for WriteFailure {
             (None, None) if too_long => WriteOperationError::NameTooLong { path },
             (Some(LandingAftermath::NewDataKeptAt(kept_at)), _) => WriteOperationError::NewDataKeptAt {
                 path,
-                kept_at: kept_at.display().to_string(),
+                kept_at: crate::wire_paths::path_text(&kept_at),
                 message: ErrorDetail::of(e.error),
             },
             (Some(LandingAftermath::NotRecorded), _) => WriteOperationError::LandingNotRecorded { path },
@@ -243,20 +246,6 @@ pub(crate) trait FailedAt {
     fn failed_at(&self) -> AppPathBuf;
 }
 
-/// ❗ The one crossing a `std::path` failure takes into the error's app path. It goes once
-/// every body that fails holds an app path (the app-path plan's 10f, with [`failed_native`]).
-impl FailedAt for Path {
-    fn failed_at(&self) -> AppPathBuf {
-        AppPath::legacy_unchecked(self).into_owned()
-    }
-}
-
-impl FailedAt for PathBuf {
-    fn failed_at(&self) -> AppPathBuf {
-        self.as_path().failed_at()
-    }
-}
-
 impl FailedAt for AppPath {
     fn failed_at(&self) -> AppPathBuf {
         self.to_owned()
@@ -271,12 +260,11 @@ impl FailedAt for AppPathBuf {
 
 /// ❗ A failure's one exit back to `std::path`: the exact bytes the error held when its path
 /// was a `std::path` (the bridge's round trip is lossless, a Linux name that isn't UTF-8
-/// included). Every text exit of a failure's path goes through here: the log's `LogPrivate`,
-/// a `Path ==` comparison that must keep `std::path`'s component rules, and
-/// [`failed_path_text`]. ❌ Never `as_str()` or `shown()` for those: an escaped name would
-/// read as its escape text, or with another count of U+FFFD. It goes in the app-path plan's
-/// 10f, once escapes are live and an app path's text is the person's.
-pub(crate) fn failed_native(path: &AppPath) -> Cow<'_, Path> {
+/// included), read only by [`failed_path_text`]. ❌ Never `as_str()` or `shown()` for that text:
+/// an escaped name would read as its escape text, or with another count of U+FFFD. It goes at
+/// milestone 11 of the app-path plan, with the bridge (item 6 of `docs/specs/app-path-close.md`
+/// decides the exits' spelling).
+fn failed_native(path: &AppPath) -> Cow<'_, Path> {
     path.as_std_legacy()
 }
 
@@ -306,6 +294,17 @@ impl PathedVolumeError {
         }
     }
 
+    /// The cancel that ended a clash at `dest_path`, as the walk and the
+    /// drivers expect it: `VolumeError::Cancelled`, which the post-loop
+    /// reclassifies as a cancel.
+    pub(super) fn cancelled_at(dest_path: &AppPath) -> Self {
+        Self::new(
+            PathRole::Destination,
+            dest_path,
+            VolumeError::Cancelled("Operation cancelled by user".into()),
+        )
+    }
+
     /// Labels a failed landing (a staged write's rename, a safe-replace's
     /// swap) with the destination name the new bytes were meant to take. It
     /// is entirely the destination's, and its `aftermath` says where the bytes
@@ -315,11 +314,12 @@ impl PathedVolumeError {
     /// carries [`FailureCause::NameTooLong`]: the temp sat in the same folder
     /// under a name of at most `MAX_SCRATCH_NAME_BYTES`, so the length is what
     /// the destination refused.
-    pub(super) fn from_landing(failure: FinalizeFailure, dest_path: &Path) -> Self {
+    pub(super) fn from_landing(failure: FinalizeFailure, dest_path: &(impl FailedAt + ?Sized)) -> Self {
+        let path = dest_path.failed_at();
         let too_long = matches!(failure.error, VolumeError::InvalidName(_))
-            && leaf_bytes(dest_path) > cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
+            && leaf_bytes(&path) > cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
         Self {
-            path: dest_path.failed_at(),
+            path,
             role: PathRole::Destination,
             error: failure.error,
             aftermath: failure.aftermath.map(Box::new),
@@ -438,10 +438,10 @@ impl crate::Operations {
 /// move: the item is now in both places, and the bare refusal ("you don't have permission to
 /// move files here") made a user conclude nothing had happened (cmdr-reports#17). The refusal
 /// rides along as `cause` for its own advice.
-pub(crate) fn source_not_removed(refused: &Path, landed_at: &Path, e: VolumeError) -> WriteOperationError {
-    let path = refused.display().to_string();
+pub(crate) fn source_not_removed(refused: &AppPath, landed_at: &AppPath, e: VolumeError) -> WriteOperationError {
+    let path = failed_path_text(refused);
     WriteOperationError::SourceNotRemoved {
-        landed_at: landed_at.display().to_string(),
+        landed_at: failed_path_text(landed_at),
         cause: Box::new(map_volume_error(&path, PathRole::Source, e)),
         path,
     }
@@ -481,6 +481,13 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
         // in a report; the details block still shows them. No folder: ❌ naming
         // one we didn't prove with `access(W_OK)` is what the local path exists
         // to avoid.
+        // A symlink Windows won't let Cmdr make (no Developer Mode): the drive
+        // holds links, so it's ❌ never "this drive can't hold links" (#1376).
+        e @ VolumeError::PermissionDenied { .. } if crate::error_classification::volume_link_needs_privilege(&e) => {
+            WriteOperationError::LinksNeedDeveloperMode {
+                path: context_path.to_string(),
+            }
+        }
         VolumeError::PermissionDenied { path, raw_os_error } => {
             let message: ErrorDetail = match raw_os_error {
                 Some(errno) => std::io::Error::from_raw_os_error(errno).to_string().into(),
@@ -667,9 +674,7 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
         // A destination name past every limit a filesystem counts in (255
         // UTF-8 bytes AND 255 UTF-16 units) was refused for its length, whatever
         // the backend's errno lumps it with, so the user hears "too long".
-        VolumeError::InvalidName(_)
-            if role == PathRole::Destination && over_every_name_limit(Path::new(context_path)) =>
-        {
+        VolumeError::InvalidName(_) if role == PathRole::Destination && over_every_name_limit(context_path) => {
             WriteOperationError::NameTooLong {
                 path: context_path.to_string(),
             }
@@ -740,26 +745,31 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
     }
 }
 
-/// `path`'s last name as the native bytes it spells, split by the app path: a POSIX
+/// `app`'s last name as the native bytes it spells, split by the app path: a POSIX
 /// volume's `a\b.txt` is one name on every host, where Windows' `Path` measured `b.txt`
 /// and missed a name the share refused for its length. Byte for byte `Path`'s name on
 /// macOS and Linux, a name that isn't UTF-8 included.
-fn leaf(path: &Path) -> Option<Vec<u8>> {
-    let app = super::listed_name::on_volume(path);
-    let name = cmdr_fs::app_path::PathArithmetic::file_name(&*app)?;
+fn leaf_of(app: &AppPath) -> Option<Vec<u8>> {
+    let name = cmdr_fs::app_path::PathArithmetic::file_name(app)?;
     // An escape that isn't bytes (a Windows unpaired surrogate) counts as its app text.
-    Some(cmdr_fs::app_path::unescape_bytes(name).map_or_else(|_| name.as_bytes().to_vec(), Cow::into_owned))
+    Some(name.native_bytes().into_owned())
 }
 
-/// The UTF-8 byte length of `path`'s last component.
-fn leaf_bytes(path: &Path) -> usize {
-    leaf(path).map_or(0, |name| name.len())
+/// The byte length of `path`'s last name as the native bytes it spells.
+fn leaf_bytes(path: &AppPath) -> usize {
+    leaf_of(path).map_or(0, |name| name.len())
 }
 
 /// Whether `path`'s last component is longer than any filesystem Cmdr writes
-/// to can store (`cmdr_fs::validation::over_every_name_limit`).
-fn over_every_name_limit(path: &Path) -> bool {
-    leaf(path).is_some_and(|name| cmdr_fs::validation::over_every_name_limit(&String::from_utf8_lossy(&name)))
+/// to can store (`cmdr_fs::validation::over_every_name_limit`). `path` is the failure's
+/// context text, a path the walk built, read as a listed row reads
+/// (`AppPath::from_listed_row`): for canonical text the bridge's value byte for byte, so
+/// the name measured is the one the volume refused; a climbing text has no name to measure.
+fn over_every_name_limit(path: &str) -> bool {
+    AppPath::from_listed_row(path)
+        .ok()
+        .and_then(|app| leaf_of(&app))
+        .is_some_and(|name| cmdr_fs::validation::over_every_name_limit(&String::from_utf8_lossy(&name)))
 }
 
 /// What tier 2 reports when it ends a wait.
@@ -769,10 +779,10 @@ fn over_every_name_limit(path: &Path) -> bool {
 /// `Cancelled`-shaped error (so an abort closes the dialog instead of logging a
 /// failed transfer), and no caller mistakes it for a transport fault worth
 /// reporting to the user.
-pub(super) fn hard_abort_error(path: &Path) -> VolumeError {
+pub(super) fn hard_abort_error(path: &AppPath) -> VolumeError {
     VolumeError::Cancelled(ErrorDetail::around(
         "stopped waiting for ",
-        path.to_string_lossy(),
+        failed_path_text(path),
         " so the app can quit",
     ))
 }

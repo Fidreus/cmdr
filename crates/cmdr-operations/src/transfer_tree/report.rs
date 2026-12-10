@@ -11,9 +11,12 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
+
+use cmdr_fs::app_path::AppPath;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::TransferTree;
+use super::keys::TreePath;
 use super::model::{NodeId, NodeKind};
 use crate::types::WriteOperationError;
 
@@ -32,8 +35,19 @@ impl TreeReporter {
         Self(None)
     }
 
-    /// The top-level row of a selected source.
-    pub(crate) fn source(&self, path: &Path) -> Option<NodeId> {
+    /// The top-level row of a selected source, by the app path a volume engine
+    /// holds it as (`keys.rs`).
+    pub(crate) fn source(&self, path: &AppPath) -> Option<NodeId> {
+        self.source_in(path)
+    }
+
+    /// The top-level row of a selected source, by the native path the local
+    /// engine holds it as.
+    pub(crate) fn native_source(&self, path: &Path) -> Option<NodeId> {
+        self.source_in(path)
+    }
+
+    fn source_in<P: TreePath + ?Sized>(&self, path: &P) -> Option<NodeId> {
         self.0.as_ref()?.read(|model| model.source_node(path))?
     }
 
@@ -122,7 +136,7 @@ impl TreeReporter {
         let Some(path) = on_item.item_path() else { return };
         let failure = error.clone();
         tree.mutate(|model| {
-            if let Some(node) = model.node_at_path(Path::new(path)) {
+            if let Some(node) = model.node_at_failure(path) {
                 model.fail(node, failure);
             }
         });

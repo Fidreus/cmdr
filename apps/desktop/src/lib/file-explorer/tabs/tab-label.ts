@@ -1,4 +1,4 @@
-import { getFolderName } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
+import { shownFolderName } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
 import { getDeviceDisplayPath, isDeviceScheme } from '#lib/adb/adb-path-utils.js'
 import { NETWORK_VOLUME_PATH } from '../pane/navigate/navigate-refusals'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -36,9 +36,9 @@ export function deriveTabLabel(path: string, volume?: { path: string; rootLabel?
   if (isDeviceScheme(path)) {
     // `getDeviceDisplayPath` returns "/" at the storage or device root and
     // `/DCIM/Camera` for a subfolder; its basename is the tab label.
-    return getFolderName(getDeviceDisplayPath(path))
+    return shownFolderName(getDeviceDisplayPath(path))
   }
-  return getFolderName(path)
+  return shownFolderName(path)
 }
 
 /**

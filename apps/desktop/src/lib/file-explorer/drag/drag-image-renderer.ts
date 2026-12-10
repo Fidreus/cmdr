@@ -5,6 +5,7 @@
 import type { DragFileInfo } from './drag-drop'
 import { getCachedIcon } from '#lib/icon-cache.js'
 import { fileExtension } from '#lib/utils/file-extension.js'
+import { shownName } from '#lib/path/escape.js'
 
 /** Configuration for the drag image renderer */
 const cardBg = 'rgba(20, 20, 20, 0.75)'
@@ -116,7 +117,7 @@ function buildRichDisplayLines(fileInfos: DragFileInfo[]): DisplayLine[] {
   if (total <= maxVisibleNames) {
     for (let i = 0; i < total; i++) {
       lines.push({
-        text: truncateMiddle(fileInfos[i].name, maxNameChars),
+        text: truncateMiddle(shownName(fileInfos[i].name), maxNameChars),
         isMuted: false,
         fileIndex: i,
         isSummary: false,
@@ -126,7 +127,7 @@ function buildRichDisplayLines(fileInfos: DragFileInfo[]): DisplayLine[] {
   } else {
     for (let i = 0; i < firstNamesWhenTruncated; i++) {
       lines.push({
-        text: truncateMiddle(fileInfos[i].name, maxNameChars),
+        text: truncateMiddle(shownName(fileInfos[i].name), maxNameChars),
         isMuted: false,
         fileIndex: i,
         isSummary: false,

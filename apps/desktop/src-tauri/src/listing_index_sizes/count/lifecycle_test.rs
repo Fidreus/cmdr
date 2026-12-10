@@ -81,7 +81,7 @@ impl Volume for GatedScan {
 }
 
 fn folder() -> FileEntry {
-    FileEntry::new("a".to_string(), "/data/a".to_string(), true, false)
+    FileEntry::test_row("a", "/data/a", true, false)
 }
 
 fn volume() -> Arc<dyn Volume> {
@@ -91,7 +91,7 @@ fn volume() -> Arc<dyn Volume> {
             folder(),
             FileEntry {
                 size: Some(7),
-                ..FileEntry::new("f".to_string(), "/data/a/f".to_string(), false, false)
+                ..FileEntry::test_row("f", "/data/a/f", false, false)
             },
         ],
     ))
@@ -172,15 +172,10 @@ async fn cancellation_during_pending_resolution_completes_the_ui_without_droppin
 async fn unreadable_and_quickly_cancelled_retries_preserve_a_manual_partial() {
     let dir = crate::test_support::TestDir::new("count-manual-unreadable");
     let dir_app = crate::test_support::native_app_path(&dir);
-    let missing_path = format!("{}/missing", dir_app.as_str());
+    let missing_path = format!("{}/missing", dir_app.wire());
     let listing = TestListing::new()
-        .path(dir_app.as_str())
-        .entries(vec![FileEntry::new(
-            "missing".to_string(),
-            missing_path.clone(),
-            true,
-            false,
-        )])
+        .path(&*dir_app.wire())
+        .entries(vec![FileEntry::test_row("missing", missing_path.clone(), true, false)])
         .insert(crate::listing_host::listings(), "lifecycle-manual");
     let _ = super::publish::publish(
         listing.id(),

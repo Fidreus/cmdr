@@ -27,6 +27,8 @@ fn every_icon_names_an_item_the_context_menu_builds() {
         let facts = FileMenuFacts {
             filename: "f",
             is_directory,
+            is_archive: false,
+            rule_app_name: None,
             pane: PaneFacts::default(),
             image_index: Default::default(),
             target: Default::default(),
@@ -224,6 +226,7 @@ fn open_with_is_one_run_in_its_submenu_with_a_gap_where_an_app_has_no_icon() {
                 app("com.example.NoIcon", false),
                 app("com.apple.Safari", true),
             ],
+            ..OpenWithChoices::default()
         }),
         ..FileContextInfo::default()
     };

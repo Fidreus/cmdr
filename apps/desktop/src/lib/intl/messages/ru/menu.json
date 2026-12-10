@@ -1,35 +1,35 @@
 {
-  "menu.bar.file": "Файл",
+  "menu.bar.file": "{platform, select, macos {Файл} windows {Файл} other {Файл}}",
   "@menu.bar.file": {
-    "sourceHash": "50009ce"
+    "sourceHash": "7ed14ee"
   },
-  "menu.bar.edit": "Правка",
+  "menu.bar.edit": "{platform, select, macos {Правка} windows {Правка} other {Правка}}",
   "@menu.bar.edit": {
-    "sourceHash": "464c4ff"
+    "sourceHash": "610bf54"
   },
-  "menu.bar.select": "Выделение",
+  "menu.bar.select": "{platform, select, macos {Выделение} windows {Выделение} other {Выделение}}",
   "@menu.bar.select": {
-    "sourceHash": "2a78025"
+    "sourceHash": "648fc5e"
   },
-  "menu.bar.view": "Вид",
+  "menu.bar.view": "{platform, select, macos {Вид} windows {Вид} other {Вид}}",
   "@menu.bar.view": {
-    "sourceHash": "dcc839a"
+    "sourceHash": "6c4e106"
   },
-  "menu.bar.go": "Переход",
+  "menu.bar.go": "{platform, select, macos {Переход} windows {Переход} other {Переход}}",
   "@menu.bar.go": {
-    "sourceHash": "6cc8519"
+    "sourceHash": "0f6508a"
   },
-  "menu.bar.tab": "Вкладка",
+  "menu.bar.tab": "{platform, select, macos {Вкладка} windows {Вкладка} other {Вкладка}}",
   "@menu.bar.tab": {
-    "sourceHash": "90ddf19"
+    "sourceHash": "8445cfc"
   },
   "menu.bar.window": "Окно",
   "@menu.bar.window": {
     "sourceHash": "19734a1"
   },
-  "menu.bar.help": "Справка",
+  "menu.bar.help": "{platform, select, macos {Справка} windows {Справка} other {Справка}}",
   "@menu.bar.help": {
-    "sourceHash": "b79cac9"
+    "sourceHash": "c577278"
   },
   "menu.app.about": "О приложении Cmdr",
   "@menu.app.about": {
@@ -175,13 +175,13 @@
   "@menu.file.quickLook": {
     "sourceHash": "f5616ce"
   },
-  "menu.edit.undo": "Отменить",
+  "menu.edit.undo": "{platform, select, macos {Отменить} windows {Отменить} other {Отменить}}",
   "@menu.edit.undo": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "menu.edit.redo": "Повторить",
+  "menu.edit.redo": "{platform, select, macos {Повторить} windows {Повторить} other {Повторить}}",
   "@menu.edit.redo": {
-    "sourceHash": "7427398"
+    "sourceHash": "d0e315f"
   },
   "menu.edit.undoTrash": "{platform, select, windows {Отменить удаление} other {Отменить перемещение в Корзину}}",
   "@menu.edit.undoTrash": {
@@ -203,9 +203,9 @@
   "@menu.edit.copy": {
     "sourceHash": "e21f935"
   },
-  "menu.edit.paste": "Вставить",
+  "menu.edit.paste": "{platform, select, macos {Вставить} windows {Вставить} other {Вставить}}",
   "@menu.edit.paste": {
-    "sourceHash": "f3380f7"
+    "sourceHash": "c613b0b"
   },
   "menu.edit.moveHere": "Переместить объекты сюда",
   "@menu.edit.moveHere": {
@@ -472,9 +472,9 @@
   "@menu.tab.closeOtherTabs": {
     "sourceHash": "0ddc2c5"
   },
-  "menu.window.minimize": "Убрать в Dock",
+  "menu.window.minimize": "{platform, select, macos {Убрать в Dock} windows {Свернуть} other {Свернуть}}",
   "@menu.window.minimize": {
-    "sourceHash": "d72e311"
+    "sourceHash": "f94cdca"
   },
   "menu.window.zoom": "Изменить масштаб",
   "@menu.window.zoom": {
@@ -503,6 +503,18 @@
   "menu.context.edit": "Редактировать",
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
+  },
+  "menu.context.browseInside": "Просмотреть содержимое",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Открыть в приложении по умолчанию",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
+  "menu.context.openInRuleApp": "Открыть в приложении {appName}",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7"
   },
   "menu.context.selection": "Выделение",
   "@menu.context.selection": {
@@ -595,6 +607,18 @@
   "menu.context.openWithOther": "Другое…",
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlways": "Правило Cmdr для файлов .{ext}",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "Другое…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "Удалить правило",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
   },
   "menu.tag.red": "Красный",
   "@menu.tag.red": {
@@ -764,6 +788,10 @@
   "@menu.dock.locationInParent": {
     "sourceHash": "0bf83e2",
     "sameAsSourceJustification": "Строка содержит только подстановки и знаки; пользовательский текст переводится в подставляемых фрагментах."
+  },
+  "menu.jumpList.recentPaths": "Недавние пути",
+  "@menu.jumpList.recentPaths": {
+    "sourceHash": "b698143"
   },
   "menu.help.viewDebugLog": "Просмотреть журнал отладки",
   "@menu.help.viewDebugLog": {

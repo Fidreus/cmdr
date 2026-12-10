@@ -17,11 +17,9 @@ use super::pdf::{
 };
 use super::tests::assert_text_only;
 use super::*;
-use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_viewer::{MAX_SEARCH_MATCHES, SearchMode};
 use crate::test_support::TestDir;
 use cmdr_archive::test_fixtures::{build_zip, stored};
-use cmdr_local::LocalVolume;
 
 // ── Authoring ─────────────────────────────────────────────────────────────────
 
@@ -153,7 +151,7 @@ fn literal(query: &str) -> TextAsk {
 
 fn inspect(path: &Path, ask: &TextAsk) -> FileRow {
     inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         ask,
         &AtomicBool::new(false),
     )
@@ -542,17 +540,20 @@ fn find_skips_an_unparseable_page_and_keeps_going() {
 
 #[test]
 fn a_pdf_inside_a_zip_reads_as_a_pdf() {
-    get_volume_manager().register_if_absent(
-        "root",
-        Arc::new(LocalVolume::local_folder("Test root", "/", crate::volume_host::host())),
-    );
+    // `root` over the scratch folder's own filesystem root: `/` is no root on Windows.
+    crate::test_support::ensure_scratch_root_volume();
     let dir = TestDir::new("inspect_pdf_in_zip");
     let zip = write(
         &dir,
         "bundle.zip",
         &build_zip(&[stored("docs/report.pdf", two_page_pdf())]),
     );
-    let inner = format!("{}/docs/report.pdf", zip.display());
+    // The app text an agent sends: the zip's app path, then the entry's names.
+    let zip_text = crate::test_support::native_app_path(&zip);
+    let inner = format!(
+        "{}/docs/report.pdf",
+        zip_text.to_text().expect("a fixture path is text")
+    );
 
     let row = inspect_path(&inner, &TextAsk::Window(WindowOpts::default()), &AtomicBool::new(false));
     let pdf = pdf_of(&row);
@@ -784,7 +785,7 @@ fn a_pdf_read_out_of_time_shows_no_unchecked_page() {
     let dir = TestDir::new("inspect_pdf_key_stopped");
     let path = write(&dir, "report.pdf", &two_page_pdf());
     let row = inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         &TextAsk::Window(WindowOpts::default()),
         &AtomicBool::new(true),
     );

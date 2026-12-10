@@ -42,8 +42,8 @@ impl Drop for Server {
 fn a_connected_sftp_server(username: &str) -> Server {
     let volume_id = sftp_volume_id("testnas.local", 22, username);
     let root = format!("{}/srv/data", sftp_app_root("testnas.local", 22, username));
-    let entries = vec![FileEntry::new(
-        "report.txt".into(),
+    let entries = vec![FileEntry::test_row(
+        "report.txt",
         format!("{root}/report.txt"),
         false,
         false,

@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Lehet, hogy ez az az elem, amit éppen áthelyezel",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Ez a meghajtó nem árulja el, hogy ez az elem ugyanaz-e, amit éppen áthelyezel, csak más úton elérve: {path}. Lecseréléssel vagy egyesítéssel elveszhetett volna az eredeti elemed, ezért a Cmdr itt leállította az áthelyezést, és az elemet úgy hagyta, ahogy volt.} other {Ez a meghajtó nem árulja el, hogy ez az elem ugyanaz-e, amit éppen áthelyezel, csak más úton elérve: {path}. Lecseréléssel vagy egyesítéssel elveszhetett volna az eredeti elemed, ezért a Cmdr itt leállította az áthelyezést, és az elemet úgy hagyta, ahogy volt.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Ha biztosan tudod, hogy két különböző elemről van szó, töröld a célhelyen lévőt, és helyezd át újra. Áthelyezhetsz másik mappába is, vagy megtarthatod mindkét elemet különböző néven.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Lehet, hogy ez az archívum az egyik fájl, amit éppen tömörítesz",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Ez a meghajtó nem árulja el, hogy ez az archívum azonos-e valamelyik fájllal, amit éppen tömörítesz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna azt a fájlt, ezért el sem indította a tömörítést.} other {Ez a meghajtó nem árulja el, hogy ez az archívum azonos-e valamelyik fájllal, amit éppen tömörítesz, csak más úton elérve: {path}. Ha a Cmdr lecserélte volna, törölhette volna azt a fájlt, ezért el sem indította a tömörítést.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Adj más nevet az archívumnak, vagy mentsd másik mappába. Ha biztosan tudod, hogy egy másik fájlról van szó, előbb töröld, és tömöríts újra.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Útban van egy csatolt meghajtó",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Másolj APFS vagy Mac OS kiterjesztett formátumú meghajtóra, vagy hagyd ki a linket abból, amit másolsz.} windows {Windowson a Cmdr egyelőre nem tud linkeket létrehozni. Hagyd ki a linket abból, amit másolsz, vagy másold azt az elemet, amelyre a link mutat.} other {Másolj olyan meghajtóra, amelyen linuxos fájlrendszer van (például ext4), vagy hagyd ki a linket abból, amit másolsz.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Másolj APFS vagy Mac OS kiterjesztett formátumú meghajtóra, vagy hagyd ki a linket abból, amit másolsz.} windows {Másolj NTFS formátumú meghajtóra, vagy hagyd ki a linket abból, amit másolsz.} other {Másolj olyan meghajtóra, amelyen linuxos fájlrendszer van (például ext4), vagy hagyd ki a linket abból, amit másolsz.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Kapcsold be a fejlesztői módot a linkek másolásához",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "A Windows csak bekapcsolt fejlesztői módban engedi, hogy az appok szimbolikus linkeket hozzanak létre, ezért a Cmdr nem hozta létre a linket itt: {path}. Ott semmi sem változott.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Kapcsold be a fejlesztői módot a Gépházban (keress rá: „Fejlesztői beállítások”), aztán másolj újra. Vagy hagyd ki a linket abból, amit másolsz.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Az új fájlod más néven van meg",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "A Windows ezúttal nem engedte el a meghajtót. Próbáld újra, vagy add ki a Fájlkezelőben.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "A Cmdr problémába ütközött, és nem tudta megállapítani, hogy mi.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "A Windows már egy másik fiókkal kapcsolódik ehhez a szerverhez: „{server}”, és szerverenként csak egy fiókot használ. Válaszd le a többi megosztást erről a szerverről: „{server}”, aztán próbáld újra.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "A Windows csak a 445-ös porton nyitja meg a megosztott mappákat, „{server}” viszont ezt a portot használja: {port}. Állítsd át a szerver megosztásait a 445-ös portra, aztán próbáld újra.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Valami nem sikerült, miközben a Cmdr ehhez a megosztáshoz csatlakozott: „{share}” (szerver: „{server}”). Próbáld újra egy pillanat múlva.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "„{server}” nem tudja titkosítani ezt a kapcsolatot, a Cmdrben pedig be van kapcsolva a „Mindig kötelező SMB-titkosítás” beállítás. Ellenőrizd a szerver SMB-titkosítási beállításait.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "„{server}” bontotta a kapcsolatot, amint a Cmdr kommunikálni kezdett vele. Lehet, hogy csak az SMB1-et ismeri, egy régi fájlmegosztási protokollt, amelyet a Cmdr nem támogat. Ha ez egy régebbi NAS vagy router, kapcsold be a beállításaiban az SMB2-es vagy újabb verziót.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Valami nem sikerült, miközben a Cmdr lekérte ennek a szervernek a megosztásait: „{server}”. Próbáld újra egy pillanat múlva.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Helyezd át őket egyesével, vagy nevezd át az egyiket.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Egy elem nem másolható a saját archívumára",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Egy elem nem helyezhető át a saját archívumára",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} ebben az archívumban van: {archive}. Ha ide másolnád, lecserélné ezt az archívumot és mindent, ami még benne van. Semmi sem változott.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} ebben az archívumban van: {archive}. Ha ide helyeznéd át, lecserélné ezt az archívumot és mindent, ami még benne van. Semmi sem változott.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Válassz neki egy másik mappát, aztán próbáld újra.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Ezek az új nevek nem használhatók",
   "@errors.write.namedLeavesRefused.title": {

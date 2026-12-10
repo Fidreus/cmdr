@@ -42,7 +42,7 @@ fn regex(query: &str) -> TextAsk {
 
 fn find_in(path: &Path, ask: &TextAsk) -> TextContent {
     match inspect_path(
-        crate::test_support::native_app_path(path).as_str(),
+        &crate::test_support::native_app_path(path).wire(),
         ask,
         &AtomicBool::new(false),
     ) {
@@ -306,7 +306,7 @@ fn a_pre_set_cancel_flag_makes_the_scan_incomplete_and_says_where_it_stopped() {
     let dir = TestDir::new("find_cancelled");
     let small = write(&dir, "small.txt", "needle\n");
     let text = match inspect_path(
-        crate::test_support::native_app_path(small).as_str(),
+        &crate::test_support::native_app_path(small).wire(),
         &literal("needle"),
         &AtomicBool::new(true),
     ) {
@@ -327,7 +327,7 @@ fn a_pre_set_cancel_flag_makes_the_scan_incomplete_and_says_where_it_stopped() {
     // Past the FullLoad threshold the streaming backend runs; the flag stops it just the same.
     let large = write_numbered(&dir, "large.txt", 50_000);
     let text = match inspect_path(
-        crate::test_support::native_app_path(large).as_str(),
+        &crate::test_support::native_app_path(large).wire(),
         &literal("line 030000"),
         &AtomicBool::new(true),
     ) {
@@ -404,7 +404,7 @@ async fn one_find_searches_every_text_path_in_the_call_and_leaves_other_kinds_al
 
     let paths: Vec<String> = [a, b, c, png]
         .iter()
-        .map(|p| crate::test_support::native_app_path(p).into_string())
+        .map(|p| crate::test_support::native_app_path(p).wire().into_owned())
         .collect();
     let result = run(&json!({ "paths": paths, "find": { "query": "tenant" } }))
         .await

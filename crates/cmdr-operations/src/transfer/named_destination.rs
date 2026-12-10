@@ -29,6 +29,7 @@ impl Landings {
             .iter()
             .filter_map(|source| {
                 let leaf = leaves.leaf_of(source)?;
+                // allowed-std-join: a native transfer's landing
                 Some((source.clone(), destination.join(leaf)))
             })
             .collect();
@@ -104,6 +105,7 @@ impl Landings {
         Some(if rest.as_os_str().is_empty() {
             landing.clone()
         } else {
+            // allowed-std-join: a native transfer's landing
             landing.join(rest)
         })
     }
@@ -123,7 +125,7 @@ mod tests {
     #[test]
     fn sources_sharing_a_name_land_under_their_own_leaves() {
         let (one, two) = (PathBuf::from("/src/one/scans"), PathBuf::from("/src/two/scans"));
-        let leaves = TransferLeaves::per_source([(one.clone(), "2026-01 scans".to_string())]);
+        let leaves = TransferLeaves::per_source([(crate::testing::app_path_of(&one), "2026-01 scans".to_string())]);
         let landings = Landings::new(&[one.clone(), two.clone()], Path::new("/dst"), &leaves);
 
         assert_eq!(landings.of(&one), Some(PathBuf::from("/dst/2026-01 scans")));

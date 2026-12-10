@@ -119,36 +119,35 @@ proptest! {
         prop_assert_eq!(a == b, escape_units(&a) == escape_units(&b));
     }
 
-    /// #1310's door: `listed_text` gives back exactly what a backend listed, through either
-    /// alphabet's literal spelling and through the path door (`from_listed_text`, which the
-    /// wire's `from_literal_store` spells alike), separators and all.
+    /// #1310's per-backend door: a backend's listed path text spells through its own
+    /// alphabet and `native_text_in` gives back exactly what it listed, separators and all; the
+    /// operation log's pre-flip rows (`from_literal_store` through the volume's namer) spell
+    /// the same value.
     #[test]
-    fn listed_text_inverts_the_listing_door(names in prop::collection::vec(name().prop_filter("one name", |n| !n.is_empty() && n != "." && n != ".."), 0..4)) {
+    fn a_backends_alphabet_inverts_its_listing_door(names in prop::collection::vec(name().prop_filter("one name", |n| !n.is_empty() && n != "." && n != ".."), 0..4)) {
         let listed = format!("sftp://u@h:22/{}", names.join("/"));
         for namer in [Namer::Bytes, Namer::Units] {
-            let text = escape::literal(&listed, namer);
-            let back = listed_text(&text).map(Cow::into_owned);
+            let own = AppPathBuf::from_native_text(&listed, namer, PathFlavor::Posix).expect("an app path");
+            let back = own.native_text_in(namer).map(Cow::into_owned);
             prop_assert_eq!(back.as_deref(), Some(listed.as_str()));
+            prop_assert_eq!(&own, &AppPathBuf::from_literal_store(&listed, namer).expect("an app path"));
         }
-        let own = AppPathBuf::from_listed_text(&listed, PathFlavor::Posix).expect("an app path");
-        prop_assert_eq!(&own, &AppPathBuf::from_literal_store(&listed, Namer::HOST).expect("an app path"));
-        let back = listed_text(own.as_str()).map(Cow::into_owned);
-        prop_assert_eq!(back.as_deref(), Some(listed.as_str()));
     }
 
-    /// Fail-closed and collision-free: any app text `listed_text` answers for is one of the
-    /// two literal spellings of that answer, so two different listed names never collapse
-    /// into one server name, and the answer keeps every separator and NUL where it was (an
-    /// escape decodes to no ASCII).
+    /// Fail-closed and collision-free: for canonical app text, any answer `native_text_in`
+    /// gives is text whose literal spelling in that alphabet is the app text, so two different
+    /// app names never collapse into one server name, and the answer keeps every separator
+    /// and NUL where it was (an escape decodes to no ASCII).
     #[test]
-    fn listed_text_answers_only_a_literal_spelling(names in prop::collection::vec(name(), 0..4)) {
+    fn a_backends_alphabet_answers_only_what_it_spells(names in prop::collection::vec(name(), 0..4)) {
         let text = names.join("/");
-        if let Some(listed) = listed_text(&text) {
-            prop_assert!(
-                escape::literal(&listed, Namer::Bytes) == text || escape::literal(&listed, Namer::Units) == text,
-                "{:?} -> {:?}", text, listed
-            );
-            prop_assert_eq!(listed.matches('/').count(), text.matches('/').count());
+        if matches!(canonical_name(&text), Ok(Cow::Borrowed(_))) {
+            for namer in [Namer::Bytes, Namer::Units] {
+                if let Some(native) = escape::native_text_in(&text, namer) {
+                    prop_assert!(escape::literal(&native, namer) == text, "{:?} -> {:?}", text, native);
+                    prop_assert_eq!(native.matches('/').count(), text.matches('/').count());
+                }
+            }
         }
     }
 
@@ -227,14 +226,14 @@ proptest! {
         let flavor = if windows { PathFlavor::Windows } else { PathFlavor::Posix };
         let Ok(path) = AppPathBuf::parse(&text, flavor) else { return Ok(()) };
         if let (Some(parent), Some(file)) = (path.parent(), path.file_name()) {
-            prop_assert_eq!(parent.join(AppName::from_app_spelling(file).expect("a canonical name")).expect("it was there"), path.clone());
+            prop_assert_eq!(parent.join(AppName::from_app_spelling(file.as_str()).expect("a canonical name")).expect("it was there"), path.clone());
         } else {
             prop_assert!(path.is_root());
         }
         if let Ok(child) = AppName::from_app_spelling(&child)
             && let Ok(joined) = path.join(child) {
                 prop_assert_eq!(joined.parent(), Some(path.as_app_path()));
-                prop_assert_eq!(joined.file_name(), Some(child.as_str()));
+                prop_assert_eq!(joined.file_name().map(AppName::as_str), Some(child.as_str()));
                 prop_assert!(joined.starts_with(&path));
                 prop_assert_eq!(AppPath::from_normalized_as(joined.as_str(), flavor).map(AppPath::as_str), Ok(joined.as_str()));
             }
@@ -581,9 +580,15 @@ mod bridge_arithmetic_unix {
             let parent = typed.parent().map(|p| AppPath::legacy_unchecked(Path::new(p.as_str())).into_owned());
             let std_parent = std_path.parent().map(|p| AppPath::legacy_unchecked(p).into_owned());
             prop_assert_eq!(parent, std_parent, "parent of {:?}", a);
-            prop_assert_eq!(typed.file_name(), std_path.file_name().and_then(|n| n.to_str()), "file name of {:?}", a);
-            prop_assert_eq!(typed.extension(), std_path.extension().and_then(|n| n.to_str()), "extension of {:?}", a);
-            prop_assert_eq!(typed.file_stem(), std_path.file_stem().and_then(|n| n.to_str()), "stem of {:?}", a);
+            prop_assert_eq!(typed.file_name().map(AppName::as_str), std_path.file_name().and_then(|n| n.to_str()), "file name of {:?}", a);
+            // `Path`'s two splits no `AppName` holds (`tests.rs` pins them): an empty extension
+            // (`a.`) is `None`, and a `.` or `..` stem (`..x`, `...`) is the whole name, with no extension.
+            let std_name = std_path.file_name().and_then(|n| n.to_str());
+            let dot_stem = matches!(std_path.file_stem().and_then(|n| n.to_str()), Some("." | ".."));
+            let std_extension = std_path.extension().and_then(|n| n.to_str()).filter(|e| !e.is_empty() && !dot_stem);
+            let std_stem = if dot_stem { std_name } else { std_path.file_stem().and_then(|n| n.to_str()) };
+            prop_assert_eq!(typed.extension().map(AppName::as_str), std_extension, "extension of {:?}", a);
+            prop_assert_eq!(typed.file_stem().map(AppName::as_str), std_stem, "stem of {:?}", a);
             // `with_file_name` names `Path`'s place, or refuses where that place climbs.
             let name = AppName::from_app_spelling("z").expect("a name");
             let std_renamed = std_path.with_file_name("z");

@@ -13,7 +13,7 @@ use cmdr_fs::staging::is_cmdr_scratch_name;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
-use crate::unique_name::is_recovered_name;
+use crate::unique_name::{is_recovered_name, recovered_marks};
 
 /// Reads an archive file's entries for the snapshot (`archive::expand`).
 #[path = "archive_read.rs"]
@@ -119,6 +119,12 @@ pub(crate) fn name_class(path: &str) -> NameClass {
     }
 }
 
+/// How many ` (recovered)` marks the leaf of `path` (its archive file's, for
+/// an entry) wears; see [`recovered_marks`].
+pub(crate) fn recovered_marks_of(path: &str) -> usize {
+    outer_file(path).rsplit('/').next().map_or(0, recovered_marks)
+}
+
 /// Whether `path` is `root` or inside it. An archive's expanded entries are
 /// inside the archive file's path.
 pub(crate) fn is_at_or_under(path: &str, root: &str) -> bool {
@@ -174,16 +180,17 @@ impl Snapshot {
         let name = store.name().to_owned();
         self.insert_volume(&name);
         for entry in store.held_entries() {
+            let path = entry.path.wire();
             let node = if entry.is_directory {
                 Node::Dir
             } else {
-                let bytes = read_store_file(store, &entry.path).await;
-                if is_archive_name(&entry.path)
-                    && let Some(entries) = archive::expand(store, &entry.path, &bytes, host).await
+                let bytes = read_store_file(store, &path).await;
+                if is_archive_name(&path)
+                    && let Some(entries) = archive::expand(store, &path, &bytes, host).await
                 {
-                    self.insert(&name, &entry_path(&entry.path, ""), Node::Dir);
+                    self.insert(&name, &entry_path(&path, ""), Node::Dir);
                     for (inner, node) in entries {
-                        self.insert(&name, &entry_path(&entry.path, &inner), node);
+                        self.insert(&name, &entry_path(&path, &inner), node);
                     }
                 }
                 Node::File {
@@ -191,7 +198,7 @@ impl Snapshot {
                     modified: entry.modified_at,
                 }
             };
-            self.insert(&name, &entry.path, node);
+            self.insert(&name, &path, node);
         }
     }
 

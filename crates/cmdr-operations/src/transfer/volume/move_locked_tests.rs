@@ -14,6 +14,7 @@ use cmdr_fs::testing::metadata_fixture::{LOCKED_FLAG, MetadataFixture, flags};
 use cmdr_fs::volume::InMemoryVolume;
 use cmdr_local::LocalVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 fn local_source(fixture: &MetadataFixture) -> Arc<dyn Volume> {
     Arc::new(LocalVolume::local_folder(

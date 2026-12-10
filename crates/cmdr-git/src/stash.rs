@@ -77,7 +77,9 @@ pub fn list_stashes(repo_root: &Path) -> Result<Vec<FileEntry>, FriendlyGitError
             .child(&segment)
             .unwrap_or_else(|| unreachable!("a stash index is one plain name"));
         let display = format!("stash@{{{}}}: {}", idx, subject);
-        let mut fe = FileEntry::new(display, entry_path.into_text(), true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(display, &entry_path.into_text(), true, false) else {
+            continue;
+        };
         fe.icon_id = "git:fork".into();
         fe.permissions = 0o755;
         let secs = time_str.parse::<u64>().ok();

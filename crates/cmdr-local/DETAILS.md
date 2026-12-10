@@ -21,8 +21,10 @@ the panes' name order, plus space, macOS metadata, and the mount probes. The fir
 (`directory_changed`, `local_watch_coverage`, `sort_listing`; the app answers them in
 `apps/desktop/src-tauri/src/listing_host/backends.rs`), and the rest is OS-probe code that lives here, so the backend
 names nothing in the app. `patch_listing_after_local_mutation` stays the backend's own: it `std::fs`-stats the changed
-entry, which no backend on a protocol can do. The host is a required argument, ❗ never a default: a production volume
-on `VolumeHost::detached()` would silently turn off the scan oracle's fast path and leave panes stale after every local
+entry, which no backend on a protocol can do, and names the folder to the host by its app path (POSIX: the native path
+through `from_native`, a name that isn't Unicode text with its escape; a path it refuses keys no pane, so its patch is
+skipped and logged). The host is a required argument, ❗ never a default: a production volume on
+`VolumeHost::detached()` would silently turn off the scan oracle's fast path and leave panes stale after every local
 copy. The git portal is ❌ not a coupling: it reaches a repo's virtual trees through a route plus a listing overlay, and
 `local_posix.rs` names git nowhere (`apps/desktop/src-tauri/src/file_system/git/DETAILS.md` § "Two seams, no hooks").
 Seam rationale: `crates/cmdr-fs/src/volume/host/DETAILS.md`.
@@ -251,7 +253,8 @@ are deferred, and `list_directory_core` never reads them: `crates/cmdr-listing/D
 
 `get_volume_space(path)` uses `NSURLVolumeTotalCapacityKey` and `NSURLVolumeAvailableCapacityForImportantUsageKey`
 (falls back to `NSURLVolumeAvailableCapacityKey`) on macOS, and `statvfs` on Linux. Returns `None` for non-existent
-paths.
+paths. Its `path` is app text (what the IPC command and the poller hand it), crossed once with `from_wire` then
+`to_native_plain`; `get_space_info_for_path` takes the native `Path` and asks the same two readers directly.
 
 `space.rs` holds it, beside `get_space_info_for_path` (what `Volume::get_space_info` returns) and the `statvfs` reading
 Linux uses and macOS falls back to.
@@ -260,24 +263,27 @@ Linux uses and macOS falls back to.
 (`space_info_at_nearest_folder`), ❌ never the root's figure. **Why (#1385)**: below a mount inside the volume (a folder
 mount of `D:` on `C:`, a share's second mount on macOS, which panes reach on the boot disk) the root's free space is
 another disk's, and the transfer pre-flight (`dest_space_if_known`) let a copy start that couldn't fit, or refused one
-that could. `GetDiskFreeSpaceExW` and `statvfs` both follow the mount. The pane's readout still reads the volume's
-figure (the space poller is per volume, #1392).
+that could. `GetDiskFreeSpaceExW` and `statvfs` both follow the mount. The pane's readout and the transfer dialog's
+figure read the folder's disk too (#1392): the space poller keys a pane's watch by the mount under its folder
+(`apps/desktop/src-tauri/src/space_poller/disk_key.rs`), and the IPC command reads the app's
+`volumes::get_volume_space_at_nearest_folder`.
 
-**Decision**: on Linux, `get_volume_space` is THE `statvfs` call: the app's `volumes` seam re-exports it for the IPC
-command, and the space poller's unregistered-path fallback calls it, so ❌ never write a second `statvfs` in the app.
-**Why**: the app once kept its own copy, which derived `used` as `total - available` (counting root-reserved blocks as
-used) while a `Volume`'s answer read `f_bfree`, so the switcher and a transfer's pre-flight could disagree on one disk
-(#465).
+**Decision**: on Linux, `get_volume_space` is THE `statvfs` call: the app's
+`volumes::get_volume_space_at_nearest_folder` reads it for the IPC command, and the space poller's unregistered-path
+fallback calls it, so ❌ never write a second `statvfs` in the app. **Why**: the app once kept its own copy, which
+derived `used` as `total - available` (counting root-reserved blocks as used) while a `Volume`'s answer read `f_bfree`,
+so the switcher and a transfer's pre-flight could disagree on one disk (#465).
 
 **Decision**: a test build answers from `statvfs` (`space::get_space_info_statvfs`), and only the NSURL tests in
 `space.rs` call the real `nsurl_volume_space`. **Why**: the first NSURL call in a process runs `CFBundleGetMainBundle`,
 which `readdir`s the test binary's own directory. On a bloated `target/debug/deps` (457k entries) with ~16 nextest
 processes doing that at once, transfer, archive move-out, and ADB tests reaching the copy pre-flight or
 `LocalPosixVolume::get_space_info` blew their 5 s waits (#357). Every space path (`get_space_info_for_path`,
-`live_volume_space`, the copy pre-flight, the IPC command) funnels through `get_volume_space`, so that one function is
-the seam. "A test build" means this crate's own and the app's (through `testing`, § "A consumer's test build is a test
-build here too"). `space::tests::a_test_build_answers_a_space_query_without_nsurl` pins it. Verified 2026-10-14 with a
-tripwire on every NSURL resource lookup: none of the 54 tests in the five suites #357 named reaches one.
+`live_volume_space`, the copy pre-flight, the IPC command) funnels through `get_volume_space` or
+`get_space_info_for_path`, which both read `TEST_FAST_PATHS`, so those two are the seam. "A test build" means this
+crate's own and the app's (through `testing`, § "A consumer's test build is a test build here too").
+`space::tests::a_test_build_answers_a_space_query_without_nsurl` pins it. Verified 2026-10-14 with a tripwire on every
+NSURL resource lookup: none of the 54 tests in the five suites #357 named reaches one.
 
 ### Live volume space
 
@@ -391,11 +397,22 @@ nearly every method and hide which answers are real.
   (Go's `os.Symlink` and Git for Windows convert the same way), and a `..\lib\x` carried the other way opens nothing
   there; only the separator moves, never the target's meaning
   (`local_windows_test::a_symlink_is_a_folder_link_exactly_when_its_target_is_a_folder` opens a link made from a `/`
-  target). **Decision**: no privilege to make links (`ERROR_PRIVILEGE_NOT_HELD`: no Developer Mode, not elevated) and a
-  filesystem without them (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`) answer `NotSupported`, which the engine
-  reports as `LinksNotSupported`; ❌ never elevate, and ❌ never fall back to a junction. **Why**: a junction is a
+  target). **Decision**: a filesystem without links (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`) answers
+  `NotSupported`, which the engine reports as `LinksNotSupported`; no privilege to make links
+  (`ERROR_PRIVILEGE_NOT_HELD`: no Developer Mode, not elevated) answers `PermissionDenied` carrying that code, which the
+  engine reports as `LinksNeedDeveloperMode` (`reparse.rs`' `needs_link_privilege`, #1376), since the drive holds links
+  and the person can allow them; ❌ never elevate, and ❌ never fall back to a junction. **Why**: a junction is a
   different thing (folders only, absolute targets, resolved by the server on a share), so a copy that quietly made one
   would land something other than what the source holds. An access refusal stays a permission refusal.
+- **A local copy's link** (`LocalLink`, `links.rs`, #1376): the write engine's local copy reads a link at the source and
+  makes the SAME kind at the destination: a junction as a junction (its whole reparse data buffer read with
+  `FSCTL_GET_REPARSE_POINT` and written onto a fresh empty folder with `FSCTL_SET_REPARSE_POINT`, the folder removed
+  again on a refusal), a symlink as a file or folder symlink by the `FILE_ATTRIBUTE_DIRECTORY` on the link itself, its
+  target as stored. **Why** not `create_symlink`'s rule: a copy has the source, so it keeps the source's kind, which a
+  dangling target or a relative one that resolves differently beside the new name would otherwise flip. A junction needs
+  no privilege, so a junction copies without Developer Mode; a symlink without it refuses `ERROR_PRIVILEGE_NOT_HELD`,
+  which the engine reports as `LinksNeedDeveloperMode`, as it does the volume's. Pinned by
+  `crates/cmdr-operations/src/transfer/windows_link_carry_tests.rs` on the Windows lane.
 - **`has_trash`** reads `recycle_bin.rs`, the ONE "does this drive keep a Recycle Bin" answer (a fixed disk Windows
   names a volume GUID for, its bin not turned off), which the app's switcher row and the Recycle Bin arm's refusal read
   too, so the three can't disagree (#1332). A share's mount class says no first, with no call to it; the rest reads live
@@ -461,13 +478,15 @@ nearly every method and hide which answers are real.
   and exFAT answer a zero change time, so there the last-write time is the whole check), `read_at` vs `seek_read`, the
   owner-only create mode (POSIX only), and the path an error names (the app path on Windows, never `\\?\`). A Windows
   write syncs with `FlushFileBuffers` per file through the volume's own `DeviceBarriers`; a cancel closes the handle
-  before removing the partial, since Windows won't delete an open file. The recorder names a walked entry in the app
-  spelling (`app_spelling_below`), never `Path::join`'s `\`.
+  before removing the partial, since Windows won't delete an open file. The copy scan's recorder names a walked entry
+  under the caller's app path, its folder's path joined with its own name (`copy_scan.rs::EntryNames`, one
+  `AppNameBuf::from_native_os` per entry, ❌ never the whole native path read back per entry), on both siblings.
 - **Decision**: `CreateOrReplace` writes in place on Windows too, ❌ no temp inside the backend. **Why**: the trait's
   contract (`WriteMode::CreateOrReplace`): the engine always stages a user's file under a temp and lands it with the
   atomic replacing rename, so a second stage here would cost a rename per file and protect nothing.
-- **Node identity** (`node_identity`) is `FileId::read_at` (the link itself) plus the creation time, as
-  `NodeIdentity::of` builds it from an `lstat`: NTFS's 64-bit file reference fits, a ReFS 128-bit id answers `None`.
+- **Node identity** (`node_identity`) is `FileId::read_at` (the link itself) plus the creation time
+  (`NodeIdentity::from_parts`), the same read the journal's `NodeIdentity::of_at` makes: NTFS's 64-bit file reference
+  fits, a ReFS 128-bit id answers `None`.
 - **Metadata** (`apply_metadata`, `folder_metadata`, `metadata_caps`) is the POSIX volume's own body, shared:
   `src/item_metadata.rs`, over `cmdr_fs::metadata`'s Windows arm. The caps claim the creation date and the flags on
   files and folders: a FILE's read-only attribute is Locked and the hidden attribute is Hidden, read off the source's
@@ -520,35 +539,45 @@ cross to the OS once per call. Done under #1225.
 - **The crossing down**: `LocalPosixVolume::os_path` (`located`, which also hands back the app path when it took the
   typed way) and `LocalWindowsVolume::locate`. Both end at `AppPath::to_native`: the bytes on POSIX, the verbatim `\\?\`
   form on Windows, so a trailing dot or space, a device name (`dup.`, `con.txt`), and a path past `MAX_PATH` name
-  exactly their file. Windows' refusals arrive as an `io::Error` whose kind carries the class (`paths.rs`: a `:` or a
-  path past the ceiling is `InvalidFilename`, so `VolumeError::InvalidName`; the rest `InvalidInput`), the typed
-  `NativeRefusal` as its source.
-- **Decision**: on POSIX a transition-bridge value (relative, a trailing `/`, a `..`, a path off the volume's root)
-  still reaches the OS as its own unnormalized text through `root_anchored`. **Why**: the OS reads that text differently
-  from its canonical twin (`lstat("link/")` follows the link, `link/..` is the target's parent), and
-  `wire_path_shape_test.rs` pins today's answers until the wire normalizes them deliberately (plan milestones 10c/10d).
-  The fallback, the old constructors' root, and the bridged parent `notify_mutation` reports are the crate's last bridge
-  calls; each goes with its callers' crate (10a–10d) or the bridge itself (11).
+  exactly their file. Both siblings' refusals arrive as an `io::Error` whose kind carries the class
+  (`platform::native_refusal`: another alphabet's escape, a `:`, or a path past the ceiling is `InvalidFilename`, so
+  `VolumeError::InvalidName`; the rest `InvalidInput`), the typed `NativeRefusal` as its source. A method that answers
+  no `Result` answers its "can't tell" value for a refused path (`Presence::Unknown`, `WriteAccess::Unknown`, no node,
+  no metadata), as Windows always did.
+- **❗ A canonical path is refused, ❌ never anchored as text, on POSIX too** (Gotcha/Why): `os_path` used to fall back
+  to `as_std_legacy` when `to_native` refused, which writes an escape as its own UTF-8. An SMB share's `a<U+D800>.txt`
+  (the unit escape U+10E800) then landed on the Mac as a file literally named `a` + U+10E800, and a cross-volume move
+  went on to delete the source's units. Now a canonical path with no POSIX spelling (`ForeignEscape`, a scheme path, a
+  drive path) is `VolumeError::InvalidName` / `InvalidInput`, and so is every call on a canonical root that has none.
+  Pinned by `local_posix_test::a_canonical_path_with_no_native_spelling_is_refused_typed_and_writes_nothing` and
+  `cmdr-operations`' `foreign_escape_move_tests.rs`.
+- **Decision**: on POSIX a non-canonical path crosses at its canonical twin (`x/link/` names the link itself,
+  `lstat("x/link")`, ❌ never its target), and one with no twin (relative, a `..`) is refused as
+  `NativeRefusal::NotCanonical`. **Why**: the OS reads such text differently from what it spells (`lstat("link/")`
+  follows the link, `link/..` is the target's parent), so a `..` can name another file across a link. A canonical path
+  off the root (`local_folder("/tmp")` handed `/x`) still anchors under it by its native bytes. Pinned by
+  `wire_path_shape_test.rs` and `local_posix_test.rs`.
+- **Decision**: a root reads at the native row door (kept as spelled, `/Volumes/X/` stays), and the OS opens its
+  canonical twin. `try_on_mount` refuses an empty root or one holding a `..`, and the app's registry drops that volume
+  and logs why (`volumes::platform::kept_mount`); `on_mount` and `local_folder` panic on one, for a test's root.
 - **Where a Windows caller's path lands** (`platform/anchor.rs`, table-tested on every OS): a drive or UNC path names
   its own place, a POSIX `/a` and a relative `a/b` (or `a\b` from `Path::join`) hang under the root, a scheme path is
-  kept so the crossing refuses it, and a `..` is refused typed, ❌ never resolved by text. A path holding an escape is
-  refused `NotUnicode` until escapes go live (10f).
-- **Rows** (`reading/row.rs`): a `ListingDir` holds the OS path the reader lists and, when it's canonical and holds no
-  escape, the app path its rows join under (`AppPath::join`, so no row ever gains a Windows `\`). The stat goes through
-  the raw OS name. A name that isn't plain Unicode text keeps today's lossy row (U+FFFD) and is counted in a debug line,
-  and a bridge folder keeps the OS path's text; both go at 10f, when the escape gives each its lossless spelling.
-  `FileEntry.name == file_name(FileEntry.path)` either way.
-- **Decision**: every row built from an app path passes `rows_can_carry` inside `Row::of`, and a named child (a
-  mutation's re-stat, a conflict probe) whose joined path holds an escape takes today's text join, ❌ never the escape
-  decoded. **Why**: a path made from a native `caf\xe9` holds an escape, and `get_metadata` or a mutation patch that
-  spelled its row with it put the escape on the wire before 10f, a second row beside the listing's lossy one for the
-  same file (pinned by `local_names_test.rs`'s `posix_tests`, which uses a literal plane-16 name on macOS, where APFS
-  refuses non-UTF-8).
+  kept so the crossing refuses it, and a `..` is refused typed, ❌ never resolved by text.
+- **Rows** (`reading/row.rs`): a `ListingDir` holds the OS path the reader lists and, when it's canonical, the app path
+  its rows join under (`AppPath::join`, so no row ever gains a Windows `\`). The stat goes through the raw OS name. A
+  name that isn't Unicode text (a Linux byte, a Windows unpaired surrogate) or holds a literal escape-range code point
+  is spelled losslessly (`AppNameBuf::from_native_os`), and a bridge folder keeps the OS path's own text, each name
+  spelled losslessly (`AppPathBuf::from_native_row`). `FileEntry.name == file_name(FileEntry.path)` always, so two names
+  differing only in invalid bytes list as two rows (pinned by `reading_parity_test.rs`'s non-UTF-8 cells, Linux only).
+- **Decision**: one spelling per file, whichever reader built the row. A named child (a mutation's re-stat, a conflict
+  probe) takes the name in its app spelling and joins it typed, its escape decoded by `to_native` to the file the OS
+  holds, so `get_metadata`, a mutation patch, and the listing give the file ONE row (pinned by `local_names_test.rs`'s
+  `posix_tests`, which uses a literal plane-16 name on macOS, where APFS refuses non-UTF-8).
 - **The `&Path` entry points** (`list_directory_core`, `get_single_entry`, `rename_local_exclusive`,
   `patch_listing_after_local_mutation`, space, the old constructors) take a NATIVE path. On Windows either spelling
-  crosses up through `from_native_unicode` (`C:\x`, `C:/x`, `\\?\C:\x`), and the old constructors expand 8.3 short names
-  first (`cmdr_fs::app_path::expand_short_names`), since a listing never shows a short name, but only for a root holding
-  a `~` (`src/platform/short_names.rs`). Typed forms beside them (`local_folder_at`, `on_mount_at`,
+  crosses up through `from_native` (`C:\x`, `C:/x`, `\\?\C:\x`), and the old constructors expand 8.3 short names first
+  (`cmdr_fs::app_path::expand_short_names`), since a listing never shows a short name, but only for a root holding a `~`
+  (`src/platform/short_names.rs`). Typed forms beside them (`local_folder_at`, `on_mount_at`,
   `rename_local_exclusive_at`) are what 10a–10d switch their callers to; the native forms go then. `platform/mod.rs`
   pins each pair to one signature on both OSes.
 - **Decision**: an old Windows constructor reads the disk for 8.3 names only when its root holds a `~`, ❌ not lazily at
@@ -595,15 +624,15 @@ app-path plan's review round 3).
 - `local_names_test.rs`: the conflict scan's per-item refusal (every OS); `posix_tests`, a name whose app spelling holds
   an escape answering one row text whichever reader built it (listing, `get_metadata`, a mutation patch); `win32_tests`,
   the names Win32's plain paths misread (`dup.`, `con.txt`, `a:b`, unpaired surrogates; § "App paths in and out").
-- `local_posix_test.rs` (macOS, Linux): the POSIX volume's own cells (`os_path` and the bridge shapes, `/.hidden`,
-  symlinks, hardlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs`
+- `local_posix_test.rs` (macOS, Linux): the POSIX volume's own cells (`os_path` and the non-canonical shapes,
+  `/.hidden`, symlinks, modes, the host keyed by native paths, the rename's degradation). `local_windows_test.rs`
   (Windows): the Windows volume's hostile cells (§ "The Windows sibling"). `local_posix_durability_test.rs`,
   `local_posix_link_test.rs`, and `local_posix_resume_test.rs` (macOS, Linux): barriers, links and `..`, and resumes
   keyed by inode.
 - `src/platform/anchor_test.rs` and `src/platform/short_names_test.rs` (every OS): the Windows anchoring table and the
   short-name gate, as pure logic.
-- `test_support::at(volume, "a/b")`: a cell's typed path under its volume's root, the same on every OS. A cell that
-  hands in a bridge value on purpose (a relative path, a root alias) pins a caller's shape that goes with the bridge.
+- `test_support::at(volume, "a/b")`: a cell's typed path under its volume's root, the same on every OS. A cell that pins
+  a non-canonical spelling builds it at `AppPath::from_listed_row` (the row door; a `..` refused there).
 - `reading_test.rs` (every OS): the reader on its own; the inline `tests` modules in `space.rs` (every OS, plus macOS's
   `nsurl_tests`), `live_space.rs`, `mount_table.rs`, and `linux_mounts.rs` pin the probes.
 - `reading_parity_test.rs`: what the listers yield, field for field, each listed entry equal to its `get_single_entry`

@@ -210,6 +210,26 @@ padding, because the observer's own first callback lands after the next layout a
 visible. A reported `0` means "not measured", not "narrower than everything", so callers gate on `> 0`; `TabBar.svelte`
 is the reference caller.
 
+## resize-observer-deferred.ts
+
+`observeResizeDeferred(targets, onResize)` is the house `ResizeObserver` for a callback that changes layout. It runs
+`onResize` in a `setTimeout(0)` task after the round, coalescing every notification of a round (across all targets) into
+one call, and returns the disconnect, which also drops a pending call. Callers seed their own measurement synchronously:
+the observer's first callback lands after the next layout. Without a `ResizeObserver` (a test DOM) it's a no-op.
+
+Why: writing state inside the callback that re-windows a virtual list or mounts observed elements makes WebKit report
+"ResizeObserver loop completed with undelivered notifications" as an error event, on every frame of a drag. It bit four
+times: the transfer tree (112 in 120 frames of a dialog drag, release build, a real WKWebView probe, 2026-10-13; 0
+after), `QueueRowSummary` (cmdr-reports#86, fixed in CSS, see `shorten-middle-action.ts`), and the compare window. A
+task, ❌ not an animation frame: WebKit holds frames back from a window that's behind another (the E2E app's case), and
+a task is one frame late at worst.
+
+Users: `TransferTree`, `ColumnList`, `CompareScroller`, `RawByteView`, `viewer-text-width.svelte.ts`. The eslint
+`no-restricted-syntax` rule flags every raw `new ResizeObserver` in app code; a site that's safe in-round opts out with
+its reason (its callback moves or repaints, or rewrites content whose observed box doesn't follow it). Two deliberate
+raw ones: `useScrollBoxSize` (the pane lists must re-window in the frame of a window resize, or a frame of stale rows
+shows), and `useInlineSize` (it stands in for `@container`, which answers in the same frame).
+
 ## srgb-mix.ts / webkit-compat.ts
 
 `webkit-compat.ts` exposes `hasColorMix` (computed once at module load) so consumers can branch, and `logWebkitCompat()`
@@ -303,6 +323,11 @@ window to the back. A refused call is covered by the backend's fallback in `src-
 
 The guard's two raw invokes (`show_main_window`, and the Quit button's `plugin:process|exit`) are the only ones in the
 tree. Quit still routes through the quit gate: `src-tauri/capabilities/DETAILS.md` § The boot guard's exit.
+
+**`app.html` carries a second inline script, the theme preboot**, right after the guard: it paints the cached custom
+theme before the first frame (`../theme/DETAILS.md`). Same ES5 rule, same reason. The tests find each script by its
+marker (`/* cmdr:boot-guard-data */`, `/* cmdr:theme-preboot */`) through `apps/desktop/scripts/app-shell-scripts.ts`,
+and the ES5 sweep in `app-boot-guard.test.ts` covers EVERY inline script, so a third one can't slip past it.
 
 ## Decisions
 

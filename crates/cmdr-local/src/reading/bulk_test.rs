@@ -98,12 +98,12 @@ fn scratch(label: &str) -> TestDir {
 
 /// The folder `dir` as the reader lists it, its rows joined under its app path.
 fn listing(dir: &Path) -> ListingDir<'_> {
-    let app = AppPathBuf::from_native_unicode(dir).expect("a scratch folder is an app path");
+    let app = AppPathBuf::from_native(dir).expect("a scratch folder is an app path");
     ListingDir::new(Cow::Borrowed(dir), Some(Cow::Owned(app)))
 }
 
 fn decode(rec: &Record<'_>, dir: &Path) -> Result<FileEntry, Restart> {
-    entry_from_record(rec, &listing(dir), &HashSet::new(), AddedAt::Fetch)
+    entry_from_record(rec, &listing(dir), &HashSet::new(), AddedAt::Fetch).map(|entry| entry.expect("a plain row"))
 }
 
 fn assert_same(entry: &FileEntry, expected: &FileEntry, what: &str) {
@@ -117,7 +117,8 @@ fn a_trusted_record_builds_its_entry_from_its_attributes() {
     let dir = TestDir::new("bulk_trusted");
     let entry = decode(&file_record(b"not_on_disk.txt"), &dir).expect("a trusted record decodes");
     assert_eq!(entry.name, "not_on_disk.txt");
-    assert_eq!(Path::new(&entry.path), dir.join("not_on_disk.txt"));
+    let expected = AppPathBuf::from_native(&dir.join("not_on_disk.txt")).expect("an app path");
+    assert_eq!(entry.path, expected.wire());
     assert!(!entry.is_directory && !entry.is_symlink);
     assert_eq!(entry.size, Some(9_999));
     assert_eq!(entry.physical_size, Some(12_288));
@@ -286,7 +287,11 @@ fn a_doubtful_record_that_cant_be_lstated_is_the_minimal_row_when_its_type_is_kn
             ..file_record(b"gone")
         };
         let entry = decode(&rec, &dir).expect("a typed record yields a row");
-        let expected = minimal_row(Row::of(&dir.join("gone"), None), is_link, &HashSet::new());
+        let expected = minimal_row(
+            Row::of(&dir.join("gone"), None).expect("a plain row"),
+            is_link,
+            &HashSet::new(),
+        );
         assert_same(&entry, &expected, &format!("type {obj_type}"));
     }
 }
@@ -337,7 +342,11 @@ fn a_mount_point_or_firmlink_record_is_its_restat() {
         ..dir_record(b"gone")
     };
     let entry = decode(&vanished, &dir).expect("still a row");
-    let expected = minimal_row(Row::of(&dir.join("gone"), None), false, &HashSet::new());
+    let expected = minimal_row(
+        Row::of(&dir.join("gone"), None).expect("a plain row"),
+        false,
+        &HashSet::new(),
+    );
     assert_same(
         &entry,
         &expected,
@@ -356,13 +365,16 @@ fn dot_hidden_reaches_bulk_entries() {
         &dot_hidden,
         AddedAt::Fetch,
     )
-    .expect("decodes");
+    .expect("decodes")
+    .expect("a plain row");
     assert!(entry.is_hidden, "a record's entry");
     let mount = Record {
         mount_status: Some(libc::DIR_MNTSTATUS_MNTPOINT),
         ..dir_record(b"folder")
     };
-    let entry = entry_from_record(&mount, &listing(&dir), &dot_hidden, AddedAt::Fetch).expect("decodes");
+    let entry = entry_from_record(&mount, &listing(&dir), &dot_hidden, AddedAt::Fetch)
+        .expect("decodes")
+        .expect("a plain row");
     assert!(entry.is_hidden, "a re-stat'ed entry");
 }
 
@@ -395,7 +407,7 @@ fn stream_fixture(label: &str) -> (TestDir, Vec<String>) {
 }
 
 fn sorted_debug(mut entries: Vec<FileEntry>) -> Vec<String> {
-    entries.sort_by(|a, b| a.name.cmp(&b.name));
+    entries.sort_by(|a, b| a.name.wire().cmp(&b.name.wire()));
     entries.iter().map(|e| format!("{e:#?}")).collect()
 }
 

@@ -8,6 +8,7 @@ use super::*;
 use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
+use std::path::PathBuf;
 
 /// A destination that notes what the ledger's log held when the landing's
 /// clearing `delete` went out, and can hold the landing rename that follows it.
@@ -127,7 +128,7 @@ async fn a_claimed_name_landing_is_on_disk_as_a_landing_before_it_clears_the_way
         "the landing record was on disk when the delete went out: {on_disk:?}"
     );
     assert!(
-        fixture.state.in_flight_temps.lock_ignore_poison().is_empty(),
+        fixture.state.in_flight_volume_temps.lock_ignore_poison().is_empty(),
         "and the temp is no copy of ours to remove any more"
     );
     assert_eq!(
@@ -160,7 +161,7 @@ async fn a_landing_cut_off_after_clearing_the_way_is_finished_by_the_next_launch
         "the way was cleared"
     );
     assert!(
-        fixture.state.in_flight_temps.lock_ignore_poison().is_empty(),
+        fixture.state.in_flight_volume_temps.lock_ignore_poison().is_empty(),
         "❗ the only copy is no temp the abandoned-write sweep may delete"
     );
 
@@ -200,8 +201,8 @@ async fn asides_in(volume: &InMemoryVolume, folder: &str) -> Vec<String> {
         .await
         .unwrap()
         .into_iter()
-        .filter(|entry| entry.name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
-        .map(|entry| entry.path)
+        .filter(|entry| entry.name.wire().contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
+        .map(|entry| entry.path.wire().into_owned())
         .collect()
 }
 
@@ -226,7 +227,7 @@ async fn assert_refused_with_the_original_in_place(
     );
     // Typed, so the dialog says the original stayed: nothing was cleared, so
     // nothing was rescued, and ❌ no sentence comes from the backend.
-    let reported = crate::transfer::volume::map_finalize_failure(Path::new("/notes.txt"), failure);
+    let reported = crate::transfer::volume::map_finalize_failure(&crate::testing::app_path_buf("/notes.txt"), failure);
     assert!(
         matches!(&reported, WriteOperationError::LandingNotRecorded { path } if path == "/notes.txt"),
         "the refusal is its own variant, named on the file it left alone: {reported:?}"

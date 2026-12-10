@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -20,9 +20,10 @@ use cmdr_fs::volume::{
 };
 use tokio_util::sync::CancellationToken;
 
-/// The app path spelled `text`.
+/// The app path spelled `text`: a POSIX volume path on every host, as a share's or a
+/// device's is (`from_text` reads this host's flavor, so it refuses `/a` on Windows).
 pub(crate) fn path(text: &str) -> AppPathBuf {
-    AppPathBuf::from_text(text).expect("a test path")
+    AppPathBuf::parse(text, PathFlavor::Posix).expect("a test path")
 }
 
 /// What a scripted read does.
@@ -177,14 +178,14 @@ impl ScriptedVolume {
     }
 
     async fn listing(&self, at: &AppPath, cancel: Option<&CancellationToken>) -> Result<Vec<FileEntry>, VolumeError> {
-        let text = at.as_str();
-        if self.failing_lists.contains(text) {
+        let text = at.wire();
+        if self.failing_lists.contains(&*text) {
             return Err(VolumeError::PermissionDenied {
-                path: text.to_owned(),
+                path: text.into_owned(),
                 raw_os_error: Some(13),
             });
         }
-        if self.silent_lists.contains(text) {
+        if self.silent_lists.contains(&*text) {
             match cancel {
                 Some(cancel) => cancel.cancelled().await,
                 None => std::future::pending().await,
@@ -194,12 +195,15 @@ impl ScriptedVolume {
         if let Some(delay) = self.list_delay {
             cmdr_fs::rt::time::sleep(delay).await;
         }
-        let resolved = self.resolve(text);
+        let resolved = self.resolve(&text);
         let mut entries = self.inner.list_directory(&path(&resolved), None).await?;
         for entry in &mut entries {
-            entry.path = format!("{}/{}", text.trim_end_matches('/'), entry.name);
+            let joined = format!("{}/{}", text.trim_end_matches('/'), entry.name.wire());
+            entry.path = AppPath::from_listed_row(&joined)
+                .expect("a listed row's path")
+                .into_owned();
             if self.names_nodes {
-                let child = self.resolve(&entry.path);
+                let child = self.resolve(&entry.path.wire());
                 entry.node_id = Some(ListedNode::InFolder(self.node_of(&child)));
                 if self.aliases.iter().any(|(alias, _)| *alias == entry.path) {
                     entry.is_directory = true;
@@ -267,7 +271,7 @@ impl Volume for ScriptedVolume {
     ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             self.seen.kind_asks.fetch_add(1, Ordering::SeqCst);
-            if self.stat_links.contains(path.as_str()) {
+            if self.stat_links.contains(&*path.wire()) {
                 return Ok(EntryKind::Symlink);
             }
             self.inner.get_metadata(path).await.map(|entry| EntryKind::of(&entry))
@@ -277,7 +281,7 @@ impl Volume for ScriptedVolume {
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
         Box::pin(async move {
             self.names_nodes
-                .then(|| FileId::from_stored(1, u128::from(self.node_of(&self.resolve(path.as_str())))))
+                .then(|| FileId::from_stored(1, u128::from(self.node_of(&self.resolve(&path.wire())))))
         })
     }
 
@@ -286,7 +290,7 @@ impl Volume for ScriptedVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let script = self.reads.get(path.as_str()).cloned().unwrap_or_default();
+            let script = self.reads.get(&*path.wire()).cloned().unwrap_or_default();
             if script.silent {
                 std::future::pending::<()>().await;
             }

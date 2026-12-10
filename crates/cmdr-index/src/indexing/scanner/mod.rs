@@ -375,6 +375,41 @@ pub struct ScanProgress {
     /// follows the exact same rules as the stored physical-size sums (directories,
     /// symlinks, and second+ hardlinks contribute 0).
     pub bytes_scanned: Arc<AtomicU64>,
+    /// Directory reads started so far, and the one being read now. A whole-volume
+    /// walk (fresh or in place) moves it once per directory, so the scan pulse
+    /// (`lifecycle/scan_pulse.rs`) can name where a long walk sits. A cover walk
+    /// reports through its own `WalkHeartbeat` instead and leaves this one still.
+    pub(crate) walk: WalkHeartbeat,
+    /// What a rescan in place changed so far, per directory diffed. Stays zero on a
+    /// fresh scan, which only adds.
+    pub(crate) changes: ChangeTally,
+}
+
+/// Rows a rescan in place added, removed, and updated so far. Moved once per
+/// directory diff, ❌ never per entry.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ChangeTally {
+    pub(crate) added: Arc<AtomicU64>,
+    pub(crate) removed: Arc<AtomicU64>,
+    pub(crate) updated: Arc<AtomicU64>,
+}
+
+impl ChangeTally {
+    /// Count one directory's diff.
+    pub(crate) fn record(&self, added: u64, removed: u64, updated: u64) {
+        self.added.fetch_add(added, Ordering::Relaxed);
+        self.removed.fetch_add(removed, Ordering::Relaxed);
+        self.updated.fetch_add(updated, Ordering::Relaxed);
+    }
+
+    /// `(added, removed, updated)` so far.
+    pub(crate) fn totals(&self) -> (u64, u64, u64) {
+        (
+            self.added.load(Ordering::Relaxed),
+            self.removed.load(Ordering::Relaxed),
+            self.updated.load(Ordering::Relaxed),
+        )
+    }
 }
 
 /// A point-in-time read of an active scan's progress counters.
@@ -398,6 +433,8 @@ impl ScanProgress {
             entries_scanned: Arc::new(AtomicU64::new(0)),
             dirs_found: Arc::new(AtomicU64::new(0)),
             bytes_scanned: Arc::new(AtomicU64::new(0)),
+            walk: WalkHeartbeat::new(),
+            changes: ChangeTally::default(),
         }
     }
 
@@ -827,7 +864,9 @@ fn run_scan(
         per_entry_allowance: DEFAULT_PER_ENTRY_ALLOWANCE,
         watchdog_interval,
         give_up_after: DEFAULT_GIVE_UP_AFTER,
-        heartbeat: heartbeat.cloned(),
+        // A cover walk's own pulse when it has one, else the scan's, so a
+        // whole-volume walk's pulse moves too (`lifecycle/scan_pulse.rs`).
+        heartbeat: Some(heartbeat.cloned().unwrap_or_else(|| progress.walk.clone())),
         per_dir_delay: heartbeat.and(cover_walk_throttle()),
         threads: &WALK_THREADS,
     };
@@ -925,13 +964,6 @@ fn run_scan(
         pluralize(snap.dirs_found, "dir"),
         start.elapsed().as_millis()
     );
-    let kept_lossy = crate::indexing::paths::app_text::names_kept_lossy();
-    if kept_lossy > 0 {
-        log::info!(
-            "Scanner: {} in this process kept a lossy spelling, since the app path can't hold them yet",
-            pluralize(kept_lossy, "name")
-        );
-    }
 
     Ok(ScanOutcome {
         summary: ScanSummary {

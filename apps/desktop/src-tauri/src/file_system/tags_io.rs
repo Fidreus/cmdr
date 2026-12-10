@@ -19,7 +19,6 @@ use super::tags::{
 use cmdr_fs::entry::TagRef;
 use cmdr_fs::log_error::LogError;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cmdr_fs::deadline::{BlockingBudget, TimedOut, io_budget, timeout_detached_typed};
@@ -56,8 +55,8 @@ static TAG_READS: BlockingBudget = BlockingBudget::new(4);
 /// finds the same volume (a passthrough resolve is the volume registered under
 /// `volume_id`).
 ///
-/// `app` is `row` in its app spelling, which the route reads.
-async fn tag_store_for(volume_id: Option<&str>, row: &Path, app: &AppPath) -> Option<TagStore> {
+/// `app` is the row's app path, which the route and the root match read.
+async fn tag_store_for(volume_id: Option<&str>, app: &AppPath) -> Option<TagStore> {
     let manager = super::volume::manager::get_volume_manager();
     if let Some(volume_id) = volume_id {
         let resolved = manager.resolve(volume_id, app.parent().unwrap_or(app)).await;
@@ -71,8 +70,8 @@ async fn tag_store_for(volume_id: Option<&str>, row: &Path, app: &AppPath) -> Op
     manager
         .list_volumes_with_handles()
         .into_iter()
-        .filter(|(_, volume)| row.starts_with(&*volume.root().as_std_legacy()))
-        .max_by_key(|(_, volume)| volume.root().as_std_legacy().components().count())
+        .filter(|(_, volume)| app.starts_with(volume.root()))
+        .max_by_key(|(_, volume)| volume.root().names().count())
         .filter(|(_, volume)| volume.supports_xattrs())
 }
 
@@ -90,18 +89,25 @@ struct VolumeGroup {
 
 /// `paths` by the volume that stores their tags, and the ones nothing stores tags for.
 /// Each folder resolves once, so a 500-path chunk costs one route.
+///
+/// Each path is row text (the IPC commands', the menu's, and the agent tool's), read once
+/// here as the app path it spells (`app_text::parse_on_volume`), ❌ never through a
+/// `std::path` value, which would hand a live escape to the volume as literal text. Text
+/// that's no app path (relative, a `..` name) names no row, so nothing stores tags for it.
 async fn group_by_store(volume_id: Option<&str>, paths: Vec<String>) -> (Vec<VolumeGroup>, Vec<String>) {
-    let mut by_parent: HashMap<Option<PathBuf>, Option<TagStore>> = HashMap::new();
+    let mut by_parent: HashMap<Option<AppPathBuf>, Option<TagStore>> = HashMap::new();
     let mut groups: Vec<VolumeGroup> = Vec::new();
     let mut nowhere = Vec::new();
     for path in paths {
-        let row = Path::new(&path);
-        let app = AppPath::legacy_unchecked(row).into_owned();
-        let parent = row.parent().map(Path::to_path_buf);
+        let Ok(app) = crate::app_text::parse_on_volume(&path) else {
+            nowhere.push(path);
+            continue;
+        };
+        let parent = app.parent().map(AppPath::to_owned);
         let store = match by_parent.get(&parent) {
             Some(store) => store.clone(),
             None => {
-                let store = tag_store_for(volume_id, row, &app).await;
+                let store = tag_store_for(volume_id, &app).await;
                 by_parent.insert(parent, store.clone());
                 store
             }
@@ -214,15 +220,31 @@ pub async fn enrich_listing(listing_id: String, paths: Vec<String>) -> TimedOut<
 
 /// A watcher saw `paths` change on `volume_id` (`ListingHost::row_xattrs_may_have_changed`).
 /// Reads them again for the panes showing `parent`, and costs nothing when none does.
-pub fn refresh_rows(volume_id: &str, parent: &Path, paths: Vec<PathBuf>) {
+///
+/// Each path goes on as the text a row carries (`AppPath::to_text`, the exact inverse of the
+/// door [`read_and_apply`] reads it back through), ❌ never a lossy spelling, which could name
+/// a sibling.
+pub fn refresh_rows(volume_id: &str, parent: &AppPath, paths: Vec<AppPathBuf>) {
     let showing = crate::listing_host::listings().listings_for_path_on_volume(volume_id, parent);
     if showing.is_empty() {
         return;
     }
     let volume_id = volume_id.to_string();
     // A batch names one file per event, and one stream write is several events.
-    let paths: std::collections::BTreeSet<String> =
-        paths.iter().map(|path| path.to_string_lossy().into_owned()).collect();
+    let mut unspelled = 0_usize;
+    let paths: std::collections::BTreeSet<String> = paths
+        .iter()
+        .filter_map(|path| match path.to_text() {
+            Ok(text) => Some(text.into_owned()),
+            Err(_) => {
+                unspelled += 1;
+                None
+            }
+        })
+        .collect();
+    if unspelled > 0 {
+        log::debug!(target: "tags", "{unspelled} retagged path(s) with no row text to refresh");
+    }
     let paths = paths.into_iter().collect();
     tauri::async_runtime::spawn(read_and_apply(Some(volume_id), paths, showing));
 }

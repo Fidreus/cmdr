@@ -261,8 +261,8 @@ fn spawn_child(live: &Live, dir: &Path, key: &str) -> std::process::Child {
 /// variables.
 #[tokio::test(flavor = "multi_thread")]
 async fn live_hostile_crash_child() {
-    let (Ok(dir), Ok(key)) = (
-        std::env::var("CMDR_S3_HOSTILE_CHILD_DIR"),
+    let (Some(dir), Ok(key)) = (
+        cmdr_fs::native_text::env_path("CMDR_S3_HOSTILE_CHILD_DIR"),
         std::env::var("CMDR_S3_HOSTILE_CHILD_KEY"),
     ) else {
         return;
@@ -272,7 +272,7 @@ async fn live_hostile_crash_child() {
         .next()
         .expect("the parent names one provider");
     let volume = live
-        .connect_with_state(Some(&live.bucket), Path::new(&dir))
+        .connect_with_state(Some(&live.bucket), &dir)
         .await
         .expect("the child connects");
     volume.set_part_floor(5 * MIB as u64);
@@ -600,7 +600,7 @@ async fn live_hostile_races() {
             .await
             .expect("lists")
             .into_iter()
-            .map(|e| AppPathBuf::from_wire(&e.path).expect("a row's path is an app path"))
+            .map(|e| AppPathBuf::from_wire(&e.path.wire()).expect("a row's path is an app path"))
             .collect();
         let late = at(&volume, &format!("{prefix}busy/late.txt"));
         let (deleted, added) = tokio::join!(
@@ -610,7 +610,7 @@ async fn live_hostile_races() {
         let left = volume
             .list_directory(&busy, None)
             .await
-            .map(|rows| rows.into_iter().map(|e| e.name).collect::<Vec<_>>());
+            .map(|rows| rows.into_iter().map(|e| e.name.wire().into_owned()).collect::<Vec<_>>());
         m.check(
             listed.len() == 20
                 && deleted.iter().all(Result::is_ok)

@@ -26,7 +26,7 @@ import { getEffectiveScale } from '#lib/text-size.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { readMainRect, readMonitors, readSavedRect, resolveChildPosition } from '#lib/window-positioning.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
-import { childWindowMaterial } from '#lib/child-window-material.js'
+import { childWindowEffects, childWindowMaterial, reportWindowMaterial } from '#lib/child-window-material.js'
 
 const log = getAppLogger('queue')
 
@@ -112,7 +112,7 @@ export async function openQueueWindow(): Promise<void> {
 
   // See-through over the macOS material, or opaque where there is none or Reduce transparency
   // is on (`#lib/child-window-material`). A failed read opens it opaque, with a log line.
-  const { glass, backgroundColor } = await childWindowMaterial(readReduceTransparency)
+  const { glass, backgroundColor, themeFill } = await childWindowMaterial(readReduceTransparency)
 
   const win = new WebviewWindow('queue', {
     url: '/queue',
@@ -142,6 +142,8 @@ export async function openQueueWindow(): Promise<void> {
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(9, 17),
   })
+  // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
+  reportWindowMaterial('queue', !glass, themeFill)
 
   // A refused creation doesn't throw here: it arrives afterwards as `tauri://error`,
   // so without this a missing grant leaves no trace at all.
@@ -161,7 +163,7 @@ export async function openQueueWindow(): Promise<void> {
     void win.once('tauri://created', () => {
       void win
         .setEffects({
-          effects: [Effect.UnderWindowBackground],
+          effects: childWindowEffects(Effect.UnderWindowBackground),
           state: EffectState.FollowsWindowActiveState,
           radius: 16,
         })

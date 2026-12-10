@@ -9,7 +9,6 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -138,12 +137,7 @@ fn make_file_entry(name: &str, parent: &str, size: u64) -> FileEntry {
         permissions: 0o644,
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            name.to_string(),
-            format!("{}/{}", parent.trim_end_matches('/'), name),
-            false,
-            false,
-        )
+        ..FileEntry::test_row(name, format!("{}/{}", parent.trim_end_matches('/'), name), false, false)
     }
 }
 
@@ -152,12 +146,7 @@ fn make_dir_entry(name: &str, parent: &str) -> FileEntry {
         permissions: 0o755,
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            name.to_string(),
-            format!("{}/{}", parent.trim_end_matches('/'), name),
-            true,
-            false,
-        )
+        ..FileEntry::test_row(name, format!("{}/{}", parent.trim_end_matches('/'), name), true, false)
     }
 }
 
@@ -166,12 +155,7 @@ fn make_symlinked_dir_entry(name: &str, parent: &str) -> FileEntry {
         permissions: 0o755,
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            name.to_string(),
-            format!("{}/{}", parent.trim_end_matches('/'), name),
-            true,
-            true,
-        )
+        ..FileEntry::test_row(name, format!("{}/{}", parent.trim_end_matches('/'), name), true, true)
     }
 }
 
@@ -216,9 +200,9 @@ async fn scan_preview_uses_authoritative_listing_for_top_level_files() {
     let _listing = insert_listing(&panes, "listing", &vid, "/dcim", cached);
 
     let sources = vec![
-        PathBuf::from("/dcim/a.jpg"),
-        PathBuf::from("/dcim/b.jpg"),
-        PathBuf::from("/dcim/c.jpg"),
+        cmdr_fs::app_path!("/dcim/a.jpg").to_owned(),
+        cmdr_fs::app_path!("/dcim/b.jpg").to_owned(),
+        cmdr_fs::app_path!("/dcim/c.jpg").to_owned(),
     ];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
@@ -274,7 +258,7 @@ async fn scan_preview_falls_through_when_watcher_dead() {
     let cached = vec![make_file_entry("a.jpg", "/cold", 99999)];
     let _listing = insert_listing(&panes, "listing", &vid, "/cold", cached);
 
-    let sources = vec![PathBuf::from("/cold/a.jpg")];
+    let sources = vec![cmdr_fs::app_path!("/cold/a.jpg").to_owned()];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     let result = run_oracle_aware_batch_scan(
@@ -324,7 +308,7 @@ async fn scan_preview_uses_cached_subfolder_listing_when_other_pane_has_it() {
     let _sub_listing = insert_listing(&panes, "listing", &vid, "/a/sub", sub_cached);
 
     // Scanning a copy of `/a` (selecting the subfolder).
-    let sources = vec![PathBuf::from("/a/sub")];
+    let sources = vec![cmdr_fs::app_path!("/a/sub").to_owned()];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     let result = run_oracle_aware_batch_scan(
@@ -381,7 +365,10 @@ async fn scan_preview_records_what_the_oracle_serves() {
     );
     let recording = Arc::new(ScanRecording::default());
 
-    let sources = vec![PathBuf::from("/a/sub"), PathBuf::from("/a/top.txt")];
+    let sources = vec![
+        cmdr_fs::app_path!("/a/sub").to_owned(),
+        cmdr_fs::app_path!("/a/top.txt").to_owned(),
+    ];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     run_oracle_aware_batch_scan(
@@ -402,9 +389,9 @@ async fn scan_preview_records_what_the_oracle_serves() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/a/sub".into()),
-            Recorded::File("/a/sub/x.txt".into(), 100),
-            Recorded::File("/a/top.txt".into(), 7),
+            Recorded::dir("/a/sub"),
+            Recorded::file("/a/sub/x.txt", 100),
+            Recorded::file("/a/top.txt", 7),
         ]
     );
 }
@@ -427,7 +414,7 @@ async fn scan_preview_preserves_symlink_semantics() {
     // to recurse into a symlinked directory, the oracle would miss for that
     // child and `list_directory` would be called. We assert that doesn't happen.
 
-    let sources = vec![PathBuf::from("/a/link-to-elsewhere")];
+    let sources = vec![cmdr_fs::app_path!("/a/link-to-elsewhere").to_owned()];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     let result = run_oracle_aware_batch_scan(
@@ -483,7 +470,7 @@ async fn scan_preview_handles_listing_closed_mid_walk() {
     // Simulate pane B closing: remove the listing right before the scan.
     drop(sub_listing);
 
-    let sources = vec![PathBuf::from("/a/sub")];
+    let sources = vec![cmdr_fs::app_path!("/a/sub").to_owned()];
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     let result = run_oracle_aware_batch_scan(
@@ -584,7 +571,14 @@ async fn scan_preview_keeps_a_result_per_source_that_differs_only_in_a_bare_sche
     let vol = ScansAnyPath {
         inner: InMemoryVolume::new("scans-any-path"),
     };
-    let sources = vec![PathBuf::from("sftp:"), PathBuf::from("sftp://")];
+    let sources: Vec<AppPathBuf> = ["sftp:", "sftp://"]
+        .iter()
+        .map(|text| {
+            AppPath::from_listed_row(text)
+                .expect("a row the door keeps as spelled")
+                .into_owned()
+        })
+        .collect();
     let is_cancelled = || false;
     let on_progress = |_: cmdr_fs::volume::ListingProgress| {};
     let result = run_oracle_aware_batch_scan(
@@ -634,9 +628,13 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
     );
 
     names.sort_unstable();
-    let sources: Vec<PathBuf> = names
+    let sources: Vec<AppPathBuf> = names
         .iter()
-        .map(|name| PathBuf::from(format!("/dcim/{name}")))
+        .map(|name| {
+            AppPath::from_listed_row(&format!("/dcim/{name}"))
+                .expect("a row the door keeps as spelled")
+                .into_owned()
+        })
         .collect();
     let result = run_oracle_aware_batch_scan(
         panes.as_ref(),
@@ -660,7 +658,7 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
         panes.as_ref(),
         vol.as_ref(),
         &vid,
-        std::path::Path::new("/dcim/sub\\a.jpg"),
+        &crate::testing::app_path_buf("/dcim/sub\\a.jpg"),
     )
     .expect("the listed entry");
     assert_eq!(entry.size, Some(1000), "the entry in /dcim, not the decoy");

@@ -3052,8 +3052,7 @@
   "errors.write.archiveEntryDamaged.suggestion": "Trying again won’t change it. Get a fresh copy of the archive: download it again, or ask whoever sent it for a new one. A download that was cut short is the usual cause.",
   "@errors.write.archiveEntryDamaged.title": {
     "description": "Title of the copy/move error dialog when a file being copied out of an archive (like a .zip) can’t be unpacked, because the archive’s data for it is damaged. Plain text.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+    "screenshot": "transfer-error-archive_entry_damaged.png"
   },
   "@errors.write.archiveEntryDamaged.message": {
     "description": "Body of the copy/move error dialog for a damaged file inside an archive. Plain text. Names the file, because one damaged file in a large archive is the whole problem. \"Unpack\" means extracting the file out of the archive. \"Cmdr\" is the app name; do NOT translate.",
@@ -3062,13 +3061,11 @@
         "description": "The full path of the file inside the archive that couldn't be unpacked, inserted verbatim. Do not translate or reformat it."
       }
     },
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+    "screenshot": "transfer-error-archive_entry_damaged.png"
   },
   "@errors.write.archiveEntryDamaged.suggestion": {
     "description": "Recovery suggestion for a damaged file inside an archive. Plain text. Reading the same archive again gives the same result, so the fix is a new copy of the whole archive: downloading it again, or asking the person who sent it. A partial (interrupted) download is the most common cause.",
-    "screenshot": "error-message-example.png",
-    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+    "screenshot": "transfer-error-archive_entry_damaged.png"
   },
   "errors.write.sourceInColdStorage.title": "This file is archived",
   "errors.write.sourceInColdStorage.message": "The file at {path} is archived, so it can’t be read until it’s restored.",
@@ -3132,6 +3129,52 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "description": "Recovery suggestion for the same dialog. Plain text. Three ways forward: delete the existing file by hand first when the person knows it's a different file, copy into a different folder, or keep both files (the copy's option that gives the new file a different name).",
     "screenshot": "transfer-error-cant_tell_if_same_file.png"
+  },
+  "errors.write.cantTellIfMovingOntoItself.title": "This might be the item you’re moving",
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {This drive doesn’t say whether {path} is the very item you’re moving, reached another way. Replacing it or merging into it could have lost your original, so Cmdr stopped the move here and left that item as it was.} other {This drive doesn’t say whether {path} is the very item you’re moving, reached another way. Replacing it or merging into it could have lost your original, so Cmdr stopped the move here and left that item as it was.}}",
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "If you’re sure they’re two different items, delete the one at the destination and move again. Or move to another folder, or keep both under different names.",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "description": "Title of the error dialog when a move was about to replace an existing file, or move a folder into an existing folder of the same name, but the system couldn't say whether that destination and the item being moved are the same item reached two ways (for example through a link or a network share). \"Item\" means a file or a folder. Plain text.",
+    "screenshot": "transfer-error-cant_tell_if_same_file-move.png"
+  },
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "description": "Body of the same dialog. Plain text. Explains that the drive (often a network share) gives no way to tell two items apart, so Cmdr stopped the whole move at this item instead of replacing it (for a file) or merging into it (for a folder): if the two were really one item reached by two paths, that would have lost the original. Items moved before this one stay moved. \"Item\" means a file or a folder.",
+    "placeholders": {
+      "path": {
+        "description": "The full path of the existing file or folder at the destination, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
+    },
+    "screenshot": "transfer-error-cant_tell_if_same_file-move.png"
+  },
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "description": "Recovery suggestion for the same dialog. Plain text. Three ways forward: delete the existing item at the destination by hand first when the person knows it's a different one, move into a different folder, or keep both (the move's option that gives the moved item a different name).",
+    "screenshot": "transfer-error-cant_tell_if_same_file-move.png"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "This archive might be a file you’re compressing",
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {This drive doesn’t say whether the archive {path} is one of the files you’re compressing, reached another way. Replacing it could have erased that file, so Cmdr didn’t start the compress.} other {This drive doesn’t say whether the archive {path} is one of the files you’re compressing, reached another way. Replacing it could have erased that file, so Cmdr didn’t start the compress.}}",
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Give the archive another name, or save it in another folder. If you’re sure it’s a different file, delete it first and compress again.",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "description": "Title of the error dialog when the person chose to compress files into an archive (a zip or 7z file) whose name already exists, so the new archive would replace the old one, but the system couldn't say whether that existing archive is one of the very files being compressed, reached another way (for example through a link or a network share). Plain text.",
+    "screenshot": "transfer-error-cant_tell_if_same_file-compress.png"
+  },
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "description": "Body of the same dialog. Plain text. Explains that the drive (often a network share) gives no way to tell two files apart, so Cmdr didn't start the compress: if the existing archive were really one of the selected files, replacing it with the new archive would have erased that file. Nothing was written.",
+    "placeholders": {
+      "path": {
+        "description": "The full path of the existing archive the compress would have replaced, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "identicalBranches": {
+      "windows": "Windows calls a disk a drive in its own word, which can differ from the macOS one in a translation (fr lecteur, disque), so Windows needs its own branch to translate."
+    },
+    "screenshot": "transfer-error-cant_tell_if_same_file-compress.png"
+  },
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "description": "Recovery suggestion for the same dialog. Plain text. Ways forward: pick a different name for the new archive, save it in a different folder, or, when the person knows the existing archive is a different file, delete it by hand first and compress again.",
+    "screenshot": "transfer-error-cant_tell_if_same_file-compress.png"
   },
   "errors.write.mountedVolumeInside.title": "A mounted drive is in the way",
   "errors.write.mountedVolumeInside.message.delete": "A drive or server is mounted at {mountPoint}, and deleting there would erase everything on it. Cmdr stopped before deleting anything.",
@@ -3327,9 +3370,9 @@
   },
   "errors.write.linksNotSupported.title": "This drive can’t hold links",
   "errors.write.linksNotSupported.message": "The destination’s file system can’t hold symbolic links, so Cmdr didn’t put the link at {path}. Nothing there changed.",
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copy to a drive formatted as APFS or Mac OS Extended, or leave the link out of what you copy.} windows {Cmdr can’t make links on Windows yet. Leave the link out of what you copy, or copy the item it points to.} other {Copy to a drive with a Linux file system like ext4, or leave the link out of what you copy.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Copy to a drive formatted as APFS or Mac OS Extended, or leave the link out of what you copy.} windows {Copy to a drive formatted as NTFS, or leave the link out of what you copy.} other {Copy to a drive with a Linux file system like ext4, or leave the link out of what you copy.}}",
   "@errors.write.linksNotSupported.title": {
-    "description": "Title of the copy/move error dialog when the destination (some network shares, or any drive on Windows, where Cmdr makes no links yet) can’t store a symbolic link that was part of the copy. \"Links\" means symbolic links (shortcuts that point to another file or folder). Plain text.",
+    "description": "Title of the copy/move error dialog when the destination (some network shares, a FAT or exFAT drive) can’t store a symbolic link that was part of the copy. \"Links\" means symbolic links (shortcuts that point to another file or folder). Plain text.",
     "screenshot": "transfer-error-links_not_supported.png"
   },
   "@errors.write.linksNotSupported.message": {
@@ -3342,8 +3385,28 @@
     "screenshot": "transfer-error-links_not_supported.png"
   },
   "@errors.write.linksNotSupported.suggestion": {
-    "description": "Recovery suggestion when the destination can't store a symbolic link: copy to a drive whose file system holds links (APFS or Mac OS Extended on a Mac, a Linux file system like ext4 elsewhere), or leave the link out. On Windows, Cmdr can't create links at all yet, so it suggests leaving the link out or copying the item it points to. \"APFS\" and \"ext4\" are file system names; keep them. \"Mac OS Extended\" is a format Apple localizes in Disk Utility (the `mac-os-extended` concept holds each language's name): use Apple's name in your language. \"Cmdr\" is the product name. Plain text.",
+    "description": "Recovery suggestion when the destination can't store a symbolic link: copy to a drive whose file system holds links (APFS or Mac OS Extended on a Mac, a Linux file system like ext4 elsewhere), or leave the link out. On Windows the destination is a FAT or exFAT drive or a share, so it suggests an NTFS drive. \"APFS\", \"ext4\", and \"NTFS\" are file system names; keep them. \"Mac OS Extended\" is a format Apple localizes in Disk Utility (the `mac-os-extended` concept holds each language's name): use Apple's name in your language. \"Cmdr\" is the product name. Plain text.",
     "screenshot": "transfer-error-links_not_supported.png"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Turn on Developer Mode to copy links",
+  "errors.write.linksNeedDeveloperMode.message": "Windows lets apps make symbolic links only with Developer Mode on, so Cmdr didn’t put the link at {path}. Nothing there changed.",
+  "errors.write.linksNeedDeveloperMode.suggestion": "Turn on Developer Mode in Windows Settings (search for “Developer settings”), then copy again. Or leave the link out of what you copy.",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "description": "Windows only. Title of the copy/move error dialog when Windows refused to let Cmdr create a symbolic link the copy carries, because Developer Mode is off (and Cmdr isn't running as administrator). The drive itself can hold links. \"Developer Mode\" is the Windows setting's name: use Microsoft's name for it in your language, as Windows Settings shows it. \"Links\" means symbolic links (shortcuts that point to another file or folder). Plain text.",
+    "screenshot": "transfer-error-links_need_developer_mode.png"
+  },
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "description": "Windows only. Body of the copy/move error dialog when Windows refused a symbolic link because Developer Mode is off. \"Developer Mode\" is the Windows setting's name: use Microsoft's name in your language. \"Symbolic links\" are shortcuts that point to another file or folder; use Windows' usual term. \"Nothing there changed\" reassures that whatever already sat at that path (a file the copy was going to replace) is untouched. \"Cmdr\" is the product name. Plain text. {path} is where the link would have gone, not where it points.",
+    "placeholders": {
+      "path": {
+        "description": "The full path where the link would have been copied, inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "transfer-error-links_need_developer_mode.png"
+  },
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "description": "Windows only. Recovery suggestion when Windows refused a symbolic link because Developer Mode is off: turn Developer Mode on and copy again, or leave the link out. \"Developer Mode\" and \"Developer settings\" are Windows Settings names (\"Developer settings\" is the page you find by searching Settings): use Microsoft's names in your language, exactly as Windows Settings shows them, since the person types the second into the search box. Plain text.",
+    "screenshot": "transfer-error-links_need_developer_mode.png"
   },
   "errors.write.newDataKeptAt.title": "Your new file is under a different name",
   "errors.write.newDataKeptAt.message": "The new {path} is written and complete, but the destination wouldn’t let it take that name, and the file it was replacing is already gone. The new one is at {keptAt}.",
@@ -4091,6 +4154,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.eject.osDeclined": "Windows wouldn’t let it go this time. Try again, or eject it from File Explorer.",
+  "@errors.eject.osDeclined": {
+    "description": "Shown on Windows when Windows itself turned down Cmdr's request to eject a drive (a USB stick, a disc, or a mounted disk image like a .vhd or .iso file), for no reason Cmdr can name: nothing is holding the drive and no administrator rights are missing. The drive stays as it was. The advice is to try once more, or to use the Eject command in Windows' own file manager (File Explorer: use the name Windows uses for it in your language). Never suggest closing apps or files. Surface: a brief error toast in the top-right of Cmdr's main window, shown after someone asks to eject a drive. Your string is dropped into \"Couldn't eject {volumeName}: …\", so it reads as the sentence AFTER a colon, and \"it\" is that drive; every errors.eject.* string starts with a capital letter, as a full sentence; if your language lowercases after a colon, do it for the whole errors.eject.* family, never for one key alone. No surface shows it on its own (only Cmdr’s toasts read it). Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.eject.unexpected": "Something went wrong, and Cmdr couldn’t tell what.",
   "@errors.eject.unexpected": {
     "description": "The catch-all shown when nothing more specific applies. Keep it short and general rather than guessing at a reason; the technical reason is written to the log. Surface: a brief error toast in the top-right of Cmdr's main window, shown after someone asks to eject a drive or disconnect a network share. Your string is dropped into \"Couldn't eject {volumeName}: …\" or \"Couldn't disconnect: …\", so it reads as the sentence AFTER a colon; every errors.eject.* string starts with a capital letter, as a full sentence; if your language lowercases after a colon, do it for the whole errors.eject.* family, never for one key alone. No surface shows it on its own (only Cmdr’s toasts read it). Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
@@ -4217,6 +4286,25 @@
     "screenshot": "servers-hub.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
   },
+  "errors.mount.signedInAsAnother": "Windows is already connected to “{server}” as another account, and it uses one account per server. Disconnect its other shares from “{server}”, then try again.",
+  "@errors.mount.signedInAsAnother": {
+    "description": "Windows only. Shown when Windows already has an open connection to this server under a different account (for example a drive mapped in File Explorer as another user), and Windows allows only one account per server at a time. Typing another password won't help; closing the other connection (disconnecting that server's other shared folders or mapped drives) will. \"Windows\" is the operating system's name; keep it as is. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, this sentence under it, and Try again and Back buttons. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "server": "the server's name as the pane shows it (like Testnas), or its network address (like 192.168.1.20) when it has no name"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
+  },
+  "errors.mount.portNotSupported": "Windows opens shared folders on port 445 only, and “{server}” uses port {port}. Set the server to share on port 445, then try again.",
+  "@errors.mount.portNotSupported": {
+    "description": "Windows only. Shown when the server shares its folders on a network port other than the standard one (445), and Windows' own file sharing, which Cmdr goes through here, can only connect on 445. The fix is on the server's side: its file-sharing settings. Keep the number 445 as is, and keep \"port\" as the networking term your language uses for it. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, this sentence under it, and Try again and Back buttons. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "server": "the server's name as the pane shows it (like Testnas), or its network address (like 192.168.1.20) when it has no name",
+      "port": "the port number the server uses, as plain digits with no thousands separator (like 11481)"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't mount share\" title that replaces a server's list of shares when a share doesn't open. That list opens from the servers list pictured here."
+  },
   "errors.mount.unexpected": "Something went wrong while connecting to “{share}” on “{server}”. Try again in a moment.",
   "@errors.mount.unexpected": {
     "description": "The catch-all shown when nothing more specific applies. Keep it short and general rather than guessing at a reason; the technical reason is written to the log. Surface: the network pane, after someone opens a shared folder on a network server (SMB) and it doesn't open. The pane replaces the server's list of shares with a \"Couldn't mount share\" title, this sentence under it, and Try again and Back buttons. Plain text, one or two short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
@@ -4302,6 +4390,15 @@
   "errors.shareList.encryptionRequired": "“{server}” can’t encrypt this connection, and Cmdr is set to always require SMB encryption. Check the server’s SMB encryption settings.",
   "@errors.shareList.encryptionRequired": {
     "description": "Shown when Cmdr's own \"Always require SMB encryption\" setting is on (set by the person in Settings, or forced on by their organization) and this server can't encrypt the connection, so Cmdr didn't connect. Surface: the network pane, after someone opens a server (SMB) to see its shared folders and the list doesn't load. The pane shows a \"Couldn't connect to …\" title naming the server, this sentence under it, and Retry, Sign in, and Back buttons. The same sentence is the tooltip on that server's row in the servers list. \"Always require SMB encryption\" names the setting in Settings > File systems > SMB/Network shares; word it the way your language words that setting's label. Plain text, one or two short sentences, no markdown. \"SMB\" is a name; keep it. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "placeholders": {
+      "server": "the server's name as the servers list shows it (like Testnas)"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the one sentence under the \"Couldn't connect to …\" title that replaces a server's list of shares when that list doesn't load. That list opens from the servers list pictured here, and the same sentence is the tooltip on that server's row in it."
+  },
+  "errors.shareList.protocolUnsupported": "“{server}” closed the connection as soon as Cmdr started talking to it. It may only speak SMB1, an old file-sharing protocol Cmdr doesn’t support. If it’s an older NAS or router, turn on SMB2 or later in its settings.",
+  "@errors.shareList.protocolUnsupported": {
+    "description": "Shown when the server accepted the network connection and then hung up right after Cmdr's first SMB2 message, without answering. The usual reason is a server that only speaks SMB1, the old version of the Windows file-sharing protocol (old NAS boxes, a router's USB share, old Windows or Samba machines). Keep \"SMB1\" and \"SMB2\" as is: they're protocol version names, and people find the matching setting on their device by them. Hedge the cause (\"may\"), since a server that turns unknown clients away looks the same. Surface: the network pane, after someone opens a server (SMB) to see its shared folders and the list doesn't load. The pane shows a \"Couldn't connect to …\" title naming the server, this sentence under it, and Retry, Sign in, and Back buttons. The same sentence is the tooltip on that server's row in the servers list. Plain text, two or three short sentences, no markdown. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
     "placeholders": {
       "server": "the server's name as the servers list shows it (like Testnas)"
     },
@@ -4402,6 +4499,41 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "description": "Recovery suggestion for the same-name refusal, move variant. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-duplicate_source_names.png"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Can’t copy an item over its own archive",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "description": "Title of the copy error dialog when the user copies an item out of a zip archive into the folder that holds the archive, and the item has the archive's own name, so it would replace the archive it comes from. Cmdr refuses before reading or writing anything. Plain text with a contraction (\"Can't\"). This is a raw errors.* string (no ICU). Only copy and move reach this error.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Can’t move an item over its own archive",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "description": "Title of the move error dialog when the user moves an item out of a zip archive into the folder that holds the archive, and the item has the archive's own name, so it would replace the archive it comes from. Cmdr refuses before reading or writing anything. Plain text with a contraction (\"Can't\"). This is a raw errors.* string (no ICU). Only copy and move reach this error.",
+    "screenshot": "transfer-error-lands_on_its_own_archive.png"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} is inside {archive}, so copying it here would replace that archive and everything else in it. Nothing changed.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "description": "Body of that dialog, copy variant. Plain text. This is a raw errors.* string (no ICU), so {source} and {archive} are literal replacement targets, not ICU syntax: keep them spelled exactly and reorder them freely to suit your grammar.",
+    "placeholders": {
+      "source": "the full path of the item inside the archive, e.g. /Users/name/Downloads/backup.zip/backup.zip",
+      "archive": "the full path of the archive file that holds it, e.g. /Users/name/Downloads/backup.zip"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} is inside {archive}, so moving it here would replace that archive and everything else in it. Nothing changed.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "description": "Body of that dialog, move variant. Plain text. This is a raw errors.* string (no ICU), so {source} and {archive} are literal replacement targets, not ICU syntax: keep them spelled exactly and reorder them freely to suit your grammar.",
+    "placeholders": {
+      "source": "the full path of the item inside the archive, e.g. /Users/name/Downloads/backup.zip/backup.zip",
+      "archive": "the full path of the archive file that holds it, e.g. /Users/name/Downloads/backup.zip"
+    },
+    "screenshot": "transfer-error-lands_on_its_own_archive.png"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Choose another folder for it, then try again.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "description": "Recovery suggestion for the refusal above, for copy and move alike. Plain text. This is a raw errors.* string (no ICU).",
+    "screenshot": "transfer-error-lands_on_its_own_archive.png"
   },
   "errors.write.namedLeavesRefused.title": "These new names can’t be used",
   "@errors.write.namedLeavesRefused.title": {

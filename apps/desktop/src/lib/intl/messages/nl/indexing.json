@@ -190,10 +190,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Cmdr doorzoekt de schijf opnieuw om de index nauwkeurig te houden.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "{name} werd losgekoppeld terwijl Cmdr de index bijwerkte. Cmdr doorzoekt deze schijf de volgende keer helemaal opnieuw, zodat de mapgroottes weer kloppen.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"

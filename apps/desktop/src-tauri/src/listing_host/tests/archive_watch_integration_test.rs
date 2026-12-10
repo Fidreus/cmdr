@@ -70,12 +70,7 @@ impl ArchiveFixture {
 fn stub_entry(archive_path: &Path, inner_name: &str) -> FileEntry {
     let full = archive_path.join(inner_name);
     FileEntry {
-        ..FileEntry::new(
-            inner_name.to_string(),
-            full.to_string_lossy().into_owned(),
-            false,
-            false,
-        )
+        ..FileEntry::test_row(inner_name, full.to_string_lossy(), false, false)
     }
 }
 
@@ -84,7 +79,7 @@ fn stub_entry(archive_path: &Path, inner_name: &str) -> FileEntry {
 fn seed_listing(tag: &str, volume_id: &str, path: &Path, entries: Vec<FileEntry>) -> TestListingGuard {
     TestListing::new()
         .volume(volume_id)
-        .path(crate::test_support::native_app_path(path).as_str())
+        .path(&*crate::test_support::native_app_path(path).wire())
         .entries(entries)
         .insert(crate::listing_host::listings(), tag)
 }
@@ -127,7 +122,7 @@ async fn refresh_reflects_a_new_entry_and_leaves_outside_listings_alone() {
     // reliance on FSEvents timing).
     fixture.rewrite(&[stored("a.txt", b"a".to_vec()), stored("b.txt", b"bb".to_vec())]);
     AppListings
-        .refresh_archive_listings(&volume_id, &fixture.zip_path)
+        .refresh_archive_listings(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
         .await;
 
     let mut inner = inner_listing.entry_names();
@@ -174,7 +169,7 @@ async fn a_truncated_midwrite_archive_keeps_the_previous_listing() {
     // directory / EOCD yet — an unreadable archive.
     std::fs::write(&fixture.zip_path, b"PK\x03\x04half-written-no-central-directory").expect("truncate");
     AppListings
-        .refresh_archive_listings(&volume_id, &fixture.zip_path)
+        .refresh_archive_listings(&volume_id, &crate::test_support::native_app_path(&fixture.zip_path))
         .await;
 
     let mut names = listing.entry_names();
@@ -205,7 +200,7 @@ async fn lru_eviction_releases_the_archive_and_its_watch() {
         .await
         .volume
         .expect("archive a");
-    let zip_a_app = AppPathBuf::from_native_unicode(&zip_a).expect("a scratch path");
+    let zip_a_app = AppPathBuf::from_native(&zip_a).expect("a scratch path");
     // `resolve` registers the archive but gates the watch on a registered app
     // handle, which a headless test has none of — so no real OS watch starts
     // behind our back, and this test starts one itself.

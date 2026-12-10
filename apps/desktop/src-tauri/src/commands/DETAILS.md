@@ -334,7 +334,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `set_focus`, which tao makes a silent no-op on a minimized or hidden window, so a minimized queue window used to
   ignore every click on the corner chip (verified in the tao 0.37.1 source of its macOS `set_focus`, from
   ERR-APXNK, 2026-10-24).
-- **`file_actions.rs`**: direct file actions from the palette / menus: `reveal_in_file_manager` (async; Finder; File Explorer with the item selected via `SHOpenFolderAndSelectItems` on Windows, waited on for 5 s; the parent folder on Linux; a typed `RevealError` the frontend words in `../../../src/lib/file-explorer/file-manager-reveal.ts`), `open_trash_view` (Windows' Recycle Bin opens in File Explorer, a typed `TrashView`; `noView` elsewhere, `crates/cmdr-operations/src/delete/DETAILS.md` § "Windows: the Recycle Bin"), `get_info`, `open_in_editor`,
+- **`file_actions.rs`**: direct file actions from the palette / menus: `reveal_in_file_manager` (async; Finder; File Explorer with the item selected via `SHOpenFolderAndSelectItems` on Windows, waited on for 5 s; the parent folder on Linux; a typed `RevealError` the frontend words in `../../../src/lib/file-explorer/file-manager-reveal.ts`; on Windows a packaged (Store) Cmdr's AppData item is shown at the package's private `LocalCache` copy when that exists, since Explorer outside the package can't see the virtualized path, `file_actions/platform/msix_appdata.rs`, #1467), `open_trash_view` (Windows' Recycle Bin opens in File Explorer, a typed `TrashView`; `noView` elsewhere, `crates/cmdr-operations/src/delete/DETAILS.md` § "Windows: the Recycle Bin"), `get_info`, `open_in_editor`,
   `copy_to_clipboard`, and `cloud_make_available_offline` / `cloud_remove_download` (iCloud Drive download/eviction via
   `FileManager` ubiquity APIs; see `file_system/cloud_actions.rs`). `google_drive_links(path)` returns a Drive item's
   `viewUrl` plus its `geminiUrl` (absent for folders) or `None`, backing the three Drive menu items from ONE
@@ -544,17 +544,23 @@ The rules at this edge:
   path; text a person or an agent types resolves first (go-to-path's typed-path resolver). A write start answers the
   generic `IoError` ("Couldn't delete the file", the path in the technical details), a volume call `VolumeError::IoError`,
   and the drag-and-drop stat an unknown kind. No new copy: it's a bug-class event.
+- **A viewer or compare open takes an app path** (`file_viewer.rs::sent_path`: `~` expanded on every volume, as the
+  viewer core always did, then `on_volume`); a refusal is the generic `ViewerError::Io` (`not_an_app_path`), or a
+  compare's `Side` around it.
 - **A write start takes app paths** (`start_path` / `start_paths`, which are `on_volume`): copy, move, delete, trash,
-  rename, rename-by-move, and compress, plus the suggested-ops approval's sources. Text that names no place (relative,
+  rename, rename-by-move, compress, new folder and new file (their parent), and the rename validity check (its
+  folder), plus the suggested-ops approval's sources. Text that names no place (relative,
   empty) is refused with the `..`, as no row or pane sends it. The same-`root` move's destination anchors on the boot
   volume through the typed `anchor_at_root` (`start_destination`, after `transfer_destination` resolved a `..`).
   The local fast path's route guard (`write_ops.rs::reject_if_routed_over_a_parent`) then crosses each path at
   `to_native` and ❗ REFUSES one with no native spelling (a scheme path, a POSIX `/x` on Windows, a name Win32 can't
   store), fail closed: skipping it let a Windows box's native `C:\…\a.zip/x`, anchored as one name under `C:/`, past
   every route check (`write_ops_destination_test.rs`).
-  The engine entry points that still take `std::path` (the single trash, the trash-folder lookup, the rename
-  pre-flight, the home-folder pre-check, the scan preview) get the text as sent (`checked`, `pre_check_rows`), and
-  each drops a trailing `/` itself (`crates/cmdr-operations/src/wire_paths.rs`).
+  The rename pre-flight and the home-folder pre-check take app paths too (`start_path`, `pre_check_paths`). The
+  OS-only single trash and trash-folder lookup cross down once at the edge (`local`: `app_path`, then `to_native`;
+  text naming no file here is nothing there to trash). The scan preview reads its rows the same way
+  (`pre_check_path`), leaving out a refused row (the start refuses it), and crosses them to its walks after the
+  home-folder guard (`crates/cmdr-operations/src/wire_paths.rs`).
 - **A volume call takes the typed path** (`on_volume`), a POSIX `/x` on Windows read as volume-relative; text that names
   no place is refused like a `..`. `read_on_volume` is the same without the bug report, for an agent's stored text.
   The unlock commands (and the MCP `unlock` tool) read their container path through `on_volume` before the route;
@@ -581,16 +587,15 @@ The rules at this edge:
   `env_path`) for a path the OS or the environment spelled (an env var, a settings value naming a binary or key file, a
   process's executable, a test's native fixture literal), and `volumes::os_mount_path` for mount-table text. ❌ Neither
   takes app text.
-- **A `std::path` API that reads the text lexically gets it as sent** (`as_sent_std_path` at the edge, `app_text::as_std_path_text`
-  below it, `pre_check_rows`): the write pre-checks, `get_name_rules`, the stored-spelling lookup, `root_echo`, the git
-  portal's rows (commit counts, the About card's snapshot), the operation log's lookup, the inspect tool's viewer and
-  archive seams, a promise drag's rows, and the git chip's `repo_root` (❌ never rows another app or the OS opens:
-  Open with, Services, a local drag, and the inspect tool's plain read cross through `app_text::native`) (Gotcha:
-  that's NATIVE text `RepoInfo` reported, `\\?\C:\…` on Windows, so `native` refused it and the chip went dark; Why:
-  the frontend hands back the root it was given). Byte for byte; it goes as each
-  engine's entry points take app paths.
-- **While escapes aren't live, an escape-range code point is literal** (`from_literal_store`), so a path crosses byte
-  for byte.
+- **No app text crosses into `std::path` as text.** Each engine entry takes the app path (the scan preview, the git
+  portal's rows, the operation log's lookup, the inspect tool's route and materializer, a promise drag's rows, which
+  Finder's fulfillment reads back through the source volume), and `root_echo` takes the volume's typed root plus the
+  box's text as typed. A path another app or the OS opens (Open with, Services, a local drag, the inspect tool's plain
+  read, Quick Look's NSURL) crosses through `app_text::native` / `to_native`. The git chip's `repo_root` is the
+  exception that proves it: NATIVE text `RepoInfo` reported, handed back as is (`reported_root`) (Gotcha: `\\?\C:\…` on
+  Windows, so `native` refused it and the chip went dark; Why: the frontend hands back the root it was given).
+- **An escape in wire text is live**: the lossless spelling of a native byte or unit that isn't Unicode text, decoded
+  back at `to_native`.
 - **The transfer dialog's destination box is person-typed and VOLUME-RELATIVE.** Its probes (`path_exists` /
   `destination_exists`, `destination_write_access`) anchor through the typed `anchor_at_root` (`anchored`): `/photos`
   on a share is under its root. Another volume's path has no anchor, so the probe answers "couldn't tell". The writes
@@ -632,7 +637,8 @@ The rules at this edge:
 **Native text the OS handed the WEBVIEW crosses at `native_paths.rs`** (`app_paths_from_native`, #1311): a drop's
 `paths` and a folder picker's or Save panel's answer are the OS's spelling (`C:\Users\…` on Windows), so the frontend's
 door (`src/lib/tauri-commands/native-paths.ts`) sends them here before anything compares or stores them. The crossing is
-`AppPathBuf::from_native_unicode` (no escape made); a path no app path names answers `Refused`, warned with the path as
+`AppPathBuf::from_native` (a name that isn't Unicode text crosses with its escape); a path no app path
+names answers `Refused`, warned with the path as
 `LogPrivate`, and the caller says so. macOS and Linux answer the text sent. Pure text, no I/O, so no deadline; async
 only to keep a big drop off the main thread. What stays native on purpose: the adb binary and an SFTP key file (only the
 OS reads them, and a person types the same native text into those fields), and the macOS `.app` picker.

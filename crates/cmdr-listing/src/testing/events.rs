@@ -132,6 +132,6 @@ impl ListingEvents for RecordingEvents {
         self.note("respelled");
         self.respelled
             .lock_ignore_poison()
-            .push((id.to_string(), path.as_str().to_owned()));
+            .push((id.to_string(), path.wire().into_owned()));
     }
 }

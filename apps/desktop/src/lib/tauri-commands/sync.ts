@@ -15,8 +15,8 @@ import {
   type NameFilter,
   type NodeKind,
   type PlanAction,
-  type SyncPresetMove,
-  type SyncPresetSaveRefusal,
+  type PresetMove,
+  type PresetSaveRefusal,
   type SummaryGroup,
   type SyncActionChanged,
   type SyncContentProgress,
@@ -58,8 +58,8 @@ export type {
   NameFilter,
   NodeKind,
   PlanAction,
-  SyncPresetMove,
-  SyncPresetSaveRefusal,
+  PresetMove,
+  PresetSaveRefusal,
   SummaryGroup,
   SyncActionChanged,
   SyncContentProgress,
@@ -223,7 +223,7 @@ export const getSyncPresets = forwardIpc(() => commands.getSyncPresets)
  * Saves a preset at the end of the list, or over the one with its name where that stands. Answers
  * the list after, or `listFull` past the cap.
  */
-export async function saveSyncPreset(preset: SyncPreset): Promise<SyncResult<SyncPreset[], SyncPresetSaveRefusal>> {
+export async function saveSyncPreset(preset: SyncPreset): Promise<SyncResult<SyncPreset[], PresetSaveRefusal>> {
   return result(await commands.saveSyncPreset(preset))
 }
 

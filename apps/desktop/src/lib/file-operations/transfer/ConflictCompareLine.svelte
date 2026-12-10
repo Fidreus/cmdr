@@ -96,7 +96,12 @@
         {:else if compare.view.kind === 'unavailable'}
             {@render showDifferencesButton()}
         {:else}
-            <span class="compare-verdict {compare.view.kind}">
+            <span
+                class="compare-verdict"
+                class:same={compare.view.kind === 'same'}
+                class:differs={compare.view.kind === 'differs'}
+                class:unreadable={compare.view.kind === 'unreadable'}
+            >
                 {#if compare.view.kind === 'same'}
                     <span class="compare-verdict-icon" aria-hidden="true"><Icon name="circle-check" size={14} /></span>
                 {:else if compare.view.kind === 'unreadable'}

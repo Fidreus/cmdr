@@ -7,8 +7,9 @@
  * per window. Nothing throws when a window forgets — it just renders wrong
  * forever — so the only way to catch it is by reading the sources.
  *
- * Three guards live here: the reactive-settings layer, the language and
- * formatting sync, and the store-access classification.
+ * The guards here: the reactive-settings layer, the language and formatting
+ * sync, the right-click owner, the custom theme, and the store-access
+ * classification.
  *
  * Sibling guard: `window-settings.test.ts` pins the route → settings-access
  * classification the root layout's init reads.
@@ -203,6 +204,18 @@ describe('window route coverage', () => {
     expect(ownInstalls, 'Only the root layout installs it; a second install double-handles every right-click.').toEqual(
       [],
     )
+  })
+
+  it('paints the custom theme in every window, from the root layout alone', () => {
+    // A window that skipped it would paint the preboot's cached theme and then never follow a
+    // change, a scheme flip, or forced colors. A second init would double every listener.
+    const rootLayout = readFileSync(path.join(routesRoot, '+layout.svelte'), 'utf8')
+    expect(rootLayout).toContain('initTheme(')
+
+    const ownInits = [...pages, ...pages.flatMap(ancestorLayouts).map((l) => path.relative(routesRoot, l))]
+      .filter((file) => file !== '+layout.svelte')
+      .filter((file) => readFileSync(path.join(routesRoot, file), 'utf8').includes('initTheme('))
+    expect(ownInits, 'Only the root layout starts the theme module.').toEqual([])
   })
 
   it('resolves a store-access classification for every window route', () => {

@@ -143,7 +143,7 @@ fn every_grammar_row_holds_for_the_typed_path() {
         // Arithmetic reads as the row's host does (on macOS and Linux `//s/sh/x` is `/s/sh/x`).
         reading_as(flavor, || {
             assert_eq!(
-                typed.file_name().unwrap_or(""),
+                typed.file_name().map_or("", AppName::as_str),
                 case.basename.as_deref().unwrap_or_default(),
                 "basename of {what}"
             );
@@ -203,7 +203,11 @@ fn every_escape_row_holds() {
             );
         }
         if let Some(basename) = &case.basename {
-            assert_eq!(path.file_name(), Some(basename.as_str()), "basename of {what}");
+            assert_eq!(
+                path.file_name().map(AppName::as_str),
+                Some(basename.as_str()),
+                "basename of {what}"
+            );
             assert_eq!(
                 path_grammar::basename_in_volume(&case.path, flavor).as_ref(),
                 Some(basename),
@@ -299,11 +303,11 @@ fn parent_join_and_file_name_work_on_every_root() {
         assert_eq!(path.as_str(), text);
         reading_as(flavor, || {
             assert_eq!(path.parent().map(AppPath::as_str), parent, "parent of {text}");
-            assert_eq!(path.file_name(), file, "file name of {text}");
+            assert_eq!(path.file_name().map(AppName::as_str), file, "file name of {text}");
             assert_eq!(path.is_root(), parent.is_none(), "{text}");
             let child = path.join(name("n")).expect("a plain name joins");
             assert_eq!(child.parent(), Some(path.as_app_path()), "{text}");
-            assert_eq!(child.file_name(), Some("n"));
+            assert_eq!(child.file_name().map(AppName::as_str), Some("n"));
         });
     }
 }
@@ -328,7 +332,7 @@ fn a_pick_segment_is_a_name_and_the_parent_answers_the_pick() {
 fn backslash_and_colon_are_name_characters_on_posix_and_in_scheme_paths() {
     let path = posix("/a\\b/c:d");
     assert_eq!(path.names().collect::<Vec<_>>(), ["a\\b", "c:d"]);
-    assert_eq!(path.file_name(), Some("c:d"));
+    assert_eq!(path.file_name().map(AppName::as_str), Some("c:d"));
     assert!(AppPathBuf::parse("sftp://h/a\\b", PathFlavor::Windows).is_ok());
     reading_as(PathFlavor::Windows, || {
         assert_eq!(win("C:/x").join(name("a\\b")), Err(NotAnAppPath::Backslash));
@@ -395,6 +399,22 @@ fn rebase_moves_a_path_to_a_new_root() {
         );
     }
     assert_eq!(RelativeAppPath::new("a/../b").err(), Some(NotAnAppPath::DotName));
+}
+
+#[test]
+fn a_relative_tail_leaves_as_wire_text_and_steps_to_its_parent_typed() {
+    let rel = RelativeAppPath::new("a/b/c").expect("a tail");
+    assert_eq!(rel.wire(), "a/b/c");
+    assert!(matches!(rel.wire(), Cow::Borrowed(_)), "a tail with no escape borrows");
+    let parent = rel.parent().expect("a parent");
+    assert_eq!(parent.wire(), "a/b");
+    assert_eq!(parent.parent().map(RelativeAppPath::wire).as_deref(), Some("a"));
+    assert_eq!(RelativeAppPath::new("a").expect("a tail").parent(), None);
+    assert_eq!(RelativeAppPath::new("").expect("the empty tail").parent(), None);
+    // An escape leaves as its own spelling, as a path's does.
+    let listed = posix("/d/caf\u{10FEE9}/x");
+    let tail = listed.strip_prefix(&posix("/d")).expect("under /d");
+    assert_eq!(tail.wire(), "caf\u{10FEE9}/x");
 }
 
 #[test]
@@ -488,27 +508,56 @@ fn a_name_is_looked_up_by_its_borrowed_form() {
 }
 
 #[test]
+fn an_extension_check_folds_ascii_case_only() {
+    let zip = posix("/d/Archive.ZiP");
+    let extension = zip.extension().expect("an extension");
+    assert!(extension.eq_ignore_ascii_case("zip"));
+    assert!(!extension.eq_ignore_ascii_case("zi"));
+    assert!(
+        !posix("/d/a.tar.gz")
+            .extension()
+            .expect("an extension")
+            .eq_ignore_ascii_case("tar.gz")
+    );
+    // An escape is never ASCII, so a name holding one matches no ASCII extension.
+    let escaped = posix("/d/a.zi\u{10FEE9}");
+    assert!(!escaped.extension().expect("an extension").eq_ignore_ascii_case("zip"));
+}
+
+#[test]
 fn extension_stem_and_with_file_name_read_as_path_does() {
     for (text, stem, ext) in [
         ("/d/a.tar.gz", Some("a.tar"), Some("gz")),
         ("/d/.bashrc", Some(".bashrc"), None),
-        ("/d/a.", Some("a"), Some("")),
         ("/d/a", Some("a"), None),
         ("/", None, None),
     ] {
         let path = posix(text);
-        assert_eq!(path.file_stem(), stem, "{text}");
-        assert_eq!(path.extension(), ext, "{text}");
+        assert_eq!(path.file_stem().map(AppName::as_str), stem, "{text}");
+        assert_eq!(path.extension().map(AppName::as_str), ext, "{text}");
         assert_eq!(
-            path.file_stem(),
+            path.file_stem().map(AppName::as_str),
             Path::new(text).file_stem().and_then(|s| s.to_str()),
             "{text}"
         );
         assert_eq!(
-            path.extension(),
+            path.extension().map(AppName::as_str),
             Path::new(text).extension().and_then(|s| s.to_str()),
             "{text}"
         );
+    }
+    // Where `Path` answers a part no `AppName` can hold, the typed split departs from it:
+    // `a.`'s empty extension is `None`, and `..x`'s `.` stem (`...`'s `..`) is the whole name.
+    for (text, stem, path_stem, path_ext) in [
+        ("/d/a.", "a", "a", ""),
+        ("/d/..x", "..x", ".", "x"),
+        ("/d/...", "...", "..", ""),
+    ] {
+        let path = posix(text);
+        assert_eq!(path.extension(), None, "{text}");
+        assert_eq!(path.file_stem().map(AppName::as_str), Some(stem), "{text}");
+        assert_eq!(Path::new(text).file_stem().and_then(|s| s.to_str()), Some(path_stem));
+        assert_eq!(Path::new(text).extension().and_then(|s| s.to_str()), Some(path_ext));
     }
     let renamed = posix("/d/a.txt").with_file_name(name("b.txt"));
     assert_eq!(renamed.map(AppPathBuf::into_string).as_deref(), Ok("/d/b.txt"));
@@ -758,6 +807,22 @@ fn to_native_posix_is_the_text_with_its_escapes_decoded() {
     );
     assert_eq!(win("C:/x").to_native_posix(), Err(NativeRefusal::WrongFlavor));
     assert_eq!(posix("sftp://h/x").to_native_posix(), Err(NativeRefusal::NotLocal));
+}
+
+/// One name crosses down as a whole path does: each escape of the target's alphabet decoded,
+/// the other alphabet's refused, and a name Win32 can't store refused for Windows.
+#[test]
+fn a_name_crosses_to_native_with_its_escapes_decoded() {
+    let name = |text: &'static str| AppName::from_app_spelling(text).unwrap();
+    assert_eq!(name("caf\u{10FEE9}").to_native_posix().as_deref(), Ok(&b"caf\xe9"[..]));
+    assert_eq!(name("a\\b").to_native_posix().as_deref(), Ok(&b"a\\b"[..]));
+    assert_eq!(name("a\u{10E800}").to_native_posix(), Err(NativeRefusal::ForeignEscape));
+    assert_eq!(name("a\u{10E800}b").to_native_windows(), Ok(vec![0x61, 0xD800, 0x62]));
+    assert_eq!(name("a:b").to_native_windows(), Err(NativeRefusal::ForbiddenCharacter));
+    assert_eq!(
+        name("caf\u{10FEE9}").to_native_windows(),
+        Err(NativeRefusal::ForeignEscape)
+    );
 }
 
 #[test]
@@ -1082,8 +1147,8 @@ fn the_wire_is_a_plain_string() {
 }
 
 #[test]
-fn display_is_the_wire_and_debug_names_the_type() {
+fn wire_is_the_text_and_debug_names_the_type() {
     let path = posix("/a/b");
-    assert_eq!(path.to_string(), "/a/b");
+    assert_eq!(path.wire(), "/a/b");
     assert_eq!(format!("{path:?}"), "AppPath(\"/a/b\")");
 }

@@ -8,10 +8,9 @@
 //! volume through `bridge.rs`.
 //! `DETAILS.md` § "Byte sources".
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::collections::VecDeque;
 use std::future::Future;
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -99,7 +98,7 @@ impl RangeReader {
     async fn open(volume: Arc<dyn Volume>, path: AppPathBuf) -> Result<Self, VolumeError> {
         let entry = volume.get_metadata(&path).await?;
         if entry.is_directory {
-            return Err(VolumeError::IsADirectory(path.to_string()));
+            return Err(VolumeError::IsADirectory(path.wire().into_owned()));
         }
         let size = entry.size.ok_or(VolumeError::NotSupported)?;
         Ok(Self { volume, path, size })
@@ -231,7 +230,7 @@ impl VolumeSource {
             Err(first) => {
                 debug!(
                     "viewer volume source: read at {offset} failed ({first}); reopening {} once",
-                    cmdr_fs::log_private::LogPrivate::file_path(self.path.as_str()),
+                    cmdr_fs::log_private::LogPrivate::file_path(&self.path),
                     first = cmdr_fs::log_error::LogError(&first)
                 );
                 let fresh = self.reopen(reader)?;
@@ -346,7 +345,7 @@ pub(super) fn open_on_volume(
     Ok(OpenedFile {
         source: Arc::new(source.reporting_replacement_to(replaced.clone())),
         total_bytes: size,
-        file_name: path.file_name().map_or_else(|| path.to_string(), str::to_owned),
+        file_name: path.file_name().map_or_else(|| path.wire(), AppName::wire).into_owned(),
     })
 }
 
@@ -355,17 +354,4 @@ pub(super) fn size_on_volume(volume: &Arc<dyn Volume>, path: &AppPath, runtime: 
     let entry =
         super::bridge::block_on(runtime, volume.get_metadata(path)).map_err(|e| map_volume_error(e, None, path))?;
     Ok(entry.size.unwrap_or(0))
-}
-
-/// A path the host's seams hand the viewer as a `std::path` value (`open_session`'s wire
-/// text, a picture's `DocumentImages::on_volume`), as the app path its volume reads. The
-/// viewer's one crossing in, lossless both ways with [`host_path_of`]; both go when the
-/// app's viewer host hands typed paths (its IPC edge converts).
-pub(super) fn app_path_of(path: &Path) -> AppPathBuf {
-    AppPath::legacy_unchecked(path).into_owned()
-}
-
-/// [`app_path_of`]'s way back: a picture's path on its way to the host.
-pub(super) fn host_path_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
 }

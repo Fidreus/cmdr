@@ -40,6 +40,7 @@ export function getSyncIconPath(status: SyncStatus | undefined): string | undefi
   const iconMap: Record<SyncStatus, string | undefined> = {
     synced: asset('icons/sync-synced.svg'),
     online_only: asset('icons/sync-online-only.svg'),
+    always_kept: asset('icons/sync-always-kept.svg'),
     uploading: asset('icons/sync-uploading.svg'),
     downloading: asset('icons/sync-downloading.svg'),
     unknown: undefined,
@@ -53,6 +54,7 @@ export function getSyncStatusLabelKey(status: SyncStatus | undefined): MessageKe
   const keyMap: Record<SyncStatus, MessageKey | undefined> = {
     synced: 'fileExplorer.fileIcon.sync.synced',
     online_only: 'fileExplorer.fileIcon.sync.onlineOnly',
+    always_kept: 'fileExplorer.fileIcon.sync.alwaysKept',
     uploading: 'fileExplorer.fileIcon.sync.uploading',
     downloading: 'fileExplorer.fileIcon.sync.downloading',
     unknown: undefined,
@@ -162,6 +164,7 @@ export function createParentEntry(parentPath: string, stats?: DirStats): FileEnt
     iconId: 'dir',
     recursiveSize: stats?.recursiveSize,
     recursivePhysicalSize: stats?.recursivePhysicalSize,
+    shownSize: stats?.shownSize,
     recursiveFileCount: stats?.recursiveFileCount,
     recursiveDirCount: stats?.recursiveDirCount,
     // The ".." row shows the CURRENT folder's size — the exact dir the user
@@ -312,12 +315,7 @@ export async function fetchVisibleRange(params: FetchRangeParams): Promise<Fetch
   const useAppIcons = getUseAppIconsForDocuments()
   void prefetchIcons(iconIds, useAppIcons)
 
-  // Detect + fetch custom-folder icons for the visible directory rows. The
-  // backend defers the kHasCustomIcon getxattr off the bulk-listing hot path, so
-  // we drive it here only for the bounded set of directories on screen. Plain
-  // folders stay generic; listed packages already arrive as `pkg:` ids above.
-  const visibleDirPaths = entries.filter((e) => e.isDirectory && !e.isSymlink).map((e) => e.path)
-  void prefetchCustomFolderIcons(visibleDirPaths, useAppIcons)
+  const visibleDirPaths = prefetchCustomFolderIconsFor(entries, useAppIcons)
   // Ask macOS about the visible dotted folders the package list doesn't know; a
   // package comes back as a `directory-diff` carrying `isPackage` and a `pkg:`
   // icon. The backend filters the names and no-ops off the local disk.
@@ -374,14 +372,29 @@ export function shouldResetCache(
 }
 
 /**
- * Re-fetches icons for already-cached entries.
- * Called when the extension icon cache is cleared to refresh icons for visible files.
+ * Detects and fetches custom-folder icons for the real folders among `entries`, returning
+ * their paths. The backend defers that detection (`getxattr`, `desktop.ini`) off the
+ * bulk-listing hot path, so it runs only for the bounded set of rows on screen. Plain
+ * folders stay generic; listed packages already arrive as `pkg:` ids.
+ */
+function prefetchCustomFolderIconsFor(entries: FileEntry[], useAppIcons: boolean): string[] {
+  const dirPaths = entries.filter((e) => e.isDirectory && !e.isSymlink).map((e) => e.path)
+  void prefetchCustomFolderIcons(dirPaths, useAppIcons)
+  return dirPaths
+}
+
+/**
+ * Re-fetches icons for already-cached entries, after a flush (theme, accent, app color,
+ * "use app icons"). Custom-icon folders are asked about again too: they keep the `dir`
+ * iconId, so their flushed `path:` icons would otherwise stay gone until the next
+ * navigation (#1479).
  */
 export function refetchIconsForEntries(entries: FileEntry[]): void {
   if (entries.length === 0) return
   const iconIds = entries.map((e) => e.iconId).filter((id) => id)
   const useAppIcons = getUseAppIconsForDocuments()
   void prefetchIcons(iconIds, useAppIcons)
+  prefetchCustomFolderIconsFor(entries, useAppIcons)
 }
 
 /**
@@ -436,6 +449,7 @@ function writeFolderReading(entry: FileEntry, stat: DirStats | null | undefined)
   if (stat) {
     entry.recursiveSize = stat.recursiveSize
     entry.recursivePhysicalSize = stat.recursivePhysicalSize
+    entry.shownSize = stat.shownSize
     entry.recursiveFileCount = stat.recursiveFileCount
     entry.recursiveDirCount = stat.recursiveDirCount
     entry.recursiveHasSymlinks = stat.recursiveHasSymlinks

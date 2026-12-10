@@ -15,6 +15,7 @@ use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
+use cmdr_fs::app_path::{Namer, edited_spelling, typed_spelling};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::{NameRules, PortabilityWarning, ValidationError, validate_filename};
 
@@ -201,6 +202,10 @@ impl NameEdits {
 
 /// The parsed spec, built once per preview.
 pub struct Compiled {
+    /// The alphabet of the folder's volume, which every piece a person TYPED (the masks'
+    /// literal text, the search and its replacement, a Results name) is read literally
+    /// through ([`Self::for_volume`]).
+    namer: Namer,
     name_mask: Mask,
     extension_mask: Mask,
     transform: CompiledTransform,
@@ -208,12 +213,27 @@ pub struct Compiled {
 }
 
 impl Compiled {
+    /// [`Self::for_volume`] on this host's own disk.
     pub fn new(spec: &MultiRenameSpec) -> Result<Self, SpecError> {
-        let name_mask = Mask::parse(&spec.name_mask).map_err(|error| SpecError::NameMask { error })?;
-        let extension_mask = Mask::parse(&spec.extension_mask).map_err(|error| SpecError::ExtensionMask { error })?;
+        Self::for_volume(spec, Namer::HOST)
+    }
+
+    /// The spec compiled for a folder on a volume whose names spell in `namer`'s alphabet.
+    ///
+    /// Decision/Why: a new name is DERIVED from a real one (`[N]` reads the row's own
+    /// spelling, escapes and all, so `caf\xE9.txt` keeps its byte) with pieces a person TYPED
+    /// in between. Each typed piece (the masks' literal text, the search, the replacement) is
+    /// spelled literally here, once (`typed_spelling`): a pasted escape-range character stays
+    /// that character, ❌ never a live escape naming another byte, and the name a row comes
+    /// out with is app spelling throughout, which the row's join reads as such.
+    pub fn for_volume(spec: &MultiRenameSpec, namer: Namer) -> Result<Self, SpecError> {
+        let typed = |text: &str| typed_spelling(text, namer).into_owned();
+        let name_mask = Mask::parse(&typed(&spec.name_mask)).map_err(|error| SpecError::NameMask { error })?;
+        let extension_mask =
+            Mask::parse(&typed(&spec.extension_mask)).map_err(|error| SpecError::ExtensionMask { error })?;
         let replace = (!spec.search.is_empty()).then(|| Replace {
-            search: spec.search.clone(),
-            replace: spec.replace.clone(),
+            search: typed(&spec.search),
+            replace: typed(&spec.replace),
             case_sensitive: spec.case_sensitive,
             first_only: spec.first_only,
             include_extension: spec.include_extension,
@@ -230,6 +250,7 @@ impl Compiled {
         .compile()
         .map_err(|ReplaceError::BadRegex { detail }| SpecError::BadRegex { detail })?;
         Ok(Self {
+            namer,
             name_mask,
             extension_mask,
             transform,
@@ -252,7 +273,7 @@ impl Compiled {
     ) -> Result<String, FieldGap> {
         // Composed, so a range never splits a letter from its accent in a name an
         // SMB share or HFS stores decomposed.
-        let file_name: String = entry.name.nfc().collect();
+        let file_name: String = entry.name.wire().nfc().collect();
         let (parent, grandparent) = folder_names(dir);
         self.render(&RowFacts {
             file_name: &file_name,
@@ -399,7 +420,7 @@ pub(crate) fn local_time_in(unix_seconds: u64, zone: &TimeZone) -> Option<DateTi
 /// entry, hidden ones included, is in `siblings`. A row the user named by hand in
 /// Results (`edits`) takes that name instead of the computed one, and every check.
 /// `media` answers each row's media facts. A new name is judged by `rules`, the
-/// folder's filesystem's (`Operations::name_rules_at`).
+/// folder's filesystem's (`Operations::naming_in_folder`).
 pub(crate) fn preview(
     compiled: &Compiled,
     dir: &Path,
@@ -413,18 +434,24 @@ pub(crate) fn preview(
         .iter()
         .enumerate()
         .map(|(position, (row, entry))| {
-            let typed = edits.get(&entry.name);
+            let typed = edits.get(&entry.name.wire());
+            let computed = compiled.new_name(entry, dir, position, media.media(entry));
             let new_name = match typed {
-                Some(typed) => Ok(compiled.finish(typed.to_string())),
-                None => compiled.new_name(entry, dir, position, media.media(entry)),
+                // A Results name is typed over the name the file showed in its own spelling:
+                // what the person left keeps that spelling, the rest reads literally.
+                Some(typed) => {
+                    let shown = computed.unwrap_or_else(|_| entry.name.wire().into_owned());
+                    Ok(compiled.finish(edited_spelling(&shown, typed, compiled.namer)))
+                }
+                None => computed,
             };
             // A row a media field has no text for keeps its name until it does.
             let (new_name, status, warning) = match new_name {
-                Err(gap) => (entry.name.clone(), gap_status(gap), None),
+                Err(gap) => (entry.name.wire().into_owned(), gap_status(gap), None),
                 Ok(new_name) => {
                     let (status, warning) = match check(&new_name, rules) {
                         Err(reason) => (RowStatus::InvalidName { reason }, None),
-                        Ok(_) if compiled.same_name(&new_name, &entry.name) => (RowStatus::Unchanged, None),
+                        Ok(_) if compiled.same_name(&new_name, &entry.name.wire()) => (RowStatus::Unchanged, None),
                         Ok(warning) => (RowStatus::Ready, warning),
                     };
                     (new_name, status, warning)
@@ -432,7 +459,7 @@ pub(crate) fn preview(
             };
             PreviewRow {
                 row: *row,
-                old_name: entry.name.clone(),
+                old_name: entry.name.wire().into_owned(),
                 new_name,
                 status,
                 icon_id: Some(entry.icon_id.clone()),
@@ -465,7 +492,7 @@ pub fn preview_names(
     edits: &NameEdits,
     media: &dyn MediaLookup,
 ) -> Vec<PreviewRow> {
-    let by_name: HashMap<&str, &FileEntry> = siblings.iter().map(|e| (e.name.as_str(), e)).collect();
+    let by_name: HashMap<Cow<'_, str>, &FileEntry> = siblings.iter().map(|e| (e.name.wire(), e)).collect();
     let mut present: Vec<(usize, &FileEntry)> = Vec::with_capacity(names.len());
     let mut missing: Vec<usize> = Vec::new();
     for (row, name) in names.iter().enumerate() {
@@ -509,7 +536,7 @@ struct Claim {
 /// is linear, never a pass per link.
 fn settle(preview: &mut [PreviewRow], siblings: &[FileEntry]) {
     let (claims, mut staying) = {
-        let names: HashSet<&str> = siblings.iter().map(|s| s.name.as_str()).collect();
+        let names: HashSet<Cow<'_, str>> = siblings.iter().map(|s| s.name.wire()).collect();
         let claims: Vec<Claim> = preview
             .iter()
             .enumerate()
@@ -526,8 +553,8 @@ fn settle(preview: &mut [PreviewRow], siblings: &[FileEntry]) {
         let leaving: HashSet<&str> = claims.iter().map(|c| preview[c.index].old_name.as_str()).collect();
         let staying: HashSet<String> = siblings
             .iter()
-            .filter(|s| !leaving.contains(s.name.as_str()))
-            .map(|s| fold(&s.name))
+            .filter(|s| !leaving.contains(&*s.name.wire()))
+            .map(|s| fold(&s.name.wire()))
             .collect();
         (claims, staying)
     };

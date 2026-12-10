@@ -150,9 +150,18 @@ export const commands = {
   getFileAt: (listingId: string, index: number, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -320,6 +329,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_file_at', { listingId, index, includeHidden })),
@@ -333,9 +350,18 @@ export const commands = {
   getFileBeside: (listingId: string, name: string, side: RowBeside, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -503,6 +529,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_file_beside', { listingId, name, side, includeHidden })),
@@ -517,9 +551,18 @@ export const commands = {
   getArchiveSetFirstPart: (listingId: string, name: string, includeHidden: boolean) =>
     typedError<
       {
-        // The entry's own filename (the last path component).
+        /**
+         *  The entry's own filename (the last path component), in app spelling. On the wire,
+         *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+         *  one, else this name's wire text ([`AppName::wire`]).
+         */
         name: string
-        // The entry's full path, in the namespace its volume reports.
+        /**
+         *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+         *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+         *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+         *  wire ([`AppPath::wire`]).
+         */
         path: string
         // `true` for a directory (and for a symlink the backend resolved to one).
         isDirectory: boolean
@@ -687,6 +730,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  What the row's Size cell shows under each "Size display" setting (a
+         *  folder's from its recursive sizes), plus whether its two sizes differ
+         *  enough to warn. The frontend picks the field its setting names and
+         *  decides nothing. Derived at serialization, never stored: in Rust, read
+         *  [`FileEntry::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       ListingLookupError
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
@@ -860,7 +911,7 @@ export const commands = {
   appPathsFromNative: (paths: string[]) => __TAURI_INVOKE<NativePathCrossing[]>('app_paths_from_native', { paths }),
   /**
    *  Which names the filesystem holding `dir` on `volume_id` takes
-   *  (`cmdr_operations::Operations::name_rules_at`), for the rename editor's and the
+   *  (`cmdr_operations::Operations::naming_in_folder`), for the rename editor's and the
    *  New folder dialog's keystroke checks (asked once per editor), and the transfer
    *  dialog's destination (asked as the typed path settles). The create, rename, or
    *  transfer itself meets the destination's refusals again, so a slow answer (2 s, a
@@ -946,6 +997,13 @@ export const commands = {
    */
   storedSpellings: (volumeId: string, paths: string[]) =>
     __TAURI_INVOKE<TimedOut<string[]>>('stored_spellings', { volumeId, paths }),
+  /**
+   *  The address the box's text `edited` means, given the `prefill` address it was last set
+   *  from and the transfer's `source_paths`. Pure text work, no I/O; async so it never runs
+   *  on the main thread.
+   */
+  editedDestination: (prefill: string, edited: string, sourcePaths: string[]) =>
+    __TAURI_INVOKE<string>('edited_destination', { prefill, edited, sourcePaths }),
   /**
    *  Creates a folder. Thin pass-through to the managed create op
    *  (`Operations::create_directory_managed`): expand tilde (root only), answer within
@@ -1179,7 +1237,7 @@ export const commands = {
    *  `home_folder.rs`). Asked before a confirm dialog or the rename editor opens,
    *  so no confirm UI ever shows for one the engine would refuse. Cheap: a path
    *  compare plus a few `stat`s. Before `install` there's no engine, so nothing
-   *  to refuse with yet; the start itself refuses then.
+   *  to refuse with yet; the start itself refuses then. A `..` row refuses.
    */
   checkHomeFolderGuard: (sources: string[], volumeId: string | null, action: HomeFolderAction) =>
     __TAURI_INVOKE<
@@ -1308,6 +1366,11 @@ export const commands = {
       // Would cause infinite recursion.
       | { type: 'destination_inside_source'; source: string; destination: string }
       /**
+       *  A copy or move out of an archive would land `source` (an entry) on `archive`
+       *  itself. Refused up front (`archive_edit/DETAILS.md` § "Onto its own archive").
+       */
+      | { type: 'lands_on_its_own_archive'; source: string; archive: string }
+      /**
        *  Two of the selected items carry the same name, so they would land on one
        *  destination path and fight over it. Refused before anything is written:
        *  a cross-filesystem move stages both under that one name, and whichever
@@ -1397,16 +1460,19 @@ export const commands = {
       | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
       | { type: 'symlink_loop'; path: string }
       /**
-       *  The destination's file system refused to hold a symlink the copy carries
-       *  (a share or file system with no link operation: `ENOTSUP`, `ENOSYS`; Windows, which makes none yet).
-       *  The link is made under a temp name first, so whatever held `path` is still
-       *  there, untouched; `path` is the name the link was meant to take.
-       *
+       *  The destination's file system refused to hold a symlink the copy carries (no link
+       *  operation: `ENOTSUP`, `ENOSYS`; on Windows FAT or exFAT). The link is staged under a
+       *  temp name, so whatever held `path`, the name the link was meant to take, is untouched.
        *  ❗ Built from the errno at the link's creation
-       *  (`error_classification::classify_link_creation_error`), ❌ never from a
-       *  message.
+       *  (`error_classification::classify_link_creation_error`), ❌ never from a message.
        */
       | { type: 'links_not_supported'; path: string }
+      /**
+       *  Windows refused a symlink because Cmdr may not make one (`ERROR_PRIVILEGE_NOT_HELD`: no
+       *  Developer Mode, no elevated token), though the drive holds links. Staged and built like
+       *  [`LinksNotSupported`](Self::LinksNotSupported).
+       */
+      | { type: 'links_need_developer_mode'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -1579,12 +1645,10 @@ export const commands = {
        */
       | { type: 'folder_holds_unlisted_items'; path: string }
       /**
-       *  An Overwrite met a file the OS can't tell apart from its source: no node
-       *  identity on one side or both (`cmdr_fs::file_identity::Sameness::Unknown`, a
-       *  filesystem that reports no file id). The two might be one file, and
-       *  overwriting it would truncate the source, so the copy refused before writing
-       *  anything. `path` is the destination file. Not transient: a retry meets the
-       *  same filesystem.
+       *  A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
+       *  an existing archive) met an item the OS can't tell from its source
+       *  (`Sameness::Unknown`, no file id). They might be one, so it refused first.
+       *  `path` is the destination. Not transient: a retry meets the same filesystem.
        */
       | { type: 'cant_tell_if_same_file'; path: string }
       /**
@@ -2468,7 +2532,11 @@ export const commands = {
       __TAURI_INVOKE('check_rename_validity', { dir, oldName, newName, volumeId }),
     ),
   /**
-   *  Renames a file or directory. When `force` is true, proceeds even if the destination exists.
+   *  Renames `from` to what the person made of its shown name in the inline editor
+   *  (`edited_name`): the backend builds the target (`RenameTarget::edited_name`, over
+   *  `AppNameBuf::from_edit`), so what they left untouched keeps its spelling and an escaped
+   *  name never lands as its U+FFFD look-alike. When `force` is true, proceeds even if the
+   *  destination exists.
    *
    *  When `volume_id` is provided and not `"root"`, routes through the Volume trait
    *  (needed for MTP and other non-local volumes). Otherwise uses `std::fs::rename`.
@@ -2477,8 +2545,10 @@ export const commands = {
    *  answers `StillRunning` and reports its end on `mutation-settled`
    *  (`crates/cmdr-operations/src/mutation_reply.rs`).
    */
-  renameFile: (from: string, to: string, force: boolean, volumeId: string | null, initiator: Initiator) =>
-    typedError<MutationReply, MutationError>(__TAURI_INVOKE('rename_file', { from, to, force, volumeId, initiator })),
+  renameFile: (from: string, editedName: string, force: boolean, volumeId: string | null, initiator: Initiator) =>
+    typedError<MutationReply, MutationError>(
+      __TAURI_INVOKE('rename_file', { from, editedName, force, volumeId, initiator }),
+    ),
   /**
    *  Opens a session over the pane's selection: `selected_indices` are backend row
    *  numbers in rename order (`None` for every row the pane shows), read at
@@ -2725,7 +2795,7 @@ export const commands = {
    *  it stands. Answers the list after, or `listFull` past `MAX_PRESETS`.
    */
   saveSyncPreset: (preset: SyncPreset) =>
-    typedError<SyncPreset[], SyncPresetSaveRefusal>(__TAURI_INVOKE('save_sync_preset', { preset })),
+    typedError<SyncPreset[], PresetSaveRefusal>(__TAURI_INVOKE('save_sync_preset', { preset })),
   // Deletes a preset by id. No-op when it isn't there. Answers the list after.
   deleteSyncPreset: (id: string) => __TAURI_INVOKE<SyncPreset[]>('delete_sync_preset', { id }),
   /**
@@ -2737,7 +2807,7 @@ export const commands = {
    *  Move up / Move down: swaps a preset with its neighbor. No-op at that end of the
    *  list or for an unknown id. Answers the list after.
    */
-  moveSyncPreset: (id: string, direction: SyncPresetMove) =>
+  moveSyncPreset: (id: string, direction: PresetMove) =>
     __TAURI_INVOKE<SyncPreset[]>('move_sync_preset', { id, direction }),
   // The settings the dialog last had, if any: the next ⌥⇧F5 opens with them.
   getSyncLastSettings: () =>
@@ -3087,6 +3157,16 @@ export const commands = {
    */
   hasFontMetrics: (fontId: string) => __TAURI_INVOKE<boolean>('has_font_metrics', { fontId }),
   /**
+   *  Drops every custom theme font's widths, in memory and on disk, whose family (the ID's first
+   *  part, a hash of the theme's stack) isn't in `keep_families`. The house family (`system`) always
+   *  stays. Answers how many files went.
+   *
+   *  The frontend calls it when the pane font changes, keeping the current family and any still
+   *  measuring, so a theme switch doesn't leave the last theme's widths behind for good.
+   */
+  pruneFontMetrics: (keepFamilies: string[]) =>
+    typedError<number, FontMetricsError>(__TAURI_INVOKE('prune_font_metrics', { keepFamilies })),
+  /**
    *  Gets icon data URLs for the requested icon IDs.
    *  Returns a map of icon_id -> base64 WebP data URL.
    *  Only fetches icons not already cached; clients should cache returned icons.
@@ -3258,6 +3338,13 @@ export const commands = {
   openPath: (path: string, volumeId: string | null) =>
     typedError<null, OpenPathError>(__TAURI_INVOKE('open_path', { path, volumeId })),
   /**
+   *  [`open_path`] past Cmdr's open rules: the system's default app, whatever a rule says. Backs
+   *  the "Open in {app}" button on the toast that says a rule's app is gone (`ruleAppMissing`).
+   *  Off macOS, where no rules apply, it's `open_path`.
+   */
+  openPathIgnoringRules: (path: string, volumeId: string | null) =>
+    typedError<null, OpenPathError>(__TAURI_INVOKE('open_path_ignoring_rules', { path, volumeId })),
+  /**
    *  The Google Drive web URLs for an item, or `None` when the path isn't one we can
    *  identify. Backs "Open in Google Drive", "Copy Google Drive link", and "Ask Gemini".
    *
@@ -3378,9 +3465,13 @@ export const commands = {
    *  Used by the frontend retry button when the initial listing timed out.
    */
   refreshVolumes: () => __TAURI_INVOKE<void>('refresh_volumes'),
-  // Registers a watcher for live space monitoring.
-  watchVolumeSpace: (watcherId: string, volumeId: string, path: string) =>
-    __TAURI_INVOKE<void>('watch_volume_space', { watcherId, volumeId, path }),
+  /**
+   *  Registers a watcher for live space monitoring of the disk under `folder`, a pane's folder
+   *  on `volume_id` (rooted at `volume_root`), and answers which disk that is. A pane re-asks on
+   *  every folder; within one disk that's one in-memory mount-table read and no new poll.
+   */
+  watchVolumeSpace: (watcherId: string, volumeId: string, volumeRoot: string, folder: string) =>
+    __TAURI_INVOKE<SpaceWatch>('watch_volume_space', { watcherId, volumeId, volumeRoot, folder }),
   // Stops monitoring for this watcher.
   unwatchVolumeSpace: (watcherId: string) => __TAURI_INVOKE<void>('unwatch_volume_space', { watcherId }),
   // Updates the change threshold at runtime (from settings).
@@ -3553,13 +3644,14 @@ export const commands = {
    *  Sends the crash report to the ingestion server, then deletes the local file.
    *  Skipped in debug builds, E2E builds (`playwright-e2e`), and CI to avoid polluting production
    *  data. The E2E skip mirrors `error_reporter::upload`: an E2E build is a release build, so without
-   *  it a crash during a test run would reach the live channel looking like a real user's.
+   *  it a crash during a test run would reach the live channel looking like a real user's. A skip
+   *  answers `KeptUnsent` and keeps the file aside, ❌ never "sent".
    *
    *  A failed send keeps the file, so the report is offered again next launch; the frontend words the
    *  typed [`ServerRequestError`] and decides its log level.
    */
   sendCrashReport: (reportId: string, email: string | null) =>
-    typedError<null, ServerRequestError>(__TAURI_INVOKE('send_crash_report', { reportId, email })),
+    typedError<CrashSendOutcome, ServerRequestError>(__TAURI_INVOKE('send_crash_report', { reportId, email })),
   /**
    *  Re-build the bundle and upload it. Returns the report's ID.
    *
@@ -3791,6 +3883,11 @@ export const commands = {
    *  Tauri command: returns the localized system strings. The frontend holds them
    *  in a reactive snapshot and substitutes the placeholders itself, re-reading
    *  this command whenever the OS locale changes.
+   *
+   *  ❗ Async, the build off the IPC thread: a cold build parses several `.loctable`
+   *  plists, which held the main thread for 173 ms at launch as a sync command
+   *  (macOS 27.2, `ipc_dispatch` timing, 2026-12-08, #1307). Past the read deadline
+   *  it answers the English defaults rather than wait.
    */
   getLocalizedSystemStrings: () => __TAURI_INVOKE<LocalizedSystemStrings>('get_localized_system_strings'),
   /**
@@ -3978,6 +4075,13 @@ export const commands = {
    */
   setMaxLogStorageMb: (value: number) => typedError<null, string>(__TAURI_INVOKE('set_max_log_storage_mb', { value })),
   /**
+   *  Shows this session's live `cmdr.log` in the file manager, or its folder while there's no
+   *  file (logging off, or nothing written yet). The backend's own log folder, which moves with
+   *  `CMDR_DATA_DIR` / `CMDR_LOG_DIR`, and through `reveal_in_file_manager`, which on a Store
+   *  install shows the package's private copy that Explorer can see (#1467).
+   */
+  revealLogFile: () => typedError<null, RevealLogError>(__TAURI_INVOKE('reveal_log_file')),
+  /**
    *  Enable or disable the Flow B error-report auto-dispatcher.
    *  Pushed live from the frontend whenever `updates.errorReports` changes.
    */
@@ -3991,6 +4095,17 @@ export const commands = {
    *  start and on each `state-recovery-queued` nudge; the queue drains, so each shows once.
    */
   takeStateRecoveries: () => __TAURI_INVOKE<StateRecovery[]>('take_state_recoveries'),
+  /**
+   *  Every list whose save didn't land since the last call, one per list. The main
+   *  window calls it at start and on each `unsaved-list-queued` nudge; the queue drains.
+   */
+  takeUnsavedLists: () => __TAURI_INVOKE<UnsavedList[]>('take_unsaved_lists'),
+  /**
+   *  Writes `list`'s pending change again: the unsaved-list notice's "Try again". The write can
+   *  wait out the rename's retry, so it runs off the IPC thread; a write still going at the
+   *  deadline answers `Unsaved`, and a later "Try again" finds it landed (`NothingPending`).
+   */
+  retryUnsavedList: (list: SavedList) => __TAURI_INVOKE<SaveRetry>('retry_unsaved_list', { list }),
   /**
    *  Settings snapshot for windows without `tauri-plugin-store` capability (the
    *  viewer). The viewer can't load `settings.json` itself by security design
@@ -4084,13 +4199,13 @@ export const commands = {
       __TAURI_INVOKE('set_global_go_to_latest_shortcut', { enabled, binding }),
     ),
   /**
-   *  Whether macOS will show Cmdr's notifications right now. Asked per send, so a
-   *  user who switches them back on doesn't have to restart Cmdr.
+   *  Whether the OS will show Cmdr's notifications right now. Asked per send, so a user who
+   *  switches them back on doesn't have to restart Cmdr.
    */
   getNotificationPermission: () => __TAURI_INVOKE<NotificationPermission>('get_notification_permission'),
   /**
-   *  Send a native notification. An `Err` carries the plugin's message for the
-   *  log only; nobody reads it.
+   *  Send a native notification. An `Err` carries the OS's message for the log only; nobody reads
+   *  it.
    */
   showNotification: (title: string, body: string) =>
     typedError<null, string>(__TAURI_INVOKE('show_notification', { title, body })),
@@ -4140,6 +4255,12 @@ export const commands = {
          *  `recursive_size_complete` is `true`; drives the muted "stale" treatment.
          */
         recursiveSizeStale: boolean
+        /**
+         *  What the folder's Size cell shows under each "Size display" setting, plus
+         *  whether its two sizes differ enough to warn. Derived at serialization,
+         *  never stored: in Rust, read [`DirStats::shown_sizes`].
+         */
+        shownSize: ShownSizes
       } | null,
       string
     >(__TAURI_INVOKE('get_dir_stats', { path })),
@@ -4812,6 +4933,12 @@ export const commands = {
    *  doubles the Dock icon. See [`super::relaunch`].
    */
   relaunchApp: () => __TAURI_INVOKE<void>('relaunch_app'),
+  /**
+   *  Why the picker this window just opened answered nothing. The webview calls it right
+   *  after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
+   *  that shows a picker.
+   */
+  takeEmptyPickReason: () => __TAURI_INVOKE<EmptyPickReason>('take_empty_pick_reason'),
   /**
    *  The recent-operations feed (newest first), paged — the alpha UI's "last 50 +
    *  load 50 more" and the Debug panel's list.
@@ -5561,7 +5688,8 @@ export const commands = {
   // Gets the default volume ID (root filesystem).
   getDefaultVolumeId: () => __TAURI_INVOKE<string>('get_default_volume_id'),
   /**
-   *  Gets space information for a volume at the given path.
+   *  Gets space information for the disk holding `path`, read at its nearest existing folder
+   *  (`get_volume_space_at_nearest_folder`, #1392).
    *
    *  A mounted filesystem and a device storage both have a size, so everything
    *  this command can answer is [`SpaceInfo::Bounded`]. Storage with no ceiling
@@ -5887,7 +6015,8 @@ export const commands = {
       username: string
       /**
        *  ❗ `false` once this run asked macOS and got nothing usable (no password, a denial, or
-       *  one the server turned down): the button would do nothing, so it isn't offered.
+       *  one the server turned down): the button would do nothing, so it isn't offered. Always
+       *  `false` on Windows, where only the account is readable (`platform::READS_PASSWORD`).
        */
       canTry: boolean
     } | null>('system_saved_smb_account', { host }),
@@ -6075,9 +6204,11 @@ export const commands = {
   disconnectNetworkHost: (host: NetworkHost) => __TAURI_INVOKE<string[]>('disconnect_network_host', { host }),
   /**
    *  Whether a share from `host` is mounted, found the way [`disconnect_network_host`] finds what
-   *  to unmount: the kernel's mount table snapshot (`statfs`-free, so it can't stall), matched by
-   *  every name the host dials on its port. What a Servers row's menu asks before it offers
-   *  Disconnect, so the item never answers "no mounted shares". Reads no password.
+   *  to unmount (`os_mount::smb_mounts_from_host`: the kernel's mount table snapshot, or Windows'
+   *  mapped drives; neither touches a mount, so it can't stall), matched by every name the host
+   *  dials on its port. What a Servers row's menu asks before it offers Disconnect, so the item
+   *  never answers "no mounted shares". Reads no password. Off the main thread under the 2 s read
+   *  tier: Windows' drive table refreshes from the OS when its cache is stale.
    */
   smbHostHasMounts: (host: NetworkHost) => __TAURI_INVOKE<boolean>('smb_host_has_mounts', { host }),
   /**
@@ -6788,14 +6919,42 @@ export const commands = {
     typedError<null, RetryOpenWithError>(__TAURI_INVOKE('retry_open_with', { retryId })),
   /**
    *  The name of the app a file opens in by default, for the "Opening in …" toast that
-   *  Enter and double-click raise.
+   *  Enter and double-click raise, and the missing-app toast's "Open in …" button.
    *
-   *  Asked by the file's extension only (`macos_icons::default_app_path_for_extension`),
-   *  so a file on a slow share answers as fast as a local one. `None` when the file has
-   *  no extension, nothing claims it, or the lookup overran: the toast then words its
-   *  nameless variant.
+   *  Unless `ignore_rules`, an open rule for the file's extension answers first: its app's name,
+   *  or `None` when that app is gone (the open then refuses with `ruleAppMissing`, whose toast
+   *  replaces this one). With `ignore_rules`, or with no rule, the OS's default answers, asked by
+   *  the file's extension only
+   *  (`macos_icons::default_app_path_for_extension`), so a file on a slow share answers as fast
+   *  as a local one. `None` when the file has no extension, nothing claims it, or the lookup
+   *  overran: the toast then words its nameless variant.
    */
-  defaultAppName: (path: string) => __TAURI_INVOKE<string | null>('default_app_name', { path }),
+  defaultAppName: (path: string, ignoreRules: boolean) =>
+    __TAURI_INVOKE<string | null>('default_app_name', { path, ignoreRules }),
+  // Every rule, in list order, with where its app is now.
+  openRulesList: () => __TAURI_INVOKE<OpenRuleView[]>('open_rules_list'),
+  // Saves `rule` at the end (`index` `null`) or over the rule at `index`. Answers the list after.
+  openRulesSave: (index: number | null, rule: OpenRule) =>
+    typedError<OpenRuleView[], OpenRuleRefusal>(__TAURI_INVOKE('open_rules_save', { index, rule })),
+  // Removes the rule at `index`. Answers the list after.
+  openRulesRemove: (index: number) =>
+    typedError<OpenRuleView[], OpenRuleRefusal>(__TAURI_INVOKE('open_rules_remove', { index })),
+  // The apps that open every one of `extensions`, by name, for the rule editor's chooser.
+  openRulesAppsForExtensions: (extensions: string[]) =>
+    __TAURI_INVOKE<OpenRuleAppChoice[]>('open_rules_apps_for_extensions', { extensions }),
+  // The "Choose an app" open panel, answered as a rule app, or `null` for a cancel.
+  openRulesPickApp: () =>
+    __TAURI_INVOKE<{
+      // `None` for a bundle without one, which then only the path finds.
+      bundleId: string | null
+      /**
+       *  Absolute `.app` path when picked: the fallback, and what the name came from. Native, as
+       *  the open panel or LaunchServices handed it over.
+       */
+      path: string
+      // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
+      displayName: string
+    } | null>('open_rules_pick_app'),
   /**
    *  The text editors on this Mac, the system default, and which one `app_choice`
    *  names.
@@ -6924,17 +7083,6 @@ export const commands = {
    */
   setRevealHandlerEnabled: (enabled: boolean) =>
     __TAURI_INVOKE<RevealHandlerStatus>('set_reveal_handler_enabled', { enabled }),
-  /**
-   *  Deliver any reveal that arrived before this window could act on it.
-   *
-   *  Called once per main-window lifetime, after the `mcp-*` listeners are up. It also
-   *  arms the direct path: from here on a reveal is delivered as it arrives instead of
-   *  being parked.
-   *
-   *  Returns immediately; the pane move runs on the async runtime, because the frontend
-   *  that has to answer it is the same frontend that would be waiting on this call.
-   */
-  drainPendingReveals: () => __TAURI_INVOKE<void>('drain_pending_reveals'),
   // Whether the Finder extension is on, read through to macOS, and whether this copy may switch it.
   getFinderExtensionStatus: () =>
     __TAURI_INVOKE<{
@@ -6955,6 +7103,17 @@ export const commands = {
        */
       blockedBy: RevealHandlerBlocker | null
     } | null>('set_finder_extension_enabled', { enabled }),
+  /**
+   *  Deliver any reveal that arrived before this window could act on it.
+   *
+   *  Called once per main-window lifetime, after the `mcp-*` listeners are up. It also
+   *  arms the direct path: from here on a reveal is delivered as it arrives instead of
+   *  being parked. On Windows it also runs a parked jump-list task (`crate::shell_open`).
+   *
+   *  Returns immediately; the pane move runs on the async runtime, because the frontend
+   *  that has to answer it is the same frontend that would be waiting on this call.
+   */
+  drainPendingReveals: () => __TAURI_INVOKE<void>('drain_pending_reveals'),
   // Where the `cmdr` command stands. `None` only if the filesystem didn't answer in time.
   getCliCommandStatus: () =>
     __TAURI_INVOKE<{
@@ -7048,6 +7207,36 @@ export const commands = {
   installUpdate: () => typedError<UpdateInstalled, UpdateInstallError>(__TAURI_INVOKE('install_update')),
   // The organization's policy as the UI shows it. Reads the cache, never CFPreferences.
   getManagedPolicy: () => __TAURI_INVOKE<ManagedPolicyView>('get_managed_policy'),
+  // The theme every window applies: the payload, the host's problems, and the policy's marks.
+  getActiveTheme: () => __TAURI_INVOKE<ActiveTheme>('get_active_theme'),
+  // The themes to pick from: the house look, the built-ins, and the files in the themes folder.
+  listThemes: () => __TAURI_INVOKE<ThemeList>('list_themes'),
+  // Re-reads the selected theme now ("Reload theme") and publishes it.
+  reloadTheme: () => __TAURI_INVOKE<ActiveTheme>('reload_theme'),
+  /**
+   *  Writes a starter theme at the painting theme's values (the house look's when none) into the
+   *  themes folder, creating it if needed. Selecting it is the caller's move.
+   */
+  createStarterTheme: () => typedError<StarterTheme, ThemeFolderError>(__TAURI_INVOKE('create_starter_theme')),
+  /**
+   *  Makes sure the themes folder exists and returns its path, for the caller to show (in a pane,
+   *  like the agent's memory folder). The folder is created here and by the starter theme only.
+   */
+  openThemesFolder: () => typedError<string, ThemeFolderError>(__TAURI_INVOKE('open_themes_folder')),
+  /**
+   *  The main window's report of what the webview can do: `color-mix()` and forced colors. Sent
+   *  at launch and again whenever forced colors toggle. Until the first report, Rust paints no
+   *  fill (and runs no watcher).
+   */
+  setThemeSupport: (support: ThemeSupport) => __TAURI_INVOKE<void>('set_theme_support', { support }),
+  /**
+   *  A window opener's report: the window `label` opened `opaque` or as glass, and the theme fill
+   *  it painted at creation (`#rrggbbaa`, `None` for the house fill). From here on, the window's
+   *  fill is Rust's, so a creation fill the theme moved past since the opener read it is repainted
+   *  at once.
+   */
+  setWindowMaterial: (label: string, opaque: boolean, fill: string | null) =>
+    __TAURI_INVOKE<void>('set_window_material', { label, opaque, fill }),
   /**
    *  Debug-only: makes sure the dialog gallery's throwaway fixture directory
    *  exists under the app data dir, and returns its path plus the landmarks inside
@@ -7096,6 +7285,7 @@ export const events = {
   closeConfirmation: makeEvent<CloseConfirmation>('close-confirmation'),
   closeFileViewer: makeEvent<CloseFileViewer>('close-file-viewer'),
   cloudAiConsentChanged: makeEvent<CloudAiConsentChanged>('cloud-ai-consent-changed'),
+  cmdrThemeChanged: makeEvent<CmdrThemeChanged>('cmdr-theme-changed'),
   compareOpenProgress: makeEvent<CompareProgress>('compare-open-progress'),
   dateSortMenuPick: makeEvent<DateSortMenuPick>('date-sort-menu-pick'),
   directoryDeleted: makeEvent<DirectoryDeletedEvent>('directory-deleted'),
@@ -7166,6 +7356,7 @@ export const events = {
   multiRenameMediaProgress: makeEvent<MultiRenameMediaProgress>('multi-rename-media-progress'),
   mutationSettled: makeEvent<MutationSettled>('mutation-settled'),
   nativeDragDrop: makeEvent<NativeDragDrop>('native-drag-drop'),
+  nativePickerRefused: makeEvent<NativePickerRefused>('native-picker-refused'),
   networkDiscoveryStateChanged: makeEvent<NetworkDiscoveryStateChanged>('network-discovery-state-changed'),
   networkHostFound: makeEvent<NetworkHostFound>('network-host-found'),
   networkHostLost: makeEvent<NetworkHostLost>('network-host-lost'),
@@ -7173,6 +7364,8 @@ export const events = {
   openErrorReport: makeEvent<OpenErrorReport>('open-error-report'),
   openFavorite: makeEvent<OpenFavorite>('open-favorite'),
   openFileViewer: makeEvent<OpenFileViewer>('open-file-viewer'),
+  openRuleSetByMenu: makeEvent<OpenRuleSetByMenu>('open-rule-set-by-menu'),
+  openRulesChanged: makeEvent<OpenRulesChanged>('open-rules-changed'),
   openSettings: makeEvent<OpenSettings>('open-settings'),
   openWithCopyLaunched: makeEvent<OpenWithCopyLaunched>('open-with-copy-launched'),
   openWithCopyRefused: makeEvent<OpenWithCopyRefused>('open-with-copy-refused'),
@@ -7223,6 +7416,7 @@ export const events = {
   tagsSkipped: makeEvent<TagsSkipped>('tags-skipped'),
   toolAskDismissed: makeEvent<ToolAskDismissed>('tool-ask-dismissed'),
   toolAskRequested: makeEvent<ToolAskRequested>('tool-ask-requested'),
+  unsavedListQueued: makeEvent<UnsavedListQueued>('unsaved-list-queued'),
   viewModeChanged: makeEvent<ViewModeChanged>('view-mode-changed'),
   viewerContextMenuAction: makeEvent<ViewerContextMenuAction>('viewer-context-menu-action'),
   viewerEditAction: makeEvent<ViewerEditAction>('viewer-edit-action'),
@@ -7668,6 +7862,36 @@ export type ActiveSettings = {
   aiProvider: string | null
   mcpEnabled: boolean | null
   verboseLogging: boolean | null
+}
+
+/**
+ *  The theme every window applies: `get_active_theme` returns it and `cmdr-theme-changed`
+ *  carries it.
+ */
+export type ActiveTheme = {
+  // The `theme.active` value this answers (`cmdr`, `retro-blue`, `file:blue.toml`).
+  selection: string
+  /**
+   *  What paints, completed. `None` is the house look. For a file that can't be read right
+   *  now, this is its last good theme. Its `statuses` and `problems` are the latest parse's
+   *  (empty when the file didn't read).
+   */
+  payload: ThemePayload | null
+  /**
+   *  What the host found reading the selection (the file-level problems: a missing file, an
+   *  unknown built-in, a file too large), beside the payload's parse problems.
+   */
+  problems: ThemeProblem[]
+  /**
+   *  The theme sets `accent`, and the organization's policy pins `appearance.appColor`: the
+   *  policy wins.
+   */
+  accentOverridden: boolean
+  /**
+   *  The theme forces `appearance`, and the organization's policy pins `theme.mode`: the
+   *  policy wins.
+   */
+  appearanceOverridden: boolean
 }
 
 /**
@@ -8279,6 +8503,15 @@ export type AppStatus =
   | { type: 'commercial'; licenseType: LicenseType; organizationName: string | null; expiresAt: string | null }
   // Expired commercial license - reverted to personal.
   | { type: 'expired'; organizationName: string | null; expiredAt: string; showModal: boolean }
+
+// The app's light or dark appearance a theme asks for.
+export type Appearance =
+  // Force light.
+  | 'light'
+  // Force dark.
+  | 'dark'
+  // Follow the `theme.mode` setting (the default).
+  | 'system'
 
 /**
  *  What a move's source sweep left in place because the move didn't carry it:
@@ -8913,6 +9146,16 @@ export type BriefColumnsIpcError = {
   // Diagnostic text, for logs only.
   message: string
 }
+
+/**
+ *  A theme that ships with the app. On the wire by its id (`retro-blue`), so the frontend can
+ *  name each one in the user's language (its TOML `name` is English).
+ */
+export type BuiltInTheme =
+  // Blue panes and cyan text (`retro-blue`).
+  | 'retro-blue'
+  // White panes in gray chrome with a navy cursor bar (`classic-gray`).
+  | 'classic-gray'
 
 export type BulkRenameBlockReason =
   | 'unknownRow'
@@ -9593,6 +9836,14 @@ export type CmdrOperation = {
    *  changed; it stays the card's (the model's projection leaves it out).
    */
   datesChanged: boolean
+}
+
+/**
+ *  The active theme changed (a new selection, a save, a policy change). Same payload as
+ *  `get_active_theme`.
+ */
+export type CmdrThemeChanged = {
+  theme: ActiveTheme
 }
 
 /**
@@ -10697,6 +10948,19 @@ export type CrashReport = {
   osFrames?: string[]
 }
 
+/**
+ *  What a send did with the report. ❗ Only `Sent` means it left the machine; the frontend words
+ *  each, and ❌ never says "sent" for `KeptUnsent`.
+ */
+export type CrashSendOutcome =
+  // Cmdr's server accepted the report, and the local file is gone.
+  | 'sent'
+  /**
+   *  This build doesn't send reports (a debug build, an E2E build, or a run under `CI`), so
+   *  nothing went out and the report stays on disk as `crash-report.unsent.<id>.json`.
+   */
+  | 'keptUnsent'
+
 // Where the credentials a listing signs in with came from.
 export type CredentialSource =
   // Typed into the sign-in sheet for this attempt.
@@ -11048,8 +11312,11 @@ export type DiffChangeType =
   | 'move'
 
 /**
- *  Dir stats keyed by path string. Used at the IPC boundary and by
- *  the IPC boundary (frontend expects path-keyed dir stats).
+ *  Dir stats keyed by path string. Used at the IPC boundary (the frontend expects
+ *  path-keyed dir stats).
+ *
+ *  `Serialize` is hand-written over a borrowed mirror (`store/dir_stats_wire.rs`)
+ *  that fills `shownSize` from [`DirStats::shown_sizes`] at that moment.
  */
 export type DirStats = {
   // The directory these totals describe, absolute.
@@ -11093,6 +11360,12 @@ export type DirStats = {
    *  `recursive_size_complete` is `true`; drives the muted "stale" treatment.
    */
   recursiveSizeStale: boolean
+  /**
+   *  What the folder's Size cell shows under each "Size display" setting, plus
+   *  whether its two sizes differ enough to warn. Derived at serialization,
+   *  never stored: in Rust, read [`DirStats::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 // What switching a share's direct connection on or off did.
@@ -11445,6 +11718,12 @@ export type DriveIndexRefusal =
    */
   | 'not_indexable'
   /**
+   *  A cloud drive (iCloud Drive, Dropbox, a `~/Library/CloudStorage` provider)
+   *  gets no index of its own: its folder sits on the boot disk, so `root`'s
+   *  index already holds it. Refused whether or not the drive is registered.
+   */
+  | 'cloud_drive'
+  /**
    *  The share is OS-mounted but the upgrade to a direct smb2 session failed
    *  (network unreachable, server refused). Indexing stays disabled.
    */
@@ -11697,6 +11976,17 @@ export type EjectError =
       detail: string
     }
   /**
+   *  Windows turned the eject down, or Cmdr couldn't ask, for no holder's sake and with no
+   *  rights missing (a volume it couldn't open, a dismount or detach it refused, no image file
+   *  it could name). Nothing was taken away. Worded as "try again, or eject it from File
+   *  Explorer", ❌ never "close what's using it".
+   */
+  | {
+      type: 'osDeclined'
+      // What Windows answered, for the log and the details line.
+      detail: string
+    }
+  /**
    *  The `diskutil` / `umount` subprocess (or a device provider's eject) didn't
    *  finish within the timeout. ❗ The unmount was NOT cancelled; it may still land.
    */
@@ -11762,6 +12052,16 @@ export type EjectStep =
   | 'diskResolve'
   // Stopping the drive's index, which must finish before any unmount runs.
   | 'indexStop'
+
+// Why the last picker answered nothing.
+export type EmptyPickReason =
+  // The person closed the picker without choosing.
+  | 'cancelled'
+  /**
+   *  macOS returned no panel, so no picker appeared. Seen after a silent update replaced
+   *  the app bundle; restarting the app fixes it.
+   */
+  | 'panel_refused'
 
 /**
  *  The outcome of a per-drive "Turn on indexing" request.
@@ -12247,11 +12547,23 @@ export type FileEncoding =
  *  Rust → frontend return type.
  *  `None`/empty fields serialize as explicit `null` (no `skip_serializing_if`) so
  *  specta's `validate_exported_command` accepts the type in Unified mode.
+ *
+ *  `Serialize` is hand-written over a borrowed mirror (`entry/wire.rs`) that fills
+ *  `shownSize` from [`FileEntry::shown_sizes`] at that moment.
  */
 export type FileEntry = {
-  // The entry's own filename (the last path component).
+  /**
+   *  The entry's own filename (the last path component), in app spelling. On the wire,
+   *  `name` is what the row shows ([`FileEntry::listed_name`]): its `label` when it has
+   *  one, else this name's wire text ([`AppName::wire`]).
+   */
   name: string
-  // The entry's full path, in the namespace its volume reports.
+  /**
+   *  The entry's full path, in the namespace its volume reports: a listed row's own text,
+   *  kept as the listed door read it (`AppPath::from_listed_row`), so a loose row (an
+   *  archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes on the
+   *  wire ([`AppPath::wire`]).
+   */
   path: string
   // `true` for a directory (and for a symlink the backend resolved to one).
   isDirectory: boolean
@@ -12419,6 +12731,14 @@ export type FileEntry = {
    *  `false` on every other backend.
    */
   inColdStorage: boolean
+  /**
+   *  What the row's Size cell shows under each "Size display" setting (a
+   *  folder's from its recursive sizes), plus whether its two sizes differ
+   *  enough to warn. The frontend picks the field its setting names and
+   *  decides nothing. Derived at serialization, never stored: in Rust, read
+   *  [`FileEntry::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 /**
@@ -12617,6 +12937,45 @@ export type FolderSizes = {
   // The reading, or `None` when the index doesn't cover the folder (sizes stay, hourglass clears).
   stats: DirStats | null
 }
+
+/**
+ *  Why a metrics write (`store_font_metrics`, `extend_font_metrics`, the app's
+ *  `prune_font_metrics`) didn't land.
+ *
+ *  ❌ Not prose: the frontend logs the variant and re-measures next time. A
+ *  pane whose widths didn't persist renders at its provisional width, so
+ *  nothing here has ever needed words.
+ */
+export type FontMetricsError =
+  /**
+   *  The two parallel arrays didn't line up, which means a caller bug rather
+   *  than anything about the user's data. Carries both lengths so the log
+   *  says which side is short.
+   */
+  | {
+      type: 'mismatchedWidths'
+      // How many code points arrived.
+      codePoints: number
+      // How many widths arrived.
+      widths: number
+    }
+  /**
+   *  Serializing or writing the metrics file didn't work (or, for an extend,
+   *  the font isn't stored).
+   */
+  | {
+      type: 'couldntPersist'
+      // What the store reported, for the log.
+      detail: string
+    }
+  // The write didn't finish inside the command's wait.
+  | { type: 'timedOut' }
+  // The blocking task panicked, so no answer is coming.
+  | {
+      type: 'unexpected'
+      // What the runtime reported, for the log.
+      detail: string
+    }
 
 /**
  *  `foreground-operation`: the operation queue asks the main window to show one
@@ -14337,6 +14696,30 @@ export type KeptLeftover =
       keptName: string
     }
 
+// What became of one key the file wrote.
+export type KeyOutcome =
+  // Valid; it's in the parsed theme.
+  | 'applied'
+  // Not valid (a problem says why); the host keeps its last good value.
+  | 'failed'
+  // A reserved `file-type-*` key: checked, not applied.
+  | 'reserved'
+
+// One key the file wrote, where, and what became of it.
+export type KeyStatus = {
+  // The key as written.
+  key: string
+  // The section it's in.
+  section: ThemeSection
+  // What became of it.
+  outcome: KeyOutcome
+  /**
+   *  Where the key is (its first character): the contrast probe points a pair at the keys
+   *  that feed it.
+   */
+  at: TextPosition
+}
+
 // Error types for Keychain operations.
 export type KeychainError =
   // Credentials not found
@@ -15542,33 +15925,34 @@ export type ListingStalledEvent = {
   stalledOn: StalledOn
 }
 
-// Statistics about a directory listing.
+/**
+ *  Statistics about a directory listing.
+ *
+ *  Each size sums one "Size display" setting's per-row value
+ *  (`FileEntry::shown_sizes`), so a sum is what the rows it covers show, added
+ *  up, and the selection's never passes the total's (#1357).
+ */
 export type ListingStats = {
   // Not including directories.
   totalFiles: number
   // How many directories the pane shows.
   totalDirs: number
-  // Total logical size in bytes (files + directory recursive sizes).
+  // Total content size in bytes (files + directory recursive sizes).
   totalSize: number
-  /**
-   *  Total physical (on-disk) size in bytes. Mirrors `total_size` but uses `physical_size` /
-   *  `recursive_physical_size`.
-   */
+  // Total on-disk size in bytes; a row with no on-disk size counts its content size.
   totalPhysicalSize: number
+  // Total of each row's "smart" size.
+  totalSmartSize: number
   // Present only if `selected_indices` was provided.
   selectedFiles: number | null
   // Present only if `selected_indices` was provided.
   selectedDirs: number | null
-  /**
-   *  Total logical size of selected entries in bytes. Present only if `selected_indices` was
-   *  provided.
-   */
+  // Content size of the selected rows. Present only if `selected_indices` was provided.
   selectedSize: number | null
-  /**
-   *  Total physical size of selected entries in bytes. Present only if `selected_indices` was
-   *  provided.
-   */
+  // On-disk size of the selected rows. Present only if `selected_indices` was provided.
   selectedPhysicalSize: number | null
+  // "Smart" size of the selected rows. Present only if `selected_indices` was provided.
+  selectedSmartSize: number | null
 }
 
 // Status of a streaming directory listing
@@ -15837,6 +16221,20 @@ export type LocationInfo = {
    *  otheruser" over a mount signed in as testuser.
    */
   mountAccount: string | null
+  /**
+   *  Other spellings of this row's root, as app paths: each names the very folder `path`
+   *  names, so `<alias>/x` is `<path>/x`. A mapped drive's UNC root and a second letter on the
+   *  same share or folder (Windows, `windows_volume_ids::alias_roots_of`), a share's second
+   *  mount (macOS, `/Volumes/testshare-1`, `mounts.rs::attached_volumes_in`). Empty on most
+   *  rows. The frontend homes a path typed or navigated below one onto this row, synchronously
+   *  (`volume-holding.ts`, #1391).
+   *
+   *  ❌ Never a folder where a lettered volume is mounted again (`C:/x/dmount` for `D:`): that's
+   *  a folder of the drive holding it (`DETAILS.md` § "Windows: a volume per drive", #1385).
+   *  ❌ Never a mount that sits at another depth of the same filesystem (a share mounted at a
+   *  subfolder): its `x` isn't the row's `x`.
+   */
+  aliasRoots: string[]
 }
 
 /**
@@ -16736,6 +17134,20 @@ export type ModeDeviation = {
   unmirrored: number
 }
 
+// One mode of a completed theme.
+export type ModePayload = {
+  /**
+   *  Every input by name (`text-muted`, `danger-text`), each `#rrggbbaa`: the theme's
+   *  colors, the house core it left out, and completion's picks. The frontend writes
+   *  each as `--theme-<name>`. `accent` is here only when the theme names a color.
+   */
+  inputs: { [key in string]: string }
+  // `accent = "system"`: follow the OS accent whatever the App color setting says.
+  systemAccent: boolean
+  // The opaque native window fill, `#rrggbbaa`: `pane-background` over `background`.
+  windowFill: string
+}
+
 /**
  *  How far the card can trust the model that writes its AI take, decided once from the
  *  provider and model id (`verdict::gate::model_trust`). Every model writes; the card
@@ -16817,6 +17229,18 @@ export type MountError =
   | { type: 'mount_missing'; server: string; share: string }
   // Linux only: `gio` isn't installed, so there's nothing to mount with.
   | { type: 'gvfs_missing' }
+  /**
+   *  Windows only: Windows already has a connection to this server under another account,
+   *  and its SMB client signs in to one server as one account at a time
+   *  (`ERROR_SESSION_CREDENTIAL_CONFLICT`, 1219). ❌ Not a sign-in question: another
+   *  password meets the same refusal until the other connection goes.
+   */
+  | { type: 'signed_in_as_another'; server: string }
+  /**
+   *  Windows only: the server listens on a port other than 445, and Windows' own SMB
+   *  client (what a mapped drive goes through) dials 445 only.
+   */
+  | { type: 'port_not_supported'; server: string; port: number }
   // Anything the variants above don't describe.
   | {
       type: 'unexpected'
@@ -17124,8 +17548,9 @@ export type MtpConnectionError =
     }
   /**
    *  The device took every byte of an upload, then didn't answer within
-   *  mtp-rs's wait, which already grows with the file (mtp-rs
-   *  `NoAnswerAfterData`; a GPS unit storing a big file, ERR-K5BBD). ❌ Never
+   *  mtp-rs's wait (mtp-rs `NoAnswerAfterData`; a GPS unit storing a big file,
+   *  ERR-K5BBD). Since mtp-rs 0.42 the default wait lasts while the device stays
+   *  connected, so this needs a deadline set through `answer_wait`. ❌ Never
    *  `Timeout`: a resend sends the whole file to the same stuck device.
    */
   | {
@@ -17777,7 +18202,17 @@ export type NativeDragDrop =
   // The drag moved, or a key changed.
   | { type: 'over'; position: DragPoint }
   // The drag was dropped on the webview.
-  | { type: 'drop'; paths: string[]; refused: number; position: DragPoint }
+  | {
+      type: 'drop'
+      paths: string[]
+      refused: number
+      position: DragPoint
+      /**
+       *  The right mouse button carried it: the frontend asks Copy here, Move here, or Cancel
+       *  (the `rightDrag` convention).
+       */
+      rightButton: boolean
+    }
   // The drag left the webview, or was cancelled over it.
   | { type: 'leave' }
 
@@ -17795,6 +18230,13 @@ export type NativePathCrossing =
    *  and says so; ❌ it never sends the native text on as if it were app text.
    */
   | { kind: 'refused' }
+
+/**
+ *  `native-picker-refused`: a picker the MENU opened ("Open with > Other…") never appeared,
+ *  because macOS returned no panel. The main window says a restart fixes it. A picker the
+ *  webview opened asks [`take_empty_pick_reason`] instead and says it in its own window.
+ */
+export type NativePickerRefused = null
 
 export type NegotiatedSummaryDto = {
   dialect: string
@@ -18012,7 +18454,7 @@ export type NotRollbackableReason =
    */
   | 'stagedConflictResolved'
 
-// Whether macOS will show Cmdr's notifications.
+// Whether the OS will show Cmdr's notifications.
 export type NotificationPermission =
   // The user allowed them (including macOS's quiet "provisional" delivery).
   | 'allowed'
@@ -18195,6 +18637,79 @@ export type OpenPathError =
    *  demo does (`lib/demo/answers.ts`), so the shape stays shared.
    */
   | { type: 'unsupported' }
+  /**
+   *  macOS: one of Cmdr's open rules names this file's extension, and neither the rule's bundle
+   *  id nor its saved path finds the app any more. Nothing was launched: the default app
+   *  opening it instead would break the rule silently. `extension` is the rule's key (lowercase,
+   *  no dot), `app_name` the name the rule saved.
+   */
+  | { type: 'ruleAppMissing'; extension: string; appName: string }
+
+// One rule: these extensions open with this app.
+export type OpenRule = {
+  /**
+   *  Lowercase, no leading dot, deduplicated, non-empty, in the order the person typed them
+   *  (`open_with::extension_cache_key`'s form, so a file's key matches as is).
+   */
+  extensions: string[]
+  app: RuleApp
+}
+
+/**
+ *  An app that opens every extension asked about, for the Settings editor's app chooser. `app`
+ *  goes into an `OpenRule` as is.
+ */
+export type OpenRuleAppChoice = {
+  app: RuleApp
+  // WebP data URL, when the bundle has a readable icon.
+  icon: string | null
+  // Whether macOS opens every one of those extensions in this app by default.
+  isDefault: boolean
+}
+
+// Why changing the rules was refused. Nothing is written.
+export type OpenRuleRefusal =
+  // The rule has no extensions.
+  | { kind: 'noExtensions' }
+  /**
+   *  An entry isn't a plain extension: empty, a `/` or `.` inside (a file's key is its last
+   *  dot's tail, so `tar.gz` could never match), whitespace or a control character inside, or
+   *  longer than any filename. `extension` is the entry as sent.
+   */
+  | { kind: 'badExtension'; extension: string }
+  // This extension already belongs to another rule, at `rule_index` in the list.
+  | { kind: 'extensionTaken'; extension: string; ruleIndex: number }
+  // The index names no rule.
+  | { kind: 'indexOutOfRange' }
+
+/**
+ *  `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
+ *  changed a rule, so the main window says so in a toast with a way to Settings.
+ */
+export type OpenRuleSetByMenu = {
+  // Lowercase, no dot.
+  extension: string
+  // The app now always opening it, or `None` when the rule was stopped.
+  appName: string | null
+}
+
+// A rule as Settings shows it: the rule plus where its app is now.
+export type OpenRuleView = {
+  rule: OpenRule
+  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
+  resolvedPath: string | null
+  // The app's icon as a WebP data URL, when it's found and has one.
+  icon: string | null
+}
+
+/**
+ *  `open-rules-changed`: the rules changed (Settings, the "Cmdr rule for .ext files" menu), so every
+ *  window showing them reads this list.
+ */
+export type OpenRulesChanged = {
+  // Every rule, in list order, as `open_rules_list` answers it.
+  rules: OpenRuleView[]
+}
 
 /**
  *  `open-settings`: open the settings window deep-linked to `section` (MCP
@@ -18852,7 +19367,7 @@ export type OwnerPlace =
  *  A text edit a page runs on its focused field. The wire words are the frontend's `TextFieldEdit`
  *  (`#lib/context-menu/text-field-menu.ts`).
  */
-export type PageTextEdit = 'cut' | 'copy' | 'paste' | 'selectAll'
+export type PageTextEdit = 'undo' | 'cut' | 'copy' | 'paste' | 'selectAll'
 
 /**
  *  What the PANE contributes to a file context menu, as opposed to the file that
@@ -19353,6 +19868,11 @@ export type PlatformCapabilities = {
   // Picking the app F4 opens files in (the Text editor settings card and its first-use hint).
   textEditorChoice: boolean
   /**
+   *  Cmdr's own per-extension "open with this app" rules: the Settings page that lists them and
+   *  the "Cmdr rule for .ext files" menu (`file_system/open_rules/`).
+   */
+  openWithRules: boolean
+  /**
    *  Cloud-file actions on synced folders: keep offline, remove download, and the Google Drive
    *  items.
    */
@@ -19456,6 +19976,8 @@ export type PlatformConventions = {
   contextMenus: ContextMenus
   // Which keys held during a drag force a copy or a move.
   dropModifiers: DropModifiers
+  // What a drag with the right mouse button does.
+  rightDrag: RightDrag
   /**
    *  How the OS draws its standard folders' icons (Documents, Downloads, …), which decides
    *  whether Cmdr's gold folder recolor may touch them.
@@ -19508,12 +20030,20 @@ export type PrepareResult = {
 }
 
 // Which way Move up / Move down takes a preset in the list.
-export type PresetMove = 'up' | 'down'
+export type PresetMove =
+  // Toward the top.
+  | 'up'
+  // Toward the bottom.
+  | 'down'
 
-// Why a save didn't change the list. Typed, so the sheet words it.
+// Why a save didn't change the list. Typed, so the UI words it.
 export type PresetSaveRefusal =
   // The list holds `max` presets already, and this name is a new one.
-  { type: 'listFull'; max: number }
+  {
+    type: 'listFull'
+    // The cap the save ran with.
+    max: number
+  }
 
 /**
  *  A preset Cmdr starts the list with ("Date and time", "Remove diacritics", …),
@@ -20706,6 +21236,12 @@ export type RescanReason =
   | 'journal_gap'
   // Replaying would cost more than the full reconcile that replaces it.
   | 'replay_overflow'
+  /**
+   *  At its current pace, the replay would finish later than a rescan in place
+   *  of this volume typically takes, so the rescan is the faster way to a
+   *  current index.
+   */
+  | 'replay_slower_than_walk'
   // DriveWatcher failed to start for replay.
   | 'watcher_start_failed'
   // Reconciler event buffer overflowed during scan.
@@ -21001,6 +21537,13 @@ export type RevealHandlerStatus = {
   blockedBy: RevealHandlerBlocker | null
 }
 
+// Why the log couldn't be shown.
+export type RevealLogError =
+  // The logger never started, so there's no log folder to show.
+  | { kind: 'noLogDir' }
+  // The file manager didn't open, or the check didn't finish in time.
+  | { kind: 'unavailable' }
+
 /**
  *  Typed `reveal-not-shown` Tauri event: a reveal raised the window but couldn't show what
  *  it was asked for, so the frontend says what and why. Without it, Cmdr jumps to the
@@ -21082,6 +21625,19 @@ export type Reversibility =
   | 'irreversible'
   // A saved server's settings: forgotten again, or changed back, in Servers.
   | 'serverSettings'
+
+// What a drag with the right mouse button does, as the platform's file manager has it.
+export type RightDrag =
+  /**
+   *  Nothing: the right button opens the context menu and never drags (Finder, and Linux, where
+   *  Cmdr can't tell which button a drop came from).
+   */
+  | 'none'
+  /**
+   *  It drags, and the drop asks what to do: Copy here, Move here, or Cancel (Explorer). Cmdr's
+   *  drop target reads the button from OLE (`drop_target.rs`).
+   */
+  | 'asksOnDrop'
 
 /**
  *  What a rollback DISPATCH returns to the FE/MCP: the inverse op's id. The
@@ -21293,7 +21849,7 @@ export type Row =
       label: RowLabel
     }
   /**
-   *  An item the OS wires (Hide, Quit, Services, Undo, Minimize: macOS's bar only). A page has
+   *  An item the OS wires (Hide, Quit, Services, Redo, Minimize: macOS's bar only). A page has
    *  no OS action behind it.
    */
   | {
@@ -21392,6 +21948,19 @@ export type RowText =
   | 'raw'
   // Cmdr's own log: log markers hidden, each marked value shown as itself.
   | 'logDisplay'
+
+// The app a rule names. macOS: the bundle id first, the path as the fallback.
+export type RuleApp = {
+  // `None` for a bundle without one, which then only the path finds.
+  bundleId: string | null
+  /**
+   *  Absolute `.app` path when picked: the fallback, and what the name came from. Native, as
+   *  the open panel or LaunchServices handed it over.
+   */
+  path: string
+  // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
+  displayName: string
+}
 
 /**
  *  What an approved group would run as when that differs from its verb, known before the user
@@ -21595,6 +22164,15 @@ export type SaveCustomHeadersOutcome =
   | { kind: 'saved'; status: CustomHeadersStatus }
   | { kind: 'refused'; issues: CustomHeaderIssue[] }
 
+// What "Try again" did.
+export type SaveRetry =
+  // The pending change is on disk now.
+  | { kind: 'saved' }
+  // It still didn't land.
+  | { kind: 'unsaved'; reason: UnsavedReason }
+  // Nothing was pending: a later save of the list already landed it.
+  | { kind: 'nothing_pending' }
+
 /**
  *  What a finished save wrote, so the viewer can say so when it isn't the UTF-8 text
  *  the user would expect.
@@ -21610,6 +22188,24 @@ export type SavedAs =
    *  characters in the range couldn't be decoded and UTF-8 would have replaced them.
    */
   | { kind: 'sourceEncoding'; encoding: FileEncoding }
+
+/**
+ *  One list the person built, as the unsaved-change notice names it. Each is one file in the
+ *  app data dir, the same one a `StateFile` of the same name names in the recovery notice.
+ */
+export type SavedList =
+  | 'favorites'
+  | 'multi_rename_presets'
+  | 'sync_presets'
+  | 's3_places'
+  | 'nfs_places'
+  | 'sftp_servers'
+  | 'webdav_servers'
+  | 'smb_shares'
+  | 'smb_servers'
+  | 'sftp_host_keys'
+  | 'smb_link_consents'
+  | 'webdav_certificates'
 
 /**
  *  One saved NFS place as the edit sheet reads it: the stored entry plus the
@@ -22438,6 +23034,12 @@ export type SearchResult = {
   hiddenInSystemDirs?: number
 }
 
+/**
+ *  One search hit.
+ *
+ *  `Serialize` is hand-written over a borrowed mirror that fills `shownSize`
+ *  from [`SearchResultEntry::shown_sizes`] at that moment.
+ */
 export type SearchResultEntry = {
   name: string
   path: string
@@ -22446,6 +23048,11 @@ export type SearchResultEntry = {
   size: number | null
   modifiedAt: number | null
   iconId: string
+  /**
+   *  What the hit's Size cell shows under each "Size display" setting. Derived
+   *  at serialization, never stored: in Rust, read [`SearchResultEntry::shown_sizes`].
+   */
+  shownSize: ShownSizes
 }
 
 /**
@@ -23695,6 +24302,16 @@ export type ShareListError =
       // Diagnostic detail, for logs.
       message: string
     }
+  /**
+   *  The server took the connection and hung up on the SMB2 NEGOTIATE without a reply, so
+   *  it most likely only speaks SMB1, which Cmdr's direct client doesn't (ERR-BAJ53). The
+   *  guest CLI fallback gets a turn, since the OS's client may still speak SMB1.
+   */
+  | {
+      type: 'protocol_unsupported'
+      // Diagnostic detail, for logs.
+      message: string
+    }
   // The exchange broke down in a way none of the other variants describes.
   | {
       type: 'protocol_error'
@@ -23773,6 +24390,35 @@ export type ShareParent = {
  */
 export type ShowSearchResultInFolder = {
   path: string
+}
+
+/**
+ *  What a row shows under each "Size display" setting (`listing.sizeDisplay`),
+ *  keyed by the setting's own values so the frontend picks one with
+ *  `shownSize[mode]` and decides nothing.
+ *
+ *  `None` means "no size to show" (the backend never learned one).
+ */
+export type ShownSizes = {
+  // The content size.
+  logical: number | null
+  /**
+   *  The on-disk size, or the content size when there's no on-disk one (every
+   *  file on Windows, a network share's files): a visible size beats a blank.
+   */
+  physical: number | null
+  /**
+   *  The smaller of the two, except that an on-disk size of 0 with content
+   *  (a dataless iCloud or Dropbox placeholder) shows the content size: the
+   *  file is that big, it just isn't here yet.
+   */
+  smart: number | null
+  /**
+   *  Whether the content and on-disk sizes differ enough to change a decision
+   *  (compression, sparse files): see [`on_disk_differs`]. Drives the row's
+   *  "sizes differ" warning and `cmdr://state`'s `(N on disk)` marker.
+   */
+  onDiskDiffers: boolean
 }
 
 /**
@@ -24405,6 +25051,17 @@ export type SpaceShortfall =
   // Skip the check: the person chose to copy anyway.
   | 'proceed'
 
+// What a pane's space watch is keyed by, and what to ask for its first figure.
+export type SpaceWatch = {
+  /**
+   *  The volume id, or `mount:<root>` for a mount inside the volume. `volume-space-changed`
+   *  carries the same key, so a pane takes only its own disk's figures.
+   */
+  key: string
+  // The path whose space this key reads: the volume's root, or the inner mount's root.
+  root: string
+}
+
 // Why the spec itself can't run (the sheet shows it under the field).
 export type SpecError =
   | { type: 'nameMask'; error: MaskError }
@@ -24609,6 +25266,14 @@ export type StartedBy =
   // Another AI client driving Cmdr.
   | 'aiClient'
 
+// A new starter theme file.
+export type StarterTheme = {
+  // Its path, to open in the text editor.
+  path: string
+  // The `theme.active` value that selects it.
+  selection: string
+}
+
 /**
  *  One of Cmdr's own state files in the app data dir. Also crosses IPC in the recovery notice
  *  (`crate::state_recovery::StateRecovery`), where it rides the same tokens.
@@ -24644,6 +25309,8 @@ export type StateFile =
   | 'sync_presets'
   // `sync-last.json`: the Synchronize folders dialog's last settings.
   | 'sync_last_settings'
+  // `open-with-rules.json`: which app Cmdr opens each extension in.
+  | 'open_with_rules'
   // `usage.json`, the days Cmdr was opened on.
   | 'launch_days'
   // `s3_known_places.json`: saved S3 accounts and bucket places.
@@ -25224,22 +25891,6 @@ export type SyncPreset = {
   options?: CompareOptions
 }
 
-// Which way Move up / Move down takes a preset in the list.
-export type SyncPresetMove =
-  // Toward the top.
-  | 'up'
-  // Toward the bottom.
-  | 'down'
-
-// Why a save didn't change the list. Typed, so the dialog words it.
-export type SyncPresetSaveRefusal =
-  // The list holds `max` presets already, and this name is a new one.
-  {
-    type: 'listFull'
-    // The cap ([`MAX_PRESETS`]).
-    max: number
-  }
-
 // A comparison ready to show: the grid's size and counts, and the plan's review.
 export type SyncReady = {
   /**
@@ -25404,6 +26055,11 @@ export type SyncStatus =
   | 'synced'
   // Stub file, content in cloud only.
   | 'online_only'
+  /**
+   *  Content here, and the user asked the provider to always keep it on this
+   *  device (Windows' "Always keep on this device", a pinned placeholder).
+   */
+  | 'always_kept'
   | 'uploading'
   | 'downloading'
   // Not a cloud file or status cannot be determined.
@@ -25546,7 +26202,8 @@ export type SystemSavedAccount = {
   username: string
   /**
    *  ❗ `false` once this run asked macOS and got nothing usable (no password, a denial, or
-   *  one the server turned down): the button would do nothing, so it isn't offered.
+   *  one the server turned down): the button would do nothing, so it isn't offered. Always
+   *  `false` on Windows, where only the account is readable (`platform::READS_PASSWORD`).
    */
   canTry: boolean
 }
@@ -25742,6 +26399,258 @@ export type TextEditorList = {
    *  without writing anything.
    */
   chosenId: string | null
+}
+
+/**
+ *  Where in the file a problem points: 1-based line and column, the column counted in
+ *  characters (not bytes), so a key after an emoji comment doesn't drift.
+ */
+export type TextPosition = {
+  // 1-based line.
+  line: number
+  // 1-based column, in characters.
+  column: number
+}
+
+// Whether a theme reads and parses clean.
+export type ThemeFileStatus =
+  // No problems (informational notes, like a reserved key, don't count).
+  | 'clean'
+  // It parses, with problems: picking it shows them.
+  | 'problems'
+  // It doesn't read (empty, too large, not text, …).
+  | 'unreadable'
+
+// Why the themes folder couldn't be used.
+export type ThemeFolderError =
+  // The folder or a file in it couldn't be created or written.
+  | { type: 'unwritable' }
+  // The disk didn't answer in time.
+  | { type: 'timedOut' }
+
+// The theme list.
+export type ThemeList = {
+  // The house look, then the built-ins, then the files sorted by file name.
+  entries: ThemeListEntry[]
+  // About the folder as a whole (`TooManyFiles`).
+  problems: ThemeProblem[]
+}
+
+// One theme to pick.
+export type ThemeListEntry = {
+  // The `theme.active` value that selects it.
+  value: string
+  source: ThemeSource
+  /**
+   *  The theme's `name`, as its file wrote it. `None` for the house look and for a file with
+   *  no `name` (show its file name).
+   */
+  name: string | null
+  // The file's name, for a file theme.
+  fileName: string | null
+  /**
+   *  Which built-in it is, so the frontend names it in the user's language. `None` for the
+   *  house look and files.
+   */
+  builtIn: BuiltInTheme | null
+  // Another entry has the same `name`, so show the file name beside it.
+  showFileName: boolean
+  status: ThemeFileStatus
+}
+
+// A theme, completed and ready to paint.
+export type ThemePayload = {
+  /**
+   *  The appearance the theme asks for. `light` / `dark` also decide which mode's
+   *  payload applies, whatever the system scheme says.
+   */
+  appearance: Appearance
+  /**
+   *  Light mode. `None` when the theme has no light payload: that mode shows the house
+   *  look, exactly as with no theme.
+   */
+  light: ModePayload | null
+  // Dark mode, as `light`.
+  dark: ModePayload | null
+  /**
+   *  Font keys the theme set, by key (`pane-font`), as CSS values: stacks re-quoted
+   *  (`"SF Mono", monospace`), numbers in decimal (`pane-font-size` in px at 100%).
+   */
+  fonts: { [key in string]: string }
+  // Every key the file wrote and what became of it, in file order.
+  statuses: KeyStatus[]
+  // Every problem, in file order.
+  problems: ThemeProblem[]
+}
+
+// One problem with a theme, and where it is when it has a place in the file.
+export type ThemeProblem = {
+  // Where it points. `None` for whole-file problems the host reports.
+  at: TextPosition | null
+  // What's wrong.
+  kind: ThemeProblemKind
+}
+
+/**
+ *  What's wrong. The parser emits the first group; the host (reading, watching, listing
+ *  the themes folder) emits the rest. Closed: a new variant is a wire change.
+ */
+export type ThemeProblemKind =
+  /**
+   *  The file isn't valid TOML here (an unclosed string, a duplicate key, …). Points at
+   *  the spot the TOML parser gave up on.
+   */
+  | { type: 'syntaxProblem' }
+  /**
+   *  No such key. Points at the key. `suggestion` is the nearest real key valid in the
+   *  same section (edit distance ≤ 2, or a prefix), if any.
+   */
+  | {
+      type: 'unknownKey'
+      // The key as written.
+      key: string
+      // The key the user probably meant.
+      suggestion: string | null
+    }
+  // The value isn't a color the grammar takes. Points at the value.
+  | {
+      type: 'badColor'
+      // The key.
+      key: string
+      // The value as written.
+      value: string
+    }
+  /**
+   *  A translucent color where only an opaque one works (`background`). Points at the
+   *  value.
+   */
+  | {
+      type: 'mustBeOpaque'
+      // The key.
+      key: string
+    }
+  // The value isn't a font stack the grammar takes. Points at the value.
+  | {
+      type: 'badFontStack'
+      // The key.
+      key: string
+      // The value as written.
+      value: string
+    }
+  // A number outside the key's range. Points at the value.
+  | {
+      type: 'outOfRange'
+      // The key.
+      key: string
+      // Smallest allowed.
+      min: number
+      // Largest allowed.
+      max: number
+    }
+  /**
+   *  The value has the wrong type for its key (`name = 5`, `appearance = "blue"`, a
+   *  table where a value goes). Points at the value.
+   */
+  | {
+      type: 'badValue'
+      // The key.
+      key: string
+      // What the key takes.
+      expected: ValueKind
+    }
+  /**
+   *  A key that may only appear at the top level (fonts, metadata, or a nested section)
+   *  inside `[light]` / `[dark]`. Points at the key.
+   */
+  | {
+      type: 'notAllowedInSection'
+      // The key.
+      key: string
+      // The section it's in.
+      section: ThemeSection
+    }
+  // `extends` (or the selected theme) names a built-in theme that doesn't exist.
+  | {
+      type: 'unknownBuiltIn'
+      // The id as written.
+      id: string
+    }
+  /**
+   *  A `file-type-*` key: reserved for per-type row colors, checked but not applied
+   *  yet. Informational. Points at the key.
+   */
+  | {
+      type: 'reservedKey'
+      // The key.
+      key: string
+    }
+  // More problems than one list shows; the rest are left out.
+  | {
+      type: 'tooManyProblems'
+      // How many were left out.
+      omitted: number
+    }
+  // The selected file is empty.
+  | { type: 'emptyFile' }
+  // The selected file is bigger than a theme can be.
+  | {
+      type: 'tooLarge'
+      // The cap, in bytes.
+      maxBytes: number
+    }
+  // The selected file isn't UTF-8 text.
+  | { type: 'notText' }
+  // The selected name isn't a regular file (a folder, a device, …).
+  | { type: 'notAFile' }
+  // The selected file exists but can't be read (permissions, a lock).
+  | { type: 'unreadable' }
+  // The selected file went away while it was in use.
+  | { type: 'fileMissing' }
+  // The selected file was renamed; the theme doesn't follow it.
+  | {
+      type: 'fileRenamed'
+      // The name it has now.
+      newName: string
+    }
+  // The selected file wasn't there when the app started.
+  | { type: 'missingAtStartup' }
+  // The themes folder doesn't exist.
+  | { type: 'folderMissing' }
+  // The themes folder holds more theme files than the list shows.
+  | {
+      type: 'tooManyFiles'
+      // How many the list shows.
+      maxFiles: number
+    }
+
+/**
+ *  Which part of a theme file a key sits in. `Theme`-prefixed because the app's `bindings.ts` is
+ *  one flat namespace that already holds `cmdr-about`'s `Section` (specta names a type by its
+ *  Rust ident; a serde container rename doesn't reach the export).
+ */
+export type ThemeSection =
+  // The top level: applies to both modes.
+  | 'top'
+  // `[light]`.
+  | 'light'
+  // `[dark]`.
+  | 'dark'
+
+// Where a theme comes from.
+export type ThemeSource = 'house' | 'builtIn' | 'file'
+
+/**
+ *  What the frontend can do, reported by the main window: `color-mix()` support (Safari 16.4's
+ *  `in oklch`), and whether forced colors are on. Unknown until the first report.
+ */
+export type ThemeSupport = {
+  // The webview resolves `color-mix(in oklch, …)`; without it, themes are off.
+  colorMix: boolean
+  /**
+   *  The OS forces its own colors; the frontend drops the theme while they're on, so fills
+   *  follow the house look too.
+   */
+  forcedColors: boolean
 }
 
 /**
@@ -26926,6 +27835,36 @@ export type UnreachableHint =
    */
   'local_network_permission'
 
+// One list whose latest save didn't land, as the person hears about it.
+export type UnsavedList = {
+  list: SavedList
+  reason: UnsavedReason
+}
+
+/**
+ *  Typed `unsaved-list-queued` event: an [`UnsavedList`] is waiting in the queue. Carries
+ *  nothing on purpose, like `StateRecoveryQueued`: the main window drains the queue.
+ */
+export type UnsavedListQueued = null
+
+// Why a list's save didn't land, as much as the person can act on.
+export type UnsavedReason =
+  /**
+   *  The file didn't read when this session loaded it and couldn't be set aside, so Cmdr
+   *  doesn't write over it (`StateWriteError::NotLoaded`). Trying again changes nothing.
+   */
+  | 'not_loaded'
+  /**
+   *  The OS kept Cmdr from replacing the file past the rename's retry: on Windows, most often
+   *  another program holding it (an antivirus scanner, a backup tool, an indexer), which a
+   *  sharing violation or a refused replace both mean; elsewhere, the file's permissions.
+   */
+  | 'blocked'
+  // The disk or the account's quota is full.
+  | 'disk_full'
+  // Anything else the OS refused.
+  | 'other'
+
 /**
  *  Why a folder takes no writes ([`WriteAccess::Unwritable`]).
  *
@@ -27102,6 +28041,12 @@ export type UpgradeFailure =
    *  are worth another attempt once the network or the server changes.
    */
   | 'unreachable'
+  /**
+   *  The server's name didn't resolve to an address, so nothing was dialed (ERR-VPGWJ: a
+   *  saved `NUC8`). Not retried at once, but offered: the name may resolve again once the
+   *  server is back on the network.
+   */
+  | 'hostNotFound'
   // It answered, but the handshake ran out of time.
   | 'tooSlow'
   /**
@@ -27265,6 +28210,27 @@ export type ValidationError =
    *  driver refuses or strips one.
    */
   | { kind: 'endsWithSpaceOrPeriod' }
+
+// The shape a key's value must have. Also what a `BadValue` problem says was expected.
+export type ValueKind =
+  // Free text (`name`, `description`, `author`).
+  | 'text'
+  // `"light"`, `"dark"`, or `"system"`.
+  | 'appearance'
+  // A built-in theme id (`extends`).
+  | 'builtInId'
+  // A color under the strict grammar.
+  | 'color'
+  // A color, or `"system"` to follow the OS accent (`accent` only).
+  | 'accentColor'
+  // A color with alpha 1 (`background`, the native window fill).
+  | 'opaqueColor'
+  // A font stack.
+  | 'fontStack'
+  // A whole number within the key's range.
+  | 'integer'
+  // A table (`[light]`, `[dark]`).
+  | 'table'
 
 /**
  *  What a pair of same-named entries is, per [`CompareOptions`]. A row's arrow and
@@ -28617,7 +29583,11 @@ export type VolumeScanError =
  *  with no ceiling stays recognizable all the way to the pane's indicator.
  */
 export type VolumeSpaceChanged = {
-  volumeId: string
+  /**
+   *  The disk the figure is for: a volume id, or `mount:<root>` for a mount inside a volume
+   *  (`SpaceWatch::key`, what `watch_volume_space` answered the pane).
+   */
+  key: string
   space: SpaceInfo
 }
 
@@ -28629,13 +29599,13 @@ export type VolumeUnmounted = {
   // The volume path (like "/Volumes/MyDrive").
   volumePath: string
   /**
-   *  The volume's id, when the emitter knows it.
+   *  The volume's id, set only when the volume itself is gone: every pane on it
+   *  moves. `None` says only `volume_path` went, so only a pane under it moves:
+   *  a promoted volume keeps serving from another mount, and a Windows share
+   *  whose mapped letter went keeps its UNC root (#1492).
    *
-   *  ❗ What the consumer acts on, because a "Forget server" takes the row out
-   *  of the store and a path lookup would then find nothing. The mount
-   *  watchers leave it `None`: they speak in paths, and the id they resolve
-   *  doesn't always mean "gone" (a promoted volume keeps serving from another
-   *  mount).
+   *  ❗ The id is what the consumer acts on when set, because a "Forget server"
+   *  takes the row out of the store and a path lookup would then find nothing.
    */
   volumeId: string | null
 }
@@ -29367,6 +30337,11 @@ export type WriteOperationError =
   // Would cause infinite recursion.
   | { type: 'destination_inside_source'; source: string; destination: string }
   /**
+   *  A copy or move out of an archive would land `source` (an entry) on `archive`
+   *  itself. Refused up front (`archive_edit/DETAILS.md` § "Onto its own archive").
+   */
+  | { type: 'lands_on_its_own_archive'; source: string; archive: string }
+  /**
    *  Two of the selected items carry the same name, so they would land on one
    *  destination path and fight over it. Refused before anything is written:
    *  a cross-filesystem move stages both under that one name, and whichever
@@ -29456,16 +30431,19 @@ export type WriteOperationError =
   | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
   | { type: 'symlink_loop'; path: string }
   /**
-   *  The destination's file system refused to hold a symlink the copy carries
-   *  (a share or file system with no link operation: `ENOTSUP`, `ENOSYS`; Windows, which makes none yet).
-   *  The link is made under a temp name first, so whatever held `path` is still
-   *  there, untouched; `path` is the name the link was meant to take.
-   *
+   *  The destination's file system refused to hold a symlink the copy carries (no link
+   *  operation: `ENOTSUP`, `ENOSYS`; on Windows FAT or exFAT). The link is staged under a
+   *  temp name, so whatever held `path`, the name the link was meant to take, is untouched.
    *  ❗ Built from the errno at the link's creation
-   *  (`error_classification::classify_link_creation_error`), ❌ never from a
-   *  message.
+   *  (`error_classification::classify_link_creation_error`), ❌ never from a message.
    */
   | { type: 'links_not_supported'; path: string }
+  /**
+   *  Windows refused a symlink because Cmdr may not make one (`ERROR_PRIVILEGE_NOT_HELD`: no
+   *  Developer Mode, no elevated token), though the drive holds links. Staged and built like
+   *  [`LinksNotSupported`](Self::LinksNotSupported).
+   */
+  | { type: 'links_need_developer_mode'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -29638,12 +30616,10 @@ export type WriteOperationError =
    */
   | { type: 'folder_holds_unlisted_items'; path: string }
   /**
-   *  An Overwrite met a file the OS can't tell apart from its source: no node
-   *  identity on one side or both (`cmdr_fs::file_identity::Sameness::Unknown`, a
-   *  filesystem that reports no file id). The two might be one file, and
-   *  overwriting it would truncate the source, so the copy refused before writing
-   *  anything. `path` is the destination file. Not transient: a retry meets the
-   *  same filesystem.
+   *  A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
+   *  an existing archive) met an item the OS can't tell from its source
+   *  (`Sameness::Unknown`, no file id). They might be one, so it refused first.
+   *  `path` is the destination. Not transient: a retry meets the same filesystem.
    */
   | { type: 'cant_tell_if_same_file'; path: string }
   /**

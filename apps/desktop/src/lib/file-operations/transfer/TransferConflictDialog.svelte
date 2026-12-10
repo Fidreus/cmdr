@@ -21,6 +21,8 @@
     import type { ConflictAnswerOptions } from '../operation-session/operation-session-commands.svelte'
     import ConflictCompareLine from './ConflictCompareLine.svelte'
     import { createConflictCompareState } from './conflict-compare-state.svelte'
+    import { shownName } from '#lib/path/escape.js'
+    import { displayPath } from '#lib/utils/display-path.js'
 
     interface Props {
         /** The conflict to resolve (one clash; the BE re-prompts per remaining clash). */
@@ -65,7 +67,7 @@
     // the Rollback row — serves every clash type. Variants differ only in the row
     // labels, the red warning block above the filename for a file↔folder swap
     // (worded per direction), and the "Overwrite" button copy for file→folder.
-    const fileName = $derived(lastName(conflictEvent.destinationPath))
+    const fileName = $derived(shownName(lastName(conflictEvent.destinationPath)))
     /** Which `f001` this is. A copy of a deep tree raises one prompt per clash,
      *  and a QA pass over 1,600 folders that each held an `f001` got 1,600
      *  identical-looking questions. The folder is what tells them apart, so it
@@ -262,7 +264,7 @@
 
     <!-- Filename, and the folder that says which one it is -->
     <div class="conflict-subject">
-        <p class="conflict-filename" use:tooltip={{ text: conflictEvent.destinationPath, overflowOnly: true }}>
+        <p class="conflict-filename" use:tooltip={{ text: displayPath(conflictEvent.destinationPath), overflowOnly: true }}>
             {fileName}
         </p>
         {#if destinationFolder !== null}

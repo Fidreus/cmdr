@@ -1,26 +1,20 @@
 //! Fresh zip and 7z routing. The managed seedless creator owns creation; existing
 //! zip mutation continues through the archive mutator's separate routes.
 
-use cmdr_fs::app_path::AppPath;
-use std::path::PathBuf;
+use cmdr_fs::app_path::AppPathBuf;
 use std::sync::Arc;
 
 use super::super::OperationEventSink;
-use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelled_new_path};
-use super::super::transfer::volume::{PathRole, map_volume_error};
+use super::super::look_alike::{LookAlike, folder_and_name, look_alike_in, spelled_new_path_at};
+use super::super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
 use super::super::types::{CompressSettings, ConflictResolution, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::Volume;
 
 /// Picks the concrete remote spelling that the overwrite warning referred to.
 /// One equivalent spelling is the target; several are ambiguous and refused.
-/// `target_app` is `target` as the volume is asked about it.
-async fn archive_landing(
-    parent: &dyn Volume,
-    target: PathBuf,
-    target_app: &AppPath,
-) -> Result<(PathBuf, bool), WriteOperationError> {
-    if parent.exists(target_app).await {
+async fn archive_landing(parent: &dyn Volume, target: AppPathBuf) -> Result<(AppPathBuf, bool), WriteOperationError> {
+    if parent.exists(&target).await {
         return Ok((target, true));
     }
     // Split by the app path: on Windows `Path` read a POSIX server's `a\b.zip` as `b.zip`
@@ -28,14 +22,18 @@ async fn archive_landing(
     let Some((dir, name)) = folder_and_name(&target) else {
         return Ok((target, false));
     };
-    match look_alike_in(parent, &dir, &name).await {
-        Ok(LookAlike::None) => Ok((spelled_new_path(parent, &target), false)),
-        Ok(LookAlike::One(entry)) => Ok((crate::unique_name::sibling_in(&dir, &entry.name), true)),
+    match look_alike_in(parent, dir, &name).await {
+        Ok(LookAlike::None) => Ok((spelled_new_path_at(parent, &target).unwrap_or(target), false)),
+        // The look-alike's own name in the folder, joined as its listing spelled it.
+        Ok(LookAlike::One(entry)) => Ok((
+            crate::wire_paths::app_child(dir, &entry.name.wire()).unwrap_or_else(|_| entry.path.clone()),
+            true,
+        )),
         Ok(LookAlike::Several) => Err(WriteOperationError::DestinationExists {
-            path: target.display().to_string(),
+            path: failed_path_text(&target),
         }),
         Err(error) => Err(map_volume_error(
-            &target.display().to_string(),
+            &failed_path_text(&target),
             PathRole::Destination,
             error,
         )),
@@ -54,8 +52,8 @@ impl crate::Operations {
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume: Arc<dyn Volume>,
-        source_paths: Vec<PathBuf>,
-        dest_zip_full_path: PathBuf,
+        source_paths: Vec<std::path::PathBuf>,
+        dest_zip_full_path: std::path::PathBuf,
         parent_volume_id: String,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
@@ -66,8 +64,9 @@ impl crate::Operations {
         self.compress_start_leaving_out(
             events,
             source_volume,
-            source_paths,
-            dest_zip_full_path,
+            // A test hands its paths as `std::path` values, read as the app paths they name.
+            crate::testing::app_paths_of(&source_paths),
+            crate::testing::app_path_of(&dest_zip_full_path),
             parent_volume_id,
             conflict,
             progress_interval_ms,
@@ -100,8 +99,8 @@ impl crate::Operations {
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume: Arc<dyn Volume>,
-        source_paths: Vec<PathBuf>,
-        dest_zip_full_path: PathBuf,
+        source_paths: Vec<AppPathBuf>,
+        dest_zip_full_path: AppPathBuf,
         parent_volume_id: String,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
@@ -116,26 +115,25 @@ impl crate::Operations {
             format: super::routing::creatable_format(&dest_zip_full_path)?,
             ..settings
         };
-        // The `.zip` as its parent drive is asked about it.
-        let dest_app = AppPath::legacy_unchecked(&dest_zip_full_path).into_owned();
         // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
         let (dest_zip_full_path, existed) = match self.host().volumes().get(&parent_volume_id) {
             Some(parent) if !parent.supports_local_fs_access() => {
-                archive_landing(parent.as_ref(), dest_zip_full_path, &dest_app).await?
+                archive_landing(parent.as_ref(), dest_zip_full_path).await?
             }
             Some(parent) => {
-                let existed = parent.exists(&dest_app).await;
+                let existed = parent.exists(&dest_zip_full_path).await;
                 (dest_zip_full_path, existed)
             }
             None => {
-                let probe_path = dest_zip_full_path.clone();
+                // An unregistered parent is the local disk: asked at the native path.
+                let probe_path = dest_zip_full_path.native_if_any();
                 let existed = self
                     .host()
                     .runtime()
-                    .spawn_blocking(move || std::fs::symlink_metadata(probe_path).is_ok())
+                    .spawn_blocking(move || probe_path.is_some_and(|path| std::fs::symlink_metadata(path).is_ok()))
                     .await
                     .map_err(|error| WriteOperationError::IoError {
-                        path: dest_zip_full_path.display().to_string(),
+                        path: failed_path_text(&dest_zip_full_path),
                         message: error.to_string().into(),
                     })?;
                 (dest_zip_full_path, existed)

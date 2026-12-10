@@ -45,8 +45,8 @@ import {
   syncWaitReady,
   type CompareOptions,
   type PlanAction,
-  type SyncPresetMove,
-  type SyncPresetSaveRefusal,
+  type PresetMove,
+  type PresetSaveRefusal,
   type SyncContentProgress,
   type SyncCounts,
   type SyncError,
@@ -724,7 +724,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
       return presets.find((preset) => preset.name.toLowerCase() === folded)
     },
     /** Saves the folders and options under `name` (over the one with that name). */
-    async savePreset(name: string): Promise<SyncPresetSaveRefusal | null> {
+    async savePreset(name: string): Promise<PresetSaveRefusal | null> {
       const trimmed = name.trim()
       const existing = presets.find((preset) => preset.name.toLowerCase() === trimmed.toLowerCase())
       const preset = presetFromHere(existing?.id ?? crypto.randomUUID(), trimmed)
@@ -765,7 +765,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     async renamePreset(id: string, name: string) {
       presets = await renameSyncPreset(id, name.trim())
     },
-    async movePreset(id: string, direction: SyncPresetMove) {
+    async movePreset(id: string, direction: PresetMove) {
       presets = await moveSyncPreset(id, direction)
     },
     async deletePreset(id: string) {

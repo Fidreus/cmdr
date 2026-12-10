@@ -44,6 +44,7 @@ pub mod archive_format;
 pub mod attr_buf;
 pub mod benchmark;
 pub mod byte_size;
+pub mod cloud_files;
 #[cfg(target_os = "macos")]
 pub mod cloud_provider;
 pub mod deadline;
@@ -75,6 +76,7 @@ pub mod metadata;
 #[cfg(cmdr_host)]
 pub mod mount_layout;
 pub mod name_fold;
+pub mod native_text;
 // Host-only: the browser has no process limits.
 #[cfg(cmdr_host)]
 pub mod open_file_limit;

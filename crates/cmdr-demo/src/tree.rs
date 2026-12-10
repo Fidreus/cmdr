@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryContent, InMemoryVolume, Volume};
 use serde::Deserialize;
@@ -126,11 +127,18 @@ impl DemoTree {
             .filter(|e| e.kind == DemoKind::Dir)
             .map(|e| e.path.as_str())
             .collect();
+        // The page's paths are app text, read through the listed-row door: the bridge's
+        // value for them, so the arithmetic answers as `Path`'s did (an empty or climbing
+        // path is a bad one).
+        let app_root = AppPath::from_listed_row(&self.root).ok();
         let mut seen = HashSet::new();
         let mut entries = Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
-            let path = Path::new(&entry.path);
-            let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+            let path = AppPath::from_listed_row(&entry.path).ok();
+            let name = path
+                .as_deref()
+                .and_then(PathArithmetic::file_name)
+                .map(|name| name.wire().into_owned());
             // `starts_with('/')`, ❌ not `Path::is_absolute`: that's `false` for every
             // path on `wasm32-unknown-unknown`, which has no notion of a filesystem.
             let absolute = entry.path.starts_with('/');
@@ -140,12 +148,19 @@ impl DemoTree {
             if !seen.insert(entry.path.as_str()) {
                 return Err(TreeError::Duplicate(entry.path.clone()));
             }
-            let parent = path.parent().unwrap_or(&root);
-            if parent != root && !dirs.contains(parent.to_string_lossy().as_ref()) {
+            let parent = path.as_deref().and_then(PathArithmetic::parent);
+            let at_root = match (parent, app_root.as_deref()) {
+                (None, _) => true,
+                (Some(parent), Some(root)) => parent == root,
+                (Some(_), None) => false,
+            };
+            if !at_root && !parent.is_some_and(|parent| dirs.contains(&*parent.wire())) {
                 return Err(TreeError::MissingParent(entry.path.clone()));
             }
             let stored = self.contents.get(&entry.path).map(|bytes| bytes.len() as u64);
-            entries.push(file_entry(entry, name, &dirs, stored));
+            // A row no `FileEntry` holds is a bad path of the page's, refused as the checks above refuse one.
+            let row = file_entry(entry, &name, &dirs, stored).ok_or_else(|| TreeError::BadPath(entry.path.clone()))?;
+            entries.push(row);
         }
         let name = self.volume_name.unwrap_or(self.volume_id);
         let mut volume = InMemoryVolume::with_entries(name, entries)
@@ -157,8 +172,9 @@ impl DemoTree {
         // Each link knows where it points, so ⌘F resolves a scope through it as the
         // desktop's `realpath` does (`InMemoryVolume::canonicalize`).
         for entry in self.entries.iter().filter(|e| e.kind == DemoKind::Symlink) {
-            if let Some(target) = &entry.symlink_target {
-                volume = volume.with_link_target(Path::new(&entry.path), Path::new(target));
+            // Every path passed the checks above, so each reads through the door.
+            if let (Some(target), Ok(path)) = (&entry.symlink_target, AppPath::from_listed_row(&entry.path)) {
+                volume = volume.with_link_target_at(&path, Path::new(target));
             }
         }
         // Every file reads as many bytes as its listing says: its stored ones, or
@@ -187,18 +203,19 @@ fn seed_of(path: &str) -> u64 {
 /// The row a listing shows for `entry`: the dates and size it gave, and the
 /// mode a fresh file or folder gets under the usual `022` umask. A file with `stored`
 /// bytes is that long, whatever size the tree gave.
-fn file_entry(entry: &DemoEntry, name: String, dirs: &HashSet<&str>, stored: Option<u64>) -> FileEntry {
+fn file_entry(entry: &DemoEntry, name: &str, dirs: &HashSet<&str>, stored: Option<u64>) -> Option<FileEntry> {
     let is_symlink = entry.kind == DemoKind::Symlink;
     let is_dir = match entry.kind {
         DemoKind::Dir => true,
         DemoKind::File => false,
         DemoKind::Symlink => entry.symlink_target.as_deref().is_some_and(|t| dirs.contains(t)),
     };
-    FileEntry {
+    let row = FileEntry::from_listed_text(name, &entry.path, is_dir, is_symlink).ok()?;
+    Some(FileEntry {
         size: if is_dir { None } else { stored.or(entry.size) },
         modified_at: secs(entry.modified_ms),
         created_at: secs(entry.created_ms),
         permissions: if is_dir { 0o755 } else { 0o644 },
-        ..FileEntry::new(name, entry.path.clone(), is_dir, is_symlink)
-    }
+        ..row
+    })
 }

@@ -1,35 +1,35 @@
 {
-  "menu.bar.file": "文件",
+  "menu.bar.file": "{platform, select, macos {文件} windows {文件} other {文件}}",
   "@menu.bar.file": {
-    "sourceHash": "50009ce"
+    "sourceHash": "7ed14ee"
   },
-  "menu.bar.edit": "编辑",
+  "menu.bar.edit": "{platform, select, macos {编辑} windows {编辑} other {编辑}}",
   "@menu.bar.edit": {
-    "sourceHash": "464c4ff"
+    "sourceHash": "610bf54"
   },
-  "menu.bar.select": "选择",
+  "menu.bar.select": "{platform, select, macos {选择} windows {选择} other {选择}}",
   "@menu.bar.select": {
-    "sourceHash": "2a78025"
+    "sourceHash": "648fc5e"
   },
-  "menu.bar.view": "显示",
+  "menu.bar.view": "{platform, select, macos {显示} windows {查看} other {视图}}",
   "@menu.bar.view": {
-    "sourceHash": "dcc839a"
+    "sourceHash": "6c4e106"
   },
-  "menu.bar.go": "前往",
+  "menu.bar.go": "{platform, select, macos {前往} windows {转到} other {转到}}",
   "@menu.bar.go": {
-    "sourceHash": "6cc8519"
+    "sourceHash": "0f6508a"
   },
-  "menu.bar.tab": "标签页",
+  "menu.bar.tab": "{platform, select, macos {标签页} windows {标签页} other {标签页}}",
   "@menu.bar.tab": {
-    "sourceHash": "90ddf19"
+    "sourceHash": "8445cfc"
   },
   "menu.bar.window": "窗口",
   "@menu.bar.window": {
     "sourceHash": "19734a1"
   },
-  "menu.bar.help": "帮助",
+  "menu.bar.help": "{platform, select, macos {帮助} windows {帮助} other {帮助}}",
   "@menu.bar.help": {
-    "sourceHash": "b79cac9"
+    "sourceHash": "c577278"
   },
   "menu.app.about": "关于 Cmdr",
   "@menu.app.about": {
@@ -175,13 +175,13 @@
   "@menu.file.quickLook": {
     "sourceHash": "f5616ce"
   },
-  "menu.edit.undo": "撤销",
+  "menu.edit.undo": "{platform, select, macos {撤销} windows {撤销} other {撤销}}",
   "@menu.edit.undo": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "menu.edit.redo": "重做",
+  "menu.edit.redo": "{platform, select, macos {重做} windows {重做} other {重做}}",
   "@menu.edit.redo": {
-    "sourceHash": "7427398"
+    "sourceHash": "d0e315f"
   },
   "menu.edit.undoTrash": "{platform, select, windows {撤销删除} other {撤销移到废纸篓}}",
   "@menu.edit.undoTrash": {
@@ -203,9 +203,9 @@
   "@menu.edit.copy": {
     "sourceHash": "e21f935"
   },
-  "menu.edit.paste": "粘贴",
+  "menu.edit.paste": "{platform, select, macos {粘贴} windows {粘贴} other {粘贴}}",
   "@menu.edit.paste": {
-    "sourceHash": "f3380f7"
+    "sourceHash": "c613b0b"
   },
   "menu.edit.moveHere": "移动到此处",
   "@menu.edit.moveHere": {
@@ -472,9 +472,9 @@
   "@menu.tab.closeOtherTabs": {
     "sourceHash": "0ddc2c5"
   },
-  "menu.window.minimize": "最小化",
+  "menu.window.minimize": "{platform, select, macos {最小化} windows {最小化} other {最小化}}",
   "@menu.window.minimize": {
-    "sourceHash": "d72e311"
+    "sourceHash": "f94cdca"
   },
   "menu.window.zoom": "缩放",
   "@menu.window.zoom": {
@@ -503,6 +503,18 @@
   "menu.context.edit": "编辑",
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
+  },
+  "menu.context.browseInside": "进入浏览",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "用默认应用打开",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
+  "menu.context.openInRuleApp": "用 {appName} 打开",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7"
   },
   "menu.context.selection": "选择",
   "@menu.context.selection": {
@@ -595,6 +607,18 @@
   "menu.context.openWithOther": "其他…",
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlways": "Cmdr 的 .{ext} 文件规则",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "其他…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "移除规则",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
   },
   "menu.tag.red": "红色",
   "@menu.tag.red": {
@@ -763,6 +787,10 @@
   "menu.dock.locationInParent": "{name}（{parent}）",
   "@menu.dock.locationInParent": {
     "sourceHash": "0bf83e2"
+  },
+  "menu.jumpList.recentPaths": "最近的路径",
+  "@menu.jumpList.recentPaths": {
+    "sourceHash": "b698143"
   },
   "menu.help.viewDebugLog": "查看调试日志",
   "@menu.help.viewDebugLog": {

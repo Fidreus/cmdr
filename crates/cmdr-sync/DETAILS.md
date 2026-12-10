@@ -268,18 +268,13 @@ and rows and answers a window of `SyncRow`s at a time.
 
 ## The content pass
 
-`content::compare_contents` (contract: `content.rs`'s module docs). The decisions:
+`content::compare_contents` settles each `ContentPending` pair through `cmdr_fs`'s one comparer, `compare_files`, with
+the listed size as the expected one. How a pair is read and answered (lockstep reads in detached tasks, short reads
+never `Same`, `Unreadable(side)` ❌ never `Differs`, reads in turns on one pipe) is decided once, in
+`crates/cmdr-fs/DETAILS.md` § "Comparing two files' contents". What the pass adds:
 
-- **`open_read_stream_with_hint`, ❌ not `_for_scan`**: `_for_scan` belongs inside a scan session, which this isn't, and
-  the hint still buys SMB's one-round-trip compound read for a small file.
-- **Each stream reads in its own task**, a chunk or two ahead over a channel. Stopping (a difference, Cancel, a stall)
-  drops the receiving end; the task finishes the read in flight, then `cancel_and_release`s the stream (MTP's device
-  session). ❌ No read future is dropped mid-chunk. The task reads nothing past the open until both declared lengths
-  agree, so a `StreamLength::Known` other than the listed size answers `Differs` with no byte read.
-- **Lockstep with re-slicing**: compare the overlap of whatever each side has buffered, so 3-byte chunks against 16-byte
-  ones line up. One side ending while the other has bytes is `Differs` (a short read).
-- **`Unreadable(side)`, ❌ never `Differs`, for a failed open or read, and for a read silent past the same 120 s stall
-  limit.** Two empty files are `Same` without opening either (one round trip saved per empty file on a phone).
+- **Only pairs whose sizes match** reach it, so a declared length other than the listed size is `Differs` unread, and
+  two empty files are `Same` unopened (one round trip saved per empty file on a phone).
 - **Concurrency**: `min(4, both volumes' max_concurrent_ops)`, so an MTP side compares one pair at a time.
 - **Cancel answers nothing**: a pair not settled gets no event and stays `ContentPending`.
 
@@ -292,8 +287,8 @@ a new item beyond those is argued here first.
 - **The pure half adds seventeen**: `classify`'s `pair_names` and `compare_files` (public because ⇧F2 shares them),
   `classify`, and `apply_content`; `plan`'s `default_action`, `plan`, `set_action`, `acts_whole` (the run's copies and
   the grid both ask it), and `summarize`, with their wire types `ActionRefusal`, `SyncSummary`, and `SummaryGroup`;
-  `guards::check`; and the four preset list ops. Subtree walking, the filter's patterns, and the guard tallies stay
-  private.
+  `guards::check`; and the four preset list ops, re-exported from `cmdr-presets` (Multi-rename keeps the same rules, so
+  neither crate owns them). Subtree walking, the filter's patterns, and the guard tallies stay private.
 - **The view adds a module and sixteen** (2026-12-05): the grid is a concern of its own, and pure, so the browser could
   draw one. Its five wire types (`SyncShowFilters`, `SyncCounts`, `SyncEntry`, `SyncRow`, `SyncRowRange`), `SyncView`,
   and the ten methods the app's session calls (`new`, `refresh`, `set_filters`, `set_expanded`, `filters`, `counts`,

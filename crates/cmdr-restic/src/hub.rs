@@ -16,9 +16,7 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{ListingProgress, LockedContainer, Volume, VolumeError};
 use index_slot::{IndexSlot, Installed, free_off_the_runtime};
 use rustic_core::repofile::SnapshotFile;
-use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -198,26 +196,19 @@ impl ResticRepos {
         self.remembered(&key(volume_id, repo_root)).flatten()
     }
 
-    /// The [`VIRTUAL_ENTRY_NAME`] row a pane's listing of `repo_root` gains, once
-    /// the host saw from that listing's entries that it's a repo
-    /// (`is_restic_repo`). Also confirms `repo_root` in the memo, for free, so
-    /// entering the row costs no confirmation listing.
-    pub fn overlay_row(&self, volume_id: &str, repo_root: &Path) -> FileEntry {
-        self.overlay_row_at(volume_id, &bridged(repo_root))
-    }
-
-    /// [`Self::overlay_row`] for a repo folder the caller holds as an app path.
-    pub fn overlay_row_at(&self, volume_id: &str, repo_root: &AppPath) -> FileEntry {
+    /// counted like any listing row (`FileEntry::listed_or_skipped`), the memo still confirmed.
+    pub fn overlay_row(&self, volume_id: &str, repo_root: &AppPath) -> Option<FileEntry> {
         self.remember(key(volume_id, repo_root), Some(true));
-        FileEntry {
+        let row = FileEntry::listed_or_skipped(
+            VIRTUAL_ENTRY_NAME,
+            &child_text(repo_root, VIRTUAL_ENTRY_NAME),
+            true,
+            false,
+        )?;
+        Some(FileEntry {
             icon_id: OVERLAY_ROW_ICON_ID.to_string(),
-            ..FileEntry::new(
-                VIRTUAL_ENTRY_NAME.to_string(),
-                child_text(repo_root, VIRTUAL_ENTRY_NAME),
-                true,
-                false,
-            )
-        }
+            ..row
+        })
     }
 
     /// The memo's answer, `None` when it has none (never asked, or stale);
@@ -550,11 +541,6 @@ impl ResticRepos {
             })
             .sum()
     }
-}
-
-/// The one bridge every `std::path` form here crosses (DETAILS § "App paths").
-pub(crate) fn bridged(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
 }
 
 /// Whether the repo at `root` on `parent` still has its `config`.

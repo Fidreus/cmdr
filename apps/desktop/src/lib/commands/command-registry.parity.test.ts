@@ -81,6 +81,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'help.whatsNew': 'What’s new',
   'feedback.send': 'Send feedback',
   'log.operationLog': 'Operation log',
+  'edit.undo': 'Undo',
   'suggestedOps.show': 'AI suggestions',
   'askCmdr.toggle': 'Ask Cmdr',
   'askCmdr.newChat': 'New Ask Cmdr chat',
@@ -111,6 +112,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'view.zoom.out': 'Zoom out',
   'view.toggleFullScreen': 'Toggle full screen',
   'view.toggleMenuBar': 'Toggle menu bar',
+  'view.reloadTheme': 'Reload theme',
   'sort.byName': 'Sort by name',
   'sort.byExtension': 'Sort by extension',
   'sort.byModified': 'Sort by date modified',
@@ -149,6 +151,8 @@ const EXPECTED_NAMES: Record<string, string> = {
   'nav.up': 'Move cursor to previous item',
   'nav.down': 'Move cursor to next item',
   'nav.open': 'Open file or folder',
+  'nav.browseInside': 'Browse inside',
+  'nav.openInDefaultApp': 'Open in app',
   'nav.parent': 'Go to parent folder',
   'nav.home': 'Go to first file',
   'nav.end': 'Go to last file',
@@ -303,6 +307,11 @@ const EXPECTED_NAMES: Record<string, string> = {
 
 /** id → exact pre-migration English `description` (only commands that had one). */
 const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
+  'nav.browseInside':
+    'Steps inside the archive, document, or app bundle under the cursor, whatever Enter is set to do. Opens anything else like Enter.',
+  'nav.openInDefaultApp':
+    'Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.',
+  'view.reloadTheme': 'Reads your theme file again and applies it',
   'view.calculateFolderSizes':
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':
@@ -322,6 +331,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'help.whatsNew': 'Shows what changed in the latest releases of Cmdr',
   'feedback.send': 'Lets you tell the maker of Cmdr what you think: ideas, wishes, anything',
   'log.operationLog': 'Shows a history of your file operations, and lets you roll them back',
+  'edit.undo': 'Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.',
   'suggestedOps.show': 'Shows the file operations the AI suggested, so you can decide what runs',
   'askCmdr.toggle': 'Opens a chat with an AI about your files, drives, and history',
   'askCmdr.newChat': 'Starts a fresh chat with Ask Cmdr, opening it if it’s closed',

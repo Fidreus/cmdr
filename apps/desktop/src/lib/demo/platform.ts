@@ -33,6 +33,7 @@ const MAC_VISITOR_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   getInfo: true,
   openTerminalHere: true,
   textEditorChoice: true,
+  openWithRules: true,
   cloudFileActions: true,
   colorTags: true,
   appMenu: true,

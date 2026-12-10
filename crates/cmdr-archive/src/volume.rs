@@ -157,7 +157,10 @@ impl ArchiveVolume {
     /// A local parent's backing file crosses to the OS at
     /// [`AppPath::to_native`].
     pub fn new_at(parent: Arc<dyn Volume>, archive_path: AppPathBuf, format: ArchiveFormat, host: VolumeHost) -> Self {
-        let name = archive_path.file_name().unwrap_or_default().to_owned();
+        let name = archive_path
+            .file_name()
+            .map(|name| name.wire().into_owned())
+            .unwrap_or_default();
         let native = crate::boundary::native_of(&archive_path);
         Self::assemble(parent, archive_path, native, name, format, host)
     }
@@ -248,7 +251,7 @@ impl ArchiveVolume {
         };
         *watch = super::watch::start_watch(
             native,
-            std_view(&self.archive_path).into_owned(),
+            self.archive_path.clone(),
             parent_volume_id.to_string(),
             Arc::clone(&self.cache),
             self.host.clone(),
@@ -271,8 +274,20 @@ impl ArchiveVolume {
     /// index keys on (`/`-separated, no surrounding slashes, root is `""`).
     ///
     /// The rule, and the spellings it accepts: `volume_paths.rs`.
-    fn inner_path(&self, path: &AppPath) -> String {
-        paths::inner_path(&self.archive_path, path)
+    ///
+    /// # Errors
+    ///
+    /// `NotFound` for a path holding a name with no text in the archive's alphabet (a raw
+    /// byte in a zip, an unpaired surrogate in a 7z): no entry is named that, and a lossy
+    /// look-alike could name another one.
+    fn inner_path(&self, path: &AppPath) -> Result<String, VolumeError> {
+        paths::inner_path(&self.archive_path, path, self.format.namer())
+            .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
+    }
+
+    /// The path of the entry at `inner` under the archive, spelled through its alphabet.
+    fn entry_path(&self, inner: &str) -> paths::EntryPath {
+        entry_path(&self.archive_path, inner, self.format.namer())
     }
 
     /// The `.zip`'s native path, for the local fast path.
@@ -283,9 +298,30 @@ impl ArchiveVolume {
         })
     }
 
+    /// The row of `node`: its name spelled through the archive's alphabet (❌ never read as
+    /// the app spelling, which would turn a literal escape-range code point into a LIVE
+    /// escape, a different name) and its path the inner path joined under the archive path,
+    /// so it renders transparently as `/path/to/foo.zip/inner`. The archive root (`""`)
+    /// carries the archive's own name and path.
+    fn node_row(&self, volume_name: &str, node: &ArchiveNode) -> Result<FileEntry, cmdr_fs::entry::NotARow> {
+        use cmdr_fs::entry::NotARow;
+        let (name, path) = if node.path.is_empty() {
+            let name = cmdr_fs::app_path::AppName::from_listed_text(volume_name)
+                .map_err(NotARow::Name)?
+                .into_owned();
+            (name, root_row_text(&self.archive_path))
+        } else {
+            let name = cmdr_fs::app_path::AppNameBuf::from_native_text(&node.name, self.format.namer())
+                .map_err(NotARow::Name)?;
+            (name, self.entry_path(&node.path).row_text())
+        };
+        let path = AppPath::from_listed_row(&path).map_err(NotARow::Path)?.into_owned();
+        Ok(FileEntry::new(name, path, node.is_dir, node.is_symlink))
+    }
+
     /// `NotFound` for the inner path `inner`, named under the archive.
     fn not_found(&self, inner: &str) -> VolumeError {
-        VolumeError::NotFound(entry_path(&self.archive_path, inner).row_text())
+        VolumeError::NotFound(self.entry_path(inner).row_text())
     }
 
     /// Why `inner` didn't list: `NestedArchive` when it is, or goes through, an
@@ -301,7 +337,7 @@ impl ArchiveVolume {
             match index.get(prefix) {
                 Some(node) if node.is_dir => {}
                 Some(node) if has_supported_archive_extension(&node.name) => {
-                    return VolumeError::NestedArchive(entry_path(&self.archive_path, prefix).row_text());
+                    return VolumeError::NestedArchive(self.entry_path(prefix).row_text());
                 }
                 _ => break,
             }
@@ -336,6 +372,7 @@ impl ArchiveVolume {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let inner = self.inner_path(path);
         Box::pin(async move {
+            let inner = inner?;
             let (index, source) = self.load().await?;
             let password = self.password_snapshot();
             let password = password.as_deref().map(String::as_str);
@@ -423,11 +460,17 @@ impl Volume for ArchiveVolume {
         let inner = self.inner_path(path);
         let volume_name = self.name.clone();
         Box::pin(async move {
+            let inner = inner?;
             let index = self.index().await?;
             let nodes = index.list(&inner).ok_or_else(|| self.unlistable(&index, &inner))?;
             let entries: Vec<FileEntry> = nodes
                 .iter()
-                .map(|node| node_to_entry(&self.archive_path, &volume_name, node))
+                .filter_map(|node| {
+                    self.node_row(&volume_name, node)
+                        .inspect_err(|why| why.skip_listed(&node.name, &self.entry_path(&node.path).row_text()))
+                        .ok()
+                        .map(|row| with_node_facts(row, node))
+                })
                 .collect();
 
             // One cumulative progress tick, as the trait asks (backends call
@@ -447,9 +490,13 @@ impl Volume for ArchiveVolume {
         let inner = self.inner_path(path);
         let volume_name = self.name.clone();
         Box::pin(async move {
+            let inner = inner?;
             let index = self.index().await?;
             let node = index.get(&inner).ok_or_else(|| self.not_found(&inner))?;
-            Ok(node_to_entry(&self.archive_path, &volume_name, &node))
+            let row = self
+                .node_row(&volume_name, &node)
+                .map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
+            Ok(with_node_facts(row, &node))
         })
     }
 
@@ -461,7 +508,8 @@ impl Volume for ArchiveVolume {
             // `Absent`, which walked a pane out of a locked archive as if its
             // folder were deleted.
             match self.index().await {
-                Ok(index) if index.exists(&inner) => Presence::Present,
+                // A name with no text in the archive's alphabet names no entry.
+                Ok(index) if inner.as_deref().is_ok_and(|inner| index.exists(inner)) => Presence::Present,
                 Ok(_) => Presence::Absent,
                 Err(_) => Presence::Unknown,
             }
@@ -474,6 +522,7 @@ impl Volume for ArchiveVolume {
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         let inner = self.inner_path(path);
         Box::pin(async move {
+            let inner = inner?;
             let index = self.index().await?;
             index.is_directory(&inner).ok_or_else(|| self.not_found(&inner))
         })
@@ -553,7 +602,9 @@ impl Volume for ArchiveVolume {
                 return 0;
             }
             match self.index().await {
-                Ok(index) => index.unknown_length_files(&self.inner_path(path)),
+                Ok(index) => self
+                    .inner_path(path)
+                    .map_or(0, |inner| index.unknown_length_files(&inner)),
                 // The scan that just ran read this same index; one that can't be
                 // read now fails the copy's own open the same way.
                 Err(_) => 0,
@@ -605,9 +656,10 @@ impl Volume for ArchiveVolume {
         &'a self,
         paths: &'a [AppPathBuf],
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn SequentialExtract>, VolumeError>> + Send + 'a>> {
-        let inner: Vec<String> = paths.iter().map(|path| self.inner_path(path)).collect();
+        let inner: Result<Vec<String>, VolumeError> = paths.iter().map(|path| self.inner_path(path)).collect();
         let archive_path = self.archive_path.clone();
         Box::pin(async move {
+            let inner = inner?;
             let (index, source) = self.load().await?;
             // A random-access zip never routes here. A content-encrypted 7z or
             // RAR is decryptable, so the per-archive password is threaded; a
@@ -620,7 +672,10 @@ impl Volume for ArchiveVolume {
                 password.as_deref().map(String::as_str),
                 &self.host.runtime(),
             );
-            Ok(Box::new(ArchiveSequentialExtract::new(reader, archive_path)) as Box<dyn SequentialExtract>)
+            Ok(
+                Box::new(ArchiveSequentialExtract::new(reader, archive_path, self.format.namer()))
+                    as Box<dyn SequentialExtract>,
+            )
         })
     }
 
@@ -636,7 +691,10 @@ impl Volume for ArchiveVolume {
             let mut ordered = paths.to_vec();
             if let Ok(index) = self.index().await {
                 ordered.sort_by_cached_key(|path| {
-                    let position = index.stream_position(&self.inner_path(path));
+                    let position = self
+                        .inner_path(path)
+                        .ok()
+                        .and_then(|inner| index.stream_position(&inner));
                     (position.is_none(), position)
                 });
             }
@@ -654,6 +712,9 @@ impl Volume for ArchiveVolume {
     ) -> Pin<Box<dyn Future<Output = CarriedMetadata> + Send + 'a>> {
         let inner = self.inner_path(path);
         Box::pin(async move {
+            let Ok(inner) = inner else {
+                return CarriedMetadata::default();
+            };
             if !wanted.contains(MetadataClasses::XATTRS) {
                 return CarriedMetadata::default();
             }
@@ -763,11 +824,9 @@ impl Volume for ArchiveVolume {
 }
 
 /// `path`'s `std::path` spelling, for what still speaks it: the shapes the typed
-/// arithmetic doesn't take (`volume_paths.rs`), the transfer engine's
-/// `ScanRecorder`, and the listing seam the content watch refreshes. The
-/// transition bridge, one crossing for the whole volume; it goes once callers
-/// hand typed, canonical paths, escapes join as themselves, and those seams take
-/// app paths.
+/// arithmetic doesn't take (`volume_paths.rs`). The transition bridge, one
+/// crossing for the whole volume; it goes once callers hand typed, canonical
+/// paths and escapes join as themselves.
 fn std_view(path: &AppPath) -> std::borrow::Cow<'_, std::path::Path> {
     path.as_std_legacy()
 }
@@ -803,16 +862,9 @@ where
     }
 }
 
-/// Maps an [`ArchiveNode`] onto a [`FileEntry`]. The full path joins the inner
-/// path under the archive path, so it renders transparently as
-/// `/path/to/foo.zip/inner`. The archive root (`""`) carries the archive's own
-/// name and path.
-fn node_to_entry(archive_path: &AppPath, volume_name: &str, node: &ArchiveNode) -> FileEntry {
-    let (name, full_path) = if node.path.is_empty() {
-        (volume_name.to_string(), root_row_text(archive_path))
-    } else {
-        (node.name.clone(), entry_path(archive_path, &node.path).row_text())
-    };
+/// Fills `row` (made by `ArchiveVolume::node_row`) with the rest of what
+/// `node` says.
+fn with_node_facts(row: FileEntry, node: &ArchiveNode) -> FileEntry {
     FileEntry {
         size: node.size,
         // `ArchiveNode::modified` is Unix seconds, matching `FileEntry`; a
@@ -825,7 +877,7 @@ fn node_to_entry(archive_path: &AppPath, volume_name: &str, node: &ArchiveNode) 
         // umask on the word of an archive that said nothing.
         permissions: node.mode.unwrap_or(0),
         // The archive listing is complete in one pass — no deferred metadata.
-        ..FileEntry::new(name, full_path, node.is_dir, node.is_symlink)
+        ..row
     }
 }
 
@@ -921,3 +973,7 @@ mod volume_rar_password_test;
 #[cfg(test)]
 #[path = "volume_rar_volumes_test.rs"]
 mod volume_rar_volumes_test;
+
+#[cfg(test)]
+#[path = "volume_escape_names_test.rs"]
+mod volume_escape_names_test;

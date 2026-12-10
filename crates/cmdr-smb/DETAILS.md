@@ -689,17 +689,16 @@ case, so a look-alike twin is rare but not impossible.
 - **The watcher keys on the same bytes.** Its event paths are the server's spelling, which is what a pane's path for the
   same directory carries, and the listing cache compares the two byte-for-byte (`ListingPath`). A fold on either side
   misses every directory not already in the folded form, so an outside change never reaches the open pane.
-- **A name that isn't valid UTF-16 lists in smb2's spelling, and the app can't address it yet** (smb2#47, from smb2
-  0.43.3): NTFS can hold an unpaired surrogate, which smb2 spells inside a `String` as NUL + U+10E800 + (unit − 0xD800)
-  (`smb2::name`) and decodes back on every path it sends. Cmdr's own spelling is the app path's unit escape (the same
-  code point, no NUL), but escapes aren't live (`cmdr_fs::app_path::ESCAPES_LIVE`; the `app-path-std-bridge` check
-  refuses a production escape producer), so the row keeps smb2's text. Decision/Why: the NUL makes every typed door
-  refuse it (`NotAnAppPath::Nul`, `NotAChildName`), so a rename, delete, or open from the pane refuses typed and can't
-  reach a look-alike (a file literally named with U+10E800 is a different name, which lists and opens); a walk acting
-  through the row's own path hands smb2 the exact units. Stripping the NUL, or showing U+FFFD, would each collide with a
-  real name. 10f maps it at this boundary (`escape_units(&smb2::name::to_utf16(..))` in, `listed_text` plus `from_utf16`
-  out). Pinned by `a_name_that_isnt_utf16_lists_and_every_typed_door_refuses_it`; Samba can't store one, so there's no
-  Docker cell.
+- **A name that isn't valid UTF-16 lists losslessly, in the app's unit escapes** (smb2#47, from smb2 0.43.3; #1310):
+  NTFS can hold an unpaired surrogate, which smb2 spells inside a `String` as NUL + U+10E800 + (unit − 0xD800)
+  (`smb2::name`) and decodes back on every path it sends. Decision/Why: this crate's boundary maps smb2's spelling
+  through its units both ways (`paths.rs`: `app_spelling_of` is `escape_units(&smb2::name::to_utf16(..))` in,
+  `smb_spelling_of` is `smb2::name::from_utf16(&path.to_native_units())` out), so the row carries the app path's unit
+  escape (no NUL), every typed door takes it, the pane shows U+FFFD, and a rename, delete, or open reaches exactly the
+  units the server listed. A file literally named with U+10E800 is a different name (two unit escapes), which lists and
+  opens too. Stripping the NUL, or a U+FFFD row, would each collide with a real name. Pinned by
+  `paths_test::a_name_that_isnt_utf16_lists_losslessly_and_reaches_the_server_as_listed`; Samba can't store one, so
+  there's no Docker cell.
 - **The one fold on a path is the mount anchor** (`MountAnchor::new`), because it never came out of a listing; its doc
   comment says why NFC.
 - **Share and server names are a different namespace** (TreeConnect), and `SmbConnectionParams::new` keeps folding them.
@@ -1293,6 +1292,11 @@ isn't a contiguous prefix, and an answered WRITE isn't durable until a FLUSH: a 
 hole. A checkpoint is a drained window plus a FLUSH, so every byte before it is on the server's disk. The progress bar
 still shows the live count; only the carry-on point is the checkpoint.
 
+**A FLUSH says it's waiting.** Before each checkpoint and before the closing `finish()` (the same fsync), the loop sends
+a report marked `as_flushing()`, so the engine puts the task in `FlushingDestination` and a slow one blames the
+destination (ERR-Z3MBR: a NAS took 15–22 s per checkpoint, and the notice blamed nothing). It's a report, not a cancel
+poll: its `ControlFlow` is ignored, and the per-chunk report after it polls.
+
 **How:**
 
 - **Kept as it's taken.** Each checkpoint goes into `SmbVolumeInner::write_checkpoints` by share path, so a write future
@@ -1576,24 +1580,30 @@ and reads a `C:` name as a drive, so a share path went to the wrong place there.
   matched by whole components (`//` and `.` names don't count), the rest trimmed as `Components::as_path` trims it. Byte
   for byte `Path::strip_prefix`'s answer on macOS and Linux (a differential harness compared 5,075,828 cases with none
   differing, 2026-11-21); the relative and alias pins in `paths_test.rs` go through `smb_path_of` directly.
-- Until escapes go live (`cmdr_fs::app_path::ESCAPES_LIVE`), `to_smb_path` reads app text through `listed_text` and
-  `app_path_of` builds names through `AppName::from_listed_text`, `RemoteRoot::to_remote`'s rule (#1310,
-  `crates/cmdr-fs/DETAILS.md` § "App paths"): a name listed with an escape-range code point reaches the server as
-  listed, and a live escape is `NotFound`. `smb_path_of` takes LISTED text (the scan's re-list of a row's display path
-  passes that straight in).
+- A drive-rooted mount (Windows' mapped drive, `Z:/`) reads a drive-led path (`Z:/x`, `z:`) as absolute, its letter
+  matched without case, and refuses another drive or a drive-relative `Z:x`. Only for such a mount, so a POSIX mount's
+  reading is unchanged. Without it the pane's `Z:/` went to the server as a share path (real-Windows check, 2026-12-08:
+  "Path not found: Z://Z:/"). `to_display_path` joins with one `/` after a root that ends in its own.
+- `to_smb_path` reads an app path through SMB's own alphabet (`smb_spelling_of`, UTF-16 units) and `app_path_of` builds
+  names through its inverse (`app_name_of`), `crates/cmdr-fs/DETAILS.md` § "App paths" (#1310): a name listed with an
+  escape-range code point or an unpaired surrogate reaches the server as listed, and a byte escape (a Linux name joined
+  onto a share) is `NotFound`. `smb_path_of` takes LISTED text (the scan's re-list of a row's display path passes that
+  straight in).
 - A listing row's `path` keeps `to_display_path`'s text (the mount root as the OS spells it), so panes see the same
   bytes as before. The listing-cache patches are typed: `display_path_for` / `app_path_of` join the share path's names
   onto the mount root by the app path's own join (empty and `.` names drop, a `..` is no patch), the name is the row's
-  text (`paths::row_name`, `patching`'s rule), and the listing host, which keys listings by `std::path`, is crossed once
-  (`mutation::listing_key`).
+  text (`paths::row_name`, `patching`'s rule), and the listing host takes the app path as is. The watcher's paths are
+  app paths too (`watcher::to_display_path`: the mount root crossed once, then the app path's own join name by name, so
+  a `\` in an SMB name stays one name on Windows).
 - The copy-scan walk reports to its `ScanBoundary` under typed caller paths joined by `ListedFolder`, the shared walk's
-  rule, crossing once (`scan::for_boundary`); a listed name that isn't one plain name fails it as `InvalidName`.
-- What still bridges: the mount root (`MountAnchor.mount_path` is a native OS mount point, held as a `BridgedPath` and
-  answered by `root()`), `rerooted` (the registry promotes between native mount points), the watcher (its paths are
-  listing-host keys, until the host speaks app paths), and `testing`'s `std::path` forms the app's suites call
-  (`hash_volume_file`, `cleanup_test_prefix`; tests here use `testing::app_at` and `hash_volume_file_at`). The UNC root
-  fold the plan names (`strip_volume_prefix`) waits for Windows direct sessions, which don't exist yet: on Windows a
-  mapped drive stays on the OS mount.
+  rule, crossing nothing; a listed name that isn't one plain name fails it as `InvalidName`.
+- The mount root is a native OS mount point (`MountAnchor.mount_path`), held as a `MountRoot` (the native path plus its
+  app spelling from `AppPathBuf::from_native_row`, made once) and answered by `root()`; the watcher reads it at the same
+  door (`watcher::to_display_path`). What still bridges: `rerooted` (the registry promotes between native mount points,
+  and a POSIX fixture root has no Windows spelling for `to_native`: it goes when the registry speaks app paths) and
+  `testing`'s `std::path` forms the app's suites call (`hash_volume_file`, `cleanup_test_prefix`; tests here use
+  `testing::app_at` and `hash_volume_file_at`). The UNC root fold the plan names (`strip_volume_prefix`) waits for
+  Windows direct sessions, which don't exist yet: on Windows a mapped drive stays on the OS mount.
 
 **Decision**: `map_smb_error` maps `ErrorKind::InvalidName` to its own `VolumeError::InvalidName`, never the `IoError`
 catch-all **Why**: `STATUS_OBJECT_NAME_INVALID` means the server refused the NAME, so it never looked for the file and

@@ -164,7 +164,7 @@ impl Publish {
         super::super::super::in_flight_temps::retire_temp(
             &self.state,
             home_of(self.home_volume.as_deref()),
-            self.temp.path(),
+            self.temp.app(),
         );
         if let Replacing::SetAside(Some(displaced)) = self.replacing {
             displaced.discard(dest_volume).await;
@@ -179,14 +179,14 @@ impl Publish {
             Replacing::SetAside(Some(displaced)) => displaced
                 .restore(dest_volume)
                 .await
-                .map(|kept| kept.of(self.final_path.path())),
+                .map(|kept| kept.of(self.final_path.app())),
             Replacing::SetAside(None) | Replacing::Atomically => None,
         };
         match dest_volume.delete(self.temp.app()).await {
             Ok(()) | Err(VolumeError::NotFound(_)) => super::super::super::in_flight_temps::retire_temp(
                 &self.state,
                 home_of(self.home_volume.as_deref()),
-                self.temp.path(),
+                self.temp.app(),
             ),
             Err(e) => log::debug!(
                 target: "copy",

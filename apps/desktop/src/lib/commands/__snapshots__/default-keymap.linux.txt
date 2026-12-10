@@ -14,6 +14,7 @@ help.sendErrorReport
 help.whatsNew	
 feedback.send	
 log.operationLog	Ctrl+Shift+L
+edit.undo	Ctrl+Z
 suggestedOps.show	
 askCmdr.toggle	Ctrl+Shift+K
 search.open	Ctrl+F, Alt+F7
@@ -34,6 +35,7 @@ view.zoom.in	Ctrl++, Ctrl+=
 view.zoom.out	Ctrl+-
 view.toggleFullScreen	F11
 view.toggleMenuBar	
+view.reloadTheme	
 sort.byName	Ctrl+3, Ctrl+F3
 sort.byExtension	Ctrl+4, Ctrl+F4
 sort.byModified	Ctrl+5, Ctrl+F5
@@ -74,7 +76,9 @@ askCmdr.findPrevious	Ctrl+Shift+G, Shift+Enter
 aboutThis.stopVerdict	Alt+S
 nav.up	↑
 nav.down	↓
-nav.open	Enter, Ctrl+PageDown
+nav.open	Enter
+nav.browseInside	Ctrl+PageDown
+nav.openInDefaultApp	Shift+Enter
 nav.parent	Backspace, Alt+↑, Ctrl+PageUp
 nav.home	Home
 nav.end	End
@@ -104,7 +108,7 @@ edit.copy	Ctrl+C
 edit.cut	Ctrl+X
 edit.paste	Ctrl+V
 edit.pasteAsMove	Ctrl+Shift+V
-file.newFolder	F7
+file.newFolder	F7, Ctrl+Shift+N
 file.newFile	Shift+F4
 file.delete	F8, Delete
 file.deletePermanently	Shift+F8, Shift+Delete
@@ -117,7 +121,7 @@ file.copyFilename
 file.copyShareLink	
 file.copyShareLinkOneDay	
 file.copyShareLinkOneHour	
-file.tellMeAbout	Ctrl+Shift+Enter
+file.tellMeAbout	Alt+Enter, Ctrl+Shift+Enter
 file.contextMenu	Shift+F10, ContextMenu, Ctrl+Enter
 restic.forgetPassword	
 selection.toggle	Space

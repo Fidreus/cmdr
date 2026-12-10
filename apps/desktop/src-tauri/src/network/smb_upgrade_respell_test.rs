@@ -53,7 +53,7 @@ async fn smb_integration_a_pane_in_an_accented_folder_survives_the_upgrade_to_a_
     let listing = TestListing::new()
         .volume(&volume_id)
         .path(&kernel_album)
-        .entries(vec![FileEntry::new(NFD_FILE.to_string(), kernel_photo, false, false)])
+        .entries(vec![FileEntry::test_row(NFD_FILE, kernel_photo, false, false)])
         .insert(crate::listing_host::listings(), "upgrade-respell");
 
     let successor = connect_smb_volume(
@@ -71,10 +71,14 @@ async fn smb_integration_a_pane_in_an_accented_folder_survives_the_upgrade_to_a_
         listing
             .engine()
             .location(&listing.listing_id())
-            .is_some_and(|(_, path)| path == Path::new(&album))
+            .is_some_and(|(_, path)| path.wire() == album)
     };
     wait_until_async(Duration::from_secs(5), "the open listing to be respelled", respelled).await;
-    let entry_paths: Vec<String> = listing.entries().into_iter().map(|e| e.path).collect();
+    let entry_paths: Vec<String> = listing
+        .entries()
+        .into_iter()
+        .map(|e| e.path.wire().into_owned())
+        .collect();
     let direct = crate::file_system::volume::manager::get_volume_manager()
         .get(&volume_id)
         .expect("the direct volume is registered");

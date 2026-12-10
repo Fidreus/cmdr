@@ -38,7 +38,7 @@ fn unique(tag: &str) -> String {
 /// rather than just a name. `None` when the path is gone.
 async fn read_back(volume: &InMemoryVolume, path: &str) -> Option<Vec<u8>> {
     let mut stream = volume
-        .open_read_stream(&AppPath::legacy_unchecked(std::path::Path::new(path)))
+        .open_read_stream(AppPath::from_normalized(path).expect("a canonical path"))
         .await
         .ok()?;
     let mut collected = Vec::new();
@@ -234,12 +234,12 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             ScanPreviewPurpose::Delete,
-            vec![PathBuf::from("/foreign.txt")],
+            crate::testing::app_path_bufs(["/foreign.txt"]),
             1,
             7,
             7,
             vec![(
-                PathBuf::from("/foreign.txt"),
+                crate::testing::app_path_buf("/foreign.txt"),
                 CopyScanResult {
                     file_count: 1,
                     dir_count: 0,
@@ -266,7 +266,7 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         events.as_ref(),
         &unique("vol-op"),
         &state,
-        &[PathBuf::from("/requested.txt")],
+        &[crate::testing::app_path_of("/requested.txt".as_ref())],
         &config,
     )
     .await;

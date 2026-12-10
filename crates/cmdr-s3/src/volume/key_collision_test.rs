@@ -32,7 +32,7 @@ async fn seeded() -> FakeS3 {
 fn rows(listed: &[cmdr_fs::entry::FileEntry]) -> Vec<(String, bool, Option<u64>)> {
     let mut rows: Vec<_> = listed
         .iter()
-        .map(|entry| (entry.name.clone(), entry.is_directory, entry.size))
+        .map(|entry| (entry.name.wire().into_owned(), entry.is_directory, entry.size))
         .collect();
     rows.sort();
     rows
@@ -56,7 +56,7 @@ async fn keys_that_spell_one_path_list_as_the_plain_key_alone() {
         "{a:?}"
     );
     let b = a.iter().find(|entry| entry.name == "b").expect("the b row");
-    assert_eq!(b.path, at(&volume, "a/b").as_str());
+    assert_eq!(b.path, at(&volume, "a/b").wire());
 
     let c = volume
         .list_directory(&at(&volume, "a/c"), None)

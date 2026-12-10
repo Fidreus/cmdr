@@ -212,6 +212,8 @@ fn a_four_hundred_level_same_volume_merge_runs_on_a_copy_workers_stack() {
     std::fs::create_dir_all(dir.join("dst").join(&spine)).unwrap();
     std::fs::write(dir.join("dst").join(&spine).join("kept.txt"), b"kept").unwrap();
     let volume = local(&dir);
+    let sources = vec![crate::testing::under_root(&*volume, "src/deep")];
+    let dst = crate::testing::under_root(&*volume, "dst");
 
     let result = on_a_copy_worker(|| async move {
         let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(0)));
@@ -220,8 +222,8 @@ fn a_four_hundred_level_same_volume_merge_runs_on_a_copy_workers_stack() {
             "op-deep-rename-merge",
             &state,
             volume,
-            &[PathBuf::from("src/deep")],
-            std::path::Path::new("dst"),
+            &sources,
+            &dst,
             &VolumeCopyConfig::default(),
         )
         .await

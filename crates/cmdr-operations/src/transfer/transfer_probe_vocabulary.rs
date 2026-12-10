@@ -61,10 +61,17 @@ pub(crate) enum TaskPhase {
     /// the length a destination needs before it starts (MTP), ahead of the pass
     /// that copies it (`volume/stream_pipe_measure.rs`).
     Measuring = 12,
+    /// Inside a streamed write, waiting on the destination to commit what it
+    /// holds (SMB's FLUSH checkpoint, then its closing `finish()`, both a
+    /// server fsync), as the backend reported through
+    /// `StreamWriteProgress::flushing`. Its next report puts the task back to
+    /// `Streaming`. Without it a slow NAS's 15–22 s checkpoints read as
+    /// `streaming`, and the notice blamed nothing (ERR-Z3MBR).
+    FlushingDestination = 13,
     /// Comparing a nested clash's two files byte for byte before deciding it
     /// (skip identical, `conflict_compare.rs`). Reading both sides is working,
     /// like [`Self::Measuring`], and it moves no transfer counter.
-    ComparingContents = 13,
+    ComparingContents = 14,
 }
 
 impl TaskPhase {
@@ -83,6 +90,7 @@ impl TaskPhase {
             Self::CopyingOnServer => "copying-on-server",
             Self::WaitingForVolume => "waiting-for-volume",
             Self::Measuring => "measuring",
+            Self::FlushingDestination => "flushing-destination",
             Self::ComparingContents => "comparing-contents",
         }
     }
@@ -106,6 +114,8 @@ impl TaskPhase {
             // The destination was handed the whole file and is copying it on
             // its own server: it's the one being waited on.
             Self::CopyingOnServer => Some(TransferWaitReason::Destination),
+            // The destination is committing what it was sent: the one waited on.
+            Self::FlushingDestination => Some(TransferWaitReason::Destination),
             Self::WaitingForVolume => Some(TransferWaitReason::Reconnecting),
             Self::Spawned
             | Self::Streaming
@@ -129,7 +139,9 @@ impl TaskPhase {
     /// May the watchdog abort a task sitting in this phase when nothing has moved
     /// for a very long time?
     ///
-    /// Only the two phases that mean "inside a backend call, waiting on the wire".
+    /// Only the phases that mean "inside a backend call, waiting on the wire". A
+    /// flush is one: it is still the streamed write's own call, and a dead
+    /// connection under it must end like one under a chunk.
     /// Every park is deliberate and self-limiting — a pause ends when the user
     /// resumes, a yield when foreground drains (and the destination yield is
     /// hard-capped), a conflict when the human answers, a retry backoff on its own
@@ -141,7 +153,7 @@ impl TaskPhase {
     /// connection dead, while no SMB pair copies on the server. Reported, never
     /// acted on.
     pub(super) const fn is_abortable_on_stall(self) -> bool {
-        matches!(self, Self::OpeningSource | Self::Streaming)
+        matches!(self, Self::OpeningSource | Self::Streaming | Self::FlushingDestination)
     }
 
     pub(super) const fn from_u8(v: u8) -> Self {
@@ -158,7 +170,8 @@ impl TaskPhase {
             10 => Self::CopyingOnServer,
             11 => Self::WaitingForVolume,
             12 => Self::Measuring,
-            13 => Self::ComparingContents,
+            13 => Self::FlushingDestination,
+            14 => Self::ComparingContents,
             _ => Self::Spawned,
         }
     }

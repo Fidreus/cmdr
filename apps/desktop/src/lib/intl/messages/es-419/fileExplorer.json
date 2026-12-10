@@ -1,7 +1,7 @@
 {
-  "fileExplorer.archiveEnterMenu.open": "Abrir con la app predeterminada",
-  "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "f429111"
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr no pudo encontrar {server} por su nombre, así que este recurso compartido sigue usando la conexión del sistema.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "ded82e6"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Algo en este Mac impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Prueba a desactivar y volver a activar Cmdr en {localNetwork}, o revisa tu app de cortafuegos.} windows {Algo en este PC impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa la configuración del firewall.} other {Algo en esta computadora impide que Cmdr se conecte directamente a {server}, así que este recurso compartido sigue usando la conexión del sistema. Revisa la configuración del cortafuegos.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -14,6 +14,18 @@
   "fileExplorer.open.didNotOpen": "{platform, select, macos {{fileName} no se abrió. macOS no encontró el archivo, o ninguna app lo abre.} windows {{fileName} no se abrió. Windows no encontró el archivo, o no hay ninguna app configurada para abrirlo.} other {{fileName} no se abrió. Puede que el archivo ya no esté, o ninguna app lo abre.}}",
   "@fileExplorer.open.didNotOpen": {
     "sourceHash": "a0004bb"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este Mac.} windows {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en este PC.} other {Cmdr no abrió {fileName}. Tus reglas abren los archivos .{extension} con {appName}, y esa app no está en esta computadora.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "48b6f02"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "A partir de ahora, Cmdr abre los archivos .{extension} con {appName} cuando presionas {openKey}. Intro sigue explorándolos por dentro.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "d3eca7f"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configuración} linuxGnome {Preferencias} linuxKde {Configurar Cmdr} other {Configuración}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "18ac003"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder no pudo mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.} windows {El Explorador de archivos no pudo mostrar este elemento. Puede que se haya movido, o que su unidad o recurso compartido de red no esté disponible.} other {Tu administrador de archivos no pudo mostrar este elemento. Puede que se haya movido, o que su disco o servidor no esté disponible.}}",
   "@fileExplorer.reveal.notShown": {
@@ -406,6 +418,10 @@
   "fileExplorer.navigation.driveIndex.queuedBehindScan": "Cmdr está indexando {name} ahora mismo. El análisis que pediste empezará en cuanto termine.",
   "@fileExplorer.navigation.driveIndex.queuedBehindScan": {
     "sourceHash": "f6cd615"
+  },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} no necesita su propio índice. Sus archivos están en una carpeta de esta computadora y Cmdr ya los indexa junto con el resto de tu disco de arranque.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "eeda00c"
   },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {La indexación de unidades está desactivada en Configuración, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxGnome {La indexación de unidades está desactivada en Preferencias, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} linuxKde {La indexación de unidades está desactivada en Configurar Cmdr, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.} other {La indexación de unidades está desactivada en Configuración, así que {name} sigue sin indexar. Actívala en “Indexación > Indexación de unidades”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {

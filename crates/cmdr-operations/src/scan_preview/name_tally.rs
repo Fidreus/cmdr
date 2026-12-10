@@ -13,6 +13,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::validation::{PortabilityWarning, windows_portability};
 use cmdr_fs::volume::{CopyScanResult, ScanRecorder};
@@ -38,11 +39,22 @@ impl NameTally {
         }
     }
 
-    /// Counts the last component of `path`.
-    pub(crate) fn note_path(&self, path: &Path) {
-        let Some(name) = path.file_name() else { return };
-        let name = name.to_string_lossy();
-        let classes = windows_portability(&name);
+    /// Counts the last name of `path`, as a person reads it (an escape as U+FFFD).
+    pub(crate) fn note_path(&self, path: &AppPath) {
+        if let Some(name) = path.file_name() {
+            self.note_name(&name.shown());
+        }
+    }
+
+    /// Counts the last name of the local walk's native `path`, as a person reads it.
+    pub(crate) fn note_native(&self, path: &Path) {
+        if let Some(name) = path.file_name() {
+            self.note_name(&name.to_string_lossy());
+        }
+    }
+
+    fn note_name(&self, name: &str) {
+        let classes = windows_portability(name);
         if classes.iter().all(Option::is_none) {
             return;
         }
@@ -56,7 +68,7 @@ impl NameTally {
             };
             class.count += 1;
             if class.examples.len() < NAME_TALLY_EXAMPLES {
-                class.examples.push(name.clone().into_owned());
+                class.examples.push(name.to_owned());
             }
         }
     }
@@ -68,21 +80,21 @@ impl NameTally {
 }
 
 impl ScanRecorder for NameTally {
-    fn file(&self, path: &Path, size: u64) {
+    fn file(&self, path: &AppPath, size: u64) {
         self.note_path(path);
         if let Some(inner) = &self.inner {
             inner.file(path, size);
         }
     }
 
-    fn file_of_unknown_size(&self, path: &Path) {
+    fn file_of_unknown_size(&self, path: &AppPath) {
         self.note_path(path);
         if let Some(inner) = &self.inner {
             inner.file_of_unknown_size(path);
         }
     }
 
-    fn dir(&self, path: &Path) {
+    fn dir(&self, path: &AppPath) {
         self.note_path(path);
         if let Some(inner) = &self.inner {
             inner.dir(path);
@@ -91,7 +103,7 @@ impl ScanRecorder for NameTally {
 
     /// A subtree counted without a walk: only its own name is seen. Its
     /// children's names stay uncounted, which undercounts, never invents.
-    fn subtree(&self, path: &Path, scan: &CopyScanResult) {
+    fn subtree(&self, path: &AppPath, scan: &CopyScanResult) {
         self.note_path(path);
         if let Some(inner) = &self.inner {
             inner.subtree(path, scan);
@@ -107,11 +119,11 @@ mod tests {
     fn each_class_counts_every_name_and_keeps_a_few() {
         let tally = NameTally::forwarding_to(None);
         for i in 0..10 {
-            tally.note_path(Path::new(&format!("/src/{i}:00.txt")));
+            tally.note_path(&cmdr_fs::testing::app_path_of_wire(&format!("/src/{i}:00.txt")));
         }
-        tally.note_path(Path::new("/src/con.txt"));
-        tally.note_path(Path::new("/src/notes."));
-        tally.note_path(Path::new("/src/fine.txt"));
+        tally.note_path(cmdr_fs::app_path!("/src/con.txt"));
+        tally.note_path(cmdr_fs::app_path!("/src/notes."));
+        tally.note_path(cmdr_fs::app_path!("/src/fine.txt"));
         let tally = tally.finish();
         assert_eq!(tally.windows_characters.count, 10);
         assert_eq!(tally.windows_characters.examples, ["0:00.txt", "1:00.txt", "2:00.txt"]);
@@ -125,8 +137,8 @@ mod tests {
     #[test]
     fn a_name_counts_in_every_class_it_falls_in() {
         let tally = NameTally::forwarding_to(None);
-        tally.note_path(Path::new("/src/CON.a:b"));
-        tally.note_path(Path::new("/src/a?."));
+        tally.note_path(cmdr_fs::app_path!("/src/CON.a:b"));
+        tally.note_path(cmdr_fs::app_path!("/src/a?."));
         let tally = tally.finish();
         assert_eq!(tally.windows_characters.count, 2);
         assert_eq!(tally.reserved_names.count, 1, "CON.a:b is a device name too");
@@ -140,7 +152,7 @@ mod tests {
     fn a_huge_tree_keeps_only_the_examples() {
         let tally = NameTally::forwarding_to(None);
         for i in 0..100_000 {
-            tally.note_path(Path::new(&format!("/src/{i}?")));
+            tally.note_path(&cmdr_fs::testing::app_path_of_wire(&format!("/src/{i}?")));
         }
         let tally = tally.finish();
         assert_eq!(tally.windows_characters.count, 100_000);

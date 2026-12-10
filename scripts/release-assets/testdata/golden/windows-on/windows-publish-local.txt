@@ -15,7 +15,15 @@ pnpm install --frozen-lockfile --ignore-scripts --filter @cmdr/desktop
 gh release upload Cmdr_0.61.0_x64-setup.exe
 gh release upload Cmdr_0.61.0_x64.msix
 gh release upload cmdr-group-policy-0.61.0.zip
+gh release upload Cmdr_0.61.0_x64.pdb
 gh release upload Cmdr_0.61.0_security-advisories.json
+
+## Write the winget manifest: ok
+
+## Keep the winget manifest: artifact winget-manifest
+  Rymd.Cmdr.installer.yaml e8f0484f0f12ca8b7264a4c2caca7eaf829afc6e3a0a50f791853c9fbdefc857
+  Rymd.Cmdr.locale.en-US.yaml fd864716c65e5fe3c5c51e9847b15d698f4ca7dae54fe278c6c6db3a439d3671
+  Rymd.Cmdr.yaml a0c9fce03a6efa15b5dc2162883d34f6fbeae62c1f8fe320f01e5548c2d23ede
 
 # uploads
 
@@ -24,5 +32,7 @@ gh release upload Cmdr_0.61.0_security-advisories.json
 ## Cmdr_0.61.0_x64-setup.exe 38b0ab48f6b47ef018d56d79758e14cc5fa18be089fd50e1edc3d8aa0fb27e7b
 
 ## Cmdr_0.61.0_x64.msix 1672a9ffeb7487e11739ca9e2e7f908210becb117e2323bc437e99f5d28a3806
+
+## Cmdr_0.61.0_x64.pdb e198895bf8f93fabe4219c9f9725efb840396db26d623b92871458ebdbf4276a
 
 ## cmdr-group-policy-0.61.0.zip 80632ea5b75e296d02dc0c75bf1e97f294796c717b2a3bbe733dca86fb015b79

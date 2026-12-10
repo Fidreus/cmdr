@@ -43,6 +43,14 @@ vi.mock('#lib/settings/settings-window.js', () => ({
   },
 }))
 
+const openOperationLog = vi.fn()
+vi.mock('#lib/operation-log/operation-log-trigger.svelte.js', () => ({
+  openOperationLog: (...args: unknown[]) => {
+    openOperationLog(...args)
+    return Promise.resolve()
+  },
+}))
+
 import { handleCommandExecute, type CommandDispatchContext } from './command-dispatch'
 import { _resetDedupForTests } from './dispatch-dedup'
 import { noteMouseGesture, _resetGestureCopyGuardForTests } from './gesture-copy-guard'
@@ -414,5 +422,64 @@ describe('handleCommandExecute — edit.copy right after a mouse gesture', () =>
 
     expect(execCommand).toHaveBeenCalledExactlyOnceWith('copy')
     expect(copyToClipboard).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * Undo (⌘Z, Ctrl+Z, macOS's Edit > Undo) opens the operation log so a person picks what to roll
+ * back, and ❌ never undoes a file operation by itself ("a sudden undo is a lot worse than having
+ * to click one more", David, 2026-12-09). A focused text field keeps it as its own text undo: on
+ * macOS the menu's Undo fires before the field sees the key, so this handler is its only road.
+ */
+describe('handleCommandExecute — edit.undo', () => {
+  beforeEach(() => {
+    _resetDedupForTests()
+    openOperationLog.mockClear()
+    getVolumeId.mockReturnValue('local')
+  })
+
+  function focusInput(): void {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+    onTestFinished(() => {
+      input.remove()
+    })
+  }
+
+  function stubExecCommand(): ReturnType<typeof vi.fn> {
+    const execCommand = vi.fn()
+    ;(document as unknown as { execCommand: unknown }).execCommand = execCommand
+    return execCommand
+  }
+
+  it.each(['menu', 'keyboard'] as const)('opens the operation log from the %s outside a text field', async (source) => {
+    const execCommand = stubExecCommand()
+    await handleCommandExecute('edit.undo', makeCtx({}, { source }))
+    expect(openOperationLog).toHaveBeenCalledOnce()
+    expect(execCommand).not.toHaveBeenCalled()
+  })
+
+  it('undoes the focused field’s text and leaves the operation log shut', async () => {
+    const execCommand = stubExecCommand()
+    focusInput()
+    await handleCommandExecute('edit.undo', makeCtx({}, { source: 'menu' }))
+    expect(execCommand).toHaveBeenCalledExactlyOnceWith('undo')
+    expect(openOperationLog).not.toHaveBeenCalled()
+  })
+
+  it('undoes the text of a field inside a dialog', async () => {
+    const execCommand = stubExecCommand()
+    focusInput()
+    await handleCommandExecute('edit.undo', makeCtx({}, { source: 'menu', onScreen: DIALOG_OPEN }))
+    expect(execCommand).toHaveBeenCalledExactlyOnceWith('undo')
+    expect(openOperationLog).not.toHaveBeenCalled()
+  })
+
+  it('does nothing over a dialog outside a text field, the open operation log included', async () => {
+    const execCommand = stubExecCommand()
+    await handleCommandExecute('edit.undo', makeCtx({}, { source: 'menu', onScreen: DIALOG_OPEN }))
+    expect(openOperationLog).not.toHaveBeenCalled()
+    expect(execCommand).not.toHaveBeenCalled()
   })
 })

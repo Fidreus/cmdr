@@ -60,6 +60,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'view.zoom.set150',
   'view.zoom.in',
   'view.zoom.out',
+  'view.reloadTheme',
   'sort.byName',
   'sort.byExtension',
   'sort.byModified',
@@ -94,6 +95,8 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'tab.moveToOtherPane',
   'askCmdr.newChat',
   'nav.open',
+  'nav.browseInside',
+  'nav.openInDefaultApp',
   'nav.parent',
   'nav.home',
   'nav.end',
@@ -258,6 +261,8 @@ const RUNS_OVER_DIALOGS: readonly CommandId[] = [
   'view.toggleFullScreen',
   // Shows or hides the window's menu bar, nothing in the window.
   'view.toggleMenuBar',
+  // Repaints the theme, nothing in the dialog.
+  'view.reloadTheme',
   // The quit gate asks about work in flight, so no dialog blocks quitting (AppKit's item on macOS).
   'app.quit',
   // macOS runs these from the menu bar, and they never reach the dispatch core.
@@ -268,7 +273,13 @@ const RUNS_OVER_DIALOGS: readonly CommandId[] = [
   'dialog.confirm',
 ]
 
-const IN_TEXT_INPUTS_ONLY_IDS: readonly CommandId[] = ['edit.cut', 'edit.copy', 'edit.paste', 'selection.selectAll']
+const IN_TEXT_INPUTS_ONLY_IDS: readonly CommandId[] = [
+  'edit.undo',
+  'edit.cut',
+  'edit.copy',
+  'edit.paste',
+  'selection.selectAll',
+]
 
 describe('whileDialogOpen', () => {
   const idsWhere = (runs: string): string[] =>

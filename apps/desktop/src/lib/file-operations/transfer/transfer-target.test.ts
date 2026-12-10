@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, onTestFinished } from 'vitest'
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import { withPlatform } from '#lib/platform/test-platform.js'
-import { resolveTransferTarget } from './transfer-target'
+import { resolveTransferTarget, spaceFolderOf } from './transfer-target'
 
 const volumes: VolumeInfo[] = [
   { id: 'root', name: 'Local Disk (C:)', path: 'C:/', category: 'main_volume', isEjectable: false },
@@ -130,5 +130,106 @@ describe('a Windows destination on a share', () => {
     const resolved = onShare('F:/x/', 'root', volumes)
     expect(resolved?.fullPath).toBe('F:/x/notes.txt')
     expect(resolved?.path).toBe('F:/x')
+  })
+})
+
+/**
+ * #1391: the backend publishes a row's other spellings (`aliasRoots`), so a typed path below
+ * one lands on that row, spelled on its root: a mapped drive's UNC spelling, a second letter,
+ * and a share's second macOS mount.
+ */
+describe('a destination below a row alias root', () => {
+  const shareId = 'smb-testnas-local-445-media'
+
+  function onList(enteredPath: string, list: VolumeInfo[]) {
+    return resolveTransferTarget({
+      enteredPath,
+      sourceFolderPath: 'C:/Users/test_user_1',
+      sourcePath: 'C:/Users/test_user_1/notes.txt',
+      sourceVolumeId: 'root',
+      selectedVolumeId: 'root',
+      volumes: list,
+      homePath: 'C:/Users/test_user_1',
+    })
+  }
+
+  it('lands a mapped share UNC spelling, in any case, and a second letter on the mapped drive', () => {
+    onTestFinished(withPlatform('windows'))
+    const mapped: VolumeInfo = {
+      id: shareId,
+      name: 'media (\\\\testnas.local) (Z:)',
+      path: 'Z:/',
+      category: 'network',
+      fsType: 'smbfs',
+      isEjectable: false,
+      caseSensitive: false,
+      aliasRoots: ['//testnas.local/media/', 'Y:/'],
+    }
+    const list = [...volumes, mapped]
+    expect(onList('\\\\testnas.local\\media\\dst\\', list)).toMatchObject({
+      volumeId: shareId,
+      path: '/dst',
+      fullPath: 'Z:/dst/notes.txt',
+    })
+    expect(onList('\\\\TESTNAS.local\\Media\\dst\\', list)).toMatchObject({
+      volumeId: shareId,
+      fullPath: 'Z:/dst/notes.txt',
+    })
+    expect(onList('Y:\\dst\\', list)).toMatchObject({ volumeId: shareId, fullPath: 'Z:/dst/notes.txt' })
+    expect(onList('\\\\testnas.local\\media\\', list)).toMatchObject({
+      volumeId: shareId,
+      path: '/',
+      fullPath: 'Z:/notes.txt',
+    })
+  })
+
+  it("lands a path below a share's second macOS mount on the share", () => {
+    onTestFinished(withPlatform('macos'))
+    const list: VolumeInfo[] = [
+      { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false },
+      {
+        id: 'smb-testshare',
+        name: 'testshare on testnas.local',
+        path: '/Volumes/testshare',
+        category: 'attached_volume',
+        fsType: 'smbfs',
+        isEjectable: true,
+        caseSensitive: false,
+        aliasRoots: ['/Volumes/testshare-1'],
+      },
+    ]
+    const resolved = resolveTransferTarget({
+      enteredPath: '/Volumes/testshare-1/dst/',
+      sourceFolderPath: '/Users/test_user_1',
+      sourcePath: '/Users/test_user_1/notes.txt',
+      sourceVolumeId: 'root',
+      selectedVolumeId: 'root',
+      volumes: list,
+      homePath: '/Users/test_user_1',
+    })
+    expect(resolved).toMatchObject({
+      volumeId: 'smb-testshare',
+      path: '/dst',
+      fullPath: '/Volumes/testshare/dst/notes.txt',
+    })
+  })
+})
+
+/** #1392: the figure beside the picker reads the destination folder's disk, not the volume root's. */
+describe('the folder the free-space figure reads', () => {
+  it('is the destination folder on an OS-path volume, and the root elsewhere', () => {
+    onTestFinished(withPlatform('windows'))
+    const target = { fullPath: 'C:/x/dmount/a/notes.txt' }
+    expect(spaceFolderOf({ volumeRoot: 'C:/', target, targetPath: '/x' })).toBe('C:/x/dmount/a')
+    expect(spaceFolderOf({ volumeRoot: 'C:/', target: null, targetPath: '/x/dmount' })).toBe('C:/x/dmount')
+    const phone = spaceFolderOf({ volumeRoot: 'mtp://phone/65537', target: null, targetPath: '/DCIM' })
+    expect(phone).toBe('mtp://phone/65537')
+  })
+
+  it('joins a POSIX root without doubling its slash', () => {
+    onTestFinished(withPlatform('macos'))
+    const onBoot = spaceFolderOf({ volumeRoot: '/', target: null, targetPath: '/Volumes/testshare-1/x' })
+    expect(onBoot).toBe('/Volumes/testshare-1/x')
+    expect(spaceFolderOf({ volumeRoot: '/Volumes/USB', target: null, targetPath: '/' })).toBe('/Volumes/USB')
   })
 })

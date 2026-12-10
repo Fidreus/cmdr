@@ -32,6 +32,8 @@ mod replay_chunks;
 mod replay_cost;
 #[cfg(all(test, target_os = "macos"))]
 mod replay_cost_bench;
+mod replay_handover;
+mod replay_pace;
 mod storm;
 mod verification;
 mod verify_guard;
@@ -43,6 +45,7 @@ pub(in crate::indexing) use live::{LiveConfig, LiveLoopEnd, run_live_event_loop}
 pub(in crate::indexing) use replay::run_replay_event_loop;
 pub(in crate::indexing) use replay_chunks::ReplayChunks;
 pub(in crate::indexing) use replay_cost::ReplayBudget;
+pub(in crate::indexing) use replay_pace::PacePlan;
 // Only the indexing stress tests and the branch-watch tests reach these
 // directly; gate the re-exports so the non-test build doesn't see them as
 // unused imports.
@@ -260,6 +263,9 @@ pub(crate) struct ReplayConfig {
     pub(in crate::indexing) ground: crate::indexing::lifecycle::cover::Claim,
     /// How many paths the replay may process before a full reconcile is cheaper.
     pub(in crate::indexing) budget: ReplayBudget,
+    /// What the replay's pace is judged against (`replay_pace.rs`), or `None` when
+    /// the volume has too little walk history to judge by.
+    pub(in crate::indexing) pace: Option<PacePlan>,
     /// How big a dedup window and a commit are. [`ReplayChunks::SHIPPING`] outside
     /// tests, which shrink both to put a chunk boundary between a few events.
     pub(in crate::indexing) chunks: ReplayChunks,

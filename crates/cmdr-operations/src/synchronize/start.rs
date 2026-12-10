@@ -9,7 +9,6 @@
 //! the single-verb starts already use, so nothing half-starts.
 
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,7 +23,6 @@ use super::super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::super::target_binding::ExpectedTargets;
 use super::super::transfer::volume::{PathRole, failed_path_text, unregistered_volume_error};
 use super::super::types::{HomeFolderAction, ReadOnlySide, RollbackSupport, WriteOperationError, WriteOperationType};
-use super::super::wire_paths::engine_path;
 use super::parts::{PartKind, Parts};
 use super::run::{CopyBatch, CopyItem, DeleteItem, DeleteVia, Plan, drive};
 use super::{SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep, root_of, volume_id_of};
@@ -144,7 +142,7 @@ impl crate::Operations {
                     SyncSide::Left => PathRole::Source,
                     SyncSide::Right => PathRole::Destination,
                 };
-                Err(unregistered_volume_error(self.host(), volume_id, root_of(run, side).as_str(), role).await)
+                Err(unregistered_volume_error(self.host(), volume_id, &root_of(run, side).wire(), role).await)
             }
         }
     }
@@ -174,8 +172,7 @@ impl crate::Operations {
                     reason,
                 });
             }
-            // The guard holds paths as the delete drivers do.
-            let removed: Vec<PathBuf> = plan.removed_on(side).map(|path| engine_path(path)).collect();
+            let removed: Vec<AppPathBuf> = plan.removed_on(side).cloned().collect();
             if let Some(refusal) = self.home_folder_guard(volume_id, &removed, HomeFolderAction::Delete) {
                 return Err(refusal);
             }
@@ -217,8 +214,8 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
                     SyncDeleteHow::MoveAside { folder_rel_path } => {
                         let folder = plain_rel_path(folder_rel_path)?;
                         let aside_root = joined(root, folder)?;
-                        let into = match parent_rel(rel) {
-                            Some(parent) => joined(&aside_root, plain_rel_path(parent)?)?,
+                        let into = match rel.parent() {
+                            Some(parent) => joined(&aside_root, parent)?,
                             None => aside_root,
                         };
                         DeleteVia::Aside { into }
@@ -245,8 +242,8 @@ fn plan_of(run: &SyncRun) -> Result<Plan, WriteOperationError> {
             } => {
                 let to = from.other();
                 let landing_rel = landing_of(rel, landing_rel_path.as_deref())?;
-                let dest_parent = match parent_rel(landing_rel) {
-                    Some(parent) => joined(root_of(run, to), plain_rel_path(parent)?)?,
+                let dest_parent = match landing_rel.parent() {
+                    Some(parent) => joined(root_of(run, to), parent)?,
                     None => root_of(run, to).clone(),
                 };
                 let item = CopyItem {
@@ -352,14 +349,9 @@ fn landing_of<'a>(
     }
 }
 
-/// The names of `rel` but its last, or `None` for a single name.
-fn parent_rel(rel: &RelativeAppPath) -> Option<&str> {
-    rel.as_str().rsplit_once('/').map(|(parent, _)| parent)
-}
-
 /// `rel` under `root`, by the typed join.
 fn joined(root: &AppPath, rel: &RelativeAppPath) -> Result<AppPathBuf, WriteOperationError> {
-    root.join_relative(rel).map_err(|_| not_under_its_root(rel.as_str()))
+    root.join_relative(rel).map_err(|_| not_under_its_root(&rel.wire()))
 }
 
 fn not_under_its_root(text: &str) -> WriteOperationError {

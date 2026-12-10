@@ -101,8 +101,8 @@ pub(super) fn skip_if_refused(
     };
     let item = RefusedItem {
         operation_id: ctx.operation_id,
-        source_path: source,
-        dest_path: dest,
+        source_path: crate::wire_paths::path_text(source),
+        dest_path: crate::wire_paths::path_text(dest),
         source_size: Some(write_weight),
         source_is_directory: false,
         reason,
@@ -145,8 +145,8 @@ pub(super) fn skip_folder_if_refused(
     };
     let item = RefusedItem {
         operation_id: ctx.operation_id,
-        source_path: source_folder,
-        dest_path: dest_folder,
+        source_path: crate::wire_paths::path_text(source_folder),
+        dest_path: crate::wire_paths::path_text(dest_folder),
         source_size: None,
         source_is_directory: true,
         reason,
@@ -193,6 +193,7 @@ impl JournalDestUnder<'_> {
     /// The destination to record for a write that landed at `written`.
     fn rebase(&self, written: &Path) -> PathBuf {
         match written.strip_prefix(self.write_root) {
+            // allowed-std-join: the local copy engine's native paths
             Ok(rel) => self.final_root.join(rel),
             // Can't happen (every write lands under `write_root`), and recording
             // the written path beats dropping the row.

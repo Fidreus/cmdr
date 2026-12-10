@@ -74,7 +74,7 @@ only the index (fixes the cheapest store and leaves every store holding user int
   it's a mount: the write engine's guards (`cmdr_local::mounts::list` keeps every folder mount), and a local move into or
   out of it renames or copies by the volume GUIDs the two paths reach (`is_same_filesystem`), never by volume id. The transfer pre-flight asks space of the
   destination folder (`get_space_info_at`, `crates/cmdr-local/DETAILS.md` § "Local volume space"), so it's the mounted
-  volume's; the pane's readout still shows `C:`'s (the space poller is per volume, #1392). The drive index doesn't walk into
+  volume's; the pane's readout too: the space poller keys a pane by the mount under its folder (`apps/desktop/src-tauri/src/space_poller/disk_key.rs`, #1392). The drive index doesn't walk into
   the folder: a mount point is a name-surrogate reparse point, so `std` reads it as a link and the walker lists it as
   one (`cmdr_local::platform::reparse`).
 
@@ -84,6 +84,11 @@ only the index (fixes the cheapest store and leaves every store holding user int
   the `subst` target (`QueryDosDeviceW`), a mapped drive's share (`WNetGetConnectionW`, the redirector's own table, no
   server round trip), and for a local drive only `GetVolumeInformationW` (label, filesystem, read-only). What each call
   answers on Windows 10 22H2 sits in that file's header, with its evidence anchor.
+- **Favorites** (`platform/windows/mod.rs::favorite_location`): one row per stored favorite, the macOS and Linux twin,
+  at its STORED path (`fav-<id>`). Stat'd only on a fixed, `subst`, or RAM drive (a share, a disc, or a path no drive
+  holds is left to the reach pass). **Why (#1489)**: the arm once listed a hardcoded `home\Desktop` / `Documents` /
+  `Downloads` plus a "Home" row, so a Desktop moved to `D:` listed at its old `C:` path, missed the special-folder
+  table, and drew a plain folder.
 - **Row icons** (`platform/windows/drive_icons.rs`): filled in `list_locations` only. Only the system drive shows the
   Shell's icon (bounded wait), every other drive its kind's stock icon with no call to it. Which kind
   gets which, and why: `src/icons/DETAILS.md` § "Asking Windows for the pixels" (Drive icons).
@@ -95,7 +100,15 @@ only the index (fixes the cheapest store and leaves every store holding user int
   the same volume, and the switcher publishes one row (the mapped drive, `canonical_root`'s shortest root).
   `resolve_path_volume_fast` answers a UNC path with the alias row: the same id, rooted at the spelling the path uses,
   so a pane on `//server/share/x` stays consistent with its root. A share nobody mapped answers as an `smb-` volume of
-  its own.
+  its own. The row publishes its aliases as `LocationInfo::alias_roots` (`windows_volume_ids::alias_roots_of`: the UNC
+  root and any second letter), so the frontend homes a typed `\\server\share\x` on `Z:`'s row with no IPC (#1391).
+  ❌ A folder where a lettered volume is mounted again is never an alias (it's a folder of the drive holding it, above).
+- **Two letters on one share or one folder of it** (`net use V: …` and `net use W: …` to the same place) are one id, so
+  `windows_volume_ids::with_aliases` keeps the first letter by name as the row and makes the other an alias too, the
+  UNC root listed once (#1495): one row per id, and `W:/x` still resolves to a row rooted at `W:/`. In the registry `W:/`
+  is a fallback root of `V:/`'s volume, like the UNC root. Its leave is gone at once (`sort_leaving` probes and keeps
+  only a UNC alias), and `V:/` leaving promotes `W:/`, which the next read lists as the row (same root and id, so no
+  arrival).
 - **A drive mapped to a folder below a share** (`net use W: \\server\share\sub`) is a volume of its own, keyed on the
   folder too (`cmdr_fs::volume::smb_folder_volume_id`), with no alias root, and named the way Explorer's This PC names
   it: `sub (\\server\share) (W:)` (`cmdr_fs::volume::windows_volume_ids::mapped_drive`). **Decision/Why (#1481):** keyed
@@ -217,6 +230,8 @@ pins (`crash_reporter/platform`, `drag/platform`, `updater/platform`, …) still
   `//server/share/` leaves the table too, but while the share answers a stat (2 s at most, on a thread of its own) the
   worker announces no leave for it and adopts it again first (`windows_device_change::sort_leaving`), so `W:/`'s leave
   promotes the share's root and a pane on `//server/share/…` stays. A share that doesn't answer leaves with its letter.
+  The `volume-unmounted` event then names only `W:/` (no id: the volume lives on), so the frontend moves only panes
+  under it (`file-explorer/navigation/DETAILS.md`, the eject section).
 - **A share dropping isn't a drive leaving**: `ERROR_DEV_NOT_EXIST` on a mapped drive or UNC path is the link going away
   (`OsErrorClass::of_io_at`, the transfer engine's retry and outage wait), and on a local drive the drive leaving.
 - **Cmdr's own eject** (task 39b, `file_system/volume/DETAILS.md` § "Windows: the drive flight") lets go through this
@@ -478,6 +493,13 @@ path, favorite, and index row already refers to. The choice is pure and order-in
 decide identity. Registration keeps the incumbent on a conflict too (`file_system/volume/DETAILS.md` § "Key
 decisions"), so no single source has to get this right alone.
 
+**A dropped mount that provably names the survivor's own folder becomes its alias root** (`LocationInfo::alias_roots`,
+#1391). On macOS that's an SMB mount at the same share folder (`mounts.rs::collapse_with_alias_roots` feeds the anchor,
+`SmbMountInfo::subpath`, as `MountRootCandidate::content_anchor`), so `/Volumes/testshare-1` rides on the
+`/Volumes/testshare` row and the frontend homes a path below it on the share. A mount at another folder of the share,
+and every non-SMB double mount (whose anchor nobody reads), stays alias-free: rebasing would name another folder. Linux
+keeps the trait's default (`None`, no aliases), since a bind mount of a subfolder carries its disk's id.
+
 **Publishing one location is not the same as forgetting the others.** The registry keeps every mount root that carries
 an ID and promotes a survivor when the active one dies, so the shortest-path rule here is the tie-break among live
 roots rather than a permanent binding: `file_system/volume/DETAILS.md` § "A volume ID owns a set of mount roots". This
@@ -571,7 +593,11 @@ panes off ejected volumes.
 
 The space reading (`get_volume_space`, the live readout's memo, and the NSURL resource readers behind them) is the local
 backend's: `crates/cmdr-local/DETAILS.md` § "Local volume space". `mod.rs` re-exports `get_volume_space`, the same
-reading on every OS; the seam's `live_volume_space` is the polling readout's (the memoized NSURL figure on macOS).
+reading on every OS; the seam's `live_volume_space` is the polling readout's (the memoized NSURL figure on macOS, the
+plain reading on Linux and Windows). The poller reads it for a mount inside a volume (`mount:<root>`), which no `Volume`
+answers for, so an arm answering `None` leaves the pane blank below a folder mount (#1392).
+`get_volume_space_at_nearest_folder` asks the native folder it found as a `Path`: re-reading it as app text fails on
+Windows (`C:\x` is no app path).
 
 ## The unmount approver
 

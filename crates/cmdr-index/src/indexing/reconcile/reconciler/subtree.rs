@@ -21,6 +21,7 @@ use crate::indexing::paths::path_prefix::compute_parent_path;
 use crate::indexing::scanner::{self, LiveWalk};
 use crate::indexing::store::IndexStore;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 
 use super::diff::{LiveChild, MissingRows, diff_dir_against_db};
 use super::dir_read::read_fs_children;
@@ -204,7 +205,7 @@ pub(in crate::indexing) fn reconcile_subtree(
             };
 
             // Stat the root directory and upsert it
-            let metadata = match std::fs::symlink_metadata(root) {
+            let stat = match NodeStat::lstat(root) {
                 Ok(m) => m,
                 Err(e) => {
                     // The root vanished between the event and now: nothing to index
@@ -232,7 +233,8 @@ pub(in crate::indexing) fn reconcile_subtree(
                 .file_name()
                 .map(|n| native_name(n).into_owned())
                 .unwrap_or_default();
-            let snap = extract_metadata(&metadata, metadata.is_dir(), metadata.is_symlink());
+            let metadata = stat.metadata();
+            let snap = extract_metadata(&stat, metadata.is_dir(), metadata.is_symlink());
             let _ = writer.send(WriteMessage::UpsertEntryV2 {
                 parent_id,
                 name,

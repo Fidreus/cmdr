@@ -70,7 +70,7 @@ impl TestListingGuard {
 
     /// This listing's cached entry names, in cache order. The common assertion.
     pub fn entry_names(&self) -> Vec<String> {
-        self.with_listing(|listing| listing.entries().iter().map(|e| e.name.clone()).collect())
+        self.with_listing(|listing| listing.entries().iter().map(|e| e.name.wire().into_owned()).collect())
     }
 
     /// Whether an overlay contributed any of this listing's rows, which makes
@@ -145,7 +145,7 @@ impl TestListing {
     }
 
     /// The directory the listing shows: canonical app text, an app path, or a
-    /// native path (a scratch dir) crossed with `from_native_unicode`.
+    /// native path (a scratch dir) crossed with `from_native`.
     pub fn path(mut self, path: impl ListingAt) -> Self {
         self.path = path.listing_at();
         self
@@ -269,7 +269,7 @@ impl ListingAt for String {
 /// A native path, as a scratch dir hands it: the app path it spells.
 impl ListingAt for &std::path::Path {
     fn listing_at(self) -> AppPathBuf {
-        AppPathBuf::from_native_unicode(self).unwrap_or_else(|why| panic!("{} has no app path: {why}", self.display()))
+        AppPathBuf::from_native(self).unwrap_or_else(|why| panic!("{} has no app path: {why}", self.display()))
     }
 }
 

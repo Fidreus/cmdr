@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Відмінити} windows {Відмінити} other {Відмінити}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.} windows {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.} other {Відкриває журнал операцій, щоб ви могли вибрати, що відкотити. У текстовому полі відміняє введений вами текст.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Перемкнути показ смуги меню",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Перезавантажити тему",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Знову читає файл вашої теми й застосовує його",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Файл теми не вибрано, тож перезавантажувати нічого. Виберіть його в Параметрах > Вигляд > Кольори й формати.} linuxGnome {Файл теми не вибрано, тож перезавантажувати нічого. Виберіть його в Налаштуваннях > Вигляд > Кольори й формати.} linuxKde {Файл теми не вибрано, тож перезавантажувати нічого. Виберіть його в розділі «Налаштувати Cmdr > Вигляд > Кольори й формати».} other {Файл теми не вибрано, тож перезавантажувати нічого. Виберіть його в Параметрах > Вигляд > Кольори й формати.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Файл теми перезавантажено й перевірено. Усе гаразд.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Сортувати за назвою",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Відкрити файл або папку",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Переглянути вміст",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Входить в архів, документ або пакет програми під курсором, незалежно від налаштування клавіші Enter. Усе інше відкриває так само, як Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Відкрити в програмі",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Відкриває елемент під курсором програмою, яку вибирають ваші правила, а без правила — типовою програмою, незалежно від налаштування клавіші Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Перейти до батьківської папки",
   "@commands.navParent.label": {

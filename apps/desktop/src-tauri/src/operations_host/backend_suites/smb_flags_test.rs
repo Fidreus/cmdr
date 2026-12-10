@@ -58,7 +58,7 @@ async fn unlock_and_clean(remote: &dyn Volume, dir: &Path) {
             .list_directory(&cmdr_operations::testing::app_path_of(&path), None)
             .await
         {
-            pending.extend(entries.into_iter().map(|entry| path.join(entry.name)));
+            pending.extend(entries.into_iter().map(|entry| path.join(&*entry.name.wire())));
         }
     }
     clean_deep(remote, dir).await;
@@ -99,7 +99,7 @@ async fn smb_integration_a_copy_onto_a_share_keeps_hidden_and_locked() {
     run_copy(
         "flags-onto-share",
         local,
-        COPIED.iter().map(PathBuf::from).collect(),
+        COPIED.iter().map(|name| tree.join(name)).collect(),
         Arc::clone(&remote),
         dir.clone(),
     )
@@ -241,7 +241,7 @@ async fn smb_integration_a_rollback_removes_a_locked_copy_on_the_share() {
         &engine,
         "smb-flags-rollback",
         local,
-        COPIED.iter().map(PathBuf::from).collect(),
+        COPIED.iter().map(|name| tree.join(name)).collect(),
         Arc::clone(&remote),
         dir.clone(),
     )
@@ -277,7 +277,7 @@ async fn smb_integration_a_rollback_removes_a_locked_copy_on_the_share() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(
         left.is_empty(),

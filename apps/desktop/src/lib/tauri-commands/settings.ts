@@ -1,7 +1,7 @@
 // Settings commands and AI-related commands
 
 import { Channel, invoke } from '@tauri-apps/api/core'
-import type { AiApiKeyError, RevealSecurityLogError } from '#lib/ipc/bindings.js'
+import type { AiApiKeyError, RevealLogError, RevealSecurityLogError, ShownSizes } from '#lib/ipc/bindings.js'
 import { commands, events, type AutomatedRun } from '#lib/ipc/bindings.js'
 import { forwardIpc, listenEvent, listenVoidEvent, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types'
 import { throwAiSecretError } from '#lib/settings/sections/ai-secret-error.js'
@@ -171,6 +171,16 @@ export async function revealSecurityLog(): Promise<RevealSecurityLogError | null
 }
 
 /**
+ * Shows this session's `cmdr.log` in the file manager (its folder while there's no file). The
+ * backend's own log folder, which Tauri's `appLogDir()` isn't in dev or in a Store install.
+ * `null` when it worked.
+ */
+export async function revealLogFile(): Promise<RevealLogError | null> {
+  const res = await commands.revealLogFile()
+  return res.status === 'ok' ? null : res.error
+}
+
+/**
  * Enables or disables the virtual `.git` portal. When off, navigating into `.git` shows the raw
  * on-disk contents instead of the branches/tags/commits virtual folders.
  *
@@ -275,6 +285,8 @@ export interface DirStats {
   recursiveDirCount: number
   /** `true` if the subtree contains any symlinks (whose content is omitted from the recursive size). */
   recursiveHasSymlinks: boolean
+  /** What the folder's Size cell shows under each "Size display" setting, decided by the backend. */
+  shownSize: ShownSizes
   /**
    * `true` while the indexer still has unprocessed writes affecting this
    * directory or a descendant (a big delete/copy in flight), so its recursive

@@ -59,6 +59,15 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 - `windows-port/real-windows-check-2026-11-25.md`: PRs #1447–#1459 on the real Windows 10 desktop (folder search, open
   and reveal, Shell icons, the junk set, the index watch, clipboard and drag with Explorer, remote names), one line per
   check, and the bugs it filed.
+- `windows-port/real-windows-check-2026-12-07.md`: the #942 push up to PR #1743 on the real Windows 10 desktop (drives
+  and eject on a VHD stand-in, file identity, search paths, icons, crash capture, links, watches and the index, mapped
+  letters, log rotation, saved servers), one line per check, and what it reopened.
+- `windows-port/real-windows-check-2026-12-08.md`: the recheck of the fixes after that pass (icons, image eject, the
+  kept-unsent crash toast, SMB shares mapped as drives with Credential Manager, mapped-drive and folder-mount volumes,
+  zip and short-name paths), one line per check, and what it reopened.
+- `windows-port/real-windows-check-2026-12-09-usb.md`: the first pass on a real USB stick (Windows 11, exFAT): drive
+  arrival and removal, Cmdr's eject idle and with a file held, links and FAT name and time rules on the stick, and copy
+  and move across volumes, plus what stayed untested.
 - `local-network-after-update-2026-11-06.md`: why Local Network stopped applying after each in-place update (#1019),
   measured on real releases on macOS 27.0.1: `nehelper` caches the replaced binary's UUID, and what does and doesn't
   make it re-read. Read it before touching `updater/platform/macos/local_network_refresh.rs` or the updater's bundle

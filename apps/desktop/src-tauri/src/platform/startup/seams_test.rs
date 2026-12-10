@@ -34,6 +34,8 @@ fn seams() -> Vec<(&'static str, &'static str, &'static [&'static str])> {
             &[
                 "platform::startup::install(app.handle())",
                 "crash_reporter::init(app.handle())",
+                // Windows' taskbar and toast identity, before any window exists.
+                "platform::claim_app_identity(&context.config().identifier)",
             ],
         ),
         (

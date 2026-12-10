@@ -17,7 +17,7 @@ pub(crate) fn validate_sources(sources: &[PathBuf]) -> Result<(), WriteOperation
         // Use symlink_metadata to check existence without following symlinks
         if fs::symlink_metadata(source).is_err() {
             return Err(WriteOperationError::SourceNotFound {
-                path: source.display().to_string(),
+                path: crate::wire_paths::path_text(source),
             });
         }
     }
@@ -50,6 +50,13 @@ pub(crate) fn validate_landings_are_distinct(
 ) -> Result<(), WriteOperationError> {
     let mut seen: HashMap<&OsStr, &Path> = HashMap::new();
     for source in sources {
+        // A chosen leaf no native name spells is refused, ❌ never joined as app text (`chosen_for`).
+        if let Some(chosen) = leaves.chosen_text_without_native(source) {
+            return Err(WriteOperationError::InvalidName {
+                path: crate::wire_paths::path_text(source),
+                message: format!("Not a name this disk can hold: {chosen:?}").into(),
+            });
+        }
         // A path with no final component (`/`, a trailing `..`) can't be a
         // selected item; the existence check above already spoke for it.
         let Some(leaf) = leaves.leaf_of(source) else {
@@ -58,8 +65,8 @@ pub(crate) fn validate_landings_are_distinct(
         if let Some(first) = seen.insert(leaf, source) {
             return Err(WriteOperationError::DuplicateSourceNames {
                 name: leaf.to_string_lossy().into_owned(),
-                first: first.display().to_string(),
-                second: source.display().to_string(),
+                first: crate::wire_paths::path_text(first),
+                second: crate::wire_paths::path_text(source),
             });
         }
     }
@@ -100,21 +107,21 @@ pub(crate) fn ensure_destination_dir(destination: &Path) -> Result<(), WriteOper
     // What a refusal becomes once it's known whether a file is in the way.
     let refused = |fallback: WriteOperationError| match file_in_the_way(destination) {
         Some(in_the_way) => WriteOperationError::DestinationNotAFolder {
-            path: in_the_way.display().to_string(),
+            path: crate::wire_paths::path_text(&in_the_way),
         },
         None => fallback,
     };
     match fs::metadata(destination) {
         Ok(meta) if meta.is_dir() => Ok(()),
         Ok(_) => Err(WriteOperationError::DestinationNotAFolder {
-            path: destination.display().to_string(),
+            path: crate::wire_paths::path_text(destination),
         }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             fs::create_dir_all(destination).map_err(|e| match e.kind() {
                 // The folder that refused is an ANCESTOR (the deepest one that exists),
                 // never the one we failed to create, so the probe walks up to find it.
                 std::io::ErrorKind::PermissionDenied => WriteOperationError::permission_denied(
-                    destination.display().to_string(),
+                    crate::wire_paths::path_text(destination),
                     // The details text, read on every OS: the OS's own sentence. The
                     // advice is the catalog's, per OS (#1235).
                     format!("Couldn't create the destination folder: {e}"),
@@ -123,13 +130,13 @@ pub(crate) fn ensure_destination_dir(destination: &Path) -> Result<(), WriteOper
                     Some(PermissionSide::Destination),
                 ),
                 _ => refused(WriteOperationError::IoError {
-                    path: destination.display().to_string(),
+                    path: crate::wire_paths::path_text(destination),
                     message: format!("Couldn't create the destination folder: {e}").into(),
                 }),
             })
         }
         Err(e) => Err(refused(WriteOperationError::IoError {
-            path: destination.display().to_string(),
+            path: crate::wire_paths::path_text(destination),
             message: format!("Couldn't access the destination folder: {e}").into(),
         })),
     }
@@ -168,25 +175,79 @@ pub(crate) fn validate_destination_not_inside_source(
     // does (symlink shenanigans) would pass the check and the copy would
     // recurse into itself until disk-full. Fail closed instead.
     let canonical_dest = canonicalize_or_nearest_ancestor(destination).map_err(|e| WriteOperationError::IoError {
-        path: destination.display().to_string(),
+        path: crate::wire_paths::path_text(destination),
         message: format!("Couldn't resolve destination path: {e}").into(),
     })?;
 
     for source in sources {
         if source.is_dir() {
             let canonical_source = source.canonicalize().map_err(|e| WriteOperationError::IoError {
-                path: source.display().to_string(),
+                path: crate::wire_paths::path_text(source),
                 message: format!("Couldn't resolve source path: {e}").into(),
             })?;
             if canonical_dest.starts_with(&canonical_source) {
                 return Err(WriteOperationError::DestinationInsideSource {
-                    source: source.display().to_string(),
-                    destination: destination.display().to_string(),
+                    source: crate::wire_paths::path_text(source),
+                    destination: crate::wire_paths::path_text(destination),
                 });
             }
         }
     }
+    // Windows: `canonicalize` leaves a loopback or mapped share (`\\?\UNC\localhost\D$\x`)
+    // apart from the drive path it shows, so the prefix check above can't see `D:/x` →
+    // `//localhost/D$/x/sub`. File identity can (#1639). POSIX `canonicalize` resolves
+    // every alias a path can take, so there the prefix check is the whole answer.
+    if crate::local_disk::CANONICAL_PATHS_MISS_ALIASES
+        && let Some(source) =
+            source_at_or_above_by_identity(sources, &canonical_dest).map_err(|e| WriteOperationError::IoError {
+                path: crate::wire_paths::path_text(destination),
+                message: format!("Couldn't resolve destination path: {e}").into(),
+            })?
+    {
+        return Err(WriteOperationError::DestinationInsideSource {
+            source: crate::wire_paths::path_text(source),
+            destination: crate::wire_paths::path_text(destination),
+        });
+    }
     Ok(())
+}
+
+/// The source folder that `destination`, or a folder above it, IS by file identity (volume
+/// serial plus file id, links followed): the one answer that sees through every spelling a
+/// folder has on Windows, a loopback, mapped, or DFS share included. `destination` is the
+/// canonical one, so a `..` never reaches a verbatim open.
+///
+/// A level that doesn't exist yet is skipped (the destination's missing tail), and so is
+/// one, or a source, whose filesystem gives no usable id (a server answering zero): those
+/// can't be told apart, and the prefix check already spoke for them. A level that exists
+/// but can't be opened is the `Err`, so the guard fails closed like its `canonicalize`.
+fn source_at_or_above_by_identity<'a>(
+    sources: &'a [PathBuf],
+    destination: &Path,
+) -> std::io::Result<Option<&'a PathBuf>> {
+    let folders: Vec<(FileId, &PathBuf)> = sources
+        .iter()
+        .filter(|source| source.is_dir())
+        .filter_map(|source| Some((FileId::at(source, Follow::Links)?, source)))
+        .collect();
+    if folders.is_empty() {
+        return Ok(None);
+    }
+    for level in destination.ancestors() {
+        if level.as_os_str().is_empty() {
+            break;
+        }
+        let id = match FileId::read_at(level, Follow::Links) {
+            Ok(Some(id)) => id,
+            Ok(None) => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        if let Some((_, source)) = folders.iter().find(|(folder, _)| *folder == id) {
+            return Ok(Some(source));
+        }
+    }
+    Ok(None)
 }
 
 /// Canonicalizes `path`. When the path doesn't exist yet (the legitimate case for
@@ -276,14 +337,14 @@ pub(crate) fn refusing_folder(path: &Path) -> Option<String> {
         }
         if dir.exists() {
             if folder_write_refusal(dir).is_some() {
-                return Some(dir.display().to_string());
+                return Some(crate::wire_paths::path_text(dir));
             }
             break;
         }
         candidate = dir.parent();
     }
     if path.is_dir() && folder_write_refusal(path).is_some() {
-        return Some(path.display().to_string());
+        return Some(crate::wire_paths::path_text(path));
     }
     None
 }
@@ -296,7 +357,7 @@ pub(crate) fn validate_destination_writable(destination: &Path) -> Result<(), Wr
     };
     // The probe IS the proof here, so the folder is named with no second guess.
     Err(WriteOperationError::permission_denied(
-        destination.display().to_string(),
+        crate::wire_paths::path_text(destination),
         // The details text, read on every OS: the OS's own sentence. The advice is the
         // catalog's, per OS (#1235).
         format!(
@@ -304,7 +365,7 @@ pub(crate) fn validate_destination_writable(destination: &Path) -> Result<(), Wr
             std::io::Error::from_raw_os_error(errno)
         ),
         Some(errno),
-        Some(destination.display().to_string()),
+        Some(crate::wire_paths::path_text(destination)),
         Some(PermissionSide::Destination),
     ))
 }
@@ -365,32 +426,77 @@ pub(crate) fn validate_file_sizes_for_filesystem(
     })
 }
 
-/// Whether `source` and `destination` may resolve to the same file (one node, with
-/// links followed), so a copy or move must not write one over the other.
+/// Whether `source` would land on ITSELF at `destination` (one node, links followed),
+/// the self-collision a copy answers by duplicating and a move by leaving it in place.
 ///
-/// A path that doesn't exist (or can't be stat'd) is no file at all, so it can't be
-/// the same one. Two existing paths the OS can't tell apart answer `true`: ❗ "can't
-/// tell" must never read as "different" here, or a copy truncates its own source.
-pub(crate) fn may_be_same_file(source: &Path, destination: &Path) -> bool {
-    file_sameness(source, destination).is_some_and(Sameness::may_be_same)
+/// Only a PROVEN `Same` counts. ❗ `Unknown` is not a self-collision: it's a name clash
+/// like any other, which goes through the conflict flow, where an Overwrite then refuses
+/// (`CantTellIfSameFile`) because the two might be one file. A path that isn't there
+/// is no file at all, so nothing lands on it. `cmdr_fs::file_identity` module docs.
+pub(crate) fn lands_on_itself(source: &Path, destination: &Path) -> bool {
+    file_sameness(source, destination) == Some(Sameness::Same)
 }
 
 /// Whether `source` and `destination` (links followed) are one file, `None` when either
 /// isn't there. Read by PATH (`FileId::read_at`), the one reader Windows answers (#1291).
-/// `Unknown` is two existing paths the OS can't tell apart.
+/// `Unknown` is two existing paths the OS can't tell apart. Where the ids can't say, a
+/// folder and a file still differ: one node is never both, so that pair is `Different`.
 ///
 /// Asked once per file on every copy, so it costs what the `fs::metadata` pair it replaced
 /// did: the destination first, since on a fresh copy it's absent and that one failed read
-/// settles it. Only a read that fails for another reason (Windows refusing the handle)
-/// pays a second look.
+/// settles it. Only a read that fails for another reason (Windows refusing the handle), or
+/// a filesystem with no ids, pays a second look.
 pub(crate) fn file_sameness(source: &Path, destination: &Path) -> Option<Sameness> {
-    let destination = present_id(destination)?;
-    let source = present_id(source)?;
-    Some(match (source, destination) {
+    let destination_id = present_id(destination)?;
+    let source_id = present_id(source)?;
+    Some(match (source_id, destination_id) {
         (Some(source), Some(destination)) if source == destination => Sameness::Same,
         (Some(_), Some(_)) => Sameness::Different,
+        _ if kinds_differ(source, destination) => Sameness::Different,
         _ => Sameness::Unknown,
     })
+}
+
+/// Refuses replacing `existing` with `incoming` when the OS can't tell whether the two
+/// are one file (`Unknown`): the replace would lose the very file it moves. A proven
+/// `Same` never gets here, and `Different` or an absent side is an ordinary replace.
+pub(crate) fn refuse_if_cant_tell(incoming: &Path, existing: &Path) -> Result<(), WriteOperationError> {
+    match file_sameness(incoming, existing) {
+        Some(Sameness::Unknown) => Err(WriteOperationError::CantTellIfSameFile {
+            path: crate::wire_paths::path_text(existing),
+        }),
+        _ => Ok(()),
+    }
+}
+
+/// Refuses, before anything moves, a top-level folder headed for a folder of its name
+/// that the OS can't tell from it. Two folders merge without a question, so the
+/// conflict flow never gets to ask; and if the two are one folder, the merge walks a
+/// tree into itself (and a cross-FS move then deletes the originals it merged onto).
+pub(crate) fn refuse_merging_what_might_be_itself(
+    sources: &[PathBuf],
+    destination: &Path,
+    leaves: &TransferLeaves,
+) -> Result<(), WriteOperationError> {
+    for source in sources {
+        // allowed-std-join: the local engine's own disk, the join `move_files_with_progress_inner` makes
+        let Some(landing) = leaves.leaf_of(source).map(|leaf| destination.join(leaf)) else {
+            continue;
+        };
+        if is_real_directory(source) && is_real_directory(&landing) {
+            refuse_if_cant_tell(source, &landing)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether one of the two (links followed) is a folder and the other isn't. A stat
+/// that fails answers `false`: it proves nothing, so the pair stays `Unknown`.
+fn kinds_differ(a: &Path, b: &Path) -> bool {
+    match (fs::metadata(a), fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.is_dir() != b.is_dir(),
+        _ => false,
+    }
 }
 
 /// `None` when nothing stands at `path` (or it can't be stat'd at all), `Some(None)` when
@@ -430,36 +536,9 @@ pub(crate) fn is_real_directory(path: &Path) -> bool {
     fs::symlink_metadata(path).map(|m| m.is_dir()).unwrap_or(false)
 }
 
-// ============================================================================
-// Path length validation
-// ============================================================================
-
-/// Validates that a LOCAL destination path fits the host's path API
-/// (`cmdr_fs::validation::HOST_PATH_LIMIT`, in its unit), and that its name
-/// isn't past every filesystem's limit. A name only some destinations refuse
-/// (`é` × 200 is 400 bytes but 200 UTF-16 units: APFS and exFAT take it, ext4
-/// doesn't) is the destination's own answer, which comes back typed
-/// (`ENAMETOOLONG` → `NameTooLong`) and asks per item like any refused name.
-pub(crate) fn validate_path_length(dest_path: &Path) -> Result<(), WriteOperationError> {
-    let limit = cmdr_fs::validation::HOST_PATH_LIMIT;
-    let path_str = dest_path.to_string_lossy();
-    if limit.length_of(&path_str) > limit.max {
-        return Err(WriteOperationError::IoError {
-            path: dest_path.display().to_string(),
-            message: format!("Path exceeds maximum length of {} {:?}", limit.max, limit.unit).into(),
-        });
-    }
-
-    if let Some(name) = dest_path.file_name()
-        && cmdr_fs::validation::over_every_name_limit(&name.to_string_lossy())
-    {
-        return Err(WriteOperationError::NameTooLong {
-            path: dest_path.display().to_string(),
-        });
-    }
-
-    Ok(())
-}
+#[path = "validation_path_length.rs"]
+mod path_length;
+pub(crate) use path_length::{validate_path_length, validate_path_length_text};
 
 // ============================================================================
 // Symlink loop detection
@@ -491,6 +570,10 @@ pub(crate) fn is_same_filesystem(source: &Path, destination: &Path) -> std::io::
     };
     Ok(sameness == Sameness::Same)
 }
+
+#[cfg(test)]
+#[path = "validation_identity_tests.rs"]
+mod identity_tests;
 
 #[cfg(all(test, unix))] // POSIX permission bits lock the folder
 mod refusing_folder_tests {
@@ -602,7 +685,7 @@ mod refusing_folder_tests {
 
         let err = super::super::error_classification::classify_io_error(
             &std::io::Error::from_raw_os_error(libc::EACCES),
-            file.display().to_string(),
+            crate::wire_paths::path_text(&file),
         );
 
         let WriteOperationError::PermissionDenied {

@@ -8,10 +8,10 @@
 //! answers after a per-name delay on a paused clock, so no server is involved.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::DirectoryChange;
 use cmdr_fs::volume::host::VolumeHost;
@@ -31,17 +31,17 @@ async fn run(events: Vec<(FileNotifyAction, &str)>, delay_for: fn(&str) -> Durat
     let listings = Arc::new(RecordingListings::new());
     let host = VolumeHost::builder().listings(listings.clone()).build();
     let batch = HashMap::from([(
-        PathBuf::from(MOUNT),
+        AppPath::from_normalized(MOUNT).expect("canonical app text").to_owned(),
         events
             .into_iter()
             .map(|(action, name)| (action, name.to_string()))
             .collect(),
     )]);
-    let stat = |path: PathBuf| async move {
-        let name = path.file_name()?.to_string_lossy().to_string();
+    let stat = |path: AppPathBuf| async move {
+        let name = path.file_name()?.wire().into_owned();
         // allowed-test-sleep: the fake latency IS the server under test
         tokio::time::sleep(delay_for(&name)).await;
-        Some(FileEntry::new(name, path.to_string_lossy().to_string(), false, false))
+        Some(FileEntry::test_row(&name, &*path.wire(), false, false))
     };
 
     let started = tokio::time::Instant::now();
@@ -52,12 +52,14 @@ async fn run(events: Vec<(FileNotifyAction, &str)>, delay_for: fn(&str) -> Durat
         .changes()
         .into_iter()
         .map(|(_, dir, change)| {
-            assert_eq!(dir, Path::new(MOUNT));
+            assert_eq!(dir.wire(), MOUNT);
             match change {
-                DirectoryChange::Added(e) => format!("added {}", e.name),
+                DirectoryChange::Added(e) => format!("added {}", e.name.wire()),
                 DirectoryChange::Removed(name) => format!("removed {name}"),
-                DirectoryChange::Modified(e) => format!("modified {}", e.name),
-                DirectoryChange::Renamed { old_name, new_entry } => format!("renamed {old_name} -> {}", new_entry.name),
+                DirectoryChange::Modified(e) => format!("modified {}", e.name.wire()),
+                DirectoryChange::Renamed { old_name, new_entry } => {
+                    format!("renamed {old_name} -> {}", new_entry.name.wire())
+                }
                 _ => "another kind of change".to_string(),
             }
         })

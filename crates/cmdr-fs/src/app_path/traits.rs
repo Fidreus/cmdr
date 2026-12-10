@@ -1,6 +1,6 @@
 //! The app path types' standard traits: borrowing and ownership (`Deref`, `Borrow`,
-//! `ToOwned`), comparison (component-wise, `shape::components`), and text (`Display` is the
-//! wire spelling, `Debug` names the type). ❌ Nothing here converts to or from `std::path`:
+//! `ToOwned`), comparison (component-wise, `shape::components`), and text (`Debug` names the type;
+//! no type here has a `Display`: text leaves through `wire()`). ❌ Nothing here converts to or from `std::path`:
 //! `tests.rs` § "No conversion to `std::path`" holds that at compile time.
 
 use std::borrow::Borrow;
@@ -194,20 +194,9 @@ impl Ord for AppName {
 
 // ---- Text ----
 
-/// The wire spelling, for logs (inside `LogPrivate`) and the wire. ❌ Never what a person
-/// reads: that's [`AppPath::shown`].
-impl fmt::Display for AppPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl fmt::Display for AppPathBuf {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
+/// The wire text ([`AppPath::wire`], what `Serialize` writes), for logs (inside `LogPrivate`)
+/// and the wire. ❌ Never what a person reads: that's [`AppPath::shown`]. The gate's second half
+/// bans it with `wire()` (`docs/specs/app-path-gate.md`).
 impl fmt::Debug for AppPath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "AppPath({:?})", &self.0)
@@ -220,21 +209,9 @@ impl fmt::Debug for AppPathBuf {
     }
 }
 
-impl fmt::Display for RelativeAppPath {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
 impl fmt::Debug for RelativeAppPath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "RelativeAppPath({:?})", &self.0)
-    }
-}
-
-impl fmt::Display for AppName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
     }
 }
 

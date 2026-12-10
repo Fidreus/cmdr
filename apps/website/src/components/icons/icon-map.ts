@@ -33,6 +33,7 @@ import MessageCircleQuestionMark from '~icons/lucide/message-circle-question-mar
 import MessagesSquare from '~icons/lucide/messages-square'
 import Monitor from '~icons/lucide/monitor'
 import Navigation from '~icons/lucide/navigation'
+import Palette from '~icons/lucide/palette'
 import PartyPopper from '~icons/lucide/party-popper'
 import Pause from '~icons/lucide/pause'
 import Play from '~icons/lucide/play'
@@ -83,6 +84,7 @@ export const ICONS = {
   'messages-square': MessagesSquare,
   monitor: Monitor,
   navigation: Navigation,
+  palette: Palette,
   'party-popper': PartyPopper,
   pause: Pause,
   play: Play,

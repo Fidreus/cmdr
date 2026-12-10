@@ -110,8 +110,8 @@ async fn list_as_stored_for(
     };
     log::debug!(
         "list_as_stored: {} is stored as {}",
-        LogPrivate::dir_path(path.as_str()),
-        LogPrivate::dir_path(stored.as_str())
+        LogPrivate::dir_path(path),
+        LogPrivate::dir_path(&stored)
     );
     let entries = reader.list(volume, &stored, on_progress, cancel).await?;
     Ok(Listed { path: stored, entries })
@@ -155,7 +155,7 @@ pub async fn entries_as_stored(
 pub async fn stored_spellings(volume: &dyn Volume, paths: Vec<AppPathBuf>) -> Vec<AppPathBuf> {
     let mut stored = Vec::with_capacity(paths.len());
     for path in paths {
-        if path.as_str().is_ascii() {
+        if path.wire().is_ascii() {
             stored.push(path);
             continue;
         }
@@ -163,8 +163,8 @@ pub async fn stored_spellings(volume: &dyn Volume, paths: Vec<AppPathBuf>) -> Ve
             Ok(Some(spelling)) => {
                 log::debug!(
                     "stored_spellings: {} is stored as {}",
-                    LogPrivate::path(path.as_str()),
-                    LogPrivate::path(spelling.as_str())
+                    LogPrivate::path(&path),
+                    LogPrivate::path(&spelling)
                 );
                 stored.push(spelling);
             }
@@ -172,7 +172,7 @@ pub async fn stored_spellings(volume: &dyn Volume, paths: Vec<AppPathBuf>) -> Ve
             Err(e) => {
                 log::debug!(
                     "stored_spellings: keeping {} as given: {}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(&path),
                     LogError(&e)
                 );
                 stored.push(path);
@@ -226,7 +226,7 @@ impl Inner {
         if serving.is_some_and(|serving| !std::sync::Arc::ptr_eq(&serving, read_by)) {
             log::debug!(
                 "listing {listing_id} was read by a backend replaced mid-read; re-reading {}",
-                LogPrivate::dir_path(path.as_str())
+                LogPrivate::dir_path(path)
             );
             // A strong handle: the respell ends.
             let engine = std::sync::Arc::clone(self);
@@ -257,7 +257,7 @@ impl Inner {
                 // The pane keeps what it has; its next navigation or refresh asks again.
                 log::debug!(
                     "respell_listing: couldn't re-read {}: {}",
-                    LogPrivate::dir_path(path.as_str()),
+                    LogPrivate::dir_path(&path),
                     LogError(&e)
                 );
                 return;

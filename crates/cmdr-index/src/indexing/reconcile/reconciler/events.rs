@@ -18,6 +18,7 @@ use crate::indexing::scanner;
 use crate::indexing::store::IndexStore;
 use crate::indexing::watch::watcher::FsChangeEvent;
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 
 use super::dir_read::child_is_absent;
 use super::escalation::resolve_escalation_anchor;
@@ -387,7 +388,7 @@ fn handle_creation_or_modification(
 ) -> Option<Vec<String>> {
     // Stat the file to get current metadata. `normalized` is the absolute FS path.
     let path = Path::new(normalized);
-    let metadata = match std::fs::symlink_metadata(path) {
+    let stat = match NodeStat::lstat(path) {
         Ok(m) => m,
         // We never got to look at it: ❌ not evidence that it went away.
         Err(e) if !child_is_absent(&e) => return Some(origins.clone()),
@@ -440,6 +441,7 @@ fn handle_creation_or_modification(
         }
     };
 
+    let metadata = stat.metadata();
     let is_dir = metadata.is_dir();
     let is_symlink = metadata.is_symlink();
     let name = path
@@ -447,7 +449,7 @@ fn handle_creation_or_modification(
         .map(|n| native_name(n).into_owned())
         .unwrap_or_default();
 
-    let snap = extract_metadata(&metadata, is_dir, is_symlink);
+    let snap = extract_metadata(&stat, is_dir, is_symlink);
     // On a volume without stable inodes (FAT/exFAT) store `inode: None`, so a
     // reused inode can never let the live rename pre-pass false-match a move.
     let inode = space.trust_inode(snap.inode);

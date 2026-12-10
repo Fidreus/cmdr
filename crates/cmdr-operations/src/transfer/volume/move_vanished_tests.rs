@@ -9,6 +9,7 @@
 use cmdr_fs::app_path;
 use std::cell::Cell;
 use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use super::*;

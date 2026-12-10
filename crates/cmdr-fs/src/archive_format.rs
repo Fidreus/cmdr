@@ -16,11 +16,10 @@
 //! Only the naming lives here. The decoders that unwrap a compressed tar or a
 //! single compressed file are the app's, next to the rest of the archive reading core.
 
-use std::borrow::Cow;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use crate::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf, is_escape, unescape_bytes};
+use crate::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf, native_text_of};
 
 /// The archive formats Cmdr browses as folders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -292,6 +291,13 @@ fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
         (".pptx", ArchiveFormat::Ooxml),
         (".jar", ArchiveFormat::Ooxml),
         (".apk", ArchiveFormat::Ooxml),
+        // E-books (EPUB), iOS apps, Firefox add-ons, VS Code extensions, and
+        // Python wheels: each one a plain zip by its format's spec.
+        (".epub", ArchiveFormat::Ooxml),
+        (".ipa", ArchiveFormat::Ooxml),
+        (".xpi", ArchiveFormat::Ooxml),
+        (".vsix", ArchiveFormat::Ooxml),
+        (".whl", ArchiveFormat::Ooxml),
         // A single compressed file: a one-file folder. After every tar alias, so
         // `.tar.gz` stays a tar. `.z` is `.Z` lowercased (Unix `compress`).
         (".bz2", ArchiveFormat::Compressed(Compression::Bzip2)),
@@ -471,16 +477,16 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// scans its components, so the two agree: a scheme authority that looks like
 /// an archive (`sftp://box.zip/…`) is the first match there too, and since it
 /// names no file the split is `None`. A name is read as its native text
-/// ([`archive_name_text`]), as the `std::path` form reads a component.
+/// ([`AppName::native_text`](crate::app_path::AppName::native_text)), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
     let path = path.to_canonical().ok()?;
-    let text = path.as_str();
-    let root_len = path.root().as_str().len();
+    let text = path.spelling();
+    let root_len = path.root().spelling().len();
     let mut start = 0;
     let end = loop {
         let end = text[start..].find('/').map_or(text.len(), |offset| start + offset);
         let name = &text[start..end];
-        if archive_name_text(name).is_some_and(|name| has_supported_archive_extension(&name)) {
+        if native_text_of(name).is_some_and(|name| has_supported_archive_extension(&name)) {
             break end;
         }
         if end == text.len() {
@@ -492,22 +498,9 @@ pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, Rela
         return None;
     }
     let archive = std::iter::successors(Some(&*path), |ancestor| ancestor.parent())
-        .find(|ancestor| ancestor.as_str().len() == end)?;
+        .find(|ancestor| ancestor.spelling().len() == end)?;
     let inner = path.strip_prefix(archive)?.into_owned();
     Some((archive.to_owned(), inner))
-}
-
-/// The text an app-spelled `name` spells natively, which is what an extension is
-/// read from: `name` itself when it holds no escape, else its native bytes when
-/// they are valid UTF-8 (a literal escape-range code point, which the bridge
-/// escapes through its bytes), and `None` for a name that isn't text natively.
-/// The `std::path` forms read a component's bytes the same way.
-pub fn archive_name_text(name: &str) -> Option<Cow<'_, str>> {
-    if !name.chars().any(is_escape) {
-        return Some(Cow::Borrowed(name));
-    }
-    let bytes = unescape_bytes(name).ok()?;
-    String::from_utf8(bytes.into_owned()).ok().map(Cow::Owned)
 }
 
 #[cfg(test)]

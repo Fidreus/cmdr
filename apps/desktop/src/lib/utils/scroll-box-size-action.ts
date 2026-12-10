@@ -34,6 +34,7 @@ export function useScrollBoxSize(node: HTMLElement, params: ScrollBoxSizeParams)
     onResize({ clientWidth: node.clientWidth, clientHeight: node.clientHeight, offsetWidth: node.offsetWidth })
   }
 
+  // eslint-disable-next-line no-restricted-syntax -- the pane lists re-window in the same frame as a window resize; a deferred task would show a frame of stale rows
   const observer = new ResizeObserver(report)
   observer.observe(node, { box: 'content-box' })
 

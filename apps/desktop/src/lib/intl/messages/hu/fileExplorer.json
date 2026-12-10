@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Megnyitás az alapértelmezett appban",
+  "fileExplorer.archiveEnterMenu.open": "Megnyitás appban",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Konfigurálás…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "{server} most nem érhető el, ezért ez a megosztás a rendszerkapcsolaton marad.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "{server} neve alapján a Cmdr nem találta meg a szervert, ezért ez a megosztás a rendszerkapcsolaton marad.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Valami ezen a Macen megakadályozza, hogy a Cmdr közvetlenül kapcsolódjon ehhez: {server}, ezért ez a megosztás a rendszerkapcsolaton marad. Próbáld ki- és bekapcsolni a Cmdrt itt: {localNetwork}, vagy nézd meg a tűzfal-alkalmazásodat.} windows {Valami ezen a gépen megakadályozza, hogy a Cmdr közvetlenül kapcsolódjon ehhez: {server}, ezért ez a megosztás a rendszerkapcsolaton marad. Nézd meg a tűzfalbeállításaidat.} other {Valami ezen a számítógépen megakadályozza, hogy a Cmdr közvetlenül kapcsolódjon ehhez: {server}, ezért ez a megosztás a rendszerkapcsolaton marad. Nézd meg a tűzfalbeállításaidat.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Más appok az útvonala alapján nem tudják megnyitni ezt a fájlt: „{fileName}”. Az útvonal hosszabb, mint amit a Windows-appok kezelnek, vagy egy benne lévő név pontra vagy szóközre végződik, esetleg fenntartott név, például CON. Rövidítsd le az útvonalat, nevezd át a fájlt vagy a mappát, vagy tekintsd meg a Cmdrben.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a Macen.} windows {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a gépen.} other {A Cmdr nem nyitotta meg ezt a fájlt: {fileName}. A szabályaid szerint minden .{extension} fájl ebben az appban nyílik meg: {appName}. Ez az app azonban nincs ezen a számítógépen.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Megnyitás ezzel: {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Megnyitás szabály nélkül",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Szabályok szerkesztése",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Mostantól a Cmdr minden .{extension} fájlt ebben az appban nyit meg: {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "Mostantól a Cmdr ebben az appban nyit meg minden .{extension} fájlt: {appName}. Ehhez nyomd meg ezt a billentyűt: {openKey}. Az Enter továbbra is a tartalmukat böngészi.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "Mostantól a Cmdr ebben az appban nyit meg minden .{extension} fájlt: {appName}. Ehhez használd a Megnyitás appban parancsot. Az Enter továbbra is a tartalmukat böngészi.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "A Cmdr újra a szokásos appjában nyit meg minden .{extension} fájlt.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Beállítások} linuxGnome {Beállítások} linuxKde {Cmdr beállítása} other {Beállítások}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {A Finder nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a lemeze vagy a szervere nem érhető el.} windows {A Fájlkezelő nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a meghajtója vagy a hálózati megosztása nem érhető el.} other {A fájlkezelőd nem tudta megjeleníteni ezt az elemet. Lehet, hogy áthelyezték, vagy a lemeze vagy a szervere nem érhető el.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1487,6 +1527,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Mindig elérhető",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Feltöltés",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2267,6 +2311,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} nem igényel saját indexet. A fájljai egy mappában vannak ezen a számítógépen, és a Cmdr már indexeli őket az indítólemezed többi részével együtt.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} linuxGnome {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} linuxKde {A meghajtó indexelése ki van kapcsolva a Cmdr beállításaiban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.} other {A meghajtó indexelése ki van kapcsolva a Beállításokban, ezért {name} továbbra sem lesz indexelve. Kapcsold be itt: „Indexelés > Meghajtó indexelése”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2294,6 +2342,22 @@
   "fileExplorer.drop.uncrossedPaths": "A Cmdr nem tudja kiolvasni, hol van egy vagy több behúzott elem, ezért az egész behúzást kihagyta. Próbáld újra ezek nélkül az elemek nélkül.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Áthúzás",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Másolás ide",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Áthelyezés ide",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Mégsem",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name}, innen: {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Відкрити типовою програмою",
+  "fileExplorer.archiveEnterMenu.open": "Відкрити в програмі",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Налаштувати…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "Зараз не вдається звʼязатися із сервером «{server}», тому ця спільна папка залишається на системному підʼєднанні.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr не вдалося знайти сервер «{server}» за імʼям, тому ця спільна папка залишається на системному підʼєднанні.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Щось на цьому Mac не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Спробуйте вимкнути й знову ввімкнути Cmdr у розділі «{localNetwork}» або перевірте свою програму-брандмауер.} windows {Щось на цьому ПК не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Перевірте параметри брандмауера.} other {Щось на цьому компʼютері не дає Cmdr підʼєднатися до сервера «{server}» напряму, тому ця спільна папка залишається на системному підʼєднанні. Перевірте параметри брандмауера.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Інші програми не можуть відкрити файл {fileName} за його шляхом. Шлях довший, ніж підтримують програми Windows, або якась назва в ньому закінчується крапкою чи пробілом або є зарезервованою, як-от CON. Скоротіть шлях, перейменуйте файл чи папку або перегляньте файл у Cmdr.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr не відкрив файл «{fileName}». За вашими правилами файли .{extension} відкриваються програмою «{appName}», а цієї програми на цьому Mac немає.} windows {Cmdr не відкрив файл «{fileName}». За вашими правилами файли .{extension} відкриваються програмою «{appName}», а цієї програми на цьому ПК немає.} other {Cmdr не відкрив файл «{fileName}». За вашими правилами файли .{extension} відкриваються програмою «{appName}», а цієї програми на цьому компʼютері немає.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Відкрити в програмі «{appName}»",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Відкрити без правила",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Змінити правила",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Відтепер Cmdr відкриває файли .{extension} програмою «{appName}».",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "Відтепер Cmdr відкриває файли .{extension} програмою «{appName}», коли ви натискаєте {openKey}. Клавіша Enter і далі переглядає їхній вміст.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "Відтепер команда «Відкрити в програмі» відкриває файли .{extension} програмою «{appName}». Клавіша Enter і далі переглядає їхній вміст.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr знову відкриває файли .{extension} звичною для них програмою.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Параметри} linuxGnome {Налаштування} linuxKde {Налаштувати Cmdr} other {Параметри}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи сервер офлайн.} windows {Провіднику не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи спільна папка офлайн.} other {Вашому файловому менеджеру не вдалося показати цей елемент. Можливо, його перемістили, або його диск чи сервер офлайн.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1486,6 +1526,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Завжди доступно",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Закачування",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2266,6 +2310,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "Хмарному диску «{name}» не потрібен окремий індекс. Його файли зберігаються в папці на цьому компʼютері, і Cmdr уже індексує їх разом з усім іншим на стартовому диску.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Індексування дисків вимкнено в Параметрах, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} linuxGnome {Індексування дисків вимкнено в Налаштуваннях, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} linuxKde {Індексування дисків вимкнено у вікні «Налаштувати Cmdr», тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».} other {Індексування дисків вимкнено в Параметрах, тому «{name}» не індексується. Увімкніть його в розділі «Індексування > Індексування дисків».}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2293,6 +2341,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr не може прочитати, де розташовані один або кілька перетягнутих елементів, тому пропустив усе, що ви перетягнули. Спробуйте ще раз без цих елементів.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Перетягування",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Копіювати сюди",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Перемістити сюди",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Скасувати",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} з програми {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

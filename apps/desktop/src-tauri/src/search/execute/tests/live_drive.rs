@@ -45,28 +45,28 @@ pub(super) fn drive(root: &str) -> Arc<dyn Volume> {
 /// What's on it.
 pub(super) fn drive_entries(root: &str) -> Vec<FileEntry> {
     vec![
-        FileEntry::new("a".into(), format!("{root}/a"), true, false),
-        FileEntry::new("nested".into(), format!("{root}/a/nested"), true, false),
+        FileEntry::test_row("a", format!("{root}/a"), true, false),
+        FileEntry::test_row("nested", format!("{root}/a/nested"), true, false),
         FileEntry {
             size: Some(11),
-            ..FileEntry::new("one.txt".into(), format!("{root}/a/one.txt"), false, false)
+            ..FileEntry::test_row("one.txt", format!("{root}/a/one.txt"), false, false)
         },
         FileEntry {
             size: Some(22),
-            ..FileEntry::new("two.txt".into(), format!("{root}/a/nested/two.txt"), false, false)
+            ..FileEntry::test_row("two.txt", format!("{root}/a/nested/two.txt"), false, false)
         },
-        FileEntry::new("b".into(), format!("{root}/b"), true, false),
+        FileEntry::test_row("b", format!("{root}/b"), true, false),
         // A NAS snapshot tree: rows, but nothing walks inside one (hardlinked per
         // snapshot, 44 TB reported on a 10 TB volume), so it's the settled
         // "nothing is coming for this" case the user has to be told about.
-        FileEntry::new("@eaDir".into(), format!("{root}/b/@eaDir"), true, false),
+        FileEntry::test_row("@eaDir", format!("{root}/b/@eaDir"), true, false),
         FileEntry {
             size: Some(44),
-            ..FileEntry::new("hidden.txt".into(), format!("{root}/b/@eaDir/hidden.txt"), false, false)
+            ..FileEntry::test_row("hidden.txt", format!("{root}/b/@eaDir/hidden.txt"), false, false)
         },
         FileEntry {
             size: Some(33),
-            ..FileEntry::new("three.txt".into(), format!("{root}/b/three.txt"), false, false)
+            ..FileEntry::test_row("three.txt", format!("{root}/b/three.txt"), false, false)
         },
     ]
 }
@@ -126,7 +126,7 @@ impl Volume for GatedDrive {
         on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> Fut<'a, Result<Vec<FileEntry>, cmdr_fs::volume::VolumeError>> {
         Box::pin(async move {
-            if path.as_str() == self.gate {
+            if path.wire() == self.gate {
                 self.reached.store(true, std::sync::atomic::Ordering::SeqCst);
                 self.released.notified().await;
             }

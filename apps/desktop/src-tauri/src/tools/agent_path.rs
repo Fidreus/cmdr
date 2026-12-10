@@ -15,6 +15,11 @@
 //!   the write would land on. A source's last name isn't followed: a trash or a move acts on
 //!   the link itself. Reads follow links as the OS does; the content gate
 //!   (`sensitive.rs`) realpaths on its own.
+//! - **A name holding U+FFFD is checked against its folder** (one listing per such name, only
+//!   then): an agent read a name holding an escape in its SHOWN form (every escape as U+FFFD),
+//!   so when a sibling's shown name equals the input while its real name differs, the input
+//!   can't say which file it means, and refuses typed (`ambiguousName`), even
+//!   when a file with the literal name exists.
 //! - **Which fields are paths** is [`fields`], per tool; `tests.rs` walks every schema so a
 //!   new path-shaped property can't slip past it.
 //!
@@ -24,10 +29,8 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{
-    AppNameBuf, AppPath, AppPathBuf, ESCAPES_LIVE, NotAnAppPath, PathArithmetic, PathFlavor, is_escape, is_scheme_url,
-};
-use cmdr_fs::typed_path::{TypedBy, TypedPathHost, TypedPathRefusal};
+use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, NotAnAppPath, PathArithmetic, PathFlavor, is_scheme_url};
+use cmdr_fs::typed_path::{TypedBy, TypedPathRefusal};
 use cmdr_fs::volume::VolumeError;
 use serde_json::{Value, json};
 
@@ -152,11 +155,11 @@ fn fields(tool: &str) -> &'static [Field] {
 pub(crate) enum Refusal {
     /// The resolver's own refusal (`OffRoot`, `Unanswered`, a relative path, …).
     Typed(TypedPathRefusal),
-    /// While escapes aren't live, a `..` beside an escape-range code point: no typed
-    /// spelling exists for it.
-    EscapeBesideDotDot,
     /// A write's place leads through a link onto another volume.
     LeadsOffVolume { resolved: AppPathBuf },
+    /// A name holding U+FFFD that a sibling SHOWS as while its real name differs: the agent
+    /// read both rows as one spelling, so the text can't say which it means.
+    AmbiguousName,
 }
 
 impl Refusal {
@@ -165,12 +168,11 @@ impl Refusal {
         match self {
             Self::Typed(TypedPathRefusal::Empty) => "pathEmpty",
             Self::Typed(TypedPathRefusal::NoBase) => "pathRelative",
-            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) | Self::EscapeBesideDotDot => {
-                "pathNotAPath"
-            }
+            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) => "pathNotAPath",
             Self::Typed(TypedPathRefusal::OffRoot) => "pathOffRoot",
             Self::Typed(TypedPathRefusal::Unanswered(_)) => "pathUnanswered",
             Self::LeadsOffVolume { .. } => "pathLeadsOffVolume",
+            Self::AmbiguousName => "ambiguousName",
         }
     }
 
@@ -189,15 +191,16 @@ impl Refusal {
                 "Couldn't tell where '..' in '{text}' (at {field}) leads: the volume didn't answer ({err}). Retry, or send the folder's own path."
             )),
             Self::Typed(why) => ToolError::invalid_params(format!("At {field}, '{text}' names no place: {why}.")),
-            Self::EscapeBesideDotDot => ToolError::invalid_params(format!(
-                "At {field}, '{text}' holds a '..' beside a name Cmdr can't resolve it through. Send the folder's own path, as a listing shows it."
-            )),
             Self::LeadsOffVolume { resolved } => {
-                data["resolved"] = json!(resolved.as_str());
+                data["resolved"] = json!(&*resolved.wire());
                 ToolError::invalid_params(format!(
-                    "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands."
+                    "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands.",
+                    resolved = resolved.wire(),
                 ))
             }
+            Self::AmbiguousName => ToolError::invalid_params(format!(
+                "At {field}, '{text}' matches a name Cmdr shows with a placeholder character (U+FFFD) for bytes that aren't text, so it can't tell which file you mean. Ask the user to act on it in Cmdr."
+            )),
         };
         error.with_data(data)
     }
@@ -346,7 +349,7 @@ pub(crate) fn store_path(key: &str, text: &str) -> Result<String, ToolError> {
         AppPathBuf::parse(text, PathFlavor::Posix)
     };
     parsed
-        .map(AppPathBuf::into_string)
+        .map(|path| path.wire().into_owned())
         .map_err(|why| Refusal::Typed(TypedPathRefusal::NotAPath(why)).into_error(key, text))
 }
 
@@ -357,34 +360,65 @@ pub(crate) fn store_path(key: &str, text: &str) -> Result<String, ToolError> {
 /// [`Refusal`].
 pub(crate) async fn agent_path(text: &str, using: Use, host: &AppHost) -> Result<String, Refusal> {
     let has_dot_dot = crate::commands::wire_path::has_dot_dot_name(text);
-    // While no producer makes a live escape, an escape-range code point is LITERAL, and the
-    // resolver's typed spelling would escape it: the handlers read text, so it stays as sent.
-    if !ESCAPES_LIVE && text.chars().any(is_escape) {
-        if has_dot_dot {
-            return Err(Refusal::EscapeBesideDotDot);
-        }
-        return Ok(host.expand_tilde(text));
-    }
-    // A POSIX `/x` on Windows is a volume-relative path (a share, a phone), never this
-    // host's: read with POSIX rules, and with no volume to ask, a `..` there is refused.
-    if PathFlavor::HOST == PathFlavor::Windows && posix_shaped(text) {
+    let path = if PathFlavor::HOST == PathFlavor::Windows && posix_shaped(text) {
+        // A POSIX `/x` on Windows is a volume-relative path (a share, a phone), never this
+        // host's: read with POSIX rules, and with no volume to ask, a `..` there is refused.
         if has_dot_dot {
             return Err(Refusal::Typed(TypedPathRefusal::NotAPath(NotAnAppPath::DotName)));
         }
-        return AppPathBuf::parse(text, PathFlavor::Posix)
-            .map(AppPathBuf::into_string)
-            .map_err(|why| Refusal::Typed(TypedPathRefusal::NotAPath(why)));
+        AppPathBuf::parse(text, PathFlavor::Posix).map_err(|why| Refusal::Typed(TypedPathRefusal::NotAPath(why)))?
+    } else {
+        let typed = host
+            .resolve_typed(text, None, TypedBy::Agent)
+            .await
+            .map_err(Refusal::Typed)?;
+        if using != Use::Read
+            && let Some(resolved) = off_volume(&typed.path, using == Use::WriteTarget, host, ()).await?
+        {
+            return Err(Refusal::LeadsOffVolume { resolved });
+        }
+        typed.path
+    };
+    if text.contains(char::REPLACEMENT_CHARACTER) {
+        refuse_an_ambiguous_name(&path, host).await?;
     }
-    let typed = host
-        .resolve_typed(text, None, TypedBy::Agent)
-        .await
-        .map_err(Refusal::Typed)?;
-    if using != Use::Read
-        && let Some(resolved) = off_volume(&typed.path, using == Use::WriteTarget, host, ()).await?
-    {
-        return Err(Refusal::LeadsOffVolume { resolved });
+    Ok(path.wire().into_owned())
+}
+
+/// [`Refusal::AmbiguousName`] when a name of `path` holding U+FFFD has a sibling whose SHOWN
+/// name (every escape as U+FFFD) equals it while its real name differs, even when a file with
+/// the literal name exists too: the agent saw both rows as one spelling. One listing per name
+/// holding U+FFFD, and only for those, so a plain path costs nothing. A folder that isn't
+/// there holds no sibling; a volume that can't answer refuses `pathUnanswered`, ❌ never a
+/// guess that the name was meant literally.
+async fn refuse_an_ambiguous_name(path: &AppPath, host: &AppHost) -> Result<(), Refusal> {
+    let mut place = path;
+    while let (Some(name), Some(folder)) = (place.file_name(), place.parent()) {
+        if name.wire().contains(char::REPLACEMENT_CHARACTER) {
+            let name = name.to_owned();
+            let volume = host
+                .volume(folder)
+                .map_err(|err| Refusal::Typed(TypedPathRefusal::Unanswered(err)))?;
+            let listed = folder.to_owned();
+            let siblings = host
+                .within(async move { volume.list_directory_with_cancel(&listed, None, None).await })
+                .await;
+            let siblings = match siblings {
+                Ok(siblings) => siblings,
+                Err(VolumeError::NotFound(_)) => Vec::new(),
+                Err(err) => return Err(Refusal::Typed(TypedPathRefusal::Unanswered(err))),
+            };
+            let shown = name.shown();
+            if siblings
+                .iter()
+                .any(|sibling| sibling.name.shown() == shown && *sibling.name != *name)
+            {
+                return Err(Refusal::AmbiguousName);
+            }
+        }
+        place = folder;
     }
-    Ok(typed.path.into_string())
+    Ok(())
 }
 
 /// Where a write INTO `path` really lands when a link leads it onto another volume than its
@@ -500,11 +534,11 @@ fn physical_native(native: &Path, follow_last: bool) -> Option<PathBuf> {
     Some(physical)
 }
 
-/// A physical native path as an app path, for the comparison only. A name that isn't Unicode
-/// (a share's or an ext4 disk's raw bytes) has no app spelling while escapes aren't live, so
-/// its nearest Unicode ancestor stands in: every registered root is an app path, so the
-/// volume holding that ancestor is the one holding the place, and a link onto another
-/// volume's non-Unicode folder can't pass as "no comparison".
+/// A physical native path as an app path, for the comparison only: a name that isn't Unicode
+/// (a share's or an ext4 disk's raw bytes) crosses with its escape, so a link onto another
+/// volume's non-Unicode folder can't pass as "no comparison". A path `from_native` refuses (a
+/// verbatim root, a name no app path holds) stands in by its nearest ancestor that crosses:
+/// every registered root is an app path, so the volume holding that ancestor holds the place.
 fn physical_app_path(physical: &Path) -> Option<AppPathBuf> {
     let mut place = physical;
     loop {
@@ -519,11 +553,11 @@ fn unicode_app_path(physical: &Path) -> Option<AppPathBuf> {
     let mut names = Vec::new();
     let mut base = physical;
     // A verbatim root (`\\?\C:\`) parses whole; its names join one by one.
-    while AppPathBuf::from_native_unicode(base).is_err() {
-        names.push(AppNameBuf::from_native_os_unicode(base.file_name()?).ok()?);
+    while AppPathBuf::from_native(base).is_err() {
+        names.push(AppNameBuf::from_native_os(base.file_name()?).ok()?);
         base = base.parent()?;
     }
-    let mut out = AppPathBuf::from_native_unicode(base).ok()?;
+    let mut out = AppPathBuf::from_native(base).ok()?;
     for name in names.iter().rev() {
         out = out.join(name.as_app_name()).ok()?;
     }

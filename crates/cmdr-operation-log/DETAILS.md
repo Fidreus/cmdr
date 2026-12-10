@@ -105,9 +105,9 @@ read side), which is what actually happened.
 because their data is regenerable derived state. The operation log's data is the user's history — wiping it loses
 undo-ability, which is exactly what makes the log valuable. So it migrates.
 
-**The escape mark** (`src/store/escape_mark.rs`, Decision/Why; #1225's typed app path, review 2's N7): once the app
-path's escapes go live (`cmdr_fs::app_path::ESCAPES_LIVE`, milestone 10f), a stored path's plane-16 private-use code
-points mean raw bytes or units. A row written before then can hold one as LITERAL text, and read live,
+**The escape mark** (`src/store/escape_mark.rs`, Decision/Why; #1225's typed app path, review 2's N7): since the app
+path's escapes went live (`cmdr_fs::app_path::ESCAPES_LIVE`, milestone 10f, one-way), a stored path's plane-16
+private-use code points mean raw bytes or units. A row written before then can hold one as LITERAL text, and read live,
 `/d/\u{10FEC3}\u{10FEA9}.txt` names `/d/é.txt`, a real, different file, so a rollback could act on it (APFS too, not
 only Linux). So the first write open with escapes live stamps one `meta` row, `escape_mark_last_literal_op_id`, the
 newest op id then on record (`INSERT OR IGNORE`: once, ever), and `stored_path_reading(conn, op_id)` answers `Literal`
@@ -133,10 +133,9 @@ records as skipped with `reason` and ❌ never acts on (no pause, pace, or deepe
   volume answers per format, a 7z's UTF-16 as units), asked only for literal text holding an escape-range code point:
   every other text spells the same through either namer, so a row on a volume nobody registered reads exactly as it did.
   An unknown volume for text that needs one is the planner's "can't tell", `SkipReason::Failed` (the verdict an
-  unregistered volume gets at the act), ❌ never a guessed namer. While escapes aren't live a wrong namer changes
-  nothing that matters: the backends read app text through `cmdr_fs::app_path::listed_text` (#1310), which decodes
-  either alphabet's literal spelling, so a literal escape-range row reaches its server as the row held it. Once 10f
-  flips `ESCAPES_LIVE`, each backend decodes its own alphabet, which is what `Volume::namer` names.
+  unregistered volume gets at the act), ❌ never a guessed namer. With escapes live each backend decodes its own
+  alphabet (#1310), which is what `Volume::namer` names, so a pre-mark row read through the wrong namer would name
+  nothing on that server.
 - **On Windows a row reads by its own shape** (`StoredPathReading::app_path_as`, which a cell runs under either host's
   rules). A drive or UNC row reads `\` as a separator, as Win32 did when the engine acted: the engine journals an end
   that isn't a native path (a remote volume's text) as `std::path` split it, `to_string_lossy` of a `PathBuf` that
@@ -145,21 +144,26 @@ records as skipped with `reason` and ❌ never acts on (no pause, pace, or deepe
   server's) reads by POSIX rules, its `\` a name character. On macOS and Linux every row reads POSIX, byte for byte as
   before.
 - **The writer stores app text, `/` between names** (`cmdr-operations`' `journal::journal_split`): a native end crosses
-  up through `from_native_unicode`, so a Windows drive row stores `C:/Users/x`. The dir interning (`store/dirs.rs`)
-  splits by `/` only: a native `C:\Users\x` interned as ONE name under `/` and read back as `/C:\Users\x`, a
-  POSIX-shaped path no Windows volume answers, so every local undo there skipped as `Failed` (#1351, reproduced on Mami,
-  Windows 10 22H2 NTFS, 2026-11-22). macOS and Linux rows keep their bytes (pinned by `journal_split_tests.rs`).
+  up through `from_native` (a name that isn't Unicode text with its escape), so a Windows drive row stores `C:/Users/x`.
+  The dir interning (`store/dirs.rs`) splits by `/` only: a native `C:\Users\x` interned as ONE name under `/` and read
+  back as `/C:\Users\x`, a POSIX-shaped path no Windows volume answers, so every local undo there skipped as `Failed`
+  (#1351, reproduced on Mami, Windows 10 22H2 NTFS, 2026-11-22). macOS and Linux rows keep their bytes (pinned by
+  `journal_split_tests.rs`).
 - **The books keep the journal's spelling**: the inverse op's rows, a skip's example name, the progress line, the
-  dispatch summary, and the folder sweep's depth all read `rollback/target.rs`' `StoredPath` (a typed path decodes each
-  escape back to the literal text it stood for), split by `std::path` exactly as every row was made.
+  dispatch summary, and the folder sweep's depth all read `rollback/target.rs`' `StoredPath`, split by `std::path`
+  exactly as every row was made. A typed path writes its own spelling (`wire()`), escapes and all (Gotcha/Why, #1831):
+  the inverse op is written after the escape mark, so it reads `Live`, and the literal text it used to write turned a
+  name that isn't Unicode text into its U+FFFD look-alike and a literal U+10FEE9 into the byte `E9`, so the undo's own
+  history named other files. A person reads that text through `shown()` / `shownName`. Pinned by
+  `crates/cmdr-operations/src/rollback/planner_tests/escape_names_tests.rs`.
 - **Evidence** (throwaway differential on macOS, 2026-11-21: the old `PathBuf` reading against the typed one over
   1,000,000 generated rows through a real store; POSIX, scheme, MTP, and drive-shaped dirs; names with `..`, `.`, NUL,
   `\`, `:`, NFC/NFD, U+FFFD, and literal byte- and unit-escape code points): with the host's namer every canonical path
   (908,891) is byte-exact in its act path, inverse-row split, skip name, sweep depth, in-place test, and root rebase;
   non-canonical text (`/./`, `//`, a trailing `/`, which no journal row holds) names the same place respelled; every
   `..` or NUL row is refused. With SMB's units namer, only text holding a literal escape-range code point differs (unit
-  escapes where the host bridge spelled byte escapes); since #1310's door, `to_smb_path` decodes either spelling back to
-  the row's text (`listed_text`), so both address the file.
+  escapes where the host bridge spelled byte escapes); SMB decodes its own alphabet (#1310), so the volume's namer is
+  the reading that addresses the file.
 
 ## Case folding, not a collation
 
@@ -779,10 +783,13 @@ one an operation put there (§ "Where an item landed").
   if empty"); a folder MERGED into one that was already there (the node at the destination is the old folder's); a
   rename, a create, a compress; anything a stopped or failed volume source left (it reads nothing back).
 - **Only on a filesystem that keeps the pair for good** (`local_disk::keeps_node_identity`: APFS, HFS+, ext4, Btrfs,
-  XFS, ZFS), decided once per operation (`OpScope::records_landed_nodes`). FAT32 and exFAT derive the inode from a
-  file's first cluster (`FilesystemKind::has_stable_inodes`), a network or FUSE mount's numbers are the server's or the
-  driver's to change, and a wrong "yes" would make an undo refuse everything it landed there. A destination that isn't a
-  local disk (`Volume::mount_class`) is never asked: ❌ no call per file on a share, a server, or a phone.
+  XFS, ZFS, and NTFS on Windows only), decided once per operation (`OpScope::records_landed_nodes`). FAT32 and exFAT
+  derive the inode from a file's first cluster (`FilesystemKind::has_stable_inodes`), a network or FUSE mount's numbers
+  are the server's or the driver's to change, NTFS through a Mac's or Linux's driver differs per driver, and a wrong
+  "yes" would make an undo refuse everything it landed there. Windows' `Metadata` carries no file id, so there the row's
+  node is read through a handle (`NodeIdentity::of_at`, #1445), the same read `LocalWindowsVolume::node_identity` makes
+  when an undo or About checks it back. A destination that isn't a local disk (`Volume::mount_class`) is never asked: ❌
+  no call per file on a share, a server, or a phone.
 - **A staged move records the node while the file sits in staging**, and the rename into place keeps it. When phase 3
   resolves a conflict and the file lands elsewhere (§ "A staged write records where the file will LIVE"), the row names
   a path whose node isn't the recorded one, so the node check is a second guard behind the not-rollbackable flag.
@@ -825,9 +832,10 @@ So the trash records WHICH node landed, and the restore moves back only that nod
 above; the Trash is where it was first needed):
 
 - **Recording.** `journal::record_trashed` (`cmdr-operations`) reads one `lstat` of the in-Trash path right after
-  `trashItemAtURL` returns it, and stores `NodeIdentity::of` that on the row (`dest_identity`). Both trash paths (the
-  batch and `trash_single_journaled`) go through it. Never the source: the Trash, or a File Provider behind it, may land
-  a different node than the one trashed, and the in-Trash node is what the undo will find.
+  `trashItemAtURL` (or the Recycle Bin) returns it, and stores `NodeIdentity::of_at` that on the row (on Windows the id
+  comes through a handle) (`dest_identity`). Both trash paths (the batch and `trash_single_journaled`) go through it.
+  Never the source: the Trash, or a File Provider behind it, may land a different node than the one trashed, and the
+  in-Trash node is what the undo will find.
 - **Restoring.** `restore_move` asks `landed_node_holds` before the snapshot check, for files and folders alike. A
   different node ⇒ `Drift`, and the stranger stays in the Trash. Only the top-level item, never a walk.
 - **No filesystem allowlist here**: `record_trashed` records on any disk that reports a birth time. ⚠️ Unverified
@@ -835,7 +843,7 @@ above; the Trash is where it was first needed):
   (safe, but it restores nothing).
 - **Rows from before v4 carry no identity** and keep the old checks (folders: existence; files: size + mtime), so the
   stranger case stays open for them. Refusing them would make every older trash un-undoable. Same for a row whose
-  `lstat` failed at record time, or a filesystem with no birth time (`NodeIdentity::of` answers `None`).
+  `lstat` failed at record time, or a filesystem with no birth time (`NodeIdentity::of_at` answers `None`).
 
 Pinned by `crates/cmdr-operations/src/rollback/planner_tests/trash_identity_tests.rs` (the stranger folder and file, the
 matching folder, a pre-v4 row, a volume that can't say),
@@ -1286,7 +1294,8 @@ same off the MCP task.
 
 `landed_at(conn, volume_id, path, node)` answers which operation put the node now at a path there: the read behind the
 "Cmdr copied this from …" row of "Tell me about this" (`apps/desktop/src-tauri/src/about/`). Name search can't answer
-it: it matches SOURCE names, and where an item came from isn't where it is.
+it: it matches SOURCE names, and where an item came from isn't where it is. `path` is an `AppPath`, split by its own
+arithmetic and looked up by its folder's and name's TEXT (`to_text`), the spelling the journal stores.
 
 - **A row speaks only for the node it recorded.** A path proves nothing: the file Cmdr copied to `Documents/report.pdf`
   last month may have been replaced since by a download of the same name, and naming the copy there is a false statement

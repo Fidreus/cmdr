@@ -16,7 +16,7 @@ fn posix(text: &str) -> AppPathBuf {
 }
 
 fn anchored(root: &AppPath, path: &AppPath) -> Result<String, NotAnAppPath> {
-    anchor_under(root, path).map(AppPathBuf::into_string)
+    anchor_under(root, path).map(|path| path.wire().into_owned())
 }
 
 #[test]

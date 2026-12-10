@@ -153,6 +153,12 @@ pub enum WriteOperationError {
         source: String,
         destination: String,
     },
+    /// A copy or move out of an archive would land `source` (an entry) on `archive`
+    /// itself. Refused up front (`archive_edit/DETAILS.md` § "Onto its own archive").
+    LandsOnItsOwnArchive {
+        source: String,
+        archive: String,
+    },
     /// Two of the selected items carry the same name, so they would land on one
     /// destination path and fight over it. Refused before anything is written:
     /// a cross-filesystem move stages both under that one name, and whichever
@@ -252,15 +258,18 @@ pub enum WriteOperationError {
     SymlinkLoop {
         path: String,
     },
-    /// The destination's file system refused to hold a symlink the copy carries
-    /// (a share or file system with no link operation: `ENOTSUP`, `ENOSYS`; Windows, which makes none yet).
-    /// The link is made under a temp name first, so whatever held `path` is still
-    /// there, untouched; `path` is the name the link was meant to take.
-    ///
+    /// The destination's file system refused to hold a symlink the copy carries (no link
+    /// operation: `ENOTSUP`, `ENOSYS`; on Windows FAT or exFAT). The link is staged under a
+    /// temp name, so whatever held `path`, the name the link was meant to take, is untouched.
     /// ❗ Built from the errno at the link's creation
-    /// (`error_classification::classify_link_creation_error`), ❌ never from a
-    /// message.
+    /// (`error_classification::classify_link_creation_error`), ❌ never from a message.
     LinksNotSupported {
+        path: String,
+    },
+    /// Windows refused a symlink because Cmdr may not make one (`ERROR_PRIVILEGE_NOT_HELD`: no
+    /// Developer Mode, no elevated token), though the drive holds links. Staged and built like
+    /// [`LinksNotSupported`](Self::LinksNotSupported).
+    LinksNeedDeveloperMode {
         path: String,
     },
     Cancelled {
@@ -448,12 +457,10 @@ pub enum WriteOperationError {
     FolderHoldsUnlistedItems {
         path: String,
     },
-    /// An Overwrite met a file the OS can't tell apart from its source: no node
-    /// identity on one side or both (`cmdr_fs::file_identity::Sameness::Unknown`, a
-    /// filesystem that reports no file id). The two might be one file, and
-    /// overwriting it would truncate the source, so the copy refused before writing
-    /// anything. `path` is the destination file. Not transient: a retry meets the
-    /// same filesystem.
+    /// A replace (a copy's or move's Overwrite, a folder move's merge, a compress onto
+    /// an existing archive) met an item the OS can't tell from its source
+    /// (`Sameness::Unknown`, no file id). They might be one, so it refused first.
+    /// `path` is the destination. Not transient: a retry meets the same filesystem.
     CantTellIfSameFile {
         path: String,
     },
@@ -670,6 +677,7 @@ macro_rules! item_path_of {
             | WriteOperationError::SourceChanged { path }
             | WriteOperationError::LandingNotRecorded { path }
             | WriteOperationError::LinksNotSupported { path }
+            | WriteOperationError::LinksNeedDeveloperMode { path }
             | WriteOperationError::SymlinkLoop { path } => Some(path),
             _ => None,
         }
@@ -710,13 +718,13 @@ impl WriteOperationError {
 
     /// The same failure, named on `to` when its item is `from` (untouched
     /// otherwise). For a staged write: its temp is a name the user never saw,
-    /// so a failure there is about the file the temp was becoming.
+    /// so a failure there is about the file the temp was becoming (a local write's native path).
     #[must_use]
     pub fn on_item_instead(mut self, from: &std::path::Path, to: &std::path::Path) -> Self {
         if let Some(path) = item_path_of!(&mut self)
-            && std::path::Path::new(path.as_str()) == from
+            && cmdr_fs::native_text::os_path(path) == from
         {
-            *path = to.display().to_string();
+            *path = crate::wire_paths::path_text(to);
         }
         self
     }
@@ -736,7 +744,8 @@ impl WriteOperationError {
         refused_folder: Option<String>,
         side: Option<PermissionSide>,
     ) -> Self {
-        let server_refused = cmdr_fs::tcc_paths::mounted_share_refused(std::path::Path::new(&path));
+        let native = cmdr_fs::app_path::AppPathBuf::from_text(&path).map(|app| app.native_if_any());
+        let server_refused = matches!(native, Ok(Some(at)) if cmdr_fs::tcc_paths::mounted_share_refused(&at));
         Self::permission_denied_on(path, message, errno, refused_folder, side, server_refused)
     }
 

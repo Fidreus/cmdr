@@ -26,7 +26,7 @@ fn name_returns_share_name() {
 #[test]
 fn root_returns_mount_path() {
     let vol = make_test_volume();
-    assert_eq!(vol.root().as_str(), "/Volumes/TestShare");
+    assert_eq!(vol.root().wire(), "/Volumes/TestShare");
 }
 
 /// macOS mounts one share at several roots (`/Volumes/testshare` AND
@@ -43,10 +43,10 @@ fn rerooting_addresses_the_new_mount_over_the_same_session() {
         .rerooted(app_path!("/Volumes/TestShare-1"))
         .expect("a direct SMB share re-roots: its session doesn't ride the OS mount");
 
-    assert_eq!(promoted.root().as_str(), "/Volumes/TestShare-1");
+    assert_eq!(promoted.root().wire(), "/Volumes/TestShare-1");
     assert_eq!(promoted.name(), "TestShare", "the display name survives a promotion");
     assert_eq!(
-        vol.root().as_str(),
+        vol.root().wire(),
         "/Volumes/TestShare",
         "the replaced instance keeps serving in-flight work at the root it was handed"
     );

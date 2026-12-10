@@ -40,6 +40,166 @@ async fn a_host_that_wants_an_account_asks_for_one_instead_of_listing_as_guest()
     );
 }
 
+/// A server name that doesn't resolve (ERR-VPGWJ: a saved `NUC8`) answers "couldn't find
+/// it", as guest and with an account alike, ❌ never the `ProtocolError` that read as
+/// "Something went wrong" and sent the listing to a CLI that asks the same resolver.
+/// `host.invalid` never resolves (RFC 6761).
+#[tokio::test]
+async fn a_name_that_does_not_resolve_is_resolution_failed_without_a_cli_fallback() {
+    for credentials in [None, Some(("test_user_1", "12345678"))] {
+        let answer = list_shares(
+            "unresolvable-name",
+            "host.invalid",
+            None,
+            445,
+            credentials,
+            GuestAttempt::Try,
+            Some(5_000),
+            Some(0),
+        )
+        .await;
+
+        assert!(
+            matches!(answer, Err(ShareListError::ResolutionFailed { .. })),
+            "has_creds={}: got {answer:?}",
+            credentials.is_some()
+        );
+    }
+}
+
+/// A server that takes the TCP connection and closes it on the first bytes it reads,
+/// the way an SMB1-only server treats an SMB2 NEGOTIATE (ERR-BAJ53).
+async fn hang_up_server() -> (u16, tokio::task::JoinHandle<()>) {
+    use tokio::io::AsyncReadExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut buf = [0u8; 64];
+            let _ = socket.read(&mut buf).await;
+        }
+    });
+    (port, server)
+}
+
+/// What the negotiate probe says about the server at `127.0.0.1:port`, after a listing
+/// that lost its connection.
+async fn probe(err: &smb2::Error, port: u16, timeout: Duration) -> Option<ShareListError> {
+    negotiate_hang_up(err, "testnas.local", Some("127.0.0.1"), port, timeout).await
+}
+
+#[tokio::test]
+async fn a_server_that_hangs_up_on_negotiate_reads_as_protocol_unsupported() {
+    let (port, server) = hang_up_server().await;
+    let refusal = probe(&smb2::Error::Disconnected, port, Duration::from_secs(2)).await;
+    server.abort();
+    assert!(
+        matches!(refusal, Some(ShareListError::ProtocolUnsupported { .. })),
+        "got {refusal:?}"
+    );
+}
+
+/// An SMB1 server that does answer, in SMB1's own framing (`\xffSMB`), ends the probe
+/// the same way: smb2 can't read the frame and drops the connection.
+#[tokio::test]
+async fn a_server_that_answers_in_smb1_framing_reads_as_protocol_unsupported() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut buf = [0u8; 512];
+            let _ = socket.read(&mut buf).await;
+            let _ = socket
+                .write_all(&[0, 0, 0, 8, 0xff, b'S', b'M', b'B', 0, 0, 0, 0])
+                .await;
+            let mut held = [0u8; 64];
+            let _ = socket.read(&mut held).await;
+        }
+    });
+    let refusal = probe(&smb2::Error::Disconnected, port, Duration::from_secs(2)).await;
+    server.abort();
+    assert!(
+        matches!(refusal, Some(ShareListError::ProtocolUnsupported { .. })),
+        "got {refusal:?}"
+    );
+}
+
+/// A server that's gone (nothing listens) is an outage, not a hang-up.
+#[tokio::test]
+async fn a_server_that_is_gone_is_no_negotiate_hang_up() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let refusal = probe(&smb2::Error::Disconnected, port, Duration::from_secs(2)).await;
+    assert!(refusal.is_none(), "got {refusal:?}");
+}
+
+/// A server that takes the connection and stays silent never hung up: the probe's own
+/// deadline ends it, and the listing keeps its classification.
+#[tokio::test]
+async fn a_silent_server_is_no_negotiate_hang_up() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let silent = tokio::spawn(async move {
+        let mut held = Vec::new();
+        while let Ok((socket, _)) = listener.accept().await {
+            held.push(socket);
+        }
+    });
+    let refusal = probe(&smb2::Error::Disconnected, port, Duration::from_millis(300)).await;
+    silent.abort();
+    assert!(refusal.is_none(), "got {refusal:?}");
+}
+
+/// Only a lost connection is worth the second dial: a timeout, a refusal, or a TCP
+/// connect that never got through is its own answer, so the probe never runs (the
+/// hang-up server would say yes).
+#[tokio::test]
+async fn only_a_lost_connection_is_probed() {
+    let (port, server) = hang_up_server().await;
+    for err in [
+        smb2::Error::Timeout,
+        smb2::Error::Auth {
+            message: "bad password".to_string(),
+        },
+        smb2::Error::ConnectFailed {
+            host: "testnas.local".to_string(),
+            attempts: Vec::new(),
+        },
+    ] {
+        let refusal = probe(&err, port, Duration::from_secs(2)).await;
+        assert!(refusal.is_none(), "{err:?} got {refusal:?}");
+    }
+    server.abort();
+}
+
+/// A server that closes the connection right after smb2's NEGOTIATE (SMB1-only, ERR-BAJ53)
+/// is online, so it reads as `ProtocolUnsupported`, ❌ never `HostUnreachable`, on the guest
+/// leg and the account leg alike.
+#[tokio::test]
+async fn a_server_that_hangs_up_on_negotiate_is_not_called_unreachable() {
+    let (port, server) = hang_up_server().await;
+
+    for credentials in [None, Some(("test_user_1", "12345678"))] {
+        let answer = list_shares_smb2(
+            "testnas.local",
+            Some("127.0.0.1"),
+            port,
+            credentials,
+            GuestAttempt::Try,
+            Duration::from_secs(4),
+        )
+        .await;
+        assert!(
+            matches!(answer, Err(ShareListError::ProtocolUnsupported { .. })),
+            "credentials={} got {answer:?}",
+            credentials.is_some()
+        );
+    }
+    server.abort();
+}
+
 /// ❗ **Credentials the caller passed are the question, so guest is never tried
 /// first.** Someone pressed "Sign in as…" or the listing is using the stored
 /// password: on a `map to guest = bad user` Samba a guest leg "succeeds" with the

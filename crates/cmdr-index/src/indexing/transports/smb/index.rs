@@ -295,6 +295,7 @@ mod tests {
         let all = [
             DriveIndexRefusal::NotConnected,
             DriveIndexRefusal::NotIndexable,
+            DriveIndexRefusal::CloudDrive,
             DriveIndexRefusal::UpgradeFailed,
             DriveIndexRefusal::CredentialsNeeded,
             DriveIndexRefusal::Disconnected,

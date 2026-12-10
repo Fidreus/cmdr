@@ -13,21 +13,20 @@ use cmdr_fs::file_identity::device_of;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::{ScanConflict, SourceItemInfo, VolumeError};
-use std::ffi::OsStr;
 use std::future::Future;
+
 use std::pin::Pin;
 use tokio::task::spawn_blocking;
 
 impl LocalPosixVolume {
     /// One source's walk for the shared copy scan (`crate::copy_scan`): its OS path, the
-    /// caller's spelling, and this volume's sidecar probe.
-    pub(super) fn subtree(&self, path: &AppPath) -> crate::copy_scan::Subtree {
-        crate::copy_scan::Subtree {
-            os: self.os_path(path),
-            as_called: path.as_std_legacy().into_owned(),
-            spell_below: |as_called, below| as_called.join(below),
+    /// caller's app path, and this volume's sidecar probe.
+    pub(super) fn subtree(&self, path: &AppPath) -> Result<crate::copy_scan::Subtree, VolumeError> {
+        Ok(crate::copy_scan::Subtree {
+            os: self.os_path(path)?,
+            as_called: path.to_owned(),
             sidecars: SidecarRule::with_probe(self.sidecar_probe),
-        }
+        })
     }
 
     /// [`Volume::list_directory_as_source`]'s body: the listing, minus the
@@ -41,8 +40,9 @@ impl LocalPosixVolume {
         let abs_dir = self.os_path(path);
         let sidecars = SidecarRule::with_probe(self.sidecar_probe);
         Box::pin(async move {
+            let abs_dir = abs_dir?;
             let entries = self.list_directory(path, None).await?;
-            if !entries.iter().any(|entry| entry.name.starts_with("._")) {
+            if !entries.iter().any(|entry| entry.name.wire().starts_with("._")) {
                 return Ok(entries);
             }
             // The probe and the sibling checks are syscalls, and on a mounted
@@ -52,9 +52,15 @@ impl LocalPosixVolume {
                 let Ok(dir_meta) = std::fs::symlink_metadata(&abs_dir) else {
                     return entries;
                 };
+                // Each row's name crosses down as the native name it spells (`AppName::to_native`),
+                // ❌ never its text handed to `OsStr`, which would stat a file literally named with
+                // a live escape. A name with no native spelling here is no sidecar: kept.
                 entries
                     .into_iter()
-                    .filter(|entry| !sidecars.is_sidecar(&abs_dir, device_of(&dir_meta), OsStr::new(&entry.name)))
+                    .filter(|entry| {
+                        let native = entry.name.as_app_name().to_native().ok();
+                        native.is_none_or(|name| !sidecars.is_sidecar(&abs_dir, device_of(&dir_meta), &name))
+                    })
                     .collect()
             })
             .await
@@ -72,6 +78,7 @@ impl LocalPosixVolume {
         let dest = self.listing_dir(dest_path);
         let source_items: Vec<SourceItemInfo> = source_items.to_vec();
         Box::pin(async move {
+            let dest = dest?;
             spawn_blocking(move || {
                 let mut conflicts = Vec::new();
 
@@ -101,7 +108,7 @@ impl LocalPosixVolume {
 
                         conflicts.push(ScanConflict {
                             source_path: item.name.clone(),
-                            dest_path: row.path,
+                            dest_path: row.path.wire().into_owned(),
                             source_size: item.size,
                             dest_size: meta.len(),
                             source_modified: item.modified,

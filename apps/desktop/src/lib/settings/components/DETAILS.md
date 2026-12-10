@@ -8,16 +8,17 @@ Every row is a `SettingRow` (label + description + control + reset pip + restart
 Every description line sits in the label column under the label, beside the control (§ Row layout). The registry decides
 whether the description shows under the label, behind an ⓘ after the label, or as a summary under the label plus the ⓘ
 (`../DETAILS.md` § "Where the description shows"; the rule lives in `description-placement.ts`), so a section only
-passes `description`. Two snippets escape the plain shape: `descriptionContent` replaces the description text with
-markup (always under the label), and `labelTrailing` lands right after the label, ahead of the pip and the badges, for a
-small adornment belonging to the label rather than the control (onboarding's step 4 hangs its own `<InfoTip>` there). A
-disabled row says why in one of two ways: `disabledReason`, a short badge beside the label, or `disabledNote`, a full
-sentence with an info glyph under the whole row (outside the label column, so the row's dimming doesn't reach it) that
-also says how to enable the row ("Sort folders" uses it). The note is a visible line, not a tooltip, because a disabled
-control can't take focus, so a tooltip on it is out of reach for keyboard and screen-reader users. A disabled row dims
-its children rather than itself, which keeps the note at full AA contrast; point the control's `aria-describedby` at
-`disabledNoteId(id)` (`settings-window.ts`, beside `settingAnchorId`) while it's disabled. Pick the inner control by
-shape:
+passes `description`. Three snippets escape the plain shape: `descriptionContent` replaces the description text with
+markup (always under the label), `descriptionNote` adds a live line under the description (hidden while it renders
+nothing; the archive rows' escape-key hints), and `labelTrailing` lands right after the label, ahead of the pip and the
+badges, for a small adornment belonging to the label rather than the control (onboarding's step 4 hangs its own
+`<InfoTip>` there). A disabled row says why in one of two ways: `disabledReason`, a short badge beside the label, or
+`disabledNote`, a full sentence with an info glyph under the whole row (outside the label column, so the row's dimming
+doesn't reach it) that also says how to enable the row ("Sort folders" uses it). The note is a visible line, not a
+tooltip, because a disabled control can't take focus, so a tooltip on it is out of reach for keyboard and screen-reader
+users. A disabled row dims its children rather than itself, which keeps the note at full AA contrast; point the
+control's `aria-describedby` at `disabledNoteId(id)` (`settings-window.ts`, beside `settingAnchorId`) while it's
+disabled. Pick the inner control by shape:
 
 - `SettingSwitch`: the primary boolean, wrapping `lib/ui/Switch`.
 - `SettingCheckbox`: a boolean inside a denser layout that isn't a settings row. Settings rows don't use it: every

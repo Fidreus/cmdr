@@ -7,7 +7,8 @@
     import { calculateVirtualWindowVariable, getScrollToPositionVariable } from './virtual-scroll'
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { blocksClickToRename, rowSelectPayload } from './row-click'
-    import { startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
+    import { rightButtonDrags, startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
+    import { planRowMouseDown } from './full-list-mouse'
     import type { PressedPane } from '../pane/listing/pressed-rows'
     import {
         computeDragAutoScrollStep,
@@ -51,7 +52,6 @@
     import { getDirStatsBatch } from '#lib/tauri-commands/index.js'
     import {
         buildDirSizeTooltip,
-        hasSizeMismatch,
         isDirSizeUpdating,
         isHiddenRowDimmed,
         wordResticSnapshot,
@@ -66,6 +66,7 @@
         getShowTags,
     } from '#lib/settings/reactive-settings.svelte.js'
     import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
+    import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
     import { getSetting } from '#lib/settings/settings-store.js'
     import { formatNumber } from '../selection/selection-info-utils'
     import { isVolumeAggregating, getWalkedGround } from '#lib/indexing/index-state.svelte.js'
@@ -85,6 +86,7 @@
     const ARCHIVED_FILE_TOOLTIP = $derived(tString('fileExplorer.archivedFile.tooltip'))
     import { iconCacheCleared } from '#lib/icon-cache.js'
     import { escapeHtml, tooltip } from '#lib/tooltip/tooltip.js'
+    import { shownName } from '#lib/path/escape.js'
     import type { RenameState, RenameSessionId } from '../rename/rename-state.svelte'
     import type { RenameStepDirection } from '../rename/rename-step'
     import { formatByteSizeTiered } from '#lib/units/index.js'
@@ -601,9 +603,14 @@
     // so a resize re-clamps the widths already in hand instead of asking again. Adding one
     // back reintroduces per-resize IPC churn, and with it a chance to fail per resize.
 
-    /** Re-fetch when the text scale settles (font ID changed, font metrics re-measured). */
+    /** Re-fetch when the text scale settles or the pane font changes (the font ID changed either way). */
     $effect(() => {
         return onDebouncedScaleChange(() => {
+            widthsStore.request()
+        })
+    })
+    $effect(() => {
+        return onPaneFontChanged(() => {
             widthsStore.request()
         })
     })
@@ -650,8 +657,44 @@
         getLastSequence: () => getRowSequence?.() ?? 0,
     }
 
+    /**
+     * A right press where the right button drags (Windows): it only arms a drag, of the selection
+     * when there is one, else of the pressed row, which gets the cursor once the drag starts. A
+     * right-click without a drag stays the context menu's.
+     */
+    function handleRightPress(event: MouseEvent, index: number) {
+        if (index === trailingIndex) return
+        // Full's planner decides the payload; a right press never selects or renames there.
+        const plan = planRowMouseDown({
+            event,
+            index,
+            cursorIndex,
+            selectedIndices,
+            getEntryAt,
+            pressedPane,
+            volumeId,
+            currentPath,
+            includeHidden,
+            usingStaticEntries: false,
+            isRenaming: false,
+            canStartRename: false,
+            rightButtonDrags: true,
+        })
+        if (plan.kind !== 'drag') return
+        startSelectionDragTracking(event, plan.context, {
+            onDragStart: () => {
+                onSelect(rowSelectPayload(event, index))
+            },
+            onDragInitiate,
+        })
+    }
+
     // Handle file mousedown - selects and initiates drag tracking
     function handleMouseDown(event: MouseEvent, index: number) {
+        if (event.button === 2 && rightButtonDrags()) {
+            handleRightPress(event, index)
+            return
+        }
         if (event.button !== 0) return
         // The trailing row only takes the cursor: no modifier selects it, and it never drags.
         if (index === trailingIndex) {
@@ -983,7 +1026,7 @@
         if (!base) return undefined
 
         // Prepend mismatch warning when applicable
-        if (showSizeMismatchWarning && hasSizeMismatch(file.recursiveSize, file.recursivePhysicalSize)) {
+        if (showSizeMismatchWarning && file.shownSize?.onDiskDiffers === true) {
             const baseHtml = typeof base === 'object' ? base.html : base
             return { html: 'Content and on-disk sizes differ significantly.<br><br>' + baseHtml }
         }
@@ -993,15 +1036,16 @@
 
     /** Build tooltip for the filename span: shows name when overflowing; for dirs, combines name with dir-size info. */
     function buildNameTooltip(file: FileEntry): { text?: string; html?: string; overflowOnly: true } {
+        const name = shownName(file.name)
         if (!file.isDirectory) {
-            return { text: file.name, overflowOnly: true }
+            return { text: name, overflowOnly: true }
         }
         const dirTip = buildDirTooltip(file)
         if (!dirTip) {
-            return { text: file.name, overflowOnly: true }
+            return { text: name, overflowOnly: true }
         }
         const dirHtml = typeof dirTip === 'object' ? dirTip.html : escapeHtml(dirTip)
-        return { html: `${escapeHtml(file.name)}<br><br>${dirHtml}`, overflowOnly: true }
+        return { html: `${escapeHtml(name)}<br><br>${dirHtml}`, overflowOnly: true }
     }
 
     // Report visible range to parent for MCP state sync
@@ -1198,7 +1242,7 @@
                                         class="name"
                                         class:is-hidden={rowIsHiddenDimmed}
                                         use:tooltip={buildNameTooltip(file)}
-                                        >{file.name}{#if fileIsRestricted}<StatusGlyph
+                                        >{shownName(file.name)}{#if fileIsRestricted}<StatusGlyph
                                                 name="info"
                                                 label={RESTRICTED_FOLDER_LABEL}
                                                 tooltip={RESTRICTED_FOLDER_TOOLTIP}
@@ -1291,7 +1335,7 @@
         /* Height grows with the bottom padding so the labels keep their position and
            the gap lands between them and the columns below (see `FullList`). */
         height: calc(22px * var(--font-scale) + var(--spacing-xs));
-        background: var(--color-bg-secondary);
+        background: var(--color-pane-header-bg);
         flex-shrink: 0;
         padding: 0 var(--spacing-md) var(--spacing-xs);
     }
@@ -1354,8 +1398,9 @@
         padding: var(--spacing-xs);
         overflow-x: auto;
         overflow-y: hidden;
-        font-family: var(--font-system), sans-serif;
+        font-family: var(--font-pane), sans-serif;
         font-size: var(--font-size-pane); /* allowed-typography: main window: OS-dense list, size is measured by the pane width code */
+        font-weight: var(--font-weight-pane); /* allowed-typography: a theme's pane weight, measured by the pane width code */
         line-height: var(--font-line-height-flat);
         flex: 1;
         outline: none; /* allowed-focus-ring: the pane cursor is the indicator; DOM focus is on the list, never on a row */
@@ -1444,7 +1489,7 @@
        at System Settings. */
     .file-entry.is-restricted .name {
         font-style: italic;
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     /* Under an active cursor (pane focused), a restricted row keeps its
@@ -1455,7 +1500,8 @@
        color is preserved even under cursor" rule below so a row that's both
        selected and restricted still resolves to the selection color there. */
     .brief-list-container.is-focused .file-entry.is-under-cursor.is-restricted .name {
-        color: var(--color-text-primary);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a theme's cursor text, unset in the house look (`src/app-file-list.css`) */
+        color: var(--color-cursor-fg, var(--color-pane-fg));
     }
 
     /* The stripe / selection / cursor fills and the selected-row hairline are
@@ -1467,7 +1513,7 @@
        never `opacity`; `.is-hidden` already excludes selected/cursor/restricted
        rows via the `rowIsHiddenDimmed` const above). */
     .name.is-hidden {
-        color: var(--color-text-quiet);
+        color: var(--color-pane-text-quiet);
     }
 
     .name {

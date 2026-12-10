@@ -181,9 +181,11 @@ prefills empty, the target resolves to none, and a skipped dialog (`confirmation
 **Decision/Why the frontend picks the volume**: the picker, the probes, and the conflict scan re-run per keystroke
 against a volume id, and the volume list (`listedOsVolumeHolding`, shared with navigation) answers synchronously; the
 backend still has the last word, since `anchor_at_root` refuses every drive, share, or scheme path off the volume it's
-sent with. What only the backend knows (a share's UNC spelling is its mapped drive's volume, a macOS share's second
-mount) is #1391. Empty leaves and final `.` / `..` components cannot confirm. A folder copy names the copied or moved
-folder itself. Multiple selections still target a directory, preserving each selected item's name.
+sent with. What only the backend knows (a share's UNC spelling or a second letter is its mapped drive's volume, a macOS
+share's second mount is the share's) rides on the row as `aliasRoots`, so the lookup stays synchronous: a path below an
+alias root lands on that row, rebased onto its root (`//nas/media/x` reads `Z:/x`, #1391). Empty leaves and final `.` /
+`..` components cannot confirm. A folder copy names the copied or moved folder itself. Multiple selections still target
+a directory, preserving each selected item's name.
 
 **A trailing slash means "into this folder"**: `/Users/me/Documents/` keeps the item's own name inside `Documents`.
 Without it the last segment is always the new name, so a pasted folder path would rename the item after that folder: a
@@ -350,6 +352,13 @@ destinations".
      `archive-edit-error-messages.ts`; the details block in `transfer-error-details.ts`, the two volume-went-away
      sentences in `transfer-error-volume-gone.ts`, the shared raw `errors.write.*` lookup in
      `transfer-error-catalog.ts`). All words live on the FE.
+   - Paths arrive in the app's wire spelling (`C:/x` on Windows, a non-UTF-8 name as its escape). A PATH param goes
+     through `pathHtml` (`path-html.ts`: `shownPath`, then HTML-escaped), so Windows reads `C:\x`; a NAME param takes
+     `escapeHtml` alone. The finished sentences read through `withoutEscapes` (U+FFFD). Pinned by
+     `transfer-error-messages.escapes.test.ts`.
+   - The technical-details block (`transfer-error-details.ts`) shows paths as raw wire text (`C:/x` on Windows), ON
+     PURPOSE: it's for bug reports, and one spelling on every OS beats a native one there. ❌ Don't route it through
+     `shownPath` / `pathHtml`.
    - `originals_kept_aside` opens with sentences from `kept-aside-sentences.ts`, picked by each original's typed
      `reason` (❌ never the cause's words): `folderTookName` says a folder took the name and to rename it back;
      `replaceInterrupted` (the share dropped mid-replace, the original at its `.cmdr-temp-*` aside) says Cmdr puts it
@@ -903,6 +912,27 @@ The sibling marker for the OTHER async settle in this dialog: the top-level conf
 clean.** That asymmetry is the whole point: `waitForConflictPolicy` can only ever observe the conflict outcome, so a
 test that legitimately accepts both (`conflict-edge-cases.spec.ts` › `directory-over-file`) has nothing to poll and
 reaches for a fixed `sleep`. `waitForConflictCheck` in `conflict-helpers.ts` polls this marker instead.
+
+### The box shows text, `editedPath` is the address
+
+The box is a `DestinationBox` (`destination-box.svelte.ts`). The `<input>` binds `box.text`, the SHOWN form of the
+address it was last set from (`withoutEscapes`, every escape as U+FFFD; `apps/desktop/src/lib/path/DETAILS.md` § "The
+escape"): an input would draw an escape's raw glyph, and the Linux catch-all reads field values. `editedPath`, which
+every logic read takes, is `box.path`: the BACKEND's reading of the text (`edited_destination`, over
+`cmdr_fs::app_path::edited_address`, the one door rename shares; Decision/Why: smart backend, thin frontend, and only
+the backend can tell a kept escape from a pasted escape-range character). Name by name, a name at a place the prefill
+holds one keeps what the person left of it (`AppNameBuf::from_edit`), a leaf equal to a source's shown name takes the
+source's own, and every name past the prefill's reads as typed. So an untouched box sends the exact prefill, an edited
+leaf keeps the folder's address, a retargeted folder keeps the file's own name (copying `caf\xe9.txt` never lands as
+`caf\u{FFFD}.txt`), and an extension-only edit keeps the byte. The box asks from an `$effect` on every edit; until the
+answer for what's in it now lands, `path` is the text itself (what it is whenever no escape is involved), and a confirm
+waits for it (`box.whenSettled()`), so an Enter right after a keystroke sends what the person meant. Pinned by
+`crates/cmdr-fs/src/app_path/edit_test.rs` and `TransferDialog.targets.test.ts`'s "confirms the backend's reading of the
+box".
+
+- ❗ Every site that sets the box goes through `box.set(address)` (the initial path, an operation change, the compress
+  suffix, the root echo, `~`, the volume picker), ❌ never `displayPath`: its pick and S3-account removal would change
+  the path.
 
 ### Destination path: home shortcut, long-form display, and "will be created" warning
 
@@ -1518,6 +1548,19 @@ keep their own flows, and a backgrounded operation has no dialog to keep. It app
   a refusal is worded under the summary and the dialog stays. Before the row is readable, or when it says no, the button
   is `aria-disabled` with the reason. Offered for copy, move, trash, and compress with the operation log recording; ❌
   never for a delete (nothing to restore), an archive edit, or a reversal.
+
+## What a screen reader hears (progress dialog)
+
+The bars aren't live: NVDA beeps any visible progress bar's change, while Narrator and VoiceOver say nothing until focus
+lands on one (task 64). So the dialog speaks in two polite places, both inside the `aria-modal` dialog (anything outside
+it is hidden from a reader):
+
+- **The title** (`ModalDialog`'s `announceTitleChanges`): each new phase ("Scanning to copy…" → "Copying…" → "Paused" →
+  "Copied 3 files") is said once. The first title is the dialog's name, so opening doesn't double it.
+- **Each quarter of the work, once** (`../progress-milestones.ts` into a `LiveAnnouncer`): "25% done", off the bytes
+  when their total is known, else the count. A jump across two quarters says the higher one; a new phase (a move's
+  removal of the originals) starts its own count; a pause, cancel, reversal, clash, or the done state says nothing
+  there, since the title says each. 100% is the done title's. Pinned in `TransferProgressDialog.done.test.ts`.
 
 ## Pause, Queue, and auto-queue (progress dialog)
 

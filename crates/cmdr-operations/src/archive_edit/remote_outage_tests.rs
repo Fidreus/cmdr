@@ -184,7 +184,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
         pull_apply_upload_swap(
             Arc::clone(&nas) as Arc<dyn Volume>,
             NAS_ID,
-            PathBuf::from(ARCHIVE),
+            crate::testing::app_path_buf(ARCHIVE),
             Arc::clone(&state),
             None,
             |working: &Path| -> Result<(), EditError> {
@@ -240,7 +240,7 @@ impl Ran {
             .await
             .unwrap()
             .into_iter()
-            .map(|entry| entry.name)
+            .map(|entry| entry.name.wire().into_owned())
             .collect();
         names.sort();
         names
@@ -398,7 +398,8 @@ async fn assert_original_kept_aside(ran: &Ran) -> PathBuf {
     let [aside_name] = asides.as_slice() else {
         panic!("{label}: exactly one aside holds the original archive, got {asides:?}");
     };
-    let aside = &Path::new("/share").join(aside_name);
+    // The share's own `/` spelling: a `std::path` join puts a `\` before the name on Windows.
+    let aside = &PathBuf::from(format!("/share/{aside_name}"));
     let aside_app = app_path!("/share")
         .join(AppName::from_app_spelling(aside_name).expect("a listed name"))
         .expect("a path in the share");
@@ -519,7 +520,7 @@ async fn a_refused_upload_fails_at_once() {
     let result = pull_apply_upload_swap(
         Arc::clone(&faulty) as Arc<dyn Volume>,
         NAS_ID,
-        PathBuf::from(ARCHIVE),
+        crate::testing::app_path_buf(ARCHIVE),
         state,
         None,
         |working: &Path| -> Result<(), EditError> {

@@ -271,21 +271,21 @@ fn the_app_path_grammar_keeps_every_written_authority_whole() {
     use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
     for case in cases().hosts {
         let parsed = AppPathBuf::parse(&case.path, PathFlavor::Posix).expect("a written path is an app path");
-        assert_eq!(parsed.as_str(), format!("{}/", case.path), "{}", case.why);
+        assert_eq!(parsed.wire(), format!("{}/", case.path), "{}", case.why);
         assert_eq!(
-            share_list_address(parsed.as_str()),
+            share_list_address(&parsed.wire()),
             Some(address(&case.key, case.port)),
             "{}",
             case.why
         );
         let share = AppPathBuf::parse(&format!("{}/archive", case.path), PathFlavor::Posix).expect("a share path");
-        assert_eq!(share.as_str(), format!("{}/archive", case.path), "{}", case.why);
+        assert_eq!(share.wire(), format!("{}/archive", case.path), "{}", case.why);
     }
     assert_eq!(
         NetworkPath::of(
-            AppPathBuf::parse("smb://", PathFlavor::Posix)
+            &AppPathBuf::parse("smb://", PathFlavor::Posix)
                 .expect("the Servers list")
-                .as_str()
+                .wire()
         ),
         NetworkPath::ServersList
     );

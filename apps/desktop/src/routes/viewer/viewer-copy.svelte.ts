@@ -21,6 +21,7 @@ import {
   type ViewerError,
 } from '#lib/tauri-commands/index.js'
 import { addToast } from '#lib/ui/toast/toast-store.svelte.js'
+import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { selectCopyAction, type CopyAction } from './viewer-copy'
@@ -345,7 +346,10 @@ export function createViewerCopyOrchestrator(deps: CopyOrchestratorDeps) {
       addToast(tString('viewer.saveAs.panelFailed'), { level: 'warn' })
       return
     }
-    if (target.kind === 'cancelled') return
+    if (target.kind === 'cancelled') {
+      await noticeIfPickerRefused()
+      return
+    }
     if (target.kind === 'refused') {
       // The panel named a place no app path names; nothing was written.
       addToast(tString('viewer.saveAs.saveFailed'), { level: 'warn' })

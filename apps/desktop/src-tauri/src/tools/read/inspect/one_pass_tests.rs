@@ -44,7 +44,7 @@ fn config() -> RunnerConfig {
 }
 
 fn app_text(path: impl AsRef<Path>) -> String {
-    crate::test_support::native_app_path(path.as_ref()).into_string()
+    crate::test_support::native_app_path(path.as_ref()).wire().into_owned()
 }
 
 fn temps_in(dir: &Path) -> Vec<PathBuf> {
@@ -57,7 +57,7 @@ fn temps_in(dir: &Path) -> Vec<PathBuf> {
 /// The per-path read with its extract pointed at `dir`, counting the extracts it makes.
 fn counting_inspect(dir: PathBuf, extracts: Arc<AtomicUsize>) -> InspectFn {
     Arc::new(move |path, cancel| {
-        let extract = |requested: &Path, volume_id: &str, _cancel: &AtomicBool| {
+        let extract = |requested: &AppPath, volume_id: &str, _cancel: &AtomicBool| {
             let made = extract_if_routed_with(requested, volume_id, &dir, PREVIEW_CAP_BYTES)?;
             if made.is_some() {
                 extracts.fetch_add(1, Ordering::Relaxed);

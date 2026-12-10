@@ -107,7 +107,7 @@ impl<R: Runtime> LateTargets<R> {
         match fact {
             Fact::OpenWith(choices) => {
                 if let Some(pending) = &self.open_with {
-                    let map = fill_open_with_submenu(&self.app, pending, &choices.candidates)?;
+                    let map = fill_open_with_submenu(&self.app, pending, &choices.candidates, choices.always.as_ref())?;
                     state.context.lock_ignore_poison().open_with_apps = map;
                     land_open_with_icons(mtm, root, &pending.submenu, &choices);
                 }

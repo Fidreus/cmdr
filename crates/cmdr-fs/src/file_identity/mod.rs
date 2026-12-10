@@ -14,12 +14,14 @@
 //!   in place" and never a silent skip; and an overwrite the person then picks must itself
 //!   refuse on `Unknown`, since the two might be one file and the overwrite would destroy it.
 //!
-//! Today's callers still take the cautious-but-silent branch on `Unknown` (`may_be_same`: a
-//! copy duplicates, a move counts the item in place, a compress onto an existing archive is
-//! refused), which `unknown_identity_today_*` tests pin until the Windows local backend
-//! brings the rule above with its refusal copy. The one exception is a copy's per-file
-//! guard, which already refuses an overwrite it can't prove safe. Unknown never arises on
-//! macOS or Linux.
+//! The transfers follow it (`cmdr-operations`' `validation::lands_on_itself` and
+//! `file_sameness`, pinned by `transfer/unknown_identity_tests.rs`): a copy or move asks,
+//! and its Overwrite refuses with `CantTellIfSameFile`; a move of a folder onto a folder
+//! refuses up front, since folders merge without a question; a compress onto an existing
+//! archive (already confirmed in the dialog) refuses when a source FILE might be it. A
+//! folder and a file are never one node, so that pair is `Different` with no ids at all.
+//! `Unknown` never arises on macOS or Linux, nor on a Windows local disk (NTFS, ReFS); it's a
+//! filesystem whose ids read as zero (some SMB servers).
 //!
 //! **Two ways to read an id.** [`FileId::of`] reads the `Metadata` a caller already holds,
 //! which is free on Unix and always `None` on Windows: Windows keeps the id (volume serial
@@ -68,6 +70,19 @@ impl FileId {
     /// `metadata` did). `None` where this OS's metadata doesn't carry one.
     pub fn of(metadata: &Metadata) -> Option<Self> {
         let id = platform::file_id(metadata)?;
+        #[cfg(any(test, feature = "testing"))]
+        if hidden::hides(id) {
+            return None;
+        }
+        Some(id)
+    }
+
+    /// The node at `path` (the link itself when it's one), whose `lstat` the caller
+    /// already holds as `metadata`: read off it where it carries an id (Unix, no further
+    /// syscall), else through a handle on `path` (Windows, #1445). `None` where neither
+    /// gives a usable id.
+    pub fn of_lstat(metadata: &Metadata, path: &Path) -> Option<Self> {
+        let id = platform::file_id_of_lstat(metadata, path)?;
         #[cfg(any(test, feature = "testing"))]
         if hidden::hides(id) {
             return None;
@@ -159,16 +174,78 @@ pub fn link_count(metadata: &Metadata) -> Option<u64> {
     platform::link_count(metadata)
 }
 
+/// An `lstat` of a path with its node's id and link count read alongside: what a walk that
+/// dedups hard links needs, in one open per item on every OS. On Unix the `stat` carries
+/// both; on Windows they live behind a handle (no `Metadata` holds them), so this opens
+/// one handle and reads the metadata, the id, and the link count through it, where a
+/// `symlink_metadata` plus [`FileId::at`] would open two (#1466).
+#[derive(Debug)]
+pub struct NodeStat {
+    metadata: Metadata,
+    id: Option<FileId>,
+    links: Option<u64>,
+}
+
+impl NodeStat {
+    /// The item at `path` itself, links not followed (like `fs::symlink_metadata`). `Err`
+    /// exactly when `symlink_metadata` would fail; an id or link count the filesystem won't
+    /// give reads `None` on an otherwise good read.
+    pub fn lstat(path: &Path) -> std::io::Result<Self> {
+        Self::read(path, Follow::NotLinks)
+    }
+
+    /// The item a final link at `path` points at (like `fs::metadata`), else the item
+    /// itself. `Err` exactly when `metadata` would fail. A walk that follows its root reads
+    /// the root this way: `dir_read::WalkEntry::node_stat` picks between the two.
+    pub fn stat(path: &Path) -> std::io::Result<Self> {
+        Self::read(path, Follow::Links)
+    }
+
+    fn read(path: &Path, follow: Follow) -> std::io::Result<Self> {
+        let (metadata, id, links) = platform::read_node(path, follow)?;
+        #[cfg(any(test, feature = "testing"))]
+        if id.is_some_and(hidden::hides) {
+            return Ok(Self {
+                metadata,
+                id: None,
+                links: None,
+            });
+        }
+        Ok(Self { metadata, id, links })
+    }
+
+    /// The `lstat` itself.
+    pub fn metadata(&self) -> &Metadata {
+        &self.metadata
+    }
+
+    /// The node's id, `None` where the filesystem gives no usable one.
+    pub fn id(&self) -> Option<FileId> {
+        self.id
+    }
+
+    /// How many names the node has, `None` where the filesystem doesn't say (a hardlink
+    /// dedup reads that as "count it", like [`link_count`]).
+    pub fn link_count(&self) -> Option<u64> {
+        self.links
+    }
+}
+
+/// What a platform's `read_node` reads: the metadata, the node's id, and its link count.
+pub(crate) type NodeParts = (Metadata, Option<FileId>, Option<u64>);
+
 /// Whether a walk meets this file's bytes for the first time, for a total that counts
 /// each node once (a hardlinked file isn't counted twice). `seen_nodes` holds the
 /// 64-bit node numbers met so far. A file with one name (the overwhelmingly common
 /// case) skips the set. A link count or node number the OS can't give counts the
-/// bytes: over-counting a total beats losing some.
-pub fn first_sighting(metadata: &Metadata, seen_nodes: &mut HashSet<u64>) -> bool {
-    if link_count(metadata).is_none_or(|links| links <= 1) {
+/// bytes: over-counting a total beats losing some. Takes a [`NodeStat`], ❌ never a
+/// bare `Metadata`: on Windows no `Metadata` carries the count or the id, so every
+/// link counted in full (#1466).
+pub fn first_sighting(stat: &NodeStat, seen_nodes: &mut HashSet<u64>) -> bool {
+    if stat.link_count().is_none_or(|links| links <= 1) {
         return true;
     }
-    FileId::of(metadata)
+    stat.id()
         .and_then(FileId::node_u64)
         .is_none_or(|node| seen_nodes.insert(node))
 }

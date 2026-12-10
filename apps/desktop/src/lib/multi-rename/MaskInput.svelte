@@ -205,6 +205,7 @@
             remeasure()
             syncCaret()
         }
+        // eslint-disable-next-line no-restricted-syntax -- re-places the token overlay; the input's size doesn't follow it
         const resize = new ResizeObserver(remeasure)
         resize.observe(input)
         input.addEventListener('scroll', remeasure)

@@ -38,7 +38,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses, MetadataReport, default_file_mode, routed_mode};
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::pluralize::pluralize_grouped;
-use cmdr_fs::volume::patching::patch_created_at;
+use cmdr_fs::volume::patching::patch_created;
 use cmdr_fs::volume::{StreamLength, StreamWriteProgress, StreamWritten, VolumeError, VolumeReadStream, WriteMode};
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
@@ -46,6 +46,7 @@ use log::debug;
 
 use super::NfsVolume;
 use super::handles::MutationDir;
+use super::paths::wire_name;
 use super::reconnect::NfsClient;
 use crate::errors::map_nfs_error;
 use crate::proto::nfs3::{CreateHow, FileHandle, FsInfo, Nfs3Client, Sattr3, Stable, WriteVerifier};
@@ -352,7 +353,7 @@ impl NfsVolume {
         };
         let made = client
             .nfs
-            .create(&dir.handle, name.as_bytes(), &how)
+            .create(&dir.handle, &wire_name(name), &how)
             .await
             .map_err(|err| map_nfs_error(&err, remote))?;
         self.inner.handles.note_dir_changed(&dir.real, &made.dir_wcc);
@@ -361,7 +362,7 @@ impl NfsVolume {
             _ => {
                 let found = client
                     .nfs
-                    .lookup(&dir.handle, name.as_bytes())
+                    .lookup(&dir.handle, &wire_name(name))
                     .await
                     .map_err(|err| map_nfs_error(&err, remote))?;
                 let fileid = match found.attributes {
@@ -443,7 +444,7 @@ impl NfsVolume {
                 modified,
             )
             .await;
-        patch_created_at(self, dest).await;
+        patch_created(self, dest).await;
         let carried = CarriedMetadata {
             mode: landed_mode,
             ..CarriedMetadata::default()
@@ -487,7 +488,7 @@ impl NfsVolume {
                 return Err(err);
             }
         }
-        patch_created_at(self, path).await;
+        patch_created(self, path).await;
         Ok(())
     }
 }

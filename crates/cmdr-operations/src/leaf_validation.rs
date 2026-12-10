@@ -3,23 +3,27 @@
 //! (`transfer/DETAILS.md` § "Named destinations"), and the refusal for a route
 //! that can't name each source.
 
+use std::borrow::{Borrow, Cow};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{AppPath, PathArithmetic, is_escape};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, is_escape};
 use cmdr_fs::name_fold::fold_name;
+use cmdr_fs::validation::PlainLeafRefusal;
 
-use super::transfer::volume::native_roots;
+use super::transfer::volume::{failed_path_text, native_roots};
 use super::types::{NamedLeavesRefusal, TransferLeaves, WriteOperationError};
 use super::unique_name::sibling_in;
-use super::validation::{first_shared_name, validate_path_length};
+use super::validation::{first_shared_name, validate_path_length, validate_path_length_text};
+use super::wire_paths::{named_child, start_key};
 use cmdr_fs::file_identity::FileId;
 use cmdr_fs::volume::Volume;
 
 /// How the start may tell whether two paths are one item: by name alone, or
 /// also by `dev+ino` when every path is on this machine's disk and can be
-/// statted (`may_be_same_file`, which settles a symlinked or case-differing route).
+/// statted (`lands_on_itself`, which settles a symlinked or case-differing route).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LeafIdentity {
     /// Folded names only: a remote volume's paths can't be statted here.
@@ -28,10 +32,12 @@ pub(crate) enum LeafIdentity {
     NamesAndInodes,
 }
 
-/// The ONE check of a transfer's leaves: the routed start runs it before the
-/// operation is admitted (`routing.rs`, `local_start.rs::move_files_start`), and
-/// every engine below trusts it. `sources` and `destination` are the paths the
-/// engine will walk, in the same frame as the leaves' keys.
+/// The ONE check of a transfer's leaves on the native engines (`write_start.rs`'s local
+/// move, and a both-local routed transfer over its re-rooted paths), by name and by
+/// `dev+ino`: run before the operation is admitted, and every engine below trusts it.
+/// `sources` and `destination` are the paths the engine will walk, in the same frame as
+/// the leaves' keys. [`validate_transfer_leaves_at`] is the same check for a route whose
+/// paths are app paths.
 ///
 /// - **A single leaf** names exactly one source and never escapes its parent.
 /// - **Per-source names** ([`validate_per_source_leaves`]): every key is a
@@ -42,28 +48,69 @@ pub(crate) fn validate_transfer_leaves(
     leaves: &TransferLeaves,
     sources: &[PathBuf],
     destination: &Path,
+) -> Result<(), WriteOperationError> {
+    let sources: Vec<&Path> = sources.iter().map(PathBuf::as_path).collect();
+    let names = leaves
+        .per_source_names()
+        .map(|names| names.into_iter().collect::<Vec<(PathBuf, &str)>>());
+    let names: Option<HashMap<&Path, &str>> = names
+        .as_ref()
+        .map(|names| names.iter().map(|(source, leaf)| (source.as_path(), *leaf)).collect());
+    validate_leaves_in(
+        names.as_ref(),
+        leaves.single_leaf(),
+        &sources,
+        destination,
+        LeafIdentity::NamesAndInodes,
+    )
+}
+
+/// [`validate_transfer_leaves`] for a route whose paths are app paths (a remote volume, a
+/// zip's inner path), by name alone: the routed start runs it on the typed sources, each
+/// read as the start keys it (`wire_paths::start_key`), and the destination it anchored.
+pub(crate) fn validate_transfer_leaves_at(
+    leaves: &TransferLeaves,
+    sources: &[AppPathBuf],
+    destination: &AppPath,
+) -> Result<(), WriteOperationError> {
+    let keyed: Vec<AppPathBuf> = sources.iter().map(|source| start_key(source)).collect();
+    let sources: Vec<&AppPath> = keyed.iter().map(|source| &**source).collect();
+    validate_leaves_in(
+        leaves.per_source_names_at().as_ref(),
+        leaves.single_leaf(),
+        &sources,
+        destination,
+        LeafIdentity::Names,
+    )
+}
+
+/// Both checks' one body, in either path space.
+fn validate_leaves_in<P: LeafPath + ?Sized>(
+    names: Option<&HashMap<&P, &str>>,
+    single: Option<&str>,
+    sources: &[&P],
+    destination: &P,
     identity: LeafIdentity,
 ) -> Result<(), WriteOperationError> {
-    if let Some(names) = leaves.per_source_names() {
+    if let Some(names) = names {
         return validate_per_source_leaves(names, sources, destination, identity);
     }
-    let Some(name) = leaves.single_leaf() else {
+    let Some(name) = single else {
         return Ok(());
     };
-    let named_path = sibling_in(destination, name);
     if sources.len() != 1
-        || sources[0].file_name().is_none()
+        || !sources[0].has_name()
         || name.is_empty()
         || name.contains(['/', '\0'])
         || name == "."
         || name == ".."
     {
         return Err(WriteOperationError::InvalidName {
-            path: named_path.display().to_string(),
+            path: destination.landing_text(name),
             message: "Choose one item and a filename without path separators".into(),
         });
     }
-    validate_path_length(&named_path)
+    destination.landing_length_ok(name)
 }
 
 /// The per-source half of [`validate_transfer_leaves`]: every key a source,
@@ -74,77 +121,82 @@ pub(crate) fn validate_transfer_leaves(
 /// retry, a collision missed on a case-insensitive one costs a file. Two
 /// sources sharing an ORIGINAL name but named apart pass: every engine keys
 /// each landing on its source.
-fn validate_per_source_leaves(
-    names: &HashMap<PathBuf, String>,
-    sources: &[PathBuf],
-    destination: &Path,
+fn validate_per_source_leaves<P: LeafPath + ?Sized>(
+    names: &HashMap<&P, &str>,
+    sources: &[&P],
+    destination: &P,
     identity: LeafIdentity,
 ) -> Result<(), WriteOperationError> {
-    let refused = |path: &Path, reason| WriteOperationError::NamedLeavesRefused {
-        path: path.display().to_string(),
+    let refused = |path: &P, reason| WriteOperationError::NamedLeavesRefused {
+        path: path.shown_text(),
         reason,
     };
     // A name for nothing is a caller that lost track of its sources: refuse,
     // never ignore, or the item it meant lands under its old name unannounced.
-    let known: HashSet<&PathBuf> = sources.iter().collect();
-    let mut keys: Vec<&PathBuf> = names.keys().collect();
+    let known: HashSet<&P> = sources.iter().copied().collect();
+    let mut keys: Vec<&P> = names.keys().copied().collect();
     keys.sort();
     if let Some(stray) = keys.into_iter().find(|key| !known.contains(key)) {
         return Err(refused(stray, NamedLeavesRefusal::NotASource));
     }
 
-    let items: Vec<(&Path, Option<&str>)> = sources
+    let items: Vec<(&P, Option<&str>)> = sources
         .iter()
-        .map(|source| (source.as_path(), names.get(source).map(String::as_str)))
+        .map(|source| (*source, names.get(source).copied()))
         .collect();
-    landing_clash(&items, destination, identity).map_err(|clash| match clash {
+    landing_clash_with(&items, destination, identity, P::file_id).map_err(|clash| match clash {
         LandingClash::NotPlain { leaf, refusal } => WriteOperationError::InvalidName {
-            path: sibling_in(destination, &leaf).display().to_string(),
+            path: destination.landing_text(&leaf),
             message: format!("Not a plain filename: {refusal:?}").into(),
         },
-        LandingClash::SameName { landing } => refused(&landing, NamedLeavesRefusal::SameName),
-        LandingClash::OntoASource { landing } => refused(&landing, NamedLeavesRefusal::OntoASource),
-        LandingClash::AlreadyInDestination { source } => refused(&source, NamedLeavesRefusal::AlreadyInDestination),
+        LandingClash::SameName { landing } => refused(Borrow::<P>::borrow(&landing), NamedLeavesRefusal::SameName),
+        LandingClash::OntoASource { landing } => {
+            refused(Borrow::<P>::borrow(&landing), NamedLeavesRefusal::OntoASource)
+        }
+        LandingClash::AlreadyInDestination { source } => {
+            refused(Borrow::<P>::borrow(&source), NamedLeavesRefusal::AlreadyInDestination)
+        }
         // `landing_clash` never answers this one; it's `check_own_names`'.
         LandingClash::SharedOwnName { name, first, second } => WriteOperationError::DuplicateSourceNames {
             name,
-            first: first.display().to_string(),
-            second: second.display().to_string(),
+            first: Borrow::<P>::borrow(&first).shown_text(),
+            second: Borrow::<P>::borrow(&second).shown_text(),
         },
     })?;
     for source in sources {
         let Some(leaf) = names.get(source) else { continue };
-        validate_path_length(&sibling_in(destination, leaf))?;
+        destination.landing_length_ok(leaf)?;
     }
     Ok(())
 }
 
 /// Why items can't land in a folder under the names chosen for them, for
-/// [`TransferLeaves::check_landings`].
+/// [`TransferLeaves::check_landings`]. `P` is the path space's owned path: `PathBuf` for
+/// that public check, `AppPathBuf` inside a typed start.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum LandingClash {
+pub enum LandingClash<P = PathBuf> {
     /// A chosen name isn't one plain, visible leaf.
     NotPlain {
         /// The name as chosen (an empty or `..` one has no landing to name it by).
         leaf: String,
         /// Which rule the name breaks.
-        refusal: cmdr_fs::validation::PlainLeafRefusal,
+        refusal: PlainLeafRefusal,
     },
     /// Two items would land under one name, compared ignoring case and Unicode form.
     SameName {
         /// Where the second one would land.
-        landing: PathBuf,
+        landing: P,
     },
     /// An item would land where another item of the same batch is.
     OntoASource {
         /// That place.
-        landing: PathBuf,
+        landing: P,
     },
     /// An item already sits in the destination folder, so naming it there is a
     /// rename, not a transfer.
     AlreadyInDestination {
         /// That item.
-        source: PathBuf,
+        source: P,
     },
     /// Two items keeping their own names share one (byte-exact) on a route
     /// whose start refuses that. Only [`TransferLeaves::check_own_names`]
@@ -153,9 +205,9 @@ pub enum LandingClash {
         /// The name they share.
         name: String,
         /// The first item carrying it.
-        first: PathBuf,
+        first: P,
         /// The second one.
-        second: PathBuf,
+        second: P,
     },
 }
 
@@ -198,6 +250,156 @@ impl TransferLeaves {
     }
 }
 
+/// A path space a transfer's leaves are checked in: the native engines' `Path` (by name,
+/// and by `dev+ino` where it can stat) or the app paths a remote route or a zip's inner
+/// path walks (by name alone, `AppPath`). The clash rules ([`landing_clash_with`]) are
+/// written once over it, so the two spaces can't drift apart. Implemented for `Path` and
+/// `AppPath` only.
+pub(crate) trait LeafPath: ToOwned + Ord + Hash {
+    /// Where the plain leaf `leaf`, chosen as app text, lands in this folder, for the clash
+    /// rules: `Err` when it lands as no one name here.
+    ///
+    /// # Errors
+    ///
+    /// The plain-leaf rule a typed join refuses it by (a `\` under a drive folder, where
+    /// Windows reads a subfolder).
+    fn chosen_landing(&self, leaf: &str) -> Result<Self::Owned, PlainLeafRefusal>;
+
+    /// The text a refusal names `leaf`'s landing in this folder by, joined by text (a name
+    /// no rule has passed yet).
+    fn landing_text(&self, leaf: &str) -> String;
+
+    /// Where `source` lands in this folder under its own name, with that name folded;
+    /// `None` when it has none.
+    fn own_landing(&self, source: &Self, identity: LeafIdentity) -> Option<(Self::Owned, String)>;
+
+    /// This path under [`fold_name`], whole, for the per-source comparisons.
+    fn folded(&self, identity: LeafIdentity) -> String;
+
+    /// The folder this path sits in.
+    fn folder(&self, identity: LeafIdentity) -> Option<&Self>;
+
+    /// Whether this path has a last name (a root has none).
+    fn has_name(&self) -> bool;
+
+    /// The text a refusal names this path by.
+    fn shown_text(&self) -> String;
+
+    /// The path-length rule for `leaf` landing in this folder
+    /// (`validation::validate_path_length`).
+    ///
+    /// # Errors
+    ///
+    /// As `validate_path_length`.
+    fn landing_length_ok(&self, leaf: &str) -> Result<(), WriteOperationError>;
+
+    /// This path's file id, following symlinks; `None` where it can't stat (always, for an
+    /// app path, which [`LeafIdentity::Names`] never stats).
+    fn file_id(&self) -> Option<FileId>;
+}
+
+impl LeafPath for Path {
+    fn chosen_landing(&self, leaf: &str) -> Result<PathBuf, PlainLeafRefusal> {
+        Ok(sibling_in(self, leaf))
+    }
+
+    fn landing_text(&self, leaf: &str) -> String {
+        crate::wire_paths::path_text(&sibling_in(self, leaf))
+    }
+
+    fn own_landing(&self, source: &Path, identity: LeafIdentity) -> Option<(PathBuf, String)> {
+        let own = own_leaf(source, identity)?;
+        Some((landing_at(self, own), fold_name(&own.to_string_lossy()).into_owned()))
+    }
+
+    /// Its components first, so a trailing `/` or a `.` can't make one folder two. On a
+    /// [`LeafIdentity::Names`] route the app path's canonical text, split by [`app_reading`].
+    fn folded(&self, identity: LeafIdentity) -> String {
+        if let Some(app) = app_reading(self, identity) {
+            return fold_name(&app.wire()).into_owned();
+        }
+        let normal: PathBuf = self.components().collect();
+        fold_name(&normal.to_string_lossy()).into_owned()
+    }
+
+    fn folder(&self, identity: LeafIdentity) -> Option<&Path> {
+        folder_of(self, identity)
+    }
+
+    fn has_name(&self) -> bool {
+        self.file_name().is_some()
+    }
+
+    fn shown_text(&self) -> String {
+        crate::wire_paths::path_text(self)
+    }
+
+    fn landing_length_ok(&self, leaf: &str) -> Result<(), WriteOperationError> {
+        validate_path_length(&sibling_in(self, leaf))
+    }
+
+    fn file_id(&self) -> Option<FileId> {
+        file_id(self)
+    }
+}
+
+/// An app path's leaves split, join, and fold by the app path's own rules, so on Windows
+/// a POSIX server's `a\b.txt` is one name in its folder, ❌ never `b.txt` in `a`. Its
+/// refusals name it as the engine's errors do (`failed_path_text`), byte for byte what the
+/// `std::path` check showed.
+impl LeafPath for AppPath {
+    fn chosen_landing(&self, leaf: &str) -> Result<AppPathBuf, PlainLeafRefusal> {
+        let name = AppName::from_listed_text(leaf).map_err(|_| PlainLeafRefusal::Separator)?;
+        named_child(&self.to_canonical().unwrap_or(Cow::Borrowed(self)), &name).map_err(|_| PlainLeafRefusal::Separator)
+    }
+
+    /// The engine's error text for this folder (`failed_path_text`) and `leaf`, joined with
+    /// a `/` as `unique_name::sibling_in` joined them.
+    fn landing_text(&self, leaf: &str) -> String {
+        let mut text = failed_path_text(self);
+        if !text.ends_with('/') {
+            text.push('/');
+        }
+        text.push_str(leaf);
+        text
+    }
+
+    fn own_landing(&self, source: &AppPath, _identity: LeafIdentity) -> Option<(AppPathBuf, String)> {
+        let own = source.file_name()?;
+        let landing = named_child(&self.to_canonical().unwrap_or(Cow::Borrowed(self)), own).ok()?;
+        Some((landing, fold_name(&own.wire()).into_owned()))
+    }
+
+    /// The canonical twin's text, so a trailing `/` or a `.` can't make one folder two.
+    fn folded(&self, _identity: LeafIdentity) -> String {
+        match self.to_canonical() {
+            Ok(canonical) => fold_name(&canonical.wire()).into_owned(),
+            Err(_) => fold_name(&self.wire()).into_owned(),
+        }
+    }
+
+    fn folder(&self, _identity: LeafIdentity) -> Option<&AppPath> {
+        self.parent()
+    }
+
+    fn has_name(&self) -> bool {
+        self.file_name().is_some()
+    }
+
+    fn shown_text(&self) -> String {
+        failed_path_text(self)
+    }
+
+    /// The text the `std::path` check measured ([`Self::landing_text`]) and its last name.
+    fn landing_length_ok(&self, leaf: &str) -> Result<(), WriteOperationError> {
+        validate_path_length_text(&self.landing_text(leaf), Some(leaf))
+    }
+
+    fn file_id(&self) -> Option<FileId> {
+        None
+    }
+}
+
 /// [`TransferLeaves::check_landings`] with the identity the caller can afford, in the
 /// order a person would fix them: the names themselves, then how they meet
 /// each other and the sources.
@@ -209,15 +411,15 @@ fn landing_clash(
     landing_clash_with(items, destination, identity, file_id)
 }
 
-/// [`landing_clash`] with its stat as a seam. `Names` mode never calls `stat`:
-/// it runs for remote routes (whose paths mean nothing on this disk) and on a
-/// tokio worker for an AI proposal, where one stat of a hung mount stalls it.
-fn landing_clash_with<Id: Copy + Eq + std::hash::Hash>(
-    items: &[(&Path, Option<&str>)],
-    destination: &Path,
+/// [`landing_clash`] in either path space, with its stat as a seam. `Names` mode never
+/// calls `stat`: it runs for remote routes (whose paths mean nothing on this disk) and on
+/// a tokio worker for an AI proposal, where one stat of a hung mount stalls it.
+fn landing_clash_with<P: LeafPath + ?Sized, Id: Copy + Eq + Hash>(
+    items: &[(&P, Option<&str>)],
+    destination: &P,
     identity: LeafIdentity,
-    stat: impl Fn(&Path) -> Option<Id>,
-) -> Result<(), LandingClash> {
+    stat: impl Fn(&P) -> Option<Id>,
+) -> Result<(), LandingClash<P::Owned>> {
     for (_, leaf) in items {
         let Some(leaf) = leaf else { continue };
         if let Err(refusal) = cmdr_fs::validation::validate_plain_leaf(leaf) {
@@ -230,17 +432,22 @@ fn landing_clash_with<Id: Copy + Eq + std::hash::Hash>(
 
     // Where each source lands, its own name included: a renamed item can
     // collide with one that kept its name as easily as with another rename.
-    let mut landings: Vec<(&Path, PathBuf)> = Vec::with_capacity(items.len());
+    let mut landings: Vec<(&P, P::Owned)> = Vec::with_capacity(items.len());
     let mut taken: HashSet<String> = HashSet::with_capacity(items.len());
     for (source, chosen) in items {
-        // A chosen leaf is app text, joined as text; an own name is the path's.
+        // A chosen leaf is app text; an own name is the path's.
         let (landing, key) = match chosen {
-            Some(leaf) => (sibling_in(destination, leaf), fold_name(leaf).into_owned()),
-            None => match own_leaf(source, identity) {
-                Some(own) => (
-                    landing_at(destination, own),
-                    fold_name(&own.to_string_lossy()).into_owned(),
-                ),
+            Some(leaf) => match destination.chosen_landing(leaf) {
+                Ok(landing) => (landing, fold_name(leaf).into_owned()),
+                Err(refusal) => {
+                    return Err(LandingClash::NotPlain {
+                        leaf: (*leaf).to_string(),
+                        refusal,
+                    });
+                }
+            },
+            None => match destination.own_landing(source, identity) {
+                Some(own) => own,
                 None => continue,
             },
         };
@@ -254,14 +461,15 @@ fn landing_clash_with<Id: Copy + Eq + std::hash::Hash>(
     // turns "a to b, b to c" into a lost file when the order runs wrong (a
     // move). Compared folded, and by file id where both have one, which catches
     // the same item reached through another spelling or a symlinked folder.
-    let by_name: HashMap<String, &Path> = items.iter().map(|(s, _)| (folded(s, identity), *s)).collect();
-    let by_inode: HashMap<Id, &Path> = match identity {
+    let by_name: HashMap<String, &P> = items.iter().map(|(s, _)| (s.folded(identity), *s)).collect();
+    let by_inode: HashMap<Id, &P> = match identity {
         LeafIdentity::NamesAndInodes => items.iter().filter_map(|(s, _)| Some((stat(s)?, *s))).collect(),
         LeafIdentity::Names => HashMap::new(),
     };
     for (source, landing) in landings {
-        let onto = by_name.get(&folded(&landing, identity)).or_else(|| match identity {
-            LeafIdentity::NamesAndInodes => stat(&landing).and_then(|id| by_inode.get(&id)),
+        let at: &P = landing.borrow();
+        let onto = by_name.get(&at.folded(identity)).or_else(|| match identity {
+            LeafIdentity::NamesAndInodes => stat(at).and_then(|id| by_inode.get(&id)),
             LeafIdentity::Names => None,
         });
         // Landing on ITSELF is the next rule's, not a chain.
@@ -272,19 +480,19 @@ fn landing_clash_with<Id: Copy + Eq + std::hash::Hash>(
 
     // Names go to OTHER folders. One already in the destination is a rename,
     // and the same-volume move's identity guard would drop a case-only one.
-    let destination_key = folded(destination, identity);
+    let destination_key = destination.folded(identity);
     let destination_id = (identity == LeafIdentity::NamesAndInodes)
         .then(|| stat(destination))
         .flatten();
     for (source, _) in items {
-        let Some(parent) = folder_of(source, identity) else {
+        let Some(parent) = source.folder(identity) else {
             continue;
         };
         let already_there =
-            folded(parent, identity) == destination_key || destination_id.is_some_and(|id| stat(parent) == Some(id));
+            parent.folded(identity) == destination_key || destination_id.is_some_and(|id| stat(parent) == Some(id));
         if already_there {
             return Err(LandingClash::AlreadyInDestination {
-                source: source.to_path_buf(),
+                source: (*source).to_owned(),
             });
         }
     }
@@ -304,26 +512,15 @@ fn landing_at(destination: &Path, leaf: &OsStr) -> PathBuf {
     }
 }
 
-/// `path` under [`fold_name`], whole, for the per-source comparisons. Its
-/// components first, so a trailing `/` or a `.` can't make one folder two.
-/// On a [`LeafIdentity::Names`] route the app path's canonical text, split by
-/// [`app_reading`].
-fn folded(path: &Path, identity: LeafIdentity) -> String {
-    if let Some(app) = app_reading(path, identity) {
-        return fold_name(app.as_str()).into_owned();
-    }
-    let normal: PathBuf = path.components().collect();
-    fold_name(&normal.to_string_lossy()).into_owned()
-}
-
 /// `path` read as the canonical app path its own text is, on a route whose paths
-/// ARE app paths ([`LeafIdentity::Names`]: a remote volume's, an AI proposal's), so on
+/// ARE app paths ([`LeafIdentity::Names`]: an AI proposal's, `check_landings`), so on
 /// Windows a POSIX server's `a\b.txt` is one name in its folder, ❌ never `b.txt` in
 /// `a`. No crossing: the app path borrows the path's text, so every split below is a
 /// slice of it. `None` on a local route, whose native paths the OS splits by its own
 /// rules, and for text that isn't UTF-8, holds an escape-range code point, or isn't
 /// canonical, which keeps the `std::path` reading byte for byte. On macOS and Linux
-/// both readings split such text alike.
+/// both readings split such text alike. A typed start checks its app paths as they are
+/// ([`validate_transfer_leaves_at`]).
 fn app_reading(path: &Path, identity: LeafIdentity) -> Option<&AppPath> {
     let text = path.to_str().filter(|text| !text.chars().any(is_escape))?;
     (identity == LeafIdentity::Names)
@@ -334,7 +531,11 @@ fn app_reading(path: &Path, identity: LeafIdentity) -> Option<&AppPath> {
 /// `path`'s last name, split as [`app_reading`] splits it.
 fn own_leaf(path: &Path, identity: LeafIdentity) -> Option<&OsStr> {
     match app_reading(path, identity) {
-        Some(app) => app.file_name().map(AsRef::as_ref),
+        // `app` holds no escape, so its name's wire text is a slice of `path`'s own text.
+        Some(app) => app.file_name().and_then(|name| match name.wire() {
+            Cow::Borrowed(text) => Some(OsStr::new(text)),
+            Cow::Owned(_) => None,
+        }),
         None => path.file_name(),
     }
 }
@@ -342,12 +543,17 @@ fn own_leaf(path: &Path, identity: LeafIdentity) -> Option<&OsStr> {
 /// `path`'s folder, split as [`app_reading`] splits it.
 fn folder_of(path: &Path, identity: LeafIdentity) -> Option<&Path> {
     match app_reading(path, identity) {
-        Some(app) => app.parent().map(|parent| AsRef::<Path>::as_ref(parent.as_str())),
+        // `app` reads `path`'s own text, which holds no escape, so its folder is the ancestor
+        // of `path` whose text is the folder's: no path is built from text.
+        Some(app) => app.parent().and_then(|parent| {
+            let len = parent.wire().len();
+            path.ancestors().find(|ancestor| ancestor.as_os_str().len() == len)
+        }),
         None => path.parent(),
     }
 }
 
-/// `path`'s file id, following symlinks the way [`crate::validation::may_be_same_file`] does;
+/// `path`'s file id, following symlinks the way [`crate::validation::lands_on_itself`] does;
 /// `None` when it doesn't exist or the OS gives no id, which leaves the name rules alone.
 fn file_id(path: &Path) -> Option<FileId> {
     FileId::at(path, cmdr_fs::file_identity::Follow::Links)
@@ -358,11 +564,11 @@ fn file_id(path: &Path) -> Option<FileId> {
 /// more than one leaf. Every other engine names each source. A single leaf passes.
 pub(crate) fn refuse_per_source_leaves_here(
     leaves: &TransferLeaves,
-    destination: &Path,
+    destination: &AppPath,
 ) -> Result<(), WriteOperationError> {
     if leaves.is_per_source() {
         return Err(WriteOperationError::NamedLeavesRefused {
-            path: destination.display().to_string(),
+            path: failed_path_text(destination),
             reason: NamedLeavesRefusal::RouteCannotName,
         });
     }
@@ -442,5 +648,37 @@ mod tests {
         let statted = statted.into_inner();
         assert!(statted.contains(&PathBuf::from("/dest/b.txt")), "{statted:?}");
         assert!(statted.contains(&PathBuf::from("/dest")), "{statted:?}");
+    }
+
+    fn typed(text: &str) -> AppPathBuf {
+        AppPathBuf::parse(text, cmdr_fs::app_path::PathFlavor::Posix).expect("a POSIX app path")
+    }
+
+    /// A typed start checks its app paths as they are, by name, and names a refusal as the
+    /// engine's errors do: two sources named alike, a source already in the destination,
+    /// and a source sent with a trailing `/` still found under its key.
+    #[test]
+    fn a_typed_route_checks_its_leaves_by_the_app_paths_rules() {
+        let sources = [typed("/src/a.txt"), typed("/src/b.txt")];
+        let same = TransferLeaves::per_source([
+            (typed("/src/a.txt"), "c.txt".to_owned()),
+            (typed("/src/b.txt"), "C.txt".to_owned()),
+        ]);
+        let same = validate_transfer_leaves_at(&same, &sources, &typed("/dst"));
+        assert!(
+            matches!(&same, Err(WriteOperationError::NamedLeavesRefused { path, reason: NamedLeavesRefusal::SameName }) if path == "/dst/C.txt"),
+            "{same:?}"
+        );
+        let at_home = TransferLeaves::per_source([(typed("/src/a.txt"), "d.txt".to_owned())]);
+        let home = validate_transfer_leaves_at(&at_home, &sources, &typed("/src"));
+        assert!(
+            matches!(&home, Err(WriteOperationError::NamedLeavesRefused { path, reason: NamedLeavesRefusal::AlreadyInDestination }) if path == "/src/a.txt"),
+            "{home:?}"
+        );
+        let slashed = AppPath::from_listed_row("/src/a.txt/")
+            .expect("a bridge spelling")
+            .into_owned();
+        let slashed = validate_transfer_leaves_at(&at_home, &[slashed, typed("/src/b.txt")], &typed("/dst"));
+        assert!(slashed.is_ok(), "{slashed:?}");
     }
 }

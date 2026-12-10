@@ -92,7 +92,7 @@ pub(super) async fn plan_open_under_cursor<R: Runtime>(app: &AppHandle<R>, _ctx:
 
 #[cfg(target_os = "macos")]
 async fn default_opener(path: &str) -> Option<String> {
-    crate::commands::file_actions::default_app_name(path.to_string()).await
+    crate::commands::file_actions::default_app_name(path.to_string(), false).await
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -120,6 +120,10 @@ pub(super) struct SettingDescription {
     pub sensitive: bool,
     /// The organization's policy refuses this value.
     pub locked: bool,
+    /// The active color theme decides this setting right now (its `accent`, or a forcing
+    /// `appearance`), so a write would change nothing on screen.
+    #[serde(default)]
+    pub set_by_theme: bool,
     /// Why the registry refuses this value, when it does.
     pub invalid: Option<String>,
     /// The registry's option label for the current value, when the setting has options.
@@ -172,6 +176,14 @@ pub(super) fn setting_plan(
                 "'{id}' is managed by the organization's policy on this computer, so it can't be changed here."
             ))
             .with_data(json!({ "refusal": "managedByOrganization" })),
+        );
+    }
+    if setting.set_by_theme {
+        return AskPlan::Refuse(
+            ToolError::invalid_params(format!(
+                "'{id}' is set by the active color theme right now, so changing it here would have no effect. To change it, switch 'theme.active' to 'cmdr' (Cmdr's own look) or to a theme that doesn't set it."
+            ))
+            .with_data(json!({ "refusal": "setByTheme" })),
         );
     }
     if let Some(reason) = setting.invalid {

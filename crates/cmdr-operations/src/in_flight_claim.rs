@@ -9,6 +9,7 @@ use std::sync::Arc;
 use super::super::host::{EngineHost, OperationErrorReport};
 use super::super::sync_primitives::thread;
 use super::log_writer::{LogWriter, open_emptied};
+use super::records::LineSpelling;
 use super::{Ledger, Record, RecordedTemp, STORE_FILENAME, SweepHandle, TrackedItem, append, sweep};
 use cmdr_fs::log_private::LogPrivate;
 
@@ -72,6 +73,7 @@ impl Ledger {
     /// sweep running on `host`. Only a claim calls this (and the tests'
     /// `launch_in`, on a ledger of their own).
     pub(super) fn init_and_sweep(&self, data_dir: &Path, host: &Arc<EngineHost>) -> SweepHandle {
+        // allowed-std-join: the app's own data dir
         let path = data_dir.join(STORE_FILENAME);
         let recorded = read_recorded(&path);
         // Before the open: a log that won't open is a ledger that couldn't
@@ -168,9 +170,11 @@ pub(super) fn read_recorded(path: &Path) -> Vec<Record> {
         let Some((op, encoded)) = line.split_at_checked(1) else {
             continue;
         };
+        // A tagged line is this build's, an untagged one an earlier build's (`LineSpelling`).
+        let (spelling, json) = LineSpelling::of_line(encoded);
         let record = match op {
-            "+" | "-" => serde_json::from_str::<RecordedTemp>(encoded).ok().map(Record::Legacy),
-            "A" | "a" => serde_json::from_str::<TrackedItem>(encoded).ok().map(Record::Tracked),
+            "+" | "-" => RecordedTemp::from_line(json, spelling).map(Record::Legacy),
+            "A" | "a" => TrackedItem::from_line(json, spelling).map(Record::Tracked),
             _ => None,
         };
         let Some(record) = record else {

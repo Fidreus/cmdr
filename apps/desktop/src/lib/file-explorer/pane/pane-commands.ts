@@ -260,6 +260,16 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     await access.getPaneRef(access.getFocusedPane())?.openContextMenuAtCursor()
   }
 
+  /** Browse inside the focused pane's cursor entry (the palette's Browse inside). */
+  async function browseInsideItemUnderCursor(): Promise<void> {
+    await access.getPaneRef(access.getFocusedPane())?.browseInsideCursorItem()
+  }
+
+  /** Open the focused pane's cursor entry in its default app (the palette's Open in app). */
+  async function openItemUnderCursorInDefaultApp(): Promise<void> {
+    await access.getPaneRef(access.getFocusedPane())?.openCursorItemInDefaultApp()
+  }
+
   /**
    * Get the focused pane identifier.
    * Used by MCP context tools.
@@ -656,6 +666,8 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     describeItemUnderCursor,
     openItemUnderCursorForTool,
     openContextMenuAtCursor,
+    browseInsideItemUnderCursor,
+    openItemUnderCursorInDefaultApp,
     getFocusedPane,
     routePanelKey,
     handleSelectionAction,

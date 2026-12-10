@@ -16,6 +16,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::filesystem_kind::FilesystemKind;
 use cmdr_fs::validation::{
     HOST_PATH_LIMIT, LengthLimit, NameRules, PortabilityWarning, ValidationError, validate_filename,
@@ -31,6 +32,8 @@ enum Probe {
     Known(FilesystemKind),
     /// The host's mount table names the format at this path.
     LocalPath(PathBuf),
+    /// A local disk's folder with no native spelling: the floor a probe that can't answer gets.
+    Unanswerable,
 }
 
 /// Which question answers for `dir` on `volume_id`. No I/O.
@@ -54,12 +57,17 @@ fn probe_for(host: &EngineHost, volume_id: &str, dir: &Path) -> Probe {
 }
 
 /// Which question answers for `dir` on `volume`, for a caller holding the volume
-/// itself (a transfer's destination) rather than its id. No I/O.
-fn probe_for_volume(volume: &dyn Volume, dir: &Path) -> Probe {
+/// itself (a transfer's destination) rather than its id. No I/O. A local disk's folder is
+/// probed at its native spelling (`AppPath::native_if_any`); one with none (the browser
+/// build) answers as a probe that can't.
+fn probe_for_volume(volume: &dyn Volume, dir: &AppPath) -> Probe {
     match volume.backend_kind() {
         BackendKind::Smb => Probe::Known(FilesystemKind::Smb),
         BackendKind::Mtp => Probe::Known(FilesystemKind::Mtp),
-        BackendKind::Local if volume.local_path().is_some() => Probe::LocalPath(dir.to_path_buf()),
+        BackendKind::Local if volume.local_path().is_some() => match dir.native_if_any() {
+            Some(native) => Probe::LocalPath(native),
+            None => Probe::Unanswerable,
+        },
         _ => Probe::Known(FilesystemKind::Other),
     }
 }
@@ -92,7 +100,7 @@ fn probe_local(path: &Path) -> NameRules {
 }
 
 /// The name rules of the filesystem holding `dir` on `volume_id`, for the
-/// engine's own async callers ([`Operations::name_rules_at`](crate::Operations::name_rules_at)
+/// engine's own async callers ([`Operations::name_rules_in_folder`](crate::Operations::name_rules_in_folder)
 /// is the host's door).
 ///
 /// A local probe runs on the blocking pool, never on an async worker. An
@@ -106,11 +114,37 @@ pub(crate) async fn name_rules_at(host: &EngineHost, volume_id: &str, dir: &Path
             .runtime()
             .spawn_blocking(move || probe_local(&path))
             .await
-            .unwrap_or_else(|_| {
-                NameRules::POSIX
-                    .for_host_local_disk()
-                    .with_path_limit(Some(HOST_PATH_LIMIT))
-            }),
+            .unwrap_or_else(|_| unprobed_local_rules()),
+        Probe::Unanswerable => unprobed_local_rules(),
+    }
+}
+
+/// What a local folder no probe answers for gets: [`NameRules::POSIX`]'s characters raised
+/// to the host's own refusals, and the host's path limit.
+fn unprobed_local_rules() -> NameRules {
+    NameRules::POSIX
+        .for_host_local_disk()
+        .with_path_limit(Some(HOST_PATH_LIMIT))
+}
+
+/// [`name_rules_at`] for a folder the caller holds as an app path. A local disk's folder
+/// is probed at its native spelling (`AppPath::native_if_any`, the one way down to the
+/// OS); a volume serving its own I/O answers by its backend, so its folder needs none. A
+/// local folder with no native spelling (a bridge value, the browser build) gets the
+/// rules a probe that can't answer gets.
+pub(crate) async fn name_rules_in(host: &EngineHost, volume_id: &str, dir: &AppPath) -> NameRules {
+    if let Some(native) = dir.native_if_any() {
+        return name_rules_at(host, volume_id, &native).await;
+    }
+    rules_with_no_native_folder(host, volume_id)
+}
+
+/// The rules for a folder with no native spelling on `volume_id`: its backend's, and for a
+/// local disk the rules a probe that can't answer gets. No I/O.
+fn rules_with_no_native_folder(host: &EngineHost, volume_id: &str) -> NameRules {
+    match probe_for(host, volume_id, Path::new("")) {
+        Probe::Known(kind) => backend_rules(kind),
+        Probe::LocalPath(_) | Probe::Unanswerable => unprobed_local_rules(),
     }
 }
 
@@ -123,10 +157,11 @@ pub(crate) fn local_rules_at(dir: &Path) -> NameRules {
 /// The name rules of `dir` on `volume`, [`name_rules_at`] for a caller holding
 /// the volume. ❗ Blocks for one local mount probe: an async caller runs it on
 /// the blocking pool.
-pub(crate) fn name_rules_on(volume: &dyn Volume, dir: &Path) -> NameRules {
+pub(crate) fn name_rules_on(volume: &dyn Volume, dir: &AppPath) -> NameRules {
     match probe_for_volume(volume, dir) {
         Probe::Known(kind) => backend_rules(kind),
         Probe::LocalPath(path) => probe_local(&path),
+        Probe::Unanswerable => unprobed_local_rules(),
     }
 }
 
@@ -161,12 +196,12 @@ impl DestinationNames {
     /// [`Self::resolve`] for a destination volume, its local probe on the
     /// blocking pool. A probe that can't finish refuses nothing more than POSIX
     /// (the floor a local disk gets on its host still applies).
-    pub(crate) async fn resolve_on(&self, host: &EngineHost, volume: &std::sync::Arc<dyn Volume>, dir: &Path) {
+    pub(crate) async fn resolve_on(&self, host: &EngineHost, volume: &std::sync::Arc<dyn Volume>, dir: &AppPath) {
         if self.rules.get().is_some() {
             return;
         }
         let volume = std::sync::Arc::clone(volume);
-        let dir = dir.to_path_buf();
+        let dir = dir.to_owned();
         let rules = host
             .runtime()
             .spawn_blocking(move || name_rules_on(volume.as_ref(), &dir))
@@ -208,40 +243,70 @@ impl DestinationNames {
 pub(crate) async fn check_new_name(
     host: &EngineHost,
     volume_id: &str,
-    dir: &Path,
+    dir: &AppPath,
     name: &str,
 ) -> Result<Option<PortabilityWarning>, MutationError> {
-    match validate_filename(name, name_rules_at(host, volume_id, dir).await) {
+    match validate_filename(name, name_rules_in(host, volume_id, dir).await) {
         Ok(warning) => Ok(warning),
         Err(ValidationError::Empty) => Err(MutationError::NameEmpty),
         Err(reason) => Err(MutationError::NameNotAllowed { reason }),
     }
 }
 
-/// Whether `path`'s last segment, as spelled, is `.` or `..`. `Path::file_name`
-/// can't say: it reads `/docs/..` as no name and `/docs/.` as `docs`, so a
-/// rename to `dir.join("..")` would otherwise check the PARENT's name.
-pub(crate) fn ends_in_dot_name(path: &Path) -> bool {
-    let bytes = path.as_os_str().as_encoded_bytes();
+/// Whether `path`'s last segment, as spelled, is `.` or `..`. A last-name read
+/// can't say: `Path` reads `/docs/..` as no name and `/docs/.` as `docs`, so a
+/// rename to `dir/..` would otherwise check the PARENT's name.
+///
+/// A `\` separates only in a Windows drive or UNC spelling (a bridge value such as
+/// `C:\docs\..`), where no name can hold one: a POSIX volume's or a scheme path's
+/// `foo\..` is the ONE name `foo\..`, which Windows' separator rule read as `..` and
+/// refused.
+pub(crate) fn ends_in_dot_name(path: &AppPath) -> bool {
+    let text = path.wire();
+    let bytes = text.as_bytes();
+    let posix_or_scheme = (bytes.first() == Some(&b'/') && !matches!(bytes.get(1), Some(b'/' | b'\\')))
+        || bytes.windows(3).any(|w| w == b"://");
+    let backslash_separates = std::path::MAIN_SEPARATOR == '\\' && !posix_or_scheme;
     let last = bytes
-        .rsplit(|&byte| std::path::is_separator(char::from(byte)))
+        .rsplit(|&byte| byte == b'/' || (backslash_separates && byte == b'\\'))
         .next()
         .unwrap_or(bytes);
     last == b"." || last == b".."
 }
 
 impl crate::Operations {
-    /// The name rules of the filesystem holding `dir` on `volume_id`: what the
-    /// engine's own create and rename checks apply, for a host's keystroke hint
-    /// (asked once per editor), Multi-Rename's preview, and a transfer dialog's
-    /// warning about the names its scan found.
+    /// How the folder `dir` on `volume_id` names things: the names its filesystem takes and
+    /// warns about ([`Self::name_rules_in_folder`]), and the alphabet its volume spells names
+    /// in (`Volume::namer`), which a piece of text a person typed into a new name is read
+    /// literally through (`app_path::typed_spelling`). One question, so a host building new
+    /// names from typed text (Multi-Rename's sheet) asks once; a pair, so the crate's root
+    /// promises no new type for it. ❗ Blocks as [`Self::name_rules_in_folder`] does.
+    pub fn naming_in_folder(&self, volume_id: &str, dir: Option<&AppPath>) -> (NameRules, cmdr_fs::app_path::Namer) {
+        (
+            self.name_rules_in_folder(volume_id, dir),
+            self.namer_of_volume(volume_id),
+        )
+    }
+
+    /// The name rules of the filesystem holding `dir` on `volume_id`, a folder the host
+    /// holds as an app path (a pane's, a proposal row's parent, a destination box's anchored
+    /// text): what the engine's own create and rename checks apply (`name_rules_in`), for a
+    /// host's keystroke hint (asked once per editor), Multi-Rename's preview, and a transfer
+    /// dialog's warning about the names its scan found. A local disk's folder is probed at its
+    /// native spelling (`AppPath::native_if_any`); `None` (text that names no folder) and a
+    /// folder with no native spelling get the volume's backend rules, and on a local disk the
+    /// rules a probe that can't answer gets.
     /// ❗ Blocks for one local mount probe, so ❌ never call it on an async worker:
     /// Multi-Rename's open already runs on the blocking pool, and the IPC command
     /// hands it one.
-    pub fn name_rules_at(&self, volume_id: &str, dir: &Path) -> NameRules {
-        match probe_for(self.host(), volume_id, dir) {
+    pub(crate) fn name_rules_in_folder(&self, volume_id: &str, dir: Option<&AppPath>) -> NameRules {
+        let Some(native) = dir.and_then(AppPath::native_if_any) else {
+            return rules_with_no_native_folder(self.host(), volume_id);
+        };
+        match probe_for(self.host(), volume_id, &native) {
             Probe::Known(kind) => backend_rules(kind),
             Probe::LocalPath(path) => probe_local(&path),
+            Probe::Unanswerable => unprobed_local_rules(),
         }
     }
 }

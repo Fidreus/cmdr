@@ -24,7 +24,6 @@
 use super::test_support::{SlowSource, TierOneWitnessDest, WedgedOpenSource, WedgedThenWorkingDest, make_state};
 use super::*;
 use cmdr_fs::app_path;
-use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -64,11 +63,11 @@ async fn copy_one(
 ) -> Result<u64, VolumeError> {
     copy_single_path(
         source,
-        &crate::testing::app_path_of(Path::new(source_path)),
+        &crate::testing::app_path_buf(source_path),
         Some(false),
         SourceFileFacts::default(),
         dest,
-        &crate::testing::app_path_of(Path::new("/a.txt")),
+        app_path!("/a.txt"),
         state,
         &CreatedPaths::default(),
         progress,
@@ -191,16 +190,16 @@ async fn a_hard_abort_leaves_the_partial_for_the_sweep_rather_than_deleting_it_t
         .expect("tier 2 must end the wait")
         .expect_err("an aborted file reports as cancelled");
 
-    let temps = op.state().in_flight_temps.lock_ignore_poison().clone();
+    let temps = op.state().in_flight_volume_temps.lock_ignore_poison().clone();
     assert_eq!(
         temps.len(),
         1,
         "the abandoned partial must stay registered so the startup sweep finds it; got {temps:?}"
     );
     assert!(
-        temps[0].to_string_lossy().contains(".cmdr-tmp-"),
+        temps[0].as_str().contains(".cmdr-tmp-"),
         "and it must wear the recoverable scratch marker, never a real name; got {}",
-        temps[0].display()
+        temps[0].wire()
     );
 }
 
@@ -264,7 +263,7 @@ async fn an_ordinary_cancel_still_routes_through_tier_one_and_the_backend_delete
         "❌ tier-2 leak: a user's Cancel must never fire the hard abort"
     );
     assert!(
-        op.state().in_flight_temps.lock_ignore_poison().is_empty(),
+        op.state().in_flight_volume_temps.lock_ignore_poison().is_empty(),
         "a cooperative cancel abandons its staged temp there and then; nothing is left for the sweep"
     );
     assert!(

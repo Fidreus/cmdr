@@ -127,7 +127,7 @@ pub(super) async fn a_zip_on_the_server_browses_and_extracts(remote: Arc<dyn Vol
         .await
         .expect("listing the zip's root")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert_eq!(root, vec!["dir", "keep.txt"], "the zip's root, folders first");
 
@@ -174,7 +174,7 @@ pub(super) async fn a_zip_inner_path_on_the_server_routes_as_inside_the_archive(
         Ok(_) => seeded,
         Err(_) => remote
             .root()
-            .join_relative(RelativeAppPath::new(seeded.as_str()).expect("a relative scratch path"))
+            .join_relative(RelativeAppPath::new(&seeded.wire()).expect("a relative scratch path"))
             .expect("joins under the root"),
     };
     let inner = zip
@@ -205,7 +205,7 @@ pub(super) async fn a_remote_zip_edit_deletes_an_entry_on_the_server(remote: Arc
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
         "zip-edit",
-        zip_path.clone(),
+        cmdr_operations::testing::app_path_of(&zip_path),
         state,
         None,
         |working: &Path| {
@@ -242,7 +242,7 @@ pub(super) async fn a_cancel_before_the_swap_keeps_the_original_zip(remote: Arc<
     let result = pull_apply_upload_swap(
         Arc::clone(&remote),
         "zip-edit",
-        zip_path.clone(),
+        cmdr_operations::testing::app_path_of(&zip_path),
         state,
         None,
         move |working: &Path| {
@@ -326,7 +326,7 @@ pub(super) async fn local_files_copied_into_a_zip_on_the_server_join_it(remote: 
 /// Runs one compress of `sources` (on `source`) into `dest_zip` on the server.
 async fn compress_onto(
     source: &Arc<dyn Volume>,
-    sources: &[&str],
+    sources: Vec<PathBuf>,
     dest_zip: PathBuf,
     parent_id: &str,
 ) -> Arc<CollectorEventSink> {
@@ -335,7 +335,7 @@ async fn compress_onto(
         app_engine(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
         Arc::clone(source),
-        sources.iter().map(PathBuf::from).collect(),
+        sources,
         dest_zip,
         parent_id.to_string(),
         ConflictResolution::Overwrite,
@@ -372,7 +372,7 @@ pub(super) async fn a_compress_onto_the_server_lands_a_valid_zip(
     expect_direct: bool,
 ) {
     let registered = Registered::new(&remote, "compress");
-    let (_local_dir, local) = local_volume("compress");
+    let (local_dir, local) = local_volume("compress");
     let first = incompressible_bytes(700_003, 0x0123_4567_89ab_cdef);
     let second = incompressible_bytes(300_007, 0xfedc_ba98_7654_3210);
     seed(
@@ -382,7 +382,13 @@ pub(super) async fn a_compress_onto_the_server_lands_a_valid_zip(
     )
     .await;
 
-    let events = compress_onto(&local, &["one.bin", "two.bin"], dir.join("bundle.zip"), &registered.id).await;
+    let events = compress_onto(
+        &local,
+        vec![local_dir.join("one.bin"), local_dir.join("two.bin")],
+        dir.join("bundle.zip"),
+        &registered.id,
+    )
+    .await;
 
     let used_transfer_phase = events.progress.lock_ignore_poison().iter().any(|event| {
         matches!(
@@ -419,10 +425,8 @@ pub(super) async fn a_compress_of_server_files_onto_the_same_server_lands_a_vali
     seed(remote.as_ref(), &sources, &[("one.bin", &first), ("two.bin", &second)]).await;
     let one = sources.join("one.bin");
     let two = sources.join("two.bin");
-    let one = one.to_string_lossy();
-    let two = two.to_string_lossy();
 
-    let events = compress_onto(&remote, &[&one, &two], dir.join("bundle.zip"), &registered.id).await;
+    let events = compress_onto(&remote, vec![one, two], dir.join("bundle.zip"), &registered.id).await;
 
     assert!(
         !events.progress.lock_ignore_poison().iter().any(|event| {
@@ -464,9 +468,15 @@ pub(super) async fn a_compress_replaces_a_look_alike_archive_in_place(remote: Ar
         "path_exists stays byte-exact: {exact:?}"
     );
 
-    let (_local_dir, local) = local_volume("compress-look-alike");
+    let (local_dir, local) = local_volume("compress-look-alike");
     seed(local.as_ref(), Path::new(""), &[("one.txt", b"first")]).await;
-    compress_onto(&local, &["one.txt"], dir.join(&zip_nfd), &registered.id).await;
+    compress_onto(
+        &local,
+        vec![local_dir.join("one.txt")],
+        dir.join(&zip_nfd),
+        &registered.id,
+    )
+    .await;
 
     assert_eq!(
         names_in(remote.as_ref(), &dir).await,
@@ -486,7 +496,13 @@ pub(super) async fn a_compress_replaces_a_look_alike_archive_in_place(remote: Ar
         !new_there.data && !new_there.timed_out,
         "a free name reads free: {new_there:?}"
     );
-    compress_onto(&local, &["one.txt"], dir.join(&resume_nfd), &registered.id).await;
+    compress_onto(
+        &local,
+        vec![local_dir.join("one.txt")],
+        dir.join(&resume_nfd),
+        &registered.id,
+    )
+    .await;
     assert_composes_new_names(remote.as_ref());
     let mut expected = vec![zip_nfc.clone(), RESUME_NFC.replace(".txt", ".zip")];
     expected.sort();

@@ -28,7 +28,9 @@ use super::route::{Way, action_caps, caps_for, hinted_target, through_plan};
 use super::session::{Timing, Watch};
 use super::tests::{LONG, assert_well_formed, gather};
 use super::through::snapshot_of;
-use super::through::{ArchiveRecord, Asked, DownloadFrom, MAX_STUCK_PER_VOLUME, STUCK, Through, category_segment};
+use super::through::{
+    ArchiveRecord, Asked, DownloadFrom, MAX_STUCK_PER_VOLUME, STUCK, Through, asks_the_volume, category_segment,
+};
 use crate::test_support::{TestDir, wait_until};
 
 /// A volume whose every call waits until the test opens the gate: a share whose
@@ -72,7 +74,7 @@ impl Volume for Silent {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let _ = self.gate.acquire().await;
-            Err(VolumeError::NotFound(path.as_str().to_string()))
+            Err(VolumeError::NotFound(path.wire().into_owned()))
         })
     }
 
@@ -82,7 +84,7 @@ impl Volume for Silent {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let _ = self.gate.acquire().await;
-            Err(VolumeError::NotFound(path.as_str().to_string()))
+            Err(VolumeError::NotFound(path.wire().into_owned()))
         })
     }
 
@@ -206,14 +208,22 @@ async fn a_share_that_stopped_answering_gets_its_card_at_once_and_says_so_once()
     let stuck_id = "smb-test-silent-share";
     let via = asked(Arc::clone(&silent) as Arc<dyn Volume>, stuck_id);
     let caps = caps_for(Way::OsMountedShare, ItemText::new("Naspolya"), false, true);
-    let gathered = through_plan(
-        Way::OsMountedShare,
-        "report.pdf",
-        false,
-        &caps,
-        through(via.clone(), "/Volumes/naspi/report.pdf", Some(DownloadFrom::Volume)),
-    );
+    let card = || {
+        through_plan(
+            Way::OsMountedShare,
+            "report.pdf",
+            false,
+            &caps,
+            through(via.clone(), "/Volumes/naspi/report.pdf", Some(DownloadFrom::Volume)),
+        )
+    };
+    // One call per row that asks the share: identity, plus the download record
+    // where the OS keeps one (macOS and Linux; not Windows, #1423).
+    let calls_of =
+        |gathered: &super::session::Gathered| gathered.jobs.iter().filter(|(kind, _)| asks_the_volume(*kind)).count();
+    let gathered = card();
     assert_eq!(gathered.reach, Watch::TheVolume);
+    let mut calls_sent = calls_of(&gathered);
 
     let started = Instant::now();
     let recorder = gather(gathered, on_milliseconds()).await;
@@ -258,17 +268,20 @@ async fn a_share_that_stopped_answering_gets_its_card_at_once_and_says_so_once()
         "a silent share is no evidence the file is the person's own"
     );
 
-    // Both calls are still out on the share. The next card asks it nothing: the
-    // rows land at once and the note says it stopped.
-    wait_until(LONG, "both calls are out", || STUCK.is_full(stuck_id));
+    // The card's calls are still out on the share; more cards fill it to the cap
+    // where one card asks it less. The next card asks it nothing: the rows land at
+    // once and the note says it stopped.
     assert_eq!(MAX_STUCK_PER_VOLUME, 2);
-    let again = through_plan(
-        Way::OsMountedShare,
-        "report.pdf",
-        false,
-        &caps,
-        through(via, "/Volumes/naspi/report.pdf", Some(DownloadFrom::Volume)),
-    );
+    wait_until(LONG, "the card's calls are out", || {
+        STUCK.calls_out(stuck_id) >= calls_sent
+    });
+    while !STUCK.is_full(stuck_id) {
+        let another = card();
+        calls_sent += calls_of(&another);
+        gather(another, on_milliseconds()).await;
+        wait_until(LONG, "its calls are out", || STUCK.calls_out(stuck_id) >= calls_sent);
+    }
+    let again = card();
     assert!(
         again.jobs.iter().all(|(kind, _)| *kind == FactKind::RealType),
         "no call to a share that's holding two already: only the name's kind runs"
@@ -375,7 +388,7 @@ async fn the_image_row_follows_the_formats_the_image_index_covers() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_healthy_share_answers_identity_and_its_download_record_through_its_own_calls() {
-    let mut report = FileEntry::new("report.pdf".into(), "/report.pdf".into(), false, false);
+    let mut report = FileEntry::test_row("report.pdf", "/report.pdf", false, false);
     report.size = Some(2_048);
     report.modified_at = Some(1_759_400_000);
     let share = Arc::new(InMemoryVolume::with_entries("naspi", vec![report]));
@@ -461,9 +474,9 @@ async fn an_archive_entry_names_its_archive_with_the_archives_own_record() {
     let zip = dir.as_ref().join("Photos.zip");
     std::fs::write(&zip, b"PK\x03\x04").expect("write the archive");
     // The entry as the archive view keys it: under the archive file's app path.
-    let zip_app = AppPathBuf::from_native_unicode(&zip).expect("a Unicode fixture path");
-    let inner = format!("{}/a.jpg", zip_app.as_str());
-    let mut entry = FileEntry::new("a.jpg".into(), inner.clone(), false, false);
+    let zip_app = AppPathBuf::from_native(&zip).expect("a Unicode fixture path");
+    let inner = format!("{}/a.jpg", zip_app.wire());
+    let mut entry = FileEntry::test_row("a.jpg", inner.clone(), false, false);
     entry.size = Some(1_000);
     let archive = Arc::new(InMemoryVolume::with_entries("Photos.zip", vec![entry]));
     let caps = caps_for(Way::Archive, ItemText::new("Macintosh HD"), false, false);
@@ -531,7 +544,11 @@ fn portal_over(repo: &Path) -> Arc<dyn Volume> {
 fn the_snapshot_categories_are_the_portals_own_words() {
     let repo = cmdr_git::test_fixtures::build_repo_with_a_tag_and_a_slashed_branch("about-snapshot-words");
     let portal = cmdr_git::GitPortal::new(crate::volume_host::host(), cmdr_git::no_git_state_sink());
-    let rows: Vec<String> = portal.category_rows(&repo).into_iter().map(|row| row.name).collect();
+    let rows: Vec<String> = portal
+        .category_rows(&repo)
+        .into_iter()
+        .map(|row| row.name.wire().into_owned())
+        .collect();
     for kind in [
         SnapshotKind::Branch,
         SnapshotKind::Tag,
@@ -632,14 +649,14 @@ impl Volume for Shelf {
         path: &'a AppPath,
         _on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        Box::pin(async move { Err(VolumeError::NotFound(path.as_str().to_string())) })
+        Box::pin(async move { Err(VolumeError::NotFound(path.wire().into_owned())) })
     }
 
     fn is_writable(&self) -> bool {

@@ -92,6 +92,22 @@ fn a_namespace_on_another_server_without_consent_has_its_own_reason() {
         UpgradeFailure::OtherServerNotAllowed
     );
 }
+
+/// A server name that doesn't resolve dialed nothing, so it's its own reason (ERR-VPGWJ: a
+/// saved `NUC8`), ❌ never `Unexpected`, and no reason for `connect_with_retry` to dial again.
+#[test]
+fn a_name_that_does_not_resolve_is_host_not_found() {
+    let err = smb2::Error::HostLookupFailed {
+        host: "testnas.local:445".to_string(),
+        source: std::io::Error::from(std::io::ErrorKind::NotFound),
+    };
+    assert_eq!(UpgradeFailure::from_smb_error(&err), UpgradeFailure::HostNotFound);
+    assert_eq!(
+        UpgradeFailure::of_dial(&dial(err, std::time::Duration::ZERO), MountEvidence::Answered),
+        UpgradeFailure::HostNotFound
+    );
+}
+
 use smb2::types::status::NtStatus;
 
 fn protocol(status: NtStatus, command: Command) -> smb2::Error {

@@ -4,8 +4,9 @@ The desktop's host for `cmdr-brief-columns` (the width math, the store, and the 
 `crates/cmdr-brief-columns/CLAUDE.md`). This module holds only what needs the app: the process-wide
 `FontMetricsStore` (`store()`) and its on-disk cache, one bincode2 file per font ID.
 
-- `mod.rs`: `store_and_persist`, `extend_and_persist`, `has_metrics`, and the startup loads (`init_font_metrics`,
-  `load_all_metrics_from_disk`, which pre-loads every `*.bin` so a customized text size is warm on first paint).
+- `mod.rs`: `store_and_persist`, `extend_and_persist`, `has_metrics`, `prune` (a custom theme's stale families), and
+  the startup loads (`init_font_metrics`, `load_all_metrics_from_disk`, which pre-loads every `*.bin` so a customized
+  text size is warm on first paint).
 - `brief_columns.rs`: `compute_brief_column_text_widths` over `listings()` and `store()`, plus the E2E failure hook
   (`FAIL_NEXT_WIDTH_CALLS`, `playwright-e2e` only). The commands: `commands/font_metrics.rs` and
   `get_brief_column_text_widths` in `commands/file_system/listing.rs`.
@@ -17,6 +18,8 @@ The desktop's host for `cmdr-brief-columns` (the width math, the store, and the 
 - **The file is `FontMetrics`' serde form**, pinned byte for byte by `the_disk_format_is_pinned`. A file that doesn't
   decode is skipped silently and the size re-measured, so a format change would cost every user a re-measure, never an
   error.
+- **`prune` never drops the house family (`system`)**, whatever the frontend sends: a theme font's ID family is a hash
+  the frontend picks (`lib/font-metrics/DETAILS.md` § Theme fonts and the font ID), and only those come and go.
 - **The E2E hook fires only after the `items_per_column == 0` rejection would have**, as it did inside the computation.
 
 Disk format and why binary: `DETAILS.md`.

@@ -6,6 +6,7 @@ use super::*;
 const PREFIX: &str = "sftp://test_user_1@testnas.local:22";
 
 fn rooted_at(remote_root: &str) -> RemoteRoot {
+    // allowed-native-text: a server-side root in the server's own POSIX spelling, which `RemoteRoot::new` takes as a `Path`
     RemoteRoot::new(PREFIX.to_string(), Path::new(remote_root))
 }
 
@@ -28,7 +29,7 @@ fn a_remote_path_normalizes_to_one_absolute_spelling() {
 fn the_app_root_is_the_prefix_plus_the_remote_root() {
     let root = rooted_at("/srv/data");
     assert_eq!(
-        root.app_root().as_path(),
+        root.app_root_path(),
         Path::new("sftp://test_user_1@testnas.local:22/srv/data")
     );
     assert_eq!(root.remote_root(), Path::new("/srv/data"));
@@ -39,10 +40,7 @@ fn the_app_root_is_the_prefix_plus_the_remote_root() {
 #[test]
 fn a_volume_at_the_server_root_still_carries_the_prefix() {
     let root = rooted_at("/");
-    assert_eq!(
-        root.app_root().as_path(),
-        Path::new("sftp://test_user_1@testnas.local:22/")
-    );
+    assert_eq!(root.app_root_path(), Path::new("sftp://test_user_1@testnas.local:22/"));
     assert_eq!(root.remote_root(), Path::new("/"));
 }
 
@@ -217,7 +215,7 @@ fn a_volume_at_the_server_root_reaches_everything_through_the_prefix() {
 #[test]
 fn a_path_anchored_by_the_app_still_lands_where_the_pane_says() {
     let root = rooted_at("/srv/data");
-    let anchored = crate::volume::root_anchored(root.app_root(), Path::new("photos/trip.jpg"));
+    let anchored = crate::volume::root_anchored(root.app_root_path(), Path::new("photos/trip.jpg"));
     assert_eq!(
         anchored,
         Path::new("sftp://test_user_1@testnas.local:22/srv/data/photos/trip.jpg")
@@ -229,7 +227,7 @@ fn a_path_anchored_by_the_app_still_lands_where_the_pane_says() {
 
     let already_full = Path::new("sftp://test_user_1@testnas.local:22/srv/data/photos/trip.jpg");
     assert_eq!(
-        crate::volume::root_anchored(root.app_root(), already_full),
+        crate::volume::root_anchored(root.app_root_path(), already_full),
         already_full,
         "a path the pane already holds is anchored to itself, never doubled"
     );
@@ -515,14 +513,14 @@ fn only_a_slash_separates_a_server_path_on_every_host() {
     assert_eq!(normalize_remote_path(Path::new("srv\\x")), Path::new("/srv\\x"));
 }
 
-/// #1310: a name a server lists with an escape-range code point (`x\u{10FEFF}`, which the
-/// row carries as is) reaches the server as that same text, whichever door the app's value
-/// came through: the wire's (`from_literal_store`, what a command reads a row's path by; the
-/// bridge spells the same, `app_path::tests`), or the volume's own [`RemoteRoot::to_app`] (a
-/// patch, a link target), and a walk child of it, named likewise, too.
+/// #1310: a name a server lists with an escape-range code point (`x\u{10FEFF}`) reaches the
+/// server as that same text, whichever door the app's value came through: the volume's own
+/// [`RemoteRoot::to_app`] (a row, a patch, a link target), the wire's (`from_text` of the row's
+/// `wire()`, what a command reads a row's path by), and a walk child of it, named through the
+/// server's own alphabet too.
 #[test]
 fn a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door() {
-    use crate::app_path::{AppName, ListedFolder, Namer};
+    use crate::app_path::{AppNameBuf, ListedFolder, Namer};
     let root = rooted_at("/srv/data");
     for name in [
         "x\u{10FEFF}",
@@ -532,7 +530,8 @@ fn a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door() 
     ] {
         let listed = format!("/srv/data/{name}");
         let row = format!("{PREFIX}{listed}");
-        let sent = AppPathBuf::from_literal_store(&row, Namer::HOST).expect("an app path");
+        let own = root.to_app(&listed).expect("an app path");
+        let sent = AppPathBuf::from_text(&own.wire()).expect("an app path");
         assert_eq!(
             root.to_remote(&sent).as_deref(),
             Some(listed.as_str()),
@@ -543,10 +542,9 @@ fn a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door() 
             root.to_remote_path(Path::new(&row)),
             "{name:?}: the typed door sends what the `std::path` one sends"
         );
-        let own = root.to_app(&listed).expect("an app path");
         assert_eq!(own, sent, "{name:?}: the volume's own spelling is the wire's");
         let child = ListedFolder::new(&own)
-            .join(&AppName::from_listed_text(name).expect("a name"))
+            .join(&AppNameBuf::from_native_text(name, Namer::Bytes).expect("a name"))
             .expect("a child");
         assert_eq!(
             root.to_remote(&child).as_deref(),
@@ -559,7 +557,7 @@ fn a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door() 
 /// App text no listed name escapes to (a live escape: a native name that isn't text) is
 /// refused, ❌ never sent as its code points' own bytes, a file literally named with the
 /// escape. (A look-alike, `caf\u{10FEC3}\u{10FEA9}` for `café`, isn't canonical, so no app
-/// path holds one; `listed_text` refuses it too.)
+/// path holds one.)
 #[test]
 fn app_text_no_listed_name_escapes_to_is_refused() {
     let root = rooted_at("/srv/data");
@@ -583,4 +581,40 @@ fn a_server_answer_no_app_path_holds_is_a_typed_refusal() {
         Err(RemoteAppRefusal::NotAppText(NotAnAppPath::Nul))
     );
     assert!(root.to_app_path("/srv/data/a\0b").is_some(), "the old spelling stays");
+}
+
+/// A server path handed over as BYTES (a link target) spells each byte that isn't UTF-8 as
+/// its byte escape, under the same containment check, and spells text exactly as `to_app`.
+#[test]
+fn a_server_path_in_bytes_spells_a_raw_byte_as_its_escape() {
+    let root = rooted_at("/srv/data");
+    let escaped = crate::app_path::escape_bytes(b"caf\xe9").into_owned();
+    assert_eq!(
+        root.to_app_bytes(b"/srv/data/caf\xe9/x").map(AppPathBuf::into_string),
+        Ok(format!("{PREFIX}/srv/data/{escaped}/x"))
+    );
+    for text in ["/srv/data/photos", "/srv/data/x\u{10FEFF}", "/srv/data/a\\b"] {
+        assert_eq!(root.to_app_bytes(text.as_bytes()), root.to_app(text), "{text:?}");
+    }
+    assert_eq!(root.to_app_bytes(b"/srv/other/\xe9"), Err(RemoteAppRefusal::OffRoot));
+}
+
+/// The spelled translation keeps every byte escape, refuses a unit escape (no POSIX server
+/// holds one) and what `to_remote` refuses for place, and reads back to the same app path.
+#[test]
+fn a_spelled_server_path_keeps_its_byte_escapes_and_reads_back() {
+    let root = rooted_at("/srv/data");
+    let escaped = crate::app_path::escape_bytes(b"caf\xe9.txt").into_owned();
+    let path = AppPathBuf::from_text(&format!("{PREFIX}/srv/data/{escaped}")).expect("an app path");
+    let spelled = root.to_remote_spelled(&path).expect("on this volume");
+    assert_eq!(spelled, format!("/srv/data/{escaped}"));
+    assert_eq!(root.spelled_to_app(&spelled), Ok(path));
+    let unit = crate::app_path::escape_units(&[0xD800]);
+    assert_eq!(root.to_remote_spelled(app(&format!("{PREFIX}/srv/data/{unit}"))), None);
+    assert_eq!(root.to_remote_spelled(app("/srv/data/photos")), None);
+    assert_eq!(
+        root.to_remote_spelled(app(&format!("{PREFIX}/srv/data/photos")))
+            .as_deref(),
+        Some("/srv/data/photos")
+    );
 }

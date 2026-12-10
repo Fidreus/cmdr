@@ -58,6 +58,7 @@ const INDEX = "no drive or media index: folder sizes come from the engine's fold
 const AI = 'no AI in a page: no local model, no provider key, so Ask Cmdr and the AI modes stay off'
 const SERVICES = 'no license server, updater, report upload, or newsletter from a page'
 const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
+const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
 const CONFLICT_COMPARE =
@@ -75,6 +76,9 @@ const IN_PAGE_MENUS =
  * rejects one that something answers.
  */
 export const notInDemo = {
+  // Custom themes' files: the demo paints the house look, with no themes folder to write into
+  createStarterTheme: THEME_FILES,
+  openThemesFolder: THEME_FILES,
   // The OS shell and its integrations
   toggleTags: OS_SHELL,
   revealInFileManager: OS_SHELL,
@@ -98,6 +102,13 @@ export const notInDemo = {
   terminalAppDisplayName: OS_SHELL,
   retryOpenWith: OS_SHELL,
   listTextEditors: OS_SHELL,
+  // Cmdr's own open rules: they name apps on the visitor's Mac, which a page can't see or launch.
+  openPathIgnoringRules: OS_SHELL,
+  openRulesList: OS_SHELL,
+  openRulesSave: OS_SHELL,
+  openRulesRemove: OS_SHELL,
+  openRulesAppsForExtensions: OS_SHELL,
+  openRulesPickApp: OS_SHELL,
   addCmdrToDock: OS_SHELL,
   openPrivacySettings: OS_SHELL,
   openAppearanceSettings: OS_SHELL,
@@ -478,14 +489,12 @@ export const TAURI_API_CALLS: Readonly<Record<string, readonly string[]>> = {
   'api/app#getVersion': ['plugin:app|version'],
   'api/app#setTheme': [SET_APP_THEME],
   'api/path#tempDir': ['plugin:path|resolve_directory'],
-  'api/path#appLogDir': ['plugin:path|resolve_directory'],
   'api/path#join': ['plugin:path|join'],
   // `load` hands back a `Store`, whose methods send the rest.
   'plugin-store#load': STORE.map((command) => `plugin:store|${command}`),
   'plugin-fs#writeFile': ['plugin:fs|write_file'],
   'plugin-fs#remove': ['plugin:fs|remove'],
   'plugin-opener#openUrl': ['plugin:opener|open_url'],
-  'plugin-opener#revealItemInDir': ['plugin:opener|reveal_item_in_dir'],
   // `ask` is a `message` with two buttons.
   'plugin-dialog#ask': ['plugin:dialog|message'],
   'plugin-dialog#open': ['plugin:dialog|open'],

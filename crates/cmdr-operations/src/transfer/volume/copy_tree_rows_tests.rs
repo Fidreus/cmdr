@@ -8,6 +8,7 @@
 //! with the tree.
 
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::PathArithmetic;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -49,16 +50,11 @@ fn verdict(source: &str, outcome: SourceItemOutcome, removed: bool) -> (String, 
 }
 
 async fn put(volume: &Arc<dyn Volume>, path: &str, bytes: &[u8]) {
-    if let Some(parent) = Path::new(path).parent() {
-        volume
-            .create_directory_all(&AppPath::legacy_unchecked(parent))
-            .await
-            .expect("parent folder");
+    let path = AppPath::from_normalized(path).expect("a canonical path");
+    if let Some(parent) = path.parent() {
+        volume.create_directory_all(parent).await.expect("parent folder");
     }
-    volume
-        .create_file(AppPath::from_normalized(path).expect("a canonical path"), bytes)
-        .await
-        .expect("file");
+    volume.create_file(path, bytes).await.expect("file");
 }
 
 async fn copy(
@@ -69,15 +65,14 @@ async fn copy(
     dest: &Arc<dyn Volume>,
     config: &VolumeCopyConfig,
 ) -> Result<(), WriteFailure> {
-    let sources: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
     copy_volumes_with_progress(
         Arc::clone(events) as Arc<dyn OperationEventSink>,
         "op-tree-rows",
         state,
         Arc::clone(source),
-        &crate::testing::app_paths_of(&sources),
+        &crate::testing::app_path_bufs(sources),
         Arc::clone(dest),
-        &crate::testing::app_path_of(Path::new("/")),
+        app_path!("/"),
         config,
     )
     .await
@@ -91,15 +86,13 @@ async fn a_concurrent_copy_shows_files_in_flight_across_folders_and_every_row_en
     let engine = TestOperations::new();
     let fx = fixture(CHUNK as u64 * 2);
     for path in ["/a/1.bin", "/a/2.bin", "/b/1.bin", "/c/1.bin"] {
+        let path = AppPath::from_normalized(path).expect("a canonical path");
         fx.source_inner
-            .create_directory_all(&AppPath::legacy_unchecked(Path::new(path).parent().expect("parent")))
+            .create_directory_all(path.parent().expect("parent"))
             .await
             .expect("folder");
         fx.source_inner
-            .create_file(
-                AppPath::from_normalized(path).expect("a canonical path"),
-                &vec![0xAB; CHUNK * 2],
-            )
+            .create_file(path, &vec![0xAB; CHUNK * 2])
             .await
             .expect("file");
     }
@@ -393,8 +386,8 @@ async fn a_same_volume_move_shows_one_row_per_item_and_reports_each_rename() {
         "op-tree-rows-rename",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/src/file.txt"), PathBuf::from("/src/folder")],
-        Path::new("/dest"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/src/file.txt"), PathBuf::from("/src/folder")]),
+        app_path!("/dest"),
         &VolumeCopyConfig::default(),
     )
     .await
@@ -468,8 +461,8 @@ async fn a_same_volume_merge_that_kept_its_source_never_reports_it_removed_on_a_
         "op-tree-rows-merge-stat",
         &state,
         volume,
-        &[PathBuf::from("/src/keep")],
-        Path::new("/dest"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/src/keep")]),
+        app_path!("/dest"),
         &config,
     )
     .await
@@ -508,7 +501,7 @@ async fn a_cross_volume_move_reports_each_source_twice_and_the_sweep_has_the_las
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/src/keep"), PathBuf::from("/src/solo.txt")]),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("/")),
+        app_path!("/"),
         &config,
     )
     .await
@@ -548,7 +541,7 @@ async fn a_one_folder_transfer_completes_counting_its_files_not_its_sources() {
             conflict_resolution: ConflictResolution::Skip,
             ..VolumeCopyConfig::default()
         };
-        let sources = [PathBuf::from("/src/folder"), PathBuf::from("/src/clash.txt")];
+        let sources = ["/src/folder", "/src/clash.txt"];
         let sink = Arc::clone(&events) as Arc<dyn OperationEventSink>;
         let result = if kind == "copy" {
             copy_volumes_with_progress(
@@ -556,9 +549,9 @@ async fn a_one_folder_transfer_completes_counting_its_files_not_its_sources() {
                 "op-leaf-count",
                 &state,
                 Arc::clone(&source),
-                &crate::testing::app_paths_of(&sources),
+                &crate::testing::app_path_bufs(sources),
                 Arc::clone(&dest),
-                &crate::testing::app_path_of(Path::new("/")),
+                app_path!("/"),
                 &config,
             )
             .await
@@ -568,9 +561,9 @@ async fn a_one_folder_transfer_completes_counting_its_files_not_its_sources() {
                 "op-leaf-count",
                 &state,
                 Arc::clone(&source),
-                &crate::testing::app_paths_of(&sources),
+                &crate::testing::app_path_bufs(sources),
                 Arc::clone(&dest),
-                &crate::testing::app_path_of(Path::new("/")),
+                app_path!("/"),
                 &config,
             )
             .await
@@ -607,7 +600,7 @@ async fn a_skipped_top_level_file_never_steps_the_file_bar_back() {
             progress_interval_ms: 0,
             ..VolumeCopyConfig::default()
         };
-        let sources = [PathBuf::from("/src/a folder"), PathBuf::from("/src/z clash.txt")];
+        let sources = ["/src/a folder", "/src/z clash.txt"];
         let sink = Arc::clone(&events) as Arc<dyn OperationEventSink>;
         let result = if kind == "copy" {
             copy_volumes_with_progress(
@@ -615,9 +608,9 @@ async fn a_skipped_top_level_file_never_steps_the_file_bar_back() {
                 "op-skip-tick",
                 &state,
                 Arc::clone(&source),
-                &crate::testing::app_paths_of(&sources),
+                &crate::testing::app_path_bufs(sources),
                 Arc::clone(&dest),
-                &crate::testing::app_path_of(Path::new("/")),
+                app_path!("/"),
                 &config,
             )
             .await
@@ -627,9 +620,9 @@ async fn a_skipped_top_level_file_never_steps_the_file_bar_back() {
                 "op-skip-tick",
                 &state,
                 Arc::clone(&source),
-                &crate::testing::app_paths_of(&sources),
+                &crate::testing::app_path_bufs(sources),
                 Arc::clone(&dest),
-                &crate::testing::app_path_of(Path::new("/")),
+                app_path!("/"),
                 &config,
             )
             .await

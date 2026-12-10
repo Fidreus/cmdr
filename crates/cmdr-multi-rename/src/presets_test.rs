@@ -1,11 +1,11 @@
 //! Presets: one list in the user's order (saving appends, renaming and updating
 //! keep a preset's place), older builds' presets and last settings loading, and the
-//! seeds going in once. The files they live in are the host's.
+//! seeds going in once. The list rules' own tests are `cmdr-presets`'; the files
+//! the lists live in are the host's.
 
 use super::plan::MultiRenameSpec;
 use super::presets::{
-    LastSpec, MultiRenamePreset, PresetList, PresetMove, PresetSaveRefusal, PresetSeed, delete_in, move_in, rename_in,
-    save_in, seed_in, update_spec_in,
+    LastSpec, MultiRenamePreset, PresetList, PresetSeed, rename_in, save_in, seed_in, update_spec_in,
 };
 use super::transform::CaseChange;
 
@@ -40,36 +40,10 @@ fn names(presets: &[MultiRenamePreset]) -> Vec<&str> {
 }
 
 #[test]
-fn a_rename_keeps_the_preset_where_it_stands() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music"), preset("c", "Docs")];
-    assert!(rename_in(&mut list, "b", "  Songs "));
-    assert_eq!(names(&list), ["Photos", "Songs", "Docs"]);
-    assert_eq!(list[1].id, "b");
-    assert_eq!(list[1].spec, spec("[N]-b"), "a rename keeps the settings");
-}
-
-#[test]
-fn a_rename_onto_a_taken_name_replaces_that_preset() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music"), preset("c", "Docs")];
-    assert!(rename_in(&mut list, "c", "photos"));
-    assert_eq!(names(&list), ["Music", "photos"]);
-    assert_eq!(list[1].id, "c");
-}
-
-#[test]
-fn a_rename_to_its_own_name_in_another_case_drops_nothing() {
+fn a_rename_keeps_the_settings() {
     let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert!(rename_in(&mut list, "a", "PHOTOS"));
-    assert_eq!(names(&list), ["PHOTOS", "Music"]);
-}
-
-#[test]
-fn a_rename_of_an_unknown_preset_or_to_an_empty_name_changes_nothing() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert!(!rename_in(&mut list, "gone", "Songs"));
-    assert!(!rename_in(&mut list, "a", "   "));
-    assert!(!rename_in(&mut list, "a", "Photos"), "the same name is no change");
-    assert_eq!(names(&list), ["Photos", "Music"]);
+    assert!(rename_in(&mut list, "b", "Songs"));
+    assert_eq!(list[1].spec, spec("[N]-b"));
 }
 
 #[test]
@@ -86,76 +60,13 @@ fn an_update_keeps_the_preset_where_it_stands() {
 }
 
 #[test]
-fn a_new_preset_goes_at_the_end_so_no_number_moves() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert_eq!(save_in(&mut list, preset("c", "Docs"), 10), Ok(()));
-    assert_eq!(names(&list), ["Photos", "Music", "Docs"]);
-}
-
-#[test]
-fn saving_over_a_taken_name_replaces_that_preset_where_it_stands() {
+fn saving_over_a_taken_name_takes_the_new_settings_where_it_stands() {
     let mut list = vec![preset("a", "Photos"), preset("b", "Music"), preset("c", "Docs")];
     let mut again = preset("b", " music ");
     again.spec = spec("[C]");
     assert_eq!(save_in(&mut list, again, 10), Ok(()));
-    assert_eq!(names(&list), ["Photos", " music ", "Docs"]);
+    assert_eq!(names(&list), ["Photos", "music", "Docs"]);
     assert_eq!(list[1].spec, spec("[C]"));
-    assert_eq!(list[1].id, "b");
-}
-
-#[test]
-fn saving_over_a_taken_name_under_a_new_id_keeps_the_place_and_takes_the_id() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert_eq!(save_in(&mut list, preset("new", "PHOTOS"), 10), Ok(()));
-    assert_eq!(names(&list), ["PHOTOS", "Music"]);
-    assert_eq!(list[0].id, "new");
-}
-
-#[test]
-fn a_new_preset_past_the_cap_is_refused_and_nothing_moves() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert_eq!(
-        save_in(&mut list, preset("c", "Docs"), 2),
-        Err(PresetSaveRefusal::ListFull { max: 2 }),
-        "the sheet words the refusal, so it crosses typed"
-    );
-    assert_eq!(names(&list), ["Photos", "Music"]);
-    // Replacing one at the cap is fine: the list doesn't grow.
-    assert_eq!(save_in(&mut list, preset("b", "Music"), 2), Ok(()));
-}
-
-#[test]
-fn a_new_preset_with_an_id_the_list_holds_gets_a_fresh_one() {
-    let mut list = vec![preset("a", "Photos")];
-    assert_eq!(save_in(&mut list, preset("a", "Music"), 10), Ok(()));
-    assert_eq!(names(&list), ["Photos", "Music"]);
-    assert_ne!(list[1].id, "a");
-}
-
-#[test]
-fn a_delete_drops_one_preset_and_the_rest_keep_their_order() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music"), preset("c", "Docs")];
-    assert!(delete_in(&mut list, "b"));
-    assert_eq!(names(&list), ["Photos", "Docs"]);
-    assert!(!delete_in(&mut list, "b"), "a second delete finds nothing");
-}
-
-#[test]
-fn moving_a_preset_swaps_it_with_its_neighbor() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music"), preset("c", "Docs")];
-    assert!(move_in(&mut list, "c", PresetMove::Up));
-    assert_eq!(names(&list), ["Photos", "Docs", "Music"]);
-    assert!(move_in(&mut list, "a", PresetMove::Down));
-    assert_eq!(names(&list), ["Docs", "Photos", "Music"]);
-}
-
-#[test]
-fn moving_past_either_end_or_an_unknown_preset_changes_nothing() {
-    let mut list = vec![preset("a", "Photos"), preset("b", "Music")];
-    assert!(!move_in(&mut list, "a", PresetMove::Up));
-    assert!(!move_in(&mut list, "b", PresetMove::Down));
-    assert!(!move_in(&mut list, "gone", PresetMove::Up));
-    assert_eq!(names(&list), ["Photos", "Music"]);
 }
 
 /// A preset as an older Cmdr saved it, with the sheet-wide counter fields.

@@ -10,7 +10,7 @@ use crate::fuzzing::personality::{Backend, Pair, Personality};
 use crate::fuzzing::program::{
     Barriers, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
 };
-use crate::fuzzing::run::{Ran, run_program, run_program_tampered};
+use crate::fuzzing::run::{Ran, StepOutcome, run_program, run_program_tampered};
 use crate::fuzzing::scripted_volume::Side;
 use crate::transfer::volume::StepAct;
 use crate::transfer::volume::messages::{
@@ -545,5 +545,139 @@ fn a_move_into_a_zip_whose_session_goes_mid_swap_keeps_its_dest_only_entries_at_
         ),
         "the failure names the archive's aside: {:?}",
         failed.error
+    );
+}
+
+/// The sweep's clause-8 finding (#881), shrunk: a Local file `/a` copied onto
+/// SMB's folder `/a` under Overwrite, with a full disk answering the tree
+/// sweep's `entry_kind` of the folder's aside (call 17). The sweep read that as
+/// "already gone", so the discard retired the aside's record and the user's old
+/// folder stayed under its scratch name with nothing that knew it. The sweep
+/// now fails on it, the aside keeps its record for the share's next sweep, and
+/// clause 8 counts the probe as the removal the volume turned down.
+#[test]
+fn a_cross_type_overwrite_whose_aside_cant_be_classified_keeps_it_for_the_next_sweep() {
+    let program = Program::decode(&[
+        0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x11,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(!transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a"], "{transfer:?}");
+    assert!(
+        matches!(
+            &ran.steps[0].interrupt,
+            super::super::run::InterruptFate::Fired(fired)
+                if fired.method == "entry_kind"
+                    && fired.side == Side::B
+                    && fired.paths.iter().all(|path| path.as_str().starts_with("/a.cmdr-temp-"))
+        ),
+        "the fault hit the tree sweep's probe of the aside: {:?}",
+        ran.steps[0].interrupt
+    );
+    assert!(
+        matches!(&ran.steps[0].terminal, Some(super::Terminal::Complete(_))),
+        "the file landed: {:?}",
+        ran.steps[0].terminal
+    );
+}
+
+/// The nightly lane's clause-5 finding (#881), shrunk: SFTP A (behind an
+/// outage) holds `/box.zip`, and its `Notes.txt`, `café.txt` (NFD), and
+/// `notes.txt` move out to Local B's root under `OverwriteSmaller`, with the
+/// session gone at call 30, after the swap set the original aside. Only
+/// `Notes.txt` lands: B's same-named `café.txt` and `notes.txt` are bigger, so
+/// those two stay in the archive, which now sits whole only at the aside the
+/// failure names (#1697). Clause 5 finds a source that didn't land there, as
+/// clause 2 finds a dest-only entry.
+#[test]
+fn a_move_out_of_a_zip_whose_session_goes_mid_swap_keeps_its_skipped_entries_at_the_named_aside() {
+    let program = Program::decode(&[
+        0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x1e,
+    ]);
+    let ran = run_program(&program);
+    let transfer = transfer_of(&ran);
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.rewrites.as_deref(), Some("/box.zip"), "{transfer:?}");
+    assert!(
+        transfer
+            .sources
+            .iter()
+            .any(|source| source == "/box.zip!/cafe\u{301}.txt"),
+        "{transfer:?}"
+    );
+    let Some(super::Terminal::Failed(failed)) = &ran.steps[0].terminal else {
+        panic!("the step fails: {:?}", ran.steps[0].terminal);
+    };
+    let crate::types::WriteOperationError::SourceNotRemoved { cause, .. } = &failed.error else {
+        panic!("the extract landed and the rewrite didn't: {:?}", failed.error);
+    };
+    assert!(
+        matches!(
+            &**cause,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if matches!(recovered.as_slice(), [original]
+                    if original.path == "/box.zip" && original.kept_at.starts_with("/box.zip.cmdr-temp-"))
+        ),
+        "the failure names the original archive's aside: {cause:?}"
+    );
+}
+
+/// The nightly lane's clause-4 finding (#881), shrunk: a copy of `/box.zip`
+/// moves into itself (Local A beside SMB B), so the archive holds an entry
+/// named `box.zip`, and step three moves that entry and `Notes.txt` out to
+/// A's root, where the archive itself stands. Landing the entry there replaces
+/// the archive it's read from: under Overwrite the outer archive and every
+/// entry left in it were gone (a copy too), and under Skip the archive the
+/// clash kept was rewritten under it anyway. The start refuses it whole,
+/// before anything is read or written, as it refuses a folder copied into
+/// itself.
+#[test]
+fn an_archive_entry_headed_onto_its_own_archive_is_refused_before_anything_moves() {
+    // The shrunk input's step three is a Skip move (`0x45`, `0x14`); Overwrite
+    // (`0x24`) is the data-loss case, as a move and as a copy (`0x44`).
+    for (kind, policy) in [(0x45, 0x14), (0x45, 0x24), (0x44, 0x24), (0x45, 0x34)] {
+        let mut bytes = vec![
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x22, 0x2c, 0x2c, 0x00, 0x00, 0x0c, 0x0c, 0x00, 0x00, 0x93, 0x04, 0x1e, 0x14,
+            0x00, 0x00, 0x45, 0x42, 0x14, 0x10, 0x00, 0x00,
+        ];
+        bytes[20] = kind;
+        bytes[22] = policy;
+        let ran = run_program(&Program::decode(&bytes));
+        let StepOutcome::Refused(refusal) = &ran.steps[2].outcome else {
+            panic!("step three starts: {:?}", ran.steps[2]);
+        };
+        assert!(
+            matches!(
+                refusal,
+                crate::types::WriteOperationError::LandsOnItsOwnArchive { source, archive }
+                    if source == "/box.zip/box.zip" && archive == "/box.zip"
+            ),
+            "{refusal:?}"
+        );
+    }
+}
+
+/// The nightly lane's clause-1 finding (run 48343301302), shrunk: step one's
+/// cancel leaves a file on SMB B at `/a (recovered)`, and step two moves it
+/// into A's `/inbox`, where it lands under that same name. Clause 1 counted a
+/// rescue name only at the very path the before snapshot held, so the user's
+/// own move read as a fresh rescue nothing accounted for.
+#[test]
+fn a_rescued_file_the_next_step_moves_keeps_its_name_and_its_bytes() {
+    let program = Program::decode(&[
+        0x01, 0x00, 0x00, 0x01, 0x00, 0x20, 0x2c, 0x2f, 0x01, 0x00, 0x00, 0x01, 0x05, 0x05, 0x31, 0x02, 0x1f, 0x02,
+        0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("step two is a transfer: {:?}", ran.steps[1]);
+    };
+    assert!(transfer.is_move, "{transfer:?}");
+    assert_eq!(transfer.sources, ["/a (recovered)"], "{transfer:?}");
+    assert!(
+        matches!(ran.steps[1].terminal, Some(super::Terminal::Complete(_))),
+        "the move completes: {:?}",
+        ran.steps[1].terminal
     );
 }

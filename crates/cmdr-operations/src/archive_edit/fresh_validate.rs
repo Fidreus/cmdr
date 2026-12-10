@@ -4,7 +4,6 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_archive::read::{QuarantineReason, SanitizedName, sanitize_entry_name};
@@ -15,6 +14,7 @@ use super::super::types::{ArchiveNameRefusal, CompressFormat, WriteOperationErro
 use super::edit_error::EditError;
 use super::fresh_plan::FreshPlan;
 use super::outage_wait::StepError;
+use crate::transfer::volume::failed_path_text;
 use cmdr_fs::volume::{Volume, VolumeError};
 
 /// How a stage is read back: its format, and the password a header-encrypted
@@ -168,39 +168,33 @@ fn collision(entry: &str, other: &str, archive_path: &str) -> WriteOperationErro
 /// can wait out a dropped share and check again; a mismatch ends the compress.
 pub(super) async fn validate_stage(
     volume: &Arc<dyn Volume>,
-    path: &Path,
+    path: &AppPath,
     writer_bytes: u64,
     producer_bytes: u64,
     expected: &ExpectedIndex,
     read_back: ReadBack<'_>,
 ) -> Result<(), StepError> {
     let meta = volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(path)
         .await
         .map_err(|error| unreadable(path, error))?;
     let stat_bytes = meta.size.unwrap_or(u64::MAX);
     if writer_bytes != producer_bytes || stat_bytes != producer_bytes {
         return Err(StepError::Ended(EditError::Op(WriteOperationError::WriteError {
-            path: path.display().to_string(),
+            path: failed_path_text(path),
             message: format!(
                 "archive byte counts disagree (producer {producer_bytes}, writer {writer_bytes}, destination {stat_bytes})"
             )
             .into(),
         })));
     }
-    let reader_path = volume
-        .supports_local_fs_access()
-        .then(|| volume.local_path())
-        .flatten()
-        .map_or_else(
-            || path.to_path_buf(),
-            |root| cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path),
-        );
     let format = match read_back.format {
         CompressFormat::Zip => ArchiveFormat::Zip,
         CompressFormat::SevenZ => ArchiveFormat::SevenZ,
     };
-    let archive = ArchiveVolume::new(Arc::clone(volume), reader_path, format, VolumeHost::detached());
+    // Read back as the archive it is on its volume: a local parent's file opens at its
+    // native path (`ArchiveVolume::new_at`).
+    let archive = ArchiveVolume::new_at(Arc::clone(volume), path.to_owned(), format, VolumeHost::detached());
     // A header-encrypted 7z lists only with its password; every other archive
     // lists without one (a zip's central directory and a 7z's plain header).
     if let Some(password) = read_back.password {
@@ -209,7 +203,7 @@ pub(super) async fn validate_stage(
     let index = archive.index().await.map_err(|error| unreadable(path, error))?;
     if expected.quarantined > 0 || ExpectedIndex::of_index(&index) != *expected {
         return Err(StepError::Ended(EditError::Op(WriteOperationError::WriteError {
-            path: path.display().to_string(),
+            path: failed_path_text(path),
             message: "the staged archive did not read back as the planned entries".into(),
         })));
     }
@@ -218,9 +212,9 @@ pub(super) async fn validate_stage(
 
 /// A read of the stage the volume refused: a fault an outage wait judges,
 /// reported as a read failure of the stage otherwise.
-fn unreadable(path: &Path, error: VolumeError) -> StepError {
+fn unreadable(path: &AppPath, error: VolumeError) -> StepError {
     let otherwise = EditError::Op(WriteOperationError::ReadError {
-        path: path.display().to_string(),
+        path: failed_path_text(path),
         message: cmdr_fs::error_detail::ErrorDetail::of(error.clone()),
     });
     StepError::fault(error, otherwise)

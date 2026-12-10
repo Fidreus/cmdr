@@ -6,7 +6,7 @@
 use super::ResticVolume;
 use crate::hub::{ResticRepos, Tuning};
 use crate::path::VIRTUAL_ENTRY_NAME;
-use crate::test_fixtures::{self, At, FixtureRepo, app, path_in, std_path_of};
+use crate::test_fixtures::{self, At, FixtureRepo, app, path_in};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::testing::TestDir;
@@ -91,7 +91,7 @@ impl Browse {
         let fixture = FixtureRepo::init(PASSWORD);
         fixture.backup(&source, at(1_791_000_000));
         let parent = Arc::new(InMemoryVolume::new("testshare"));
-        fixture.write_into_at(parent.as_ref(), &root()).await;
+        fixture.write_into(parent.as_ref(), &root()).await;
         let hub = Arc::new(ResticRepos::with_tuning(VolumeHost::detached(), tuning));
         let volume = view_over(&hub, &parent);
         assert!(
@@ -111,7 +111,7 @@ impl Browse {
     /// repo files on the parent.
     async fn backup_again(&self, time: u64) {
         self.fixture.backup(&self.source, at(time));
-        self.fixture.write_into_at(self.parent.as_ref(), &root()).await;
+        self.fixture.write_into(self.parent.as_ref(), &root()).await;
     }
 
     /// Where the backed-up folder sits under `snapshot` (a snapshot of a Mac
@@ -126,7 +126,7 @@ impl Browse {
             let [only] = entries.as_slice() else {
                 panic!("{dir:?} should hold one folder on the way down: {entries:?}");
             };
-            dir = path_in(&dir, &only.name);
+            dir = path_in(&dir, &only.name.wire());
         }
     }
 }
@@ -159,7 +159,7 @@ async fn without_a_password_the_view_asks_for_one() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
 
@@ -181,7 +181,7 @@ async fn a_wrong_password_unlocks_nothing_and_keeps_nothing() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
 
@@ -211,7 +211,7 @@ async fn the_view_lists_one_folder_per_snapshot_plus_latest() {
 
     let entries = browse.volume.list_directory(&view(), None).await.expect("lists");
 
-    let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
     assert_eq!(names.len(), 3, "two snapshots and latest: {names:?}");
     assert_eq!(
         names[2], "latest",
@@ -230,7 +230,7 @@ async fn the_view_lists_one_folder_per_snapshot_plus_latest() {
     // A folder's Size cell reads `recursive_size`, so the row carries both.
     assert_eq!(entries[0].recursive_size, entries[0].size);
     for entry in &entries {
-        assert_eq!(entry.path, view().at(&entry.name).as_str());
+        assert_eq!(entry.path, view().at(entry.name.wire()).wire());
     }
 }
 
@@ -239,7 +239,7 @@ async fn a_snapshot_without_a_summary_lists_without_a_size() {
     let fixture = FixtureRepo::init(PASSWORD);
     fixture.add_snapshot(at(1_791_000_000), "test-host");
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);
@@ -261,7 +261,7 @@ async fn a_snapshot_row_carries_its_host_tags_and_paths() {
         &["/share/photos", "/share/docs"],
     );
     let parent = Arc::new(InMemoryVolume::new("testshare"));
-    fixture.write_into_at(parent.as_ref(), &root()).await;
+    fixture.write_into(parent.as_ref(), &root()).await;
     let hub = Arc::new(ResticRepos::new(VolumeHost::detached()));
     let volume = view_over(&hub, &parent);
     assert!(test_fixtures::unlock(&volume, PASSWORD).await);
@@ -285,7 +285,10 @@ async fn a_snapshot_row_carries_its_host_tags_and_paths() {
         "latest states the snapshot it shows"
     );
 
-    let stat = volume.get_metadata(&view().at(&entries[0].name)).await.expect("stats");
+    let stat = volume
+        .get_metadata(&view().at(entries[0].name.wire()))
+        .await
+        .expect("stats");
     assert_eq!(
         stat.restic_meta.as_ref(),
         Some(older),
@@ -302,14 +305,14 @@ async fn a_snapshot_row_carries_its_host_tags_and_paths() {
 async fn a_stale_time_prefix_still_finds_its_snapshot() {
     let browse = Browse::new().await;
     let entries = browse.volume.list_directory(&view(), None).await.expect("lists");
-    let dated = &entries[0].name;
+    let dated = entries[0].name.wire();
     let suffix = &dated[dated.rfind('(').expect("an id suffix")..];
 
     let stale = view().at(format!("1999-01-01 00.00.00 {suffix}"));
     let listed = browse.volume.list_directory(&stale, None).await.expect("lists by id");
     let current = browse
         .volume
-        .list_directory(&view().at(dated), None)
+        .list_directory(&view().at(&dated), None)
         .await
         .expect("lists");
     assert_eq!(
@@ -357,7 +360,7 @@ async fn a_snapshot_tree_lists_files_folders_links_and_odd_names() {
         named(&entries, "a.txt").permissions
     );
     for entry in &entries {
-        assert_eq!(entry.path, dir.at(&entry.name).as_str());
+        assert_eq!(entry.path, dir.at(entry.name.wire()).wire());
     }
 
     assert!(
@@ -411,10 +414,9 @@ async fn a_file_streams_its_bytes_date_and_mode() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
 
-    conformance::assert_export_matches_the_bytes_offered(&browse.volume, &std_path_of(&dir.at("a.txt")), b"hello")
-        .await;
-    conformance::assert_read_stream_reports_the_listed_date(&browse.volume, &std_path_of(&dir.at("a.txt"))).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&browse.volume, &std_path_of(&dir.at("run.sh"))).await;
+    conformance::assert_export_matches_the_bytes_offered(&browse.volume, &dir.at("a.txt"), b"hello").await;
+    conformance::assert_read_stream_reports_the_listed_date(&browse.volume, &dir.at("a.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&browse.volume, &dir.at("run.sh")).await;
     assert_eq!(read_all(&browse.volume, &dir.at("nested/b.bin")).await, big_bytes());
 }
 
@@ -646,7 +648,7 @@ async fn a_replaced_parent_is_read_through_from_then_on() {
     let dir = browse.source_in("latest").await;
 
     let replacement = Arc::new(InMemoryVolume::new("testshare"));
-    browse.fixture.write_into_at(replacement.as_ref(), &root()).await;
+    browse.fixture.write_into(replacement.as_ref(), &root()).await;
     let reconnected = view_over(&browse.hub, &replacement);
     // The retired parent loses its copy of the repo: anything still reading
     // through it fails from here on.
@@ -664,7 +666,7 @@ async fn a_replaced_parent_is_read_through_from_then_on() {
 async fn it_answers_as_a_read_only_view_routed_over_its_parent() {
     let browse = Browse::new().await;
     let volume = &browse.volume;
-    assert_eq!(volume.root().as_str(), format!("{ROOT}/{VIRTUAL_ENTRY_NAME}"));
+    assert_eq!(volume.root().wire(), format!("{ROOT}/{VIRTUAL_ENTRY_NAME}"));
     assert!(volume.routes_over_a_parent());
     assert!(!volume.is_writable());
     assert!(!volume.can_watch_listings());
@@ -687,8 +689,7 @@ async fn it_answers_as_a_read_only_view_routed_over_its_parent() {
 async fn is_writable_honors_the_shared_declaration_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_writability_matches_the_mutations_offered(&browse.volume, &std_path_of(&dir.at("scratch")))
-        .await;
+    conformance::assert_writability_matches_the_mutations_offered(&browse.volume, &dir.at("scratch")).await;
 }
 
 /// A snapshot's rows carry the node's mtime and no other date, as the view's
@@ -697,26 +698,26 @@ async fn is_writable_honors_the_shared_declaration_contract() {
 async fn listing_dates_honor_the_shared_claim_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_listing_dates_are_claimed(&browse.volume, &std_path_of(&dir)).await;
+    conformance::assert_listing_dates_are_claimed(&browse.volume, &dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn not_found_honors_the_shared_path_payload_contract() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_not_found_carries_the_path(&browse.volume, &std_path_of(&dir.at("no-such-file.txt"))).await;
+    conformance::assert_not_found_carries_the_path(&browse.volume, &dir.at("no-such-file.txt")).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_scan_stops_when_it_is_told_to() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_batch_scan_stops_when_told(&browse.volume, &std_path_of(&dir)).await;
+    conformance::assert_batch_scan_stops_when_told(&browse.volume, &dir).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_scan_asks_the_boundary_inside_the_walk() {
     let browse = Browse::new().await;
     let dir = browse.source_in("latest").await;
-    conformance::assert_batch_scan_asks_inside_the_walk(&browse.volume, &std_path_of(&dir), 2).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&browse.volume, &dir, 2).await;
 }

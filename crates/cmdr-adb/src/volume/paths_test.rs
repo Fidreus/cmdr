@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_fs::app_path::{AppPathBuf, Namer, PathFlavor};
 use cmdr_fs::volume::{VolumeError, anchor_at_root};
 
 use super::{device_file_name, join_device_path};
@@ -43,10 +43,10 @@ fn every_spelling_of_the_root_is_the_root() {
         assert_eq!(device_of_text(&volume, spelling).unwrap(), "/", "{spelling:?}");
     }
     let root = cmdr_fs::volume::Volume::root(&volume);
-    assert_eq!(root.as_str(), prefix(), "`root()` is the bare prefix");
+    assert_eq!(root.wire(), prefix(), "`root()` is the bare prefix");
     assert_eq!(volume.to_device_path(root).unwrap(), "/");
     assert_eq!(volume.to_device_path(&fixture_app_path("/")).unwrap(), "/");
-    assert_eq!(fixture_app_path("/").as_str(), format!("{}/", prefix()));
+    assert_eq!(fixture_app_path("/").wire(), format!("{}/", prefix()));
 }
 
 #[test]
@@ -56,7 +56,7 @@ fn a_prefixed_and_a_relative_path_land_on_the_same_device_path() {
     assert_eq!(volume.to_device_path(&prefixed).unwrap(), "/sdcard/DCIM");
     assert_eq!(device_of_text(&volume, "sdcard/DCIM").unwrap(), "/sdcard/DCIM");
     assert_eq!(
-        device_of_text(&volume, &format!("{prefixed}/")).unwrap(),
+        device_of_text(&volume, &format!("{prefixed}/", prefixed = prefixed.wire())).unwrap(),
         "/sdcard/DCIM"
     );
 }
@@ -78,7 +78,7 @@ fn the_app_spelling_round_trips_and_the_root_has_no_trailing_slash() {
     assert_eq!(
         volume
             .display_path_for(&fixture_app_path("/"))
-            .map(|root| root.as_str().to_owned()),
+            .map(|root| root.wire().into_owned()),
         Some(prefix()),
         "the listing host hears the root folder as `root()` spells it"
     );
@@ -93,10 +93,10 @@ fn a_dialog_path_anchored_at_the_root_lands_on_the_device_path() {
     let volume = detached_volume();
     let root = cmdr_fs::volume::Volume::root(&volume);
     let anchored = anchor_at_root(root, "/sdcard").expect("a volume-relative box anchors");
-    assert_eq!(anchored.as_str(), format!("{}/sdcard", prefix()));
+    assert_eq!(anchored.wire(), format!("{}/sdcard", prefix()));
     assert_eq!(volume.to_device_path(&anchored).unwrap(), "/sdcard");
     let pane = format!("{}/sdcard", prefix());
-    assert_eq!(anchor_at_root(root, &pane).expect("a pane path anchors").as_str(), pane);
+    assert_eq!(anchor_at_root(root, &pane).expect("a pane path anchors").wire(), pane);
 }
 
 #[test]
@@ -167,14 +167,15 @@ fn joining_never_doubles_the_root_slash() {
 }
 
 /// #1310: a name the device lists with an escape-range code point is reached as listed: the
-/// row's text through the app's door (the listed-text one, which the wire and the bridge
-/// spell alike), and what the listing-cache patcher spells comes back the same value.
+/// row's path through the server's own alphabet (bytes) and back over the wire, and what the
+/// listing patcher spells comes back the same value.
 #[test]
 fn a_listed_escape_range_name_reaches_the_device_as_listed() {
     let volume = detached_volume();
     let listed = "/sdcard/x\u{10FEFF}/caf\u{10FEC3}\u{10FEA9}";
     let row = volume.app_text_of(listed).expect("a row");
-    let sent = AppPathBuf::from_listed_text(&row, PathFlavor::Posix).expect("an app path");
+    let own = AppPathBuf::from_native_text(&row, Namer::Bytes, PathFlavor::Posix).expect("the row's path");
+    let sent = AppPathBuf::from_text(&own.wire()).expect("an app path");
     assert_eq!(volume.to_device_path(&sent).unwrap(), listed);
     assert_eq!(volume.display_path_for(&sent), Some(sent.clone()));
 }

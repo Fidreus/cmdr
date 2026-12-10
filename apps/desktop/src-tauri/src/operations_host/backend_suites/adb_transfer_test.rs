@@ -275,8 +275,8 @@ async fn a_selected_link_moved_off_a_phone_lands_its_target_and_spares_it() {
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(200))),
         Arc::clone(&phone.volume),
         &cmdr_operations::testing::app_paths_of(std::slice::from_ref(&link)),
-        local_volume,
-        &cmdr_operations::testing::app_path_of(Path::new("")),
+        Arc::clone(&local_volume),
+        &cmdr_operations::testing::under_root(&*local_volume, ""),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -436,10 +436,9 @@ async fn recorded_phone(serial: &str, tree: FakeTree) -> RecordedPhone {
 impl RecordedPhone {
     /// Whether the pane showing `dir` was told `matches` about it.
     fn was_told(&self, dir: &Path, matches: impl Fn(&DirectoryChange) -> bool) -> bool {
-        self.listings
-            .changes()
-            .iter()
-            .any(|(volume_id, parent, change)| *volume_id == self.volume_id && parent == dir && matches(change))
+        self.listings.changes().iter().any(|(volume_id, parent, change)| {
+            *volume_id == self.volume_id && Some(&*parent.wire()) == dir.to_str() && matches(change)
+        })
     }
 
     fn device_node(&self, device_path: &str) -> Option<FakeNode> {
@@ -453,13 +452,13 @@ impl RecordedPhone {
             .changes()
             .iter()
             .map(|(_, parent, change)| {
-                let parent = parent.display();
+                let parent = parent.wire();
                 match change {
-                    DirectoryChange::Added(entry) => format!("added {parent}/{}", entry.name),
+                    DirectoryChange::Added(entry) => format!("added {parent}/{}", entry.name.wire()),
                     DirectoryChange::Removed(name) => format!("removed {parent}/{name}"),
-                    DirectoryChange::Modified(entry) => format!("modified {parent}/{}", entry.name),
+                    DirectoryChange::Modified(entry) => format!("modified {parent}/{}", entry.name.wire()),
                     DirectoryChange::Renamed { old_name, new_entry } => {
-                        format!("renamed {parent}/{old_name} to {}", new_entry.name)
+                        format!("renamed {parent}/{old_name} to {}", new_entry.name.wire())
                     }
                     DirectoryChange::Replaced { entries, .. } => {
                         format!("replaced {parent} ({} entries)", entries.len())
@@ -537,9 +536,14 @@ async fn mkdir_on_a_phone_makes_the_folder_and_patches_the_pane_showing_its_pare
     let phone = recorded_phone("R58M-Mkdir", FakeTree::new()).await;
     let parent = phone.sdcard.to_string_lossy().into_owned();
 
-    let (made, _) = create_directory_core_on(app_engine().host(), Some(phone.volume_id.clone()), &parent, "album")
-        .await
-        .expect("mkdir on the phone");
+    let made = create_directory_core_on(
+        app_engine().host(),
+        Some(phone.volume_id.clone()),
+        &cmdr_operations::testing::app_path_of(Path::new(&parent)),
+        "album",
+    )
+    .await
+    .expect("mkdir on the phone");
 
     assert_eq!(
         made,
@@ -622,7 +626,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
         &events,
         "adb-delete-on-phone",
         &state,
-        &[phone.sdcard.join("old.txt")],
+        &[cmdr_operations::testing::app_path_of(&phone.sdcard.join("old.txt"))],
         &WriteOperationConfig::default(),
     )
     .await
@@ -798,7 +802,7 @@ async fn mkdir_on_a_phone_nobody_dialed_is_refused_as_not_connected() {
     let refused = create_directory_core_on(
         app_engine().host(),
         Some(phone.volume_id.clone()),
-        &phone.sdcard.to_string_lossy(),
+        &cmdr_operations::testing::app_path_of(&phone.sdcard),
         "album",
     )
     .await

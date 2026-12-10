@@ -111,8 +111,8 @@ once and the note says it stopped. That bounds a dead share to two stranded pool
   else no card (`NotFound`). A volume's rows (`through.rs`) take that app path (`Through.path`; a branch's name is
   found by stepping up from it, the portal asked in the path's own spelling), and a local card's `probe` crosses it to
   its native file ONCE (`Probe.native`, `native_plain`), which every local job reads (the OS reads in `platform::*`
-  take a `&Path`). The stores keyed by app text keep it: the operation log (`as_std_path_text`, its lookup is by
-  `std::path` text), the owner rules, and the index. A test hands the card app text (`test_support::native_app_path`),
+  take a `&Path`). The stores keyed by app text keep it: the operation log (`history.rs` reads the text as an app
+  path, and `landed_at` looks up its folder's and name's stored text, `to_text`), the owner rules, and the index. A test hands the card app text (`test_support::native_app_path`),
   so a Windows scratch dir reads `C:/…`.
 - **`Local`**: `probe` on the about pool under `PROBE_BUDGET` (1.5 s; past it, `Unreachable`). The probe is one `lstat`,
   `place`'s walk (below), for a dotted folder one `NSURLIsPackageKey` lookup, and on a local disk the look for a repo
@@ -186,7 +186,8 @@ lookup's deadline) a sub-job a worker picks up afterwards skips its work, so a c
 `history.rs`. The row says which Cmdr operation put the item where it is ("Copied from Naspolya on …"), and only when
 the log recorded THIS node landing there.
 
-- **The node comes from the probe's `lstat`** (`Probe::node`, inode + birth time), and `cmdr_operation_log::query::landed_at`
+- **The node comes from the probe's `lstat`** (`Probe::node`, inode + birth time, `NodeIdentity::of_at`: on Windows
+  the id is read through a handle, since `Metadata` carries none, #1445), and `cmdr_operation_log::query::landed_at`
   matches it against the row's recorded `dest_inode` + `dest_birth_ns`. A file saved over since, by a temp and a
   rename as most apps save, is a new node: `Unknown(NodeChangedSince)` (Notable), ❌ never the operation. No row, a row
   with no node (written before nodes were kept, a remote destination), or a pruned op is `Unknown(NoRecord)`

@@ -21,7 +21,7 @@ pub struct ListingSummary {
     /// The volume it reads through.
     pub volume_id: String,
     /// The directory, in the volume's spelling.
-    pub path: std::path::PathBuf,
+    pub path: AppPathBuf,
     /// How many entries it holds, hidden ones included.
     pub entry_count: usize,
     /// How long ago it was opened.
@@ -41,7 +41,7 @@ impl Inner {
             .map(|(id, listing)| ListingSummary {
                 listing_id: ListingId::new(id.clone()),
                 volume_id: listing.volume_id.clone(),
-                path: crate::cached_listing::to_host_seam(listing.path.as_path()),
+                path: listing.path.as_path().to_owned(),
                 entry_count: listing.entries().len(),
                 age_ms: now.saturating_duration_since(listing.created_at).as_millis(),
             })
@@ -247,7 +247,7 @@ impl Inner {
     /// [`Self::notify_added`]'s upsert, skipped when `since` says a newer patch
     /// already wrote the name (`Inner::insert_entry_sorted_since`).
     pub(crate) fn upsert_entry(&self, listing_id: &str, mut entry: FileEntry, since: Option<ReadGeneration>) {
-        if self.has_entry(listing_id, &entry.path) {
+        if self.has_entry(listing_id, &entry.path.wire()) {
             // Preserve already-loaded Finder tags across this re-stat (see `carry_forward_deferred`).
             self.carry_forward_deferred(listing_id, &mut entry);
             let _ = self.update_entry_sorted_since(listing_id, entry, since);

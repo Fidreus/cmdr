@@ -42,12 +42,12 @@
 //! single-shot-ness, ❌ NEVER by smallness: the destination is asked
 //! (`Volume::write_is_single_shot`), the caller never guesses from a size.
 
-use cmdr_fs::app_path::AppPath;
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use super::super::host::AnnouncedOnVolume;
-use super::super::in_flight_temps::{self, RecordHome};
+use super::super::in_flight_temps::{self, VolumeHome};
 use super::super::state::WriteOperationState;
 use super::leftover_cleanup::{LeftBehind, finish_in_background};
 #[cfg(test)]
@@ -270,7 +270,7 @@ impl StagedWrite {
             | WriteStaging::StageOntoClaimedName
             | WriteStaging::StageOverOriginal => {
                 let staged = Temp::mint(final_path, cmdr_fs::staging::scratch_uuid(), state.liveness_token());
-                in_flight_temps::track_temp(state, home_of(home_volume.as_deref()), staged.path());
+                in_flight_temps::track_temp(state, home_of(home_volume.as_deref()), staged.app());
                 Some(staged)
             }
             // Straight to the final name: no intermediate state to track, and
@@ -447,10 +447,10 @@ impl StagedWrite {
                     dest_volume,
                     &self.state,
                     home_of(self.home_volume.as_deref()),
-                    LeftBehind::landing_late(temp.path().to_path_buf()),
+                    LeftBehind::landing_late(temp.app().to_owned()),
                 );
             }
-            Ok(()) | Err(VolumeError::NotFound(_)) => self.retire_temp(temp.path()),
+            Ok(()) | Err(VolumeError::NotFound(_)) => self.retire_temp(temp.app()),
             Err(e) => log::debug!(
                 target: "copy",
                 "staged write: couldn't remove the partial {} after a failed write, leaving it listed: {e}",
@@ -494,14 +494,14 @@ impl StagedWrite {
         }
     }
 
-    fn retire_temp(&self, temp: &Path) {
+    fn retire_temp(&self, temp: &AppPath) {
         in_flight_temps::retire_temp(&self.state, home_of(self.home_volume.as_deref()), temp);
     }
 }
 
 /// The path space a staged write that names `home_volume` records its temp in.
-fn home_of(home_volume: Option<&str>) -> Option<RecordHome> {
-    home_volume.map(RecordHome::volume_space)
+fn home_of(home_volume: Option<&str>) -> Option<VolumeHome> {
+    home_volume.map(VolumeHome::new)
 }
 
 /// What one resolved write does to a FILE already holding the destination name,
@@ -546,8 +546,8 @@ impl Replaces {
     /// itself, which names the original under both replacing shapes. A
     /// same-volume move asks this, because it renames the SOURCE onto that name
     /// either way.
-    pub(crate) fn replaced_file(self, write_path: &Path) -> Option<PathBuf> {
-        self.overwrites().then(|| write_path.to_path_buf())
+    pub(crate) fn replaced_file(&self, write_path: &AppPath) -> Option<AppPathBuf> {
+        self.overwrites().then(|| write_path.to_owned())
     }
 }
 

@@ -563,7 +563,9 @@ triage value live in the other columns, and there's no privacy reason to lose th
 
 - **`downloads`**: `hashed_ip` and `user_agent` cleared after 90 days; the row (version, OS, kind, arch, country,
   continent, source, ref, referer, `ua_family`) is kept indefinitely. 90 days is what the two columns are FOR: same-day
-  dedup needs one day, and re-tuning `classifyUaFamily` against real UA strings needs a recent sample.
+  dedup needs one day, and re-tuning `classifyUaFamily` against real UA strings needs a recent sample. The sweep's first
+  step deletes our own rows (`INTERNAL_IPS`) while their hashes still exist, before the rollup reads them
+  (`src/telemetry/DETAILS.md` § Download tracking).
 - **`update_checks`**: raw rows deleted after seven days by `handleDailyAggregation`, after rolling into
   `daily_active_users`.
 - **`crash_reports`**: `email` (the reply-to a beta tester attached) and `diag_id` cleared after 90 days; the technical
@@ -784,10 +786,15 @@ comment with a line, and `applyCardRatings` (`report-ratings.ts`) copies that on
 - **Idempotent**: `card_ratings` (migration `0023`) keeps the line last applied per comment id. A rerun is a no-op that
   makes no board calls at all; an edit that changes the line re-applies, any other edit doesn't (so a field David
   changed by hand stays changed), and a new rated comment applies on its own.
-- **Loud**: a comment with no line, a rejected line, an option the board lacks, or a card not on the board yet becomes a
-  `board-rating-failed` ops event, at most once a UTC day per comment (or sooner when the reason changes), and retries
-  every tick until 14 days after the comment's last edit. A refused mutation or a failed listing throws, so `runCronJob`
-  raises `cron-failure` and healthchecks.io.
+- **Loud**: a comment with no line, a rejected line, an option the board lacks, or an OPEN card not on the board yet
+  becomes a `board-rating-failed` ops event, at most once a UTC day per comment (or sooner when the reason changes), and
+  retries every tick until 14 days after the comment's last edit. A refused mutation or a failed listing throws, so
+  `runCronJob` raises `cron-failure` and healthchecks.io.
+- **Closed cards settle**: closed issues leave the board, so a card missing from it triggers one `readIssueState`
+  (`github-issues.ts`, a single GitHub read; rare). `open` alerts as above; `closed` or `gone` (404/410) is recorded in
+  `card_ratings` as applied (the `applied_rating` line), so it neither retries nor alerts. Why: editing the triage
+  comments of two closed cards pulled them back into the 14-day lookback and alerted daily for nothing. Editing the line
+  later re-applies, so a reopened card still gets rated.
 - **Bounded**: five comment pages and 25 ratings per tick, 20 pages of board items; the rest wait a tick.
 - **Cadence**: every three-hour tick, after the amendments and before the digest (so a failure from this tick is in it).
   The agent runs at 05:30 Stockholm, so a rating lands on the next tick, 06:00 UTC: about 1.5–2.5 hours later.
@@ -1033,6 +1040,10 @@ stored IP hash is brute-forceable. The Worker warns in the log rather than faili
 `IP_HASH_PEPPER is not set` after the first deploy. Once it's set, the next retention sweep clears the weakly-hashed
 rows written before it (90 days for `downloads`, seven days for `update_checks`). The blog-like pseudonyms are the
 exception to that self-healing, since KV has no retention sweep: `src/website/DETAILS.md` § Blog likes.
+
+`INTERNAL_IPS` is optional (our own IPs, whose downloads aren't counted: `src/telemetry/DETAILS.md` § Download
+tracking). Its value is on record in the sops store as `CMDR_INTERNAL_IPS`; after changing it, set both, then
+`POST /admin/downloads/forget-internal` to clear the new IP's in-window history without waiting for the sweep.
 
 ### Migrations: rehearsal and rollback
 

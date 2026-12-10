@@ -29,7 +29,7 @@ pub(super) fn same_root(a: &AppPath, b: &AppPath) -> bool {
 /// registry's app path. A name that isn't plain Unicode text (Linux bytes) stays a lossless
 /// bridge value until the escape lands, so the event still finds the root it registered.
 pub(super) fn mount_root_from_os(native: &Path) -> Cow<'_, AppPath> {
-    match AppPathBuf::from_native_unicode(native) {
+    match AppPathBuf::from_native(native) {
         Ok(root) => Cow::Owned(root),
         Err(_) => AppPath::legacy_unchecked(native),
     }
@@ -66,8 +66,8 @@ impl MountRoot {
     /// every root keeps the order it had (`/Volumes/a b` against `/Volumes/a/b`, and a
     /// `..` before any name).
     fn rank(&self, other: &Self) -> Ordering {
-        (self.proven_stale, self.path.as_str().len())
-            .cmp(&(other.proven_stale, other.path.as_str().len()))
+        (self.proven_stale, self.path.wire().len())
+            .cmp(&(other.proven_stale, other.path.wire().len()))
             .then_with(|| self.path.cmp(&other.path))
     }
 }
@@ -342,7 +342,7 @@ impl VolumeManager {
             // Whole names, as `registry_volume_for` (`go_to_path`) places a typed path.
             .filter_map(|(id, v)| {
                 let root = v.root();
-                (root.as_str() != "/" && target.is_on_volume(root)).then(|| (id, root.as_str().len()))
+                (&*root.wire() != "/" && target.is_on_volume(root)).then(|| (id, root.wire().len()))
             })
             .max_by_key(|(_, len)| *len)
             .map(|(id, _)| id.clone())

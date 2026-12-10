@@ -48,7 +48,7 @@ pub(super) async fn seed(volume: &dyn Volume, root: &Path, files: &[(&str, &[u8]
     // An empty root is the volume's own root, which is always there.
     if root != Path::new("") {
         volume
-            .create_directory_all(&AppPath::legacy_unchecked(root))
+            .create_directory_all(&super::network_transfer_test_support::place_on(volume, root))
             .await
             .unwrap_or_else(|e| panic!("making {}: {e:?}", root.display()));
     }
@@ -56,12 +56,12 @@ pub(super) async fn seed(volume: &dyn Volume, root: &Path, files: &[(&str, &[u8]
         let path = root.join(relative);
         if let Some(parent) = path.parent().filter(|p| *p != Path::new("") && *p != root) {
             volume
-                .create_directory_all(&AppPath::legacy_unchecked(parent))
+                .create_directory_all(&super::network_transfer_test_support::place_on(volume, parent))
                 .await
                 .unwrap_or_else(|e| panic!("making {}: {e:?}", parent.display()));
         }
         volume
-            .create_file(&AppPath::legacy_unchecked(&path), bytes)
+            .create_file(&super::network_transfer_test_support::place_on(volume, &path), bytes)
             .await
             .unwrap_or_else(|e| panic!("seeding {}: {e:?}", path.display()));
     }
@@ -69,7 +69,10 @@ pub(super) async fn seed(volume: &dyn Volume, root: &Path, files: &[(&str, &[u8]
 
 /// The bytes at `path`, or `None` when nothing is there.
 pub(super) async fn try_read(volume: &dyn Volume, path: &Path) -> Option<Vec<u8>> {
-    if !volume.exists(&AppPath::legacy_unchecked(path)).await {
+    if !volume
+        .exists(&super::network_transfer_test_support::place_on(volume, path))
+        .await
+    {
         return None;
     }
     Some(read_all(volume, path).await)
@@ -78,11 +81,11 @@ pub(super) async fn try_read(volume: &dyn Volume, path: &Path) -> Option<Vec<u8>
 /// The names `dir` holds, sorted, byte for byte.
 pub(super) async fn names_in(volume: &dyn Volume, dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(&super::network_transfer_test_support::place_on(volume, dir), None)
         .await
         .unwrap_or_else(|e| panic!("listing {}: {e:?}", dir.display()))
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     names.sort();
     names
@@ -148,15 +151,20 @@ pub(super) async fn transfer(
         conflict_resolution: policy,
         ..VolumeCopyConfig::default()
     };
+    let sources: Vec<_> = source_paths
+        .iter()
+        .map(|path| super::network_transfer_test_support::start_path_on(source.as_ref(), path))
+        .collect();
+    let target = super::network_transfer_test_support::start_path_on(dest.as_ref(), dest_path);
     let result = match kind {
         Transfer::Copy => copy_volumes_with_progress(
             events.clone(),
             label,
             &state,
             Arc::clone(source),
-            &cmdr_operations::testing::app_paths_of(source_paths),
+            &sources,
             Arc::clone(dest),
-            &cmdr_operations::testing::app_path_of(dest_path),
+            &target,
             &config,
         )
         .await
@@ -166,9 +174,9 @@ pub(super) async fn transfer(
             label,
             &state,
             Arc::clone(source),
-            &cmdr_operations::testing::app_paths_of(source_paths),
+            &sources,
             Arc::clone(dest),
-            &cmdr_operations::testing::app_path_of(dest_path),
+            &target,
             &config,
         )
         .await
@@ -183,8 +191,8 @@ pub(super) async fn transfer(
                 label,
                 &state,
                 Arc::clone(source),
-                source_paths,
-                dest_path,
+                &sources,
+                &target,
                 &config,
             )
             .await
@@ -250,12 +258,15 @@ async fn merge_album_onto_the_server(
         0,
         "{label}: a folder onto a folder merges without asking"
     );
+    let local_album = super::network_transfer_test_support::start_path_on(local.as_ref(), Path::new("album"))
+        .wire()
+        .into_owned();
     assert_operation_was_safe(
         &local,
         remote,
         &SafetySpec {
             label,
-            source_root: "album",
+            source_root: &local_album,
             dest_root: &path_str(&album),
             source_files: &SOURCE_FILES,
             delivered: &DELIVERED_EVERYWHERE,
@@ -422,13 +433,19 @@ pub(super) async fn a_move_merge_onto_the_server_spares_what_it_skipped(remote: 
     );
     assert!(
         !local
-            .exists(&AppPath::legacy_unchecked(Path::new("album/fresh.txt")))
+            .exists(&super::network_transfer_test_support::place_on(
+                &*local,
+                Path::new("album/fresh.txt")
+            ))
             .await,
         "a delivered source file is swept"
     );
     assert!(
         !local
-            .exists(&AppPath::legacy_unchecked(Path::new("album/sub/fresh2.txt")))
+            .exists(&super::network_transfer_test_support::place_on(
+                &*local,
+                Path::new("album/sub/fresh2.txt")
+            ))
             .await,
         "at every depth"
     );
@@ -474,7 +491,12 @@ pub(super) async fn a_folder_moved_onto_the_server_leaves_no_source(remote: Arc<
         "the moved tree must match the original, name for name and byte for byte"
     );
     assert!(
-        !local.exists(&AppPath::legacy_unchecked(Path::new("tree"))).await,
+        !local
+            .exists(&super::network_transfer_test_support::place_on(
+                &*local,
+                Path::new("tree")
+            ))
+            .await,
         "a completed move leaves no source folder behind"
     );
     assert_no_staging_litter(remote.as_ref(), &dir.join("tree"), "a move onto the server").await;
@@ -703,9 +725,12 @@ pub(super) async fn a_multi_megabyte_file_round_trips_byte_exact(remote: Arc<dyn
     const LEN: usize = 6 * 1024 * 1024 + 13;
     let content = self_describing_bytes(LEN, "multi-megabyte");
     let (_out_dir, out) = local_volume("multi-megabyte-out");
-    out.create_file(&AppPath::legacy_unchecked(Path::new("big.bin")), &content)
-        .await
-        .expect("seeding the local file");
+    out.create_file(
+        &super::network_transfer_test_support::place_on(&*out, Path::new("big.bin")),
+        &content,
+    )
+    .await
+    .expect("seeding the local file");
 
     transfer(
         "multi-megabyte-up",
@@ -745,28 +770,31 @@ pub(super) async fn a_multi_megabyte_file_round_trips_byte_exact(remote: Arc<dyn
 /// right length full of another file's content.
 pub(super) async fn many_files_at_full_concurrency_land_intact(remote: Arc<dyn Volume>, dir: PathBuf) {
     const FILES: usize = 40;
-    let (_local_dir, local) = local_volume("many-files");
+    let (local_dir, local) = local_volume("many-files");
     let mut names = Vec::new();
+    let mut sources = Vec::new();
     for i in 0..FILES {
         let name = format!("file-{i:03}.bin");
         // Sizes from empty to a few read windows, so every path the writer has
         // runs at once.
         let len = (i * 7_919) % 180_000;
+        let source = local_dir.join(&name);
         local
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&name)),
+                &cmdr_operations::testing::app_path_of(&source),
                 &self_describing_bytes(len, &name),
             )
             .await
             .expect("seeding a local file");
-        names.push(PathBuf::from(name));
+        names.push(name);
+        sources.push(source);
     }
 
     transfer(
         "many-files",
         Transfer::Copy,
         &local,
-        &names,
+        &sources,
         &remote,
         &dir,
         ConflictResolution::Stop,
@@ -774,11 +802,10 @@ pub(super) async fn many_files_at_full_concurrency_land_intact(remote: Arc<dyn V
     .await;
 
     for name in &names {
-        let name = name.to_string_lossy();
         let len = (name[5..8].parse::<usize>().expect("index in the name") * 7_919) % 180_000;
         assert_eq!(
-            sha256(&read_all(remote.as_ref(), &dir.join(name.as_ref())).await),
-            sha256(&self_describing_bytes(len, &name)),
+            sha256(&read_all(remote.as_ref(), &dir.join(name)).await),
+            sha256(&self_describing_bytes(len, name)),
             "{name} must hold its own bytes"
         );
     }

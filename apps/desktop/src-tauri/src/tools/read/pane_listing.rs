@@ -29,8 +29,8 @@ pub(crate) struct PaneListingSource {
 impl From<FileEntry> for PaneListingSource {
     fn from(entry: FileEntry) -> Self {
         Self {
-            path: entry.path,
-            name: entry.name,
+            path: entry.path.wire().into_owned(),
+            name: entry.listed_name().into_owned(),
             is_directory: entry.is_directory,
             is_symlink: entry.is_symlink,
             size: entry.size,
@@ -42,7 +42,12 @@ impl From<FileEntry> for PaneListingSource {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaneListingEntry {
+    /// Shown to the agent (every escape as U+FFFD); `unaddressable` marks one holding an escape.
+    #[serde(serialize_with = "crate::tools::read::shown")]
     pub name: String,
+    /// `true` when `name` holds an escape: act on it in the app. Absent otherwise.
+    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    pub unaddressable: bool,
     #[serde(skip_serializing_if = "crate::tools::read::is_false")]
     pub is_directory: bool,
     #[serde(skip_serializing_if = "crate::tools::read::is_false")]
@@ -64,7 +69,9 @@ pub enum PaneListingScope {
 #[serde(rename_all = "camelCase")]
 pub struct PaneListingResult {
     pub pane: String,
-    /// The pane's folder: the shared parent and volume a rename proposal needs.
+    /// The pane's folder: the shared parent and volume a rename proposal needs, shown
+    /// (`super::shown_location`).
+    #[serde(serialize_with = "super::shown_location")]
     pub location: Location,
     pub scope: PaneListingScope,
     pub total: usize,
@@ -115,6 +122,7 @@ pub(crate) fn build_pane_listing(
         .into_iter()
         .take(MAX_PANE_FILES)
         .map(|entry| PaneListingEntry {
+            unaddressable: crate::tools::read::holds_escape(&entry.name),
             name: entry.name,
             is_directory: entry.is_directory,
             is_symlink: entry.is_symlink,
@@ -159,8 +167,9 @@ pub async fn execute_list_pane_files<R: Runtime>(app: &AppHandle<R>, _params: &V
         .volume_id
         .as_deref()
         .ok_or_else(|| ToolError::internal("The focused pane's volume isn't available yet"))?;
-    let entries = crate::listing_host::listings()
-        .cached_entries(volume_id, &crate::commands::wire_path::as_sent_std_path(&state.path))
+    let entries = crate::app_text::parse_on_volume(&state.path)
+        .ok()
+        .and_then(|folder| crate::listing_host::listings().cached_entries(volume_id, &folder))
         .ok_or_else(|| ToolError::internal("The focused pane's listing isn't available yet"))?
         .into_iter()
         .map(PaneListingSource::from)
@@ -215,6 +224,36 @@ mod tests {
         assert_eq!(result.returned, 200);
         assert!(result.truncated);
         assert_eq!(result.entries[0].name, "shot-0.png");
+    }
+
+    /// A name or folder holding an escape (built by hand) reads shown
+    /// and `unaddressable`, the `location` too; a plain row carries no flag.
+    #[test]
+    fn an_escaped_row_reads_shown_and_unaddressable() {
+        let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9.png").into_owned();
+        let state = PaneState {
+            path: format!("/shots/{escaped}"),
+            volume_id: Some("root".to_string()),
+            total_files: 2,
+            ..Default::default()
+        };
+        let sources = vec![
+            PaneListingSource {
+                path: format!("/shots/{escaped}"),
+                name: escaped,
+                ..source(0)
+            },
+            source(1),
+        ];
+        let wire = serde_json::to_value(build_pane_listing("left".to_string(), &state, sources).unwrap()).unwrap();
+        assert_eq!(
+            wire["location"],
+            serde_json::json!({ "volumeId": "root", "path": "/shots/caf\u{FFFD}.png", "unaddressable": true })
+        );
+        assert_eq!(wire["entries"][0]["name"], serde_json::json!("caf\u{FFFD}.png"));
+        assert_eq!(wire["entries"][0]["unaddressable"], serde_json::json!(true));
+        assert_eq!(wire["entries"][1]["name"], serde_json::json!("shot-1.png"));
+        assert!(wire["entries"][1].get("unaddressable").is_none());
     }
 
     #[test]

@@ -41,7 +41,7 @@ use shell::Recycled;
 pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
     if fs::symlink_metadata(path).is_err() {
         return Err(MutationError::NotFound {
-            path: path.display().to_string(),
+            path: crate::wire_paths::path_text(path),
         });
     }
     // The Shell parses a plain path, ❌ never the verbatim `\\?\` form the file APIs take.
@@ -133,7 +133,7 @@ pub(crate) fn forget_restored(in_trash: &Path) {
 /// an app path or a native one, or `None` when the plain form would name a different
 /// file or can't be spelled at all.
 fn shell_spelling(path: &Path) -> Option<PathBuf> {
-    AppPathBuf::from_native_unicode(path).ok()?.to_native_plain().ok()
+    AppPathBuf::from_native(path).ok()?.to_native_plain().ok()
 }
 
 /// The `$I…` record of the Recycle Bin item `$R…` at `item`, when `item` sits in a
@@ -146,6 +146,7 @@ fn recycle_record_of(item: &Path) -> Option<PathBuf> {
     if !bin.eq_ignore_ascii_case("$Recycle.Bin") {
         return None;
     }
+    // allowed-std-join: the Recycle Bin's native folder
     Some(sid_folder.join(format!("$I{suffix}")))
 }
 

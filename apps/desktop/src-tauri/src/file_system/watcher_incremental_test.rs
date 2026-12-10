@@ -40,7 +40,7 @@ fn structural(path: &Path) -> ListingChange {
 fn listing_of(dir: &Path, tag: &str) -> TestListingGuard {
     TestListing::new()
         .volume(&unique_test_id(&format!("{tag}-vol")))
-        .path(crate::test_support::native_app_path(dir).as_str())
+        .path(&*crate::test_support::native_app_path(dir).wire())
         .entries(list_directory_core(dir, &crate::listing_host::backends::AppListings).expect("the scratch dir lists"))
         .insert(crate::listing_host::listings(), tag)
 }
@@ -71,7 +71,7 @@ fn a_batch_publishes_removes_then_adds_then_modifies() {
 
     let queued: Vec<(DiffChangeType, String)> = pending_changes(listing.engine(), listing.id())
         .into_iter()
-        .map(|c| (c.change_type, c.entry.name))
+        .map(|c| (c.change_type, c.entry.name.wire().into_owned()))
         .collect();
     assert_eq!(
         queued,
@@ -96,7 +96,7 @@ fn a_modify_keeps_the_finder_tags_the_cache_holds() {
     }];
     let listing = TestListing::new()
         .volume(&unique_test_id("watch-modify-tags-vol"))
-        .path(crate::test_support::native_app_path(&scratch).as_str())
+        .path(&*crate::test_support::native_app_path(&scratch).wire())
         .entries(entries)
         .insert(crate::listing_host::listings(), "watch-modify-tags");
 
@@ -168,7 +168,7 @@ fn a_child_renamed_away_leaves_the_listing() {
 
     let queued: Vec<(DiffChangeType, String)> = pending_changes(listing.engine(), listing.id())
         .into_iter()
-        .map(|c| (c.change_type, c.entry.name))
+        .map(|c| (c.change_type, c.entry.name.wire().into_owned()))
         .collect();
     assert_eq!(queued, [(DiffChangeType::Remove, "moved.txt".to_string())]);
 }

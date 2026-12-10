@@ -200,7 +200,7 @@ impl MtpConnectionManager {
                     );
                     return Err(MtpConnectionError::HoldsUnlistedItems {
                         device_id: device_id.to_string(),
-                        path: parent_path.as_str().to_string(),
+                        path: parent_path.wire().into_owned(),
                     });
                 }
                 debug!(
@@ -247,14 +247,14 @@ impl MtpConnectionManager {
         let path = storage_path_on(device_id, object_path)?;
         warn!(
             "MTP on {device_id}:{storage_id}: the cached handle for {} points at another object; resolving it afresh",
-            LogPrivate::path(path.as_str())
+            LogPrivate::path(&path)
         );
         self.forget_stale_path(device_id, storage_id, &path).await;
         match attempt().await? {
             Attempt::Done(done) => Ok(done),
             Attempt::StaleHandle => Err(MtpConnectionError::ObjectNotFound {
                 device_id: device_id.to_string(),
-                path: path.as_str().to_string(),
+                path: path.wire().into_owned(),
             }),
         }
     }
@@ -268,7 +268,7 @@ impl MtpConnectionManager {
     ) -> Result<(ObjectHandle, ObjectHandle), MtpConnectionError> {
         let object = self.resolve_path_to_handle(device_id, storage_id, object_path).await?;
         let path = storage_path_on(device_id, object_path)?;
-        let parent = folder_or_root(&path).as_str().to_string();
+        let parent = folder_or_root(&path).wire().into_owned();
         let parent = self.resolve_path_to_handle(device_id, storage_id, &parent).await?;
         Ok((object, parent))
     }

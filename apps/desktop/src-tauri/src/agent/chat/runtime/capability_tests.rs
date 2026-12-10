@@ -447,7 +447,7 @@ async fn the_agent_looks_up_what_a_folder_is_either_way() {
     let folder = dir.join("node_modules");
     std::fs::create_dir(&folder).expect("make the folder");
 
-    let params = json!({ "path": crate::test_support::native_app_path(&folder).as_str() });
+    let params = json!({ "path": &*crate::test_support::native_app_path(&folder).wire() });
     for call in both_ways(&ToolId::AboutItem, &params) {
         let answer = FakeFrontend::new().call(call.clone(), TurnOrigin::Text).await;
         assert_eq!(answer["about"]["target"], "folder", "{call:?}: {answer}");

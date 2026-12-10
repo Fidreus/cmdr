@@ -41,46 +41,58 @@ use super::validation::path_exists_or_is_symlink;
 ///
 /// Interior-mutable and shareable, because the volume engine's concurrent driver
 /// resolves several top-level sources at once. Lives on the op state
-/// (`state::WriteOperationState::claimed_names`), so the ledger is per operation
-/// and both engines read the same one.
+/// (`state::WriteOperationState::claimed_names`), so the ledger is per operation.
+///
+/// Two key spaces, one per engine: the local engine claims NATIVE paths
+/// ([`Self::claim`]), the volume engine claims APP paths ([`Self::claim_on_volume`]),
+/// keyed by their text. ❌ Never a volume pick keyed by its `std::path` spelling:
+/// `Path`'s `Hash` and `Eq` read Windows separators, so a POSIX server's
+/// `a\b (1).txt` and `a/b (1).txt` were one key there, and one pick's claim (or
+/// its placeholder's release) shadowed the other's.
 ///
 // DEFAULT-OK: an empty ledger is the truth about a fresh operation, which has
 // handed out no names yet.
 #[derive(Debug, Default)]
 pub(crate) struct ClaimedNames {
-    names: Mutex<HashSet<PathBuf>>,
-    /// The subset whose claim PUT SOMETHING ON DISK: the volume namer's zero-byte
-    /// `O_EXCL` placeholders, held until a write lands on them. What's still here
-    /// when the operation ends is a reservation nothing filled, which the volume
-    /// engine's post-loop takes back
+    native: Mutex<HashSet<PathBuf>>,
+    on_volume: Mutex<HashSet<AppPathBuf>>,
+    /// The volume picks whose claim PUT SOMETHING ON DISK: the volume namer's
+    /// zero-byte `O_EXCL` placeholders, held until a write lands on them. What's
+    /// still here when the operation ends is a reservation nothing filled, which
+    /// the volume engine's post-loop takes back
     /// (`transfer/volume/naming.rs::take_back_unfilled_reservations`). Kept on the
     /// op rather than beside the write that would fill it, because that write can
     /// be ABANDONED at the cancel-drain deadline, or (a solid-archive extract)
     /// not have started yet.
-    placeholders: Mutex<HashSet<PathBuf>>,
+    placeholders: Mutex<HashSet<AppPathBuf>>,
 }
 
 impl ClaimedNames {
-    /// Records `path` as spoken for, answering whether it was still free. The
-    /// test and the record are one step, so two tasks racing on one name can't
-    /// both be told yes.
+    /// Records the native `path` as spoken for, answering whether it was still
+    /// free. The test and the record are one step, so two tasks racing on one
+    /// name can't both be told yes.
     pub(crate) fn claim(&self, path: &Path) -> bool {
-        self.names.lock_ignore_poison().insert(path.to_path_buf())
+        self.native.lock_ignore_poison().insert(path.to_path_buf())
+    }
+
+    /// [`Self::claim`] for a name on a volume, keyed by its app path's text.
+    pub(crate) fn claim_on_volume(&self, path: &AppPath) -> bool {
+        self.on_volume.lock_ignore_poison().insert(path.to_owned())
     }
 
     /// Records that claiming `path` left a zero-byte placeholder on disk.
-    pub(crate) fn hold_placeholder(&self, path: &Path) {
-        self.placeholders.lock_ignore_poison().insert(path.to_path_buf());
+    pub(crate) fn hold_placeholder(&self, path: &AppPath) {
+        self.placeholders.lock_ignore_poison().insert(path.to_owned());
     }
 
     /// The placeholder at `path` is no longer ours to take back: a write landed on
     /// it, or it's already been taken back. A no-op for a path that never had one.
-    pub(crate) fn release_placeholder(&self, path: &Path) {
+    pub(crate) fn release_placeholder(&self, path: &AppPath) {
         self.placeholders.lock_ignore_poison().remove(path);
     }
 
     /// Every placeholder no write has landed on, handed over for taking back.
-    pub(crate) fn take_unfilled_placeholders(&self) -> Vec<PathBuf> {
+    pub(crate) fn take_unfilled_placeholders(&self) -> Vec<AppPathBuf> {
         self.placeholders.lock_ignore_poison().drain().collect()
     }
 }
@@ -234,10 +246,9 @@ impl<'a> NameCandidates<'a> {
 /// extension, and counter, split and joined by the app path's own arithmetic, so a
 /// POSIX server's `a\b.txt` numbers as `a\b (1).txt` beside it on every host, where
 /// Windows' `Path` split it into `b (1).txt` inside `a` (#1470). The stem and
-/// extension read as lossy text (`caf\u{FFFD}` for a Linux name that isn't UTF-8)
-/// until escapes go live (`ESCAPES_LIVE`, the app-path plan's 10f): a volume's
-/// listed-name door can't carry an escape before then. The native
-/// [`NameCandidates`] keeps such a name's bytes already.
+/// extension are the name's own app spelling, so a Linux name that isn't UTF-8 numbers
+/// with its bytes kept (`caf\xE9 (1).txt`), as the native [`NameCandidates`] does: an
+/// escape is never a `.`, so the split lands where the native one does.
 pub(super) struct AppNameCandidates<'a> {
     parent: &'a AppPath,
     base: String,
@@ -249,14 +260,13 @@ pub(super) struct AppNameCandidates<'a> {
 impl<'a> AppNameCandidates<'a> {
     /// Candidates for a FILE, as [`NameCandidates::for_file`].
     pub(super) fn for_file(path: &'a AppPath) -> Self {
-        let stem = path.file_stem().map(lossy).unwrap_or_default();
-        let extension = path.extension().map(lossy);
+        let (stem, extension) = stem_and_extension(path).unwrap_or_default();
         Self::from_parts(path, stem, extension)
     }
 
     /// Candidates for a DIRECTORY, as [`NameCandidates::for_directory`].
     pub(super) fn for_directory(path: &'a AppPath) -> Self {
-        let name = path.file_name().map(lossy).unwrap_or_default();
+        let name = path.file_name().map(spelled).unwrap_or_default();
         Self::from_parts(path, name, None)
     }
 
@@ -290,12 +300,27 @@ impl<'a> AppNameCandidates<'a> {
     }
 }
 
-/// An app-spelled name part as the lossy text `Path`'s `to_string_lossy` gave it.
-fn lossy(part: &str) -> String {
-    match cmdr_fs::app_path::unescape_bytes(part) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-        Err(_) => part.to_owned(),
-    }
+/// `path`'s last name in its own app spelling, split at its extension's dot exactly as
+/// `Path::file_stem` and `Path::extension` split it, so a ` (N)` lands where the native
+/// [`NameCandidates`] puts it: `a.` keeps its empty extension (`a (1).`) and `..x` its `.` stem
+/// (`. (1).x`), two splits [`PathArithmetic`] answers differently, since an `AppName` is
+/// never empty or `.`. `None` at a root.
+fn stem_and_extension(path: &AppPath) -> Option<(String, Option<String>)> {
+    let name = spelled(path.file_name()?);
+    let split = match name.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() && name != ".." => Some((stem.to_owned(), extension.to_owned())),
+        _ => None,
+    };
+    Some(match split {
+        Some((stem, extension)) => (stem, Some(extension)),
+        None => (name, None),
+    })
+}
+
+/// A name part as text the candidates build on: its own app spelling (its `wire()`), so an
+/// escaped byte survives the numbering. An escape is never ASCII, so it never moves a split.
+fn spelled(part: &AppName) -> String {
+    part.wire().into_owned()
 }
 
 /// Finds a unique filename by appending " (1)", " (2)", etc., **atomically
@@ -384,6 +409,14 @@ pub(crate) fn is_recovered_name(leaf: &str) -> bool {
     leaf.contains(RECOVERED_SUFFIX)
 }
 
+/// How many ` (recovered)` marks `leaf` wears. Each rescue adds one, and a
+/// conflict's ` (N)` adds none, so a rescue-named file carried under its own
+/// name (or a ` (N)` of it) keeps its count, while a fresh rescue of it doesn't.
+#[cfg(any(test, feature = "fuzzing"))]
+pub(crate) fn recovered_marks(leaf: &str) -> usize {
+    leaf.matches(RECOVERED_SUFFIX).count()
+}
+
 /// How many ` (N)` variants a rescue tries before giving up on a real filename.
 /// Deliberately small: a destination holding eight `notes (recovered) (N)` files
 /// is one where something else is very wrong.
@@ -415,15 +448,15 @@ pub(super) fn recovered_sibling(orig: &Path) -> PathBuf {
 /// [`recovered_sibling`] for a path on a volume, split and joined by the app path's own
 /// arithmetic, so a POSIX server's `/dir/a\b.txt` rescues as `/dir/a\b (recovered).txt`
 /// on every host, where Windows' `Path` split it into `/dir/a/b (recovered).txt`, another
-/// folder. The stem and extension read as the lossy text `Path` read them, so every other
-/// name rescues byte for byte as before. `None` when the folder can't hold the name (a
+/// folder. The stem and extension are the name's own app spelling, so a name that isn't
+/// UTF-8 rescues with its bytes kept, and every other name byte for byte as before. `None` when the folder can't hold the name (a
 /// drive folder and a name holding `\`), which no ` (N)` fixes.
 pub(super) fn recovered_sibling_app(orig: &AppPath) -> Option<AppPathBuf> {
     let parent = orig.parent().unwrap_or(orig);
-    let name = match (orig.file_stem().map(lossy), orig.extension()) {
-        (Some(stem), Some(ext)) => format!("{stem}{RECOVERED_SUFFIX}.{}", lossy(ext)),
-        (Some(stem), None) => format!("{stem}{RECOVERED_SUFFIX}"),
-        (None, _) => format!("cmdr{RECOVERED_SUFFIX}"),
+    let name = match stem_and_extension(orig) {
+        Some((stem, Some(ext))) => format!("{stem}{RECOVERED_SUFFIX}.{ext}"),
+        Some((stem, None)) => format!("{stem}{RECOVERED_SUFFIX}"),
+        None => format!("cmdr{RECOVERED_SUFFIX}"),
     };
     ListedFolder::new(parent)
         .join(&AppName::from_listed_text(&name).ok()?)
@@ -458,6 +491,7 @@ fn sibling_in_native(parent: &Path, name: &OsStr) -> PathBuf {
             joined.push(name);
             PathBuf::from(joined)
         }
+        // allowed-std-join: a native parent the text join can't spell (a `\` in it, or not UTF-8)
         _ => parent.join(name),
     }
 }

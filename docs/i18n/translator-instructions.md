@@ -60,6 +60,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
   `windows` is Windows, `other` is Linux, plus whichever of the two has no branch of its own. Keep the frame and the
   branch names exactly. **In a platform select, each branch uses that OS's own localized term (Windows' own word for the
   Recycle Bin, File Explorer, Settings), sourced from that OS's localization, never the macOS term carried over.**
+  Wherever the pile shows the OSes using different {{LANGUAGE}} words for a term (de Undo: Widerrufen on macOS,
+  Rückgängig machen on Windows, Rückgängig on Linux), align each branch to its own OS's word from the pile, in prose
+  too, not just in labels. It holds even where the English branches are identical.
   - **The branch macOS reads, once in {{LANGUAGE}}, is left alone unless it's wrong**: that's `macos`, or `other` in a
     block with no `macos` branch (each key's note in the brief says which). A Mac user already reads it, so ❌ never
     retouch it to restyle it or to match a new sibling branch. Your work is every branch still in English (all of them,
@@ -103,7 +106,9 @@ style guide disagree, the style guide's general rule wins unless the ruling says
     stays on the stale list and the output names the branches still in English; a branch that's right as English needs a
     `sameAsSourceJustification` in your values file.
   - **A plain value** (no select) shows on every OS. Use the word the OSes share in {{LANGUAGE}}; where they split, keep
-    the macOS term and log the key in docs/i18n/source-queue.md as needing a per-OS value.
+    the macOS term and log the key in docs/i18n/source-queue.md as needing a per-OS value, naming the locales and each
+    OS's word. That's a bug in the English, not a style call: the source side makes it a block and fills your per-OS
+    words.
 - **Uncontrolled inserts**: {message}, {reason}, and a raw {path} carry text Cmdr doesn't control. Make the sentence
   read right whatever lands there; never assume its gender, number, case, or length.
 - **Fragment keys**: a fragment assembled by a named `*Join` key must read naturally once assembled; the `*Join` key is

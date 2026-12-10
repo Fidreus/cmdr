@@ -5,17 +5,20 @@
 
 import { getSetting } from '#lib/settings/settings-store.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
-import type { FileEntry } from '../types'
+import { paneCanvasFont } from '#lib/font-metrics/pane-font-size.js'
+import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
+import type { FileEntry, ListingStats } from '../types'
+import type { SizeDisplayMode } from '#lib/settings/types.js'
 import { colorizeSize, formatNumber, formatSizeTriads } from '../selection/selection-info-utils'
 import { bytesLabel, type TieredSize } from '#lib/units/byte-size.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import type { GitCountKind, GitEntryMeta, ResticSnapshotMeta } from '#lib/ipc/bindings.js'
+import type { GitCountKind, GitEntryMeta, ResticSnapshotMeta, ShownSizes } from '#lib/ipc/bindings.js'
 import { formatUnitList } from '#lib/intl/list-format.js'
 import { wordServerDetails } from '../network/server-row-words'
 import { fileExtension, nameKindOf, nameWithoutExtension, type NameKind } from '#lib/utils/file-extension.js'
 import { isArchiveContinuationName } from '../pane/volume/archive-paths'
+import { shownName } from '#lib/path/escape.js'
 
 /** Layout constants for Full mode */
 export const FULL_LIST_ROW_HEIGHT = 20
@@ -58,10 +61,11 @@ export function getDisplayName(name: string, kind: NameKind): string {
  * own column, so we strip it from the name.
  *
  * The renderer (`FullList.svelte`) and the measurer (`measure-column-widths.ts`)
- * both call this so the on-screen name and any width math stay in lockstep.
+ * both call this so the on-screen name and any width math stay in lockstep. It's
+ * shown text: an escape in the name reads as U+FFFD (`shownName`).
  */
 export function getNameColumnText(name: string, kind: NameKind, showExtensionInName: boolean): string {
-  return showExtensionInName ? name : getDisplayName(name, kind)
+  return shownName(showExtensionInName ? name : getDisplayName(name, kind))
 }
 
 /**
@@ -73,7 +77,7 @@ export function getNameColumnText(name: string, kind: NameKind, showExtensionInN
 export function extCellText(entry: FileEntry): string {
   if (entry.resticMeta != null) return entry.resticMeta.hostname
   if (entry.shareMeta != null || entry.serverMeta != null) return rowDescription(entry) ?? ''
-  return getDisplayExtension(entry.name, nameKindOf(entry))
+  return shownName(getDisplayExtension(entry.name, nameKindOf(entry)))
 }
 
 /**
@@ -125,17 +129,20 @@ let measureCanvas: CanvasRenderingContext2D | null = null
 let measureCanvasScale = 0
 
 /**
- * Reset the cached measurement canvas when the scale settles to a new value.
- * The next `getMeasureContext` call will rebuild the context with the new
- * font size. We deliberately wait for the debounced "settled" event rather
- * than re-running on every step of a slider drag; column widths update only
- * at rest, while the CSS layer reflows live.
+ * Reset the cached measurement canvas when the scale settles to a new value or
+ * the pane font changes (a theme's family, size, or weight). The next
+ * `getMeasureContext` call will rebuild the context with the new font. We
+ * deliberately wait for the debounced "settled" event rather than re-running on
+ * every step of a slider drag; column widths update only at rest, while the
+ * CSS layer reflows live.
  */
+function forgetMeasureCanvas(): void {
+  measureCanvas = null
+  measureCanvasScale = 0
+}
 if (typeof window !== 'undefined') {
-  onDebouncedScaleChange(() => {
-    measureCanvas = null
-    measureCanvasScale = 0
-  })
+  onDebouncedScaleChange(forgetMeasureCanvas)
+  onPaneFontChanged(forgetMeasureCanvas)
 }
 
 /**
@@ -151,8 +158,8 @@ function getMeasureContext(): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas')
   measureCanvas = canvas.getContext('2d')
   if (measureCanvas) {
-    // The date column renders at the pane size (fraction included) in the pane family.
-    measureCanvas.font = `${String(paneFontPx(scale))}px ${paneFontFamily()}`
+    // The date column renders at the pane size (fraction included) in the pane weight and family.
+    measureCanvas.font = paneCanvasFont(scale)
     measureCanvasScale = scale
   }
   return measureCanvas
@@ -357,7 +364,7 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
 
 /**
  * Whether a hidden entry's name should render in the quieter
- * `--color-text-quiet` tone, shared by `FullList.svelte` and
+ * `--color-pane-text-quiet` tone, shared by `FullList.svelte` and
  * `BriefList.svelte` so the precedence lives in one place.
  *
  * Dims a hidden entry, and a later part of a multi-volume archive (a file
@@ -367,7 +374,7 @@ export function pickSizeDisplay(entry: FileEntry, isRestricted = false): SizeDis
  * - `isSelected` / `isUnderCursor`: the row the user is standing on (or has
  *   selected) stays at full strength, never dimmed.
  * - `isRestricted`: a TCC-restricted row already carries its own italic +
- *   `--color-text-quiet` treatment (the same token this dim would apply), so
+ *   `--color-pane-text-quiet` treatment (the same token this dim would apply), so
  *   restricted wins and the row shows only its restricted styling.
  */
 export function isHiddenRowDimmed(
@@ -388,41 +395,33 @@ export function isArchivePartRow(entry: Pick<FileEntry, 'name' | 'isDirectory'>)
 // ============================================================================
 
 /**
- * Picks the display size based on the user's size display preference.
- *
- * Accepts both `null` and `undefined` for missing values. The wire format from
- * the Rust backend serializes Optional fields as `null` after the typed-IPC
- * migration (Group A: `skip_serializing_if` was removed so specta accepts the
- * types in Unified mode), but legacy callers and tests still pass `undefined`.
- * Internal checks use `!= null` to handle both cleanly.
+ * The size a row shows under the user's "Size display" setting. The backend
+ * decides each setting's value per row (`ShownSizes::of` in `cmdr-fs`, the one
+ * copy of the "smart" rule); this only picks the field the setting names.
+ * `undefined` means "no size to show".
  */
-export function getDisplaySize(
-  logical: number | null | undefined,
-  physical: number | null | undefined,
-  mode: 'smart' | 'logical' | 'physical',
-): number | undefined {
-  // Coerce null → undefined at the boundary so the return type matches what
-  // downstream consumers (`!= null` in render guards) expect.
-  if (mode === 'logical') return logical ?? undefined
-  // Fall back to logical when physical is unavailable; a visible size is better than blank.
-  if (mode === 'physical') return physical ?? logical ?? undefined
-  // smart: min of available values, but show logical for cloud/dataless files (physical=0, logical>0)
-  if (logical != null && physical != null) return physical > 0 ? Math.min(logical, physical) : logical
-  return logical ?? physical ?? undefined
+export function shownSize(sizes: ShownSizes | null | undefined, mode: SizeDisplayMode): number | undefined {
+  return sizes?.[mode] ?? undefined
 }
 
 /**
- * Whether content and on-disk sizes differ enough to warrant a warning icon.
- * Both conditions must be true: ≥50% relative difference AND ≥200 MB absolute difference.
+ * The pane's total and the selection's size under the user's "Size display"
+ * setting, as the backend summed them (each sums the rows' own shown sizes, so
+ * the selection never passes the total). `selected` is `null` when the stats
+ * name no selection.
  */
-// Group A wire-format: callers pass IPC-derived `number | null` values directly.
-// Use `== null` so both `null` and `undefined` count as "no value".
-export function hasSizeMismatch(logical: number | null | undefined, physical: number | null | undefined): boolean {
-  if (logical == null || physical == null) return false
-  if (logical === 0 || physical === 0) return false
-  const diff = Math.abs(logical - physical)
-  const smaller = Math.min(logical, physical)
-  return diff >= smaller * 0.5 && diff >= 200_000_000
+export function shownStatsSizes(
+  stats: ListingStats,
+  mode: SizeDisplayMode,
+): { total: number; selected: number | null } {
+  switch (mode) {
+    case 'logical':
+      return { total: stats.totalSize, selected: stats.selectedSize }
+    case 'physical':
+      return { total: stats.totalPhysicalSize, selected: stats.selectedPhysicalSize }
+    case 'smart':
+      return { total: stats.totalSmartSize, selected: stats.selectedSmartSize }
+  }
 }
 
 /** Formats a byte count as colored HTML digit triads (same colors as the size column). */

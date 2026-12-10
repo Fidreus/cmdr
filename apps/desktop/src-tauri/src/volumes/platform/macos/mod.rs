@@ -26,8 +26,6 @@ mod smb;
 #[cfg(test)]
 mod rename_real_image;
 
-pub(crate) use super::unix::{is_local_volume, local_volume_on_mount};
-
 /// The whole filesystem at `/`, named as this OS names its startup disk.
 pub(crate) fn root_volume() -> std::sync::Arc<dyn cmdr_fs::volume::Volume> {
     super::unix::root_volume_named("Macintosh HD")
@@ -172,6 +170,7 @@ pub fn resolve_path_volume_fast(path: &str) -> Option<VolumeInfo> {
             favorite_target: None,
             root_label: None,
             mount_account: None,
+            alias_roots: Vec::new(),
         })
     })
 }
@@ -281,6 +280,7 @@ fn favorite_location(
         favorite_target: Some(FavoriteTarget::discovered(favorite.volume, on_disk)),
         root_label: None,
         mount_account: None,
+        alias_roots: Vec::new(),
     }
 }
 
@@ -325,6 +325,7 @@ fn get_main_volume() -> Option<LocationInfo> {
             favorite_target: None,
             root_label: None,
             mount_account: None,
+            alias_roots: Vec::new(),
         })
     })
 }
@@ -355,6 +356,7 @@ pub(crate) fn location_for_test() -> LocationInfo {
         favorite_target: None,
         root_label: None,
         mount_account: None,
+        alias_roots: Vec::new(),
     }
 }
 

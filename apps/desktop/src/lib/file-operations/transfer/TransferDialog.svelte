@@ -78,9 +78,9 @@
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { t, tString } from '#lib/intl/messages.svelte.js'
-    import { isRenameInPlace, resolveTransferTarget } from './transfer-target'
-    import { dependOn } from '#lib/utils/reactivity.js'
+    import { isRenameInPlace, resolveTransferTarget, spaceFolderOf } from './transfer-target'
     import { joinPath } from '#lib/path/grammar.js'
+    import { DestinationBox } from './destination-box.svelte'
 
     const log = getAppLogger('transferDialog')
 
@@ -183,9 +183,11 @@
     )
     // A destination with no place on its volume stays an empty box (`toVolumeRelativePath`).
     const initialFolder = toVolumeRelativePath(destinationPath, initialVolumePath)
-    let editedPath = $state(
+    const box = new DestinationBox(
         newName === undefined ? initialFolderOrTarget : initialFolder === '' ? '' : joinPathLeaf(initialFolder, newName),
+        sourcePaths,
     )
+    const editedPath = $derived(box.path)
     /** Rename mode's path box, split back into the folder it lands in and the new name. */
     const renameTarget = $derived(splitPathLeaf(editedPath))
     log.debug(
@@ -311,7 +313,7 @@
         })
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
-        editedPath = nextPath
+        box.set(nextPath)
         // Leaving Compress drops the password section with its secret: it never lingers
         // behind a Copy or Move it doesn't apply to.
         if (nextOperationType !== 'compress') compress.resetPassword()
@@ -323,7 +325,7 @@
         // A confirm on its way already owns the destination: its suffix can't change under it.
         if (!format || format === compress.format || confirmPending) return
         compress.rememberFormat(format)
-        editedPath = withArchiveExtension(editedPath, format)
+        box.set(withArchiveExtension(editedPath, format))
     }
     // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
     $effect(() => {
@@ -580,7 +582,7 @@
     const rootEcho = $derived(pathError || targetRefusal ? null : destExists.rootEcho)
 
     function useStrippedPath() {
-        if (rootEcho) editedPath = namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped
+        if (rootEcho) box.set(namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped)
         pathInputRef?.focus()
     }
 
@@ -589,17 +591,30 @@
         formatSpaceInfo(volumeSpace, formatByteSize),
     )
 
-    // Load volume space when volume changes
-    async function loadVolumeSpace() {
-        const volume = actualVolumes.find((v) => v.id === targetVolumeId)
-        if (volume) {
-            volumeSpace = (await getVolumeSpace(volume.path)).data
-        }
+    // The figure is the destination folder's disk, which below a mount inside the volume isn't
+    // the root's (#1392, `spaceFolderOf`). Re-read as the box changes, debounced, latest wins.
+    const targetVolumeRoot = $derived(actualVolumes.find((v) => v.id === targetVolumeId)?.path)
+    const spaceFolder = $derived(
+        targetVolumeRoot === undefined
+            ? undefined
+            : spaceFolderOf({ volumeRoot: targetVolumeRoot, target: namedTarget, targetPath }),
+    )
+    let spaceAsk = 0
+    async function loadVolumeSpace(folder: string, root: string, ask: number) {
+        let answer = (await getVolumeSpace(folder)).data
+        if (answer === null && folder !== root) answer = (await getVolumeSpace(root)).data
+        if (ask === spaceAsk) volumeSpace = answer
     }
 
     $effect(() => {
-        dependOn(targetVolumeId)
-        void loadVolumeSpace()
+        const folder = spaceFolder
+        const root = targetVolumeRoot
+        if (folder === undefined || root === undefined) return
+        const ask = ++spaceAsk
+        const timer = setTimeout(() => void loadVolumeSpace(folder, root, ask), untrack(() => volumeSpace) === null ? 0 : 250)
+        return () => {
+            clearTimeout(timer)
+        }
     })
 
     /**
@@ -641,7 +656,7 @@
             log.warn('Could not resolve home dir for the destination box: {error}', { error: err })
         }
         if (editedPath === '~' && userHomePath) {
-            editedPath = userHomePath
+            box.set(userHomePath)
         }
 
         // Focus and select the path input
@@ -715,6 +730,9 @@
         // beats the refusal (MCP `dialog_confirm`) reaches the backend, which refuses it typed.
         // The password gate is here, not only on the buttons, so an MCP `dialog_confirm` can't
         // start a compress the person asked to protect with nothing (or a typo) as the password.
+        // The box's text read back to its address by the backend first (`destination-box.svelte.ts`):
+        // an Enter right after a keystroke must send what the person meant, ❌ never the shown text.
+        if (!(await box.whenSettled())) return false
         if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
         // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
         const compressFields = compress.forConfirm(activeOperationType === 'compress')
@@ -910,7 +928,7 @@
                             onChange={(id: string) => {
                                 selectedVolumeId = id
                                 const root = volumes.find((v) => v.id === id)?.path ?? '/'
-                                editedPath = initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format)
+                                box.set(initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format))
                             }}
                         />
                     </div>
@@ -928,7 +946,7 @@
                 <div class="path-input-group">
                     <TextInput
                         bind:inputElement={pathInputRef}
-                        bind:value={editedPath}
+                        bind:value={box.text}
                         invalid={!!pathError || !!targetRefusal}
                         warning={!!rootEcho || !!targetWarning}
                         ariaLabel={tString('fileOperations.transferDialog.destPathAria')}

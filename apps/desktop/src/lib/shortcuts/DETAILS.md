@@ -433,11 +433,11 @@ So local handlers don't test raw key flags; they ask the registry:
   `resolveKeyCombo(event)`, never a bare `formatKeyCombo(event)`: that skips the layout fallbacks below, so a `*`
   binding would go dead for AltGr users in that one handler.
 - `allowShift` accepts the combo with Shift held. Only the file list needs it: Shift there means "extend the selection
-  while the cursor moves", so `⇧↓` is still `nav.down`, while `⌘↓` (open) and `⌥↓` (go to end) stay separate commands.
-  The strip (`withoutShift`) is deliberately NOT anchored at the start of the string: `formatKeyCombo` emits modifiers
-  in ⌘⌃⌥⇧ order, so `⇧` leads only when it's the sole modifier, and an anchored strip would quietly do nothing for `⌘⇧A`
-  — handing the caller a false "no match", the exact silent-mismatch class the option exists to prevent. Unanchored
-  removal is safe because no key NAME contains `⇧` or `Shift+`. Pinned by the `comboMatchesCommand` cases in
+  while the cursor moves", so `⇧↓` is still `nav.down`, while `⌘↓` (browse inside) and `⌥↓` (go to end) stay separate
+  commands. The strip (`withoutShift`) is deliberately NOT anchored at the start of the string: `formatKeyCombo` emits
+  modifiers in ⌘⌃⌥⇧ order, so `⇧` leads only when it's the sole modifier, and an anchored strip would quietly do nothing
+  for `⌘⇧A` — handing the caller a false "no match", the exact silent-mismatch class the option exists to prevent.
+  Unanchored removal is safe because no key NAME contains `⇧` or `Shift+`. Pinned by the `comboMatchesCommand` cases in
   `shortcut-dispatch.test.ts`.
 - **Every matcher resolves a keypress to ONE combo, `resolveKeyCombo(event)`: the first of `keyComboCandidates` (§ Key
   capture) that ANY command binds, else the exact combo.** The document dispatcher reads it too, so a binding can't be

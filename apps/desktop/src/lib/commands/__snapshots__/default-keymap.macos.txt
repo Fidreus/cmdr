@@ -18,6 +18,7 @@ help.sendErrorReport
 help.whatsNew	
 feedback.send	
 log.operationLog	⌘⌥L
+edit.undo	⌘Z
 suggestedOps.show	
 askCmdr.toggle	⌘⌥A
 search.open	⌘F, ⌥F7
@@ -37,6 +38,7 @@ view.zoom.set150
 view.zoom.in	⌘+, ⌘=
 view.zoom.out	⌘-
 view.toggleFullScreen	
+view.reloadTheme	
 sort.byName	⌘3, ⌘F3
 sort.byExtension	⌘4, ⌘F4
 sort.byModified	⌘5, ⌘F5
@@ -77,7 +79,9 @@ askCmdr.findPrevious	⌘⇧G, ⇧Enter
 aboutThis.stopVerdict	⌥S
 nav.up	↑
 nav.down	↓
-nav.open	Enter, ⌘↓
+nav.open	Enter
+nav.browseInside	⌘↓, ⌃PageDown
+nav.openInDefaultApp	⇧Enter
 nav.parent	Backspace, ⌘↑
 nav.home	⌥↑, Home
 nav.end	⌥↓, End
@@ -107,7 +111,7 @@ edit.copy	⌘C
 edit.cut	⌘X
 edit.paste	⌘V
 edit.pasteAsMove	⌘⌥V
-file.newFolder	F7
+file.newFolder	F7, ⌘⇧N
 file.newFile	⇧F4
 file.delete	F8, ⌘Backspace, Delete
 file.deletePermanently	⇧F8, ⇧Delete, ⌘⌥Backspace

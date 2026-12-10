@@ -24,10 +24,9 @@ use super::super::super::types::{SourceItemOutcome, TransferRole, WriteOperation
 use super::super::left_in_source::LeftInSource;
 use super::super::transfer_driver::emit_source_outcome;
 use super::displaced_destination::DisplacedLedger;
-use super::listed_name::std_of;
 use super::local_mounts::LocalMounts;
-use super::source_sweep::{CarriedSource, sweep_carried_source};
-use super::transfer_error::{PathRole, failed_native, failed_path_text, map_volume_error, source_not_removed};
+use super::source_sweep::{CarriedSource, leftover_folder_name, sweep_carried_source};
+use super::transfer_error::{PathRole, failed_path_text, map_volume_error, source_not_removed};
 use crate::rt::Instant;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
@@ -151,7 +150,7 @@ impl HeldSweeps {
                 target: "write_durability",
                 "move_between_volumes: {} sources stay, their copies aren't proven durable (first {}): {}",
                 batch.len(),
-                LogPrivate::path(first.source.as_str()),
+                LogPrivate::path(&first.source),
                 LogError(&e)
             );
             // The refusal is the DESTINATION's, so it's mapped as one.
@@ -176,7 +175,7 @@ impl HeldSweeps {
                 target: "write_durability",
                 "move_between_volumes: {} sources stay, a drive left the mount table (first {})",
                 batch.len(),
-                LogPrivate::path(first.source.as_str())
+                LogPrivate::path(&first.source)
             );
             self.put_back(batch);
             return Err(error);
@@ -199,12 +198,10 @@ impl HeldSweeps {
     /// Removes one held source from what its copy carried, then runs the steps
     /// that follow a swept source.
     async fn sweep_one(&self, held: &HeldSource) -> Result<(), WriteOperationError> {
-        // The sweep, the sink, and the books still take `std::path` values.
-        let (source_std, landed_std) = (std_of(&held.source), std_of(&held.landed));
         let kept = sweep_carried_source(
             &self.state,
             &self.source_volume,
-            &source_std,
+            &held.source,
             &held.carried,
             &held.skipped,
             &self.locked,
@@ -217,12 +214,12 @@ impl HeldSweeps {
             log::warn!(
                 target: "move",
                 "move_between_volumes: source delete failed for {} (under {}) after successful copy: {}",
-                LogPrivate::path(&*failed_native(&e.path)),
-                LogPrivate::path(held.source.as_str()),
+                LogPrivate::path(&e.path),
+                LogPrivate::path(&held.source),
                 LogError(&e.error)
             );
             // ❗ The copy LANDED, so the move didn't fail: say so.
-            source_not_removed(&failed_native(&e.path), &landed_std, e.error)
+            source_not_removed(&e.path, &held.landed, e.error)
         })?;
         // "Already gone" reads the same for a file this move carried and for a
         // drive that left, so it's checked before the source reads as removed.
@@ -231,20 +228,22 @@ impl HeldSweeps {
         {
             return Err(error);
         }
-        self.left_in_source
-            .lock_ignore_poison()
-            .note(&source_std, held.is_dir, kept.appeared, kept.changed);
+        self.left_in_source.lock_ignore_poison().note_named(
+            leftover_folder_name(&held.source, held.is_dir),
+            kept.appeared,
+            kept.changed,
+        );
         // What the sweep kept is what keeps the source standing: a Skip, a
         // newcomer, or a change. ❌ Never inferred from "it was a move", and ❌
         // never a fresh probe: on an object store that is a billed request per
         // source the estimate doesn't count.
         let source_removed = kept.appeared == 0 && kept.changed == 0 && held.skipped.is_empty();
         // Moved in full, so whatever it set aside is replaced.
-        self.displaced.landed_under(&landed_std);
+        self.displaced.landed_under(&held.landed);
         emit_source_outcome(
             &*self.events,
             &self.operation_id,
-            &source_std,
+            &held.source,
             held.verdict,
             source_removed,
         );

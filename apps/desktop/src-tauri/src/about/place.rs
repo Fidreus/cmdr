@@ -225,7 +225,7 @@ pub(crate) fn its_archive_sits_on_a_local_disk(path: &str) -> bool {
     crate::app_text::parse(path)
         .ok()
         .and_then(|path| cmdr_fs::archive_format::archive_boundary_candidate_at(&path))
-        .is_some_and(|(archive, _)| sits_on_a_local_disk(archive.as_str()))
+        .is_some_and(|(archive, _)| sits_on_a_local_disk(&archive.wire()))
 }
 
 /// [`sits_on_a_local_disk`] over a given table and filesystem.

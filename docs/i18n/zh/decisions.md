@@ -485,3 +485,9 @@ TC zh-CN labels: mask `名称规则` (not DC's `掩码`). `查找` / `替换为`
 - Command `按内容比较` (like `按名称选择`; Double Commander `比较文件内容`). A change block and a difference are one
   thing: both `差异`, counted `处` (Double Commander `下一处差异`).
 - Whitespace `空白` (macOS TextFinder); line ending `换行符` (macOS / Microsoft line break), tentative.
+
+## Themes (`settings.theme.*`, `commands.viewReloadTheme.*`, `settings.appearance.card.theme`)
+
+- `主题` is only the color theme; the light/dark/system row is `浅色或深色模式` over `主题模式` (reads as a mode of the
+  theme file) and `外观` (the section name). The card heading stays `主题`. Cmdr's own look is `样式`, never `外观`; a
+  problem in a file is counted `处` (like `差异`); a TOML section `节`, a key `键`.

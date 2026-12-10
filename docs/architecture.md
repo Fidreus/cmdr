@@ -111,6 +111,9 @@ All under `apps/desktop/src/lib/`.
 - `notifications/`: Shared macOS notification permission flow, used by `downloads/` and `low-disk-space/`
 - `open-terminal/`: "Open terminal here" frontend: which folder "here" means, where the command is offered, the
   first-use app picker and its two toasts. See `apps/desktop/src/lib/open-terminal/CLAUDE.md`
+- `open-rules/`: Cmdr's own open-with rules, frontend half: the Settings card's helpers and the toast for a rule whose
+  app is gone. The card is `apps/desktop/src/lib/settings/sections/OpenRulesCard.svelte`. See
+  `apps/desktop/src/lib/open-rules/CLAUDE.md`
 - `text-editor/`: which app F4 opens files in: reads the stored choice, launches through `openInEditor`, falls back to
   the system default with a toast when that app is gone, and points at the setting once with a hint. The Settings row is
   `apps/desktop/src/lib/settings/sections/TextEditorSelect.svelte`. See `apps/desktop/src/lib/text-editor/CLAUDE.md`
@@ -170,6 +173,9 @@ All under `apps/desktop/src/lib/`.
 - `path/`: The app-path grammar (`/`, and on Windows `C:/` and `//server/share/` roots), shared with Rust's
   `cmdr_fs::volume::path_grammar` through one case table, plus `shownPath` (the one display formatter), the escape's
   display half (`shownName`), and the `CanonicalPath` brand. See `apps/desktop/src/lib/path/CLAUDE.md`
+- `theme/`: Custom themes, frontend half: paints Rust's theme payload as `--theme-*` inputs in every window, follows it
+  live, caches it for the no-flash preboot in `app.html`, and answers the accent, appearance, and window-fill questions.
+  See `apps/desktop/src/lib/theme/CLAUDE.md`
 - `font-metrics/`: Character width measurement for accurate Brief mode column sizing
 - `demo/`: the browser demo's fake backend (`pnpm build:demo`, served at getcmdr.com/demo): typed answers behind
   `mockIPC`, with the listing commands routed to the WASM listing engine. See `apps/desktop/src/lib/demo/CLAUDE.md`
@@ -211,6 +217,9 @@ All under `apps/desktop/src-tauri/src/`.
 - `file_system/text_editor/`: which app F4 opens a file in: the text editors LaunchServices lists, the stored choice
   (the system default, a bundle id, or a picked `.app`), and the fallback when that app is gone. Rationale: the module's
   own docs
+- `file_system/open_rules/`: Cmdr's own per-extension "open with this app" rules (macOS): the list rules, the
+  `open-with-rules.json` store, where a rule's app is now, and the Enter path that follows them. Rationale:
+  `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Open rules"
 - `about/`: the host behind "Tell me about this": routes a card by volume, runs one budgeted job per planned row on its
   own pool, streams the plan, each fact, and the AI take over one channel, and serves the agent's `about_item` through
   the one model projection. `verdict/` is the AI take (gate, peek, fence, limits). See
@@ -305,6 +314,9 @@ All under `apps/desktop/src-tauri/src/`.
 - `shell_progress/`: the write queue as one progress bar the OS shell draws (the Dock tile, the Windows taskbar button,
   the Linux launcher entry), fed by `operations_host`, throttled, mapped per OS behind a `platform/` seam. See
   `apps/desktop/src-tauri/src/shell_progress/CLAUDE.md`
+- `shell_open/`: Windows-only. "Open in Cmdr" in Explorer (the NSIS installer's verbs), the taskbar button's jump list,
+  and a second launch handing its request to the running Cmdr over a per-data-dir named pipe; paths land through
+  `reveal/`'s delivery. See `apps/desktop/src-tauri/src/shell_open/CLAUDE.md`
 - `security_log/`: The local security event log (`security-events.jsonl`): typed `SecurityEvent`s from consent, MCP,
   managed-policy, and updater hooks, one emitter that also feeds subscribers, a background writer, and the opt-out. See
   its `apps/desktop/src-tauri/src/security_log/CLAUDE.md`
@@ -398,8 +410,8 @@ All under `apps/desktop/src-tauri/src/`.
 - `reveal/`: "Reveal in Cmdr": another app's "Show in Finder" lands in a pane instead, via the undocumented
   `NSFileViewer` global default. Owns the registration state machine (macOS-only), the arriving-reveal dispatch, the
   cold-start buffer, and the `RevealDelivered` announcement. The `cmdr` terminal command and "Open in Cmdr" (a macOS
-  service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door.
-  See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
+  service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door,
+  as do Windows' Explorer verb and jump list (`shell_open/`). See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
 - `cli/`: macOS-only. The `cmdr <path>` terminal command: the bundled script's `cmdr-cli://open` URL (parsed here,
   delivered by `reveal/`), and the app menu's install link at `/usr/local/bin/cmdr`. The script is
   `apps/desktop/src-tauri/resources/bin/cmdr`. See `apps/desktop/src-tauri/src/cli/CLAUDE.md`
@@ -443,6 +455,10 @@ All under `apps/desktop/src-tauri/src/`.
   at egress, and shown as one `ManagedPolicyView`. Holds the canonical key catalog. See
   `apps/desktop/src-tauri/src/managed_policy/CLAUDE.md`; the frontend half (the settings overlay and the locked rows) is
   `apps/desktop/src/lib/managed-policy/CLAUDE.md`
+- `themes/`: Custom themes' host (`cmdr-theme`'s): the selected theme (`theme.active`, read through the policy), the
+  themes folder and its safe reads, the last good theme (persisted), the theme list and starter file, the commands, the
+  `cmdr-theme-changed` event, the native window fills, and the watcher that follows a theme file's saves. See
+  `apps/desktop/src-tauri/src/themes/CLAUDE.md`
 - `cf_plist.rs`: macOS-only. Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader
 - `redact/`: Shared PII redactor (path-shape preserving). Used by both crash and error reporters
 - `logging/`: Log directory resolver, `KeepSome(N)` post-rotation pruner, `list_recent_log_files`
@@ -456,14 +472,14 @@ All under `apps/desktop/src-tauri/src/`.
 All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`,
-`cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`,
-`cmdr-about`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and
-neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph,
-and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`,
-`cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`,
-`cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`,
-`cmdr-platform-cfg`, `cmdr-about`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork
-is an ordinary member.
+`cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`,
+`cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri`
+dependency and no reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces
+that against the `cargo metadata` graph, and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`,
+`cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`,
+`cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`,
+`cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`,
+`cmdr-theme`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
@@ -524,6 +540,13 @@ is an ordinary member.
 - `crates/cmdr-recents/`: the rules of a most-recently-used list (newest first, dedupe, cap, unique ids), pure `Vec`
   work every recents list keeps; the app's `src-tauri/src/recents/` persists each one. See
   `crates/cmdr-recents/CLAUDE.md`
+- `crates/cmdr-presets/`: the rules of a named presets list (the user's order, one per name, a cap, unique ids), pure
+  `Vec` work over a `Preset` trait that Multi-rename's and Synchronize folders' presets both keep. See
+  `crates/cmdr-presets/CLAUDE.md`
+- `crates/cmdr-theme/`: custom themes minus I/O: THE key table every theme artifact derives from, the strict color and
+  font grammars, the TOML parser with line and column per problem (one closed typed enum), the `[light]` / `[dark]` /
+  `extends` merge, completion (the contrast picks CSS can't make) into the payload, the starter file, the generated
+  schema and key files, and the built-in themes. See `crates/cmdr-theme/CLAUDE.md`
 - `crates/cmdr-about/`: the fact card behind "Tell me about this": the coverage vocabulary (`Fact`, typed unknowns), the
   pure rules (download-record decoding and its egress redaction, magic-byte type, which rows a card has, what removal
   costs, the headline, the footer's actions), the one model projection (`for_model`), and the grace-then-late gathering
@@ -710,7 +733,8 @@ is an ordinary member.
 - `apps/website/`: getcmdr.com marketing site (Astro + Tailwind v4), including the dev-only `/dev/blog` Markdown editor
   for drafting posts
 - `apps/website/public/hero/`: Hero illustration assets (frame + pane cutouts, dark/light)
-- `apps/desktop/packaging/homebrew/`: Homebrew cask shape source-of-truth and tap-bump flow
+- Homebrew: the official `cmdr` cask lives in `Homebrew/homebrew-cask`, outside this repo
+  (`docs/guides/homebrew-cask.md`)
 - `apps/desktop/packaging/group-policy/`: the Windows Group Policy and Intune template (ADMX/ADML), generated by
   `scripts/group-policy/` from the managed-policy definition. See `apps/desktop/packaging/group-policy/CLAUDE.md`
 - `scripts/check/`: Go unified check runner (~140 checks, parallel with dependency graph)

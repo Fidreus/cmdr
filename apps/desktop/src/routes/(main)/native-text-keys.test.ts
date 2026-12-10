@@ -22,6 +22,7 @@ const WINDOWS_AND_LINUX = {
     'Ctrl+End',
     'Ctrl+Shift+Home',
     'Ctrl+Shift+End',
+    'Ctrl+Z',
     'Ctrl+Backspace',
     'Ctrl+Delete',
     'Shift+Delete',
@@ -29,7 +30,7 @@ const WINDOWS_AND_LINUX = {
     'Shift+F10',
     'ContextMenu',
   ],
-  bailInField: ['Ctrl+I'],
+  bailInField: ['Ctrl+I', 'Ctrl+Shift+N', 'Alt+Enter'],
 }
 
 const EXPECTED = {
@@ -53,8 +54,9 @@ const EXPECTED = {
       '⌘⌥Backspace',
       '⌘Delete',
       '⌥Delete',
+      '⌘Z',
     ],
-    bailInField: [],
+    bailInField: ['⌘⇧N'],
   },
   windows: WINDOWS_AND_LINUX,
   linux: WINDOWS_AND_LINUX,

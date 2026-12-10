@@ -31,15 +31,19 @@ pub(crate) use step::{
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::Volume;
-use std::path::Path;
+use std::borrow::Cow;
 use std::sync::Arc;
+
+/// A path the oracle reads: a listing row's (`FileEntry.path`) or a spec's text in the
+/// volume's spelling, typed through the row door (`AppPath::from_listed_row`), the bridge's
+/// value byte for byte for canonical text. `None` for a climbing row, which names no file.
+fn row_path(text: &str) -> Option<Cow<'_, AppPath>> {
+    AppPath::from_listed_row(text).ok()
+}
 
 /// Reads a whole file off a volume, or `None` when it isn't there.
 pub(super) async fn try_read_all(vol: &Arc<dyn Volume>, path: &str) -> Option<Vec<u8>> {
-    let mut stream = vol
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new(path)))
-        .await
-        .ok()?;
+    let mut stream = vol.open_read_stream(&row_path(path)?).await.ok()?;
     let mut out = Vec::new();
     while let Some(Ok(chunk)) = stream.next_chunk().await {
         out.extend_from_slice(&chunk);
@@ -51,24 +55,17 @@ pub(super) async fn try_read_all(vol: &Arc<dyn Volume>, path: &str) -> Option<Ve
 /// with `/`. Diagnostic only: it makes a failure message show the tree that was
 /// actually there instead of just naming the byte that went missing.
 pub(super) async fn collect_paths(vol: &Arc<dyn Volume>, root: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut stack = vec![root.to_string()];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = vol
-            .list_directory(&AppPath::legacy_unchecked(Path::new(&dir)), None)
-            .await
-        else {
-            continue;
-        };
-        for entry in entries {
+    let mut out: Vec<String> = walk_entries(vol, root)
+        .await
+        .into_iter()
+        .map(|entry| {
             if entry.is_directory {
-                stack.push(entry.path.clone());
-                out.push(format!("{}/", entry.path));
+                format!("{}/", entry.path.wire())
             } else {
-                out.push(entry.path.clone());
+                entry.path.wire().into_owned()
             }
-        }
-    }
+        })
+        .collect();
     out.sort();
     out
 }
@@ -79,20 +76,32 @@ pub(super) async fn collect_paths(vol: &Arc<dyn Volume>, root: &str) -> Vec<Stri
 /// files out from under any path a test could predict.
 pub(super) async fn collect_contents(vol: &Arc<dyn Volume>, root: &str) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
+    for entry in walk_entries(vol, root).await {
+        if !entry.is_directory
+            && let Some(bytes) = try_read_all(vol, &entry.path.wire()).await
+        {
+            out.push(bytes);
+        }
+    }
+    out
+}
+
+/// Every entry reachable under `root`, folders included, walked depth-first. A
+/// folder that won't list (or a row that names no file) is passed over: the
+/// readers above are diagnostic and evidence-gathering, never the thing tested.
+async fn walk_entries(vol: &Arc<dyn Volume>, root: &str) -> Vec<cmdr_fs::entry::FileEntry> {
+    let mut out = Vec::new();
     let mut stack = vec![root.to_string()];
     while let Some(dir) = stack.pop() {
-        let Ok(entries) = vol
-            .list_directory(&AppPath::legacy_unchecked(Path::new(&dir)), None)
-            .await
-        else {
+        let Some(dir) = row_path(&dir) else { continue };
+        let Ok(entries) = vol.list_directory(&dir, None).await else {
             continue;
         };
         for entry in entries {
             if entry.is_directory {
-                stack.push(entry.path.clone());
-            } else if let Some(bytes) = try_read_all(vol, &entry.path).await {
-                out.push(bytes);
+                stack.push(entry.path.wire().into_owned());
             }
+            out.push(entry);
         }
     }
     out

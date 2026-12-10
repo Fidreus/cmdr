@@ -82,7 +82,7 @@ async fn auto_yield_parks_before_next_window_then_resumes_byte_exact() {
                     Some(false),
                     SourceFileFacts::default(),
                     &dest_drv,
-                    &crate::testing::app_path_of(Path::new("movie.bin")),
+                    &crate::testing::under_root(&*dest_drv, "movie.bin"),
                     &state_drv,
                     &CreatedPaths::default(),
                     &progress_drv,
@@ -198,7 +198,7 @@ async fn auto_yield_debounces_a_burst_into_one_park() {
                     Some(false),
                     SourceFileFacts::default(),
                     &dest_drv,
-                    &crate::testing::app_path_of(Path::new("movie.bin")),
+                    &crate::testing::under_root(&*dest_drv, "movie.bin"),
                     &state_drv,
                     &CreatedPaths::default(),
                     &progress_drv,
@@ -307,7 +307,7 @@ async fn auto_yield_min_progress_floor_prevents_starvation() {
                     Some(false),
                     SourceFileFacts::default(),
                     &dest_drv,
-                    &crate::testing::app_path_of(Path::new("movie.bin")),
+                    &crate::testing::under_root(&*dest_drv, "movie.bin"),
                     &state_drv,
                     &CreatedPaths::default(),
                     &progress_drv,
@@ -403,7 +403,7 @@ async fn auto_yield_cancel_while_yielding_keeps_no_partial() {
                     Some(false),
                     SourceFileFacts::default(),
                     &dest_drv,
-                    &crate::testing::app_path_of(Path::new("movie.bin")),
+                    &crate::testing::under_root(&*dest_drv, "movie.bin"),
                     state_ref,
                     &CreatedPaths::default(),
                     &progress_drv,
@@ -446,7 +446,7 @@ async fn auto_yield_cancel_while_yielding_keeps_no_partial() {
                 "cancel wins over an auto-yield: the copy ends Cancelled, got {result:?}"
             );
             assert!(
-                !dest.exists(&AppPath::legacy_unchecked(Path::new("movie.bin"))).await,
+                !dest.exists(&crate::testing::under_root(&*dest, "movie.bin")).await,
                 "a cancelled auto-yielding copy leaves no partial dest file"
             );
         })
@@ -490,7 +490,7 @@ async fn non_mtp_source_never_auto_yields_for_foreground() {
         Some(false),
         SourceFileFacts::default(),
         &dest,
-        &crate::testing::app_path_of(Path::new("movie.bin")),
+        &crate::testing::under_root(&*dest, "movie.bin"),
         &state,
         &CreatedPaths::default(),
         &LeafProgressLedger::silent_source(Arc::clone(&state)),
@@ -547,7 +547,7 @@ async fn yield_capable_source_with_no_foreground_pending_never_self_yields() {
                     Some(false),
                     SourceFileFacts::default(),
                     &dest_drv,
-                    &crate::testing::app_path_of(Path::new("movie.bin")),
+                    &crate::testing::under_root(&*dest_drv, "movie.bin"),
                     &state_drv,
                     &CreatedPaths::default(),
                     &LeafProgressLedger::silent_source(Arc::clone(&state)),

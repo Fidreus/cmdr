@@ -70,12 +70,12 @@ async fn plan(
     let on_progress = |_tick: PlanProgress<'_>| *ticks.lock().unwrap() += 1;
     plan_sources(
         source,
-        &[PathBuf::from("/photos")],
+        &[crate::testing::app_path_buf("/photos")],
         ConflictResolution::Stop,
         state,
         events,
         "op-plan-outage",
-        Path::new("/out/photos.zip"),
+        cmdr_fs::app_path!("/out/photos.zip"),
         &on_progress,
     )
     .await

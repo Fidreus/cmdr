@@ -4,6 +4,7 @@
 use cmdr_fs::app_path;
 use cmdr_local::LocalPosixVolume;
 use std::ops::ControlFlow;
+use std::path::Path;
 
 use super::*;
 use crate::archive_edit::fresh_pipeline::produce_into;
@@ -131,7 +132,7 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
             &state.scope().host().runtime(),
             &plan,
             destination,
-            PathBuf::from("archive.zip"),
+            crate::testing::app_path_of(Path::new("archive.zip")),
             &CompressSettings::default(),
             progress,
             cancellation,
@@ -410,7 +411,7 @@ fn incompressible(len: usize) -> Vec<u8> {
 
 fn sibling_temps(dir: &[cmdr_fs::entry::FileEntry]) -> Vec<String> {
     dir.iter()
-        .map(|entry| entry.name.clone())
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(".cmdr-tmp-"))
         .collect()
 }
@@ -464,8 +465,8 @@ impl GatedRun {
         let start = engine
             .compress_start(
                 Arc::clone(&events) as Arc<dyn OperationEventSink>,
-                source,
-                vec![PathBuf::from("big.bin")],
+                Arc::clone(&source),
+                crate::testing::local_sources(&source, &["big.bin"]),
                 PathBuf::from("/share/archive.zip"),
                 id.clone(),
                 ConflictResolution::Overwrite,
@@ -659,8 +660,8 @@ async fn a_file_whose_name_holds_a_backslash_compresses_and_validates() {
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source,
-            vec![PathBuf::from("a\\b.txt")],
+            Arc::clone(&source),
+            crate::testing::local_sources(&source, &["a\\b.txt"]),
             archive.clone(),
             super::super::test_support::unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -703,7 +704,10 @@ async fn compress_local_selection(
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source,
-            selected.iter().map(PathBuf::from).collect(),
+            selected
+                .iter()
+                .map(|name| source_dir.join(cmdr_fs::native_text::os_path_buf(*name)))
+                .collect(),
             archive.clone(),
             super::super::test_support::unique_lane_id(),
             ConflictResolution::Overwrite,
@@ -848,7 +852,7 @@ async fn validation_rejects_byte_count_drift_before_parsing() {
     assert!(
         validate_stage(
             &volume,
-            Path::new("archive.zip"),
+            &crate::testing::app_path_of(Path::new("archive.zip")),
             9,
             8,
             &ExpectedIndex::of_names([]),
@@ -872,7 +876,7 @@ async fn validation_rejects_corrupt_zip_bytes_even_when_counts_agree() {
     assert!(
         validate_stage(
             &volume,
-            Path::new("archive.zip"),
+            &crate::testing::app_path_of(Path::new("archive.zip")),
             size,
             size,
             &ExpectedIndex::of_names([]),

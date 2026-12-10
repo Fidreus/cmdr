@@ -27,7 +27,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashSet;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
@@ -38,9 +37,9 @@ use super::super::transfer_probe::{TaskPhase, set_task_phase};
 use super::super::volume_outage::through_outages;
 use super::conflict::{ResolvedConflict, resolve_volume_conflict};
 use super::folder_metadata::SourceFolderDates;
-use super::landing::{DestFolder, NewName, where_it_lands};
+use super::landing::{DestFolder, NewName, destination_refuses_name, where_it_lands};
 use super::link_cycle::{Descending, RootLinks, WalkPath, descend_into, skip_link_back_up, walk_root};
-use super::listed_name::{ListedName, into_std, listed_path, shown_under, std_of};
+use super::listed_name::{ListedName, listed_path, shown_under};
 use super::merge_ctx::{CreatedPaths, FileWindow, MergeCtx};
 use super::merge_leaves::{
     LeafPool, LeafRow, RefusedChild, RefusedFolder, copy_leaf, copy_link_leaf, refuse_child, skip_if_folder_refused,
@@ -49,7 +48,7 @@ use super::preflight::SourceFileFacts;
 use super::rename_merge::merges_as_a_directory;
 use super::strategy::Replaces;
 use super::strategy::{LandingName, staging_for};
-use super::transfer_error::{AtPath, PathRole, PathedVolumeError};
+use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{DirectoryCreation, Volume, VolumeError};
 
@@ -181,7 +180,7 @@ pub(super) async fn copy_directory_streaming(
     // failed or cancelled subtree returned above and dates nothing.
     let mut folders = std::mem::take(&mut pool.folders);
     if root == DirectoryCreation::Created {
-        folders.note_filled(dest_path.to_owned(), std_of(source_path).into_owned(), source_dates);
+        folders.note_filled(dest_path.to_owned(), source_path.to_owned(), source_dates);
     }
     match plan {
         // PLAN MODE wrote no file yet: the data pass dates the folders once its
@@ -347,15 +346,11 @@ impl<'a> Walk<'a, '_> {
         } = *self;
         let source_path: &AppPath = &at.source;
         let dest_path_app: &AppPath = &at.dest;
-        // The same level for the bodies that still take `std::path` (the ledger,
-        // the host's announce, the listing seam): a borrow for UTF-8.
-        let dest_path_std = std_of(dest_path_app);
-        let dest_path: &Path = &dest_path_std;
         let join_dir = match dest_path_app.to_canonical() {
             Ok(canonical) => canonical.into_owned(),
             Err(_) => dest_path_app.to_owned(),
         };
-        state.scope().host().announce_on(&**dest_volume, dest_path);
+        state.scope().host().announce_app_on(&**dest_volume, dest_path_app);
         // Say what this task is doing before the first `.await` of the level. A
         // walk parks on listings, so a stack sample sees nothing and the dump would
         // otherwise still read `spawned` however long the tree takes. Each leaf
@@ -471,7 +466,7 @@ impl<'a> Walk<'a, '_> {
                         // into it (`crate::hidden_links`); a source link is carried.
                         let dest_index = if level_pre_existed {
                             let listed =
-                                crate::hidden_links::list_marking_hidden_links(dest_volume.as_ref(), dest_path);
+                                crate::hidden_links::list_marking_hidden_links(dest_volume.as_ref(), dest_path_app);
                             Some(DestNameIndex::build(listed.await?))
                         } else {
                             None
@@ -489,7 +484,10 @@ impl<'a> Walk<'a, '_> {
                     };
                     // Each leg's failure is its own volume's: a share that won't create the
                     // nested folder is the destination's refusal, at the destination path.
-                    Ok::<_, PathedVolumeError>((dest_index.at_destination(dest_path)?, entries.at_source(source_path)?))
+                    Ok::<_, PathedVolumeError>((
+                        dest_index.at_destination(dest_path_app)?,
+                        entries.at_source(source_path)?,
+                    ))
                 },
             ))
             .await?;
@@ -497,34 +495,35 @@ impl<'a> Walk<'a, '_> {
         // An OS junk file the person asked to leave out is no part of the transfer:
         // never copied, and never in the tree or the totals the scan already left
         // it out of. A move's sweep removes it with its folder (`source_sweep.rs`).
-        entries.retain(|entry| !state.os_junk.leaves_out_str(&entry.name, merges_as_a_directory(entry)));
+        entries.retain(|entry| {
+            !state
+                .os_junk
+                .leaves_out_str(&entry.name.wire(), merges_as_a_directory(entry))
+        });
         // Tree order, whatever order the backend listed in (SMB and MTP don't
         // sort): the walker starts files, asks conflicts, and creates folders in
         // the order the progress tree shows. `DETAILS.md` § "Processing order".
-        TreeOrder::active(state.scope().host()).sort(&mut entries, |entry| {
-            (merges_as_a_directory(entry), entry.name.as_str())
-        });
+        TreeOrder::active(state.scope().host())
+            .sort(&mut entries, |entry| (merges_as_a_directory(entry), entry.name.wire()));
         // A move sweeps exactly the folders this walk listed; anything else it
         // finds in the source afterwards arrived later and stays.
         created.record_walked_source_dir(source_path);
+        let names: Vec<std::borrow::Cow<'_, str>> = entries.iter().map(|entry| entry.name.wire()).collect();
         let tree = progress.tree().level(
             at.folder,
-            entries.iter().map(|entry| {
-                (
-                    entry.name.as_str(),
-                    merges_as_a_directory(entry),
-                    entry.size.unwrap_or(0),
-                )
-            }),
+            entries
+                .iter()
+                .zip(&names)
+                .map(|(entry, name)| (&**name, merges_as_a_directory(entry), entry.size.unwrap_or(0))),
         );
         // Keyed by the composed spelling: two names that differ only in Unicode
         // form land on one name wherever the destination composes new names, and
         // meet as look-alikes everywhere else (#1691).
         let repeats = {
             let mut seen: HashSet<std::borrow::Cow<'_, str>> = HashSet::with_capacity(entries.len());
-            entries
+            names
                 .iter()
-                .map(|entry| !seen.insert(cmdr_fs::name_fold::composed(&entry.name)))
+                .map(|name| !seen.insert(cmdr_fs::name_fold::composed(name)))
                 .collect()
         };
         Ok(Level {
@@ -560,8 +559,6 @@ impl<'a> Walk<'a, '_> {
         } = *self;
         let source_path: &AppPath = &at.source;
         let dest_path_app: &AppPath = &at.dest;
-        let dest_path_std = std_of(dest_path_app);
-        let dest_path: &Path = &dest_path_std;
         let Level {
             join_dir,
             entries,
@@ -604,7 +601,8 @@ impl<'a> Walk<'a, '_> {
             };
             // ❗ The source's listing named this child, and a hostile server or
             // device can name it `../x` or `/x`: ❌ never join it raw.
-            let name = ListedName::new(&entry.name)
+            let name_text = entry.name.wire();
+            let name = ListedName::new(&name_text)
                 .map_err(VolumeError::from)
                 .at_source(&*child_source)?;
             // A plain name this folder's path can't hold (a drive or UNC folder
@@ -614,11 +612,15 @@ impl<'a> Walk<'a, '_> {
             // the whole folder. Nothing is written for it, so the place the question
             // names is display text only: the folder's text and the name as listed.
             if name.under(join_dir).is_err() {
-                let child_row = tree_level.child(&entry.name, merges_as_a_directory(entry), entry.size.unwrap_or(0));
+                let child_row = tree_level.child(
+                    &entry.name.wire(),
+                    merges_as_a_directory(entry),
+                    entry.size.unwrap_or(0),
+                );
                 let refused = RefusedChild {
                     entry,
                     source: child_source,
-                    dest: shown_under(join_dir, &entry.name),
+                    dest: shown_under(join_dir, &name_text),
                     node: child_row,
                 };
                 refuse_child(pool, merge, created, progress, source_volume, refused).await?;
@@ -636,19 +638,23 @@ impl<'a> Walk<'a, '_> {
                 // The probe asked the destination, about the name the child would take.
                 .map_err(|e| match name.under(join_dir) {
                     Ok(asked) => PathedVolumeError::new(PathRole::Destination, &asked, e),
-                    Err(_) => PathedVolumeError::new(PathRole::Destination, dest_path, e),
+                    Err(_) => PathedVolumeError::new(PathRole::Destination, dest_path_app, e),
                 })?
                 .into_parts();
             let dest_hit = dest_hit.as_ref();
             // The scan's kind, which counts a link as one entry even where this
             // walk descends through it (a backend whose listing follows links).
-            let child_row = tree_level.child(&entry.name, merges_as_a_directory(entry), entry.size.unwrap_or(0));
+            let child_row = tree_level.child(
+                &entry.name.wire(),
+                merges_as_a_directory(entry),
+                entry.size.unwrap_or(0),
+            );
 
             // A name the destination refuses is refused before anything is written
             // for it: a driver that strips it (vfat's trailing period) would land it
             // on a sibling, or merge a folder into one
             // (`crate::name_rules::DestinationNames`). Asked like a landing's refusal.
-            if state.destination_names.refuses(std::ffi::OsStr::new(&entry.name)) {
+            if destination_refuses_name(state, &name.app) {
                 let refused = RefusedChild {
                     entry,
                     source: child_source,
@@ -664,7 +670,7 @@ impl<'a> Walk<'a, '_> {
             // out whole, recorded like a deep Skip so a move's sweep keeps it.
             if merge
                 .and_then(|ctx| ctx.locked)
-                .is_some_and(|locked| locked.skips(&std_of(&child_source)))
+                .is_some_and(|locked| locked.skips_at(&child_source))
             {
                 let skipped_bytes = if entry.is_directory { 0 } else { entry.size.unwrap_or(0) };
                 created.record_skip(child_source.clone(), skipped_bytes);
@@ -678,7 +684,7 @@ impl<'a> Walk<'a, '_> {
                 Some(links) if entry.is_symlink && plan.is_none() => {
                     pool.drive(through_outages(state, &[source_volume, dest_volume], || async {
                         links
-                            .target_of_listed(state, source_volume, dest_volume, &std_of(&child_source))
+                            .target_of_listed(state, source_volume, dest_volume, &child_source)
                             .await
                             .at_source(&*child_source)
                     }))
@@ -748,9 +754,7 @@ impl<'a> Walk<'a, '_> {
             // a same-named dest LEAF (a file or a link: a type mismatch). If there's
             // a dest hit and we have merge context, route it through the file-policy
             // resolver.
-            // From here the child is a leaf (or a renamed folder root); the resolver
-            // still takes `std::path`, so it reads the destination's spelling.
-            let child_dest_std = std_of(&child_dest).into_owned();
+            // From here the child is a leaf (or a renamed folder root).
             let mut write_dest = child_dest.clone();
             let mut replaces = Replaces::Nothing;
             // Nothing has resolved a conflict for this child yet, so the name it is
@@ -817,8 +821,7 @@ impl<'a> Walk<'a, '_> {
                 // merge context nobody freed the name, and descending would merge
                 // into the leaf that holds it (THROUGH it, for a link): refuse.
                 if dest_hit.is_some() && merge.is_none() {
-                    return Err(VolumeError::AlreadyExists(child_dest_std.display().to_string()))
-                        .at_destination(&*child_dest);
+                    return Err(VolumeError::AlreadyExists(failed_path_text(&child_dest))).at_destination(&*child_dest);
                 }
                 // Type-mismatch Overwrite/Rename that resolved to Proceed: the
                 // resolver already set aside/relocated the dest leaf, so descend
@@ -945,7 +948,7 @@ impl<'a> Walk<'a, '_> {
         match outcome {
             Ok(made) => {
                 if made == DirectoryCreation::Created {
-                    pool.folders.note_filled(child.dest, into_std(child.source), then.dates);
+                    pool.folders.note_filled(child.dest, child.source, then.dates);
                 }
                 Ok(())
             }

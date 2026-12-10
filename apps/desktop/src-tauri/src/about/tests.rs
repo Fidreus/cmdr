@@ -127,7 +127,7 @@ fn local(path: &std::path::Path) -> Gathered {
 /// [`local`] under `caps` of the test's choosing: a session cell that holds the Download row
 /// runs on every OS, Windows included, whose own caps plan none.
 fn local_with(path: &std::path::Path, caps: OsCaps) -> Gathered {
-    let path = crate::test_support::native_app_path(path).into_string();
+    let path = crate::test_support::native_app_path(path).wire().into_owned();
     let probed = probe(&path, None).expect("the fixture is there");
     local_gathered(&path, probed, ItemText::new("Macintosh HD"), caps, Sources::none())
 }
@@ -270,7 +270,7 @@ async fn a_hard_linked_file_counts_its_other_name() {
     let file = dir.as_ref().join("a.txt");
     std::fs::write(&file, "shared").expect("write the fixture");
     std::fs::hard_link(&file, dir.as_ref().join("b.txt")).expect("link it");
-    let probed = probe(crate::test_support::native_app_path(&file).as_str(), None).expect("the fixture is there");
+    let probed = probe(&crate::test_support::native_app_path(&file).wire(), None).expect("the fixture is there");
     let Fact::Known(identity) = probed.identity else {
         panic!("identity is known");
     };
@@ -283,7 +283,7 @@ fn a_missing_path_is_unavailable_not_a_card_of_unknowns() {
     let dir = TestDir::new("about-missing");
     let missing = dir.as_ref().join("gone.txt");
     assert_eq!(
-        probe(crate::test_support::native_app_path(&missing).as_str(), None).map(|_| ()),
+        probe(&crate::test_support::native_app_path(&missing).wire(), None).map(|_| ()),
         Err(super::event::AboutUnavailable::NotFound)
     );
 }
@@ -321,14 +321,14 @@ fn a_symlink_is_about_the_link_and_reads_nothing_through_it() {
     #[cfg(unix)]
     {
         let probed =
-            probe(crate::test_support::native_app_path(&link).as_str(), None).expect("a dangling link is still there");
+            probe(&crate::test_support::native_app_path(&link).wire(), None).expect("a dangling link is still there");
         assert_eq!(probed.target, AboutTarget::Symlink);
         let Fact::Known(identity) = &probed.identity else {
             panic!("identity is known");
         };
         assert_eq!(identity.symlink_target, Some(ItemText::new("/nowhere/at/all")));
         let gathered = local_gathered(
-            crate::test_support::native_app_path(&link).as_str(),
+            &crate::test_support::native_app_path(&link).wire(),
             probed,
             ItemText::new("Macintosh HD"),
             macos(),
@@ -353,7 +353,7 @@ fn a_link_into_a_mount_that_isnt_a_local_disk_is_described_as_a_link() {
     let dir = TestDir::new("about-link-off-disk");
     let link = dir.as_ref().join("nas");
     std::os::unix::fs::symlink(elsewhere, &link).expect("make the link");
-    let path = crate::test_support::native_app_path(&link).into_string();
+    let path = crate::test_support::native_app_path(&link).wire().into_owned();
     let probed = probe(&path, None).expect("the link is there");
     assert_eq!(probed.target, AboutTarget::Symlink);
     assert!(probed.on_local_disk, "a link lives where its parent lives");
@@ -362,7 +362,7 @@ fn a_link_into_a_mount_that_isnt_a_local_disk_is_described_as_a_link() {
         "reading through it reaches the other mount"
     );
     assert!(!super::place::reaches_a_share(
-        crate::test_support::native_app_path(dir.as_ref()).as_str()
+        &crate::test_support::native_app_path(dir.as_ref()).wire()
     ));
 }
 
@@ -442,10 +442,10 @@ fn a_local_looking_path_on_a_network_mount_runs_no_local_job() {
     let dir = TestDir::new("about-through-a-link");
     let file = dir.as_ref().join("on-the-share.txt");
     std::fs::write(&file, "x").expect("write the fixture");
-    let mut probed = probe(crate::test_support::native_app_path(&file).as_str(), None).expect("the fixture is there");
+    let mut probed = probe(&crate::test_support::native_app_path(&file).wire(), None).expect("the fixture is there");
     probed.on_local_disk = false;
     let gathered = local_gathered(
-        crate::test_support::native_app_path(&file).as_str(),
+        &crate::test_support::native_app_path(&file).wire(),
         probed,
         ItemText::new("Macintosh HD"),
         macos(),
@@ -619,7 +619,7 @@ async fn a_cancel_that_beats_its_start_makes_the_start_send_nothing() {
     super::commands::start(
         super::event::AboutRequest {
             request_id,
-            path: crate::test_support::native_app_path(&file).into_string(),
+            path: crate::test_support::native_app_path(&file).wire().into_owned(),
             volume_id: None,
             is_directory: Some(false),
         },
@@ -659,7 +659,7 @@ async fn the_facts_dont_wait_for_the_verdicts_gate() {
     super::commands::start(
         super::event::AboutRequest {
             request_id: "about-test-gate-held".to_string(),
-            path: crate::test_support::native_app_path(&folder).into_string(),
+            path: crate::test_support::native_app_path(&folder).wire().into_owned(),
             volume_id: None,
             is_directory: Some(true),
         },
@@ -754,10 +754,10 @@ async fn copy_with_cmdr(
         Arc::clone(&events) as Arc<dyn cmdr_operations::OperationEventSink>,
         HISTORY_DISK.to_string(),
         disk(),
-        vec![source.to_path_buf()],
+        vec![cmdr_operations::testing::app_path_of(source)],
         HISTORY_DISK.to_string(),
         disk(),
-        into.to_path_buf(),
+        cmdr_operations::testing::app_path_of(into),
         cmdr_operations::VolumeCopyConfig::default(),
         cmdr_operation_log::types::Initiator::User,
         None,
@@ -774,7 +774,7 @@ async fn copy_with_cmdr(
 
 #[cfg(target_os = "macos")]
 fn with_history(path: &std::path::Path, log: &cmdr_operations::testing::TestOperationLog) -> Gathered {
-    let path = crate::test_support::native_app_path(path).into_string();
+    let path = crate::test_support::native_app_path(path).wire().into_owned();
     let probed = probe(&path, None).expect("the fixture is there");
     local_gathered(
         &path,
@@ -879,8 +879,8 @@ fn fake_installed_apps() -> Vec<cmdr_about::owner::KnownApp> {
 /// A card for `path` whose owner is asked against `home`, a fixture home, with a
 /// fake list of installed apps: ❌ never the real `~/Library`.
 fn in_a_fixture_home(path: &std::path::Path, home: &std::path::Path) -> Gathered {
-    let path = crate::test_support::native_app_path(path).into_string();
-    let probed = probe(&path, Some(crate::test_support::native_app_path(home).as_str())).expect("the fixture is there");
+    let path = crate::test_support::native_app_path(path).wire().into_owned();
+    let probed = probe(&path, Some(&*crate::test_support::native_app_path(home).wire())).expect("the fixture is there");
     local_gathered(
         &path,
         probed,
@@ -890,7 +890,7 @@ fn in_a_fixture_home(path: &std::path::Path, home: &std::path::Path) -> Gathered
             owner: cmdr_about::owner::OwnerQuestion::of(
                 &path,
                 &cmdr_about::owner::HomeFolders::english(
-                    crate::test_support::native_app_path(home).as_str(),
+                    &crate::test_support::native_app_path(home).wire(),
                     cmdr_about::owner::DiskLayout::Mac,
                 ),
             ),
@@ -989,7 +989,7 @@ fn a_scratch_file_sits_on_a_local_disk() {
     let dir = TestDir::new("about-local-disk");
     let file = dir.join("notes.txt");
     std::fs::write(&file, "x").expect("write the fixture");
-    let path = crate::test_support::native_app_path(&file).into_string();
+    let path = crate::test_support::native_app_path(&file).wire().into_owned();
     assert!(super::place::sits_on_a_local_disk(&path), "{path}");
     assert!(!super::place::reaches_a_share(&path), "{path}");
 }
@@ -1127,7 +1127,7 @@ async fn a_path_that_names_no_place_gets_no_card() {
         request_id: "about-test-dotdot".to_string(),
         path: format!(
             "{}/sub/../notes.txt",
-            crate::test_support::native_app_path(dir.as_ref()).as_str()
+            crate::test_support::native_app_path(dir.as_ref()).wire()
         ),
         volume_id: None,
         is_directory: Some(false),

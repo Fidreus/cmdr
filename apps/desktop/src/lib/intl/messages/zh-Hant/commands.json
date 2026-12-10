@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {還原} windows {還原} other {還原}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。} windows {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。} other {開啟操作記錄，讓你選擇要復原的內容。在文字欄位中，則還原你輸入的內容。}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "切換選單列",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "重新載入主題",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "重新讀取你的主題檔案並套用",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 > 外觀 > 顏色和格式」選一個。} linuxGnome {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「偏好設定 > 外觀 > 顏色和格式」選一個。} linuxKde {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 Cmdr > 外觀 > 顏色和格式」選一個。} other {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 > 外觀 > 顏色和格式」選一個。}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "已重新載入你的主題檔案，檢查過了，一切正常。",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "依名稱排序",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "開啟檔案或資料夾",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "進去瀏覽",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "進入游標所在的封存檔、文件或 App 套件瀏覽，不論 Enter 鍵設成什麼。其他項目則像按下 Enter 鍵一樣開啟。",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "用 App 開啟",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "用你的規則選的 App 開啟游標所在的項目，沒有規則時則用預設 App，不論 Enter 鍵設成什麼。",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "前往上層資料夾",
   "@commands.navParent.label": {

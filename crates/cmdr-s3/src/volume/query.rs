@@ -5,7 +5,7 @@
 //! calls and nothing else (❌ no HEAD per child), and a stat is one HEAD plus,
 //! only when that finds no object, one bounded folder probe.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, Namer};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_fs::entry::FileEntry;
@@ -173,7 +173,7 @@ impl S3Volume {
     /// and that file's `<name> (file)` row only ever the file (`paths.rs`).
     pub(super) async fn get_metadata_impl(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
         let Resolved { remote, holder } = self.resolve(path)?;
-        let not_here = || VolumeError::NotFound(path.as_str().to_owned());
+        let not_here = || VolumeError::NotFound(path.wire().into_owned());
         match target_of(&remote) {
             Target::Account => self.folder_entry(&self.name, &remote, None).ok_or_else(not_here),
             Target::Bucket(bucket) => {
@@ -246,7 +246,8 @@ impl S3Volume {
                 archived,
                 ..
             } => {
-                let mut entry = FileEntry::new(name, self.row_path(&remote)?, false, false);
+                let row_path = self.row_path(&remote)?;
+                let mut entry = FileEntry::native_or_skipped(&name, &row_path, Namer::Bytes, false, false)?;
                 entry.size = Some(size);
                 entry.modified_at = modified.and_then(unix_secs);
                 entry.in_cold_storage = archived;
@@ -260,7 +261,8 @@ impl S3Volume {
     /// named something off this place's root.
     /// A folder row: a prefix, or (through [`bucket_row`]) a bucket.
     pub(super) fn folder_entry(&self, name: &str, remote: &str, created: Option<SystemTime>) -> Option<FileEntry> {
-        let mut entry = FileEntry::new(name.to_string(), self.row_path(remote)?, true, false);
+        let row_path = self.row_path(remote)?;
+        let mut entry = FileEntry::native_or_skipped(name, &row_path, Namer::Bytes, true, false)?;
         entry.created_at = created.and_then(unix_secs);
         Some(entry)
     }
@@ -276,7 +278,8 @@ impl S3Volume {
         } else {
             format!("{name}{FILE_SUFFIX}")
         };
-        let mut entry = FileEntry::new(name, self.row_path(&shown)?, false, false);
+        let row_path = self.row_path(&shown)?;
+        let mut entry = FileEntry::native_or_skipped(&name, &row_path, Namer::Bytes, false, false)?;
         entry.size = head.object_length();
         entry.modified_at = modified_from_head(head.header(MTIME_HEADER), head.header("last-modified"));
         let carried = carried_from_headers(head.header(BTIME_HEADER), head.header(MODE_HEADER));

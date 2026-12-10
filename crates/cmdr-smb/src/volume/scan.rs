@@ -7,19 +7,16 @@ use super::SmbVolume;
 use super::dfs_links::link_stat;
 use super::links::stat_through_link;
 use super::mapping::{filetime_to_unix_secs, map_smb_error};
-use super::mutation::listing_key;
 use super::session::SessionLease;
-use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, ListedFolder, Namer, PathArithmetic, is_escape};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::descent::{Descent, MAX_WALK_DEPTH, Refusal};
-use cmdr_fs::volume::scan_walk::{conflicts_against, fold_batch_at};
+use cmdr_fs::volume::scan_walk::{conflicts_against, fold_batch};
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, NotAChildName, ScanBoundary, ScanConflict, SourceItemInfo, VolumeError,
 };
 use log::{debug, warn};
-use std::borrow::Cow;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 
@@ -29,12 +26,12 @@ fn note_refused_folder(path: &AppPath, refusal: Refusal) {
     match refusal {
         Refusal::LinkLoop => debug!(
             "SmbVolume::scan: leaving out {}, a link back to a folder the walk is inside",
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         ),
         Refusal::TooDeep => warn!(
             // allowed-pluralize-noun: MAX_WALK_DEPTH is the constant 128, never one.
             "SmbVolume::scan: stopping at {}, more than {MAX_WALK_DEPTH} levels down",
-            LogPrivate::dir_path(path.as_str())
+            LogPrivate::dir_path(path)
         ),
     }
 }
@@ -98,7 +95,7 @@ impl SmbVolume {
                 // The lease is inside the read: a share that dropped fails it
                 // too, and a run after the wait takes the new session's.
                 let info = boundary
-                    .through_outages(&for_boundary(caller_path), || async {
+                    .through_outages(caller_path, || async {
                         let SessionLease {
                             tree,
                             mut conn,
@@ -123,7 +120,7 @@ impl SmbVolume {
                     result.total_bytes = info.size;
                     result.dedup_bytes = info.size;
                     result.top_level_is_directory = false;
-                    boundary.file(&for_boundary(caller_path), info.size).await?;
+                    boundary.file(caller_path, info.size).await?;
                     return Ok(result);
                 }
             }
@@ -136,16 +133,14 @@ impl SmbVolume {
             while let Some((folder_smb, folder_caller, descent)) = pending.pop() {
                 boundary.check().await?;
                 result.dir_count += 1;
-                boundary.dir(&for_boundary(&folder_caller)).await?;
+                boundary.dir(&folder_caller).await?;
                 // The listing asks for the folder by the path its display spelling
                 // converts back to, as every pane listing does.
                 let listed_smb = self.smb_path_of(&self.to_display_path(&folder_smb))?;
                 // A listing a dropped share cut off runs again once the scan's
                 // owner has waited it out; nothing below counts until it answers.
                 let listing = boundary
-                    .through_outages(&for_boundary(&folder_caller), || {
-                        self.list_smb_directory_with_nodes(&listed_smb)
-                    })
+                    .through_outages(&folder_caller, || self.list_smb_directory_with_nodes(&listed_smb))
                     .await?;
                 // The folder's own id, from its `.` row, so a link straight back
                 // to it (or to the walk's root) is caught on the first lap.
@@ -155,10 +150,10 @@ impl SmbVolume {
                 let mut subfolders = Vec::new();
                 for entry in &listing.rows {
                     // An OS junk file the transfer leaves out is no part of it (#314, #1305).
-                    if boundary.leaves_out(&entry.name, entry.is_directory) {
+                    if boundary.leaves_out(&entry.name.wire(), entry.is_directory) {
                         continue;
                     }
-                    let child_caller = child_of(&folder, &entry.name)?;
+                    let child_caller = child_of(&folder, &entry.name.wire())?;
                     if entry.is_directory {
                         // The row's bare index number: this walk keys on index
                         // numbers alone, all on this one share.
@@ -169,9 +164,9 @@ impl SmbVolume {
                         match descent.child(node) {
                             Ok(child) => {
                                 let child_smb = if folder_smb.is_empty() {
-                                    entry.name.clone()
+                                    entry.name.wire().into_owned()
                                 } else {
-                                    format!("{}/{}", folder_smb, entry.name)
+                                    format!("{}/{}", folder_smb, entry.name.wire())
                                 };
                                 subfolders.push((child_smb, child_caller, child));
                             }
@@ -181,9 +176,7 @@ impl SmbVolume {
                         result.file_count += 1;
                         result.total_bytes += entry.size.unwrap_or(0);
                         result.dedup_bytes += entry.size.unwrap_or(0);
-                        boundary
-                            .file(&for_boundary(&child_caller), entry.size.unwrap_or(0))
-                            .await?;
+                        boundary.file(&child_caller, entry.size.unwrap_or(0)).await?;
                     }
                 }
                 // Reversed, so the stack walks them in listing order.
@@ -271,14 +264,18 @@ impl SmbVolume {
                 // Cache oracle lookups so two paths sharing a parent only pay
                 // one cache scan + clone. Value: indexed-by-name view over the
                 // cached entries, or None if the oracle missed for this parent.
-                let mut parent_cache: HashMap<Cow<'_, Path>, Option<Vec<FileEntry>>> = HashMap::new();
+                let mut parent_cache: HashMap<&AppPath, Option<Vec<FileEntry>>> = HashMap::new();
                 for (idx, path) in paths.iter().enumerate() {
-                    let original_parent = path.parent().map_or(Cow::Borrowed(Path::new("")), listing_key);
-                    let entries = parent_cache.entry(original_parent.clone()).or_insert_with(|| {
+                    // A path with no parent has no listing a pane could show.
+                    let Some(original_parent) = path.parent() else {
+                        leftover_indices.push(idx);
+                        continue;
+                    };
+                    let entries = parent_cache.entry(original_parent).or_insert_with(|| {
                         self.inner
                             .host()
                             .listings()
-                            .authoritative_listing(&self.inner.volume_id, &original_parent)
+                            .authoritative_listing(&self.inner.volume_id, original_parent)
                     });
 
                     let Some(cached_entries) = entries.as_ref() else {
@@ -288,12 +285,12 @@ impl SmbVolume {
 
                     // A name holding an escape has no row text to match (it was not
                     // valid text natively): a real stat answers for it instead.
-                    let Some(name) = path.file_name().filter(|name| !name.chars().any(is_escape)) else {
+                    let Some(name) = path.file_name().filter(|name| !name.holds_escape()) else {
                         leftover_indices.push(idx);
                         continue;
                     };
 
-                    let Some(entry) = cached_entries.iter().find(|e| e.name == name) else {
+                    let Some(entry) = cached_entries.iter().find(|e| e.name.as_app_name() == name) else {
                         // Cache doesn't know this child (stale selection,
                         // encoding mismatch). Fall through to a real stat for
                         // safety rather than reporting it as missing.
@@ -318,7 +315,7 @@ impl SmbVolume {
                             top_level_modified_at: entry.modified_at,
                             top_level_created_at: entry.created_at,
                         });
-                        boundary.file(&for_boundary(path), entry.size.unwrap_or(0)).await?;
+                        boundary.file(path, entry.size.unwrap_or(0)).await?;
                     }
                 }
 
@@ -346,7 +343,7 @@ impl SmbVolume {
                         )
                     })
                     .collect();
-                return Ok(fold_batch_at(per_path));
+                return Ok(fold_batch(per_path));
             }
 
             // Pre-compute SMB paths so the pipelined stats can borrow strings
@@ -371,7 +368,7 @@ impl SmbVolume {
             // run after the wait sends every stat again on the new session.
             let first_leftover = &paths[smb_paths[0].0];
             let outcomes = boundary
-                .through_outages(&for_boundary(first_leftover), || self.stat_leftovers(&smb_paths))
+                .through_outages(first_leftover, || self.stat_leftovers(&smb_paths))
                 .await?;
 
             // `per_path_results` is already shaped to the input length and
@@ -413,7 +410,7 @@ impl SmbVolume {
             }
 
             for (idx, size) in files_from_stats {
-                boundary.file(&for_boundary(&paths[idx]), size).await?;
+                boundary.file(&paths[idx], size).await?;
             }
 
             // Recurse sequentially into each discovered directory. Per-dir
@@ -446,7 +443,7 @@ impl SmbVolume {
                 })
                 .collect();
 
-            Ok(fold_batch_at(per_path))
+            Ok(fold_batch(per_path))
         })
     }
 
@@ -558,13 +555,6 @@ impl SmbVolume {
 /// (no SMB server lists one), ❌ never a join that lands somewhere else.
 fn child_of(folder: &ListedFolder<'_>, name: &str) -> Result<AppPathBuf, VolumeError> {
     let refused = || VolumeError::from(NotAChildName(name.to_string()));
-    let typed = AppNameBuf::from_typed(name, Namer::HOST).map_err(|_| refused())?;
+    let typed = AppName::from_listed_text(name).map_err(|_| refused())?;
     folder.join(&typed).map_err(|_| refused())
-}
-
-/// The spelling the boundary's progress, recorder, and outage judge take: they
-/// still speak `std::path` (they live in the engines), and the bridge hands back
-/// the exact native bytes. ❗ This file's one crossing.
-fn for_boundary(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
 }

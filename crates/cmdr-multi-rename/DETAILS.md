@@ -100,8 +100,18 @@ it today), "next step" chaining, and editing names in an editor.
 
 ## Session, preview, and apply (`session.rs`, `plan.rs`, `run.rs`)
 
+- **Derived spelling, typed pieces literal** (Decision/Why, #1236): a new name is derived from the row's OWN spelling
+  (`[N]` reads `FileEntry.name`'s `wire()`, escapes and all, so `caf\xE9.txt` keeps its byte), with pieces a person
+  typed in between. `Compiled::for_volume(spec, namer)` spells every typed piece (the masks' literal text, the search,
+  the replacement) literally once, in the folder's volume's alphabet (the session reads it at open through
+  `Operations::naming_in_folder`, beside its name rules), so a pasted escape-range character is that character, ❌ never
+  a live escape, and the row's name is app spelling throughout, which `BulkRenameRow::in_folder` reads as such. A
+  Results name is typed over the name the row showed in its own spelling: `cmdr_fs::app_path::edited_spelling` keeps
+  what the person left and reads the rest literally. Pinned by `plan_test.rs`'s `a_typed_mask_piece_reads_literally_…`
+  and `a_results_name_reads_what_was_typed_literally`.
+
 - Row statuses: `Ready`, `Unchanged` (same name), `InvalidName` (via `validate_filename` against the folder's
-  `NameRules`, read once at open through `Operations::name_rules_at`: a name the folder REFUSES, like `.` / `..`, one
+  `NameRules`, read once at open through `Operations::naming_in_folder`: a name the folder REFUSES, like `.` / `..`, one
   past its length limit in its unit, or `12:30` on a stick a Linux driver writes), `Duplicate` (two rows get one folded
   name), `TargetExists` (a sibling that STAYS holds the folded name; siblings include hidden entries), and `Missing`
   (the session's file left the folder; set by `session.rs`, never by `plan`). A batch row renaming away frees its name,
@@ -268,7 +278,9 @@ and answers the sheet.
 
 One list in the user's order, top to bottom (`PresetList`; the host keeps it: the desktop in a file, the demo in
 memory), keyed by the trimmed, lowercased name: saving under a taken name replaces that preset (the sheet asks first).
-"Reset all fields" lives in the frontend (`spec.ts`).
+"Reset all fields" lives in the frontend (`spec.ts`). The list rules (`save_in`, `move_in`, `rename_in`, `delete_in`,
+the cap, and the wire types `PresetSaveRefusal` / `PresetMove`) are `cmdr-presets`', shared with Synchronize folders and
+re-exported here; the seeds, Update, and last settings are this crate's own.
 
 - **Decision/Why: an ordered store, not a recents list.** The sheet's Presets menu numbers presets 1–9 by position, so a
   number may move only when the user moves or deletes something. A recents list puts every add on top, which renumbered
@@ -372,24 +384,14 @@ Ported from PR #386 (Jiri Slovacek), where it lived in `presets.rs`.
   pool the IPC commands' blocking work always ran on; the MCP tool passes its own `Handle::current()`.
 - **IPC-level deadlines stay in the hosts**: the desktop wraps each method in its `blocking_*` / `timeout_detached_*`
   budgets and the previews' `BlockingBudget`; a browser host calls the methods inline.
-- **The session's folder is a `std::path` value, and no bridge call**: `dir` (from the host's `open`) feeds only
-  `std::path` seams, `BulkRenameRow`'s `source` and `destination` (public, built here and by the app), the write
-  engine's `SourceFingerprint::capture_remote` / `capture_local`, and `rename_place`, so it types with them, ❌ never
-  alone (typing it alone adds a crossing per row). The Results file's path is the host's native `PathBuf`
-  (`results_path`), so `names_file.rs` holds no app path and crosses nothing.
-
-## The public surface
-
-Capped by `index-crate-isolation` (`index-crate-isolation-ceilings.go`, measured exactly when the sessions joined): ten
-public modules plus `MultiRename`, `MultiRenameHost`, and `RenamePlace` at the root; 18 methods on `MultiRename` (one
-per thing the sheet asks a session, plus `builder` and the MCP tool's `media_over`); 110 module items. The modules stay
-public because the wire types keep their paths for `bindings.ts` and the desktop names them by module. `SessionMedia`
-exposes only what the MCP tool shares (`seed`, `adopt_where`, `read_all`, `progress`, `lookup`, `cancel`); everything
-the engine alone calls is `pub(crate)`. `start_media_with` and `is_open` are behind the `testing` feature. A new `pub`
-item is argued here first.
-
-## The browser build
-
+- **A session holds its folder twice: typed for the rows, `std::path` for the rest**: `folder` is the app path the
+  listing host's `location` names, and the rename rows join their names onto it typed (`BulkRenameRow::in_folder`,
+  `run.rs::bulk_row`), as does a remote row's fingerprint read (`BulkRenameRow::source_in`, then
+  `SourceFingerprint::read_remote_at`), so a POSIX volume's `a\b.txt` stays one name on Windows. `dir` (`session_dir`,
+  the bridge's one crossing) feeds what still takes `std::path`: the preview, the media reads, the local disk's
+  `capture_local`, and the host's `rename_place`. A name that can't join is the worker's `Internal` failure, ❌ never a
+  dropped row. The Results file's path is the host's native `PathBuf` (`results_path`), so `names_file.rs` holds no app
+  path and crosses nothing.
 - The browser demo links it (`crates/cmdr-demo/src/multi_rename.rs`, its host: no media reader, no Results).
   `cmdr-media-meta` comes with its default features, readers included: they compile for wasm32, and fat LTO drops them
   since nothing there calls them (measured, and the `read` feature decided against, in `crates/cmdr-demo/DETAILS.md` §

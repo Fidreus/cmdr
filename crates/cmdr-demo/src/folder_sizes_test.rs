@@ -230,9 +230,9 @@ fn the_write_engine_reads_exact_sizes_and_totals() {
 fn enrich_writes_only_folders_that_are_not_symlinks() {
     let sizes = sizes_over_tree();
     let mut entries = vec![
-        FileEntry::new("Documents".into(), "/Users/you/Documents".into(), true, false),
-        FileEntry::new("a.txt".into(), "/Users/you/a.txt".into(), false, false),
-        FileEntry::new("link".into(), "/Users/you/Documents".into(), true, true),
+        FileEntry::test_row("Documents", "/Users/you/Documents", true, false),
+        FileEntry::test_row("a.txt", "/Users/you/a.txt", false, false),
+        FileEntry::test_row("link", "/Users/you/Documents", true, true),
     ];
     sizes.enrich("root", &mut entries);
     assert_eq!(entries[0].recursive_size, Some(7));

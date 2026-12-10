@@ -31,7 +31,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
@@ -47,7 +47,7 @@ use super::super::types::{
     WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
     WriteSourceItemDoneEvent,
 };
-use super::super::wire_paths::engine_path;
+use super::super::wire_paths::{engine_path, start_key};
 use super::part_sink::{PartSink, Rebase};
 use super::parts::{PartKind, PartVolumes, Parts, policy};
 use super::{SyncRun, SyncSide};
@@ -459,13 +459,13 @@ impl Runner {
                     &*sink,
                     &self.id,
                     &part,
-                    std::slice::from_ref(&native),
+                    std::slice::from_ref(&start_key(&item.path)),
                     &config,
                 )
                 .await
             }
             DeleteVia::Trash => trash_one(&part, Arc::clone(&sink), &self.id, native.clone()).await,
-            DeleteVia::Aside { into } => self.set_aside(&volume, &part, &sink, &native, into).await,
+            DeleteVia::Aside { into } => self.set_aside(&volume, &part, &sink, &item.path, into).await,
         };
         self.rebase.lock_ignore_poison().end();
         self.tally.bytes += sink.bytes_completed();
@@ -478,11 +478,7 @@ impl Runner {
             Ok(()) => {
                 let reason = match &item.via {
                     DeleteVia::Aside { into } => {
-                        let landing = item.path.file_name().and_then(|name| {
-                            AppName::from_app_spelling(name)
-                                .ok()
-                                .and_then(|name| into.join(name).ok())
-                        });
+                        let landing = item.path.file_name().and_then(|name| into.join(name).ok());
                         landing.and_then(|landing| self.skip_reason_at(&landing))
                     }
                     _ => None,
@@ -528,7 +524,7 @@ impl Runner {
         volume: &Arc<dyn Volume>,
         part: &Arc<WriteOperationState>,
         sink: &Arc<PartSink>,
-        native: &Path,
+        source: &AppPath,
         into: &AppPath,
     ) -> Result<(), WriteOperationError> {
         volume.create_directory_all(into).await.map_err(|e| {
@@ -548,8 +544,8 @@ impl Runner {
             &self.id,
             part,
             Arc::clone(volume),
-            &[native.to_path_buf()],
-            &engine_path(into),
+            &[start_key(source)],
+            &start_key(into),
             &config,
         )
         .await
@@ -711,7 +707,7 @@ fn report_of<'a>(reports: &'a [WriteSourceItemDoneEvent], path: &AppPath) -> Opt
     reports
         .iter()
         .rev()
-        .find(|r| r.source_path == native || r.source_path == path.as_str())
+        .find(|r| r.source_path == native || r.source_path == path.wire())
 }
 
 /// [`report_of`]'s outcome.
@@ -730,7 +726,7 @@ async fn trash_one(
     let runtime = part.scope().host().runtime();
     let state = Arc::clone(part);
     let operation_id = operation_id.to_string();
-    let shown = path.display().to_string();
+    let shown = crate::wire_paths::path_text(&path);
     runtime
         .spawn_blocking(move || {
             crate::delete::trash::trash_files_with_progress(&*sink, &operation_id, &state, &[path], None)
@@ -753,6 +749,6 @@ async fn trash_one(
     path: std::path::PathBuf,
 ) -> Result<(), WriteOperationError> {
     Err(WriteOperationError::TrashNotSupported {
-        path: path.display().to_string(),
+        path: crate::wire_paths::path_text(&path),
     })
 }

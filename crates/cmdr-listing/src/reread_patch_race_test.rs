@@ -22,7 +22,6 @@ use tokio::sync::Notify;
 
 use super::Listings;
 use super::RefreshOutcome;
-use super::cached_listing::to_host_seam;
 use super::patch_log::MAX_TRACKED_PATCHES;
 use super::read_generation_test::{
     GatedListVolume, Read, entry, names, register, register_on_this_runtime, spawn_full_refresh,
@@ -128,7 +127,7 @@ async fn a_file_removed_while_a_reread_was_reading_stays_gone_after_it_lands() {
     let gate = hold_next_read(&volume, both);
     let refresh = start_refresh(&engine, &volume, &listing).await;
 
-    volume.delete(&entry(&dir, "bravo").path);
+    volume.delete(&entry(&dir, "bravo").path.wire());
     engine.observe_children(&listing.listing_id(), vec![(child(&dir, "bravo"), None)]);
     assert_eq!(names(listing.entries()), ["alpha"]);
 
@@ -240,7 +239,10 @@ async fn more_patches_than_the_log_holds_fall_back_to_one_more_reread() {
 
     engine.observe_children(
         &listing.listing_id(),
-        burst.iter().map(|e| (child(&dir, &e.name), Some(e.clone()))).collect(),
+        burst
+            .iter()
+            .map(|e| (child(&dir, &e.name.wire()), Some(e.clone())))
+            .collect(),
     );
 
     gate.notify_one();
@@ -337,7 +339,7 @@ async fn a_check_that_saw_a_file_does_not_bring_it_back_after_a_newer_remove() {
     })
     .await;
 
-    volume.delete(&entry(&dir, "bravo").path);
+    volume.delete(&entry(&dir, "bravo").path.wire());
     engine.observe_children(&listing.listing_id(), vec![(child(&dir, "bravo"), None)]);
     stat_gate.notify_waiters();
     refresh.await.expect("the refresh ends");
@@ -390,7 +392,7 @@ async fn a_stat_that_cannot_tell_twice_keeps_what_the_patch_saw_with_no_extra_re
     volume
         .unanswerable
         .lock_ignore_poison()
-        .insert(entry(&dir, "bravo").path);
+        .insert(entry(&dir, "bravo").path.wire().into_owned());
     let gate = hold_next_read(&volume, vec![entry(&dir, "alpha")]);
     let refresh = start_refresh(&engine, &volume, &listing).await;
 
@@ -613,26 +615,30 @@ async fn a_gone_child_the_listing_never_held_leaves_it_untouched_with_no_read_in
     );
 }
 
+/// A patch to a name that isn't UTF-8 is noted by its lossless spelling (the escape its row
+/// carries), so the landing checks that one name like any other, ❌ no second read of the
+/// whole folder. Flipped by the lossless-name change (#1236): a name with no UTF-8 spelling
+/// used to force a re-read, since a lossy one would check the wrong item.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn a_patch_to_a_name_that_is_not_utf8_reads_the_folder_again() {
+async fn a_patch_to_a_name_that_is_not_utf8_is_noted_by_its_escape() {
     use std::os::unix::ffi::OsStrExt;
 
     let (engine, volume_id, dir, volume) = register("race-lossy", Vec::new());
     let listing = listing(&engine, &volume_id, &dir, vec![entry(&dir, "alpha")], "race-lossy");
     let gate = hold_next_read(&volume, vec![entry(&dir, "alpha")]);
-    volume.script.lock_ignore_poison().push_back(Read {
-        gate: None,
-        entries: vec![entry(&dir, "alpha")],
-    });
     let refresh = start_refresh(&engine, &volume, &listing).await;
 
     let lossy = child(&dir, "placeholder").with_file_name(std::ffi::OsStr::from_bytes(b"caf\xe9"));
     engine.observe_children(&listing.listing_id(), vec![(lossy, None)]);
     gate.notify_one();
     refresh.await.expect("the refresh ends");
-    wait_until_async(Duration::from_secs(5), "the second read", || volume.started() == 2).await;
-    assert_eq!(volume.stats(), 0);
+    assert_eq!(
+        volume.started(),
+        1,
+        "the landing checked the noted name, no second read"
+    );
+    assert_eq!(names(listing.entries()), ["alpha"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -691,9 +697,7 @@ async fn a_file_added_while_a_backend_read_the_directory_stays_after_its_replace
     let (engine, volume_id, dir, volume) = register("race-replaced", Vec::new());
     volume.put(entry(&dir, "alpha"));
     let listing = listing(&engine, &volume_id, &dir, vec![entry(&dir, "alpha")], "race-replaced");
-    let host_dir = to_host_seam(&dir);
-
-    let read = engine.begin_directory_read(&volume_id, &host_dir);
+    let read = engine.begin_directory_read(&volume_id, &dir);
     volume.put(entry(&dir, "bravo"));
     engine.observe_children(
         &listing.listing_id(),
@@ -704,7 +708,7 @@ async fn a_file_added_while_a_backend_read_the_directory_stays_after_its_replace
     // The backend read before bravo existed.
     engine.directory_changed(
         &volume_id,
-        &host_dir,
+        &dir,
         DirectoryChange::Replaced {
             entries: vec![entry(&dir, "alpha")],
             read,
@@ -737,7 +741,7 @@ fn an_undated_replaced_lands_as_of_its_arrival() {
 
     engine.directory_changed(
         &volume_id,
-        &to_host_seam(&dir),
+        &dir,
         DirectoryChange::Replaced {
             entries: vec![entry(&dir, "alpha"), entry(&dir, "bravo")],
             read: DirectoryRead::undated(),

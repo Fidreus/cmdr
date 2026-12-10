@@ -15,6 +15,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events, type NativeDragDrop } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getPlatform } from '#lib/platform/index.js'
+import { forwardIpc } from './ipc-types'
 
 const log = getAppLogger('nativePaths')
 
@@ -52,7 +53,14 @@ interface DragPosition {
 export type AppPathDragDropEvent =
   | { type: 'enter'; paths: string[]; refused: number; position: DragPosition }
   | { type: 'over'; position: DragPosition }
-  | { type: 'drop'; paths: string[]; refused: number; position: DragPosition }
+  | {
+      type: 'drop'
+      paths: string[]
+      refused: number
+      position: DragPosition
+      /** The right mouse button carried it (only Cmdr's Windows drop target can tell; absent elsewhere). */
+      rightButton?: boolean
+    }
   | { type: 'leave' }
 
 /**
@@ -119,13 +127,17 @@ export async function onAppPathDragDrop(handler: (event: AppPathDragDropEvent) =
 
 /** A `native-drag-drop` event as the door hands it on: its paths are app paths already. */
 function fromCmdrDropTarget(payload: NativeDragDrop): AppPathDragDropEvent {
-  if (payload.type === 'enter' || payload.type === 'drop') {
+  if (payload.type === 'drop') {
     return {
-      type: payload.type,
+      type: 'drop',
       paths: payload.paths,
       refused: payload.refused,
       position: toCssPixels(payload.position),
+      rightButton: payload.rightButton,
     }
+  }
+  if (payload.type === 'enter') {
+    return { type: 'enter', paths: payload.paths, refused: payload.refused, position: toCssPixels(payload.position) }
   }
   if (payload.type === 'over') return { type: 'over', position: toCssPixels(payload.position) }
   return { type: 'leave' }
@@ -152,17 +164,26 @@ async function crossOrRefuseAll(paths: string[]): Promise<AppPathsFromNative> {
 
 /**
  * `@tauri-apps/plugin-dialog`'s `open` for ONE file or folder, answered as an app path: `null`
- * when the person cancelled, or when no app path names the pick.
+ * when the person cancelled, macOS refused the picker, or no app path names the pick. A caller
+ * hands a `null` to `noticeIfPickerRefused` (`#lib/updates/picker-refused.ts`).
  */
 export async function pickOneAsAppPath(options: Omit<OpenDialogOptions, 'multiple'>): Promise<string | null> {
   const picked = await open({ ...options, multiple: false })
   return typeof picked === 'string' ? appPathFromNative(picked) : null
 }
 
+/**
+ * Why the picker this window just opened answered nothing: `cancelled`, or `panel_refused` when
+ * macOS wouldn't make its panel (after a silent update replaced the bundle). Reading it clears it,
+ * so ask right after the empty answer. `#lib/updates/picker-refused.ts` is the one caller.
+ */
+export const takeEmptyPickReason = forwardIpc(() => commands.takeEmptyPickReason)
+
 /** What the Save panel answered: cancelled, an app path, or a place no app path names. */
 type SaveTarget = { kind: 'cancelled' } | { kind: 'chosen'; path: string } | { kind: 'refused' }
 
-/** `@tauri-apps/plugin-dialog`'s `save`, answered as an app path. */
+/** `@tauri-apps/plugin-dialog`'s `save`, answered as an app path. A Save panel macOS refused
+ *  reads as `cancelled` too; the caller hands that to `noticeIfPickerRefused`. */
 export async function chooseSaveTarget(options: SaveDialogOptions): Promise<SaveTarget> {
   const chosen = await save(options)
   if (chosen === null) return { kind: 'cancelled' }

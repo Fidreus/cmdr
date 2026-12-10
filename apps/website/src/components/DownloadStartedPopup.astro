@@ -3,8 +3,8 @@
 // any download button), then never again (localStorage flag). Mounted globally in Layout.astro; it
 // listens for clicks on any [data-umami-event="download"] anchor.
 //
-// It asks for the two things that help Cmdr most at this moment: a GitHub star (225 stars unlock a
-// self-submitted cask in Homebrew's main catalog) and a release-email signup (the one way back to
+// It asks for the two things that help Cmdr most at this moment: a GitHub star (stars help people
+// find Cmdr) and a release-email signup (the one way back to
 // someone who tries Cmdr once and drifts off). Discord stays as a quiet link: this audience mostly
 // isn't on Discord, and a Discord-first version of this popup converted at about 5%.
 //
@@ -13,12 +13,10 @@
 // "Not interested" on a newsletter prompt elsewhere.
 import Icon from './icons/Icon.astro'
 import NewsletterForm from './NewsletterForm.astro'
-import { GITHUB_REPO_URL, HOMEBREW_STAR_GOAL, getGithubStarCount } from '../build/github-stars'
+import { GITHUB_REPO_URL, getGithubStarCount } from '../build/github-stars'
 
 const DISCORD_INVITE_URL = 'https://discord.gg/4BVafBneKJ'
 const stars = await getGithubStarCount()
-const starsToGo = stars === null ? null : Math.max(0, HOMEBREW_STAR_GOAL - stars)
-const progressPercent = stars === null ? 0 : Math.min(100, Math.round((stars / HOMEBREW_STAR_GOAL) * 100))
 ---
 
 <div class="download-popup" data-download-popup hidden>
@@ -46,39 +44,13 @@ const progressPercent = stars === null ? 0 : Math.min(100, Math.round((stars / H
         <section class="download-popup__ask">
             <p class="download-popup__ask-text">
                 {
-                    stars !== null && starsToGo !== null && starsToGo > 0 ? (
-                        <>
-                            Cmdr has {stars.toLocaleString('en-US')} GitHub stars. At {HOMEBREW_STAR_GOAL}, it can join
-                            Homebrew's main catalog, so anyone can install it with one short command. Your star gets it
-                            closer.
-                        </>
+                    stars !== null ? (
+                        <>Cmdr has {stars.toLocaleString('en-US')} GitHub stars. Yours helps more people find it.</>
                     ) : (
-                        <>
-                            Stars on GitHub help people find Cmdr, and they get it into Homebrew's main catalog, so
-                            anyone can install it with one short command.
-                        </>
+                        <>Stars on GitHub help more people find Cmdr.</>
                     )
                 }
             </p>
-            {
-                stars !== null && starsToGo !== null && starsToGo > 0 && (
-                    <div class="download-popup__progress">
-                        <div
-                            class="download-popup__progress-track"
-                            role="progressbar"
-                            aria-label="GitHub stars toward the Homebrew goal"
-                            aria-valuemin={0}
-                            aria-valuemax={HOMEBREW_STAR_GOAL}
-                            aria-valuenow={stars}
-                        >
-                            <div class="download-popup__progress-fill" style={`width: ${progressPercent}%`} />
-                        </div>
-                        <p class="download-popup__progress-label">
-                            {stars.toLocaleString('en-US')} of {HOMEBREW_STAR_GOAL} stars
-                        </p>
-                    </div>
-                )
-            }
             <a
                 class="download-popup__star"
                 href={GITHUB_REPO_URL}
@@ -224,32 +196,6 @@ const progressPercent = stars === null ? 0 : Math.min(100, Math.round((stars / H
         color: var(--color-text-secondary);
         font-size: 0.875rem;
         line-height: 1.55;
-    }
-
-    .download-popup__progress {
-        margin: 0 auto 1rem;
-        max-width: 18rem;
-    }
-
-    .download-popup__progress-track {
-        height: 0.375rem;
-        overflow: hidden;
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        border-radius: 999px;
-    }
-
-    .download-popup__progress-fill {
-        height: 100%;
-        background: var(--color-accent);
-        border-radius: 999px;
-    }
-
-    .download-popup__progress-label {
-        margin: 0.375rem 0 0;
-        font-size: 0.75rem;
-        color: var(--color-text-tertiary);
-        font-variant-numeric: tabular-nums;
     }
 
     .download-popup__star {

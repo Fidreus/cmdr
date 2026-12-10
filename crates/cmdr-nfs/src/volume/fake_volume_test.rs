@@ -66,7 +66,7 @@ fn at(volume: &NfsVolume, remote: &str) -> AppPathBuf {
 }
 
 fn names(entries: &[cmdr_fs::entry::FileEntry]) -> Vec<String> {
-    let mut names: Vec<String> = entries.iter().map(|entry| entry.name.clone()).collect();
+    let mut names: Vec<String> = entries.iter().map(|entry| entry.name.wire().into_owned()).collect();
     names.sort();
     names
 }
@@ -105,20 +105,12 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let fake = FakeNfs::start_with(seeded()).await;
     let volume = over_tcp(&fake).await;
 
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(
-        &volume,
-        &super::testing::std_path_of(&at(&volume, "/photos")),
-    )
-    .await;
-    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(
-        &volume,
-        &super::testing::std_path_of(&at(&volume, "/photos/2024")),
-    )
-    .await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, &at(&volume, "/photos")).await;
+    cmdr_fs::volume::conformance::assert_listing_dates_are_claimed(&volume, &at(&volume, "/photos/2024")).await;
 }
 
 #[tokio::test]
-async fn a_listing_spans_pages_reports_each_batch_and_leaves_out_what_it_cant_name() {
+async fn a_listing_spans_pages_reports_each_batch_and_lists_a_name_that_isnt_utf8_by_its_escape() {
     let fake = FakeNfs::start_with(seeded()).await;
     fake.set_page_entries(4);
     let volume = over_tcp(&fake).await;
@@ -132,14 +124,19 @@ async fn a_listing_spans_pages_reports_each_batch_and_leaves_out_what_it_cant_na
 
     let mut expected: Vec<String> = (0..10).map(|index| format!("file-{index:02}.txt")).collect();
     expected.extend(["link-inside", "link-outside", "photo-dir", "photos"].map(str::to_string));
+    expected.push(app_path::escape_bytes(b"caf\xE9.txt").into_owned());
     expected.sort();
-    assert_eq!(names(&entries), expected, "no `.`/`..`, no non-UTF-8 name");
+    assert_eq!(
+        names(&entries),
+        expected,
+        "no `.`/`..`; the non-UTF-8 name by its byte escape"
+    );
     let reports = reports.into_inner().unwrap();
     assert!(
         reports.len() >= 3,
         "one report per page, ❌ not one at the end: {reports:?}"
     );
-    assert_eq!(reports.last().unwrap().entries(), 14);
+    assert_eq!(reports.last().unwrap().entries(), 15);
     let photos = entries.iter().find(|entry| entry.name == "photos").unwrap();
     assert!(photos.is_directory);
     assert_eq!(photos.path, format!("{}/photos", volume.params().app_root()));
@@ -150,6 +147,66 @@ async fn a_listing_spans_pages_reports_each_batch_and_leaves_out_what_it_cant_na
             .unwrap()
             .is_symlink
     );
+}
+
+/// A name that isn't UTF-8 round-trips: its row's path reads, stats, renames, and deletes the
+/// server's own bytes, and a literal escape-range code point reaches the server as its UTF-8,
+/// ❌ never as the byte its spelling would decode to.
+#[tokio::test]
+async fn a_name_that_isnt_utf8_is_read_renamed_and_deleted_by_its_own_bytes() {
+    use cmdr_fs::app_path::{AppNameBuf, Namer, PathArithmetic};
+    let fake = FakeNfs::start_with(seeded()).await;
+    let volume = over_tcp(&fake).await;
+
+    let entries = volume
+        .list_directory(app_path!("/"), None)
+        .await
+        .expect("the root lists");
+    let row = entries
+        .iter()
+        .find(|entry| entry.name.as_app_name() == AppNameBuf::from_native_bytes(b"caf\xE9.txt").unwrap().as_app_name())
+        .expect("the non-UTF-8 row");
+    assert_eq!(
+        row.path.file_name(),
+        Some(row.name.as_app_name()),
+        "a row names its own path"
+    );
+    assert_eq!(volume.get_metadata(&row.path).await.expect("it stats").size, Some(7));
+    let mut stream = volume.open_read_stream(&row.path).await.expect("it opens");
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next_chunk().await {
+        bytes.extend_from_slice(&chunk.expect("a chunk"));
+    }
+    assert_eq!(bytes, b"latin-1");
+
+    let renamed = at(&volume, "/")
+        .join(&AppNameBuf::from_native_bytes(b"caf\xE9 (1).txt").unwrap())
+        .expect("a path");
+    volume
+        .rename(&row.path, &renamed, false)
+        .await
+        .expect("the rename lands");
+    assert_eq!(
+        fake.contents_named("/", b"caf\xE9 (1).txt").as_deref(),
+        Some(&b"latin-1"[..])
+    );
+    assert!(!fake.names_in("/").contains(&b"caf\xE9.txt".to_vec()));
+    volume.delete(&renamed).await.expect("the delete lands");
+    assert!(!fake.names_in("/").iter().any(|name| name.starts_with(b"caf")));
+
+    let literal = at(&volume, "/")
+        .join(&AppNameBuf::from_native_text("x\u{10FEE9}.txt", Namer::Bytes).unwrap())
+        .expect("a path");
+    volume
+        .create_file(&literal, b"plane 16")
+        .await
+        .expect("the create lands");
+    assert_eq!(
+        fake.contents_named("/", "x\u{10FEE9}.txt".as_bytes()).as_deref(),
+        Some(&b"plane 16"[..]),
+        "the literal text, ❌ never `x\\xE9.txt`"
+    );
+    assert!(!fake.names_in("/").contains(&b"x\xE9.txt".to_vec()));
 }
 
 #[tokio::test]
@@ -386,7 +443,7 @@ async fn a_typed_path_under_the_export_resolves_to_the_export_and_a_start_folder
     assert_eq!(params.export(), FAKE_EXPORT);
     assert_eq!(params.start_folder.as_deref(), Some("/photos/2024"));
     assert_eq!(volume.volume_id(), params.volume_id());
-    assert_eq!(volume.root().as_str(), format!("{}/", params.app_root()));
+    assert_eq!(volume.root().wire(), format!("{}/", params.app_root()));
     assert_eq!(volume.sign_in_prompt(), SignInShape::Nothing);
 }
 
@@ -399,7 +456,7 @@ async fn the_export_root_keeps_its_trailing_slash_on_the_wire() {
     let volume = over_tcp(&fake).await;
     let root_text = format!("{}/", volume.params().app_root());
 
-    assert_eq!(volume.root().as_str(), root_text);
+    assert_eq!(volume.root().wire(), root_text);
     let row = volume.get_metadata(volume.root()).await.unwrap();
     assert_eq!(row.path, root_text);
     assert_eq!(

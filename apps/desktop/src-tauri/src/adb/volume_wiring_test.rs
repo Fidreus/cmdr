@@ -6,6 +6,7 @@
 //! attempt is provably still in flight when the cancel lands: a fake that
 //! answers would race the cancel and the cell would pass for the wrong reason.
 
+use cmdr_fs::testing::app_path_of_wire;
 use tokio::net::TcpListener;
 
 use cmdr_adb::AdbEndpoint;
@@ -330,7 +331,11 @@ async fn a_pane_on_an_adb_path_lists_the_phone_through_the_listing_pipeline() {
     assert!(outcome.is_ok(), "the listing pipeline reads the phone; got {outcome:?}");
     assert!(sink.failed.lock().unwrap().is_empty(), "no listing error was emitted");
 
-    let mut paths: Vec<String> = listing.entries().into_iter().map(|e| e.path).collect();
+    let mut paths: Vec<String> = listing
+        .entries()
+        .into_iter()
+        .map(|e| e.path.wire().into_owned())
+        .collect();
     paths.sort_unstable();
     assert_eq!(
         paths,
@@ -362,7 +367,7 @@ async fn the_viewer_opens_a_text_file_on_a_dialed_phone() {
     // command runs it: on a blocking thread.
     let opened = tokio::task::spawn_blocking({
         let volume_id = volume_id.clone();
-        move || crate::file_viewer::app_viewer().open_session(&path, &volume_id)
+        move || crate::file_viewer::app_viewer().open_session(&app_path_of_wire(&path), &volume_id)
     })
     .await
     .expect("the open ran")

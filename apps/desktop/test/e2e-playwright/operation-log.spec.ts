@@ -1,6 +1,8 @@
 /**
  * E2E for the beta "Operation log" dialog: it opens BOTH from the View menu
  * item and from the ⌘⌥L keyboard shortcut, and renders with the BETA badge.
+ * Undo (`edit.undo`, ⌘Z / Ctrl+Z) opens it too, outside a text field; inside
+ * one it undoes the field's typing instead.
  *
  * The menu path uses `dispatchMenuCommand` (menu click → on_menu_event →
  * execute-command, exactly what the native menu emits). The shortcut path
@@ -75,5 +77,42 @@ test.describe('Operation log dialog', () => {
 
     await dismissOverlay(page)
     await expect.poll(() => dialogOpen(page), { timeout: waitBudget(3000) }).toBe(false)
+  })
+
+  // Edit > Undo (⌘Z) and Ctrl+Z open the log, ❌ never undoing a file operation by themselves.
+  // `execute-command` is what the macOS menu's Undo row sends the main window.
+  test('opens from Undo outside a text field', async ({ tauriPage }) => {
+    const page = tauriPage as TauriPage
+    await dispatchMenuCommand(page, 'edit.undo')
+
+    await expect.poll(() => dialogOpen(page), { timeout: waitBudget(3000) }).toBe(true)
+
+    await dismissOverlay(page)
+    await expect.poll(() => dialogOpen(page), { timeout: waitBudget(3000) }).toBe(false)
+  })
+
+  // In a text field, Undo is the field's own text undo, through the real engine's undo stack.
+  test('undoes a focused text field’s typing from Undo, and leaves the log shut', async ({ tauriPage }) => {
+    const page = tauriPage as TauriPage
+    const fieldId = 'e2e-undo-field'
+    await page.evaluate(`(function(){
+        var field = document.createElement('input');
+        field.id = ${JSON.stringify(fieldId)};
+        document.body.append(field);
+        field.focus();
+        document.execCommand('insertText', false, 'typed');
+    })()`)
+    const fieldValue = (): Promise<string | null> =>
+      page.evaluate<string | null>(`document.getElementById(${JSON.stringify(fieldId)})?.value ?? null`)
+    try {
+      expect(await fieldValue()).toBe('typed')
+
+      await dispatchMenuCommand(page, 'edit.undo')
+
+      await expect.poll(fieldValue, { timeout: waitBudget(3000) }).toBe('')
+      expect(await dialogOpen(page)).toBe(false)
+    } finally {
+      await page.evaluate(`document.getElementById(${JSON.stringify(fieldId)})?.remove()`)
+    }
   })
 })

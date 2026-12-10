@@ -139,9 +139,9 @@ Two levels, cheapest first:
   after any change to those jobs; `scripts/release-assets/DETAILS.md` § The dry run says what it can't see.
 - **A pipeline test tag**, below: the whole flow for real, signing and notarization included.
 
-In `local` mode a tag push builds only into a private draft (`publish` and `bump-tap` skip, `latest.json` stays), so a
-pre-release tag tests the whole flow for real: the release commit, its CI run beside the build, signing, notarization,
-the gate, provenance. Done for `v0.52.1-pipelinetest.1` on 2026-10-15 (the record and the installed-app half:
+In `local` mode a tag push builds only into a private draft (`publish` skips, `latest.json` stays), so a pre-release tag
+tests the whole flow for real: the release commit, its CI run beside the build, signing, notarization, the gate,
+provenance. Done for `v0.52.1-pipelinetest.1` on 2026-10-15 (the record and the installed-app half:
 `docs/notes/2026-10-15-update-path-proof.md`) and for the release flow itself with `v0.55.1-pipelinetest.4` on
 2026-10-22 (the record: `git show 525581e564:docs/notes/2026-10-22-faster-release-flow.md`).
 
@@ -185,8 +185,8 @@ the variable alone.
    `ci-gate` skips: nothing here is public, and CI is still running beside it. The two `compile` jobs and then the three
    `sign` jobs (which wait at `waiting` for David's approval of the `release` environment, § Signing secrets; one
    approval covers all three) build into it: the DMGs, the `.app.tar.gz` archives, and the pkg, no `.sig` files. `sbom`
-   runs beside them, and `attest` attests the draft's assets. `publish` and `bump-tap` skip, so `latest.json` doesn't
-   move and nothing is public.
+   runs beside them, and `attest` attests the draft's assets. `publish` skips, so `latest.json` doesn't move and nothing
+   is public.
    - The Tauri CLI won't bundle without an updater key once the config has a pubkey, and the archive must still come out
      of the bundler in the shape `ci` mode ships. So each `sign` job makes a throwaway key (a mismatch the bundler only
      warns about) and keeps its signatures on the runner (its upload step skips `.sig` files in `local` mode).
@@ -204,7 +204,7 @@ the variable alone.
    more, server-side), `vet-update-archives` (§ The release gate), then `publish`, which needs both, verifies every
    archive's `.sig` against the app's trusted keys (main or backup), publishes the draft, and then runs exactly the `ci`
    mode steps (`latest.json` from the `.sig` assets, checksums, release notes, the EU mirror, marking the release
-   Latest, the website deploy), then `attest` and `bump-tap`. `draft`, `compile`, `sign`, and `sbom` skip.
+   Latest, the website deploy), then `attest`. `draft`, `compile`, `sign`, and `sbom` skip.
 5. **Back into `main`**: `./scripts/release.sh X.Y.Z` again, once the release is published (§ Merging the release back
    into `main`).
 
@@ -529,10 +529,10 @@ updates where that's technically feasible (Annex I Part II (2)). If `main` holds
 (`git log --oneline vX.Y.Z..main`), release from `main` as usual instead.
 
 **What works from any tag, unchanged**: the whole tag-push pipeline (`guard`, `ci-gate`, `compile`, `sign`, the release
-gate, `sbom`, `attest`, `publish`, `bump-tap`) and `release-finish.sh`. They read the tag, and `publish` marks the
-release Latest (which is what the website serves) whichever branch the tag sits on. The CI gate takes the tagged
-commit's parent's full run when the tagged commit is the `chore(release): vX.Y.Z` commit and has no full run of its own,
-on any branch (§ The CI gate), which is what step 4 below gives it.
+gate, `sbom`, `attest`, `publish`) and `release-finish.sh`. They read the tag, and `publish` marks the release Latest
+(which is what the website serves) whichever branch the tag sits on. The CI gate takes the tagged commit's parent's full
+run when the tagged commit is the `chore(release): vX.Y.Z` commit and has no full run of its own, on any branch (§ The
+CI gate), which is what step 4 below gives it.
 
 **What assumes `main` HEAD, and how this procedure gets around it:**
 
@@ -791,9 +791,9 @@ once.
   - **A flake**: `gh run rerun <run id> --failed`, then re-run the command that stopped (`release-finish.sh` or
     `release-ci-gate.sh`). Its wait picks up the new attempt.
   - **A real failure**: `./scripts/release.sh -abort X.Y.Z`. It stops the release's runs and deletes the build
-    artifacts, the draft, the tag, and the release branch (nothing was public: `latest.json` and the Homebrew tap move
-    only at publish), and puts the changelog and the other prep edits back as uncommitted edits. Fix it in a worktree,
-    land the fix, sync `main`, and run `./scripts/release.sh X.Y.Z` again.
+    artifacts, the draft, the tag, and the release branch (nothing was public: `latest.json`, which Homebrew's autobump
+    also reads, moves only at publish), and puts the changelog and the other prep edits back as uncommitted edits. Fix
+    it in a worktree, land the fix, sync `main`, and run `./scripts/release.sh X.Y.Z` again.
 - **Emergency bypass** for a hotfix while CI is red for reasons outside the repo: `RELEASE_SKIP_CI_GATE=1` in the
   environment of `release-finish.sh` (in `ci` mode, `release.sh`), AND the repository variable
   `RELEASE_SKIP_CI_GATE_TAG` set to the exact tag (like `v0.51.1`) before the run that publishes starts. Same shape as
@@ -1015,8 +1015,8 @@ that handles release files derives from it, so adding a platform is rows plus th
   it (`macos` today), so a release can carry Windows files before they're announced.
   `apps/api-server/src/telemetry/DETAILS.md` § Download tracking.
 
-Not from it: the `compile` and `sign` matrices and `sign`'s upload names (the bundler's output paths), and `bump-tap`.
-Design and the dry run: `scripts/release-assets/DETAILS.md`.
+Not from it: the `compile` and `sign` matrices and `sign`'s upload names (the bundler's output paths). Design and the
+dry run: `scripts/release-assets/DETAILS.md`.
 
 ❗ A Windows or Linux update payload must be signed with `tauri signer sign --app-version <version>`, keyed
 `windows-x86_64` / `linux-x86_64`, or every off-macOS install refuses the release; such a release also ships the signed
@@ -1327,6 +1327,10 @@ What a Windows release adds (rows in the manifest):
   (`apps/desktop/packaging/msix/DETAILS.md`). Only from Windows' `StorePackageSince` in `ShippedOSes`
   (`scripts/release-assets/manifest/shipping.go`): before it, the leg ships without the MSIX.
 - `cmdr-group-policy-<version>.zip`: the ADMX and en-US ADML files (`apps/desktop/packaging/group-policy/`), for admins.
+- `Cmdr_<version>_x64.pdb`: the exe's PDB (public symbols), which no installer carries, kept so a Windows crash or panic
+  report's `Cmdr.exe+0x…` frames resolve (`apps/desktop/src-tauri/src/crash_reporter/DETAILS.md` § Image base). One PDB
+  serves the NSIS and the Store copy: both are the one link, stamped or signed after. Part of the leg (a release with
+  Windows always keeps its symbols), but no download: off the mirror and `checksums.txt`.
 - `Cmdr_<version>_windows_x64.rust.cdx.json`: the Rust SBOM of the Windows build, attested against the installer and the
   MSIX.
 - `Cmdr_<version>_security-advisories.json` plus its `.sig`: the signed advisory list, named in `latest.json`'s
@@ -1366,6 +1370,7 @@ are `continue-on-error`, so a red or slow Windows build never turns the run red 
    (`tauri signer sign --app-version <v>` for the installer) and verifies each new signature against the keys the app
    ships (`release-finish.sh -verify-dir … -leg windows`). Then it uploads those names and their `.sig` files with a
    digest check (`scripts/release-upload.sh`). In `local` mode it uploads no `.sig`: `release-finish.sh` signs the leg.
+   Last, it writes the winget manifest as an artifact (§ The winget manifest).
 3. **`windows-attest`** attests the Windows files as published, so the laptop can verify them without `attest` waiting
    for the leg.
 4. `vet-update-archives` re-vets the installer as published when it's up by then, `publish` writes the Windows
@@ -1452,7 +1457,8 @@ What's ready:
   that touch the packaging, weekly, and by hand (`gh workflow run windows-store-package.yml --ref <branch>`). It holds
   no secrets and publishes nothing. Its identity is `windows-package store-identity`'s answer: the dev identity while
   `identity.json` holds placeholders, Partner Center's once step 3 above commits it, so that day's next run is a package
-  the Store takes.
+  the Store takes. The artifact also holds the same unstamped exe as `Cmdr_<version>_x64-portable.exe`, the quickest way
+  to try a branch on a real Windows machine: dispatch the workflow on it, download, double-click (updater off).
 - **A package's updater stands down**: a Store-signed package is `NotUpdatable::StorePackage`, and Settings says the
   Microsoft Store keeps it up to date; any other package (the CI artifact's dev identity, a sideload) is
   `SideloadedPackage` and says it doesn't update itself (`apps/desktop/src-tauri/src/updater/DETAILS.md` § Who may
@@ -1477,6 +1483,32 @@ Partner Center, an app registration, and four repo secrets: `PARTNER_CENTER_TENA
 The MSIX has its own switch so a missing Store identity can't hold the NSIS installer back: `windows-build` packs it
 (with `-identity release`) only when the plan names it, which it does from Windows' `StorePackageSince`. Set that before
 the identity is committed and the Windows leg fails at packing, NSIS included, so commit the identity first.
+
+### The winget manifest
+
+Each release that carries the Windows leg writes a winget manifest for its NSIS installer: `windows-publish`'s "Write
+the winget manifest" step (`./scripts/release-assets.sh winget`, `scripts/release-assets/winget.go`) hashes the staged
+installer and keeps the three files as the run's `winget-manifest` artifact (90 days). Nothing submits it. The package
+is `Rymd.Cmdr`, a per-user `nullsoft` installer served from `https://download.getcmdr.com/v<version>/`, with the
+publisher, copyright, and short description read from `apps/desktop/src-tauri/tauri.windows.conf.json`.
+
+Submitting it is David's step, once the release is public (the installer URL must answer):
+
+1. Download the artifact: `gh run download <release run id> -n winget-manifest -D winget`.
+2. Check it: `winget validate --manifest winget`, then on a Windows machine with local manifests on
+   (`winget settings --enable LocalManifestFiles`, admin), `winget install --manifest winget`.
+3. Submit it, either way:
+   - `wingetcreate submit --token <a GitHub token with public_repo> winget` (Microsoft's
+     [wingetcreate](https://github.com/microsoft/winget-create)): it forks `microsoft/winget-pkgs` under your account
+     and opens the PR.
+   - By hand: fork `microsoft/winget-pkgs`, put the three files in `manifests/r/Rymd/Cmdr/<version>/`, and open a PR.
+4. Watch the PR: winget-pkgs' bots validate it and run the installer in a sandbox, and a moderator merges it (usually
+   within days). The first PR for a new package takes the longest. Later versions are the same three files under the new
+   version's folder; `wingetcreate update Rymd.Cmdr --version <v> --urls <installer url> --submit` can write them too.
+
+The package identifier is `Rymd.Cmdr` (the `wingetPublisher` and `wingetApp` constants in `winget.go`; people type it,
+so ASCII), the same vendor word as the Group Policy key `SOFTWARE\Policies\Rymd\Cmdr` (David, 2026-12-08). One choice is
+David's before the first submission: whether to list the installer while it's unsigned (SmartScreen's "Run anyway", D3).
 
 ### Building the Windows packages locally
 

@@ -1,17 +1,17 @@
-//! What the write engines do TODAY with a file whose name isn't UTF-8, on Linux
-//! (APFS and HFS+ refuse such a name with `EILSEQ`, so macOS can't make one).
+//! What the write engines do with a file whose name isn't UTF-8, on Linux (APFS and
+//! HFS+ refuse such a name with `EILSEQ`, so macOS can't make one).
 //!
 //! Two kinds of pin:
 //!
 //! - **Guards**: copying, moving, or deleting a FOLDER that holds such a name
-//!   takes the child along, because the local engine's walks carry the raw
-//!   `OsStr`. A change that sends those walks through a lossy or refusing
-//!   spelling would drop the child silently; these go red first.
-//! - **Today's wrong behavior** (#1236), marked ❗: the row a listing builds has a
-//!   lossy name and path (`caf\u{FFFD}.txt`), and every route that addresses a
-//!   file by that row misses it, or acts on a UTF-8 sibling literally named
-//!   `caf\u{FFFD}.txt`. Pinned so the lossless-name change flips each on purpose,
-//!   in its own commit, rather than by accident.
+//!   takes the child along, whichever route the walk takes (the raw `OsStr`, or a
+//!   pane's listing, whose row now spells the name losslessly).
+//! - **The lossless-name change** (#1236), marked ❗: the row a listing builds used to
+//!   carry a lossy name and path (`caf\u{FFFD}.txt`), so every route addressing the
+//!   file by that row missed it or acted on a UTF-8 sibling literally named
+//!   `caf\u{FFFD}.txt`. Those cells flipped on purpose (B7, app-path plan 10f): the row
+//!   is the escaped spelling now, and each route reaches the file. The cells that send
+//!   the lossy TEXT itself still pin that such text names the sibling, ❌ never the file.
 
 #![cfg(target_os = "linux")] // Only Linux makes a non-UTF-8 name (APFS refuses it, NTFS names are UTF-16)
 
@@ -178,47 +178,39 @@ fn copy_with(engine: &TestOperations, d: &Path, dst: &Path) -> Result<(), WriteO
     )
 }
 
-/// ❗ Today's wrong behavior (#1236): with `d` open in a pane, the copy scan
-/// records the child under its lossy row path, which names no file, so the copy
-/// fails where the same copy with no pane open succeeds. A lossless listing row
-/// turns this into the guard above.
+/// ❗ Flipped by the lossless-name change (#1236): with `d` open in a pane, the copy scan
+/// takes the child from the listing under its escaped row path, which names the file, so
+/// the copy takes it along as the copy with no pane open does (it used to fail on the lossy
+/// row path, which named no file).
 #[test]
-fn with_the_folder_open_in_a_pane_a_local_copy_looks_for_the_lossy_name() {
+fn with_the_folder_open_in_a_pane_a_local_copy_takes_the_non_utf8_child_along() {
     let f = fixture(false);
     let (engine, _listing) = engine_with_a_pane_on(&f.d);
-    let outcome = copy_with(&engine, &f.d, &f.dst);
-    let lossy_path = f.d.join(LOSSY).to_string_lossy().into_owned();
-    assert!(
-        matches!(&outcome, Err(WriteOperationError::SourceNotFound { path }) if *path == lossy_path),
-        "the scan handed the copy the lossy row path: {outcome:?}"
-    );
+    copy_with(&engine, &f.d, &f.dst).expect("the copy");
+    assert_eq!(contents_of(&f.dst.join("d")), vec![raw_file(b"raw")]);
 }
 
-/// ❗ Today's wrong behavior (#1236): with the U+FFFD sibling beside it and `d`
-/// open in a pane, both rows carry the sibling's path, so the copy lands the
-/// SIBLING twice (the second under a renamed name) and never the non-UTF-8 file.
+/// ❗ Flipped by the lossless-name change (#1236): with the U+FFFD sibling beside it and `d`
+/// open in a pane, each row carries its own file's path, so the copy lands both files as
+/// themselves (it used to land the SIBLING twice and the non-UTF-8 file never).
 #[test]
-fn with_the_folder_open_in_a_pane_a_local_copy_copies_the_lossy_sibling_instead() {
+fn with_the_folder_open_in_a_pane_a_local_copy_copies_both_files_as_themselves() {
     let f = fixture(true);
     let (engine, _listing) = engine_with_a_pane_on(&f.d);
     copy_with(&engine, &f.d, &f.dst).expect("the copy reports success");
     assert_eq!(
         contents_of(&f.dst.join("d")),
-        vec![
-            (OsString::from("caf\u{FFFD} (1).txt"), b"sibling".to_vec()),
-            lossy_file(b"sibling"),
-        ],
-        "the sibling landed twice, the non-UTF-8 file never"
+        vec![raw_file(b"raw"), lossy_file(b"sibling")],
+        "each file landed once, as itself"
     );
 }
 
-/// ❗ Today's wrong behavior (#1236): with `d` open in a pane, a delete of `d`
-/// reports success and leaves `d` AND its non-UTF-8 child on disk. The delete
-/// walk takes the lossy row path from the listing, its removal finds nothing
-/// there (already gone, so not an error), and the folder's own removal then
-/// meets a folder that isn't empty.
+/// ❗ Flipped by the lossless-name change (#1236): with `d` open in a pane, a delete of `d`
+/// takes the child's escaped row path from the listing, which names the file, so `d` and
+/// its non-UTF-8 child are gone (the lossy row path used to name nothing, so the delete
+/// reported success and left both on disk).
 #[test]
-fn with_the_folder_open_in_a_pane_a_local_delete_reports_success_and_deletes_nothing() {
+fn with_the_folder_open_in_a_pane_a_local_delete_removes_the_folder_and_its_non_utf8_child() {
     let f = fixture(false);
     let (engine, _listing) = engine_with_a_pane_on(&f.d);
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
@@ -230,11 +222,7 @@ fn with_the_folder_open_in_a_pane_a_local_delete_reports_success_and_deletes_not
         &WriteOperationConfig::default(),
     )
     .expect("the delete reports success");
-    assert_eq!(
-        contents_of(&f.d),
-        vec![raw_file(b"raw")],
-        "the folder and its child stay"
-    );
+    assert!(!f.d.exists(), "the folder and its child are gone");
 }
 
 // ── A name made from the non-UTF-8 name keeps its bytes ───────────────
@@ -266,6 +254,43 @@ fn a_rename_on_conflict_copy_of_a_non_utf8_file_numbers_its_own_bytes() {
     );
 }
 
+/// A chosen leaf is APP text: the transfer dialog sends an untouched box's leaf as the source's
+/// own name, escape and all. The local copy lands it under the bytes the escape stands for,
+/// ❌ never the escape's own UTF-8 (`caf` + U+10FEE9, a file named something else: seen on
+/// the Linux E2E, `escape-catch-all.spec.ts`).
+#[test]
+fn a_local_copy_named_by_the_escaped_spelling_lands_the_raw_bytes() {
+    let f = fixture(false);
+    let escaped = app_path::escape_bytes(RAW).into_owned();
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+    copy_files_with_progress_inner(
+        &CollectorEventSink::new(),
+        "op-copy-named-non-utf8",
+        &state,
+        &[f.d.join(raw())],
+        &f.dst,
+        &WriteOperationConfig {
+            leaves: crate::types::TransferLeaves::single(escaped),
+            ..WriteOperationConfig::default()
+        },
+    )
+    .expect("the copy");
+    assert_eq!(contents_of(&f.dst), vec![raw_file(b"raw")]);
+}
+
+/// A chosen leaf no native name spells (the other alphabet's escape) is refused at the
+/// local start's check, ❌ never joined as its app text.
+#[test]
+fn a_chosen_leaf_no_native_name_spells_is_refused() {
+    let leaves = crate::types::TransferLeaves::single(app_path::escape_units(&[0xD800]));
+    let refused = crate::validation::validate_landings_are_distinct(&[PathBuf::from("/src/a.txt")], &leaves);
+    assert!(
+        matches!(refused, Err(WriteOperationError::InvalidName { .. })),
+        "{refused:?}"
+    );
+}
+
 // ── ❗ The volume engine: local disk to an in-memory volume ───────────
 
 async fn copy_to_memory(f: &Fixture) -> (Result<(), WriteOperationError>, Vec<(String, String, Option<u64>)>) {
@@ -293,32 +318,41 @@ async fn copy_to_memory(f: &Fixture) -> (Result<(), WriteOperationError>, Vec<(S
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|entry| (entry.name, entry.path, entry.size))
+        .map(|entry| {
+            (
+                entry.name.wire().into_owned(),
+                entry.path.wire().into_owned(),
+                entry.size,
+            )
+        })
         .collect();
     landed.sort();
     (outcome, landed)
 }
 
-/// ❗ Today's wrong behavior (#1236): the volume engine's scan of a local folder
-/// hands the copy the child's lossy path, so a copy of `d` onto another volume
-/// fails on its only file, after creating the destination folder.
+/// ❗ Flipped by the lossless-name change (#1236): the volume engine's scan of a local folder
+/// hands the copy the child's escaped path, so a copy of `d` onto another volume lands the
+/// file under its own escaped name (it used to fail on the lossy path, which named no file).
 #[tokio::test(flavor = "multi_thread")]
-async fn a_volume_copy_of_the_folder_looks_for_the_lossy_name() {
+async fn a_volume_copy_of_the_folder_takes_the_non_utf8_child_along() {
     let f = fixture(false);
     let (outcome, landed) = copy_to_memory(&f).await;
-    let lossy_path = f.d.join(LOSSY).to_string_lossy().into_owned();
-    assert!(
-        matches!(&outcome, Err(WriteOperationError::SourceNotFound { path }) if *path == lossy_path),
-        "the scan handed the copy the lossy path: {outcome:?}"
+    outcome.expect("the copy");
+    assert_eq!(
+        landed,
+        vec![(
+            "caf\u{10FEE9}.txt".to_string(),
+            "/dst/d/caf\u{10FEE9}.txt".to_string(),
+            Some(3)
+        )]
     );
-    assert_eq!(landed, vec![], "nothing landed in the destination folder");
 }
 
-/// ❗ Today's wrong behavior (#1236): with the U+FFFD sibling beside it, the
-/// volume copy of `d` lands the sibling twice (the second renamed) and the
-/// non-UTF-8 file never: both rows carry the sibling's path.
+/// ❗ Flipped by the lossless-name change (#1236): with the U+FFFD sibling beside it, the
+/// volume copy of `d` lands each file once, as itself (it used to land the sibling twice and
+/// the non-UTF-8 file never, both rows carrying the sibling's path).
 #[tokio::test(flavor = "multi_thread")]
-async fn a_volume_copy_of_the_folder_copies_the_lossy_sibling_instead() {
+async fn a_volume_copy_of_the_folder_copies_both_files_as_themselves() {
     let f = fixture(true);
     let (outcome, landed) = copy_to_memory(&f).await;
     outcome.expect("the copy reports success");
@@ -326,21 +360,20 @@ async fn a_volume_copy_of_the_folder_copies_the_lossy_sibling_instead() {
     assert_eq!(
         landed,
         vec![
-            (
-                "caf\u{FFFD} (1).txt".to_string(),
-                "/dst/d/caf\u{FFFD} (1).txt".to_string(),
-                sibling_size
-            ),
             (LOSSY.to_string(), format!("/dst/d/{LOSSY}"), sibling_size),
+            (
+                "caf\u{10FEE9}.txt".to_string(),
+                "/dst/d/caf\u{10FEE9}.txt".to_string(),
+                Some(3)
+            ),
         ]
     );
 }
 
 // ── ❗ An op on the row path itself ────────────────────────────────────
 
-/// ❗ Today's wrong behavior (#1236): the frontend deletes a row by its path,
-/// and the row of a non-UTF-8 name carries the lossy path. With nothing at that
-/// path, the delete misses the file.
+/// The lossy look-alike TEXT names no file here: a delete sent that path (what a non-UTF-8
+/// name's row carried before 10f; it carries the escaped path now) misses the file.
 #[test]
 fn a_delete_of_the_lossy_row_path_misses_the_file() {
     let f = fixture(false);
@@ -353,9 +386,9 @@ fn a_delete_of_the_lossy_row_path_misses_the_file() {
     assert_eq!(contents_of(&f.d), vec![raw_file(b"raw")], "the file stays");
 }
 
-/// ❗ Today's wrong behavior (#1236): with a UTF-8 sibling literally named
-/// `caf\u{FFFD}.txt`, deleting the non-UTF-8 file's row deletes the SIBLING, a
-/// file the person never picked, and keeps the one they did.
+/// With a UTF-8 sibling literally named `caf\u{FFFD}.txt`, the lossy look-alike TEXT is the
+/// SIBLING's path: a delete sent it removes the sibling (why the non-UTF-8 file's row
+/// carries its escaped path since 10f, ❌ never this text).
 #[test]
 fn a_delete_of_the_lossy_row_path_deletes_the_literal_sibling() {
     let f = fixture(true);
@@ -369,7 +402,7 @@ fn a_delete_of_the_lossy_row_path_deletes_the_literal_sibling() {
     );
 }
 
-// ── ❗ The rename editor's check addresses the old file by its lossy name ──
+// ── The rename check reads an old name as the path it spells ──────────
 
 /// What the rename editor hears for renaming the row named `old_name` in `d`
 /// to `new_name`: `(valid, has_conflict, is_case_only_rename)`.
@@ -378,7 +411,7 @@ async fn rename_check(d: &Path, old_name: &str, new_name: &str) -> (bool, bool, 
     engine.register_local_root();
     let result = engine
         .check_rename_validity_impl(
-            d.to_string_lossy().into_owned(),
+            crate::testing::app_path_of(d),
             old_name.to_string(),
             new_name.to_string(),
             DEFAULT_VOLUME_ID.to_string(),
@@ -388,11 +421,9 @@ async fn rename_check(d: &Path, old_name: &str, new_name: &str) -> (bool, bool, 
     (result.valid, result.has_conflict, result.is_case_only_rename)
 }
 
-/// ❗ Today's wrong behavior (#1236): the editor sends the row's lossy name as
-/// the old name, and the check rebuilds the old path from it. With the U+FFFD
-/// sibling beside the non-UTF-8 file, that path is the SIBLING's: pressing
-/// Enter on the unchanged prefill reads as a case-only rename of the file onto
-/// itself, where it is a rename onto another file.
+/// The check rebuilds the old path from the old name it's sent, so the lossy look-alike TEXT
+/// names the U+FFFD sibling: an unchanged name reads as a case-only rename of the sibling
+/// onto itself. (The editor sends the row's escaped name since 10f, which names the file.)
 #[tokio::test(flavor = "multi_thread")]
 async fn the_rename_check_reads_the_lossy_sibling_as_the_file_itself() {
     let f = fixture(true);

@@ -18,7 +18,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::super::super::state::WriteOperationState;
@@ -28,7 +27,6 @@ use super::super::staged_write::{LandingError, Resumed, StagedWrite, announce_ap
 use super::super::transfer_driver::SourceProgress;
 use super::super::volume_outage::{self, OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
 use super::folder_metadata::{FolderMetadata, SourceFolderDates};
-use super::listed_name::std_of;
 use super::merge::copy_directory_streaming;
 use super::merge_ctx::{CreatedPaths, MergeCtx};
 use super::piped_file::landed_at_final_name;
@@ -233,7 +231,7 @@ pub(super) async fn land_members(
         // Not in the plan ⇒ the file was skipped by conflict resolution (or isn't
         // wanted). Moving on lets it go; the next step skips its bytes.
         // The member's path as the plan and the read watch key it, crossed once.
-        let member_path = file.source_path.as_std_legacy();
+        let member_path = &file.source_path;
         let Some(planned) = plan.take(&file.source_path) else {
             continue;
         };
@@ -250,15 +248,13 @@ pub(super) async fn land_members(
         // Register the destination before the write, exactly as `stream_pipe_file`
         // does (covers a Downloads-landing local dest; a no-op for MTP/SMB).
         let announced_dest = announce_app_on(state.scope().host(), &**dest_volume, &planned.dest_path);
-        // The destination's `std::path` spelling, for the text exits and the
-        // claimed-name ledger: a borrow for UTF-8.
-        let dest_std = std_of(&planned.dest_path);
+        let dest_path = &planned.dest_path;
         let staged = StagedWrite::begin(state, &**dest_volume, announced_dest, staging);
         // The member reports its own mode off the archive's index; an extract
         // adds the archive's quarantine to its xattrs (`extract_quarantine.rs`).
         // A member that fails to decode comes back as the WRITE's error; the
         // watch is what still names the archive for it.
-        let (stream, source_reads) = super::source_reads::watch(extractor.current_stream(), &member_path, length);
+        let (stream, source_reads) = super::source_reads::watch(extractor.current_stream(), member_path, length);
         let stream = super::extract_quarantine::quarantine_stream(state, source_volume, stream);
         let lost = super::super::super::metadata_losses::file_losses(&**source_volume, &**dest_volume, &*stream);
         // One decode pass means one member at a time, but this member still
@@ -273,18 +269,17 @@ pub(super) async fn land_members(
             Ok(written) => written,
             Err(e) => {
                 staged.abandon(dest_volume).await;
-                return Err(source_reads.label(e, &member_path, &dest_std));
+                return Err(source_reads.label(e, member_path, dest_path));
             }
         };
-        let landed = landed_at_final_name(&written, staged.target(), &dest_std);
-        land_member(state, dest_volume, staged, written.bytes, &dest_std).await?;
+        let landed = landed_at_final_name(&written, staged.target_app(), dest_path);
+        land_member(state, dest_volume, staged, written.bytes, dest_path).await?;
         state.placed.note_app(&planned.dest_path);
         // Landed, so the ` (N)` placeholder the plan pass reserved here is filled.
         // Every one this pass never reaches (a failure, a cancel between members)
         // stays on the op's ledger for the post-loop to take back
         // (`naming.rs::take_back_unfilled_reservations`).
-        state.claimed_names.release_placeholder(&dest_std);
-        drop(dest_std);
+        state.claimed_names.release_placeholder(&planned.dest_path);
         // What the destination refused on the way joins what its caps couldn't
         // hold.
         state.metadata_losses.note_file(lost.union(written.refused()));
@@ -317,7 +312,7 @@ async fn land_member(
     dest_volume: &Arc<dyn Volume>,
     staged: StagedWrite,
     bytes: u64,
-    dest_path: &Path,
+    dest_path: &AppPath,
 ) -> Result<(), PathedVolumeError> {
     let volumes = [dest_volume];
     let mut started_on = StartedOn::now(&volumes);

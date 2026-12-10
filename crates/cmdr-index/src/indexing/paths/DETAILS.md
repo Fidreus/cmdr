@@ -175,10 +175,16 @@ spaces, claims, and exclusion scopes compare strings. `app_text.rs` holds every 
 does `std::path` arithmetic on a share's path (on Windows `Path::join` put a `\` into `sftp://…` and `/Volumes/…` text,
 and `Path::file_name` split on one).
 
-- **Root, app path → text**: `stored_text`. A root's own text, or, for a root the transition bridge escaped (a mount
-  point that isn't Unicode text; no escape is live before `cmdr_fs::app_path::ESCAPES_LIVE`), the lossy spelling the
-  index always stored: byte for byte `as_std_legacy().to_string_lossy()` (verified on macOS 27, 2,000,000 generated
-  roots, 0 differences, a throwaway harness, 2026-11-21).
+- **App path → stored text, the ONE key function**: `stored_text` for a path, `stored_name` for one listed name. Every
+  index key that starts from an app path goes through it: a volume's root (`volume_path` meta, the mount-root strip in
+  `IndexPathSpace` and `index_read_path`), a scan root (`store::ScanContext::new`), and every row a trait walk writes or
+  compares (`network_scanner`'s full, cover, and reconcile walks). It's `wire()`, the canonical escaped text a pane
+  sends (escapes live since 10f). Before the flip it was the lossy spelling for an escaped root; the flip changed one
+  const and migrated no row (an escaped name's row is one remove and one add, then convergence: the index is a cache).
+  - **Decision/Why one function**: the scan root used to key by its own escaped spelling while rows and strips used the
+    lossy one, so a bridge-escaped subtree root on Linux resolved to a row no walk wrote (pinned by
+    `a_bridge_escaped_scan_root_resolves_to_the_row_its_stored_text_names`, `../scanner/tests.rs`).
+  - **The read side and a cover root take a pane's WIRE text**, which is the key as is.
 - **Root, app path → native**: `native_root`, once per `IndexManager` (`../lifecycle/manager/root.rs`: `root_text`,
   `local_root`). `None` for a root no OS opens (`mtp://`, `adb://`): those volumes never run the local pipeline, so the
   space and mount questions are skipped where they used to ask `statvfs` about `mtp://…` and log a warning. Byte-exact
@@ -196,36 +202,40 @@ and `Path::file_name` split on one).
   `None`, since canonicalizing escapes respells a name (two byte escapes of `é`'s UTF-8 become `é`) and a walk would
   list a look-alike folder's children under the row (pinned by
   `a_fresh_walk_never_lists_a_look_alike_for_a_folder_spelled_with_escape_code_points`). A cover root came from stored
-  text, so its row lookup reads the app path's own text, ❌ never `stored_text`, which is for a volume's root. The same
-  text the bridge handed the volume for every canonical row but one class: a name holding a literal escape-range code
-  point, which the bridge re-escaped and the typed path keeps as the row spelled it (#1310, settled with the escape's
-  landing).
+  text, so its row lookup reads its `wire()`, the stored text back (the same as `stored_text`). The same text the bridge
+  handed the volume for every canonical row but one class: a name holding a literal escape-range code point, which the
+  bridge re-escaped and the typed path keeps as the row spelled it (#1310, settled with the escape's landing).
 - **Child, folder + listed name**: `network_scanner::child_of`, the app path's own join. A name that isn't one plain
   name (`..`, empty, `a/b`) gives `None`, and the folder is indexed as a row, never descended: the reconcile walk used
   to ask the volume to list `dir/..`.
-- **Stored text → local walker**: `local_path`, `Path::new` over text the local pipeline spelled from the OS's own names
-  (Windows opens `D:/x` as it opens `D:\x`). The local scanner, reconciler, watcher, and phase machine stay native
-  inside.
+- **Stored text → local walker**: `local_path`, the ONE way stored text reaches an OS call on a local volume: the cover
+  walk and its stat, the stitch's read, the verifier's and background verification's subtree scans, the pseudo-fs stat,
+  replay's and the live loop's rescan roots, and every branch handed the OS watcher. ❌ Never `Path::new` on stored text
+  elsewhere. Text holding no escape is `Path::new` over the text, borrowed (Windows opens `D:/x` as it opens `D:\x`;
+  pinned by `stored_local_text_without_an_escape_is_its_own_native_path`). Text holding an escape crosses through
+  `AppPath::to_native`, which decodes it to the byte or unit the walk met
+  (`stored_local_text_holding_an_escape_opens_the_native_name_it_stands_for`); `None` (not canonical, or the other OS's
+  alphabet, which the local pipeline never writes) and each caller skips it as unreadable. The local scanner,
+  reconciler, watcher, and phase machine stay native inside. A cover root's own `CoveredEntry` takes `local_path` on
+  local ground and `carried_path` (the text in a `PathBuf`, never opened) on a trait-scanned volume, as that walk's rows
+  carry theirs, until `CoveredEntry.path` goes typed with the listing host seam.
 - **Native → stored text, the local pipeline's way up**: `native_text` for a path (a walked child, a watcher event, a
   scan or rescan root, a path set's key), `native_name` for a walked child's name. ❌ Never `to_string_lossy` on a path
   headed for index text: on Windows it spells `D:\x`, which no root, strip, or `resolve_path` (all splitting on `/`)
   reads, so rows landed as `D:\src\…` names or not at all (#1232). `native_text` crosses through
-  `AppPathBuf::from_native_unicode` (`D:\x` → `D:/x`, `\\?\D:\x` → `D:/x`).
-  - **Byte-exact on macOS and Linux, and free**: there `native_text` IS `to_string_lossy`, by construction (the native
-    text of a Unicode path is its app text, a non-canonical shape such as a trailing `/` or `//` stays as spelled, and a
-    path the app path can't hold keeps the lossy text either way), so the walk pays what it always did. `native_name`
-    adds one byte scan for `0xF4` per name (every escape code point sits in plane 16) to count the lossy ones. On
-    Windows a path already spelled with `/` is borrowed; a `\` one allocates its respelling. Verified on macOS 27
-    (2026-11-21, a throwaway harness against `to_string_lossy`): 2,000,000 generated paths (NFC and NFD, `\`, `:`,
-    invalid bytes, literal escape code points, `//`, a trailing `/`) and 1,713,933 names, 0 differ; 3,011,023 real paths
-    under a home folder and Dropbox (539 non-ASCII, 329 NFD), 0 differ, every one borrowed. Folded names are computed
-    from those same bytes, so they match too.
-  - **A name the app path can't hold yet** (not Unicode text, or a literal escape-range code point, while
-    `cmdr_fs::app_path::ESCAPES_LIVE` is false) keeps today's lossy row and is COUNTED (`names_kept_lossy`, logged once
-    and at each walk's end), ❌ never dropped. Counted at the NAME crossing only (`native_name`), once per crossing: a
-    path under a lossy folder is lossy too, and the walker crosses each child's path and name both, so counting paths
-    would report one odd name as thousands. Milestone 10f swaps in `from_native`, which escapes it, and the row's name
-    changes once (one remove, one add, then convergence).
+  `AppPathBuf::from_native` (`D:\x` → `D:/x`, `\\?\D:\x` → `D:/x`).
+  - **Byte-exact on macOS and Linux for Unicode text, and free**: there `native_text` of a Unicode path is its own text,
+    borrowed (a non-canonical shape such as a trailing `/` or `//` stays as spelled), so the walk pays what it always
+    did plus one byte scan for `0xF4` (every escape code point sits in plane 16). On Windows a path already spelled with
+    `/` is borrowed; a `\` one allocates its respelling. Verified on macOS 27 (2026-11-21, a throwaway harness against
+    `to_string_lossy`): 2,000,000 generated paths (NFC and NFD, `\`, `:`, invalid bytes, literal escape code points,
+    `//`, a trailing `/`) and 1,713,933 names, 0 differ; 3,011,023 real paths under a home folder and Dropbox (539
+    non-ASCII, 329 NFD), 0 differ, every one borrowed. Folded names are computed from those same bytes, so they match
+    too.
+  - **A name that isn't Unicode text** (or holds a literal escape-range code point) is stored by its lossless app
+    spelling (`native_name` through `from_native_os`, `native_text` through `from_native_row`, its shape kept), the text
+    a pane sends, and `local_path` decodes it back to the native bytes. An index built before 10f held the lossy row:
+    the row's name changes once (one remove, one add, then convergence; the index is a cache).
 - **Text put back together from names**: `path_prefix::rooted`, the one join every helper that rebuilds a path uses
   (`store`'s `reconstruct_path`, `capped_prefix`, `deepest_common_ancestor`), and `compute_parent_path` and
   `self_and_ancestors` stop at the same root. On Windows a first name that is a drive (`D:`) roots the text at `D:/`, so

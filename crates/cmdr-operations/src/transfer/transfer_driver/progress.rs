@@ -44,7 +44,7 @@ use crate::transfer_tree::{NodeId, TreeLeaf, TreeReporter};
 use crate::types::{SizeEstimate, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use cmdr_fs::ignore_poison::IgnorePoison;
 
-use super::super::volume::{label_of, std_of};
+use super::super::volume::label_of;
 use super::estimate::{Estimates, FileProgress, LeafEstimate};
 
 /// The operation's byte total, split into the part that is settled and the part
@@ -205,7 +205,7 @@ impl LeafProgressLedger {
             ledger: Arc::clone(self),
             source: Some(source.to_owned()),
             file_name: label_of(source),
-            node: self.tree.source(&std_of(source)),
+            node: self.tree.source(source),
             last_emit,
         })
     }

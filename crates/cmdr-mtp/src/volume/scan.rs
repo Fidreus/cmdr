@@ -10,7 +10,7 @@
 use super::MtpVolume;
 use super::mapping::map_mtp_error;
 use crate::connection::storage_path::{storage_path, storage_root};
-use crate::connection::{std_path_for_host, twins};
+use crate::connection::twins;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::scan_walk::conflicts_against;
 use cmdr_fs::volume::{
@@ -174,14 +174,14 @@ impl MtpVolume {
                     .manager
                     .host()
                     .listings()
-                    .authoritative_listing(&self.volume_id, &std_path_for_host(&group.original_parent));
+                    .authoritative_listing(&self.volume_id, &group.original_parent);
 
                 // One cold listing per parent, without reporting its siblings.
                 let entries = match cached {
                     Some(entries) => {
                         debug!(
                             "MtpVolume::scan_for_copy_batch: oracle hit for parent {} ({} cached entries, {} selected children)",
-                            LogPrivate::dir_path(group.original_parent.as_str()),
+                            LogPrivate::dir_path(&group.original_parent),
                             entries.len(),
                             group.children.len()
                         );
@@ -200,7 +200,7 @@ impl MtpVolume {
                 // differently (a trailing `/`) still meet.
                 let entries_by_path: std::collections::HashMap<AppPathBuf, &FileEntry> = entries
                     .iter()
-                    .filter_map(|e| Some((storage_path(&e.path)?, e)))
+                    .filter_map(|e| Some((storage_path(&e.path.wire())?, e)))
                     .collect();
 
                 for child_path in &group.children {
@@ -223,7 +223,7 @@ impl MtpVolume {
                             per_path_results.insert((*child_path).clone(), scan);
                         } else {
                             let size = entry.size.unwrap_or(0);
-                            boundary.file(&std_path_for_host(child_path), size).await?;
+                            boundary.file(child_path, size).await?;
                             aggregate.file_count += 1;
                             aggregate.total_bytes += size;
                             aggregate.dedup_bytes += size;

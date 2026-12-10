@@ -145,6 +145,9 @@ export const COMMAND_IDS = [
   'view.toggleFullScreen',
   'view.toggleMenuBar',
 
+  // Themes
+  'view.reloadTheme',
+
   // Sort commands
   'sort.byName',
   'sort.byExtension',
@@ -196,6 +199,8 @@ export const COMMAND_IDS = [
   'nav.up',
   'nav.down',
   'nav.open',
+  'nav.browseInside',
+  'nav.openInDefaultApp',
   'nav.parent',
   'nav.home',
   'nav.end',
@@ -296,7 +301,8 @@ export const COMMAND_IDS = [
   'file.duplicate',
   'file.compress',
 
-  // Edit commands (clipboard)
+  // Edit commands (clipboard, and Undo, which opens the operation log outside a text field)
+  'edit.undo',
   'edit.copy',
   'edit.cut',
   'edit.paste',

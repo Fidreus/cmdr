@@ -3,7 +3,8 @@
 use std::path::Path;
 
 pub(crate) use super::unix::{
-    create_dir_with_mode, folder_volume, free_bytes, mode_of, remove_leaf, set_mode, symlink, with_mode, write_probe,
+    copy_link, create_dir_with_mode, folder_volume, free_bytes, link_needs_privilege, mode_of, remove_leaf, set_mode,
+    with_mode, write_probe,
 };
 
 /// What `lstat` says of a path's BSD flags (`st_flags`).
@@ -53,6 +54,12 @@ pub(crate) fn locked_against_removal(_path: &Path) -> bool {
 }
 
 pub(crate) const ASKS_ABOUT_LOCKS: bool = false;
+
+/// NTFS reaches this OS through drivers that differ on the inode and the birth time.
+pub(crate) const NTFS_KEEPS_NODE_IDENTITY: bool = false;
+
+/// `canonicalize` folds every alias a path can take here.
+pub(crate) const CANONICAL_PATHS_MISS_ALIASES: bool = false;
 
 /// `NSURLVolumeAvailableCapacityForImportantUsageKey`: free space including
 /// what macOS purges on demand, matching Finder and the status bar.

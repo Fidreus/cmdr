@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Themamodus",
+  "settings.theme.mode.label": "Lichte of donkere modus",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Licht",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "thema, donker, licht, donkere modus, lichte modus, nachtmodus, modus, weergave, kleur",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Thema",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Kleur Cmdr met een ingebouwd thema of met je eigen themabestand.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "kleurenschema, kleurenpalet, palet, kleuren, aangepast, eigen, skin, uiterlijk, stijl, retro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, a brand kept verbatim in every language (BRAND_WORDS)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retroblauw",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klassiek grijs",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only; Dutch adds a short aside in parentheses like English."
+  },
+  "settings.theme.option.openFolder": "Open themamap",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Maak startthema aan",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Controleren…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Thema''s hebben Safari 16.4 of nieuwer nodig. Werk macOS bij om ze te gebruiken.} other {Thema''s hebben een nieuwere webweergave van het systeem nodig. Werk je systeem bij om ze te gebruiken.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Ingesteld door je thema. Kies een ander thema om dit te wijzigen.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Kleur van je thema",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr kon de themamap niet aanmaken. Controleer of de map met appgegevens van Cmdr niet alleen-lezen is.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "De schijf deed er te lang over om te reageren. Probeer het zo meteen opnieuw.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Geen problemen in <code>{fileName}</code>. Elke keer dat je het bestand bewaart, verschijnt dat hier.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {Eén ding om op te lossen in <code>{fileName}</code>:} other {{countText} dingen om op te lossen in <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Dit thema heeft alleen donkere kleuren, dus in de lichte modus toont Cmdr zijn eigen uiterlijk.} other {Dit thema heeft alleen lichte kleuren, dus in de donkere modus toont Cmdr zijn eigen uiterlijk.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Regel {lineText}, kolom {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> bevat een probleem} other {<code>{fileName}</code> bevat {countText} problemen}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {En nog één.} other {En nog {countText}.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Open bestand",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Toon alle problemen",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Dit is geen geldige TOML. Kijk of er een aanhalingsteken of haakje ontbreekt, of een sleutel die twee keer voorkomt.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr kent <code>{key}</code> niet en slaat die regel over.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr kent <code>{key}</code> niet. Bedoelde je <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> heeft een kleur nodig zoals <code>#4b8fe0</code>, en <code>{value}</code> is dat niet.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> heeft een dekkende kleur nodig, omdat die kleur ook het venster vult. Haal de transparantie weg.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> verwacht een lijst met namen van lettertypen tussen aanhalingstekens, die eindigt op een algemene familie zoals <code>monospace</code>. <code>{value}</code> past daar niet in.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> verwacht een geheel getal van {minText} tot en met {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> verwacht tekst tussen aanhalingstekens.} appearance {<code>{key}</code> verwacht <code>light</code>, <code>dark</code> of <code>system</code>, tussen aanhalingstekens.} builtInId {<code>{key}</code> verwacht de id van een ingebouwd thema tussen aanhalingstekens, zoals <code>retro-blue</code>.} color {<code>{key}</code> verwacht een kleur tussen aanhalingstekens, zoals <code>#4b8fe0</code>.} accentColor {<code>{key}</code> verwacht een kleur zoals <code>#4b8fe0</code>, of <code>system</code>, tussen aanhalingstekens.} opaqueColor {<code>{key}</code> verwacht een dekkende kleur tussen aanhalingstekens, zoals <code>#4b8fe0</code>.} fontStack {<code>{key}</code> verwacht een lijst met namen van lettertypen tussen aanhalingstekens, die eindigt op een algemene familie zoals <code>monospace</code>.} integer {<code>{key}</code> verwacht een geheel getal.} other {<code>{key}</code> verwacht een sectie met sleutels, geen losse waarde.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> mag niet onder <code>[light]</code> staan. Zet deze sleutel bovenaan het bestand, boven alle secties.} dark {<code>{key}</code> mag niet onder <code>[dark]</code> staan. Zet deze sleutel bovenaan het bestand, boven alle secties.} other {Cmdr kent geen sectie <code>{key}</code>. Zet die sleutels bovenaan het bestand, of onder <code>[light]</code> of <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr heeft geen ingebouwd thema met de naam <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is gereserveerd voor kleuren per type, die een latere versie toevoegt. Cmdr controleert deze sleutel wel, maar gebruikt hem nog niet.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Nog één probleem staat niet in de lijst. Los eerst deze op.} other {Nog {countText} problemen staan niet in de lijst. Los eerst deze op.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Het themabestand is leeg, dus Cmdr houdt je laatste goede thema aan.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Het themabestand is groter dan {sizeText}, dus Cmdr houdt je laatste goede thema aan.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Het themabestand is geen platte tekst, dus Cmdr houdt je laatste goede thema aan. Bewaar het als UTF-8-tekst.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Het gekozen thema is geen bestand dat Cmdr kan lezen. Kies een ander thema.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr kan het themabestand nu niet openen en houdt daarom je laatste goede thema aan. Controleer of je het bestand zelf kunt openen.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Het themabestand is weg, dus Cmdr houdt je laatste goede thema aan. Zet het bestand terug of kies een ander thema.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Het themabestand heet nu <code>{newName}</code>. Kies het opnieuw in de lijst Thema om het te blijven gebruiken.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Het themabestand was er niet toen Cmdr opstartte. Zet het in de themamap of kies een ander thema.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Er is nog geen themamap. Kies ‘Open themamap’, voeg je bestand toe en voer daarna ‘Laad thema opnieuw’ uit.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "In de themamap staan meer themabestanden dan de lijst kan tonen, dus de lijst toont de eerste {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> noemt lettertypen die niet zijn geïnstalleerd (<code>{stack}</code>), dus Cmdr gebruikt een vervangend lettertype.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Het contrast voor namen van onderdelen is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} mutedText {Het contrast voor groottes en datums is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} cursorText {Het contrast voor het onderdeel onder de cursor is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} selectionText {Het contrast voor geselecteerde onderdelen is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} selectionCursorText {Het contrast voor een geselecteerd onderdeel onder de cursor is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} selectionUnfocusedCursorText {Het contrast voor een geselecteerd onderdeel onder de cursor van het andere paneel is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} errorText {Het contrast voor probleemmeldingen is {ratioText}:1, en vanaf {minimumText}:1 leest het prettig. Pas <code>{keys}</code> aan.} other {Het contrast voor de randen van velden en knoppen is {ratioText}:1, en vanaf {minimumText}:1 is het goed te zien. Pas <code>{keys}</code> aan.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "App-kleur",
   "@settings.appearance.appColor.label": {
@@ -594,9 +784,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "App-pakketten",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Wat Enter doet",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-archieven",
   "@settings.archives.zip.label": {
@@ -606,9 +796,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Wat Enter doet bij een zip-bestand.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Wat Enter doet bij een archief: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Documenten en pakketten",
   "@settings.archives.ooxml.label": {
@@ -618,9 +808,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Wat Enter doet bij een .docx, .xlsx, .pptx, .jar of .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Wat Enter doet bij een document of pakket: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "App-pakketten",
   "@settings.archives.bundle.label": {
@@ -630,9 +820,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Wat Enter doet bij een .app, .bundle of .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Wat Enter doet bij een app-pakket: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Druk op <openKey></openKey> om het bestand toch in zijn app te openen.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Druk op <browseKey></browseKey> om toch in het bestand te bladeren.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Druk op <openKey></openKey> om altijd te openen, of op <browseKey></browseKey> om er altijd in te bladeren.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Blader",
   "@settings.archives.opt.browse": {
@@ -2034,7 +2236,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "‘Synchroniseer mappen’ start niet als het meer dan dit deel van de onderdelen aan één kant zou verwijderen. Zo vang je het spiegelen vanuit een lege of verkeerde map op voordat de andere map leeg raakt. Met 100 zet je deze controle uit.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "synchronisatie, sync, spiegelen, wissen, weggooien, limiet, maximum, veiligheid, bescherming, procent, percentage",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2332,6 +2534,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Apps voor bestandstypes",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die macOS kiest.} windows {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die Windows kiest.} other {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die je systeem kiest.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Nog geen regels, dus elk bestand gaat open in zijn gebruikelijke app.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Voeg regel toe…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Wijzig",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Verwijder",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "{appName} is niet geïnstalleerd",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Enter bladert in bestanden die eindigen op {extensions}. Druk op <openKey></openKey> om ze in {appName} te openen.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Enter bladert in bestanden die eindigen op {extensions}. Gebruik ‘Open in app’ om ze in {appName} te openen.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Nieuwe regel",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Regel voor {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Extensies",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Zoals flac, mp3. Scheid ze met komma’s of spaties.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Open met",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Kies app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Kies app…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Bewaar",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Annuleer",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Kies met welke app deze bestanden opengaan.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr kon deze regel niet bewaren. Probeer het zo meteen opnieuw.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Typ minstens één extensie, zoals flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "‘{extension}’ lijkt geen bestandsextensie.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Een andere regel opent .{extension}-bestanden al met {appName}. Haal de extensie eerst uit die regel.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Een andere regel bevat .{extension} al. Haal de extensie eerst uit die regel.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "De regels zijn veranderd terwijl je aan het bewerken was. Controleer de lijst en bewaar dan opnieuw.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Opgeslagen. Bestanden die eindigen op {extensions} gaan nu open met {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Regel voor {extensions} verwijderd.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "openen met, altijd openen met, standaardapp, standaardprogramma, bestandstype, bestandskoppeling, koppelen, extensie, bestandsextensie, regels, dubbelklikken, programma kiezen, app kiezen, bestanden openen, openen in app",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Wanneer een andere app ‘Toon in Finder’ uitvoert, opent Cmdr die map met het bestand onder de cursor. Voor al het andere blijft Finder je standaard bestandsbeheer.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2456,6 +2770,10 @@
   "settings.section.archives": "Archieven",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Bestanden openen",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Dubbelklik op de paneelachtergrond om naar de bovenliggende map te gaan",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2919,9 +3237,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Wat Enter doet bij archieven en app-pakketten: erin bladeren, openen, of vragen.",
+  "settings.summary.archives": "Zip- en 7z-archieven maken: de archiefstructuur en hoe sterk Cmdr comprimeert.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Wat Enter doet bij archieven en app-pakketten, en welke app elk bestandstype opent.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Downloadmeldingen, de globale sneltoets om naar de nieuwste download te gaan, en waarschuwingen bij weinig schijfruimte.",
   "@settings.summary.notifications": {

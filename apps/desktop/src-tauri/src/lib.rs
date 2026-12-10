@@ -45,6 +45,7 @@ pub use cmdr_fs::ignore_poison::IgnorePoison;
 pub use cmdr_fs::{ignore_poison, pluralize, process_memory, sqlite_util, thread_qos};
 
 mod ipc;
+mod ipc_dispatch;
 
 mod logging;
 
@@ -133,6 +134,7 @@ mod mtp;
 mod multi_rename;
 #[cfg(target_os = "macos")]
 mod native_drag;
+mod native_picker;
 mod native_text;
 mod net;
 mod network;
@@ -176,6 +178,9 @@ pub mod services_menu;
 mod settings;
 // The saved-and-live SFTP and WebDAV servers, as volume rows.
 mod server_volumes;
+// Windows' "Open in Cmdr" in Explorer, the jump list, and a second launch handing off to the
+// running Cmdr. A platform seam whose macOS and Linux arms do nothing.
+mod shell_open;
 // The queue's progress on the Dock tile, the taskbar button, or the launcher entry.
 mod shell_progress;
 mod short_id;
@@ -201,6 +206,8 @@ pub mod test_mode;
 /// The sanctioned way to wait for background work in a Rust test. See `docs/testing.md`.
 #[cfg(test)]
 pub(crate) mod test_support;
+// Custom themes: the themes folder, safe reads, the last good theme, the commands, the event.
+mod themes;
 // The exact timestamp bytes Cmdr writes (RFC 3339, the log stamp) and the one RFC 3339 parser.
 mod timestamps;
 pub mod tools;
@@ -259,6 +266,10 @@ pub fn run() {
     let context = tauri::generate_context!();
     config::set_app_identifier(&context.config().identifier);
 
+    // Before any window exists: Windows reads the taskbar button's AppUserModelID when it
+    // creates the button (`platform/windows_app_identity.rs`).
+    platform::claim_app_identity(&context.config().identifier);
+
     // Refuse to start an E2E run with no isolated data dir: it would resolve every persisted
     // store to the developer's real prod dir and corrupt it (e.g. a screenshot `favorites.add`
     // bleeding "left" favorites into prod). Must run before anything resolves a data dir.
@@ -276,7 +287,8 @@ pub fn run() {
     // `invoke_handler()` returns an owned closure (it clones the command map
     // internally), so we grab it here before moving `specta_builder` into the
     // `setup` closure where `mount_events` registers the typed events.
-    let invoke_handler = specta_builder.invoke_handler();
+    // Times each dispatch, so a sync command holding the main thread names itself (#1307).
+    let invoke_handler = ipc_dispatch::timed(specta_builder.invoke_handler());
     #[cfg(feature = "playwright-e2e")]
     let invoke_handler = commands::e2e::answering_stubbed_ipc(invoke_handler);
 
@@ -330,11 +342,21 @@ pub fn run() {
             // processes on one index corrupt it silently, and a refused one must not touch the
             // running app's `cmdr.log` either (#812). It exits before the (hidden) main window is
             // ever shown. See `instance_lock.rs`.
+            //
+            // On Windows a Cmdr already running on this data dir takes this launch's request
+            // ("Open in Cmdr", a jump list click, a plain launch) first, and this process ends
+            // without touching either (`shell_open/`).
+            if shell_open::hand_off(app.handle()) {
+                std::process::exit(0);
+            }
             let claim = instance_lock::claim_app_dirs_or_exit(app.handle());
 
             logging::startup::init();
             claim.log(); // what the claim found, now that a logger can record it
             open_file_limit.log(); // the raise at the top of `run`
+
+            // Answer later launches, and act on this one's own request once the window listens.
+            shell_open::start(app.handle());
 
             // With a PAC file configured, run its slow first evaluation now, in the background,
             // so the launch's first requests (heartbeat, license, update check) don't miss its
@@ -365,12 +387,18 @@ pub fn run() {
             // security log (each recovery is recorded), before the policy and crash reporter
             // below read `settings.json`. The notice waits in a queue until the main window asks.
             state_recovery::init(app.handle());
+            // A list whose save doesn't land nudges the main window from here on;
+            // one before waits in the queue.
+            state_recovery::unsaved::init(app.handle());
             state_recovery::recover_plugin_stores(app.handle());
 
             // The organization's managed policy, before anything that might send: the crash
             // reporter's next-launch path below is the first. The read is lazy anyway (no caller
             // can see an unloaded policy); this puts its one main-thread `cfprefsd` trip here.
             managed_policy::init(app.handle());
+            // The selected theme, read off the main thread (it goes through the policy above).
+            // Windows ask for it over IPC; fills wait for the main window's support report.
+            themes::init(app.handle());
 
             // Initialize crash reporter early, before anything that might crash
             crash_reporter::init(app.handle());
@@ -601,9 +629,14 @@ pub fn run() {
             // Synchronize folders' saved presets (`sync-presets.json`).
             sync::preset_store::PRESETS.load(app.handle());
             sync::last_settings::LAST_SETTINGS.load(app.handle());
+            // Cmdr's own open rules (`open-with-rules.json`): pointed at their file, read on
+            // first use.
+            file_system::open_rules::OPEN_RULES.attach(app.handle());
 
             // Same for recent paths (Go to path dialog history).
             go_to_path::history::RECENT_PATHS.load(app.handle());
+            // Windows' taskbar jump list lists them (and the tasks), so draw it now.
+            shell_open::refresh_jump_list();
 
             // Load manually-added servers and inject into discovery state
             network::manual_servers::load_manual_servers(app.handle());
@@ -848,7 +881,10 @@ pub fn run() {
                 Ok(data_dir) => settings::store_watch::watch(
                     app.handle(),
                     data_dir.join("settings.json"),
-                    agent::follow_settings_move,
+                    |app, moved| match moved {
+                        settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
+                        _ => agent::follow_settings_move(app, moved),
+                    },
                 ),
                 Err(e) => log::warn!("the settings store watcher isn't wired: {e}"),
             }

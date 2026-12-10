@@ -258,7 +258,10 @@ parent). A grant of "one item" for such a type is `RootPromises` moving by one a
   shutting-down window). ❗ Ahead of all of it, a REGISTERED volume whose `capabilities().can_be_indexed` is false
   answers `Refused(NotIndexable)`: before the enable marker is written, and before a search walk's writer-only instance
   on it could be promoted to a scan. The volume switcher offers indexing on that same capability, so the two can't
-  disagree.
+  disagree. Ahead of THAT, a `cloud-` id answers `Refused(CloudDrive)`, registered or not: its folder is on the boot
+  disk and `root`'s index holds it (`../paths/DETAILS.md`), so a per-drive index would only duplicate it (`ERR-T52CG`:
+  an unregistered one used to reach the SMB gate's `NotConnected`). The switcher shows no index badge on a cloud row
+  (`isDriveRow`).
 
 - **`is_active` + `force_scan` ⇒ `Index::rescan_volume`.** "Rescan now" on a drive that isn't indexing yet means "start
   it, then walk it", and the caller shouldn't have to know that. ❗ The walk is its own step: a trait-scanned volume

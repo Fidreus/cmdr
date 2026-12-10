@@ -3,7 +3,7 @@
 //!
 //! No `#[ignore]`: the fake is in-process, so these run in every lane.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
+use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use cmdr_fs::volume::conformance;
 use cmdr_fs::volume::{DirectoryCreation, StreamLength, Volume, VolumeError, VolumeReadStream};
 
 use super::AdbVolume;
-use super::testing::{FIXTURE_SERIAL, connect_fake, fixture_app_path, fixture_path};
+use super::testing::{FIXTURE_SERIAL, connect_fake, fixture_app_path};
 use crate::testing::{FakeAdbServer, FakeTree};
 use cmdr_fs::volume::WriteMode;
 
@@ -41,7 +41,7 @@ async fn seeded() -> (FakeAdbServer, Arc<AdbVolume>) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn listing_dates_honor_the_shared_claim_contract() {
     let (_server, volume) = seeded().await;
-    conformance::assert_listing_dates_are_claimed(volume.as_ref(), &fixture_path("/sdcard")).await;
+    conformance::assert_listing_dates_are_claimed(volume.as_ref(), &fixture_app_path("/sdcard")).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -51,8 +51,8 @@ async fn a_forceless_rename_refuses_an_existing_destination() {
     let (_server, volume) = seeded().await;
     conformance::assert_rename_refuses_an_existing_destination(
         volume.as_ref(),
-        &fixture_path("/sdcard/source.txt"),
-        &fixture_path("/sdcard/target.txt"),
+        &fixture_app_path("/sdcard/source.txt"),
+        &fixture_app_path("/sdcard/target.txt"),
     )
     .await;
 }
@@ -69,8 +69,8 @@ async fn a_forced_rename_keeps_a_non_empty_folder() {
     for from in ["/sdcard/source.txt", "/sdcard/source-dir"] {
         conformance::assert_forced_rename_keeps_a_non_empty_dir(
             volume.as_ref(),
-            &fixture_path(from),
-            &fixture_path("/sdcard/album"),
+            &fixture_app_path(from),
+            &fixture_app_path("/sdcard/album"),
         )
         .await;
     }
@@ -111,7 +111,7 @@ async fn create_file_refuses_to_clobber() {
     // `SEND` truncates unconditionally, so the refusal is the pre-flight
     // stat's here too.
     let (_server, volume) = seeded().await;
-    conformance::assert_create_file_refuses_to_clobber(volume.as_ref(), &fixture_path("/sdcard/notes.txt"), b"new")
+    conformance::assert_create_file_refuses_to_clobber(volume.as_ref(), &fixture_app_path("/sdcard/notes.txt"), b"new")
         .await;
 }
 
@@ -121,8 +121,8 @@ async fn write_from_stream_create_new_refuses_to_clobber() {
     let (_server, volume) = seeded().await;
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         volume.as_ref(),
-        &fixture_path("/sdcard/notes.txt"),
-        &fixture_path("/sdcard/fresh.txt"),
+        &fixture_app_path("/sdcard/notes.txt"),
+        &fixture_app_path("/sdcard/fresh.txt"),
         b"new",
     )
     .await;
@@ -210,7 +210,7 @@ async fn create_directory_all_reports_an_existing_directory_honestly() {
     let (_server, volume) = seeded().await;
     conformance::assert_create_directory_all_reports_an_existing_dir_honestly(
         volume.as_ref(),
-        &fixture_path("/sdcard/album"),
+        &fixture_app_path("/sdcard/album"),
     )
     .await;
 }
@@ -222,7 +222,7 @@ async fn create_directory_all_refuses_a_file_in_the_way() {
     let (_server, volume) = seeded().await;
     conformance::assert_create_directory_all_refuses_a_file_in_the_way(
         volume.as_ref(),
-        &fixture_path("/sdcard/notes.txt"),
+        &fixture_app_path("/sdcard/notes.txt"),
     )
     .await;
 }
@@ -238,8 +238,8 @@ async fn create_directory_all_goes_through_a_link_to_a_folder() {
 
     conformance::assert_create_directory_all_goes_through_a_link_to_a_folder(
         volume.as_ref(),
-        &fixture_path("/sdcard/link"),
-        &fixture_path("/sdcard/album"),
+        &fixture_app_path("/sdcard/link"),
+        &fixture_app_path("/sdcard/album"),
     )
     .await;
 }
@@ -256,8 +256,8 @@ async fn delete_of_a_link_to_a_folder_removes_the_link_alone() {
 
     conformance::assert_delete_of_a_link_to_a_folder_removes_the_link_alone(
         volume.as_ref(),
-        &fixture_path("/sdcard/link"),
-        &fixture_path("/sdcard/album"),
+        &fixture_app_path("/sdcard/link"),
+        &fixture_app_path("/sdcard/album"),
         "keep.txt",
     )
     .await;
@@ -276,9 +276,9 @@ async fn a_link_to_a_folder_moves_as_the_link() {
 
     conformance::assert_a_link_to_a_folder_moves_as_the_link(
         volume.as_ref(),
-        &fixture_path("/sdcard/link"),
-        &fixture_path("/sdcard/moved/link"),
-        &fixture_path("/sdcard/album"),
+        &fixture_app_path("/sdcard/link"),
+        &fixture_app_path("/sdcard/moved/link"),
+        &fixture_app_path("/sdcard/album"),
         "keep.txt",
     )
     .await;
@@ -289,7 +289,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
     let (_server, volume) = seeded().await;
     conformance::assert_delete_leaves_a_non_empty_dir_intact(
         volume.as_ref(),
-        &fixture_path("/sdcard/album"),
+        &fixture_app_path("/sdcard/album"),
         "keep.txt",
     )
     .await;
@@ -298,8 +298,11 @@ async fn delete_leaves_a_non_empty_directory_intact() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn writability_matches_the_mutations_offered() {
     let (_server, volume) = seeded().await;
-    conformance::assert_writability_matches_the_mutations_offered(volume.as_ref(), &fixture_path("/sdcard/scratch"))
-        .await;
+    conformance::assert_writability_matches_the_mutations_offered(
+        volume.as_ref(),
+        &fixture_app_path("/sdcard/scratch"),
+    )
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -307,7 +310,7 @@ async fn export_matches_the_bytes_offered() {
     let (_server, volume) = seeded().await;
     conformance::assert_export_matches_the_bytes_offered(
         volume.as_ref(),
-        &fixture_path("/sdcard/exported.txt"),
+        &fixture_app_path("/sdcard/exported.txt"),
         b"the bytes a copy would move",
     )
     .await;
@@ -322,8 +325,8 @@ async fn copy_within_matches_what_is_offered() {
         .expect("seed the source");
     conformance::assert_copy_within_matches_what_is_offered(
         volume.as_ref(),
-        &fixture_path("/sdcard/original.txt"),
-        &fixture_path("/sdcard/duplicate.txt"),
+        &fixture_app_path("/sdcard/original.txt"),
+        &fixture_app_path("/sdcard/duplicate.txt"),
     )
     .await;
 }
@@ -331,17 +334,18 @@ async fn copy_within_matches_what_is_offered() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn not_found_carries_the_path() {
     let (_server, volume) = seeded().await;
-    conformance::assert_not_found_carries_the_path(volume.as_ref(), &fixture_path("/sdcard/no-such-file.txt")).await;
+    conformance::assert_not_found_carries_the_path(volume.as_ref(), &fixture_app_path("/sdcard/no-such-file.txt"))
+        .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_copy_keeps_the_source_date() {
     let (_server, volume) = seeded().await;
-    let dated = fixture_path("/sdcard/dated.txt");
+    let dated = fixture_app_path("/sdcard/dated.txt");
     conformance::assert_write_from_stream_keeps_the_source_date(volume.as_ref(), &dated, std::time::Duration::ZERO)
         .await;
     conformance::assert_read_stream_reports_the_listed_date(volume.as_ref(), &dated).await;
-    conformance::assert_landed_time_agrees_with_get_metadata(volume.as_ref(), &fixture_path("/sdcard/landed.txt"))
+    conformance::assert_landed_time_agrees_with_get_metadata(volume.as_ref(), &fixture_app_path("/sdcard/landed.txt"))
         .await;
 }
 
@@ -352,11 +356,11 @@ async fn a_copy_keeps_the_source_date_over_the_v1_verbs() {
     let server = FakeAdbServer::start(seeded_tree()).await;
     server.set_features("shell_v2");
     let (volume, _) = connect_fake(&server, FIXTURE_SERIAL).await;
-    let dated = fixture_path("/sdcard/dated.txt");
+    let dated = fixture_app_path("/sdcard/dated.txt");
     conformance::assert_write_from_stream_keeps_the_source_date(volume.as_ref(), &dated, std::time::Duration::ZERO)
         .await;
     conformance::assert_read_stream_reports_the_listed_date(volume.as_ref(), &dated).await;
-    conformance::assert_landed_time_agrees_with_get_metadata(volume.as_ref(), &fixture_path("/sdcard/landed.txt"))
+    conformance::assert_landed_time_agrees_with_get_metadata(volume.as_ref(), &fixture_app_path("/sdcard/landed.txt"))
         .await;
 }
 
@@ -404,7 +408,7 @@ async fn a_read_over_stat_v2_declares_its_exact_length() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_shared_metadata_contract() {
     let (_server, volume) = seeded().await;
-    let born = fixture_path("/sdcard/born.txt");
+    let born = fixture_app_path("/sdcard/born.txt");
     conformance::assert_write_from_stream_keeps_metadata(volume.as_ref(), &born).await;
     conformance::assert_read_stream_reports_the_listed_metadata(volume.as_ref(), &born).await;
 }
@@ -459,14 +463,19 @@ async fn a_copy_sends_the_sources_mode_and_a_modeless_one_lands_as_adb_push_woul
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_path_escaping_the_root_is_refused_before_any_io() {
-    let (server, volume) = seeded().await;
-    // A typed path refuses `..` before it exists, so only a bridge value, the text a
-    // `std::path` caller still sends, can carry the climb to the volume.
-    let outcome = volume
-        .get_metadata(&AppPath::legacy_unchecked(&fixture_path("/sdcard/../../etc/passwd")))
-        .await;
-    assert!(matches!(outcome, Err(VolumeError::NotFound(_))), "{outcome:?}");
-    // And nothing was created or asked for under a wrong name.
+    let (server, _volume) = seeded().await;
+    let before = server.requests().len();
+    // A climb never reaches the volume: the typed path refuses a `..` name before it
+    // exists, so no request can carry one.
+    let climbing = format!(
+        "{}/sdcard/../../etc/passwd",
+        cmdr_fs::volume::adb_app_root(FIXTURE_SERIAL)
+    );
+    assert_eq!(
+        AppPathBuf::parse(&climbing, PathFlavor::Posix),
+        Err(cmdr_fs::app_path::NotAnAppPath::DotName)
+    );
+    assert_eq!(server.requests().len(), before, "nothing was asked of the device");
     assert!(server.tree().lock().unwrap().get("/etc/passwd").is_none());
 }
 
@@ -868,7 +877,7 @@ async fn conflict_scan_reads_a_missing_destination_as_empty() {
     let (_server, volume) = seeded().await;
     conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
         volume.as_ref(),
-        &fixture_path("/sdcard/not-created-yet"),
+        &fixture_app_path("/sdcard/not-created-yet"),
     )
     .await;
 }
@@ -879,7 +888,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
     // milliseconds each; a `/sdcard/DCIM` with thousands of photos is where
     // somebody presses Cancel.
     let (_server, volume) = seeded().await;
-    conformance::assert_batch_scan_stops_when_told(volume.as_ref(), &fixture_path("/sdcard")).await;
+    conformance::assert_batch_scan_stops_when_told(volume.as_ref(), &fixture_app_path("/sdcard")).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -887,5 +896,5 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
     // This backend's scan is `scan_walk`'s, so the boundary is per entry. The
     // fixture holds four files, a subdirectory, and that subdirectory's child.
     let (_server, volume) = seeded().await;
-    conformance::assert_batch_scan_asks_inside_the_walk(volume.as_ref(), &fixture_path("/sdcard"), 6).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(volume.as_ref(), &fixture_app_path("/sdcard"), 6).await;
 }

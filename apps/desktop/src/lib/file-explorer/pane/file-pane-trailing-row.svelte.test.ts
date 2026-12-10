@@ -64,10 +64,12 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
       totalDirs: 3,
       totalSize: 0,
       totalPhysicalSize: 0,
+      totalSmartSize: 0,
       selectedFiles: null,
       selectedDirs: null,
       selectedSize: null,
       selectedPhysicalSize: null,
+      selectedSmartSize: null,
     }),
     setListingIncludeHidden: vi
       .fn()
@@ -104,7 +106,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
     onVolumeContextAction: vi.fn().mockResolvedValue(() => {}),
     notifyDialogOpened: vi.fn().mockResolvedValue(undefined),
     notifyDialogClosed: vi.fn().mockResolvedValue(undefined),
-    watchVolumeSpace: vi.fn().mockResolvedValue(undefined),
+    watchVolumeSpace: vi.fn((_pane: string, key: string, root: string) => Promise.resolve({ key, root })),
     unwatchVolumeSpace: vi.fn().mockResolvedValue(undefined),
   }
 })

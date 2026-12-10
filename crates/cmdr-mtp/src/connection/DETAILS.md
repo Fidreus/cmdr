@@ -267,19 +267,23 @@ dropped the file, and a root listing showed no temp left (ERR-K5BBD, 2026-12-01)
 ### Waiting for the device to store the file
 
 `upload_from_stream` uploads through `upload_with_progress`, and the volume hands its `on_progress` (the copy's tier-1
-cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for its bulk
-timeout plus 1 s per 4 MiB, and asks that callback about once a second meanwhile, so a cancel ends the wait in about two
-seconds. Why: a Garmin GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy
-resent the whole file twice more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are
-mtp-rs's (the "Streaming uploads" section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a
-callback: the wait (up to ~15 minutes for a 3.6 GB file) would then ignore a cancel. Pinned by
-`a_cancel_while_the_device_stores_the_file_ends_the_wait`.
+cancel) to it rather than to the chunk stream. mtp-rs waits for the device's answer after the last byte for as long as
+the device stays connected (`AnswerWait::WhileConnected`, its default since 0.42), and asks that callback about once a
+second meanwhile, so a cancel ends the wait in about two seconds. On an Android phone the abandoned answer stays owed
+and the next operation (the partial's delete included) waits for it, since nothing stops a phone's work; elsewhere
+mtp-rs's recovery cancels the transaction (verified on mtp-rs 0.43.1,
+`a_cancel_while_the_device_stores_the_file_ends_the_wait` on a non-Android virtual device, 2026-12-09). Why: a Garmin
+GPS unit took longer than 30 s to answer a 3.6 GB file, mtp-rs (0.38) gave up, and the copy resent the whole file twice
+more while the bar sat at 100% (ERR-K5BBD, ERR-2QTNG). The wait and its evidence are mtp-rs's (the "Streaming uploads"
+section of its own `AGENTS.md`). ❌ Don't go back to `Storage::upload` without a callback: the wait (up to ~15 minutes
+for a 3.6 GB file) would then ignore a cancel. Pinned by `a_cancel_while_the_device_stores_the_file_ends_the_wait`.
 
-A device still silent at that deadline gets mtp-rs's `Error::NoAnswerAfterData`, which maps to
-`MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed` (`volume/mapping.rs`), which is no
-transport fault, so the copy engine reports it at once as `WriteOperationError::WriteNotConfirmed` and never resends. ❌
-Never fold it into `Timeout` / `ConnectionTimeout`: those are retried, and a resend sends the whole file to the same
-stuck device. The partial is deleted as for any failed upload. Pinned by `an_upload_the_device_never_answered_*` and
+With a deadline set (`MtpDeviceBuilder::answer_wait`, which Cmdr doesn't set), a device still silent at it gets mtp-rs's
+`Error::NoAnswerAfterData`, which maps to `MtpConnectionError::WriteNotConfirmed`, then `VolumeError::WriteNotConfirmed`
+(`volume/mapping.rs`), which is no transport fault, so the copy engine reports it at once as
+`WriteOperationError::WriteNotConfirmed` and never resends. ❌ Never fold it into `Timeout` / `ConnectionTimeout`: those
+are retried, and a resend sends the whole file to the same stuck device. The partial is deleted as for any failed
+upload. Pinned by `an_upload_the_device_never_answered_*` and
 `a_write_the_destination_never_confirmed_is_reported_at_once_and_never_resent`.
 
 ## Path → handle resolution heals a miss (`resolve_path_to_handle`)
@@ -358,20 +362,20 @@ back as `/Documents\report-2.txt` and a device name holding `\` read as two (`cr
 - **A new name the device took that no path can address** (a rename to `a/b`) still reports its text (`child_and_text`),
   and the caches stay out of it.
 - **The report URL** (`url_of`, `mtp://{device}/{storage}[/inner]`) is the storage path's text under `storage_url`, the
-  volume's root too, through the listed-text door (`AppPathBuf::from_listed_text`): a storage path holds the device's
-  literal text, and the URL is what the host keys a pane by, in the app's spelling of the row (#1310).
-- **The host seams still take `&Path`**: `directory_changed`, `authoritative_listing`, and `ScanBoundary::dir` / `file`.
-  Each call crosses through `std_path_for_host`, the crate's one bridge call; its doc names what retires each seam. The
-  index feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (`AppPathBuf::from_listed_text`, as
-  `url_of` spells it), which the index splits by the app path's own arithmetic and crosses back through `listed_text` to
-  the listed names its walks keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is a host key built as
-  text, never an app path.
-- **Text that isn't valid Unicode keeps today's answer**: no device name holds an escape (`mtp-rs` hands over
-  `String`s), and a device name with a literal escape-range code point lists under its literal text, as the rows did.
-  Storage paths hold that literal text too (`child` reads a device name as app spelling, so a name whose escape-range
-  code points aren't canonical escapes, `caf\u{10FEC3}\u{10FEA9}`, has no path and no row). Every exit to the app
-  respells it (`url_of`, `listing_path`, a pre-scan child, `move_rename::sibling`, the index feed's
-  `ResolvedMtpObject::path`). Pinned by `resolve_test::the_index_feed_spells_a_device_name_as_the_app_spells_its_row`.
+  volume's root too, through MTP's own alphabet (`AppPathBuf::from_native_text` with `Namer::Units`): a storage path
+  holds the device's literal text, and the URL is what the host keys a pane by, in the app's spelling of the row
+  (#1310).
+- **The listing host and the scan boundary take the `mtp://` URL as an app path**, so the crate crosses no transition
+  bridge. The index feed's `ResolvedMtpObject::path` is the storage path in the app's spelling (MTP's own alphabet, as
+  `url_of` spells it), which the index splits by the app path's own arithmetic and keys by its stored text, the row
+  names its walks keyed (#1355). The whole-device `FullRefresh` key (`mtp://{device}`) is host text, kept as spelled
+  through the listed-row door (`AppPath::from_listed_row`), never normalized to `mtp://{device}/`.
+- **A device name is Unicode text** (`mtp-rs` hands over `String`s), and one holding a literal escape-range code point
+  lists under its row's escaped spelling (MTP's own alphabet, UTF-16 units). Storage paths hold that literal text too
+  (`child` reads a device name as app spelling, so a name whose escape-range code points aren't canonical escapes,
+  `caf\u{10FEC3}\u{10FEA9}`, has no path and no row). Every exit to the app respells it (`url_of`, `listing_path`, a
+  pre-scan child, `move_rename::sibling`, the index feed's `ResolvedMtpObject::path`). Pinned by
+  `resolve_test::the_index_feed_spells_a_device_name_as_the_app_spells_its_row`.
 
 ## Same-named siblings
 

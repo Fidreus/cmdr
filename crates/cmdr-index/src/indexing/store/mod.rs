@@ -32,6 +32,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 // The four leaf layers below it hold no `IndexStore` methods at all.
 mod connection;
 mod dir_stats;
+mod dir_stats_wire;
 mod entries;
 mod meta;
 
@@ -77,9 +78,12 @@ use schema::{SCHEMA_VERSION, apply_pragmas, create_tables};
 
 // ── Types ────────────────────────────────────────────────────────────
 
-/// Dir stats keyed by path string. Used at the IPC boundary and by
-/// the IPC boundary (frontend expects path-keyed dir stats).
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, specta::Type)]
+/// Dir stats keyed by path string. Used at the IPC boundary (the frontend expects
+/// path-keyed dir stats).
+///
+/// `Serialize` is hand-written over a borrowed mirror (`store/dir_stats_wire.rs`)
+/// that fills `shownSize` from [`DirStats::shown_sizes`] at that moment.
+#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DirStats {
     /// The directory these totals describe, absolute.
@@ -119,6 +123,11 @@ pub struct DirStats {
     /// than the current one (accurate-but-stale). Only meaningful when
     /// `recursive_size_complete` is `true`; drives the muted "stale" treatment.
     pub recursive_size_stale: bool,
+    /// What the folder's Size cell shows under each "Size display" setting, plus
+    /// whether its two sizes differ enough to warn. Derived at serialization,
+    /// never stored: in Rust, read [`DirStats::shown_sizes`].
+    #[specta(type = cmdr_fs::entry::ShownSizes)]
+    pub shown_size: cmdr_fs::entry::ShownOnWire,
 }
 
 /// Dir stats keyed by entry ID. Used internally by the integer-keyed store.
@@ -202,7 +211,10 @@ impl ScanContext {
         is_volume_root: bool,
         next_id: Arc<AtomicI64>,
     ) -> Result<Self, IndexStoreError> {
-        let root_id = resolve_scan_root(conn, root.as_str(), is_volume_root)?;
+        // Keyed as every row and mount root is (`app_text::stored_text`), so a root the
+        // bridge escaped resolves to the row its walk wrote.
+        let key = crate::indexing::paths::app_text::stored_text(root);
+        let root_id = resolve_scan_root(conn, &key, is_volume_root)?;
         let mut dir_ids = std::collections::HashMap::new();
         dir_ids.insert(root.to_owned(), root_id);
         Ok(Self { dir_ids, next_id })
@@ -346,6 +358,33 @@ impl StepDurations {
     pub const SAVE_KEY: &'static str = "save_duration_ms";
     pub const COMPUTE_KEY: &'static str = "compute_duration_ms";
     pub const CATCH_UP_KEY: &'static str = "catch_up_duration_ms";
+}
+
+/// How long the last few completed walks of one kind took on this volume, oldest
+/// first, in ms. The replay's pace check takes its "what would a walk cost"
+/// from these (`watch/event_loop/replay_pace.rs`), where one remembered walk
+/// would let a single cold-cache run decide. Stored as a comma list under
+/// `walk_history_ms_<kind>`.
+pub(crate) struct WalkHistory;
+
+impl WalkHistory {
+    /// The `meta` key base, suffixed per walk kind by `ScanCalibrationKind::meta_key`.
+    pub const KEY: &'static str = "walk_history_ms";
+    /// How many walks it keeps.
+    pub const LEN: usize = 10;
+
+    /// The durations in a stored value. An entry that doesn't parse is dropped,
+    /// not fatal: it's a timing, and the rest still say what a walk costs.
+    pub fn parse(value: &str) -> Vec<u64> {
+        value.split(',').filter_map(|part| part.trim().parse().ok()).collect()
+    }
+
+    /// The stored value after one more walk of `ms`, keeping the newest [`Self::LEN`].
+    pub fn with_walk(mut history: Vec<u64>, ms: u64) -> String {
+        history.push(ms);
+        let skip = history.len().saturating_sub(Self::LEN);
+        history[skip..].iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+    }
 }
 
 // ── IndexStore ───────────────────────────────────────────────────────

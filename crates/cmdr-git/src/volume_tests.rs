@@ -5,7 +5,7 @@
 #![cfg(test)]
 
 use cmdr_fs::app_path::AppPathBuf;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::volume::conformance;
@@ -41,12 +41,6 @@ fn portal_over_a_repo(name: &str) -> (PathBuf, GitPortalVolume) {
     (dir, volume)
 }
 
-/// `<repo>/.git/<rest>`, the shape every path a portal volume is asked about
-/// takes (the resolve hands the input path through verbatim).
-fn virtual_path(repo: &Path, rest: &str) -> PathBuf {
-    repo.join(".git").join(rest)
-}
-
 /// ❗ Space at a path is the parent's answer for the filesystem holding the repo,
 /// ❌ never the parent's volume-wide figure: a repo on a phone's SD card sits on
 /// the card, not on the shared storage the phone's one figure describes.
@@ -76,7 +70,7 @@ async fn space_at_a_path_is_the_parents_answer_for_the_repos_filesystem() {
 async fn is_writable_honors_the_shared_declaration_contract() {
     let (dir, volume) = portal_over_a_repo("writability");
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, &virtual_path(&dir, "branches/scratch"))
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &portal_path(&dir, "branches/scratch"))
         .await;
 
     cleanup(&dir);
@@ -90,7 +84,7 @@ async fn export_honors_the_shared_handshake_contract() {
 
     conformance::assert_export_matches_the_bytes_offered(
         &volume,
-        &virtual_path(&dir, "branches/main/README.md"),
+        &portal_path(&dir, "branches/main/README.md"),
         b"the bytes a copy would move",
     )
     .await;
@@ -106,7 +100,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     let (dir, volume) = portal_over_a_repo("dates");
 
     for listed in ["branches/main", "branches", "commits"] {
-        conformance::assert_listing_dates_are_claimed(&volume, &virtual_path(&dir, listed)).await;
+        conformance::assert_listing_dates_are_claimed(&volume, &portal_path(&dir, listed)).await;
     }
     assert_eq!(
         volume.supported_dates(&portal_path(&dir, "commits")).await,
@@ -123,8 +117,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
 async fn not_found_honors_the_shared_path_payload_contract() {
     let (dir, volume) = portal_over_a_repo("not_found");
 
-    conformance::assert_not_found_carries_the_path(&volume, &virtual_path(&dir, "branches/main/no-such-file.txt"))
-        .await;
+    conformance::assert_not_found_carries_the_path(&volume, &portal_path(&dir, "branches/main/no-such-file.txt")).await;
 
     cleanup(&dir);
 }
@@ -135,7 +128,7 @@ async fn not_found_honors_the_shared_path_payload_contract() {
 async fn a_batch_scan_stops_when_it_is_told_to() {
     let (dir, volume) = portal_over_a_repo("scan_stop");
 
-    conformance::assert_batch_scan_stops_when_told(&volume, &virtual_path(&dir, "branches/main")).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &portal_path(&dir, "branches/main")).await;
 
     cleanup(&dir);
 }
@@ -146,7 +139,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
 async fn a_batch_scan_asks_the_boundary_inside_the_walk() {
     let (dir, volume) = portal_over_a_repo("scan_asks");
 
-    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &virtual_path(&dir, "branches/main"), 2).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &portal_path(&dir, "branches/main"), 2).await;
 
     cleanup(&dir);
 }
@@ -163,14 +156,14 @@ async fn the_root_listing_is_the_six_categories_and_no_real_entries() {
 
     assert_eq!(
         volume.root(),
-        &*AppPathBuf::from_native_unicode(&dir.join(".git")).expect("a scratch repo is an app path")
+        &*AppPathBuf::from_native(&dir.join(".git")).expect("a scratch repo is an app path")
     );
     let names: Vec<String> = volume
         .list_directory(&portal_path(&dir, ""), None)
         .await
         .expect("the portal lists its own root")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
 
     assert_eq!(
@@ -239,7 +232,7 @@ async fn a_branch_lists_its_snapshot_with_modes_intact() {
         .await
         .expect("list branches")
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.listed_name().into_owned())
         .collect();
     assert!(branches.contains(&"main".to_string()), "{branches:?}");
     assert!(branches.contains(&"feature/foo".to_string()), "{branches:?}");
@@ -484,9 +477,12 @@ async fn the_portal_fills_in_counts_for_commit_rows_only() {
         .list_directory(&portal_path(&dir, "commits"), None)
         .await
         .unwrap();
-    let mut paths: Vec<PathBuf> = commits.iter().map(|e| PathBuf::from(&e.path)).collect();
-    paths.push(virtual_path(&dir, "branches/main"));
-    paths.push(dir.join("README.md"));
+    let mut paths: Vec<AppPathBuf> = commits.iter().map(|e| e.path.clone()).collect();
+    paths.push(portal_path(&dir, "branches/main"));
+    paths.push(crate::test_fixtures::app_at(
+        &crate::test_fixtures::app_dir(&dir),
+        "README.md",
+    ));
 
     let filled = portal.commit_rows_with_counts(&paths);
 
@@ -496,8 +492,46 @@ async fn the_portal_fills_in_counts_for_commit_rows_only() {
         assert!(
             matches!(row.git_meta, Some(cmdr_fs::git_meta::GitEntryMeta::Count { .. })),
             "{} came back without its count",
-            row.name
+            row.name.wire()
         );
     }
+    cleanup(&dir);
+}
+
+/// A tree name holding a literal escape-range code point lists through git's own alphabet
+/// (bytes): the row's name is the literal's byte escapes, ❌ never read as a LIVE escape (a
+/// different name, a byte `E9`), and the row's path stats and reads that same blob.
+#[tokio::test]
+async fn a_tree_name_holding_an_escape_range_code_point_round_trips_as_listed() {
+    use cmdr_fs::app_path::{AppNameBuf, Namer};
+    let dir = temp_dir("portal_volume", "escape_range_name");
+    let mut fixture = Fixture::init(dir.clone());
+    let name = "x\u{10FEE9}.txt";
+    fixture.commit_files_with_modes(&[(name, b"plane 16", EntryKind::Blob)], "initial", 1_700_000_000);
+    let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Parent"));
+    let portal = Arc::new(GitPortal::new(
+        VolumeHost::detached(),
+        crate::state_sink::no_git_state_sink(),
+    ));
+    let volume = GitPortalVolume::new(portal, dir.clone(), parent);
+
+    let rows = volume
+        .list_directory(&portal_path(&dir, "branches/main"), None)
+        .await
+        .expect("the branch lists");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let row = &rows[0];
+    let spelled = AppNameBuf::from_native_bytes(name.as_bytes()).expect("a name");
+    assert_eq!(row.name, spelled, "the literal, spelled through the repo's alphabet");
+    assert_eq!(row.name.native_text_in(Namer::Bytes).as_deref(), Some(name));
+    let stat = volume.get_metadata(&row.path).await.expect("the row's path stats");
+    assert_eq!(stat.size, Some(8));
+    assert_eq!(stat.name, row.name, "a stat names the row as the listing did");
+    let mut stream = volume.open_read_stream(&row.path).await.expect("the row's path opens");
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next_chunk().await {
+        bytes.extend_from_slice(&chunk.expect("a chunk"));
+    }
+    assert_eq!(bytes, b"plane 16");
     cleanup(&dir);
 }

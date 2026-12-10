@@ -7,7 +7,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic;
 use std::fs;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -50,6 +50,50 @@ fn rename_descriptor_marks_only_nonroot_volumes_busy() {
     let device = rename_descriptor(from, to, "usb-42", false);
     assert_eq!(device.volume_ids, vec!["usb-42".to_string()]);
     assert!(device.lanes.is_empty());
+}
+
+/// A volume rename of a POSIX server's `a\b.txt` journals the ONE name it renamed, on
+/// every host: its row's source is `a\b.txt` in `/dir`, ❌ never `b.txt` in `/dir/a`,
+/// another file an undo would act on (#1381, what Windows' `Path` split made of it).
+#[tokio::test]
+async fn a_volume_rename_journals_a_backslash_name_as_one_name() {
+    use cmdr_fs::volume::InMemoryVolume;
+    use cmdr_operation_log::store::{open_read_connection, read_operation_items, recent_operations};
+    use cmdr_operation_log::types::OpKind;
+
+    let log = TestOperationLog::new("rename_journal_backslash");
+    let engine = TestOperations::journaling_into(&log);
+    let volume = Arc::new(InMemoryVolume::new("Testnas"));
+    volume.create_directory(app_path!("/dir")).await.expect("dir");
+    volume
+        .create_file(app_path!("/dir/a\\b.txt"), b"x")
+        .await
+        .expect("file");
+    engine
+        .volumes()
+        .register("testnas-backslash", volume as Arc<dyn Volume>);
+
+    engine
+        .rename_managed(
+            app_path!("/dir/a\\b.txt").to_owned(),
+            crate::testing::rename_target(app_path!("/dir/c\\d.txt")),
+            false,
+            "testnas-backslash".to_string(),
+            Initiator::User,
+        )
+        .await
+        .expect("rename");
+
+    let conn = open_read_connection(log.db()).expect("read conn");
+    let op = recent_operations(&conn, 10)
+        .expect("ops")
+        .into_iter()
+        .find(|op| op.kind == OpKind::Rename)
+        .expect("the rename's row");
+    let items = read_operation_items(&conn, &op.op_id, 10).expect("items");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].source_name, "a\\b.txt");
+    assert_eq!(items[0].dest_name.as_deref(), Some("c\\d.txt"));
 }
 
 // ============================================================================
@@ -321,9 +365,14 @@ async fn route_archive_rename_onto_an_existing_name_errors_without_building_a_te
 
     let from = zip.join("old.txt");
     let to = zip.join("taken.txt");
-    let err = route_archive_rename(&engine, &from, &to, "root")
-        .await
-        .expect_err("renaming onto an existing name must be refused");
+    let err = route_archive_rename(
+        &engine,
+        &crate::testing::app_path_of(&from),
+        &crate::testing::app_path_of(&to),
+        "root",
+    )
+    .await
+    .expect_err("renaming onto an existing name must be refused");
     assert!(
         matches!(&err, MutationError::AlreadyExists { name } if name == "taken.txt"),
         "got: {err:?}",
@@ -407,7 +456,12 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
     let engine = TestOperations::new();
     let (small_id, _small) = copying_store(&engine, "copy-validity-small", 3).await;
     let small = engine
-        .check_rename_validity_impl("/a".into(), "foo".into(), "bar".into(), small_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/a").to_owned(),
+            "foo".into(),
+            "bar".into(),
+            small_id,
+        )
         .await
         .priced(|_| false);
     assert_eq!(
@@ -422,7 +476,7 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
 
     let (big_id, _big) = copying_store(&engine, "copy-validity-big", 101).await;
     let big = engine
-        .check_rename_validity_impl("/a".into(), "foo".into(), "bar".into(), big_id)
+        .check_rename_validity_impl(cmdr_fs::app_path!("/a").to_owned(), "foo".into(), "bar".into(), big_id)
         .await
         .priced(|_| false);
     let by_move = big.by_move.expect("a copying rename reports its move");
@@ -434,7 +488,12 @@ async fn the_validity_check_reports_the_move_a_copying_rename_runs_as() {
     plain.create_directory(app_path!("/a/foo")).await.unwrap();
     engine.volumes().register(&plain_id, plain as Arc<dyn Volume>);
     let one_call = engine
-        .check_rename_validity_impl("/a".into(), "foo".into(), "bar".into(), plain_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/a").to_owned(),
+            "foo".into(),
+            "bar".into(),
+            plain_id,
+        )
         .await
         .priced(|_| false);
     assert_eq!(one_call.by_move, None, "a one-call rename carries nothing");
@@ -449,7 +508,12 @@ async fn the_host_prices_what_a_counted_copying_rename_carries() {
     let (small_id, _small) = copying_store(&engine, "copy-validity-priced", 3).await;
     let mut priced = None;
     let small = engine
-        .check_rename_validity_impl("/a".into(), "foo".into(), "bar".into(), small_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/a").to_owned(),
+            "foo".into(),
+            "bar".into(),
+            small_id,
+        )
         .await
         .priced(|facts| {
             priced = Some((facts.files, facts.bytes, facts.selected_folders));
@@ -460,7 +524,7 @@ async fn the_host_prices_what_a_counted_copying_rename_carries() {
 
     let (big_id, _big) = copying_store(&engine, "copy-validity-unpriced", 101).await;
     let big = engine
-        .check_rename_validity_impl("/a".into(), "foo".into(), "bar".into(), big_id)
+        .check_rename_validity_impl(cmdr_fs::app_path!("/a").to_owned(), "foo".into(), "bar".into(), big_id)
         .await
         .priced(|_| panic!("an unfinished count isn't priced"));
     assert!(big.by_move.expect("a copying rename reports its move").confirm_first);
@@ -495,8 +559,8 @@ async fn a_batch_where_a_rename_copies_runs_as_one_move() {
     for (id, from, to) in [("1", "/a/foo", "/a/bar"), ("2", "/a/note.txt", "/a/memo.txt")] {
         rows.push(BulkRenameRow {
             row_id: id.to_string(),
-            source: PathBuf::from(from),
-            destination: PathBuf::from(to),
+            source: crate::testing::app_path_of(Path::new(from)),
+            destination: crate::testing::app_path_of(Path::new(to)),
             expected_fingerprint: crate::SourceFingerprint::capture_remote(volume.as_ref(), Path::new(from))
                 .await
                 .expect("a fingerprint"),
@@ -548,8 +612,8 @@ async fn a_batch_as_a_move_reports_the_swaps_it_left_out() {
     ] {
         rows.push(BulkRenameRow {
             row_id: id.to_string(),
-            source: PathBuf::from(from),
-            destination: PathBuf::from(to),
+            source: crate::testing::app_path_of(Path::new(from)),
+            destination: crate::testing::app_path_of(Path::new(to)),
             expected_fingerprint: crate::SourceFingerprint::capture_remote(volume.as_ref(), Path::new(from))
                 .await
                 .expect("a fingerprint"),
@@ -578,8 +642,8 @@ async fn a_batch_the_executor_runs_leaves_no_swap_out() {
         rows.push(BulkRenameRow {
             row_id: id.to_string(),
             expected_fingerprint: crate::SourceFingerprint::capture_local(&source).expect("a fingerprint"),
-            source,
-            destination: tmp.join(to),
+            source: crate::testing::app_path_of(&source),
+            destination: crate::testing::app_path_of(&tmp.join(to)),
         });
     }
 
@@ -629,16 +693,18 @@ impl Volume for CaseFoldingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let (Some(dir), Some(asked)) = (path.parent(), path.file_name()) else {
+            let (Some(dir), Some(asked)) = (path.parent(), path.file_name().map(app_path::AppName::wire)) else {
                 return self.inner.get_metadata(path).await;
             };
             let entries = self.inner.list_directory(dir, None).await?;
             let found = entries
                 .into_iter()
-                .find(|entry| entry.name.eq_ignore_ascii_case(asked))
+                .find(|entry| entry.name.wire().eq_ignore_ascii_case(&asked))
                 .ok_or_else(|| VolumeError::NotFound(path.as_str().to_string()))?;
             Ok(FileEntry {
-                name: asked.to_string(),
+                name: app_path::AppName::from_listed_text(&asked)
+                    .expect("a listed name")
+                    .into_owned(),
                 ..found
             })
         })
@@ -665,7 +731,12 @@ async fn a_case_only_rename_on_a_case_insensitive_volume_is_not_a_conflict() {
         .register(&volume_id, Arc::new(CaseFoldingVolume { inner }) as Arc<dyn Volume>);
 
     let check = engine
-        .check_rename_validity_impl("/share".into(), "c.txt".into(), "C.txt".into(), volume_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/share").to_owned(),
+            "c.txt".into(),
+            "C.txt".into(),
+            volume_id,
+        )
         .await
         .priced(|_| false);
 
@@ -689,7 +760,12 @@ async fn a_case_only_rename_onto_a_real_sibling_is_still_a_conflict() {
     engine.volumes().register(&volume_id, volume as Arc<dyn Volume>);
 
     let check = engine
-        .check_rename_validity_impl("/share".into(), "c.txt".into(), "C.txt".into(), volume_id)
+        .check_rename_validity_impl(
+            cmdr_fs::app_path!("/share").to_owned(),
+            "c.txt".into(),
+            "C.txt".into(),
+            volume_id,
+        )
         .await
         .priced(|_| false);
 
@@ -765,7 +841,12 @@ async fn the_validity_check_takes_a_reserved_name_and_refuses_dot_names() {
             .register(&volume_id, Arc::new(volume) as Arc<dyn Volume>);
 
         let check = |name: &str| {
-            engine.check_rename_validity_impl("/docs".into(), "notes.txt".into(), name.into(), volume_id.clone())
+            engine.check_rename_validity_impl(
+                cmdr_fs::app_path!("/docs").to_owned(),
+                "notes.txt".into(),
+                name.into(),
+                volume_id.clone(),
+            )
         };
         let reserved = check("con.txt").await.priced(|_| false);
         assert!(reserved.valid, "{backend:?}: {reserved:?}");

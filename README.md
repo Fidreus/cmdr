@@ -12,11 +12,8 @@ Commander, but on macOS.
 Give it a try: [download for macOS](https://getcmdr.com), or install with Homebrew:
 
 ```bash
-brew install --cask vdavid/tap/cmdr
+brew install --cask cmdr
 ```
-
-**Note:** If you'd love a nice short `brew install --cask cmdr`, **star** this repo! Once it hits 225 stars, Homebrew
-lets it into its main tap.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/screenshots/app-main-dark.webp" />
@@ -48,12 +45,8 @@ Core features:
 Download it from [getcmdr.com](https://getcmdr.com), or install with Homebrew:
 
 ```bash
-brew install --cask vdavid/tap/cmdr
+brew install --cask cmdr
 ```
-
-Naming the cask in full is your okay for Homebrew to tap Cmdr's third-party tap and trust that one cask. A star, watch,
-or fork on [the repo](https://github.com/getcmdr/cmdr) helps Cmdr reach Homebrew's notability bar (225 stars), which
-unlocks a tap-free `brew install --cask cmdr`.
 
 ### System requirements
 

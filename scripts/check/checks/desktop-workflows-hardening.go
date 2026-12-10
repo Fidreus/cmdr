@@ -45,7 +45,10 @@ import (
 //  6. A `workflow_run` workflow gates every job on a push to `main` in this repo
 //     (`workflowRunGuard`). It runs from the default branch with the repo's secrets
 //     and a cache-write opt-in (`ci-upkeep.yml`), while the run it follows may be a
-//     fork PR's, so an unguarded job could check out and run untrusted code.
+//     fork PR's, so an unguarded job could check out and run untrusted code. A
+//     code-free job (no checkout, local action, called workflow, cache opt-in, or
+//     git fetch) needs only the same-repo part (`renovate-merge.yml`): it reads the
+//     API and acts on it, so there's no code of the PR's for it to run.
 func RunWorkflowsHardening(ctx *CheckContext) (CheckResult, error) {
 	wfDir := filepath.Join(ctx.RootDir, ".github", "workflows")
 	entries, err := os.ReadDir(wfDir)
@@ -261,6 +264,29 @@ var workflowRunGuard = []string{
 
 var workflowRunWordRE = regexp.MustCompile(`\bworkflow_run\b`)
 
+// workflowRunSameRepo is the part of `workflowRunGuard` a code-free job still needs: the run it
+// follows is this repo's, never a fork's.
+const workflowRunSameRepo = "github.event.workflow_run.head_repository.full_name == github.repository"
+
+// jobFetchesCodeRE matches a job-body line that brings repo code onto the runner or into its
+// cache: a checkout, a local action or called workflow (`./…`), a cache action or opt-in, or a
+// git or gh command that fetches a ref. Any match makes the job need the full guard.
+var jobFetchesCodeRE = regexp.MustCompile(
+	`uses:\s+(actions/checkout|actions/cache|\./|\.\./)|^\s+cache-mode:|\bgit\s+(clone|fetch|pull|checkout)\b|\bgh\s+(repo\s+clone|pr\s+checkout)\b`)
+
+// jobIsCodeFree reports whether no line of a job's body fetches repo code (`jobFetchesCodeRE`).
+func jobIsCodeFree(body []string) bool {
+	for _, line := range body {
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
+		if jobFetchesCodeRE.MatchString(line) {
+			return false
+		}
+	}
+	return true
+}
+
 // checkWorkflowRunGuard enforces invariant 6. Per job, not once per workflow: a job with
 // `always()` runs even when the jobs it needs skipped on their guard.
 func checkWorkflowRunGuard(content, rel string) []string {
@@ -276,6 +302,14 @@ func checkWorkflowRunGuard(content, rel string) []string {
 	var violations []string
 	for _, id := range ids {
 		cond := jobScalar(jobs[id], "if")
+		if jobIsCodeFree(jobs[id]) {
+			if !strings.Contains(cond, workflowRunSameRepo) {
+				violations = append(violations, fmt.Sprintf(
+					"%s: job `%s` runs on `workflow_run` without `%s` in its `if:`; even a code-free job must refuse a fork's run",
+					rel, id, workflowRunSameRepo))
+			}
+			continue
+		}
 		for _, g := range workflowRunGuard {
 			if !strings.Contains(cond, g) {
 				violations = append(violations, fmt.Sprintf(

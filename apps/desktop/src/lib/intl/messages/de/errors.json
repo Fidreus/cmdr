@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Das könnte das Objekt sein, das du gerade bewegst",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Dieses Laufwerk verrät nicht, ob {path} genau das Objekt ist, das du bewegst, nur über einen anderen Weg erreicht. Beim Ersetzen oder Zusammenführen hättest du dein Original verlieren können, deshalb hat Cmdr das Bewegen hier gestoppt und das Objekt so gelassen, wie es war.} other {Dieses Laufwerk verrät nicht, ob {path} genau das Objekt ist, das du bewegst, nur über einen anderen Weg erreicht. Beim Ersetzen oder Zusammenführen hättest du dein Original verlieren können, deshalb hat Cmdr das Bewegen hier gestoppt und das Objekt so gelassen, wie es war.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Wenn du sicher bist, dass es zwei verschiedene Objekte sind, lösche das Objekt am Ziel und bewege erneut. Du kannst auch in einen anderen Ordner bewegen oder beide Objekte unter verschiedenen Namen behalten.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Dieses Archiv könnte eine Datei sein, die du gerade komprimierst",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Dieses Laufwerk verrät nicht, ob das Archiv {path} eine der Dateien ist, die du komprimierst, nur über einen anderen Weg erreicht. Beim Ersetzen hätte diese Datei gelöscht werden können, deshalb hat Cmdr das Komprimieren nicht gestartet.} other {Dieses Laufwerk verrät nicht, ob das Archiv {path} eine der Dateien ist, die du komprimierst, nur über einen anderen Weg erreicht. Beim Ersetzen hätte diese Datei gelöscht werden können, deshalb hat Cmdr das Komprimieren nicht gestartet.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Gib dem Archiv einen anderen Namen oder speichere es in einem anderen Ordner. Wenn du sicher bist, dass es eine andere Datei ist, lösche das Archiv zuerst und komprimiere erneut.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Ein eingebundenes Laufwerk ist im Weg",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopiere auf ein Laufwerk, das mit APFS oder Mac OS Extended formatiert ist, oder lass die Verknüpfung beim Kopieren weg.} windows {Unter Windows kann Cmdr noch keine symbolischen Verknüpfungen erstellen. Lass die Verknüpfung beim Kopieren weg, oder kopiere das Objekt, auf das sie verweist.} other {Kopiere auf ein Laufwerk mit einem Linux-Dateisystem wie ext4, oder lass die Verknüpfung beim Kopieren weg.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopiere auf ein Laufwerk, das mit APFS oder Mac OS Extended formatiert ist, oder lass die Verknüpfung beim Kopieren weg.} windows {Kopiere auf ein Laufwerk, das mit NTFS formatiert ist, oder lass die Verknüpfung beim Kopieren weg.} other {Kopiere auf ein Laufwerk mit einem Linux-Dateisystem wie ext4, oder lass die Verknüpfung beim Kopieren weg.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Schalte den Entwicklermodus ein, um Verknüpfungen zu kopieren",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows erlaubt Apps symbolische Verknüpfungen nur bei eingeschaltetem Entwicklermodus, darum hat Cmdr die Verknüpfung nicht unter {path} angelegt. Dort hat sich nichts geändert.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Schalte den Entwicklermodus in den Windows-Einstellungen ein (suche nach „Entwicklereinstellungen“) und kopiere dann erneut. Oder lass die Verknüpfung beim Kopieren weg.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Deine neue Datei liegt unter einem anderen Namen",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Windows wollte das Laufwerk diesmal nicht freigeben. Versuche es erneut oder wirf das Laufwerk im Datei-Explorer aus.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Etwas ist schiefgelaufen, und Cmdr konnte nicht erkennen, was genau.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows ist mit „{server}“ schon unter einem anderen Konto verbunden und nutzt pro Server nur ein Konto. Trenne die Verbindung zu den anderen Freigaben von „{server}“ und versuche es dann erneut.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows öffnet freigegebene Ordner nur über Port 445, aber „{server}“ nutzt Port {port}. Richte die Freigaben auf dem Server für Port 445 ein und versuche es dann erneut.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Beim Verbinden mit „{share}“ auf „{server}“ ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "„{server}“ kann diese Verbindung nicht verschlüsseln und in Cmdr ist „SMB-Verschlüsselung immer verlangen“ eingeschaltet. Prüfe die SMB-Verschlüsselungseinstellungen des Servers.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "„{server}“ hat die Verbindung getrennt, sobald Cmdr mit dem Server zu kommunizieren begann. Vielleicht spricht der Server nur SMB1, ein altes Protokoll für die Dateifreigabe, das Cmdr nicht unterstützt. Wenn es sich um ein älteres NAS oder einen älteren Router handelt, schalte in dessen Einstellungen SMB2 oder neuer ein.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Beim Abrufen der Freigaben von „{server}“ ist etwas schiefgelaufen. Versuche es gleich noch einmal.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Bewege sie nacheinander, oder benenne eines vorher um.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Objekt kann nicht über sein eigenes Archiv kopiert werden",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Objekt kann nicht über sein eigenes Archiv bewegt werden",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Das Objekt {source} liegt im Archiv {archive}, deshalb würde es beim Kopieren hierher dieses Archiv samt allem anderen darin ersetzen. Nichts geändert.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Das Objekt {source} liegt im Archiv {archive}, deshalb würde es beim Bewegen hierher dieses Archiv samt allem anderen darin ersetzen. Nichts geändert.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Wähle einen anderen Ordner für das Objekt aus und versuche es dann erneut.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Diese neuen Namen lassen sich nicht verwenden",
   "@errors.write.namedLeavesRefused.title": {

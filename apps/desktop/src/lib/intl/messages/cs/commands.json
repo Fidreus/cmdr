@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Odvolat akci} windows {Vrátit zpět} other {Vrátit zpět}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Otevře historii operací, kde vyberete, jaké změny chcete vrátit. V textovém poli odvolá vaše psaní.} windows {Otevře historii operací, kde vyberete, jaké změny chcete vrátit. V textovém poli vrátí zpět vaše psaní.} other {Otevře historii operací, kde vyberete, jaké změny chcete vrátit. V textovém poli vrátí zpět vaše psaní.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Zobrazit nebo skrýt řádek nabídek",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Znovu načíst motiv",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Znovu načte soubor motivu a použije ho",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled > Barvy a formáty.} linuxGnome {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Předvolbách > Vzhled > Barvy a formáty.} linuxKde {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v okně Nastavit Cmdr > Vzhled > Barvy a formáty.} other {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled > Barvy a formáty.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Soubor motivu je znovu načtený. Všechno je v pořádku.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Seřadit podle názvu",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Otevřít soubor nebo složku",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Procházet obsah",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Vstoupí do archivu, dokumentu nebo balíku aplikace pod kurzorem bez ohledu na nastavení klávesy Enter. Cokoli jiného otevře stejně jako Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Otevřít v přiřazené aplikaci",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Otevře položku pod kurzorem v aplikaci, kterou pro ni vyberou vaše pravidla, jinak ve výchozí aplikaci, a to bez ohledu na nastavení klávesy Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Přejít do nadřazené složky",
   "@commands.navParent.label": {

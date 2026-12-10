@@ -10,6 +10,7 @@ import type {
   ServerMeta,
   ShareListError,
   ShareMeta,
+  ShownSizes,
   TagRef,
 } from '#lib/ipc/bindings.js'
 
@@ -45,6 +46,14 @@ export interface FileEntry {
   isPackage?: boolean
   size?: number
   physicalSize?: number
+  /**
+   * What the row's Size cell shows under each "Size display" setting (a folder's
+   * from its recursive sizes), decided by the backend; read it through
+   * `shownSize(entry.shownSize, mode)`, ❌ never by re-deriving from `size` /
+   * `physicalSize`. A folder's in-place index refresh (`writeFolderReading`)
+   * copies it off the `DirStats`. Absent means no size to show.
+   */
+  shownSize?: ShownSizes
   modifiedAt?: number
   createdAt?: number
   /** When the entry was added to its current folder (macOS APFS and HFS+ only) */
@@ -156,7 +165,7 @@ export interface FileEntry {
 }
 
 /** Cloud sync status for files in Dropbox/iCloud/etc. folders */
-export type SyncStatus = 'synced' | 'online_only' | 'uploading' | 'downloading' | 'unknown'
+export type SyncStatus = 'synced' | 'online_only' | 'always_kept' | 'uploading' | 'downloading' | 'unknown'
 
 /**
  * Status of a streaming directory listing.
@@ -401,6 +410,12 @@ export interface VolumeInfo {
   /** The account a mounted SMB share is signed in as NOW (`GUEST` for guest), off the mount table. */
   mountAccount?: string | null
   /**
+   * Other spellings of `path`, each naming the very same folder (a mapped drive's UNC root, a second letter on the
+   * share, a share's second macOS mount). Minted in Rust (`LocationInfo::alias_roots`); `volume-holding.ts` homes a
+   * path below one on this row (#1391).
+   */
+  aliasRoots?: readonly string[]
+  /**
    * Whether the DEVICE behind this row is reachable, a different question from how live a session is. Set by the
    * device providers only: a phone waiting for its "Allow USB debugging?" tap is present, and must never start a
    * reconnect backoff.
@@ -509,8 +524,10 @@ export interface ListingStats {
   totalDirs: number
   /** Total logical size in bytes (files + directory recursive sizes) */
   totalSize: number
-  /** Total physical (on-disk) size in bytes */
+  /** Total physical (on-disk) size in bytes; a row with no on-disk size counts its content size */
   totalPhysicalSize: number
+  /** Total of each row's "smart" size (`shownSize.smart`) */
+  totalSmartSize: number
   /** Number of selected files (if selected_indices provided) */
   selectedFiles: number | null
   /** Number of selected directories (if selected_indices provided) */
@@ -519,6 +536,8 @@ export interface ListingStats {
   selectedSize: number | null
   /** Total physical size of selected entries in bytes (if selected_indices provided) */
   selectedPhysicalSize: number | null
+  /** Total "smart" size of selected entries in bytes (if selected_indices provided) */
+  selectedSmartSize: number | null
 }
 
 // ============================================================================

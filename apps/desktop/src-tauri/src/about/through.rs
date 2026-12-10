@@ -49,7 +49,12 @@ pub(crate) static STUCK: LazyLock<Stuck> = LazyLock::new(Stuck::default);
 impl Stuck {
     /// Whether `volume_id` already holds as many calls as a card may leave out.
     pub(crate) fn is_full(&self, volume_id: &str) -> bool {
-        self.0.lock_ignore_poison().get(volume_id).copied().unwrap_or(0) >= MAX_STUCK_PER_VOLUME
+        self.calls_out(volume_id) >= MAX_STUCK_PER_VOLUME
+    }
+
+    /// How many calls `volume_id` holds right now.
+    pub(crate) fn calls_out(&self, volume_id: &str) -> usize {
+        self.0.lock_ignore_poison().get(volume_id).copied().unwrap_or(0)
     }
 
     /// Counts one call on `volume_id` until the guard drops, which is when the
@@ -334,8 +339,8 @@ fn job(kind: FactKind, through: Through, sub_jobs: SubJobs) -> Option<Job<AboutF
         // the name's claim, worded as one. The plan has this row only when the
         // name claims a kind.
         FactKind::RealType => Box::new(move || {
-            let extension = through.path.extension();
-            AboutFact::RealType(RealType::by_name(extension, UnknownWhy::VolumeCantTell))
+            let extension = through.path.extension().map(cmdr_fs::app_path::AppName::wire);
+            AboutFact::RealType(RealType::by_name(extension.as_deref(), UnknownWhy::VolumeCantTell))
         }),
         FactKind::Bundle
         | FactKind::Signature
@@ -393,8 +398,8 @@ pub(crate) fn identity_of(entry: &FileEntry) -> Identity {
     let seconds = |at: Option<u64>| at.and_then(|at| i64::try_from(at).ok());
     let is_dir = entry.is_directory;
     Identity {
-        name: ItemText::new(&entry.name),
-        name_hid: cmdr_about::text::hidden_in_name(&entry.name),
+        name: ItemText::new(&entry.listed_name()),
+        name_hid: cmdr_about::text::hidden_in_name(&entry.listed_name()),
         logical_size: if is_dir { None } else { entry.size },
         physical_size: if is_dir { None } else { entry.physical_size },
         created: seconds(entry.created_at),

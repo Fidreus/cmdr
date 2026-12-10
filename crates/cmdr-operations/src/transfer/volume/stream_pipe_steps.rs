@@ -17,12 +17,14 @@ use crate::transfer::recovered_name::FinalizeFailure;
 use crate::transfer::retry;
 use crate::transfer::staged_write::{LandingError, LandingSource, Resumed, StagedWrite, WriteStaging, resolve_staging};
 use crate::transfer::transfer_driver::FileProgress;
-use crate::transfer::transfer_probe::{TaskPhase, arm_current_task_stall_abort, set_task_bytes, set_task_phase};
+use crate::transfer::transfer_probe::{
+    TaskPhase, arm_current_task_stall_abort, note_destination_flush, set_task_bytes, set_task_phase,
+};
 use crate::transfer::volume::piped_file::landed_at_final_name;
 use crate::transfer::volume::remembered_source::{self, Remembered};
 use crate::transfer::volume::sequential_batch::Taken;
 use crate::transfer::volume::source_reads::{self, SourceReads};
-use crate::transfer::volume::transfer_error::{AtPath, PathedVolumeError, hard_abort_error};
+use crate::transfer::volume::transfer_error::{AtPath, PathedVolumeError, failed_path_text, hard_abort_error};
 use crate::transfer::volume::{extract_quarantine, landed_flags};
 use crate::transfer::volume_outage::{self, StartedOn};
 use cmdr_fs::log_error::LogError;
@@ -146,14 +148,14 @@ impl FileRun<'_> {
         .await;
         let Ok(settled) = settled else {
             return Err(volume_outage::cancelled())
-                .at_destination(self.dest_path)
+                .at_destination(self.dest_app)
                 .map_err(Stop::Over);
         };
         let Some(stamp) = settled else {
             return Ok(None);
         };
-        log::info!(target: "copy", "stream_pipe_file: {} was written whole before the reply was lost", LogPrivate::file_path(self.dest_path));
-        self.state.claimed_names.release_placeholder(self.dest_path);
+        log::info!(target: "copy", "stream_pipe_file: {} was written whole before the reply was lost", LogPrivate::file_path(self.dest_app));
+        self.state.claimed_names.release_placeholder(self.dest_app);
         // The write's own stamp may be what the drop cut off (SMB stamps a
         // compound write in a later request), so it goes on again by path,
         // idempotent. What still won't go on is counted, ❌ never dropped
@@ -207,7 +209,7 @@ impl FileRun<'_> {
         // one that ends short or runs long fails the write as `SourceChanged`
         // before anything lands (`source_reads.rs`). An unknown one runs to its
         // end, and a decode that fails on the way fails the write the same way.
-        let (stream, source_reads) = source_reads::watch(stream, self.source_path, length);
+        let (stream, source_reads) = source_reads::watch(stream, self.source_app, length);
         if let Some(basis) = basis {
             // Its work joins the bar's total now, before its first byte.
             // allowed-discarded-outcome: a stop is the write's to answer, on its first chunk.
@@ -273,14 +275,14 @@ impl FileRun<'_> {
         let opened = tokio::select! {
             biased;
             () = state.backend_abort.cancelled() => {
-                return Err(hard_abort_error(self.source_path)).at_source(self.source_path).map_err(Stop::Over);
+                return Err(hard_abort_error(self.source_app)).at_source(self.source_app).map_err(Stop::Over);
             }
             opened = open => opened,
         };
         // The copy stopped while the batch's pass drained on its way here.
         let Some(opened) = opened else {
             return Err(volume_outage::cancelled())
-                .at_source(self.source_path)
+                .at_source(self.source_app)
                 .map_err(Stop::Over);
         };
         opened.map_err(|error| Stop::Faulted(Box::new(Fault::OpenSource { error, started_on })))
@@ -352,7 +354,7 @@ impl FileRun<'_> {
     /// (or went) ends here, its partial with it; a source or destination that
     /// can't carry on runs the file again from its first byte.
     pub(super) async fn continue_write(&mut self, continuation: Continuation) -> Result<Written, Stop> {
-        let (state, source_volume, source_path) = (self.state, self.source_volume, self.source_path);
+        let (state, source_volume, source_path) = (self.state, self.source_volume, self.source_app);
         let Continuation { staged, carry, at } = continuation;
         set_task_phase(TaskPhase::OpeningSource);
         let started_on = StartedOn::now(&[source_volume, self.dest_volume]);
@@ -427,7 +429,7 @@ impl FileRun<'_> {
     /// raced against tier 2 and (for a staged write) the stall watchdog.
     async fn stream_into(&mut self, streaming: Streaming) -> Result<Written, Stop> {
         let state = self.state;
-        let (source_volume, dest_volume, dest_path) = (self.source_volume, self.dest_volume, self.dest_path);
+        let (source_volume, dest_volume, dest_path) = (self.source_volume, self.dest_volume, self.dest_app);
         let Streaming {
             staged,
             stream,
@@ -508,6 +510,7 @@ impl FileRun<'_> {
             if let Some(confirmed) = &confirmed {
                 confirmed.store(progress.continues_from, Ordering::Release);
             }
+            note_destination_flush(progress.flushing);
             on_file_progress(match basis {
                 Some(basis) => basis.progress(progress.bytes_written, stored_read.stored_read()),
                 None => FileProgress::from(progress.bytes_written),
@@ -525,7 +528,7 @@ impl FileRun<'_> {
             () = cancelled_or_never(stall_abort.as_ref()) => WriteAttemptOutcome::Finished(Err(
                 VolumeError::ConnectionTimeout(cmdr_fs::error_detail::ErrorDetail::around(
                     "the write of ",
-                    dest_path.to_string_lossy(),
+                    failed_path_text(dest_path),
                     " stopped moving and the transfer stopped waiting for it",
                 )),
             )),
@@ -609,7 +612,7 @@ impl FileRun<'_> {
     /// small request has no bytes to stop moving, and the transport's own
     /// deadline ends it.
     pub(super) async fn write_link(&mut self, target: &Path) -> Result<Written, Stop> {
-        let (state, dest_volume, dest_path) = (self.state, self.dest_volume, self.dest_path);
+        let (state, dest_volume, dest_path) = (self.state, self.dest_volume, self.dest_app);
         set_task_phase(TaskPhase::Finalizing);
         let staging = resolve_staging(self.staging, dest_volume.publishes_writes_whole());
         let staged = StagedWrite::begin(state, &**dest_volume, self.announced_dest, staging);
@@ -648,7 +651,7 @@ impl FileRun<'_> {
     /// ❌ Not raced against tier 2: a task wedged here is ended by the driver's
     /// drain deadline rather than by an abort mid-rename.
     pub(super) async fn land(&mut self, written: Written) -> Result<PipedFile, Stop> {
-        let (dest_volume, dest_path) = (self.dest_volume, self.dest_path);
+        let (dest_volume, dest_path) = (self.dest_volume, self.dest_app);
         let Written {
             staged,
             written,
@@ -658,7 +661,7 @@ impl FileRun<'_> {
         let bytes = written.bytes;
         let piped = PipedFile {
             bytes,
-            landed: landed_at_final_name(&written, staged.target(), dest_path),
+            landed: landed_at_final_name(&written, staged.target_app(), dest_path),
         };
         let lost = lost.union(written.refused());
         let started_on = StartedOn::now(&[self.source_volume, dest_volume]);
@@ -720,7 +723,7 @@ impl FileRun<'_> {
         // A link has no bytes at its source to compare the name against.
         let source = self.link_target.is_none().then_some(LandingSource {
             volume: self.source_volume,
-            path: self.source_path,
+            path: self.source_app,
         });
         match cut_off.resume(self.dest_volume, source).await {
             Resumed::Landed => Ok(Some(
@@ -730,13 +733,13 @@ impl FileRun<'_> {
                 log::info!(
                     target: "copy",
                     "stream_pipe_file: nothing proves {} landed before the drop ({error}); running it again",
-                    LogPrivate::file_path(self.dest_path), error = LogError(&error),
+                    LogPrivate::file_path(self.dest_app), error = LogError(&error),
                 );
                 Ok(None)
             }
-            Resumed::Failed(failure) => Err(Stop::Over(PathedVolumeError::from_landing(failure, self.dest_path))),
+            Resumed::Failed(failure) => Err(Stop::Over(PathedVolumeError::from_landing(failure, self.dest_app))),
             Resumed::Stopped => Err(volume_outage::cancelled())
-                .at_destination(self.dest_path)
+                .at_destination(self.dest_app)
                 .map_err(Stop::Over),
             Resumed::CutOff(cut_off) => Err(Stop::Faulted(Box::new(Fault::Land {
                 cut_off,
@@ -759,9 +762,9 @@ impl FileRun<'_> {
     ) -> PipedFile {
         // Landed, so a ` (N)` placeholder at the name is filled, not ours to
         // take back (`naming.rs::take_back_unfilled_reservations`).
-        self.state.claimed_names.release_placeholder(self.dest_path);
+        self.state.claimed_names.release_placeholder(self.dest_app);
         self.state.metadata_losses.note_file(lost);
-        landed_flags::put_on(self.dest_volume, self.dest_path, after_landing, self.state).await;
+        landed_flags::put_on(self.dest_volume, self.dest_app, after_landing, self.state).await;
         piped
     }
 }

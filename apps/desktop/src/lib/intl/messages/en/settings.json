@@ -22,9 +22,9 @@
   "@settings.appearance.language.keywords": {
     "description": "Search keywords for the “Language” setting (settings.appearance.language.label) in Settings > Appearance > Colors and formats. What it does: picks the language Cmdr’s menus, dialogs, and settings appear in. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.theme.mode.label": "Theme mode",
+  "settings.theme.mode.label": "Light or dark mode",
   "@settings.theme.mode.label": {
-    "description": "Label for the theme picker in Settings > Appearance > Colors and formats. Lets the user choose light, dark, or follow-the-system appearance.",
+    "description": "Label for the light/dark/system switch on the Theme card in Settings > Appearance > Colors and formats. Its three options (Light, Dark, System) pick always light, always dark, or follow the system. Not the color-theme picker one row above (settings.theme.active.label, “Theme”): the label names the two modes so it reads apart from it. Many languages use the OS’s own word for the light/dark appearance setting, as long as it doesn’t repeat the Appearance section’s name.",
     "screenshot": "settings-appearance.png"
   },
   "settings.theme.mode.opt.light": "Light",
@@ -44,7 +44,195 @@
   },
   "settings.theme.mode.keywords": "theme, dark, light, mode, appearance, color",
   "@settings.theme.mode.keywords": {
-    "description": "Search keywords for the “Theme mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Light or dark mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.theme.active.label": "Theme",
+  "@settings.theme.active.label": {
+    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Light or dark mode” (settings.theme.mode.label). Short, one word if possible."
+  },
+  "settings.theme.active.description": "Paint Cmdr with a built-in theme or your own theme file.",
+  "@settings.theme.active.description": {
+    "description": "Description under the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. A theme sets Cmdr's colors and fonts; a theme file is a text file the user edits in their own editor. One short sentence."
+  },
+  "settings.theme.active.keywords": "color scheme, palette, colors, custom, skin, retro",
+  "@settings.theme.active.keywords": {
+    "description": "Search keywords for the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. What it does: picks a color theme (Cmdr’s own look, a built-in theme, or a theme file the person wrote). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "description": "The first row of the “Theme” dropdown: Cmdr’s own look, the default. “Cmdr” is the app’s name; keep it as is."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retro blue",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with blue panes and cyan text, in the style of classic DOS file managers. A descriptive name, not a brand: translate it as a short, plain description (“retro” plus the color). Sentence case."
+  },
+  "settings.theme.option.builtIn.classicGray": "Classic gray",
+  "@settings.theme.option.builtIn.classicGray": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with white panes in gray window chrome, in the style of classic Windows file managers. A descriptive name, not a brand: translate it as a short, plain description (“classic” plus the color). Sentence case."
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "description": "A row of the “Theme” dropdown when two themes share a name, so the person can tell them apart. {name} is the theme’s name as its file states it; {fileName} is the theme file’s name (like my-theme.toml). Keep both placeholders; use your language’s usual way of adding a short aside."
+  },
+  "settings.theme.option.openFolder": "Open themes folder",
+  "@settings.theme.option.openFolder": {
+    "description": "The last row of the “Theme” dropdown, an action rather than a theme: it shows the folder holding the person’s theme files in Cmdr’s file pane. Verb phrase, short."
+  },
+  "settings.theme.createStarter": "Create starter theme",
+  "@settings.theme.createStarter": {
+    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. “Starter” means a starting point to edit: a complete theme file holding today’s colors, ready to change. Not a beginner or minimal theme, and not a template gallery. Verb phrase, short."
+  },
+  "settings.theme.checking": "Checking…",
+  "@settings.theme.checking": {
+    "description": "Placeholder in the “Theme” dropdown for the moment before the list of themes arrives. Short."
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Themes need Safari 16.4 or later. Update macOS to use them.} other {Themes need a newer system web view. Update your system to use them.}}",
+  "@settings.theme.unsupported": {
+    "description": "A note under the disabled “Theme” dropdown on a computer too old for custom themes. The macos branch: the Mac’s Safari is too old (16.4 is the minimum; keep the version number), and updating macOS updates Safari. The other branch covers Windows and Linux, but only Linux reaches it in practice: Windows’ web view (WebView2) updates itself and always has what themes need. On Linux the web view is WebKitGTK, which comes with the system, so updating the system updates it; “system web view” names it the plain way (main.oldWebkit.title names it WebKitGTK). Friendly and practical, no blame."
+  },
+  "settings.theme.setByTheme": "Set by your theme. Pick another theme to change it.",
+  "@settings.theme.setByTheme": {
+    "description": "A note under a setting (the Light/Dark/System switch, or the App color picker) the person can’t change right now because the active color theme sets it. Shown with an info icon under the greyed-out control. “Theme” means the color theme picked in the same card. The same note sits under either control, so its subject varies: avoid a participle or adjective that must agree with it in gender or number (“Your theme sets this” works everywhere)."
+  },
+  "settings.theme.accentFromTheme": "Your theme’s color",
+  "@settings.theme.accentFromTheme": {
+    "description": "A third, read-only option in the App color picker, shown (selected, with a color swatch) while the active color theme sets the app’s accent color: it names the theme’s accent color, so keep it apart from the system’s accent-color label beside it. The other two options (the system’s color and Cmdr gold) are greyed out then. Short noun phrase."
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr couldn’t create the themes folder. Check that Cmdr’s app data folder isn’t read-only.",
+  "@settings.theme.folderProblem.unwritable": {
+    "description": "A toast in Settings after “Open themes folder” or “Create starter theme” when the themes folder couldn’t be created or written to. The themes folder lives in Cmdr’s app data folder."
+  },
+  "settings.theme.folderProblem.timedOut": "The disk took too long to answer. Try again in a moment.",
+  "@settings.theme.folderProblem.timedOut": {
+    "description": "A toast in Settings after “Open themes folder” or “Create starter theme” when the disk didn’t respond in time."
+  },
+  "settings.theme.status.clean": "No problems in <code>{fileName}</code>. Each save shows up here.",
+  "@settings.theme.status.clean": {
+    "description": "The status line under the “Theme” picker when the selected theme file has no problems. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The line updates live whenever the person saves the file in their text editor."
+  },
+  "settings.theme.status.problemCount": "{count, plural, =1 {One thing to fix in <code>{fileName}</code>:} one {{countText} thing to fix in <code>{fileName}</code>:} other {{countText} things to fix in <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "description": "The heading over the list of problems under the “Theme” picker, for a theme file the person wrote. {countText} is the number, already formatted; {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The problems follow, one per line."
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {This theme only has dark colors, so in light mode Cmdr shows its own look.} other {This theme only has light colors, so in dark mode Cmdr shows its own look.}}",
+  "@settings.theme.status.oneMode": {
+    "description": "A note under the “Theme” picker for a theme that has colors for only one of light and dark mode. {missing} is the mode it has no colors for; in that mode Cmdr shows its built-in look. “Its own look” is Cmdr’s default theme, the “Cmdr” row of the Theme dropdown (settings.theme.option.house), not the Appearance settings section: keep the two apart in languages where “look” and “Appearance” share a word. Each branch is complete as written."
+  },
+  "settings.theme.status.position": "Line {lineText}, column {columnText}:",
+  "@settings.theme.status.position": {
+    "description": "A prefix before one problem in a theme file, saying where it is: the line and column, counted from 1, as a text editor shows a position (a column is a character position in the line, not a column of the file list). {lineText} and {columnText} are numbers, already formatted. The problem’s description follows after a space."
+  },
+  "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> has a problem} one {<code>{fileName}</code> has {countText} problem} other {<code>{fileName}</code> has {countText} problems}}",
+  "@settings.theme.toast.title": {
+    "description": "The first line of a toast that appears right after the person saves their theme file with a mistake in it. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>; {countText} is the number of problems, already formatted. The first problem follows on the next line. Everything else in the theme still applies."
+  },
+  "settings.theme.toast.more": "{count, plural, =1 {And one more.} one {And {countText} more.} other {And {countText} more.}}",
+  "@settings.theme.toast.more": {
+    "description": "A line in the theme-problem toast when the theme file has more problems than the toast shows. {countText} is how many more, already formatted. The “Show all problems” button beside it (settings.theme.toast.showAll) opens the full list in Cmdr’s settings window."
+  },
+  "settings.theme.toast.openFile": "Open file",
+  "@settings.theme.toast.openFile": {
+    "description": "A button in the theme-problem toast: opens the person’s theme file in their text editor, so they can fix the mistake. Verb phrase, short."
+  },
+  "settings.theme.toast.showAll": "Show all problems",
+  "@settings.theme.toast.showAll": {
+    "description": "A button in the theme-problem toast: opens Settings at the Theme picker, which lists every problem in the theme file. It names what it shows (the problems), so it reads apart from macOS’s app-menu “Show All”, which brings back hidden apps: don’t reuse that command’s wording here. Short, a verb phrase."
+  },
+  "settings.theme.problem.syntaxProblem": "This isn’t valid TOML. Check for a missing quote or bracket, or a key that appears twice.",
+  "@settings.theme.problem.syntaxProblem": {
+    "description": "A problem in a theme file: the text isn’t valid TOML (the format theme files use) at this spot. TOML is a format name; keep it."
+  },
+  "settings.theme.problem.unknownKey": "Cmdr doesn’t know <code>{key}</code> and skips that line.",
+  "@settings.theme.problem.unknownKey": {
+    "description": "A problem in a theme file: a key (setting name) the theme format doesn’t have, with no close match. {key} is the key exactly as written, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr doesn’t know <code>{key}</code>. Did you mean <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "description": "A problem in a theme file: a key (setting name) the theme format doesn’t have, plus the real key it most likely meant (a typo). {key} is the key as written and {suggestion} the real key, both in monospace via <code>; never translate either."
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> needs a color like <code>#4b8fe0</code>, and <code>{value}</code> isn’t one.",
+  "@settings.theme.problem.badColor": {
+    "description": "A problem in a theme file: the value isn’t a color Cmdr understands. {key} is the setting name and {value} the value as written, both in monospace via <code>; never translate them. #4b8fe0 is an example color code; keep it."
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> needs a solid color, since it also fills the window. Drop the transparency.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "description": "A problem in a theme file: a see-through (translucent) color where only a solid one works. {key} is the setting name, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>. <code>{value}</code> doesn’t fit that.",
+  "@settings.theme.problem.badFontStack": {
+    "description": "A problem in a theme file: the font list isn’t in the expected form. {key} is the setting name and {value} the value as written, both in monospace via <code>; never translate them. “monospace” is a generic font family name the person types; keep it exactly. A valid list looks like 'SF Mono', monospace inside double quotes."
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> takes a whole number from {minText} to {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "description": "A problem in a theme file: a number outside the allowed range. {key} is the setting name, in monospace via <code>; never translate it. {minText} and {maxText} are the smallest and largest allowed numbers, already formatted."
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes <code>light</code>, <code>dark</code>, or <code>system</code>, in quotes.} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like <code>retro-blue</code>.} color {<code>{key}</code> takes a color in quotes, like <code>#4b8fe0</code>.} accentColor {<code>{key}</code> takes a color like <code>#4b8fe0</code>, or <code>system</code>, in quotes.} opaqueColor {<code>{key}</code> takes a solid color in quotes, like <code>#4b8fe0</code>.} fontStack {<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>.} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
+  "@settings.theme.problem.badValue": {
+    "description": "A problem in a theme file: the value has the wrong type for its key. {key} is the setting name, in monospace via <code>; never translate it. Each branch says what the key takes. Keep the words in monospace (light, dark, system, retro-blue, #4b8fe0, monospace) exactly: they’re values the person types. “In quotes” means the person wraps the value in straight double quotes in the file."
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> can’t go under <code>[light]</code>. Move it to the top of the file, above every section.} dark {<code>{key}</code> can’t go under <code>[dark]</code>. Move it to the top of the file, above every section.} other {Cmdr has no <code>{key}</code> section. Move those keys to the top of the file, or under <code>[light]</code> or <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "description": "A problem in a theme file: a key sits where it can’t go. The light and dark branches: a key that only works at the top of the file (fonts, the theme’s name, and so on) sits inside a light or dark section. The other branch: the file opens a section Cmdr doesn’t have. {key} is the setting or section name, in monospace via <code>; never translate it. [light] and [dark] are section headers in the file; keep them exactly."
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr has no built-in theme called <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "description": "A problem with the selected theme or a theme file’s “extends” line: it names a built-in theme that doesn’t exist (maybe from a newer Cmdr). {id} is the name as written, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "@settings.theme.problem.reservedKey": {
+    "description": "An informational note about a theme file: the key is reserved for a future feature: per-type colors, which color each file-list row by its file type (images, archives, documents, and so on). “Per-type” means per file type. The key is accepted but has no effect yet. “Which a later version adds” means a future release brings the feature, not adding something to a list. {key} is the setting name, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {One more problem isn’t listed. Fix these first.} one {{countText} more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "description": "Shown after a long list of problems in a theme file: how many more weren’t listed. {countText} is the number, already formatted."
+  },
+  "settings.theme.problem.emptyFile": "The theme file is empty, so Cmdr keeps your last good theme.",
+  "@settings.theme.problem.emptyFile": {
+    "description": "A problem with the selected theme file: it has no content. Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.tooLarge": "The theme file is bigger than {sizeText}, so Cmdr keeps your last good theme.",
+  "@settings.theme.problem.tooLarge": {
+    "description": "A problem with the selected theme file: it’s too large to be a theme. {sizeText} is the size limit, already formatted (256 kB). Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.notText": "The theme file isn’t plain text, so Cmdr keeps your last good theme. Save it as UTF-8 text.",
+  "@settings.theme.problem.notText": {
+    "description": "A problem with the selected theme file: its content isn’t text, or is in an encoding other than UTF-8. UTF-8 is a technical name; keep it. Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.notAFile": "The selected theme isn’t a file Cmdr can read. Pick another theme.",
+  "@settings.theme.problem.notAFile": {
+    "description": "A problem with the selected theme: its name points at something that isn’t a regular file (a folder, say)."
+  },
+  "settings.theme.problem.unreadable": "Cmdr can’t open the theme file right now, so it keeps your last good theme. Check that you can open it yourself.",
+  "@settings.theme.problem.unreadable": {
+    "description": "A problem with the selected theme file: it exists but can’t be read (no permission, or another app locked it). Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.fileMissing": "The theme file is gone, so Cmdr keeps your last good theme. Put it back or pick another theme.",
+  "@settings.theme.problem.fileMissing": {
+    "description": "A problem with the selected theme file: it was deleted or moved away while Cmdr used it. Cmdr keeps showing its last good colors."
+  },
+  "settings.theme.problem.fileRenamed": "The theme file is now called <code>{newName}</code>. Pick it again in the Theme list to keep using it.",
+  "@settings.theme.problem.fileRenamed": {
+    "description": "A note about the selected theme file: someone renamed it, and Cmdr doesn’t follow renames on its own. {newName} is the file’s new name, in monospace via <code>; never translate it. Cmdr keeps showing its last good colors."
+  },
+  "settings.theme.problem.missingAtStartup": "The theme file wasn’t there when Cmdr started. Put it in the themes folder or pick another theme.",
+  "@settings.theme.problem.missingAtStartup": {
+    "description": "A note about the selected theme file: it didn’t exist when the app started (the settings may have come from another computer). Cmdr shows the theme’s last good colors if it has them, else its own look (the default theme, the “Cmdr” row of the Theme dropdown)."
+  },
+  "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.",
+  "@settings.theme.problem.folderMissing": {
+    "description": "A note about the selected theme: the folder that holds theme files doesn’t exist. “Open themes folder” is the last row of the Theme dropdown (settings.theme.option.openFolder); use the same words as that row. “Reload theme” is a command in the command palette (commands.viewReloadTheme.label); use the same words."
+  },
+  "settings.theme.problem.tooManyFiles": "The themes folder holds more theme files than the list can show, so the list shows the first {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "description": "A note under the Theme picker: the themes folder has too many files, so the dropdown lists only some of them. {maxText} is how many it lists, already formatted. Rephrase freely around it (“so it stops at {maxText}”)."
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> names fonts that aren’t installed (<code>{stack}</code>), so Cmdr uses a fallback font.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "description": "A problem with a theme’s fonts: none of the font names the theme asks for are installed. {key} is the setting name and {stack} the list of fonts it names, both in monospace via <code>; never translate them. A fallback font is the generic family or system font Cmdr shows instead."
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Contrast for item names is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} mutedText {Contrast for sizes and dates is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} cursorText {Contrast for the item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionText {Contrast for selected items is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionCursorText {Contrast for a selected item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionUnfocusedCursorText {Contrast for a selected item under the other pane’s cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} errorText {Contrast for problem messages is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} other {Contrast for the outlines of fields and buttons is {ratioText}:1, and {minimumText}:1 or more is easy to see. Adjust <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "description": "A warning about a person’s own theme: some text (or a border) is too faint against its background to read comfortably. Each branch is a complete message naming what’s affected, as it looks on screen (an item is a file or a folder in the file list; problem messages are the notices the app shows in its danger color; the last branch is the outline of text fields, checkboxes, and buttons). {ratioText} and {minimumText} are contrast ratios, already formatted (like 3.2 and 4.5); keep the “:1” after each. {keys} names one setting or several, joined with your language’s “and” (like pane-text and pane-background), in monospace via <code>; never translate it. Write the sentence so it reads for one name or several, without a counted noun before it. The theme still applies; this is advice."
   },
   "settings.appearance.appColor.label": "App color",
   "@settings.appearance.appColor.label": {
@@ -742,70 +930,96 @@
   },
   "settings.archives.card.archives": "Archives",
   "@settings.archives.card.archives": {
-    "description": "Card title in Settings > Behavior > Archives, grouping the archive formats Cmdr can browse into (zip today). \"Cmdr\" is the product name; do not translate it.",
+    "description": "Card title in Settings > Behavior > Archives, grouping how Cmdr makes archives: the format and the compression level. \"Cmdr\" is the product name; do not translate it.",
     "screenshot": "settings-behavior-archives.png"
   },
-  "settings.archives.card.bundles": "App bundles",
-  "@settings.archives.card.bundles": {
-    "description": "Card title in Settings > Behavior > Archives, grouping macOS app bundles (.app, .bundle, .framework) — folders macOS presents as a single item.",
-    "screenshot": "settings-behavior-archives.png"
+  "settings.openingFiles.card.enter": "What Enter does",
+  "@settings.openingFiles.card.enter": {
+    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (zip archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.zip.label": "Zip archives",
   "@settings.archives.zip.label": {
-    "description": "Row label in Settings > Behavior > Archives for the .zip format. \".zip\" is a file extension; do not translate it.",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Row label in Settings > Behavior > Opening files for the .zip format. \".zip\" is a file extension; do not translate it.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archive, browse, open, extract, enter, compressed",
   "@settings.behavior.archiveEnter.zip.keywords": {
-    "description": "Search keywords for the “Zip archives” setting (settings.archives.zip.label) in Settings > Behavior > Archives. What it does: decides whether Enter on a zip file browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Zip archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a zip file browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.zip.description": "What pressing Enter does on a zip file.",
-  "@settings.archives.zip.description": {
-    "description": "Help text under the zip row in Settings > Behavior > Archives. \"Enter\" is the Return/Enter key.",
-    "screenshot": "settings-behavior-archives.png"
+  "settings.archives.zip.enterDescription": "What pressing Enter does on an archive: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "description": "Help text under the “Zip archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
+    "placeholders": {
+      "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
+    },
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.ooxml.label": "Documents and packages",
   "@settings.archives.ooxml.label": {
-    "description": "Row label in Settings > Behavior > Archives for zip-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk): files that are archives underneath, but that people think of as one document or one app.",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Row label in Settings > Behavior > Opening files for archive-based documents and app packages (.docx, .xlsx, .pptx, .jar, .apk, and comic books: .cbz, .cbr, .cb7, .cbt): files that are archives underneath, but that people think of as one document or one app.",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.ooxml.keywords": "document, package",
   "@settings.behavior.archiveEnter.ooxml.keywords": {
-    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Archives. What it does: decides whether Enter on an Office document or app package (.docx, .jar, .apk: zip files inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.ooxml.description": "What pressing Enter does on a .docx, .xlsx, .pptx, .jar, or .apk.",
-  "@settings.archives.ooxml.description": {
-    "description": "Help text under the documents-and-packages row in Settings > Behavior > Archives. The five names are file extensions; do not translate them. \"Enter\" is the Return/Enter key.",
-    "screenshot": "settings-behavior-archives.png"
+  "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
+    "placeholders": {
+      "extensions": "the file extensions this row covers, comma-separated, never translated (for example “.docx, .xlsx, .pptx, .epub, .cbz, …”)"
+    },
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.bundle.label": "App bundles",
   "@settings.archives.bundle.label": {
-    "description": "Row label in Settings > Behavior > Archives for macOS app bundles (.app, .bundle, .framework).",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Row label in Settings > Behavior > Opening files for macOS app bundles (.app, .bundle, .framework).",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.bundle.keywords": "bundle, app, application, framework, browse, open, enter, launch",
   "@settings.behavior.archiveEnter.bundle.keywords": {
-    "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Archives. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.bundle.description": "What pressing Enter does on a .app, .bundle, or .framework.",
-  "@settings.archives.bundle.description": {
-    "description": "Help text under the app-bundles row in Settings > Behavior > Archives. \".app\", \".bundle\", and \".framework\" are file extensions; do not translate them. \"Enter\" is the Return/Enter key.",
-    "screenshot": "settings-behavior-archives.png"
+  "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
+    "placeholders": {
+      "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
+    },
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",
+  "@settings.archives.hint.openInstead": {
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Browse (or Ask, when only this key is bound): names the key that opens the file under the cursor in its app regardless of the setting: the app the user's own Cmdr rule names for that type, else the one the operating system picks. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default); keep the empty tag where the key belongs. “one” means one such file.",
+    "placeholders": {}
+  },
+  "settings.archives.hint.browseInstead": "Press <browseKey></browseKey> to browse inside one instead.",
+  "@settings.archives.hint.browseInstead": {
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Open (or Ask, when only this key is bound): names the key that steps inside the file under the cursor like a folder regardless of the setting. The <browseKey></browseKey> tag is replaced by a key chip (⌘↓ by default); keep the empty tag where the key belongs. “one” means one such file.",
+    "placeholders": {},
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archives.hint.both": "Press <openKey></openKey> to always open, or <browseKey></browseKey> to always browse inside.",
+  "@settings.archives.hint.both": {
+    "description": "Small hint under an archive Enter row in Settings > Behavior > Opening files while that row is set to Ask: names the two keys that skip the question, one opening the file in its usual app, one stepping inside it like a folder. Each empty tag is replaced by a key chip (⇧⏎ and ⌘↓ by default); keep both, in whatever order reads best.",
+    "placeholders": {},
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.browse": "Browse",
   "@settings.archives.opt.browse": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter steps inside the archive or bundle like a folder. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter steps inside the archive or bundle like a folder. Keep it short (one segmented-control cell).",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.open": "Open",
   "@settings.archives.opt.open": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter opens the archive or bundle in its default app instead of browsing it. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter opens the archive or bundle in its default app instead of browsing it. Keep it short (one segmented-control cell).",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.opt.ask": "Ask",
   "@settings.archives.opt.ask": {
-    "description": "Toggle option in Settings > Behavior > Archives: pressing Enter shows a small popup asking whether to browse or open. Keep it short (one segmented-control cell).",
-    "screenshot": "settings-behavior-archives.png"
+    "description": "Toggle option in Settings > Behavior > Opening files: pressing Enter shows a small popup asking whether to browse or open. Keep it short (one segmented-control cell).",
+    "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.compressionLevel.label": "Compression level",
   "@settings.archives.compressionLevel.label": {
@@ -825,7 +1039,8 @@
   "settings.archives.compressionLevel.faster": "Faster",
   "@settings.archives.compressionLevel.faster": {
     "description": "End label on the LEFT (low) end of the compression-level slider, at level 1. It marks the tradeoff end where packing is quicker but the zip is larger. It describes packing speed, not the speed of the app. Keep it very short (one or two words).",
-    "screenshot": "settings-behavior-archives.png"
+    "screenshot": "settings-behavior-archives.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.archives.compressionLevel.smaller": "Smaller",
   "@settings.archives.compressionLevel.smaller": {
@@ -2527,19 +2742,24 @@
   },
   "settings.sync.noTrashTarget.label": "{platform, select, windows {When a synced folder has no Recycle Bin} other {When a synced folder has no trash}}",
   "@settings.sync.noTrashTarget.label": {
-    "description": "Label for a choice in Settings > Advanced > File operations about Synchronize folders (the ⌥⇧F5 tool that makes two folders match). Some places, like a network share or a phone, have no trash, so a file the sync removes there can't go to one. This picks what happens instead. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+    "description": "Label for a choice in Settings > Advanced > File operations about Synchronize folders (the ⌥⇧F5 tool that makes two folders match). Some places, like a network share or a phone, have no trash, so a file the sync removes there can't go to one. This picks what happens instead. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name).",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.description": "{platform, select, windows {When Synchronize folders removes files on a drive, share, or phone that has no Recycle Bin, delete them for good, or keep them in a dated folder on that side so you can still get them back.} other {When Synchronize folders removes files on a drive, share, or phone that has no trash, delete them for good, or keep them in a dated folder on that side so you can still get them back.}}",
   "@settings.sync.noTrashTarget.description": {
-    "description": "Help text for the no-trash choice in Settings > Advanced > File operations. “Synchronize folders” is the name of the feature (the menu item “Synchronize folders…”); translate it the way the menu does. “A dated folder” is a folder named after the date and time of the sync, inside a hidden `.cmdr-sync` folder on that side. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name)."
+    "description": "Help text for the no-trash choice in Settings > Advanced > File operations. “Synchronize folders” is the name of the feature (the menu item “Synchronize folders…”); translate it the way the menu does. “A dated folder” is a folder named after the date and time of the sync, inside a hidden `.cmdr-sync` folder on that side. The Windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “trash” (use that OS’s localized name).",
+    "screenshot": "settings-advanced.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.sync.noTrashTarget.opt.deletePermanently": "Delete them for good",
   "@settings.sync.noTrashTarget.opt.deletePermanently": {
-    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash are deleted and can't be brought back. The default; the sync's confirmation lists them in a group of their own."
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash are deleted and can't be brought back. The default; the sync's confirmation lists them in a group of their own.",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.opt.keepInDatedFolder": "Keep them in a dated folder",
   "@settings.sync.noTrashTarget.opt.keepInDatedFolder": {
-    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash move into a folder named after the sync's date and time, on the same drive, instead of being deleted."
+    "description": "Radio-button option for the no-trash choice in Settings > Advanced > File operations: files a sync removes where there's no trash move into a folder named after the sync's date and time, on the same drive, instead of being deleted.",
+    "screenshot": "settings-advanced-page-6.png"
   },
   "settings.sync.noTrashTarget.keywords": "sync, synchronize, mirror, delete, remove, bin, recycle, permanent, backup, keep",
   "@settings.sync.noTrashTarget.keywords": {
@@ -2547,11 +2767,14 @@
   },
   "settings.sync.maxRemovalPercent.label": "Most a sync may delete (%)",
   "@settings.sync.maxRemovalPercent.label": {
-    "description": "Label for a number field in Settings > Advanced > File operations: the largest share of a folder's items, in percent, that one run of Synchronize folders (the ⌥⇧F5 tool) may delete. “(%)” is the percent sign; keep it."
+    "description": "Label for a number field in Settings > Advanced > File operations: the largest share of a folder's items, in percent, that one run of Synchronize folders (the ⌥⇧F5 tool) may delete. “(%)” is the percent sign; keep it.",
+    "screenshot": "settings-advanced-page-6.png"
   },
-  "settings.sync.maxRemovalPercent.description": "Synchronize folders won't run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
+  "settings.sync.maxRemovalPercent.description": "Synchronize folders won’t run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
   "@settings.sync.maxRemovalPercent.description": {
-    "description": "Help text for the removal limit in Settings > Advanced > File operations. “Synchronize folders” is the feature's name (the menu item “Synchronize folders…”). A “mirror” makes one folder an exact copy of the other, deleting what the source lacks; “an empty or wrong folder” is the classic accident of picking an unplugged drive or the wrong folder as the source."
+    "description": "Help text for the removal limit in Settings > Advanced > File operations. “Synchronize folders” is the feature's name (the menu item “Synchronize folders…”). A “mirror” makes one folder an exact copy of the other, deleting what the source lacks; “an empty or wrong folder” is the classic accident of picking an unplugged drive or the wrong folder as the source.",
+    "screenshot": "settings-advanced.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.sync.maxRemovalPercent.keywords": "sync, synchronize, mirror, delete, remove, limit, safety, guard, percent, protect",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2589,7 +2812,7 @@
   "settings.advanced.mountTimeout.label": "Mount timeout",
   "@settings.advanced.mountTimeout.label": {
     "description": "Advanced-section label for the network-share mount-timeout control. \"mount\" = attaching a network share to the system.",
-    "screenshot": "settings-advanced-page-6.png"
+    "screenshot": "settings-advanced-page-7.png"
   },
   "settings.advanced.mountTimeout.keywords": "mount, timeout, network, share",
   "@settings.advanced.mountTimeout.keywords": {
@@ -2744,7 +2967,8 @@
   "settings.tint.none": "No tint",
   "@settings.tint.none": {
     "description": "Volume-tint color-picker option meaning no tint. Also the aria-label for the no-tint swatch. \"tint\" = a faint background color.",
-    "screenshot": "settings-appearance-date-format-page-3.png"
+    "screenshot": "settings-appearance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.tint.red": "Red",
   "@settings.tint.red": {
@@ -2914,6 +3138,157 @@
   "@settings.behavior.revealHandler.keywords": {
     "description": "Search keywords for the “Let other apps show files in Cmdr” row (settings.revealHandler.label) in Settings > Behavior > Navigation & file ops. What it does: makes Cmdr open, instead of Finder, when another app (like a browser’s downloads list) asks to show a file. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.openRules.card.title": "Apps for file types",
+  "@settings.openRules.card.title": {
+    "description": "Heading of the card in Settings > Behavior > Opening files that lists Cmdr's own \"open with\" rules: files with these extensions open in this app. A noun phrase, not a command. Sits under the \"What Enter does\" card (settings.openingFiles.card.enter). macOS only for now, so the card is absent on other platforms.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Pick the app some kinds of files open in. Your rules win over the app macOS picks.} windows {Pick the app some kinds of files open in. Your rules win over the app Windows picks.} other {Pick the app some kinds of files open in. Your rules win over the app your system picks.}}",
+  "@settings.openRules.intro": {
+    "description": "Explanation at the top of the card of Cmdr's own \"open with\" rules (settings.openRules.card.title). A rule says: files with these extensions open in this app (on Enter, double-click, Open, and Open in app), whatever app the operating system would have picked. Where Enter browses inside a type instead, the rule's row says so (settings.openRules.enterBrowses).",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.openRules.empty": "No rules yet, so every file opens in its usual app.",
+  "@settings.openRules.empty": {
+    "description": "Shown in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) instead of the list when the user has no rules. \"Its usual app\" means the app the operating system opens that kind of file with.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.openRules.add": "Add a rule…",
+  "@settings.openRules.add": {
+    "description": "Button under the rule list in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens a small form right below to type extensions and pick an app. The ellipsis says more input follows.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.openRules.edit": "Edit",
+  "@settings.openRules.edit": {
+    "description": "Button on each rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Opens the rule's extensions and app for editing, in place. A verb."
+  },
+  "settings.openRules.remove": "Remove",
+  "@settings.openRules.remove": {
+    "description": "Button on each rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Deletes that rule at once; files with those extensions go back to opening in the operating system's usual app. A verb."
+  },
+  "settings.openRules.appMissing": "{appName} isn’t installed",
+  "@settings.openRules.appMissing": {
+    "description": "Warning line under a rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), when the app that rule names can't be found anymore (uninstalled or moved). Files the rule covers don't open until the user picks another app or removes the rule. No final period: it sits under the rule's app name and extensions like a status line.",
+    "placeholders": {
+      "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "settings.openRules.enterBrowses": "Enter browses inside {extensions} files. Press <openKey></openKey> to open them in {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "description": "Line under a rule in the card of Cmdr's own \"open with\" rules (settings.openRules.card.title), shown when Enter steps inside some of the rule's file types like a folder (archives such as .zip, set to Browse in the \"What Enter does\" card on the same page), so Enter doesn't reach the rule there. The <openKey></openKey> tag is replaced by a key chip (⇧⏎ by default) for the Open in app command (commands.navOpenInDefaultApp.label); keep the empty tag where the key belongs. \"Browses inside\" as in commands.navBrowseInside.label. \"Enter\" is the key name. When no key runs Open in app, settings.openRules.enterBrowsesWithoutKey shows instead. {extensions} arrives already joined (.zip, .cbz), so it can't take a compound or a case ending: a colon slot or a relative clause works.",
+    "placeholders": {
+      "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
+      "appName": "the app the rule names, for example Archiver (do not translate)"
+    }
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Enter browses inside {extensions} files. Use Open in app to open them in {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "description": "The keyless sibling of settings.openRules.enterBrowses, shown when no key runs the Open in app command (the user removed it), so it names the command instead of a key; keep the two worded alike. {extensions} arrives already joined (.zip, .cbz), so it can't take a compound or a case ending: a colon slot or a relative clause works. \"Open in app\" is the command's name as the command palette shows it (commands.navOpenInDefaultApp.label); use the same name.",
+    "placeholders": {
+      "extensions": "the file extensions Enter browses inside, already joined, for example .zip, .cbz (do not translate)",
+      "appName": "the app the rule names, for example Archiver (do not translate)"
+    }
+  },
+  "settings.openRules.editor.newRuleLabel": "New rule",
+  "@settings.openRules.editor.newRuleLabel": {
+    "description": "Accessible name of the form for adding a rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "visibility": "screenReader"
+  },
+  "settings.openRules.editor.editRuleLabel": "Rule for {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "description": "Accessible name of the form for editing an existing rule in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). Screen readers announce it when focus enters the form.",
+    "placeholders": {
+      "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.openRules.editor.extensionsLabel": "Extensions",
+  "@settings.openRules.editor.extensionsLabel": {
+    "description": "Label of the text field in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)) where the user types file extensions, like flac or mp3. A noun, plural."
+  },
+  "settings.openRules.editor.extensionsHint": "Like flac, mp3. Separate them with commas or spaces.",
+  "@settings.openRules.editor.extensionsHint": {
+    "description": "Help line under the Extensions field in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)). \"flac\" and \"mp3\" are example file extensions; keep them as they are. Both commas and spaces work as separators, with or without a leading dot."
+  },
+  "settings.openRules.editor.appLabel": "Open with",
+  "@settings.openRules.editor.appLabel": {
+    "description": "Label of the dropdown in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)) that picks the app for the typed extensions. Use the wording your locale's macOS uses for its own \"Open With\" command."
+  },
+  "settings.openRules.editor.appPlaceholder": "Choose an app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "description": "Placeholder in the \"Open with\" dropdown of the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)), shown until the user picks an app."
+  },
+  "settings.openRules.editor.chooseApp": "Choose an app…",
+  "@settings.openRules.editor.chooseApp": {
+    "description": "Last row of the \"Open with\" dropdown in the rule form (Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title)). Opens the system's app picker, for an app the list doesn't show. Translate it identically to settings.behavior.textEditorApp.chooseApp."
+  },
+  "settings.openRules.editor.save": "Save",
+  "@settings.openRules.editor.save": {
+    "description": "Button that saves the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title). A verb."
+  },
+  "settings.openRules.editor.cancel": "Cancel",
+  "@settings.openRules.editor.cancel": {
+    "description": "Button that closes the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title) without saving. A verb."
+  },
+  "settings.openRules.editor.noApp": "Choose the app these files open with.",
+  "@settings.openRules.editor.noApp": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the user pressed Save without picking an app in the \"Open with\" dropdown. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.editor.notSaved": "Cmdr couldn’t save this rule. Try again in a moment.",
+  "@settings.openRules.editor.notSaved": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when saving didn't go through for a reason Cmdr can't name. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.refusal.noExtensions": "Type at least one extension, like flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the user saved with an empty Extensions field. \"flac\" is an example file extension; keep it. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.refusal.badExtension": "“{extension}” doesn’t look like a file extension.",
+  "@settings.openRules.refusal.badExtension": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when one typed word can't be a file extension: it has a slash or a dot inside (like tar.gz, where only the part after the last dot counts), or it's far too long. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the word the user typed, for example mp3/flac (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} already opens with {appName} in another rule. Take it out of that rule first.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when a typed extension already belongs to another rule. Each extension can be in one rule only. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the extension without its dot, for example mp3 (do not translate)",
+      "appName": "the other rule's app, for example Music (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} is already in another rule. Take it out of that rule first.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "description": "The nameless sibling of settings.openRules.refusal.extensionTaken, for when Cmdr can't tell which app the other rule names; keep the two worded alike. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "extension": "the extension without its dot, for example mp3 (do not translate)"
+    }
+  },
+  "settings.openRules.refusal.listChanged": "The rules changed while you were editing. Check the list, then save again.",
+  "@settings.openRules.refusal.listChanged": {
+    "description": "Note under the rule form in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), shown when the rule being edited was changed or removed somewhere else (another Settings window, or the file context menu) before Save. Never use the words 'error' or 'failed'."
+  },
+  "settings.openRules.announce.saved": "Saved. Files ending in {extensions} now open with {appName}.",
+  "@settings.openRules.announce.saved": {
+    "description": "Spoken by screen readers after a rule is saved in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), since the form closes and the row changes in place.",
+    "placeholders": {
+      "extensions": "the rule's extensions as a list, for example .flac, .mp3 (do not translate)",
+      "appName": "the rule's app, for example foobar2000 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.openRules.announce.removed": "Removed the rule for {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "description": "Spoken by screen readers after a rule is removed in Settings > Behavior > Opening files, in the \"Apps for file types\" card (settings.openRules.card.title), since its row disappears.",
+    "placeholders": {
+      "extensions": "the removed rule's extensions as a list, for example .flac, .mp3 (do not translate)"
+    },
+    "visibility": "screenReader"
+  },
+  "settings.behavior.openRules.keywords": "open with, always open with, default app, file type, file association, extension, rules, opening files",
+  "@settings.behavior.openRules.keywords": {
+    "description": "Search keywords for the \"Apps for file types\" card (settings.openRules.card.title) in Settings > Behavior > Opening files. What it does: picks which app opens files with given extensions whenever Cmdr opens them in an app (Enter on a plain file, double-click, Open in app), over the system's default app. Never shown. Search already matches its title, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.revealHandler.description": "When another app runs “Show in Finder”, Cmdr opens that folder with the file under the cursor. Finder stays your default file manager everywhere else.",
   "@settings.revealHandler.description": {
     "description": "Help text under the \"Let other apps show files in Cmdr\" switch in Settings > Behavior > Navigation & file ops. Two sentences: what the switch does, then the honest limit (this does NOT make Cmdr replace Finder; double-clicking a folder still opens Finder). “Show in Finder” is the macOS command name and \"Finder\" the macOS file manager; use your locale's macOS wording for both. \"Cmdr\" is the product name; keep it. \"cursor\" = the highlighted row in a Cmdr file pane.",
@@ -3074,7 +3449,12 @@
   },
   "settings.section.archives": "Archives",
   "@settings.section.archives": {
-    "description": "Settings subsection title under Behavior: Archives. Covers what pressing Enter does on archive files and macOS app bundles. Sidebar and page heading.",
+    "description": "Settings subsection title under Behavior: Archives. Covers how Cmdr makes zip and 7z archives (format and compression level). Sidebar and page heading.",
+    "screenshot": "settings-appearance.png"
+  },
+  "settings.section.openingFiles": "Opening files",
+  "@settings.section.openingFiles": {
+    "description": "Settings subsection title under Behavior: Opening files. Covers what pressing Enter does on archives and app bundles, and Cmdr's own rules for which app opens each file type. Sidebar and page heading. A noun phrase about opening files, not a command.",
     "screenshot": "settings-appearance.png"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Double-click the pane background to go up a folder",
@@ -3253,7 +3633,7 @@
   "settings.section.ai": "AI",
   "@settings.section.ai": {
     "description": "Top-level Settings section title: AI (artificial intelligence). Sidebar and page heading. Keep short.",
-    "screenshot": "settings-appearance-zoom.png"
+    "screenshot": "settings-appearance.png"
   },
   "settings.section.aiProvider": "Provider",
   "@settings.section.aiProvider": {
@@ -3532,7 +3912,7 @@
   "settings.section.smbNetworkShares": "SMB/Network shares",
   "@settings.section.smbNetworkShares": {
     "description": "Settings subsection title under File systems: SMB/Network shares. \"SMB\" is a protocol name; keep it. Sidebar and page heading.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-file-systems-smb.png"
   },
   "settings.section.servers": "Servers (SFTP, WebDAV, NFS, S3)",
   "@settings.section.servers": {
@@ -3686,9 +4066,14 @@
     "description": "One-line summary shown under the \"Navigation & file ops\" subsection heading. \"extension\" = a filename's dotted suffix; \"parent\" = the folder one level up.",
     "screenshot": "settings-summary-behavior.png"
   },
-  "settings.summary.archives": "What pressing Enter does on archives and app bundles: browse inside, open, or ask.",
+  "settings.summary.archives": "Making zip and 7z archives: the format, and how hard to compress.",
   "@settings.summary.archives": {
-    "description": "One-line summary shown under the \"Archives\" subsection heading. \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders.",
+    "description": "One-line summary shown under the \"Archives\" subsection heading: the settings for archives Cmdr makes (the Compress command). \"zip\" and \"7z\" are file formats; do not translate them.",
+    "screenshot": "settings-summary-behavior.png"
+  },
+  "settings.summary.openingFiles": "What Enter does on archives and app bundles, and which app opens each file type.",
+  "@settings.summary.openingFiles": {
+    "description": "One-line summary shown under the \"Opening files\" subsection heading (settings.section.openingFiles). \"Enter\" is the Return/Enter key; \"app bundles\" are macOS .app/.bundle/.framework folders.",
     "screenshot": "settings-summary-behavior.png"
   },
   "settings.summary.notifications": "Downloads notifications, the global go-to-latest-download shortcut, and low-disk-space warnings.",
@@ -4162,7 +4547,7 @@
   },
   "settings.appearance.card.theme": "Theme",
   "@settings.appearance.card.theme": {
-    "description": "Heading of the Theme card (theme mode + app accent color) in Settings > Appearance > Colors and formats.",
+    "description": "Heading of the Theme card in Settings > Appearance > Colors and formats. The card holds three rows: the Theme picker (a color theme: a built-in or custom file of colors and fonts, settings.theme.active.label), Light or dark mode (light, dark, or follow the system, settings.theme.mode.label), and App color. The heading names the color theme, so use the same word as the Theme picker’s label.",
     "screenshot": "settings-appearance.png"
   },
   "settings.appearance.card.listColoring": "List coloring",
@@ -4253,7 +4638,7 @@
   "settings.askCmdr.toolGroupsOnAnswer.label": "Tool groups when the answer arrives",
   "@settings.askCmdr.toolGroupsOnAnswer.label": {
     "description": "Label for a choice in Settings > Advanced > Ask Cmdr. In the Ask Cmdr chat, the assistant’s requests to look at files show as a group of short lines that opens while it works; this picks what that group does once the answer is in.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.description": "Ask Cmdr shows what the AI looks at while it works. Pick whether those lines fold away once the answer arrives.",
   "@settings.askCmdr.toolGroupsOnAnswer.description": {
@@ -4264,12 +4649,12 @@
   "settings.askCmdr.toolGroupsOnAnswer.opt.collapse": "Fold them away",
   "@settings.askCmdr.toolGroupsOnAnswer.opt.collapse": {
     "description": "Radio-button option for the tool-groups choice in Settings > Advanced > Ask Cmdr: when the answer arrives, every group of tool lines closes to a one-line summary.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.opt.keep": "Leave them as I had them",
   "@settings.askCmdr.toolGroupsOnAnswer.opt.keep": {
     "description": "Radio-button option for the tool-groups choice in Settings > Advanced > Ask Cmdr: when the answer arrives, each group of tool lines stays open or closed, whichever the person left it.",
-    "screenshot": "settings-advanced-page-7.png"
+    "screenshot": "settings-advanced-page-8.png"
   },
   "settings.askCmdr.toolGroupsOnAnswer.keywords": "assistant, chat, collapse, expand, fold, tools, steps, answer",
   "@settings.askCmdr.toolGroupsOnAnswer.keywords": {

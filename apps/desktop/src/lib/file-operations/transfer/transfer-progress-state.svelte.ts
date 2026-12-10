@@ -762,11 +762,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     const op = bound.current
     const clash = op?.conflict
     if (op === null || !clash) return
-    log.info('Resolving conflict with {resolution}, applyToAll={applyToAll} {options}', {
-      resolution,
-      applyToAll,
-      options,
-    })
+    log.info('Resolving conflict: {resolution}, applyToAll={applyToAll} {options}', { resolution, applyToAll, options })
     await op.resolveConflict(clash.conflictId, resolution, applyToAll, options)
   }
 

@@ -4,6 +4,7 @@
 //! are done. What it returns ([`Ran`]) is everything a replay compares. Why each
 //! choice holds determinism: `DETAILS.md` § "Determinism".
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -263,7 +264,7 @@ async fn run(
                         let volume = sides.id(fired.side).to_owned();
                         step_leniency
                             .deletes_refused_at
-                            .push((volume, path.as_str().to_owned()));
+                            .push((volume, path.wire().into_owned()));
                     }
                     if step.interrupt.kind == InterruptKind::SessionGone {
                         // The session stayed away until the step settled; the
@@ -363,7 +364,7 @@ impl StepContext<'_> {
         let act = StepAct::Transfer(Transfer {
             is_move: step.kind == StepKind::Move,
             source_volume: self.sides.id(from).to_owned(),
-            sources: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            sources: sources.iter().map(|path| path.wire().into_owned()).collect(),
             dest_volume: self.sides.id(to).to_owned(),
             dest_folder: dest_folder.clone(),
             policy: step.policy,
@@ -405,7 +406,7 @@ impl StepContext<'_> {
         let outcome = settle(self.engine, &sink, started).await;
         let act = StepAct::Delete {
             volume: self.sides.id(side).to_owned(),
-            targets: sources.iter().map(|path| path.as_str().to_owned()).collect(),
+            targets: sources.iter().map(|path| path.wire().into_owned()).collect(),
         };
         ran(record(resolved, outcome), act, &sink)
     }
@@ -435,12 +436,12 @@ fn touch(sides: &Sides, world: &super::program::World, step: &Step, n: u8) -> St
     let (bytes, date) = world::touch(world, n);
     stack.store.replace_file_from_outside(path, bytes, date);
     let mut touched = record(
-        format!("Touch {} {}", sides.id(step.side), path.as_str()),
+        format!("Touch {} {}", sides.id(step.side), path.wire()),
         StepOutcome::Touched,
     );
     touched.act = Some(StepAct::Touch {
         volume: sides.id(step.side).to_owned(),
-        path: path.as_str().to_owned(),
+        path: path.wire().into_owned(),
     });
     touched
 }
@@ -475,8 +476,8 @@ fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
     let mut held = Vec::new();
     for (side, stack) in sides.all() {
         for entry in stack.store.held_entries() {
-            if !entry.path.split('/').any(is_cmdr_scratch_name) {
-                held.push((side, entry.path, entry.is_directory));
+            if !entry.path.wire().split('/').any(is_cmdr_scratch_name) {
+                held.push((side, entry.path.wire().into_owned(), entry.is_directory));
             }
         }
     }
@@ -484,10 +485,10 @@ fn held_by_a_person(sides: &Sides) -> Vec<(Side, String, bool)> {
     held
 }
 
-/// `path` as the preview store keys it (every harness name is plain text, so
-/// its native spelling is the engine's).
+/// `path` as a `std::path` body takes it: the engine's spelling (`wire_paths::engine_path`). A
+/// harness name is a POSIX volume path, which `to_native` refuses on Windows.
 fn native(path: &AppPathBuf) -> std::path::PathBuf {
-    path.to_native().expect("a harness name crosses to a native path")
+    crate::wire_paths::engine_path(path)
 }
 
 /// Seeds the engine's previews for a transfer of `sources` the way the step's
@@ -505,16 +506,16 @@ fn seed_preview(
         return None;
     }
     let id = format!("test_preview_{at}");
-    let paths: Vec<std::path::PathBuf> = sources.iter().map(native).collect();
+    let paths: Vec<AppPathBuf> = sources.to_vec();
     let mut per_path = Vec::new();
     let (mut files, mut bytes) = (0, 0);
     for source in sources {
-        let inside = format!("{}/", source.as_str());
+        let inside = format!("{}/", source.wire());
         let under: Vec<_> = held
             .iter()
-            .filter(|entry| entry.path == source.as_str() || entry.path.starts_with(&inside))
+            .filter(|entry| entry.path == source.wire() || entry.path.wire().starts_with(&inside))
             .collect();
-        let top = under.iter().find(|entry| entry.path == source.as_str());
+        let top = under.iter().find(|entry| entry.path == source.wire());
         let result = cmdr_fs::volume::CopyScanResult {
             file_count: under.iter().filter(|entry| !entry.is_directory).count(),
             dir_count: under.iter().filter(|entry| entry.is_directory).count(),
@@ -526,7 +527,7 @@ fn seed_preview(
         };
         files += result.file_count;
         bytes += result.total_bytes;
-        per_path.push((native(source), result));
+        per_path.push((source.clone(), result));
     }
     let previews = engine.stores().previews();
     match preview {
@@ -535,7 +536,12 @@ fn seed_preview(
             id.clone(),
             CachedScanResult::from_volume_batch(ScanPreviewPurpose::Transfer, paths, files, bytes, bytes, per_path),
         ),
-        Preview::HitWithoutPerPath => previews.seed_incoherent_scan_result_for_test(id.clone(), paths, files, bytes),
+        Preview::HitWithoutPerPath => previews.seed_incoherent_scan_result_for_test(
+            id.clone(),
+            sources.iter().map(native).collect(),
+            files,
+            bytes,
+        ),
     }
     Some(id)
 }
@@ -569,10 +575,11 @@ fn user_entries(stack: &SideStack) -> Vec<(AppPathBuf, bool)> {
         .held_entries()
         .into_iter()
         .filter(|entry| {
-            let parts: Vec<&str> = entry.path.trim_start_matches('/').split('/').collect();
+            let path = entry.path.wire();
+            let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
             parts.len() <= 2 && !parts.iter().any(|part| is_cmdr_scratch_name(part))
         })
-        .map(|entry| (app(&entry.path).to_owned(), entry.is_directory))
+        .map(|entry| (app(&entry.path.wire()).to_owned(), entry.is_directory))
         .collect();
     entries.sort();
     entries
@@ -615,8 +622,8 @@ fn folders(stack: &SideStack) -> Vec<String> {
         .store
         .held_entries()
         .into_iter()
-        .filter(|entry| entry.is_directory && !entry.path.split('/').any(is_cmdr_scratch_name))
-        .map(|entry| entry.path)
+        .filter(|entry| entry.is_directory && !entry.path.wire().split('/').any(is_cmdr_scratch_name))
+        .map(|entry| entry.path.wire().into_owned())
         .collect();
     folders.sort();
     folders.insert(0, "/".to_owned());
@@ -630,7 +637,7 @@ async fn transcript(calls: &[Call], log: &EventLog, sides: &Sides) -> Vec<String
     let mut uuids = Vec::new();
     let mut lines = Vec::new();
     for call in calls {
-        let paths: Vec<&str> = call.paths.iter().map(|path| path.as_str()).collect();
+        let paths: Vec<Cow<str>> = call.paths.iter().map(|path| path.wire()).collect();
         lines.push(canonical(
             &format!("call {:?} {} {paths:?}", call.side, call.method),
             &mut uuids,
@@ -672,15 +679,21 @@ fn digest(transcript: &[String]) -> u64 {
 /// and bytes (read from the store, under every wrapper, so it isn't traced).
 async fn final_state(stack: &SideStack) -> Vec<(String, bool, Option<u64>, Option<u64>, Vec<u8>)> {
     let mut entries = stack.store.held_entries();
-    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    entries.sort_by(|a, b| a.path.wire().cmp(&b.path.wire()));
     let mut state = Vec::new();
     for entry in entries {
         let bytes = if entry.is_directory {
             Vec::new()
         } else {
-            read_all(stack, &entry.path).await
+            read_all(stack, &entry.path.wire()).await
         };
-        state.push((entry.path, entry.is_directory, entry.size, entry.modified_at, bytes));
+        state.push((
+            entry.path.wire().into_owned(),
+            entry.is_directory,
+            entry.size,
+            entry.modified_at,
+            bytes,
+        ));
     }
     state
 }

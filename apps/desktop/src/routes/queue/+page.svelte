@@ -630,7 +630,7 @@
     .queue-window {
         width: 100%;
         height: 100vh;
-        background: var(--color-bg-glass);
+        background: var(--color-bg-queue-window);
         font-family: var(--font-system) sans-serif;
         overflow: hidden;
         display: flex;

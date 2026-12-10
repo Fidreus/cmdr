@@ -10,7 +10,6 @@
 //! Never in a shipped build.
 
 use crate::ResticVolume;
-use crate::hub::bridged;
 use crate::path::child;
 use bytes::Bytes;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -128,18 +127,8 @@ impl FixtureRepo {
     }
 
     /// Writes the repo onto `volume` under `root`, folders included (an empty
-    /// `locks/` too, as `restic init` leaves one).
-    ///
-    /// Files already there are left alone, so writing again after another
-    /// [`backup`](Self::backup) adds just the new ones: restic's files are named
     /// by their content, and the config never changes.
-    pub async fn write_into(&self, volume: &dyn Volume, root: &Path) {
-        self.write_into_at(volume, &bridged(root)).await;
-    }
-
-    /// [`write_into`](Self::write_into) for a root the caller holds as an app
-    /// path.
-    pub async fn write_into_at(&self, volume: &dyn Volume, root: &AppPath) {
+    pub async fn write_into(&self, volume: &dyn Volume, root: &AppPath) {
         let mut dirs = vec![root.to_owned()];
         for folder in ["data", "index", "keys", "locks", "snapshots"] {
             dirs.push(child(root, folder));
@@ -182,23 +171,17 @@ impl FixtureRepo {
 
     /// [`write_into`](Self::write_into), then deletes the pack and index files
     /// on `volume` the repo no longer has: what a prune leaves behind.
-    pub async fn sync_into(&self, volume: &dyn Volume, root: &Path) {
-        self.sync_into_at(volume, &bridged(root)).await;
-    }
-
-    /// [`sync_into`](Self::sync_into) for a root the caller holds as an app
-    /// path.
-    pub async fn sync_into_at(&self, volume: &dyn Volume, root: &AppPath) {
-        self.write_into_at(volume, root).await;
+    pub async fn sync_into(&self, volume: &dyn Volume, root: &AppPath) {
+        self.write_into(volume, root).await;
         let kept: Vec<AppPathBuf> = self.layout().iter().map(|(names, _)| under(root, names)).collect();
         let mut dirs = vec![child(root, "index")];
         let data = child(root, "data");
         for entry in volume.list_directory(&data, None).await.expect("data/ lists") {
-            dirs.push(child(&data, &entry.name));
+            dirs.push(child(&data, &entry.name.wire()));
         }
         for dir in dirs {
             for entry in volume.list_directory(&dir, None).await.expect("a repo folder lists") {
-                let path = child(&dir, &entry.name);
+                let path = child(&dir, &entry.name.wire());
                 if !entry.is_directory && !kept.contains(&path) {
                     volume.delete(&path).await.expect("a pruned file deletes");
                 }
@@ -266,14 +249,6 @@ pub(crate) fn app(text: &str) -> AppPathBuf {
     AppPath::from_normalized(text)
         .unwrap_or_else(|why| panic!("{text:?} is no canonical app path: {why}"))
         .to_owned()
-}
-
-/// `path` as the `std::path` value `cmdr_fs::volume::conformance`'s assertions
-/// still take: the one bridge this crate's tests keep, until that suite speaks
-/// app paths.
-#[cfg(test)]
-pub(crate) fn std_path_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
 }
 
 /// Tries `password` on the repo `volume` views, the way the host's unlock does:

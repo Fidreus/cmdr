@@ -17,9 +17,15 @@ What's left for a human:
   `russh` 0.62.7 → 0.63.0 changed `check_server_key` and broke `cmdr-sftp`, 2026-09-19). The M1 fixer tries it first, up
   to two times per PR (never the `tauri` group or the specta pin): it pushes a fix labeled `sensitive-path` with
   auto-merge on, so David's approval of the new head is the one click that merges it, or it labels the PR `needs-human`
-  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: fix it on the branch, or
-  take it in the weekly pass. Pushing to the branch yourself, or commenting, keeps the fixer off it.
-  `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
+  with its notes in a comment. A `needs-human` PR, or one the fixer hasn't reached, is yours: take it in the weekly
+  pass, or now. Commenting keeps the fixer off it. `scripts/slow-checks-fixer/DETAILS.md` § Red Renovate PRs.
+- ❌ **An interactive session never pushes to a `renovate/*` branch.** It pushes as David, so `main`'s "PR with
+  approval" ruleset (`require_last_push_approval`) can't count his approval of his own push, and Renovate never
+  automerges a branch someone else committed to: the PR sits green and unmergeable (#1727, 2026-12-07). Instead, start a
+  worktree from the Renovate branch (`new-worktree.sh <slug> origin/renovate/<lane>`), fix it there, and `pnpm land` it
+  like any change, then close Renovate's PR with a one-line "landed on `main`" note. Renovate doesn't reliably close it
+  itself: #1599 and #1727 stayed open through its later runs (2026-12-08). Closing it doesn't make Renovate re-propose
+  the update, since `main` already holds it.
 - **The self-update path** waits on the Dependency Dashboard (issue #11) for a ticked box, because a broken self-update
   can't be fixed by a later release: every Tauri-family update (the `tauri*` crates, `@tauri-apps/*`, and `muda`, in
   their own `tauri` group, patches included), and majors of the updater's signature check and of
@@ -38,6 +44,31 @@ What's left for a human:
   `updateNotScheduled: true`). Each run of the Mend-hosted app (roughly hourly) merges every open automerge PR whose
   checks are green, through the API, as the `renovate` app (2740), which is a bypass actor on `main`'s "PR with
   approval" ruleset (`scripts/land/DETAILS.md` § The rulesets). `CI OK` is still required: that ruleset has no bypass.
+- **The fast path merges within seconds of the head going all-green**: `.github/workflows/renovate-merge.yml` merges a
+  `renovate/**` PR as the finisher App (squash, like Renovate, pinned to the checked head with `sha`). Why: an hourly
+  look loses the race on a busy day. `main` moves in between, the PR conflicts on `pnpm-lock.yaml`, Renovate rebases, a
+  fresh 30–60 min CI starts, and it repeats (#1599 rebased 22 times on 2026-12-07 and never merged). Renovate's own
+  automerge stays the fallback for anything it refuses, and every refusal only logs.
+- **Its guards**, each read from the API: the PR is open, Renovate's (user 29139614), from this repo, into `main`, and
+  not a draft, and the event's SHA is its head; no `needs-human` label; every commit authored by `renovate[bot]` or
+  `cmdr-renovate-finisher[bot]` (364988125) AND made and signed by GitHub (`web-flow`, 19864447), so a person's commit
+  or a git push under a borrowed email fails it; Renovate's own bar, all green: `renovate/stability-days` is `success`
+  on Renovate's newest commit (or on the head), every other commit status on the head is `success`, and every check
+  run's newest attempt on the head is done and not red (success, neutral, or skipped); the newest `CI OK` from GitHub
+  Actions (15368) is green; GitHub says `mergeable`. Ids, never names.
+- ❗ **Why the release-age status is a guard**: `CI OK` alone let it merge before the 3-day window passed (#1731 had
+  green CI while `renovate/stability-days` was pending, 2026-12-08).
+- ❗ **Why it's read on Renovate's commit**: Renovate posts it on a finisher head only on its next hourly run (#1599's
+  had none yet), which would cost lockfile bumps the fast path. Renovate's commit decides every version; the finisher
+  only regenerates notices, the fuzz lock, and formatting, and the author guard leaves only its commits after it. The
+  head still counts, since a window that passes after the finisher committed shows only there.
+- ❗ **Why these triggers**: anything that can be the last to turn a head green. `workflow_run` on CI (`CI OK` is its
+  last job; `sensitive-path-approval.yml`'s `CI OK` rerun fires it again), CodeQL, and the Renovate finisher, plus
+  `status` when `renovate/stability-days` turns `success`. `check_suite` never fires for a suite Actions made, and
+  `check_run` would start a run per check (~50 a head). It runs from `main` with the repo's secrets, so it checks out no
+  code and runs nothing of the PR's; `workflows-hardening` lets a code-free `workflow_run` job through on the same-repo
+  guard alone, and demands a push to `main` the moment it gains a checkout, a local action, or a cache. The App's key
+  reaches only the token step, after the guards.
 - ❗ **Why not GitHub's native auto-merge**: it waits for the one required approval even when the PR's author is a
   bypass actor, so `platformAutomerge: true` never merged anything. And with `updateNotScheduled: false`, Renovate
   skipped every branch outside the Monday window, so a PR could only merge if CI went green inside the job that created
@@ -119,8 +150,10 @@ The App, **`cmdr-renovate-finisher`** (created 2026-12-04):
   asks for `contents: write` alone, and it never touches `.github/workflows/` (that would need Workflows).
 - **Why its own App, not the "Cmdr M1 agents" one**: the sensitive-path gate holds every change the M1 agents App makes
   to a lockfile or manifest for David's approval (`scripts/slow-checks-fixer/DETAILS.md` § The sensitive-path gate), so
-  every finished dependency PR would wait on him. This App bypasses no ruleset, so it can't reach `main` on its own;
-  Renovate's bypass does the merge.
+  every finished dependency PR would wait on him.
+- **Its one bypass**: "PR with approval", so `renovate-merge.yml` can merge a green Renovate PR (§ How a Renovate PR
+  merges). `CI OK required` and `signed commits` hold it like everyone else, so it can't land a red or unsigned head.
+  The trade: its key can now merge any PR with a green head, so it stays in jobs that run no repo code.
 
 ❗ **History worth keeping**: before the finisher, every desktop-group PR was red by construction on the stale notices
 (PR #41 closed unmerged, PR #97 red for five days), so the desktop and major lanes were dashboard-only. If the finisher

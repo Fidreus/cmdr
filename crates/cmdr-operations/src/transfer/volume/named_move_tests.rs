@@ -6,6 +6,7 @@ use crate::testing::TestOperations;
 use crate::types::ConflictResolution;
 use cmdr_fs::app_path;
 use std::path::Path;
+use std::path::PathBuf;
 
 #[tokio::test]
 async fn named_volume_moves_honor_skip_and_overwrite_at_the_requested_leaf() {
@@ -36,8 +37,8 @@ async fn named_volume_moves_honor_skip_and_overwrite_at_the_requested_leaf() {
                     "named-same-move",
                     &state,
                     Arc::clone(&source),
-                    &sources,
-                    Path::new("/dest"),
+                    &crate::testing::app_paths_of(&sources),
+                    &crate::testing::app_path_of(Path::new("/dest")),
                     &config,
                 )
                 .await
@@ -93,8 +94,8 @@ async fn named_volume_folder_moves_keep_empty_directories() {
                 "named-same-folder",
                 &state,
                 Arc::clone(&source),
-                &sources,
-                Path::new("/dest"),
+                &crate::testing::app_paths_of(&sources),
+                &crate::testing::app_path_of(Path::new("/dest")),
                 &config,
             )
             .await

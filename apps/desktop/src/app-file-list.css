@@ -22,7 +22,7 @@
 
 .full-list-container .file-entry.is-striped,
 .brief-list-container .file-entry.is-striped {
-  background-color: var(--color-bg-stripe);
+  background-color: var(--color-pane-stripe);
 }
 
 /* Selected rows: a translucent darkening (`--color-selection-bg`) overrides the
@@ -81,6 +81,13 @@
   --color-selection-fg: var(--color-selection-fg-cursor);
 }
 
+/* Under the other pane's cursor: its own token, which the house aliases to the cursor
+   variant and a custom theme points at the red its unfocused fill needs. */
+.full-list-container:not(.is-focused) .file-entry.is-selected.is-under-cursor,
+.brief-list-container:not(.is-focused) .file-entry.is-selected.is-under-cursor {
+  --color-selection-fg: var(--color-selection-fg-cursor-unfocused);
+}
+
 /* Faint hairline between two consecutive selected rows so dense selections stay
    countable. `box-shadow: inset` draws on top of `background-color` and takes
    zero layout space, so row height doesn't jump. Skipped when the row is under
@@ -92,7 +99,7 @@
 
 .full-list-container .file-entry.is-under-cursor,
 .brief-list-container .file-entry.is-under-cursor {
-  background-color: var(--color-cursor-inactive);
+  background-color: var(--color-pane-cursor-inactive);
 
   /* Faint accent-colored hairline outlining the cursor row. `inset` draws
      inside the row with no layout shift. Visible in both the focused
@@ -106,6 +113,17 @@
 .full-list-container.is-focused .file-entry.is-under-cursor,
 .brief-list-container.is-focused .file-entry.is-under-cursor {
   background-color: var(--color-cursor-active);
+}
+
+/* A custom theme's cursor text (`--color-cursor-fg`, from its `cursor-text`) on the focused
+   cursor row: names inherit it from here, and `FullList` points its other cells at it. The house
+   look leaves the token unset, so the fallback (the pane's own text) paints, exactly what the
+   row inherits anyway. The fallback IS the mechanism, hence the disabled lint. A selected row
+   keeps the selection's cursor variant. */
+.full-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected),
+.brief-list-container.is-focused .file-entry.is-under-cursor:not(.is-selected) {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- unset in the house look; the fallback is the house color */
+  color: var(--color-cursor-fg, var(--color-pane-fg));
 }
 
 /* The unfocused pane's cursor hairline is a faint gray (`--color-cursor-outline-unfocused`),
@@ -129,6 +147,40 @@ html:is(.differentiate-without-color, .increase-contrast)
   box-shadow: none;
   outline: 1px dashed var(--color-cursor-outline-unfocused);
   outline-offset: -1px;
+}
+
+/* Windows contrast themes (`forced-colors: active`): the cursor's tint and hairline above are a
+   background and a box-shadow, which Chromium paints as Canvas and drops, and the marked-file
+   bar's red the same. So the cursor is an outline in the theme's colors: a 2px `Highlight` one
+   on the focused pane, a dashed 1px `CanvasText` one on the other, solid vs dashed telling the
+   panes apart without hue. The marked bar paints in the text color, beside the faux-bold
+   stroke, which stays as written.
+
+   Decision/Why an outline and not Explorer's `Highlight` fill: Chromium draws a `Canvas`
+   backplate behind every forced text run, so a filled row shows its words as `Canvas` boxes on
+   the fill, and the cells' own colors (sizes, dates, the marked red) out-rank any row-level
+   `HighlightText` (verified on Playwright's Chromium 1255, `emulateMedia({ forcedColors })`,
+   2026-12-08). `src/DETAILS.md` § Contrast themes. The `@supports` guard is the Safari 15.4
+   floor's (`scripts/vite-webkit-css-floor.ts`). */
+@supports (forced-color-adjust: none) {
+  @media (forced-colors: active) {
+    .full-list-container.is-focused .file-entry.is-under-cursor:not(.folder-drop-target),
+    .brief-list-container.is-focused .file-entry.is-under-cursor:not(.folder-drop-target) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .full-list-container:not(.is-focused) .file-entry.is-under-cursor:not(.folder-drop-target),
+    .brief-list-container:not(.is-focused) .file-entry.is-under-cursor:not(.folder-drop-target) {
+      outline: 1px dashed CanvasText;
+      outline-offset: -1px;
+    }
+
+    .full-list-container .file-entry.is-selected::before,
+    .brief-list-container .file-entry.is-selected::before {
+      background-color: CanvasText;
+    }
+  }
 }
 
 /* Scrollbars: always visible while the list overflows, and never over a row. macOS

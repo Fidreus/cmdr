@@ -612,7 +612,7 @@ impl MtpConnectionManager {
                     self.refresh_dir_handle(device_id, storage_id, &dest_folder_path).await;
                     return Err(MtpConnectionError::StaleParentHandle {
                         device_id: device_id.to_string(),
-                        dest_folder: dest_folder_path.as_str().to_string(),
+                        dest_folder: dest_folder_path.wire().into_owned(),
                     });
                 }
 

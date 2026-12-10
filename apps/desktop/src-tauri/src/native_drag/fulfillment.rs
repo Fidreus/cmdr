@@ -48,14 +48,15 @@
 //! deadlock. It doesn't, by construction — there is no `run_on_main_thread`
 //! anywhere below.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::link_walk::{Descending, RootLinks, WalkPath, descend_into, walk_root};
 use std::path::{Path, PathBuf};
 
 use crate::file_system::volume::Volume;
 use crate::file_system::volume::friendly_error::{ErrorCategory, ListingError, listing_error_from_volume_error};
-use crate::file_system::volume::{ChildName, VolumeError, VolumeReadStream, WriteMode};
+use crate::file_system::volume::{ChildName, NotAChildName, VolumeError, VolumeReadStream, WriteMode};
+
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_operation_log::types::OperationId;
 
@@ -150,7 +151,7 @@ pub struct FulfillOutcome {
 /// copy.
 pub async fn fulfill(
     source_volume_id: &str,
-    source_path: &Path,
+    source_path: &AppPath,
     dest_path: &Path,
 ) -> Result<FulfillOutcome, FulfillError> {
     fulfill_with_resolver(&RegistryResolver, source_volume_id, source_path, dest_path).await
@@ -187,13 +188,10 @@ impl Drop for BusyGuard {
 pub(crate) async fn fulfill_with_resolver(
     resolver: &dyn VolumeResolver,
     source_volume_id: &str,
-    source_path: &Path,
+    source: &AppPath,
     dest_path: &Path,
 ) -> Result<FulfillOutcome, FulfillError> {
-    // The drag's source is the `std::path` value the drag session carries: crossed
-    // once, for the route and the kind question both.
-    let source = AppPath::legacy_unchecked(source_path);
-    let Some(volume) = resolver.resolve(source_volume_id, &source) else {
+    let Some(volume) = resolver.resolve(source_volume_id, source) else {
         // The source vanished between drag-start and fulfillment.
         let err = VolumeError::DeviceDisconnected(format!("Volume '{source_volume_id}' is no longer available").into());
         return Err(FulfillError::from_volume_error(&err, dest_path));
@@ -211,26 +209,26 @@ pub(crate) async fn fulfill_with_resolver(
         target: "drag_out",
         "fulfilling promise: {} {} -> {}",
         source_volume_id,
-        LogPrivate::path(source_path),
+        LogPrivate::path(&*source.wire()),
         LogPrivate::path(dest_path)
     );
 
     let is_dir = volume
-        .is_directory(&source)
+        .is_directory(source)
         .await
         .map_err(|e| FulfillError::from_volume_error(&e, dest_path))?;
 
     let result = if is_dir {
-        fulfill_directory(volume.as_ref(), source_path, dest_path).await
+        fulfill_directory(volume.as_ref(), source, dest_path).await
     } else {
-        fulfill_file(volume.as_ref(), source_path, dest_path).await
+        fulfill_file(volume.as_ref(), source, dest_path).await
     };
 
     if let Err(ref err) = result {
         log::warn!(
             target: "drag_out",
             "promise fulfillment failed for {} -> {}: {}",
-            LogPrivate::path(source_path),
+            LogPrivate::path(&*source.wire()),
             LogPrivate::path(dest_path),
             err.nserror_title()
         );
@@ -241,8 +239,8 @@ pub(crate) async fn fulfill_with_resolver(
 /// Streams one source file to the EXACT `dest_path`. On any error, removes the
 /// partial destination (the local writer leaves it on a read error — see the
 /// module-level cleanup contract).
-async fn fulfill_file(volume: &dyn Volume, source_path: &Path, dest_path: &Path) -> Result<(), FulfillError> {
-    let result = stream_one_file(volume, source_path, dest_path).await;
+async fn fulfill_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+    let result = stream_one_file(volume, source, dest_path).await;
     if result.is_err() {
         // Best-effort: remove whatever partial landed at the Finder-chosen path.
         let _ = remove_file_best_effort(dest_path).await;
@@ -252,12 +250,11 @@ async fn fulfill_file(volume: &dyn Volume, source_path: &Path, dest_path: &Path)
 
 /// The happy-path stream of one file: open the source reader, write it to the
 /// destination, no cleanup (the caller owns cleanup on error).
-async fn stream_one_file(volume: &dyn Volume, source_path: &Path, dest_path: &Path) -> Result<(), FulfillError> {
-    let source = AppPath::legacy_unchecked(source_path);
-    let size_hint = volume.get_metadata(&source).await.ok().and_then(|m| m.size);
+async fn stream_one_file(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+    let size_hint = volume.get_metadata(source).await.ok().and_then(|m| m.size);
 
     let stream: Box<dyn VolumeReadStream> = volume
-        .open_read_stream(&source)
+        .open_read_stream(source)
         .await
         .map_err(|e| FulfillError::from_volume_error(&e, dest_path))?;
     let size = match size_hint {
@@ -314,8 +311,8 @@ async fn write_to_local_dest(
 /// per-file stream). On any error, removes the ENTIRE created tree
 /// (`remove_dir_all`): the dest is a freshly Finder-created directory, so
 /// wholesale removal of what we created can't touch pre-existing user content.
-async fn fulfill_directory(volume: &dyn Volume, source_path: &Path, dest_path: &Path) -> Result<(), FulfillError> {
-    let result = populate_directory(volume, source_path, dest_path).await;
+async fn fulfill_directory(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
+    let result = populate_directory(volume, source, dest_path).await;
     if result.is_err() {
         let _ = remove_dir_all_best_effort(dest_path).await;
     }
@@ -334,7 +331,12 @@ async fn fulfill_directory(volume: &dyn Volume, source_path: &Path, dest_path: &
 /// (a Samba share lists `loop -> ..` as a plain folder), and following one back
 /// up its own path would write the same folder into Finder's again and again. A
 /// folder that leads back up is left out, with nothing created for it.
-async fn populate_directory(volume: &dyn Volume, source_path: &Path, dest_path: &Path) -> Result<(), FulfillError> {
+///
+/// Each listed name joins twice: under the SOURCE folder as an app name (the volume's own
+/// spelling, so a name holding an escape reaches the volume as itself), and under the
+/// Finder-side folder as the native name it decodes to (`AppName::to_native`), ❌ never its
+/// app text handed to `std::path`.
+async fn populate_directory(volume: &dyn Volume, source: &AppPath, dest_path: &Path) -> Result<(), FulfillError> {
     let mut walk = DragWalk {
         volume,
         root: None,
@@ -342,7 +344,7 @@ async fn populate_directory(volume: &dyn Volume, source_path: &Path, dest_path: 
     };
     let mut inside: Vec<DragFolder> = Vec::new();
     let mut opening = Some(FolderToOpen {
-        source: source_path.to_path_buf(),
+        source: source.to_owned(),
         dest: dest_path.to_path_buf(),
         reached: Reached::Root,
     });
@@ -361,9 +363,12 @@ async fn populate_directory(volume: &dyn Volume, source_path: &Path, dest_path: 
         };
         // ❗ The phone or server named this child: `../x` or `/x` joined raw
         // would write outside the folder Finder made.
-        let name = ChildName::new(&entry.name).map_err(|e| FulfillError::from_volume_error(&e.into(), &folder.dest))?;
-        let child_source = name.under(&folder.source);
-        let child_dest = name.under(&folder.dest);
+        let refused =
+            || FulfillError::from_volume_error(&NotAChildName(entry.name.wire().into_owned()).into(), &folder.dest);
+        let name = entry.name.as_app_name();
+        let child_source = ListedFolder::new(&folder.source).join(name).map_err(|_| refused())?;
+        let native_name = name.to_native().map_err(|_| refused())?;
+        let child_dest = ChildName::new(&native_name).map_err(|_| refused())?.under(&folder.dest);
         if entry.is_directory {
             opening = Some(FolderToOpen {
                 source: child_source,
@@ -389,7 +394,7 @@ struct DragWalk<'v> {
 
 /// A source folder the walk is about to open, and the Finder-side folder it fills.
 struct FolderToOpen {
-    source: PathBuf,
+    source: AppPathBuf,
     dest: PathBuf,
     reached: Reached,
 }
@@ -406,7 +411,7 @@ enum Reached {
 
 /// One folder the walk is inside: what is left of its listing, and where it sits.
 struct DragFolder {
-    source: PathBuf,
+    source: AppPathBuf,
     dest: PathBuf,
     path: WalkPath,
     entries: std::vec::IntoIter<FileEntry>,
@@ -417,13 +422,12 @@ impl DragWalk<'_> {
     /// path, so it's left out), then creates its Finder-side folder and lists it.
     async fn open(&mut self, folder: FolderToOpen) -> Result<Option<DragFolder>, FulfillError> {
         let FolderToOpen { source, dest, reached } = folder;
-        let source_app = AppPath::legacy_unchecked(&source);
         let path = match reached {
             Reached::Below { parent, marked_link } => {
                 let root = self.root.as_ref().expect("the root opens before any folder below it");
                 let descending = descend_into(
                     self.volume,
-                    &source_app,
+                    &source,
                     marked_link,
                     None,
                     &parent,
@@ -445,8 +449,8 @@ impl DragWalk<'_> {
                 }
             }
             Reached::Root => {
-                let path = walk_root(self.volume, &source_app).await;
-                self.root = Some(source_app.clone().into_owned());
+                let path = walk_root(self.volume, &source).await;
+                self.root = Some(source.clone());
                 path
             }
         };
@@ -455,7 +459,7 @@ impl DragWalk<'_> {
             .map_err(|e| FulfillError::from_volume_error(&e, &dest))?;
         let entries = self
             .volume
-            .list_directory(&source_app, None)
+            .list_directory(&source, None)
             .await
             .map_err(|e| FulfillError::from_volume_error(&e, &dest))?;
         Ok(Some(DragFolder {

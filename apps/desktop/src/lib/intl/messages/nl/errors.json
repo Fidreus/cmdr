@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Dit is misschien het onderdeel dat je verplaatst",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Deze schijf laat niet weten of {path} precies het onderdeel is dat je verplaatst, alleen via een andere weg bereikt. Bij vervangen of samenvoegen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met verplaatsen en heeft dat onderdeel gelaten zoals het was.} other {Deze schijf laat niet weten of {path} precies het onderdeel is dat je verplaatst, alleen via een andere weg bereikt. Bij vervangen of samenvoegen had je je origineel kwijt kunnen raken, dus Cmdr is hier gestopt met verplaatsen en heeft dat onderdeel gelaten zoals het was.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Weet je zeker dat het twee verschillende onderdelen zijn? Verwijder dan het onderdeel op de bestemming en verplaats opnieuw. Of verplaats naar een andere map, of houd beide onderdelen onder verschillende namen.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Dit archief is misschien een bestand dat je comprimeert",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Deze schijf laat niet weten of het archief {path} een van de bestanden is die je comprimeert, alleen via een andere weg bereikt. Bij vervangen had dat bestand gewist kunnen worden, dus Cmdr heeft het comprimeren niet gestart.} other {Deze schijf laat niet weten of het archief {path} een van de bestanden is die je comprimeert, alleen via een andere weg bereikt. Bij vervangen had dat bestand gewist kunnen worden, dus Cmdr heeft het comprimeren niet gestart.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Geef het archief een andere naam of bewaar het in een andere map. Weet je zeker dat het een ander bestand is? Verwijder het archief dan eerst en comprimeer opnieuw.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Een gekoppelde schijf staat in de weg",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopieer naar een schijf die geformatteerd is als APFS of Mac OS Uitgebreid, of laat de koppeling weg uit wat je kopieert.} windows {Cmdr kan op Windows nog geen symbolische koppelingen maken. Laat de koppeling weg uit wat je kopieert, of kopieer het onderdeel waar de koppeling naar wijst.} other {Kopieer naar een schijf met een Linux-bestandssysteem zoals ext4, of laat de koppeling weg uit wat je kopieert.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopieer naar een schijf die geformatteerd is als APFS of Mac OS Uitgebreid, of laat de koppeling weg uit wat je kopieert.} windows {Kopieer naar een schijf die geformatteerd is als NTFS, of laat de koppeling weg uit wat je kopieert.} other {Kopieer naar een schijf met een Linux-bestandssysteem zoals ext4, of laat de koppeling weg uit wat je kopieert.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Zet de ontwikkelaarsmodus aan om koppelingen te kopiëren",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows laat apps alleen symbolische koppelingen maken als de ontwikkelaarsmodus is ingeschakeld, dus Cmdr heeft de koppeling niet op {path} geplaatst. Daar is niets veranderd.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Zet de ontwikkelaarsmodus aan in de Windows-instellingen (zoek naar ‘Instellingen voor ontwikkelaars’) en kopieer opnieuw. Of laat de koppeling weg uit wat je kopieert.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Je nieuwe bestand staat onder een andere naam",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Windows wilde de schijf deze keer niet loslaten. Probeer het opnieuw of werp de schijf uit in Verkenner.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Er ging iets mis, en Cmdr kon niet achterhalen wat.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows is al met ‘{server}’ verbonden via een ander account en gebruikt maar één account per server. Verbreek de verbinding met de andere gedeelde mappen van ‘{server}’ en probeer het dan opnieuw.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows opent gedeelde mappen alleen via poort 445, en ‘{server}’ gebruikt poort {port}. Stel de server in om te delen via poort 445 en probeer het dan opnieuw.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Er ging iets mis bij het verbinden met ‘{share}’ op ‘{server}’. Probeer het zo meteen opnieuw.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "‘{server}’ kan deze verbinding niet versleutelen, en in Cmdr staat ‘Altijd SMB-versleuteling vereisen’ aan. Controleer de SMB-versleutelingsinstellingen van de server.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "‘{server}’ verbrak de verbinding zodra Cmdr ermee begon te communiceren. Misschien spreekt de server alleen SMB1, een oud protocol voor bestandsdeling dat Cmdr niet ondersteunt. Als het een oudere NAS of router is, zet dan SMB2 of later aan in de instellingen van het apparaat.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Er ging iets mis bij het opvragen van de gedeelde mappen van ‘{server}’. Probeer het zo meteen opnieuw.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Verplaats ze een voor een, of wijzig eerst de naam van een ervan.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Kan een onderdeel niet over zijn eigen archief kopiëren",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Kan een onderdeel niet over zijn eigen archief verplaatsen",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Het onderdeel {source} staat in het archief {archive}, dus door het hierheen te kopiëren zou je dat archief vervangen, met alles wat er verder in staat. Er is niets veranderd.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Het onderdeel {source} staat in het archief {archive}, dus door het hierheen te verplaatsen zou je dat archief vervangen, met alles wat er verder in staat. Er is niets veranderd.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Kies er een andere map voor en probeer het opnieuw.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Deze nieuwe namen zijn niet te gebruiken",
   "@errors.write.namedLeavesRefused.title": {

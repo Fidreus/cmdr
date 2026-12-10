@@ -200,7 +200,15 @@ impl SmbVolume {
             let write_result = writer.write_chunk(&chunk).await;
             pushed += chunk.len() as u64;
             let checkpointed = match write_result {
-                Ok(()) if checkpointing && pushed >= next_checkpoint => writer.flush_checkpoint().await.map(Some),
+                Ok(()) if checkpointing && pushed >= next_checkpoint => {
+                    // The FLUSH waits on the server's fsync: a slow NAS took
+                    // 15–22 s per checkpoint (ERR-Z3MBR), so say so first, and
+                    // the engine names the destination as what's being waited
+                    // on. A report, not a cancel poll: the one after this
+                    // chunk polls it.
+                    let _ = on_progress(progress(&writer, last).as_flushing());
+                    writer.flush_checkpoint().await.map(Some)
+                }
                 Ok(()) => Ok(None),
                 Err(e) => Err(e),
             };
@@ -261,6 +269,9 @@ impl SmbVolume {
         }
 
         let kept = Kept::of(last, created);
+        // `finish()` drains the window and waits on the same fsync a
+        // checkpoint does.
+        let _ = on_progress(progress(&writer, last).as_flushing());
         let closed = self
             .close_writer(writer, smb_path, ran_on, carries, kept, delete_partial)
             .await?;

@@ -160,7 +160,7 @@ impl BenchEngine {
         &self,
         volume: Arc<dyn Volume>,
         volume_id: &str,
-        sources: &[PathBuf],
+        sources: &[cmdr_fs::app_path::AppPathBuf],
     ) -> Result<(), WriteOperationError> {
         let op_id = cmdr_operation_log::new_operation_id();
         crate::delete::delete_volume_files_with_progress_inner(

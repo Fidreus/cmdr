@@ -10,7 +10,7 @@
 //! is derived once for the ledgers, the logs, and the errors, which only read it
 //! as text, ❌ never split it.
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, is_escape};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::staging::{StagingOwner, StagingTemp, aside_sibling_name_with_uuid, temp_sibling_name_with_uuid};
 use cmdr_fs::volume::Volume;
 use std::borrow::Cow;
@@ -83,11 +83,11 @@ pub(super) fn typed_aside(original: &AppPath, uuid: uuid::Uuid) -> Option<(AppPa
 /// The scratch sibling `scratch_name` names beside `final_path`, typed, for a
 /// canonical path holding no escape-range code point.
 fn typed_scratch(final_path: &AppPath, scratch_name: impl FnOnce(&str) -> String) -> Option<(AppPathBuf, String)> {
-    if !final_path.is_canonical() || final_path.as_str().chars().any(is_escape) {
+    if !final_path.is_canonical() || final_path.holds_escape() {
         return None;
     }
     let (folder, name) = (final_path.parent()?, final_path.file_name()?);
-    let scratch = scratch_name(name);
+    let scratch = scratch_name(&name.wire());
     let app = folder.join(AppName::from_app_spelling(&scratch).ok()?).ok()?;
     Some((app, scratch))
 }
@@ -98,11 +98,10 @@ pub(super) fn native_spelling(path: &AppPath) -> Cow<'_, Path> {
 }
 
 /// Tells the host the engine is about to write `path` on `volume`
-/// (`EngineHost::announce_spelled_on`), handing it the `std::path` spelling its
-/// local twin is anchored from: the volume engine's one way to announce a write
-/// it holds as an app path.
+/// (`EngineHost::announce_app_on`): the volume engine's one way to announce a write it holds
+/// as an app path.
 pub(crate) fn announce_app_on<'a>(host: &EngineHost, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
-    host.announce_spelled_on(volume, path, &native_text(path))
+    host.announce_app_on(volume, path)
 }
 
 /// An app path in the `std::path` spelling the ledgers and logs read: the

@@ -20,6 +20,9 @@ pub struct PlatformCapabilities {
     pub open_terminal_here: bool,
     /// Picking the app F4 opens files in (the Text editor settings card and its first-use hint).
     pub text_editor_choice: bool,
+    /// Cmdr's own per-extension "open with this app" rules: the Settings page that lists them and
+    /// the "Cmdr rule for .ext files" menu (`file_system/open_rules/`).
+    pub open_with_rules: bool,
     /// Cloud-file actions on synced folders: keep offline, remove download, and the Google Drive
     /// items.
     pub cloud_file_actions: bool,

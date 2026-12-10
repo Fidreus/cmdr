@@ -65,13 +65,31 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
   uses `Ctrl+Shift+Q` for its separate quick-view window, so Preview off macOS can't take it later.
 - `log.operationLog` (Operation log): macOS `⌘⌥L`; W `Ctrl+Shift+L`; L `Ctrl+Shift+L`. No Ctrl+Alt letter (also
   Cinnamon's lock key).
+- `edit.undo` (Undo): macOS `⌘Z`; W `Ctrl+Z`; L `Ctrl+Z`. Undo OPENS the operation log on its newest operation and never
+  undoes a file operation by itself: "a sudden undo is a lot worse than having to click one more" (David, 2026-12-08,
+  and for macOS 2026-12-09). A focused text field keeps the key as its own text undo (§ Native text keys); over a dialog
+  it runs only from a text field (`IN_TEXT_INPUTS_ONLY`), so with the log already open the key outside a field does
+  nothing. Windows' and Linux's page-drawn bars show Edit > Undo with `Ctrl+Z` display-only (a field's own key), and a
+  pick from a menu opened over a field undoes that field's text. On macOS, Edit > Undo is a Custom item (`edit_undo`) in
+  place of AppKit's predefined one, which owned `⌘Z` and fired before the webview's keydown: in the main window it asks
+  the frontend (the field's text undo, else the log), elsewhere it sends `undo:` to the focused field. Its label stays
+  the OS's "Undo": a label that tracks focus would need a push on every focus move, and the log is where Cmdr's undo
+  lives. Redo stays predefined, since there's no file redo. Its own command (not a second key on Operation log) because
+  the menu row and the key must tell "undo here" from "open the log", which one command id can't. Out of the palette,
+  where its input would take the text undo.
 - `askCmdr.toggle` (Ask Cmdr): macOS `⌘⌥A`; W `Ctrl+Shift+K`; L `Ctrl+Shift+K`. No Ctrl+Alt letter.
 - `view.briefMode` (Switch to Brief view): macOS `⌘2`; W `Ctrl+F1`, `Ctrl+2`; L `Ctrl+2`, `Ctrl+F1`. TC's key; Linux
   keeps `Ctrl+2` first because KDE and Xfce take `Ctrl+F1`.
 - `view.fullMode` (Switch to Full view): macOS `⌘1`; W `Ctrl+F2`, `Ctrl+1`; L `Ctrl+1`, `Ctrl+F2`. Same.
 - `pane.switch` (Switch pane): macOS `Tab`; W `Tab`, `Ctrl+I`; L `Tab`, `Ctrl+I`. TC's "switch to target directory".
-  `Ctrl+I` is free only because `file.getInfo` doesn't exist off macOS; a future Properties command takes `Alt+Enter`
-  (Explorer, all four Linux file managers), never `Ctrl+I`.
+  `Ctrl+I` is free only because `file.getInfo` doesn't exist off macOS; Properties' `Alt+Enter` (Explorer, all four
+  Linux file managers) went to `file.tellMeAbout` instead, never `Ctrl+I`.
+- `file.newFolder` (New folder): macOS `F7`, `⌘⇧N`; W `F7`, `Ctrl+Shift+N`; L `F7`, `Ctrl+Shift+N`. TC's `F7` first,
+  plus Explorer's key, which GNOME Files, Nemo, Caja, and Thunar share (Dolphin uses `F10`). macOS `F7`, `⌘⇧N` (Finder's
+  New folder; § macOS additions). David, 2026-12-08.
+- `file.tellMeAbout` (Tell me about, the About card): macOS `⌘⇧I`; W `Alt+Enter`, `Ctrl+Shift+Enter`; L `Alt+Enter`,
+  `Ctrl+Shift+Enter`. `Alt+Enter` is Properties in Explorer and Dolphin, and the card is Cmdr's closest thing to it.
+  `file.getInfo` keeps no key off macOS (no OS panel answers it there). David, 2026-12-08.
 - `pane.clone` (Clone pane): macOS `⌘⇧C`; W `Ctrl+Shift+M`; L `Ctrl+Shift+M`. Frees `Ctrl+Shift+C` for Copy path.
 - `pane.focusControls` (Move focus to the pane controls): macOS `⌃F5`; W `Ctrl+Shift+F5`; L `Ctrl+Shift+F5`. Mechanical
   `Ctrl+F5` is sort by modified. TC uses `Ctrl+Shift+F5` for "create shortcuts"; no Cmdr equivalent.
@@ -92,7 +110,10 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
 - `tab.moveLeft` (Move tab left): macOS `⌘⌃⇧←`; W `Ctrl+Shift+PageUp`; L `Ctrl+Shift+PageUp`. Mechanical `Ctrl+Shift+←`
   is "select word" in text fields. Nautilus, Nemo, and Krusader use these.
 - `tab.moveRight` (Move tab right): macOS `⌘⌃⇧→`; W `Ctrl+Shift+PageDown`; L `Ctrl+Shift+PageDown`. Same.
-- `nav.open` (Open file or folder): macOS `Enter`, `⌘↓`; W `Enter`, `Ctrl+PageDown`; L same. TC's key; drops `Ctrl+↓`.
+- `nav.open` (Open file or folder): `Enter` on all three; it follows the archive Enter setting.
+- `nav.browseInside` (Browse inside): macOS `⌘↓`, `⌃PageDown`; W `Ctrl+PageDown`; L same. TC's open key; drops `Ctrl+↓`.
+  Opens a non-browsable entry as Enter does, so Finder and TC users keep their open key.
+- `nav.openInDefaultApp` (Open in app): `⇧Enter` on all three.
 - `nav.parent` (Go to parent folder): macOS `Backspace`, `⌘↑`; W `Backspace`, `Alt+↑`, `Ctrl+PageUp`; L same. `Alt+↑` is
   Explorer's and all four Linux file managers' key (TC has none); `Ctrl+PageUp` is TC's. `Ctrl+↑` stays unbound (TC:
   open folder in a new tab).
@@ -172,6 +193,9 @@ New commands:
   ⌥ combos live there, so they'd navigate back mid-edit. They go into macOS's native text keys below. The search dialog
   already avoids them for this reason (`query-ui/query-shortcuts.ts` header).
 
+- `file.newFolder` gains Finder's `⌘⇧N` after `F7` (David, 2026-12-08). Free in every overlapping scope; `F7` stays the
+  File menu's accelerator, so the bar registers nothing new, and a focused text field keeps `⌘⇧N` (§ Native text keys).
+
 ## Native text keys
 
 Combos the OS's text editing owns in a focused text input; dispatch leaves them to the field whatever command they're
@@ -181,15 +205,18 @@ writes the table to `crates/cmdr-menu/src/page_owned_keys.tsv`, where `rebound_r
 and `bar_parity_test.rs` holds every built accelerator to it.
 
 - macOS: `⌘C` with a selection, `⌘←`/`⌘→`, `⌥←`/`⌥→`, `⌘↑`/`⌘↓` (the field's start and end), and their `⇧` forms; `⌘⌫`
-  (delete to the line start), `⌥⌫` (delete the word before), `⌘⌥⌫`, `⌘⌦`, and `⌥⌦`. The bound ones: `⌘↑` (Go to parent,
-  which the macOS bar now only shows), `⌘⌫` (Move to trash), and `⌘⌥⌫` (Delete permanently), which deleted files from
-  inside a field until 2026-11-12.
+  (delete to the line start), `⌥⌫` (delete the word before), `⌘⌥⌫`, `⌘⌦`, `⌥⌦`, and `⌘Z` (text undo). The bound ones:
+  `⌘↑` (Go to parent, which the macOS bar now only shows), `⌘⌫` (Move to trash), and `⌘⌥⌫` (Delete permanently), which
+  deleted files from inside a field until 2026-11-12, and `⌘Z` (Undo, whose Edit menu row fires first and leaves the
+  field's text to the field itself).
 - Windows and Linux: `Ctrl+C` with a selection, `Ctrl+Insert`, `Ctrl+←`/`Ctrl+→`, `Ctrl+Shift+←`/`Ctrl+Shift+→`,
-  `Home`/`End` with their Shift and Ctrl forms, `Ctrl+Backspace`/`Ctrl+Delete` (word delete), `Shift+Delete` (cut),
-  `Ctrl+Shift+V` (paste as plain text), and `Shift+F10` and `ContextMenu` (the Menu key; both open the field's own
-  context menu). The bound ones today: `Ctrl+←/→` (copy path between panes), `Shift+Delete` (Delete permanently),
-  `Ctrl+Shift+V` (Move here), `Shift+F10` and `ContextMenu` (Open context menu), `Home`/`End` (first and last file).
-- Not native, but worth a bail: `Ctrl+I` (Switch pane) fires from a rename editor and blurs it.
+  `Home`/`End` with their Shift and Ctrl forms, `Ctrl+Z` (text undo), `Ctrl+Backspace`/`Ctrl+Delete` (word delete),
+  `Shift+Delete` (cut), `Ctrl+Shift+V` (paste as plain text), and `Shift+F10` and `ContextMenu` (the Menu key; both open
+  the field's own context menu). The bound ones today: `Ctrl+←/→` (copy path between panes), `Shift+Delete` (Delete
+  permanently), `Ctrl+Shift+V` (Move here), `Shift+F10` and `ContextMenu` (Open context menu), `Home`/`End` (first and
+  last file), `Ctrl+Z` (Undo, which opens the operation log).
+- Not native, but worth a bail: `Ctrl+I` (Switch pane) fires from a rename editor and blurs it; `Ctrl+Shift+N` (New
+  folder) and `Alt+Enter` (Tell me about) would open over the field, and so would macOS's `⌘⇧N` (New folder).
 - Beyond the table, by command: a command that moves or removes files (`FILE_MOVING_COMMAND_IDS` in
   `lib/commands/command-registry.ts`: Move to trash, Delete permanently, Move, Move here, Undo trash, Remove download)
   never runs from a key or the menu bar while a text field has focus, whatever key it's on, F-keys included

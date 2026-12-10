@@ -70,7 +70,9 @@ pub(super) fn classify_io_error(e: &std::io::Error, path: String) -> WriteOperat
         // they're opposite advice), and the probe asks the OS which folder actually
         // said no rather than letting the copy guess from the operation's shape.
         std::io::ErrorKind::PermissionDenied => {
-            let refused_folder = super::validation::refusing_folder(Path::new(&path));
+            // `path` is the local call's own native path, displayed: the probe reads it back
+            // natively.
+            let refused_folder = super::validation::refusing_folder(cmdr_fs::native_text::os_path(&path));
             // No side: a `rename(2)` needs both parents, and its errno can't say which
             // one refused.
             WriteOperationError::permission_denied(path, e.to_string(), e.raw_os_error(), refused_folder, None)
@@ -96,7 +98,24 @@ pub(super) fn classify_io_error(e: &std::io::Error, path: String) -> WriteOperat
 /// (verified on macOS 27.0.1, `symlink(2)` on `hdiutil` images and a `chflags
 /// uchg` folder, 2026-11-19). Either way the link was staged, so the file it
 /// would have replaced survives.
+///
+/// Windows' `ERROR_PRIVILEGE_NOT_HELD` (a symlink without Developer Mode or an
+/// elevated Cmdr) is [`LinksNeedDeveloperMode`](WriteOperationError::LinksNeedDeveloperMode):
+/// the drive holds links fine, and the person can allow Cmdr to make them (#1376).
+/// Whether a volume's refusal carries Windows' "no privilege to make links"
+/// (`ERROR_PRIVILEGE_NOT_HELD`, `LocalWindowsVolume::create_symlink`), by its code,
+/// ❌ never its text. Always `false` off Windows.
+pub(crate) fn volume_link_needs_privilege(e: &cmdr_fs::volume::VolumeError) -> bool {
+    e.raw_os_error()
+        .is_some_and(|code| crate::local_disk::platform::link_needs_privilege(&std::io::Error::from_raw_os_error(code)))
+}
+
 pub(super) fn classify_link_creation_error(e: &std::io::Error, link: &Path) -> WriteOperationError {
+    if crate::local_disk::platform::link_needs_privilege(e) {
+        return WriteOperationError::LinksNeedDeveloperMode {
+            path: crate::wire_paths::path_text(link),
+        };
+    }
     let holds_no_links = e.kind() == std::io::ErrorKind::Unsupported
         || matches!(
             OsErrorClass::of_io(e),
@@ -104,22 +123,23 @@ pub(super) fn classify_link_creation_error(e: &std::io::Error, link: &Path) -> W
         );
     if holds_no_links {
         WriteOperationError::LinksNotSupported {
-            path: link.display().to_string(),
+            path: crate::wire_paths::path_text(link),
         }
     } else {
-        classify_io_error(e, link.display().to_string())
+        classify_io_error(e, crate::wire_paths::path_text(link))
     }
 }
 
-/// Classifies a failure from a native copy call (`copyfile`, `copy_file_range`),
-/// which touches both ends, so the errno also decides which path the error names.
+/// Classifies a failure from a native copy call (`copyfile`, `copy_file_range`,
+/// `CopyFileExW`), which touches both ends, so the OS error also decides which path
+/// the error names.
 ///
 /// A refusal of the WRITE names the destination (read-only, full, a name it can't
 /// hold, no permission, occupied); a missing source, a dropped link, or anything
 /// unclassified names the source the user copied from. ❌ Don't give a platform
 /// its own copy of this table: the macOS one drifted and sent `EROFS` to the user
 /// as a generic failure.
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 pub(super) fn classify_copy_io_error(err: &std::io::Error, source: &Path, destination: &Path) -> WriteOperationError {
     let refused_by_destination = matches!(
         err.kind(),
@@ -134,7 +154,7 @@ pub(super) fn classify_copy_io_error(err: &std::io::Error, source: &Path, destin
         )
     );
     let path = if refused_by_destination { destination } else { source };
-    classify_io_error(err, path.display().to_string())
+    classify_io_error(err, crate::wire_paths::path_text(path))
 }
 
 /// Extension trait for converting `io::Result` to `Result<T, WriteOperationError>` with path
@@ -145,7 +165,7 @@ pub(super) trait IoResultExt<T> {
 
 impl<T> IoResultExt<T> for std::io::Result<T> {
     fn with_path(self, path: &Path) -> Result<T, WriteOperationError> {
-        self.map_err(|e| classify_io_error(&e, path.display().to_string()))
+        self.map_err(|e| classify_io_error(&e, crate::wire_paths::path_text(path)))
     }
 }
 
@@ -232,6 +252,7 @@ impl WriteOperationError {
             | Self::InsufficientSpace { .. }
             | Self::DestinationFull { .. }
             | Self::DestinationInsideSource { .. }
+            | Self::LandsOnItsOwnArchive { .. }
             | Self::DuplicateSourceNames { .. }
             | Self::NamedLeavesRefused { .. }
             | Self::SourcesSpanVolumes { .. }
@@ -274,6 +295,7 @@ impl WriteOperationError {
             | Self::NewDataKeptAt { .. }
             | Self::LandingNotRecorded { .. }
             | Self::LinksNotSupported { .. }
+            | Self::LinksNeedDeveloperMode { .. }
             | Self::TrashRefused { .. } => true,
         }
     }
@@ -393,8 +415,9 @@ mod tests {
     }
 
     /// A file system with no link operation answers `symlink(2)` with `ENOTSUP`,
-    /// `EOPNOTSUPP`, or `ENOSYS`, and Windows' link creation with `Unsupported`:
-    /// the typed refusal. `EPERM` (an immutable folder as readily as Linux's
+    /// `EOPNOTSUPP`, or `ENOSYS`, and Windows' link creation with
+    /// `ERROR_INVALID_FUNCTION` (FAT, exFAT) or `ERROR_NOT_SUPPORTED`: the typed
+    /// refusal. `EPERM` (an immutable folder as readily as Linux's
     /// exFAT) and `EACCES` stay permission refusals.
     #[test]
     fn a_link_the_file_system_cant_hold_is_links_not_supported() {
@@ -402,7 +425,7 @@ mod tests {
         #[cfg(unix)]
         let errnos = vec![libc::ENOTSUP, libc::EOPNOTSUPP, libc::ENOSYS];
         #[cfg(windows)]
-        let errnos: Vec<i32> = Vec::new();
+        let errnos = vec![1, 50];
         let refusals = std::iter::once(std::io::Error::from(std::io::ErrorKind::Unsupported))
             .chain(errnos.into_iter().map(std::io::Error::from_raw_os_error));
         for e in refusals {
@@ -421,6 +444,31 @@ mod tests {
                 "{errno}: got {err:?}"
             );
         }
+    }
+
+    /// A symlink without Developer Mode or an elevated Cmdr (`ERROR_PRIVILEGE_NOT_HELD`)
+    /// is something the person can allow, ❌ never "this drive can't hold links": NTFS
+    /// holds them fine (#1376).
+    #[cfg(windows)]
+    #[test]
+    fn a_windows_link_without_the_privilege_needs_developer_mode() {
+        let err = classify_link_creation_error(&std::io::Error::from_raw_os_error(1314), Path::new("C:/x/link"));
+        assert!(
+            matches!(&err, WriteOperationError::LinksNeedDeveloperMode { path } if path == "C:/x/link"),
+            "got {err:?}"
+        );
+        assert!(err.is_expected_refusal());
+    }
+
+    /// No POSIX errno reads as a missing privilege: `EPERM` keeps its meaning.
+    #[cfg(unix)]
+    #[test]
+    fn no_posix_errno_reads_as_a_missing_link_privilege() {
+        let err = classify_link_creation_error(&std::io::Error::from_raw_os_error(libc::EPERM), Path::new("/x/link"));
+        assert!(
+            !matches!(err, WriteOperationError::LinksNeedDeveloperMode { .. }),
+            "got {err:?}"
+        );
     }
 
     /// A local file another app holds open (Windows' `ERROR_SHARING_VIOLATION` and

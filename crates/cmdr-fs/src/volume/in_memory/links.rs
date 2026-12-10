@@ -1,9 +1,9 @@
 //! `InMemoryVolume`'s symlinks: the knobs that turn them on, and how one is stored.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use super::{InMemoryEntry, InMemoryVolume, app_of, app_verbatim, name_of, shown, slash, std_of};
+use super::{InMemoryEntry, InMemoryVolume, app_of, slash};
 use crate::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use crate::entry::FileEntry;
 use crate::ignore_poison::RwLockIgnorePoison;
@@ -33,7 +33,8 @@ impl InMemoryVolume {
     pub fn plant_symlink(&self, path: &Path, target: &Path) {
         let normalized = self.normalize(&app_of(path)).into_owned();
         let mut entries = self.entries.write_ignore_poison();
-        self.insert_link(&mut entries, normalized, target);
+        self.insert_link(&mut entries, normalized, target)
+            .expect("a planted link has a plain name under a folder");
     }
 
     /// Gives the symlink row already at `path` its `target`, stored as given, for a
@@ -41,9 +42,14 @@ impl InMemoryVolume {
     /// The row keeps its listing (a link to a folder still lists as one). A path
     /// holding no symlink row is left alone.
     pub fn with_link_target(self, path: &Path, target: &Path) -> Self {
+        self.with_link_target_at(&app_of(path), target)
+    }
+
+    /// [`Self::with_link_target`] at an app path; the target stays the raw text
+    /// the link holds.
+    pub fn with_link_target_at(self, path: &AppPath, target: &Path) -> Self {
         {
-            let app = app_of(path);
-            let normalized = self.normalize(&app);
+            let normalized = self.normalize(path);
             let mut entries = self.entries.write_ignore_poison();
             if let Some(entry) = entries.get_mut(&*normalized).filter(|e| e.metadata.is_symlink) {
                 entry.link_target = Some(target.to_path_buf());
@@ -62,26 +68,28 @@ impl InMemoryVolume {
     /// and joins by the app path's own join, the same on every OS (a `Path` on Windows
     /// split `a\b` into two names). A name that isn't UTF-8 walks as its escapes, which
     /// key its row, ❌ never a lossy spelling that names no row (or a sibling).
-    pub fn canonicalize(&self, path: &Path) -> Option<PathBuf> {
-        let app = app_of(path);
-        self.resolve_links(&self.normalize(&app))
-            .map(|resolved| std_of(&resolved))
+    ///
+    /// `text` is app text as a page or an agent holds it (`~` already expanded), unnormalized:
+    /// a trailing `/`, a `.`, and a `..` name each read as `realpath` reads them, and relative
+    /// text resolves under `/`.
+    pub fn canonicalize(&self, text: &str) -> Option<AppPathBuf> {
+        self.resolve_spelled(text)
     }
 
-    /// [`Self::canonicalize`] for an app path, answered as one: the store's keys are
-    /// app paths, so the resolved key is the answer, on every host.
+    /// [`Self::canonicalize`] for an app path: the store's keys are app paths, so the resolved
+    /// key is the answer, on every host.
     pub fn canonical_app_path(&self, path: &AppPath) -> Option<AppPathBuf> {
-        self.resolve_links(path)
+        self.resolve_spelled(path.spelling())
     }
 
-    /// The walk behind [`Self::canonicalize`], over `path`'s `/`-separated names from `/`.
-    fn resolve_links(&self, path: &AppPath) -> Option<AppPathBuf> {
+    /// The walk behind [`Self::canonicalize`], over `text`'s `/`-separated names from `/`.
+    fn resolve_spelled(&self, text: &str) -> Option<AppPathBuf> {
         let entries = self.entries.read_ignore_poison();
         let mut pending: Vec<String> = Vec::new();
         let push_reversed = |pending: &mut Vec<String>, text: &str| {
             pending.extend(text.split('/').rev().map(str::to_owned));
         };
-        push_reversed(&mut pending, path.as_str());
+        push_reversed(&mut pending, text);
         let mut resolved: AppPathBuf = slash().to_owned();
         let mut hops = 0;
         while let Some(part) = pending.pop() {
@@ -101,11 +109,13 @@ impl InMemoryVolume {
                     if hops > MAX_LINK_HOPS {
                         return None;
                     }
-                    let target = app_verbatim(target);
-                    if target.as_str().starts_with('/') {
+                    // The target as the link holds it, every `\\` a name character (a POSIX
+                    // server stores the link's bytes), a name that isn't UTF-8 as its escapes.
+                    let target = crate::app_path::os_text(target.as_os_str());
+                    if target.starts_with('/') {
                         resolved = slash().to_owned();
                     }
-                    push_reversed(&mut pending, target.as_str());
+                    push_reversed(&mut pending, &target);
                 }
                 None => resolved = next,
             }
@@ -123,15 +133,16 @@ impl InMemoryVolume {
         entries: &mut HashMap<AppPathBuf, InMemoryEntry>,
         normalized: AppPathBuf,
         target: &Path,
-    ) {
+    ) -> Result<(), crate::volume::VolumeError> {
         let metadata = FileEntry {
             size: Some(0),
             modified_at: Some(self.now_secs()),
-            ..FileEntry::new(name_of(&normalized), shown(&normalized), false, true)
+            ..super::listed_row(&normalized, false, true)?
         };
         self.touch_parent_of(entries, &normalized);
         let mut entry = InMemoryEntry::new(metadata, Some(super::InMemoryContent::bytes(Vec::new())));
         entry.link_target = Some(target.to_path_buf());
         entries.insert(normalized, entry);
+        Ok(())
     }
 }

@@ -25,9 +25,8 @@
 //! top-level directories from the file-only bulk-skip.
 
 use crate::rt::Instant;
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -42,9 +41,10 @@ use super::super::super::types::{
 use super::super::volume_outage::{OutageAnnounce, OutageEnd, through_outages, wait_while_out};
 use super::folder_metadata::SourceFolderDates;
 use super::link_carry::LinkCarry;
-use super::listed_name::{native_text, on_volume, std_of};
 use super::scan_wait::ScanWait;
-use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_failure_after_wait};
+use super::transfer_error::{
+    PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_failure_after_wait, map_volume_error,
+};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
     EntryKind, ListingProgress, ScanBoundary, ScanRecorder, ScanStop, ScanStopSignal, Volume, VolumeError,
@@ -95,24 +95,7 @@ pub(super) fn sources_in_tree_order(
     let mut ordered = sources.to_vec();
     sort_sources(
         &mut ordered,
-        |source| std_of(source),
-        |source| hints.get(source).is_some_and(|hint| hint.is_directory),
-        order,
-    );
-    ordered
-}
-
-/// [`sources_in_tree_order`] for the same-volume move, whose sources are still
-/// `std::path` values.
-pub(super) fn std_sources_in_tree_order(
-    sources: &[PathBuf],
-    hints: &HashMap<PathBuf, SourceHint>,
-    order: &TreeOrder,
-) -> Vec<PathBuf> {
-    let mut ordered = sources.to_vec();
-    sort_sources(
-        &mut ordered,
-        |source| std::borrow::Cow::Borrowed(source.as_path()),
+        AppPathBuf::as_app_path,
         |source| hints.get(source).is_some_and(|hint| hint.is_directory),
         order,
     );
@@ -256,11 +239,6 @@ pub(super) async fn scan_volume_sources(
     if state.work_stopped() {
         return Err(cancelled_failure(events, operation_id, operation_type));
     }
-    // The preview store, the links, and the tree key the sources as `std::path`
-    // values, made once here.
-    let std_sources: Vec<PathBuf> = source_paths.iter().map(|path| std_of(path).into_owned()).collect();
-    let source_paths_std = std_sources.as_slice();
-
     // Cached preview from the TransferDialog: same scan results, no second
     // walk over the device. Unless it describes a different transfer: the local
     // preview walks with the local engines' stance, where a selected link is a
@@ -273,9 +251,9 @@ pub(super) async fn scan_volume_sources(
     if let Some(mut cached) = config
         .preview_id
         .as_deref()
-        .and_then(|preview_id| previews.take_cached_transfer_scan(preview_id, source_paths_std, config.os_junk_files))
+        .and_then(|preview_id| previews.take_cached_transfer_scan_at(preview_id, source_paths, config.os_junk_files))
         .filter(|cached| {
-            let describes_another_transfer = links.disagrees_with_preview(cached, source_paths_std);
+            let describes_another_transfer = links.disagrees_with_preview(cached, source_paths);
             if describes_another_transfer {
                 log::debug!(
                     "scan_volume_sources: op={} rescans: its preview counted a selected link differently from how this transfer takes it",
@@ -292,17 +270,19 @@ pub(super) async fn scan_volume_sources(
             cached.total_bytes,
             cached.per_path.len(),
         );
+        // The cache keys each source typed, as the tree and the hints take it.
+        let per_path: Vec<(AppPathBuf, cmdr_fs::volume::CopyScanResult)> = std::mem::take(&mut cached.per_path);
         // A transfer's preview built the tree; anything else said only what
         // each source is, which makes a tree of opaque folders the drivers
         // fill in as they list.
         let tree = cached
             .tree
             .take()
-            .or_else(|| from_per_path(source_paths_std, &cached.per_path, &TreeOrder::active(state.scope().host())));
-        let mut source_hints = HashMap::with_capacity(cached.per_path.len());
-        for (path, scan) in cached.per_path {
+            .or_else(|| from_per_path(source_paths, &per_path, &TreeOrder::active(state.scope().host())));
+        let mut source_hints = HashMap::with_capacity(per_path.len());
+        for (path, scan) in per_path {
             source_hints.insert(
-                on_volume(&path).into_owned(),
+                path,
                 SourceHint {
                     is_directory: scan.top_level_is_directory,
                     size: (!scan.top_level_is_directory).then_some(scan.total_bytes),
@@ -378,10 +358,7 @@ pub(super) async fn scan_volume_sources(
     // `spawn_blocking` (the local one) can carry it across the closure.
     let stop = ScanStop::new(Arc::clone(state) as Arc<dyn ScanStopSignal>);
     // Every entry the scan counts also lands in the transfer's tree.
-    let recorder = Arc::new(TreeRecorder::new(
-        source_paths_std,
-        TreeOrder::active(state.scope().host()),
-    ));
+    let recorder = Arc::new(TreeRecorder::new(source_paths, TreeOrder::active(state.scope().host())));
     // A read the dropped share cut off waits for it and runs again, from the
     // directory it was listing (`scan_wait.rs`).
     let outages = ScanWait::new(
@@ -402,7 +379,7 @@ pub(super) async fn scan_volume_sources(
     // it points at would count (and reserve room for) a tree this copy never writes.
     let to_walk: Vec<AppPathBuf> = source_paths
         .iter()
-        .filter(|path| links.selected_target(&std_of(path)).is_none())
+        .filter(|path| links.selected_target(path).is_none())
         .cloned()
         .collect();
     let batch = volume
@@ -421,8 +398,10 @@ pub(super) async fn scan_volume_sources(
             if let Some((path, lost)) = outages.lost_connection() {
                 return WriteFailure::synthetic(map_failure_after_wait(&path, PathRole::Source, e, Some(lost)));
             }
-            let path = std_sources.first().cloned().unwrap_or_default();
-            WriteFailure::from_volume(&path, PathRole::Source, e)
+            match source_paths.first() {
+                Some(path) => WriteFailure::from_volume(path, PathRole::Source, e),
+                None => WriteFailure::synthetic(map_volume_error("", PathRole::Source, e)),
+            }
         })?;
 
     for link in links.selected() {
@@ -518,7 +497,7 @@ async fn unsize_unknown_lengths(
 fn note_carried_links(source_hints: &mut HashMap<AppPathBuf, SourceHint>, links: &LinkCarry) {
     for link in links.selected() {
         source_hints.insert(
-            on_volume(link).into_owned(),
+            link.clone(),
             SourceHint {
                 is_directory: false,
                 size: Some(0),
@@ -544,7 +523,7 @@ fn note_carried_links(source_hints: &mut HashMap<AppPathBuf, SourceHint>, links:
 /// would list the link's TARGET and rename its children out of a folder the
 /// user never selected (#140).
 pub(super) struct TopLevelMoveHints {
-    pub source_hints: HashMap<PathBuf, SourceHint>,
+    pub source_hints: HashMap<AppPathBuf, SourceHint>,
 }
 
 impl TopLevelMoveHints {
@@ -554,7 +533,7 @@ impl TopLevelMoveHints {
         self.source_hints
             .iter()
             .filter(|&(_path, hint)| hint.is_directory)
-            .map(|(path, _hint)| on_volume(path).into_owned())
+            .map(|(path, _hint)| path.clone())
             .collect()
     }
 }
@@ -578,20 +557,26 @@ pub(super) async fn top_level_move_hints(
     state: &Arc<WriteOperationState>,
     previews: &ScanPreviews,
     volume: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     config: &VolumeCopyConfig,
 ) -> Result<TopLevelMoveHints, WriteOperationError> {
     let mut source_hints = HashMap::with_capacity(source_paths.len());
-    let mut from_listing: Vec<&PathBuf> = source_paths.iter().collect();
+    let mut from_listing: Vec<&AppPathBuf> = source_paths.iter().collect();
+    // The preview store keys its scans typed, as the dialog's start held them: each
+    // answer is filed under the source it names, and one this move didn't ask for is
+    // left out.
     if let Some(cached) = config
         .preview_id
         .as_deref()
-        .and_then(|preview_id| previews.take_cached_transfer_scan(preview_id, source_paths, config.os_junk_files))
+        .and_then(|preview_id| previews.take_cached_transfer_scan_at(preview_id, source_paths, config.os_junk_files))
     {
-        for (path, scan) in cached.per_path {
+        for (typed, scan) in cached.per_path {
+            if !source_paths.contains(&typed) {
+                continue;
+            }
             if !scan.top_level_is_directory {
                 source_hints.insert(
-                    path,
+                    typed,
                     SourceHint {
                         is_directory: false,
                         size: Some(scan.total_bytes),
@@ -609,12 +594,11 @@ pub(super) async fn top_level_move_hints(
     // `Path` read a POSIX volume's `/share/a\b.txt` as `b.txt` in `/share/a`,
     // so the move listed a folder that may not be there (failing the move) or
     // took the hint of `/share/a/b.txt`, another entry.
-    let mut by_parent: HashMap<AppPathBuf, Vec<(&PathBuf, String)>> = HashMap::new();
+    let mut by_parent: HashMap<AppPathBuf, Vec<(&AppPathBuf, String)>> = HashMap::new();
     for path in from_listing {
-        let app = on_volume(path);
         // A source with no listed name of its own (a root, a trailing `..`, a name
         // that isn't UTF-8) gets no hint: the move asks `entry_kind` of it.
-        let (Some(parent), Some(name)) = (app.parent(), app.file_name().and_then(native_text)) else {
+        let (Some(parent), Some(name)) = (path.parent(), path.file_name().and_then(AppName::native_text)) else {
             continue;
         };
         by_parent
@@ -635,7 +619,8 @@ pub(super) async fn top_level_move_hints(
         })
         .await
         .map_err(|failure| WriteFailure::from(failure).error)?;
-        let by_name: HashMap<&str, &cmdr_fs::entry::FileEntry> = entries.iter().map(|e| (e.name.as_str(), e)).collect();
+        let by_name: HashMap<std::borrow::Cow<'_, str>, &cmdr_fs::entry::FileEntry> =
+            entries.iter().map(|e| (e.name.wire(), e)).collect();
         for (path, name) in paths {
             let name = name.as_str();
             // A folder the listing can't vouch for (a Samba share lists a link
@@ -672,12 +657,12 @@ pub(super) async fn top_level_move_hints(
 pub(super) async fn source_merges_as_a_directory(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
-    source: &Path,
+    source: &AppPath,
     hint: Option<SourceHint>,
 ) -> Result<bool, WriteOperationError> {
     match hint {
         Some(hint) => Ok(hint.is_directory),
-        None => entry_kind_through_outages(state, volume, &AppPath::legacy_unchecked(source), PathRole::Source)
+        None => entry_kind_through_outages(state, volume, source, PathRole::Source)
             .await
             .map(|kind| kind == EntryKind::Directory)
             .map_err(|failure| WriteFailure::from(failure).error),

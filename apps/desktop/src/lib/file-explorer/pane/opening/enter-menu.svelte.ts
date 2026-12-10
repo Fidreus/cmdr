@@ -46,7 +46,7 @@ export function createEnterMenu(deps: EnterMenuDeps): EnterMenuController {
       const entry = pendingEntry
       pendingEntry = null
       if (item.value === 'configure') {
-        void openSettingsWindow('enter-menu', ['Behavior', 'Archives'])
+        void openSettingsWindow('enter-menu', ['Behavior', 'Opening files'])
         return
       }
       if (!entry) return

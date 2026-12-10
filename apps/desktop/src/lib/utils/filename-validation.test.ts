@@ -15,6 +15,7 @@ import {
   validateFilename,
   extensionsDifferMeaningfully,
   extensionChangeNeedsConfirmation,
+  lengthIn,
 } from './filename-validation'
 import { POSIX_RULES } from './name-rules'
 
@@ -165,6 +166,46 @@ describe('validatePathLength', () => {
 
   it('handles trailing slash in parent', () => {
     expect(validatePathLength('/Users/test/', 'file.txt', RULES.apfs).severity).toBe('ok')
+  })
+})
+
+describe('lengthIn over an escape', () => {
+  // U+10FEE9 stands for the one byte 0xE9; TextEncoder would count four.
+  const escaped = 'caf\u{10FEE9}'
+
+  it('counts each escape as the one byte or unit it stands for', () => {
+    expect(lengthIn(escaped, 'bytes')).toBe(4)
+    expect(lengthIn(escaped, 'utf16Units')).toBe(4)
+    expect(lengthIn(escaped, 'utf16UnitsDecomposed')).toBe(4)
+  })
+
+  it('measures everything else as before', () => {
+    for (const text of ['café', 'café', '日本', '🎉x', 'a\uD800b']) {
+      expect(lengthIn(text, 'bytes')).toBe(new TextEncoder().encode(text).length)
+      expect(lengthIn(text, 'utf16Units')).toBe(text.length)
+      expect(lengthIn(text, 'utf16UnitsDecomposed')).toBe(text.normalize('NFD').length)
+    }
+  })
+
+  it('lets a parent path holding an escape reach the limit natively', () => {
+    const parent = `/${'\u{10FEE9}'.repeat(999)}` // 1,000 native bytes
+    expect(validatePathLength(parent, 'a'.repeat(22), RULES.apfs).severity).toBe('ok') // 1,023
+    expect(validatePathLength(parent, 'a'.repeat(23), RULES.apfs).severity).toBe('error')
+  })
+})
+
+describe('validateFilename over an escaped original name', () => {
+  // The conflict check compares addresses: the escaped original isn't the typed name.
+  it('still warns about a sibling literally named with U+FFFD', () => {
+    const result = validateFilename(
+      'caf\u{FFFD}.txt',
+      'caf\u{10FEE9}.txt',
+      '/d',
+      ['caf\u{10FEE9}.txt', 'caf\u{FFFD}.txt'],
+      'yes',
+      RULES.apfs,
+    )
+    expect(result.severity).toBe('warning')
   })
 })
 

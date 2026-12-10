@@ -13,7 +13,7 @@ fn a_same_root_move_destination_lands_on_the_boot_volumes_drive() {
     assert_eq!(
         same_root_destination_on(Some(drive), "/Users/Admin/w35/dst")
             .ok()
-            .map(AppPathBuf::into_string),
+            .map(|path| path.wire().into_owned()),
         Some("C:/Users/Admin/w35/dst".to_string())
     );
 }
@@ -32,7 +32,7 @@ fn a_same_root_move_destination_on_a_posix_root_is_as_sent() {
         assert_eq!(
             same_root_destination_on(Some(Arc::clone(&root)), sent)
                 .ok()
-                .map(AppPathBuf::into_string),
+                .map(|path| path.wire().into_owned()),
             Some(start.to_string())
         );
     }
@@ -47,7 +47,7 @@ fn a_relative_same_root_move_destination_anchors_on_the_root() {
     assert_eq!(
         same_root_destination_on(Some(root), "dst")
             .ok()
-            .map(AppPathBuf::into_string),
+            .map(|path| path.wire().into_owned()),
         Some("/dst".to_string())
     );
 }
@@ -63,7 +63,7 @@ fn a_path_with_no_native_spelling_is_refused_never_skipped() {
     for side in [ReadOnlySide::Source, ReadOnlySide::Destination] {
         let refused = reject_if_routed_over_a_parent(std::iter::once(&scheme), side);
         assert!(
-            matches!(&refused, Err(WriteOperationError::IoError { path, .. }) if path == scheme.as_str()),
+            matches!(&refused, Err(WriteOperationError::IoError { path, .. }) if path == &*scheme.wire()),
             "{refused:?}"
         );
     }

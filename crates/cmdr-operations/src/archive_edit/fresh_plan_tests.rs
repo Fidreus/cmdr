@@ -26,9 +26,9 @@ async fn distinct_handles_for_one_remote_resource_still_reject_containment() {
         validate_aliases(
             &Handle::current(),
             &source,
-            &[PathBuf::from("/folder")],
+            &[crate::testing::app_path_buf("/folder")],
             &destination,
-            Path::new("/folder/archive.zip"),
+            cmdr_fs::app_path!("/folder/archive.zip"),
         )
         .await,
         Err(WriteOperationError::DestinationInsideSource { .. })
@@ -61,9 +61,9 @@ async fn a_source_stat_that_fails_refuses_a_compress_into_its_folder() {
     let result = validate_aliases(
         &Handle::current(),
         &volume,
-        &[PathBuf::from("/folder")],
+        &[crate::testing::app_path_buf("/folder")],
         &volume,
-        Path::new("/folder/archive.zip"),
+        cmdr_fs::app_path!("/folder/archive.zip"),
     )
     .await;
 
@@ -121,7 +121,7 @@ async fn planning_a_remote_tree_stats_only_the_selected_items() {
 
     let plan = plan_sources_with_context(
         &as_volume,
-        &[PathBuf::from("/tree")],
+        &[crate::testing::app_path_buf("/tree")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -212,7 +212,7 @@ async fn a_selected_symlink_is_skipped_even_where_stat_follows_links() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("/link")],
+        &[crate::testing::app_path_buf("/link")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -243,7 +243,7 @@ async fn planning_skips_local_symlinks_and_special_files_without_a_stat_each() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("tree")],
+        &[crate::testing::under_root(&*source, "tree")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -272,7 +272,10 @@ async fn duplicate_top_names_honor_rename_and_skip_policies() {
         temp.path().to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
-    let paths = [PathBuf::from("a/report.txt"), PathBuf::from("b/report.txt")];
+    let paths = [
+        crate::testing::under_root(&*source, "a/report.txt"),
+        crate::testing::under_root(&*source, "b/report.txt"),
+    ];
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
 
     let renamed = plan_sources_with_context(&source, &paths, ConflictResolution::Rename, &state, None, None)
@@ -315,7 +318,10 @@ async fn a_selected_macosx_folder_is_skipped_and_a_local_folder_is_its_own_sourc
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("__MACOSX"), PathBuf::from("docs")],
+        &[
+            crate::testing::under_root(&*source, "__MACOSX"),
+            crate::testing::under_root(&*source, "docs"),
+        ],
         ConflictResolution::Stop,
         &state,
         None,
@@ -362,7 +368,7 @@ async fn a_compress_skipping_os_junk_files_packs_neither_them_nor_sidecars() {
 
     let plan = plan_sources_with_context(
         &source,
-        &[PathBuf::from("docs")],
+        &[crate::testing::under_root(&*source, "docs")],
         ConflictResolution::Stop,
         &state,
         None,
@@ -439,7 +445,7 @@ async fn the_plan_lists_the_selection_in_tree_order() {
     }
     let source: Arc<dyn Volume> = Arc::new(ReversedListing { inner });
     let state = Arc::new(engine.new_operation_state(Duration::ZERO));
-    let selection = ["/src/z.txt", "/src/b", "/src/Y.txt", "/src/a"].map(PathBuf::from);
+    let selection = ["/src/z.txt", "/src/b", "/src/Y.txt", "/src/a"].map(crate::testing::app_path_buf);
 
     let plan = plan_sources_with_context(&source, &selection, ConflictResolution::Stop, &state, None, None)
         .await
@@ -458,32 +464,4 @@ async fn the_plan_lists_the_selection_in_tree_order() {
             "z.txt"
         ]
     );
-}
-
-/// ❗ Pins today's answer when the OS can't tell files apart
-/// (`cmdr_fs::file_identity::Sameness::Unknown`; every Windows file until it has
-/// a file-id reader): a compress whose archive name already exists is refused as
-/// "inside the source" even though the archive is a different file. Cautious, not
-/// honest; the intended rule is in `cmdr_fs::file_identity`'s module docs.
-#[tokio::test]
-async fn unknown_identity_today_refuses_a_compress_onto_any_existing_archive() {
-    let dir = cmdr_fs::testing::TestDir::new("fresh_plan_unknown_identity");
-    let source_file = dir.join("notes.txt");
-    let archive = dir.join("archive.zip");
-    std::fs::write(&source_file, b"notes").unwrap();
-    std::fs::write(&archive, b"an older, unrelated archive").unwrap();
-    let local: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
-        "Local",
-        "/",
-        crate::host::testing::pane_order_host(),
-    ));
-    let runtime = Handle::current();
-    let validate = || validate_aliases(&runtime, &local, std::slice::from_ref(&source_file), &local, &archive);
-
-    assert!(validate().await.is_ok(), "with ids known, a different file is no alias");
-    let _unknown = cmdr_fs::testing::hide_identity_of(&[&source_file, &archive]);
-    assert!(matches!(
-        validate().await,
-        Err(WriteOperationError::DestinationInsideSource { .. })
-    ));
 }

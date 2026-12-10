@@ -1,6 +1,6 @@
 //! MTP directory listing and path resolution.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, PathArithmetic};
 use log::{debug, error, info};
 use mtp_rs::{CancelToken, ListingItem, ObjectHandle, StorageId};
 use std::sync::Arc;
@@ -685,7 +685,7 @@ impl MtpConnectionManager {
         else {
             debug!(
                 "MTP list_directory [req#{request_id}]: cache MISS for path={}",
-                LogPrivate::dir_path(dir.as_str())
+                LogPrivate::dir_path(dir)
             );
             return None;
         };
@@ -744,7 +744,7 @@ impl MtpConnectionManager {
         entries.sort_by(|a, b| match (a.is_directory, b.is_directory) {
             (true, false) => std::cmp::Ordering::Less,
             (false, true) => std::cmp::Ordering::Greater,
-            _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            _ => a.name.wire().to_lowercase().cmp(&b.name.wire().to_lowercase()),
         });
 
         // Store in listing cache
@@ -828,7 +828,7 @@ impl MtpConnectionManager {
         {
             debug!(
                 "Invalidated listing cache for {} on device {}",
-                LogPrivate::dir_path(dir_path.as_str()),
+                LogPrivate::dir_path(dir_path),
                 device_id
             );
         }
@@ -944,11 +944,13 @@ fn entry_for_object(
     let Some(child_path) = storage_path::child(parent_path, &info.filename) else {
         debug!(
             "MTP listing: {} lists an object named {} that no path can address, left out",
-            LogPrivate::dir_path(parent_path.as_str()),
+            LogPrivate::dir_path(parent_path),
             LogPrivate::name(&info.filename)
         );
         return None;
     };
+    // The row spells the device's text through MTP's own alphabet, UTF-16 units (#1310).
+    let row = FileEntry::native_or_skipped(&info.filename, &child_path.wire(), Namer::Units, is_dir, false)?;
     let entry = FileEntry {
         size: if is_dir { None } else { Some(info.size) },
         modified_at: info.modified.and_then(convert_mtp_datetime),
@@ -959,7 +961,7 @@ fn entry_for_object(
         // entry; `ObjectRemoved{handle}` then resolves via `find_entry_by_inode`
         // even though the object is already gone.
         inode: Some(info.handle.0),
-        ..FileEntry::new(info.filename.clone(), child_path.as_str().to_string(), is_dir, false)
+        ..row
     };
     Some((entry, (child_path, info.handle)))
 }

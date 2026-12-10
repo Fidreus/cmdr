@@ -15,6 +15,7 @@ import type { FileEntry, SyncStatus } from '../types'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatUnitList } from '#lib/intl/list-format.js'
+import { shownName } from '#lib/path/escape.js'
 import { getSyncStatusLabelKey } from './file-list-utils'
 import { rowStatusWords } from '../network/server-row-words'
 import { LOWER_BOUND_GLYPH, isArchivePartRow, type DirSizeDisplayState } from './full-list-utils'
@@ -114,7 +115,7 @@ export function fileRowName({
   const parent = isParentRow(entry)
   const head = parent
     ? (parentRowName ?? tString('fileExplorer.list.parentRowName'))
-    : withAside(entry.name, rowAsides(entry, syncStatus, isRestricted))
+    : withAside(shownName(entry.name), rowAsides(entry, syncStatus, isRestricted))
   const parts = [head, ...cellParts(details, parent)]
   return formatUnitList(parts.filter((part) => part !== ''))
 }

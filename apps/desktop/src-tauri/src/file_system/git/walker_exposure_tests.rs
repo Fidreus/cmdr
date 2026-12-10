@@ -12,7 +12,7 @@
 #![cfg(unix)]
 #![cfg(test)]
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::AppPathBuf;
 use std::path::{Path, PathBuf};
 
 use crate::file_system::volume::{StreamLength, Volume, WriteMode};
@@ -24,7 +24,7 @@ const CATEGORIES: [&str; 6] = ["branches", "tags", "commits", "stash", "worktree
 
 /// A scratch folder on disk, crossed in once: the tempdir is plain Unicode text.
 fn app(native: &Path) -> AppPathBuf {
-    AppPathBuf::from_native_unicode(native).expect("a scratch folder is an app path")
+    AppPathBuf::from_native(native).expect("a scratch folder is an app path")
 }
 
 /// A one-commit repo with a branch, enough for every category to answer.
@@ -46,11 +46,11 @@ async fn a_volume_listing_of_dot_git_carries_no_virtual_category() {
     let volume = LocalVolume::local_folder("Test", &dir, crate::volume_host::host());
 
     let names: Vec<String> = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(".git")), None)
+        .list_directory(&app(&dir.join(".git")), None)
         .await
         .expect("listing .git succeeds")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
 
     assert!(names.contains(&"HEAD".to_string()), "real entries are there: {names:?}");
@@ -84,7 +84,7 @@ async fn an_overlay_decorated_listing_of_dot_git_shows_the_six_rows() {
     .await;
     assert_eq!(added, 6, "one row per category");
 
-    let names: Vec<String> = entries.into_iter().map(|e| e.name).collect();
+    let names: Vec<String> = entries.into_iter().map(|e| e.name.wire().into_owned()).collect();
     assert!(names.contains(&"HEAD".to_string()), "real entries stay: {names:?}");
     for category in CATEGORIES {
         assert!(
@@ -117,7 +117,7 @@ async fn the_toggle_off_contributes_nothing_to_a_dot_git_listing() {
     super::wiring::set_virtual_portal_enabled(true);
 
     assert_eq!(added, 0);
-    let names: Vec<String> = entries.into_iter().map(|e| e.name).collect();
+    let names: Vec<String> = entries.into_iter().map(|e| e.name.wire().into_owned()).collect();
     for category in CATEGORIES {
         assert!(!names.contains(&category.to_string()), "{category} in {names:?}");
     }
@@ -136,33 +136,30 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
     let volume = LocalVolume::local_folder("Test", &dir, crate::volume_host::host());
 
     // What `delete_volume_files_with_progress_inner` does per directory.
-    let children = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(".git")), None)
-        .await
-        .unwrap();
-    let virtual_children: Vec<&str> = children
+    let children = volume.list_directory(&app(&dir.join(".git")), None).await.unwrap();
+    let virtual_children: Vec<String> = children
         .iter()
-        .filter(|e| CATEGORIES.contains(&e.name.as_str()))
-        .map(|e| e.name.as_str())
+        .filter(|e| CATEGORIES.contains(&&*e.name.wire()))
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert!(virtual_children.is_empty(), "walker sees {virtual_children:?}");
 
     // And the whole `.git/` really comes off, which is the operation the six
     // phantom rows used to stop half-way through.
-    let mut stack = vec![PathBuf::from(".git")];
+    let mut stack = vec![dir.join(".git")];
     let mut directories = Vec::new();
     while let Some(next) = stack.pop() {
         for child in volume
-            .list_directory(&AppPath::legacy_unchecked(&next), None)
+            .list_directory(&app(&next), None)
             .await
             .expect("listing a real dir")
         {
-            let relative = next.join(&child.name);
+            let relative = next.join(&*child.name.wire());
             if child.is_directory {
                 stack.push(relative);
             } else {
                 volume
-                    .delete(&AppPath::legacy_unchecked(&relative))
+                    .delete(&app(&relative))
                     .await
                     .expect("a real file under .git deletes");
             }
@@ -171,7 +168,7 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
     }
     for directory in directories.into_iter().rev() {
         volume
-            .delete(&AppPath::legacy_unchecked(&directory))
+            .delete(&app(&directory))
             .await
             .expect("a real dir under .git deletes");
     }
@@ -192,7 +189,7 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
     // Reading `.git/config`'s real bytes and streaming them back out to a copy
     // beside it: the two stream methods that used to be claimed by the portal.
     let source = volume
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new(".git/config")))
+        .open_read_stream(&app(&dir.join(".git/config")))
         .await
         .expect("`.git/config` streams as an ordinary file");
     let size = std::fs::metadata(dir.join(".git/config"))
@@ -200,7 +197,7 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
         .len();
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(Path::new(".git/config.bak")),
+            &app(&dir.join(".git/config.bak")),
             WriteMode::CreateOrReplace,
             StreamLength::Known(size),
             source,
@@ -217,23 +214,19 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
 
     // Creating, renaming, and removing beside it.
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(".git/scratch")), b"x")
+        .create_file(&app(&dir.join(".git/scratch")), b"x")
         .await
         .expect("creating under .git");
     volume
-        .rename(
-            &AppPath::legacy_unchecked(Path::new(".git/scratch")),
-            &AppPath::legacy_unchecked(Path::new(".git/scratch2")),
-            false,
-        )
+        .rename(&app(&dir.join(".git/scratch")), &app(&dir.join(".git/scratch2")), false)
         .await
         .expect("renaming under .git");
     volume
-        .delete(&AppPath::legacy_unchecked(Path::new(".git/scratch2")))
+        .delete(&app(&dir.join(".git/scratch2")))
         .await
         .expect("deleting under .git");
     volume
-        .delete(&AppPath::legacy_unchecked(Path::new(".git/HEAD")))
+        .delete(&app(&dir.join(".git/HEAD")))
         .await
         .expect("removing HEAD");
     assert!(!dir.join(".git/HEAD").exists());
@@ -298,14 +291,14 @@ async fn the_listing_oracle_declines_an_overlay_decorated_dot_git_listing() {
 
     let _guard = TestListing::new()
         .volume(crate::file_system::volume::DEFAULT_VOLUME_ID)
-        .path(app(&dot_git).as_str())
+        .path(&*app(&dot_git).wire())
         .entries(cached)
         .overlay_rows(added)
         .insert(crate::listing_host::listings(), "git_portal_oracle");
 
     assert!(
         crate::listing_host::listings()
-            .authoritative_listing(crate::file_system::volume::DEFAULT_VOLUME_ID, &dot_git)
+            .authoritative_listing(crate::file_system::volume::DEFAULT_VOLUME_ID, &app(&dot_git))
             .is_none(),
         "a pane's decorated listing must never substitute for a walker's read"
     );

@@ -19,6 +19,7 @@ use crate::host::testing::FakeVolumes;
 use crate::host::{EngineEvents, InstantMutationFact};
 use crate::test_support::placeholder_conflict;
 use crate::testing::TestOperations;
+use crate::testing::app_path_buf as at;
 use crate::types::WriteOperationPhase;
 use crate::types::{LeftoversKeptEvent, OperationsChanged};
 use crate::types::{WriteOperationType, WriteProgressEvent};
@@ -77,16 +78,16 @@ fn dump_names_driver_phase_intent_and_every_parked_task() {
     let a = probe.begin_task(
         TaskRow::source(9),
         TaskRole::File,
-        "/src/sms-0726.xml",
-        "/dst/sms-0726.xml",
+        &at("/src/sms-0726.xml"),
+        &at("/dst/sms-0726.xml"),
     );
     a.probe().set_phase(TaskPhase::ParkedDestYield);
     a.probe().set_bytes(0, 13_421_021);
     let b = probe.begin_task(
         TaskRow::source(11),
         TaskRole::File,
-        "/src/sms-0725.xml",
-        "/dst/sms-0725.xml",
+        &at("/src/sms-0725.xml"),
+        &at("/dst/sms-0725.xml"),
     );
     b.probe().set_phase(TaskPhase::Streaming);
     b.probe().set_bytes(4_194_304, 13_421_021);
@@ -112,8 +113,8 @@ fn dump_marks_every_path_it_names() {
     let probe = probe_for(guard.id().as_str(), state);
     let (source, dest) = ("/src/Summer (Lake House)/a.jpg", "/dst/Summer (Lake House)/a.jpg");
 
-    probe.set_driver_phase_at(DriverPhase::ResolvingConflict, None, Path::new(dest));
-    let _task = probe.begin_task(TaskRow::source(0), TaskRole::File, source, dest);
+    probe.set_driver_phase_at(DriverPhase::ResolvingConflict, None, &at(dest));
+    let _task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at(source), &at(dest));
     let dump = probe.render_dump("test");
 
     let marked_dest = LogPrivate::path(dest);
@@ -133,15 +134,20 @@ fn a_walker_row_is_counted_apart_from_the_window() {
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
 
-    let walker = probe.begin_task(TaskRow::source(0), TaskRole::Walker, "/src/album", "/dst/album");
+    let walker = probe.begin_task(
+        TaskRow::source(0),
+        TaskRole::Walker,
+        &at("/src/album"),
+        &at("/dst/album"),
+    );
     walker.probe().set_phase(TaskPhase::Walking);
     let leaves: Vec<_> = (0..8)
         .map(|i| {
             probe.begin_task(
                 TaskRow::source(0).leaf(i),
                 TaskRole::File,
-                &format!("/src/album/f{i}"),
-                &format!("/dst/album/f{i}"),
+                &at(&format!("/src/album/f{i}")),
+                &at(&format!("/dst/album/f{i}")),
             )
         })
         .collect();
@@ -176,15 +182,25 @@ fn a_leaf_row_is_numbered_under_the_source_producing_it() {
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
 
-    let _first = probe.begin_task(TaskRow::source(0), TaskRole::Walker, "/src/album", "/dst/album");
+    let _first = probe.begin_task(
+        TaskRow::source(0),
+        TaskRole::Walker,
+        &at("/src/album"),
+        &at("/dst/album"),
+    );
     let _first_leaf = probe.begin_task(
         TaskRow::source(0).leaf(0),
         TaskRole::File,
-        "/src/album/f0",
-        "/dst/album/f0",
+        &at("/src/album/f0"),
+        &at("/dst/album/f0"),
     );
-    let _second = probe.begin_task(TaskRow::source(3), TaskRole::Walker, "/src/raw", "/dst/raw");
-    let _second_leaf = probe.begin_task(TaskRow::source(3).leaf(7), TaskRole::File, "/src/raw/f7", "/dst/raw/f7");
+    let _second = probe.begin_task(TaskRow::source(3), TaskRole::Walker, &at("/src/raw"), &at("/dst/raw"));
+    let _second_leaf = probe.begin_task(
+        TaskRow::source(3).leaf(7),
+        TaskRole::File,
+        &at("/src/raw/f7"),
+        &at("/dst/raw/f7"),
+    );
 
     let dump = probe.render_dump("test");
 
@@ -240,9 +256,9 @@ fn dropping_a_task_handle_removes_it_from_the_table() {
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
 
-    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     {
-        let _b = probe.begin_task(TaskRow::source(1), TaskRole::File, "/src/b", "/dst/b");
+        let _b = probe.begin_task(TaskRow::source(1), TaskRole::File, &at("/src/b"), &at("/dst/b"));
         assert!(probe.render_dump("test").contains("in_flight=2/8"));
     }
     assert!(probe.render_dump("test").contains("in_flight=1/8"));
@@ -273,9 +289,9 @@ fn activity_names_what_the_transfer_is_waiting_on() {
     probe.still_for_seconds.store(12, Ordering::Relaxed);
 
     // Every task parked on the destination ⇒ that's what we're waiting on.
-    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     a.probe().set_phase(TaskPhase::ParkedDestYield);
-    let b = probe.begin_task(TaskRow::source(1), TaskRole::File, "/src/b", "/dst/b");
+    let b = probe.begin_task(TaskRow::source(1), TaskRole::File, &at("/src/b"), &at("/dst/b"));
     b.probe().set_phase(TaskPhase::ParkedDestYield);
     let activity = probe.activity();
     assert_eq!(activity.in_flight, 2);
@@ -288,6 +304,27 @@ fn activity_names_what_the_transfer_is_waiting_on() {
     // A conflict prompt outranks everything: the transfer waits on a person.
     a.probe().set_phase(TaskPhase::ResolvingConflict);
     assert_eq!(probe.activity().waiting_on, TransferWaitReason::Conflict);
+}
+
+/// A slow NAS took 15–22 s to answer each 64 MiB checkpoint FLUSH, and the
+/// notice said the copy had stopped without blaming anyone (ERR-Z3MBR). A
+/// flush is a wait on the destination, and the watchdog may still end it.
+#[test]
+fn a_task_flushing_its_destination_is_waiting_on_the_destination() {
+    let engine = TestOperations::new();
+    let guard = engine.register("probe-flushing");
+    let state = guard.state();
+    let probe = probe_for(guard.id().as_str(), state);
+    probe.still_for_seconds.store(18, Ordering::Relaxed);
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
+    a.probe().set_phase(TaskPhase::FlushingDestination);
+
+    assert_eq!(probe.activity().waiting_on, TransferWaitReason::Destination);
+    assert!(TaskPhase::FlushingDestination.is_abortable_on_stall());
+    assert_eq!(
+        TaskPhase::from_u8(TaskPhase::FlushingDestination as u8),
+        TaskPhase::FlushingDestination
+    );
 }
 
 /// The hole this closes: a wedged transfer emits NO progress events, because
@@ -316,7 +353,7 @@ fn a_wedged_transfer_keeps_telling_the_ui_it_is_wedged() {
         900_000_000,
     );
     state.enrich_progress(&mut event);
-    let a = probe.begin_task(TaskRow::source(9), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(9), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     a.probe().set_phase(TaskPhase::ParkedDestYield);
 
     // Nothing emits for a while: every task is parked on the destination.
@@ -448,7 +485,7 @@ fn a_paused_transfer_reports_paused_not_stuck() {
     let guard = engine.register("probe-paused");
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
-    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     a.probe().set_phase(TaskPhase::ParkedPause);
     probe.still_for_seconds.store(30, Ordering::Relaxed);
     state.pause_gate.pause();
@@ -468,7 +505,7 @@ async fn a_read_resumed_from_a_pause_reads_as_streaming_again() {
     let guard = engine.register("probe-resumed");
     let state = Arc::clone(guard.state());
     let probe = probe_for(guard.id().as_str(), &state);
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     let volume: Arc<dyn Volume> = Arc::new(cmdr_fs::volume::InMemoryVolume::new("Source"));
     volume
         .create_file(app_path!("/a"), b"some bytes")
@@ -517,7 +554,7 @@ fn a_transfer_waiting_on_a_conflict_answer_is_not_stalled() {
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
     // A task streaming normally: nothing here says "asking the human".
-    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     a.probe().set_phase(TaskPhase::Streaming);
     probe.still_for_seconds.store(30, Ordering::Relaxed);
 
@@ -572,7 +609,7 @@ fn the_watchdog_ends_the_wait_on_a_task_that_stopped_moving() {
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(5));
 
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     task.probe().set_bytes(4_194_304, 13_421_021);
     let signal = task.probe().arm_stall_abort();
@@ -613,7 +650,7 @@ fn a_task_that_keeps_moving_is_never_aborted() {
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(2));
 
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let signal = task.probe().arm_stall_abort();
 
@@ -644,7 +681,7 @@ fn a_deliberately_parked_task_is_never_aborted() {
         let guard = engine.register("probe-abort-parked");
         let state = guard.state();
         let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(2));
-        let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+        let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
         task.probe().set_phase(phase);
         let signal = task.probe().arm_stall_abort();
 
@@ -669,7 +706,7 @@ fn time_spent_paused_does_not_count_toward_the_abort() {
     let guard = engine.register("probe-abort-paused");
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(5));
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let signal = task.probe().arm_stall_abort();
 
@@ -694,7 +731,7 @@ fn the_watchdog_stands_down_once_the_operation_is_cancelling() {
     let guard = engine.register("probe-abort-cancelling");
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(2));
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let signal = task.probe().arm_stall_abort();
     engine.cancel_write_operation(guard.id(), false);
@@ -716,7 +753,7 @@ fn a_new_attempt_gets_a_fresh_signal_and_a_fresh_budget() {
     let guard = engine.register("probe-abort-rearm");
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(5));
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let first = task.probe().arm_stall_abort();
 
@@ -749,8 +786,8 @@ fn two_rows_keep_their_own_stall_abort_signal_and_byte_count() {
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
 
-    let wedged = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a.bin", "/dst/a.bin");
-    let healthy = probe.begin_task(TaskRow::source(1), TaskRole::File, "/src/b.bin", "/dst/b.bin");
+    let wedged = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a.bin"), &at("/dst/a.bin"));
+    let healthy = probe.begin_task(TaskRow::source(1), TaskRole::File, &at("/src/b.bin"), &at("/dst/b.bin"));
     let wedged_signal = wedged.probe().arm_stall_abort();
     let healthy_signal = healthy.probe().arm_stall_abort();
     wedged.probe().set_bytes(0, 66_476_516);
@@ -803,7 +840,7 @@ fn a_connection_with_no_liveness_verdict_is_never_aborted() {
     // No volumes ⇒ nobody answers `connection_liveness`, exactly like every
     // backend with no keepalive.
     let probe = probe_for(guard.id().as_str(), state);
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let signal = task.probe().arm_stall_abort();
 
@@ -843,7 +880,7 @@ fn a_live_connection_with_a_flat_byte_bar_is_never_aborted() {
         TransferEnds::source_only(Arc::clone(&source) as Arc<dyn Volume>),
     );
 
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a.png", "/dst/a.png");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a.png"), &at("/dst/a.png"));
     task.probe().set_phase(TaskPhase::OpeningSource);
     let signal = task.probe().arm_stall_abort();
 
@@ -879,7 +916,7 @@ fn the_watchdog_acts_once_a_still_task_s_connection_reads_dead() {
         TransferEnds::source_only(Arc::clone(&source) as Arc<dyn Volume>),
     );
 
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a.png", "/dst/a.png");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a.png"), &at("/dst/a.png"));
     task.probe().set_phase(TaskPhase::OpeningSource);
     let signal = task.probe().arm_stall_abort();
 
@@ -914,7 +951,7 @@ fn a_tick_that_arrives_minutes_late_does_not_spend_the_abort_budget() {
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(100)));
     let probe = probe_with_abort_window("probe-late-tick", &state, Duration::from_secs(5));
     events.probe.set(Arc::downgrade(&probe)).expect("set once");
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     task.probe().set_bytes(4_194_304, 13_421_021);
     let signal = task.probe().arm_stall_abort();
@@ -952,7 +989,7 @@ fn ticks_that_run_a_little_late_still_spend_the_abort_budget() {
     let guard = engine.register("probe-jittery-ticks");
     let state = guard.state();
     let probe = probe_with_abort_window(guard.id().as_str(), state, Duration::from_secs(5));
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     let signal = task.probe().arm_stall_abort();
 
@@ -1013,7 +1050,7 @@ fn the_stall_report_goes_out_with_the_task_table_unlocked() {
     let probe = probe_with_abort_window("probe-report-unlocked", &state, Duration::from_secs(5));
     events.probe.set(Arc::downgrade(&probe)).expect("set once");
 
-    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let task = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     task.probe().set_phase(TaskPhase::Streaming);
     task.probe().set_bytes(4_194_304, 13_421_021);
     let signal = task.probe().arm_stall_abort();
@@ -1040,7 +1077,7 @@ fn a_moving_transfer_reports_moving() {
     let guard = engine.register("probe-moving");
     let state = guard.state();
     let probe = probe_for(guard.id().as_str(), state);
-    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, "/src/a", "/dst/a");
+    let a = probe.begin_task(TaskRow::source(0), TaskRole::File, &at("/src/a"), &at("/dst/a"));
     a.probe().set_phase(TaskPhase::ParkedDestYield);
     // The watchdog hasn't observed a still period, so bytes are moving.
     assert_eq!(probe.activity().waiting_on, TransferWaitReason::Moving);

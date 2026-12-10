@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::super::staged_write::Replaces;
-use super::super::volume::{TopLevel, label_of, std_of, top_level};
+use super::super::volume::{TopLevel, label_of, top_level};
 use crate::rt::Instant;
 use std::sync::Arc;
 
@@ -95,17 +95,17 @@ where
     // closure failed on. Its rows in the tree, and its `write-source-item-done`
     // when the caller asked for those. Neither one feeds back into the loop.
     let tree = state.transfer_tree.reporter();
-    // The tree and the event keep the `std::path` spelling the scan recorded.
+    // The tree keys the source by the app path the scan recorded; the event keeps its
+    // `std::path` spelling.
     let skipped_whole = |source: &AppPath| {
         // Before the skip's own tick goes out, so it already drops the
         // estimate a skipped file of unknown length held up.
         if let Some(ledger) = &config.skip_ledger {
             ledger.source_ended(source);
         }
-        let source = std_of(source);
-        tree.skip_whole(tree.source(&source));
+        tree.skip_whole(tree.source(source));
         if config.report_source_outcomes {
-            emit_source_outcome(events, operation_id, &source, SourceItemOutcome::Skipped, false);
+            emit_source_outcome(events, operation_id, source, SourceItemOutcome::Skipped, false);
         }
     };
     // A cancel decided nothing about the source in hand, so it gets no verdict.
@@ -117,7 +117,7 @@ where
             WriteOperationError::Cancelled { .. } | WriteOperationError::SourceNotRemoved { .. }
         );
         if config.report_source_outcomes && failed_the_item {
-            emit_source_outcome(events, operation_id, &std_of(source), SourceItemOutcome::Failed, false);
+            emit_source_outcome(events, operation_id, source, SourceItemOutcome::Failed, false);
         }
     };
 
@@ -219,10 +219,9 @@ where
         // An explicit leaf names where the source lands (`TransferLeaves`), as
         // does a rename that runs as a move (`target_names.rs`); every other
         // source keeps its own name, split by the app path (#1457).
-        let source_std = std_of(source_path);
         let chosen = config
             .leaves
-            .chosen_name(&source_std)
+            .chosen_name_at(source_path)
             .or_else(|| state.target_names.chosen_for(source_path));
         let initial_dest_path = match top_level(dest_root, source_path, chosen) {
             TopLevel::At(path) => path,
@@ -309,7 +308,7 @@ where
             NameAtDest::Taken { path: taken_path, size } => {
                 log::debug!(
                     "drive_transfer_serial_async: conflict detected at {}",
-                    LogPrivate::path(taken_path.as_str())
+                    LogPrivate::path(&taken_path)
                 );
                 let decision = conflict_resolver(ConflictDecisionInput {
                     source_path,

@@ -11,6 +11,11 @@ use std::path::Path;
 
 /// Creates a sample file entry for testing.
 fn create_test_entry(name: &str, is_dir: bool) -> FileEntry {
+    create_test_entry_at(&format!("/{name}"), is_dir)
+}
+
+/// A sample entry at `path`, named by its last name.
+fn create_test_entry_at(path: &str, is_dir: bool) -> FileEntry {
     FileEntry {
         size: if is_dir { None } else { Some(1024) },
         modified_at: Some(1_640_000_000),
@@ -18,7 +23,7 @@ fn create_test_entry(name: &str, is_dir: bool) -> FileEntry {
         permissions: if is_dir { 0o755 } else { 0o644 },
         owner: "testuser".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(name.to_string(), format!("/{}", name), is_dir, false)
+        ..FileEntry::test_at(path, is_dir, false)
     }
 }
 
@@ -91,17 +96,8 @@ async fn test_inmemory_volume_stress_test_50k_entries() {
 async fn test_inmemory_volume_nested_directories() {
     let entries = vec![
         create_test_entry("level1", true),
-        FileEntry {
-            name: "level2".to_string(),
-            path: "/level1/level2".to_string(),
-            ..create_test_entry("", true)
-        },
-        FileEntry {
-            name: "file.txt".to_string(),
-            path: "/level1/level2/file.txt".to_string(),
-            is_directory: false,
-            ..create_test_entry("", false)
-        },
+        create_test_entry_at("/level1/level2", true),
+        create_test_entry_at("/level1/level2/file.txt", false),
     ];
 
     let volume = InMemoryVolume::with_entries("Nested", entries);
@@ -502,7 +498,7 @@ impl Volume for MockDirVolume {
             if self.existing.read_ignore_poison().contains(path) {
                 Ok(true)
             } else {
-                Err(VolumeError::NotFound(path.as_str().to_string()))
+                Err(VolumeError::NotFound(path.wire().into_owned()))
             }
         })
     }
@@ -513,7 +509,7 @@ impl Volume for MockDirVolume {
         Box::pin(async move {
             self.create_calls.lock_ignore_poison().push(path.to_owned());
             if self.raced.lock_ignore_poison().contains(path) {
-                return Err(VolumeError::AlreadyExists(path.as_str().to_string()));
+                return Err(VolumeError::AlreadyExists(path.wire().into_owned()));
             }
             if self.fail_at.lock_ignore_poison().as_deref() == Some(path) {
                 return Err(VolumeError::IoError {
@@ -523,7 +519,7 @@ impl Volume for MockDirVolume {
             }
             let mut existing = self.existing.write_ignore_poison();
             if existing.contains(path) && self.errors_on_existing {
-                return Err(VolumeError::AlreadyExists(path.as_str().to_string()));
+                return Err(VolumeError::AlreadyExists(path.wire().into_owned()));
             }
             // MTP-like backend (errors_on_existing == false) inserts idempotently;
             // a real one would make a DUPLICATE sibling, which the helper avoids

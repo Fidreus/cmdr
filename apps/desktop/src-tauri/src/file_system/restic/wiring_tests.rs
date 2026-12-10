@@ -58,7 +58,7 @@ fn the_memo_check_answers_only_what_the_hub_confirmed() {
     let inside = "/share/backups/test-restic/Browse snapshots/latest/a.txt";
     assert!(!in_view("memo-check", inside), "never met");
 
-    repos().overlay_row_at("memo-check", &app_text(repo));
+    repos().overlay_row("memo-check", &app_text(repo));
     assert!(in_view("memo-check", inside));
     assert!(!in_view("memo-check", "/share/backups/test-restic/config"));
     assert!(!in_view("another-volume", inside), "keyed by volume");
@@ -70,7 +70,10 @@ fn the_memo_check_answers_only_what_the_hub_confirmed() {
 fn the_memo_check_keeps_a_remote_root_whole() {
     use super::wiring::{memo_says_in_a_restic_view, repos};
 
-    repos().overlay_row("memo-check-remote", Path::new("sftp://nas/backups"));
+    repos().overlay_row(
+        "memo-check-remote",
+        &cmdr_fs::testing::app_path_of_wire("sftp://nas/backups"),
+    );
     assert!(memo_says_in_a_restic_view(
         "memo-check-remote",
         &AppPathBuf::from_text("sftp://nas/backups/Browse snapshots/latest/a.txt").expect("an sftp path"),

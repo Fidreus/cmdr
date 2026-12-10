@@ -19,7 +19,6 @@
 //! Ops are read a PAGE at a time and counted with `COUNT(*)`: a group of 60 000 is legitimate,
 //! so nothing here loads a group to describe it.
 
-use cmdr_fs::app_path::AppPathBuf;
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -412,7 +411,7 @@ fn to_group_view(
         rationale: group.rationale,
         source_volume_id: group.source_volume_id,
         source_volume_name: facts.source_volume_name,
-        destination: group.destination.map(AppPathBuf::into_string),
+        destination: group.destination.map(|path| path.wire().into_owned()),
         destination_volume_name: facts.destination_volume_name,
         destination_volume_id,
         source_folder: group.source_folder,

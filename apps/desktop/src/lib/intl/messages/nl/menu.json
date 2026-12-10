@@ -1,36 +1,36 @@
 {
-  "menu.bar.file": "Archief",
+  "menu.bar.file": "{platform, select, macos {Archief} windows {Bestand} other {Bestand}}",
   "@menu.bar.file": {
-    "sourceHash": "50009ce"
+    "sourceHash": "7ed14ee"
   },
-  "menu.bar.edit": "Wijzig",
+  "menu.bar.edit": "{platform, select, macos {Wijzig} windows {Bewerken} other {Bewerken}}",
   "@menu.bar.edit": {
-    "sourceHash": "464c4ff"
+    "sourceHash": "610bf54"
   },
-  "menu.bar.select": "Selecteer",
+  "menu.bar.select": "{platform, select, macos {Selecteer} windows {Selecteren} other {Selecteren}}",
   "@menu.bar.select": {
-    "sourceHash": "2a78025"
+    "sourceHash": "648fc5e"
   },
-  "menu.bar.view": "Weergave",
+  "menu.bar.view": "{platform, select, macos {Weergave} windows {Weergave} other {Weergave}}",
   "@menu.bar.view": {
-    "sourceHash": "dcc839a"
+    "sourceHash": "6c4e106"
   },
-  "menu.bar.go": "Ga",
+  "menu.bar.go": "{platform, select, macos {Ga} windows {Ga naar} other {Ga naar}}",
   "@menu.bar.go": {
-    "sourceHash": "6cc8519"
+    "sourceHash": "0f6508a"
   },
-  "menu.bar.tab": "Tabblad",
+  "menu.bar.tab": "{platform, select, macos {Tabblad} windows {Tabblad} other {Tabblad}}",
   "@menu.bar.tab": {
-    "sourceHash": "90ddf19"
+    "sourceHash": "8445cfc"
   },
   "menu.bar.window": "Venster",
   "@menu.bar.window": {
     "sourceHash": "19734a1"
   },
-  "menu.bar.help": "Help",
+  "menu.bar.help": "{platform, select, macos {Help} windows {Help} other {Help}}",
   "@menu.bar.help": {
-    "sourceHash": "b79cac9",
-    "sameAsSourceJustification": "macOS Dutch names the Help menu \"Help\", the same word as English (Finder menu bar); Dutch borrowed it wholesale."
+    "sourceHash": "c577278",
+    "sameAsSourceJustification": "Dutch menu bars title this menu Help: macOS (Finder), the Microsoft TBX (help → help), and KDE's kxmlgui6.po (&Help → &Help); GNOME and Thunar's Hulp is the minority, and the catalog's prose already says via het Help-menu."
   },
   "menu.app.about": "Over Cmdr",
   "@menu.app.about": {
@@ -178,13 +178,13 @@
   "@menu.file.quickLook": {
     "sourceHash": "f5616ce"
   },
-  "menu.edit.undo": "Herstel",
+  "menu.edit.undo": "{platform, select, macos {Herstel} windows {Ongedaan maken} other {Ongedaan maken}}",
   "@menu.edit.undo": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "menu.edit.redo": "Opnieuw",
+  "menu.edit.redo": "{platform, select, macos {Opnieuw} windows {Opnieuw} other {Opnieuw}}",
   "@menu.edit.redo": {
-    "sourceHash": "7427398"
+    "sourceHash": "d0e315f"
   },
   "menu.edit.undoTrash": "{platform, select, windows {Herstel verwijderen} other {Herstel verplaatsen naar prullenmand}}",
   "@menu.edit.undoTrash": {
@@ -206,9 +206,9 @@
   "@menu.edit.copy": {
     "sourceHash": "e21f935"
   },
-  "menu.edit.paste": "Plak",
+  "menu.edit.paste": "{platform, select, macos {Plak} windows {Plakken} other {Plakken}}",
   "@menu.edit.paste": {
-    "sourceHash": "f3380f7"
+    "sourceHash": "c613b0b"
   },
   "menu.edit.moveHere": "Verplaats hierheen",
   "@menu.edit.moveHere": {
@@ -477,9 +477,9 @@
   "@menu.tab.closeOtherTabs": {
     "sourceHash": "0ddc2c5"
   },
-  "menu.window.minimize": "Minimaliseer",
+  "menu.window.minimize": "{platform, select, macos {Minimaliseer} windows {Minimaliseren} other {Minimaliseren}}",
   "@menu.window.minimize": {
-    "sourceHash": "d72e311"
+    "sourceHash": "f94cdca"
   },
   "menu.window.zoom": "Vergroot/verklein",
   "@menu.window.zoom": {
@@ -508,6 +508,19 @@
   "menu.context.edit": "Bewerk",
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
+  },
+  "menu.context.browseInside": "Blader erin",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Open in standaardapp",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
+  "menu.context.openInRuleApp": "Open in {appName}",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7",
+    "sameAsSourceJustification": "Valid Dutch: stem imperative ‘Open’ plus ‘in’ and the app name, like the shipped ‘Open in standaardapp’."
   },
   "menu.context.selection": "Selectie",
   "@menu.context.selection": {
@@ -600,6 +613,18 @@
   "menu.context.openWithOther": "Andere…",
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlways": "Cmdr-regel voor .{ext}-bestanden",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "Andere…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "Verwijder de regel",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
   },
   "menu.tag.red": "Rood",
   "@menu.tag.red": {
@@ -772,6 +797,10 @@
   "@menu.dock.locationInParent": {
     "sourceHash": "0bf83e2",
     "sameAsSourceJustification": "Two folder names and a parenthesis, no translatable word. Dutch puts the qualifier after the head in exactly this shape, and Apple's own Dutch keeps the pattern byte-for-byte (Finder LocalizableMerged SB_iCloudDetail = \"^0 (^1)\", AppKit Common/InfoPanel \"%@ (%@)\" = \"%1$@ (%2$@)\"), matching this catalog's own parenthetical labels (menu.volume.eject, menu.context.openWithDefault)."
+  },
+  "menu.jumpList.recentPaths": "Recente paden",
+  "@menu.jumpList.recentPaths": {
+    "sourceHash": "b698143"
   },
   "menu.help.viewDebugLog": "Bekijk foutopsporingslogbestand",
   "@menu.help.viewDebugLog": {

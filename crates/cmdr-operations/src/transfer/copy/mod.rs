@@ -32,7 +32,7 @@ use super::super::types::{
     WriteSourceItemDoneEvent,
 };
 use super::super::unique_name::{create_unique_dir, next_available_name};
-use super::super::validation::{may_be_same_file, validate_file_sizes_for_filesystem};
+use super::super::validation::{lands_on_itself, validate_file_sizes_for_filesystem};
 use super::named_destination::Landings;
 use super::transfer_driver::{DriverConfig, PostLoopIntent, TransferOutcome, drive_transfer_serial_sync};
 
@@ -79,6 +79,7 @@ pub(super) fn apply_dir_remap(dest: &Path, dir_remap: &HashMap<PathBuf, PathBuf>
             if suffix.as_os_str().is_empty() {
                 to.clone()
             } else {
+                // allowed-std-join: the local copy engine's native paths
                 to.join(suffix)
             }
         }
@@ -241,7 +242,7 @@ pub(crate) fn copy_files_with_progress_inner(
     );
     state.transfer_tree.install(
         scan_result.order_by_transfer_tree(sources, &TreeOrder::active(state.scope().host())),
-        TreeLanding::under(destination, &config.leaves),
+        TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
 
@@ -277,9 +278,12 @@ pub(crate) fn copy_files_with_progress_inner(
 
     // A source that already lives at the destination is a request to DUPLICATE
     // it, not a conflict: redirect its whole subtree to a free ` (N)` name here
-    // and the conflict machinery is never consulted for it. Identity is
-    // `dev+ino` (`may_be_same_file`), which settles a symlinked parent, a
-    // case-differing path, and NFC/NFD in one comparison.
+    // and the conflict machinery is never consulted for it. Identity is the
+    // file id (`lands_on_itself`), which settles a symlinked parent, a
+    // case-differing path, and NFC/NFD in one comparison. Only a PROVEN self
+    // counts: a name the OS can't tell from its source (`Unknown`) is a clash
+    // like any other, so the person is asked, and an Overwrite they pick then
+    // refuses in `single_item.rs` (`cmdr_fs::file_identity` module docs).
     //
     // Asked per TOP-LEVEL source, once, BEFORE the loop: the loop iterates the
     // scan's LEAF files, and in a same-folder folder copy every leaf is its own
@@ -295,7 +299,7 @@ pub(crate) fn copy_files_with_progress_inner(
         };
         let default_dest = landing.to_path_buf();
         let original_dest = apply_dir_remap(&default_dest, &dir_remap);
-        if !may_be_same_file(source, &original_dest) {
+        if !lands_on_itself(source, &original_dest) {
             continue;
         }
         let unique_dest = if source.is_dir() {
@@ -303,7 +307,7 @@ pub(crate) fn copy_files_with_progress_inner(
             // the reservation. Recorded so rollback owns it.
             let claimed =
                 create_unique_dir(&original_dest, &state.claimed_names).map_err(|e| WriteOperationError::IoError {
-                    path: original_dest.display().to_string(),
+                    path: crate::wire_paths::path_text(&original_dest),
                     message: format!("Couldn't create the copy's folder: {e}").into(),
                 })?;
             folder_metadata::narrow_like_its_source(&claimed, source);
@@ -437,10 +441,10 @@ pub(crate) fn copy_files_with_progress_inner(
         // tracking per-source outcomes has to hear that the user's "Skip all"
         // covered them, or it waits on a verdict that isn't coming.
         for source in &pre_skip_top_levels {
-            tree.skip_whole(tree.source(source));
+            tree.skip_whole(tree.native_source(source));
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
-                source_path: source.display().to_string(),
+                source_path: crate::wire_paths::path_text(source),
                 // A skipped copy wrote nothing and touched no source.
                 source_removed: false,
                 outcome: SourceItemOutcome::Skipped,
@@ -545,7 +549,7 @@ pub(crate) fn copy_files_with_progress_inner(
             if let Some(finished) = tracker.record(file_info, landed) {
                 ctx.events.emit_source_item_done(WriteSourceItemDoneEvent {
                     operation_id: operation_id.to_string(),
-                    source_path: finished.source_path.display().to_string(),
+                    source_path: crate::wire_paths::path_text(&finished.source_path),
                     // A copy leaves its source exactly where it was.
                     source_removed: false,
                     outcome: finished.outcome,

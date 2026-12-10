@@ -42,6 +42,8 @@ Distilled rulings behind `terms.json`: per-key phrasing calls and the non-obviou
 - `App-Paket` over MS `Bundle` (Finder „Paketinhalt zeigen“), one word across cards and prose. `entpacken` over MS
   `extrahieren` (DC).
 - The delete warning says `aus der Zip-Datei entfernt`, not bare `das Zip`.
+- `In App öffnen` (`commands.navOpenInDefaultApp.label`): rule's or OS's app, so no `Standard`. „Enter browses“ →
+  `Mit der Eingabetaste lassen sich … durchsehen` (split `siehst … durch` evades the check).
 
 ## Archive-password dialog (`fileOperations.archivePassword.*`, `commands.fileCompress.*`, `settings.archives.compressionLevel.*`)
 

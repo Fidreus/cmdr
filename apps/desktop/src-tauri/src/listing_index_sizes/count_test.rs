@@ -20,13 +20,13 @@ fn file(path: &str, size: u64) -> FileEntry {
     let name = path.rsplit('/').next().expect("a path has a name").to_string();
     FileEntry {
         size: Some(size),
-        ..FileEntry::new(name, path.to_string(), false, false)
+        ..FileEntry::test_row(name, path, false, false)
     }
 }
 
 fn folder(path: &str) -> FileEntry {
     let name = path.rsplit('/').next().expect("a path has a name").to_string();
-    FileEntry::new(name, path.to_string(), true, false)
+    FileEntry::test_row(name, path, true, false)
 }
 
 fn sized(path: &str, size: u64, complete: bool) -> FileEntry {
@@ -104,7 +104,7 @@ fn a_count_walks_every_folder_row_without_an_exact_size() {
         vec!["/data/partial", "/data/new"],
         "in the pane's row order"
     );
-    assert_eq!(plan.dir.to_string_lossy(), DIR);
+    assert_eq!(plan.dir.wire(), DIR);
 }
 
 #[test]
@@ -190,15 +190,15 @@ async fn a_folder_the_disk_cant_read_goes_back_to_what_it_showed_and_is_reported
     let ghost = root.join("ghost").to_string_lossy().to_string();
     let photos = root.join("photos").to_string_lossy().to_string();
     let listing = TestListing::new()
-        .path(crate::test_support::native_app_path(&root).as_str())
+        .path(&*crate::test_support::native_app_path(&root).wire())
         .include_hidden(false)
         .entries(vec![
             FileEntry {
                 recursive_size: Some(7),
                 recursive_size_complete: Some(false),
-                ..FileEntry::new("ghost".to_string(), ghost.clone(), true, false)
+                ..FileEntry::test_row("ghost", ghost.clone(), true, false)
             },
-            FileEntry::new("photos".to_string(), photos.clone(), true, false),
+            FileEntry::test_row("photos", photos.clone(), true, false),
         ])
         .insert(crate::listing_host::listings(), "count-unreadable");
     let (_events, sink) = collect();

@@ -126,19 +126,22 @@ impl ServerSources {
 
 /// A row as the folder entry the `smb://` listing holds: a directory (a file's Enter is
 /// the OS opener, which would hand `sftp://…` to Launch Services), its facts in
-/// `server_meta`, its reserved icon id, and its last use as the date.
-pub(crate) fn server_entry(row: ServerRow) -> FileEntry {
+/// `server_meta`, its reserved icon id, and its last use as the date. Labeled by its display
+/// name (`FileEntry::labeled`), which the wire sends as `name`; `None` for a row no row can
+/// hold, skipped and counted.
+pub(crate) fn server_entry(row: ServerRow) -> Option<FileEntry> {
     let modified_at = row
         .last_connected_at
         .as_deref()
         .and_then(crate::timestamps::parse_rfc3339)
         .and_then(|at| u64::try_from(at.as_second()).ok());
-    FileEntry {
+    let row_entry = FileEntry::labeled_or_skipped(row.name, &row.path, true, false)?;
+    Some(FileEntry {
         icon_id: row.icon_id.to_string(),
         modified_at,
         server_meta: Some(row.meta),
-        ..FileEntry::new(row.name, row.path, true, false)
-    }
+        ..row_entry
+    })
 }
 
 /// One row of the Servers list.
@@ -422,7 +425,7 @@ fn saved_row(
 fn account_root_of(server: &SavedServer) -> Option<String> {
     let place = server.places.first()?;
     let app_root = AppPathBuf::parse(&place.app_root, PathFlavor::Posix).ok()?;
-    Some(app_root.root().as_str().to_string())
+    Some(app_root.root().wire().into_owned())
 }
 
 fn nearby_row(host: &NetworkHost, inputs: &ServerRowInputs<'_>) -> ServerRow {

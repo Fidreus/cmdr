@@ -60,16 +60,16 @@ fn the_line_names_each_thread_group_s_share_across_the_gap() {
     assert!(line.contains("tokio-runtime-worker ×2 0.0%"), "{line}");
 }
 
-/// Where the OS has a reader (macOS, Linux) the real kernel reading makes a
-/// line; where it has none (Windows, for now) the witness says nothing rather
-/// than something misleading.
+/// Where the OS has a reader (macOS, Linux, Windows) the real kernel reading
+/// makes a line; where it has none (the browser build) the witness says nothing
+/// rather than something misleading.
 #[test]
 fn the_witness_describes_the_real_process_where_it_can_read_it() {
     let readable = CpuSnapshot::take().is_some();
     assert_eq!(
         readable,
-        cfg!(any(target_os = "macos", target_os = "linux")),
-        "macOS and Linux have a process CPU reader"
+        cfg!(any(target_os = "macos", target_os = "linux", target_os = "windows")),
+        "macOS, Linux, and Windows have a process CPU reader"
     );
     let mut witness = CpuWitness::default();
     witness.refresh_if_due(Duration::ZERO);

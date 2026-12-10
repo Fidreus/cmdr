@@ -132,11 +132,7 @@ mod tests {
         let path = app_path!("/a/plain/file.txt");
         let resolved = volumes.resolve(volume_id, path).await;
         assert!(resolved.volume.as_ref().is_some_and(|v| Arc::ptr_eq(v, &volume)));
-        assert_eq!(
-            resolved.path.as_str(),
-            "/a/plain/file.txt",
-            "the path comes back as sent"
-        );
+        assert_eq!(resolved.path.wire(), "/a/plain/file.txt", "the path comes back as sent");
         assert!(!resolved.is_routed());
         assert!(!volumes.routes_over_its_parent(path));
 

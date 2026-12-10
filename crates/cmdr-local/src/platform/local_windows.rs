@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, is_escape};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath};
 use cmdr_fs::durable::DeviceBarriers;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{FileId, Follow};
@@ -41,8 +41,8 @@ use crate::reading::{
     ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
-pub use links::remove_leaf;
-use paths::{app_of, native_of, not_an_app_path};
+pub use links::{LocalLink, remove_leaf};
+use paths::{native_of, not_an_app_path};
 use rename::rename_native_exclusive;
 pub use rename::{rename_local_exclusive, rename_local_exclusive_at};
 
@@ -76,7 +76,7 @@ struct Located {
 
 impl Located {
     fn error(&self, err: &io::Error) -> VolumeError {
-        Named::new(self.app.as_str().to_owned()).error(err)
+        Named::new(self.app.wire().into_owned()).error(err)
     }
 }
 
@@ -91,9 +91,31 @@ impl LocalWindowsVolume {
     /// A volume rooted at a mount, with the [`MountClass`] its registration found. A root
     /// holding an 8.3 short name is spelled long, since a listing never shows one; only such
     /// a root reads the disk here (`super::short_names`).
+    ///
+    /// # Panics
+    ///
+    /// On a root the native row door refuses: empty, or holding a `..`. For a test's root; a
+    /// root the mount table reported goes through [`Self::try_on_mount`], which refuses instead.
     pub fn on_mount(name: impl Into<String>, root: impl Into<PathBuf>, mount: MountClass, host: VolumeHost) -> Self {
-        let root = super::short_names::long_root(root.into(), cmdr_fs::app_path::expand_short_names);
-        Self::on_mount_at(name, root_app(&root), mount, host)
+        let root_os: PathBuf = root.into();
+        Self::try_on_mount(name, &root_os, mount, host)
+            .unwrap_or_else(|why| panic!("a volume root is empty or holds a `..` ({why:?}): {root_os:?}"))
+    }
+
+    /// [`Self::on_mount`] for a root the mount table reported: the registry's door.
+    ///
+    /// # Errors
+    ///
+    /// The native row door's refusal of an empty root or one holding a `..`: the registry
+    /// drops such a volume and logs why, ❌ never a panic from a mount-table root.
+    pub fn try_on_mount(
+        name: impl Into<String>,
+        root: &Path,
+        mount: MountClass,
+        host: VolumeHost,
+    ) -> Result<Self, NotAnAppPath> {
+        let root = super::short_names::long_root(root.to_path_buf(), cmdr_fs::app_path::expand_short_names);
+        Ok(Self::on_mount_at(name, root_app(&root)?, mount, host))
     }
 
     /// [`Self::local_folder`] at an app path.
@@ -128,13 +150,11 @@ impl LocalWindowsVolume {
     ///
     /// # Errors
     ///
-    /// The typed refusal as an `io::Error` (`paths.rs`): a `..`, a path no OS call opens, a
-    /// name holding `:`, and a name that isn't Unicode text (its escape goes live in 10f).
+    /// The typed refusal as an `io::Error` (`paths.rs`): a `..`, a path no OS call opens (a byte
+    /// escape, which no Windows name holds), and a name holding `:`. A unit escape (an unpaired
+    /// surrogate) decodes to the name it stands for.
     fn locate(&self, path: &AppPath) -> io::Result<Located> {
         let app = anchor_under(&self.root, path).map_err(not_an_app_path)?;
-        if app.as_str().chars().any(is_escape) {
-            return Err(not_an_app_path(NotAnAppPath::NotUnicode));
-        }
         let os = native_of(&app)?;
         Ok(Located { app, os })
     }
@@ -142,50 +162,36 @@ impl LocalWindowsVolume {
     /// [`Self::locate`], with a refusal named after the path as the caller spelled it.
     fn located(&self, path: &AppPath) -> Result<Located, VolumeError> {
         self.locate(path)
-            .map_err(|e| Named::new(path.as_str().to_owned()).error(&e))
+            .map_err(|e| Named::new(path.wire().into_owned()).error(&e))
     }
 
     /// One source's walk for the shared copy scan (`crate::copy_scan`): its `\\?\` path, the
-    /// caller's app spelling for the recorder, and the real sidecar rule (Windows keeps
-    /// none, so it never matches).
+    /// caller's app path for the recorder, and the real sidecar rule (Windows keeps none, so
+    /// it never matches).
     fn subtree(&self, path: &AppPath) -> Result<crate::copy_scan::Subtree, VolumeError> {
         let at = self.located(path)?;
         Ok(crate::copy_scan::Subtree {
             os: at.os,
-            as_called: host_spelling(path),
-            spell_below: app_spelling_below,
+            as_called: path.to_owned(),
             sidecars: cmdr_fs::apple_double::SidecarRule::new(),
         })
     }
 }
 
-/// The [`NodeIdentity`] a file id and a creation time make, as `NodeIdentity::of` builds one
-/// from an `lstat` on POSIX: `None` without either, for an id past 64 bits, or for a time
-/// before 1970.
+/// The [`NodeIdentity`] a file id and a creation time make (`NodeIdentity::from_parts`):
+/// `None` without either.
 fn node_identity_of(id: Option<FileId>, born: Option<std::time::SystemTime>) -> Option<NodeIdentity> {
-    let inode = id?.node_u64()?;
-    let born = born?.duration_since(std::time::UNIX_EPOCH).ok()?;
-    Some(NodeIdentity {
-        inode,
-        birth_nanos: i64::try_from(born.as_nanos()).ok()?,
-    })
+    NodeIdentity::from_parts(id?, born?)
 }
 
-/// An entry below a scanned path, named for the recorder in the app spelling: the caller's
-/// `C:/x` with each native component joined by `/`, never `Path::join`'s `\`.
-fn app_spelling_below(as_called: &Path, below: &Path) -> PathBuf {
-    let mut text = as_called.to_string_lossy().trim_end_matches('/').to_owned();
-    for part in below.components() {
-        text.push('/');
-        text.push_str(&part.as_os_str().to_string_lossy());
-    }
-    PathBuf::from(text)
-}
-
-/// The app path of an old-form constructor's native root; a root that isn't one keeps its
-/// text through the bridge, so every call refuses it typed, as before.
-fn root_app(root: &Path) -> AppPathBuf {
-    app_of(root).unwrap_or_else(|_| AppPath::legacy_unchecked(root).into_owned())
+/// The app path of an old-form constructor's native root; a root that isn't one (a POSIX `/`)
+/// keeps its text at the native row door, so every call refuses it typed.
+///
+/// # Errors
+///
+/// An empty root or one holding a `..`, which the row door refuses.
+fn root_app(root: &Path) -> Result<AppPathBuf, NotAnAppPath> {
+    AppPathBuf::from_native(root).or_else(|_| AppPathBuf::from_native_row(root))
 }
 
 /// The app path `app` as the `std::path` the listing host still takes for a folder (until it
@@ -221,7 +227,7 @@ impl LocalWindowsVolume {
         let tally = Arc::new(ListingTally::with_hook(self.listing_hook.clone()));
         #[cfg(not(any(test, feature = "testing")))]
         let tally = Arc::new(ListingTally::default());
-        let named = Named::new(at.app.as_str().to_owned());
+        let named = Named::new(at.app.wire().into_owned());
         let dir = ListingDir::new(Cow::Owned(at.os), Some(Cow::Owned(at.app)));
         Box::pin(list_reporting_progress(
             dir,
@@ -285,7 +291,8 @@ impl Volume for LocalWindowsVolume {
         let at = self.located(path);
         Box::pin(blocking("metadata", move || {
             let at = at?;
-            single_entry(&at.os, Row::of(&at.os, Some(&at.app))).map_err(|e| at.error(&e))
+            let row = Row::of(&at.os, Some(&at.app)).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
+            single_entry(&at.os, row).map_err(|e| at.error(&e))
         }))
     }
 
@@ -371,20 +378,18 @@ impl Volume for LocalWindowsVolume {
         Box::pin(async move {
             match self.locate(parent_path) {
                 Ok(at) => {
-                    // The listing host hears of the folder by its app path; it still takes
-                    // `std::path` for one, until the app's listing host goes typed (10c).
-                    let host_path = host_spelling(&at.app);
+                    // The listing host hears of the folder by its app path.
                     crate::mutation::patch_after_local_mutation(
                         self.host.listings(),
                         volume_id,
-                        &host_path,
-                        &ListingDir::new(Cow::Owned(at.os), Some(Cow::Owned(at.app))),
+                        &at.app,
+                        &ListingDir::new(Cow::Owned(at.os), Some(Cow::Borrowed(&at.app))),
                         mutation,
                     );
                 }
                 Err(e) => log::warn!(
                     "notify_mutation: no local path for {}: {e}",
-                    LogPrivate::path(parent_path.as_str())
+                    LogPrivate::path(parent_path)
                 ),
             }
         })
@@ -401,7 +406,7 @@ impl Volume for LocalWindowsVolume {
     /// (`C:/x`), as `notify_mutation` patches it. A path this volume can't place has no watch.
     fn listing_watch_coverage(&self, path: &AppPath) -> WatchCoverage {
         match self.locate(path) {
-            Ok(at) => self.host.listings().local_watch_coverage(&host_spelling(&at.app)),
+            Ok(at) => self.host.listings().local_watch_coverage(&at.app),
             Err(_) => WatchCoverage::None,
         }
     }
@@ -430,8 +435,9 @@ impl Volume for LocalWindowsVolume {
     }
 
     /// A file or folder symlink by what `target` names now (`links.rs`), stored verbatim.
-    /// ❗ Never elevates: no privilege to make links is `NotSupported`, a typed "this drive
-    /// holds no links", which the engine reports as `LinksNotSupported`.
+    /// ❗ Never elevates: no privilege to make links is `PermissionDenied` carrying
+    /// `ERROR_PRIVILEGE_NOT_HELD`, which the engine reports as `LinksNeedDeveloperMode`; a
+    /// filesystem without links is `NotSupported` (`LinksNotSupported`).
     fn create_symlink<'a>(
         &'a self,
         path: &'a AppPath,
@@ -442,7 +448,12 @@ impl Volume for LocalWindowsVolume {
         Box::pin(blocking("create_symlink", move || {
             let at = at?;
             links::create_symlink_at(&at.os, &target).map_err(|e| {
-                if links::holds_no_links(e.raw_os_error()) {
+                if links::needs_link_privilege(e.raw_os_error()) {
+                    VolumeError::PermissionDenied {
+                        path: at.app.wire().into_owned(),
+                        raw_os_error: e.raw_os_error(),
+                    }
+                } else if links::holds_no_links(e.raw_os_error()) {
                     VolumeError::NotSupported
                 } else {
                     at.error(&e)
@@ -564,7 +575,7 @@ impl Volume for LocalWindowsVolume {
                 log::warn!(
                     target: "local_windows",
                     "delete: {} failed: {e} (kind={:?}, os error={:?})",
-                    LogPrivate::path(at.app.as_str()),
+                    LogPrivate::path(&at.app),
                     e.kind(),
                     e.raw_os_error()
                 );

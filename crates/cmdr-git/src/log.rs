@@ -179,7 +179,7 @@ pub fn commit_rows_with_counts(handle: &RepoHandle, repo_root: &Path, paths: &[A
                 return None;
             }
             let short = path.file_name()?;
-            let id = resolve_commit_id(handle, short).ok()?;
+            let id = resolve_commit_id(handle, &short.wire()).ok()?;
             commit_row(&repo, &parent, id, true).ok()
         })
         .collect()
@@ -202,12 +202,14 @@ fn commit_row(
     let entry_path = parent
         .child(&short)
         .unwrap_or_else(|| unreachable!("a short sha is one plain name"));
-    let mut fe = FileEntry::new(short.clone(), entry_path.into_text(), true, false);
+    let Some(mut fe) = entry_path.row(&short, true, false) else {
+        return Err(FriendlyGitError::new(FriendlyGitErrorKind::CorruptRepo, String::new()));
+    };
     fe.icon_id = "git:commit".into();
     fe.permissions = 0o755;
     // Display: `<short-sha> <subject>` – same shape as `git log --oneline` so
     // users feel at home.
-    fe.name = format!("{} {}", short, subject);
+    fe.label = Some(format!("{} {}", short, subject));
     fe.modified_at = Some(committer_secs as u64);
     // Files-changed vs. first parent. For an initial commit (no parent),
     // `files_changed_count` returns the total tree entry count, still a useful

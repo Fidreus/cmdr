@@ -38,9 +38,18 @@ impl LeftInSource {
         if appeared == 0 && changed == 0 {
             return;
         }
+        self.note_named(folder_holding(source, source_is_dir), appeared, changed);
+    }
+
+    /// [`Self::note`] for a caller that names the folder holding the leftovers itself (the
+    /// volume engines, by their app paths: `volume::leftover_folder_name`).
+    pub(crate) fn note_named(&mut self, folder: String, appeared: u32, changed: u32) {
+        if appeared == 0 && changed == 0 {
+            return;
+        }
         self.appeared += appeared;
         self.changed += changed;
-        self.folders.push(folder_holding(source, source_is_dir));
+        self.folders.push(folder);
     }
 
     /// The completion event's typed field, or `None` when the move took
@@ -68,7 +77,7 @@ fn folder_holding(source: &Path, source_is_dir: bool) -> String {
     folder
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| folder.display().to_string())
+        .unwrap_or_else(|| crate::wire_paths::path_text(folder))
 }
 
 /// Whether a move's sweep may leave an OS junk file it skipped (#314, #1305) in

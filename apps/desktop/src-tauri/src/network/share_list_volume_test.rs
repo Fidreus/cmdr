@@ -178,9 +178,19 @@ async fn a_pane_lists_a_servers_shares_as_folders() {
         .await
         .expect("the share list lists");
 
-    let rows: Vec<(&str, &str, bool)> = entries
+    let rows: Vec<(String, String, bool)> = entries
         .iter()
-        .map(|entry| (entry.name.as_str(), entry.path.as_str(), entry.is_directory))
+        .map(|entry| {
+            (
+                entry.name.wire().into_owned(),
+                entry.path.wire().into_owned(),
+                entry.is_directory,
+            )
+        })
+        .collect();
+    let rows: Vec<(&str, &str, bool)> = rows
+        .iter()
+        .map(|(name, path, is_dir)| (name.as_str(), path.as_str(), *is_dir))
         .collect();
     assert_eq!(
         rows,
@@ -223,9 +233,13 @@ async fn a_hidden_share_is_a_hidden_row() {
         .list_directory_for_pane(&app("smb://testnas"), None, None)
         .await
         .expect("the share list lists");
-    let rows: Vec<(&str, bool)> = entries
+    let rows: Vec<(String, bool)> = entries
         .iter()
-        .map(|entry| (entry.name.as_str(), entry.is_hidden))
+        .map(|entry| (entry.name.wire().into_owned(), entry.is_hidden))
+        .collect();
+    let rows: Vec<(&str, bool)> = rows
+        .iter()
+        .map(|(name, is_hidden)| (name.as_str(), *is_hidden))
         .collect();
     assert_eq!(rows, vec![("C$", true), ("public", false)]);
 
@@ -450,8 +464,8 @@ fn server_rows_of(entries: &[FileEntry]) -> Vec<(String, String, bool, String)> 
         .iter()
         .map(|entry| {
             (
-                entry.name.clone(),
-                entry.path.clone(),
+                entry.name.wire().into_owned(),
+                entry.path.wire().into_owned(),
                 entry.is_directory,
                 entry.icon_id.clone(),
             )
@@ -929,7 +943,7 @@ async fn it_answers_as_a_read_only_unwatched_unindexed_volume() {
     assert!(!volume.routes_over_a_parent());
     assert!(volume.connection_state().is_none());
     assert_eq!(
-        volume.root().as_str(),
+        volume.root().wire(),
         "smb:///",
         "the Servers list, as the app-path grammar spells it"
     );
@@ -950,7 +964,7 @@ fn listed_rows(listing: &ListingId) -> Vec<(String, bool)> {
         .entries(listing)
         .expect("the listing is open")
         .into_iter()
-        .map(|entry| (entry.name, entry.is_directory))
+        .map(|entry| (entry.name.wire().into_owned(), entry.is_directory))
         .collect()
 }
 
@@ -1043,7 +1057,7 @@ async fn the_engine_shows_a_hidden_share_only_while_hidden_files_are_shown() {
             .file_range(&id, RowSpan { start: 0, count: 10 }, include_hidden)
             .expect("the listing is open")
             .into_iter()
-            .map(|entry| entry.name)
+            .map(|entry| entry.name.wire().into_owned())
             .collect()
     };
     let without = names(false);

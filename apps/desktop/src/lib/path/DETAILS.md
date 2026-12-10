@@ -134,11 +134,31 @@ U+10FE80–U+10FEFF, unit escapes U+10E800–U+10EFFF. The design and its reject
   through it, so a name param (`{name}` in "Delete {name}?") is covered as well as a `pathParam`. "Copy path" shows
   U+FFFD too: no text clipboard can hold a raw byte. Copying FILES hands the OS file URLs the backend builds from the
   native path.
+- **The name sinks** that read a row's `name` without `t()` or `displayPath` call `shownName` themselves: the Name and
+  Ext cells (`getNameColumnText`, `extCellText`, so the column measurer agrees), Brief's name cell and tooltips, a row's
+  accessible name (`fileRowName`), the status bar (`SelectionInfo`), drag images and the drag overlay, tab labels, and
+  the transfer and source-list dialogs' folder labels (`shownFolderName`; `getFolderName` stays the row's spelling for a
+  prefill or a default leaf). The native context menu's labels are built in Rust from the name the frontend sends (an
+  address, which it also acts on), so Rust shows them through `shown_name` (`menu_label_name`), as it does Brief's text
+  width measure and the "Open with" refusal's file name. The Linux catch-all
+  `apps/desktop/test/e2e-playwright/escape-catch-all.spec.ts` fails on a sink that forgot.
+- **Rename shows the shown name; the backend reads the edit.** The editor's prefill and its "unchanged" check are
+  `shownOriginalName(target)`: an escaped `originalName` never equals its prefill, so comparing with the address would
+  rename `caf\xe9.txt` to `caf\u{FFFD}.txt` on a bare Enter. The rename and its validity check send the source's address
+  plus the edited TEXT, and the backend builds the name (`RenameTarget::edited`, over `AppNameBuf::from_edit`): what the
+  person left untouched keeps its own code points, so renaming only the extension of `caf\xe9.txt` lands `caf\xe9.md`,
+  and only what they typed is read literally. An extension never holds an escape (`file-extension.ts` takes ASCII
+  letters and digits), so the extension checks read the address safely.
+- **The transfer box shows; the backend maps back.** The Copy / Move / Compress destination box holds the shown form of
+  its prefill, and the backend reads the text back to an address against the prefill and the sources
+  (`edited_destination`), so an untouched or partly edited box never renames an escaped name. The frontend never maps
+  shown text to an address itself. `transfer/DETAILS.md` § "The box shows text, `editedPath` is the address".
 - **Arithmetic is safe.** An escape is one code point (a surrogate pair in UTF-16), never a `/`, so `parsePath`,
   `joinPath`, `parentInVolume`, `basenameInVolume`, and `pathRelativeTo` can't cut one. Private use has no case mapping
   or decomposition, so `foldedForCompare` leaves it alone. `shortenMiddle` runs on shown text, where every escape is
   already U+FFFD.
 - **Length is native.** A 255-byte or 255-unit name limit counts one per escape (it stands for one byte or one unit):
-  `nativeNameLength(name, 'bytes' | 'units')`. `TextEncoder` would count four bytes each.
+  `nativeNameLength(name, 'bytes' | 'units')`. `TextEncoder` would count four bytes each. `filename-validation.ts`'s
+  `lengthIn` measures every name and path limit through it, so a parent path holding an escape measures natively.
 - **The shared rows**: `path_grammar_cases.json`'s `escapes` table runs here (`escape.test.ts`: parent, basename, join,
   `displayPath`, `shownName`) and in Rust, which also checks the canonical form and the refusals.

@@ -1116,7 +1116,10 @@
     "accept": ["hecho", "listo", "lista", "termin"],
     "forms": "lifecycle status Hecho; Almost done → Casi listo",
     "confidence": "high",
-    "sources": "catalog (queue.row.status)"
+    "sources": "catalog (queue.row.status)",
+    "exceptions": {
+      "fileOperations.transferProgress.milestoneAnnouncement": "A share of work done (“25 % completado”): a percentage takes “completado” in Spanish, not the status word “Hecho” (Microsoft terminology “completed percentage” → “porcentaje completado”; GNOME “Completed” → “Completado”)."
+    }
   },
   "double-click": {
     "chosen": "doble clic",
@@ -2968,7 +2971,7 @@
     "confidence": "high",
     "sources": "catalog (menu.file.view)",
     "exceptions": {
-      "menu.bar.view": "The View MENU is Visualización (Finder), distinct from the Ver action."
+      "menu.bar.view": "The View MENU: the macos branch is Finder's Visualización, distinct from the Ver action; the windows and other branches say Ver (Microsoft's Notepad, Nautilus, Thunar, Dolphin)."
     },
     "decision": "Favoritos"
   },
@@ -4286,9 +4289,10 @@
   "theme": {
     "chosen": "tema",
     "accept": ["temas"],
-    "forms": "system theme color (macOS) → el color del tema del sistema",
+    "forms": "a color theme → tema (Recargar tema, archivo de tema, carpeta de temas, tema integrado, Crear tema base); the Theme picker and the Theme card → Tema; system theme color (macOS) → el color del tema del sistema",
     "confidence": "high",
-    "sources": "catalog settings.appearance.appColor.opt.system (Color del tema del sistema), settings.theme.mode.keywords"
+    "sources": "catalog settings.appearance.appColor.opt.system (Color del tema del sistema), settings.theme.active.label, settings.appearance.card.theme",
+    "note": "The light/dark/system switch is theme-mode (Modo claro u oscuro), so tema always means the color theme."
   },
   "database": {
     "chosen": "base de datos",
@@ -4497,5 +4501,53 @@
     "confidence": "tentative",
     "sources": "macOS Finder es AXBADGE4 / NE88.4 Esperando para cargar; MS terminology upload → cargar / subir (ESP)",
     "note": "Finder's badge wins for a label. In running prose about a cloud object's dates, subir is the everyday Spain word and doesn't collide with loading."
+  },
+  "developer-mode": {
+    "chosen": "modo para desarrolladores",
+    "confidence": "high",
+    "sources": "Microsoft terminology SPANISH.tbx: developer mode → modo para desarrolladores (all regions incl. ESP and 419)"
+  },
+  "open-with": {
+    "chosen": "Abrir con",
+    "accept": ["abrir con", "abre con", "abren con", "se abre con", "se abren con", "app por omisión", "abr"],
+    "forms": "the Open With label and submenu → Abrir con (no ellipsis unless English has one: Abrir con…); Finder's Always Open With → Abrir siempre con esta aplicación; Open with default app → Abrir con la app por omisión; prose → abrir X con {app} (con, never en, for the rule's app)",
+    "confidence": "high",
+    "sources": "macOS Finder N152 Open With → Abrir con, FR18 Open With… → Abrir con…, AppKit MenuCommands Open With → Abrir con; Microsoft TBX Open with → Abrir con (ESP); Nautilus Open With %s → Abrir con %s; Thunar Open With → Abrir con"
+  },
+  "open-rule": {
+    "chosen": "regla",
+    "accept": ["reglas"],
+    "forms": "feminine: la regla, otra regla, tus reglas; a new one → Añadir regla…, Nueva regla; the submenu title → Regla de Cmdr para archivos .{ext}; the rule's extensions → Regla para {extensions}",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (condition-action pair) → regla (ESP); Double Commander More rules → Más reglas; Total Commander 6159 &Reglas (no macOS hit in the pile)"
+  },
+  "theme-mode": {
+    "chosen": "Modo claro u oscuro",
+    "accept": ["modo claro", "modo oscuro"],
+    "forms": "the settings row settings.theme.mode.label → Modo claro u oscuro; options Claro / Oscuro / Sistema; in light mode → en modo claro",
+    "confidence": "tentative",
+    "sources": "macOS es names the switch Apariencia (Claro / Oscuro / Automático), but Apariencia is Cmdr's own section (settings.section.appearance) holding this row; Microsoft TBX Light Mode / Dark Mode → Modo claro / Modo oscuro (ESP)",
+    "avoid": [
+      {
+        "form": "Modo de tema",
+        "why": "reads as a mode of the color theme (tema), which the same card picks"
+      },
+      {
+        "form": "Apariencia",
+        "why": "already the section heading that holds this row"
+      }
+    ]
+  },
+  "dark-mode": {
+    "chosen": "modo oscuro",
+    "accept": ["modo claro", "oscuro", "claro"],
+    "forms": "light mode → modo claro; the appearance options → Claro / Oscuro",
+    "confidence": "high",
+    "sources": "Microsoft TBX dark mode → modo oscuro, Light Mode → Modo claro (ESP); catalog settings.theme.mode.opt.dark / .light (Oscuro / Claro)"
+  },
+  "plain-text": {
+    "chosen": "texto sin formato",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_4_1 Plain Text → Texto sin formato; Microsoft TBX plain text → texto sin formato; Dolphin, Double Commander agree"
   }
 }

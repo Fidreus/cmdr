@@ -12,7 +12,7 @@ func TestFindCSSUnusedClassDefinitionsIgnoresImportFilenames(t *testing.T) {
 	// An `@import` filename ends in `.css`, which the class-def regex must not
 	// pick up as a `.css` class (regression: splitting app.css into @imported
 	// partials introduced the first @import and surfaced this false positive).
-	css := `@import './app-palette.css';
+	css := `@import './app-menu.css';
 @import url("app-reset.css");
 .real-class { color: red; }`
 
@@ -26,8 +26,19 @@ func TestFindCSSUnusedClassDefinitionsIgnoresImportFilenames(t *testing.T) {
 	}
 }
 
+// A token read only with a fallback (`var(--color-cursor-fg, var(--color-pane-fg))`, the
+// theme's cursor text) is still read; so is one inside a wrapped `var(` across lines.
+func TestFindCSSUnusedVarUsagesCountsFallbacksAndWrappedCalls(t *testing.T) {
+	got := findCSSUnusedVarUsages("color: var(--color-cursor-fg, var(--color-pane-fg));\n--x: var(\n  --theme-surface-raised,\n  red\n);")
+	for _, want := range []string{"color-cursor-fg", "color-pane-fg", "theme-surface-raised"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("findCSSUnusedVarUsages missed %s; got %v", want, got)
+		}
+	}
+}
+
 func TestStripCSSUnusedImports(t *testing.T) {
-	in := `@import './app-palette.css';
+	in := `@import './app-menu.css';
 .keep { color: red; }
 @import url("x.css");`
 	out := stripCSSUnusedImports(in)

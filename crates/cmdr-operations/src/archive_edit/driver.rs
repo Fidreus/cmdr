@@ -5,8 +5,9 @@
 //! hands it to that driver. The create/rename instant-op forks and
 //! `Operations::route_archive_delete` both feed this path.
 
+use cmdr_fs::app_path::AppPathBuf;
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,14 +21,15 @@ use super::super::types::ReadOnlySide;
 use super::super::types::{WriteOperationError, WriteOperationStartResult, WriteOperationType};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
-use super::routing::{ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use crate::transfer::volume::failed_path_text;
 use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::volume::LaneKey;
 
 /// Everything the driver needs to run one archive edit.
 pub struct ArchiveEditRequest {
     /// Absolute path of the `.zip` being edited (on its parent drive).
-    pub archive_path: PathBuf,
+    pub archive_path: AppPathBuf,
     /// The parent drive's volume id: the op's lane key comes from it (archive
     /// work shares the drive's serialization lane), and it's the id marked busy
     /// so the drive can't be ejected mid-edit. `"root"` for a local disk.
@@ -57,7 +59,7 @@ impl crate::Operations {
     pub(crate) async fn route_archive_delete(
         &self,
         events: Arc<dyn OperationEventSink>,
-        sources: &[PathBuf],
+        sources: &[AppPathBuf],
         parent_volume_id: &str,
         progress_interval_ms: u64,
         preview_id: Option<String>,
@@ -66,21 +68,26 @@ impl crate::Operations {
             path: String::new(),
             message: "no entries to delete".into(),
         })?;
-        let (archive_path, _) = cmdr_fs::archive_format::archive_boundary_candidate(first)
-            .ok_or_else(|| read_only_error(first, ReadOnlySide::Destination))?;
+        let (archive_path, _) =
+            archive_and_inner(first).ok_or_else(|| read_only_error(first, ReadOnlySide::Destination))?;
         ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
 
         let mut deletes = Vec::with_capacity(sources.len());
         for source in sources {
-            let (source_archive, inner) = cmdr_fs::archive_format::archive_boundary_candidate(source)
-                .ok_or_else(|| read_only_error(source, ReadOnlySide::Destination))?;
+            let (source_archive, inner) =
+                archive_and_inner(source).ok_or_else(|| read_only_error(source, ReadOnlySide::Destination))?;
             if source_archive != archive_path {
                 return Err(WriteOperationError::IoError {
-                    path: source.display().to_string(),
+                    path: failed_path_text(source),
                     message: "can't delete entries from more than one archive at once".into(),
                 });
             }
-            deletes.push(normalize_inner_path(&inner));
+            // An entry name is text, so a source whose name isn't names no entry.
+            deletes.push(
+                normalize_inner_path(&inner).ok_or_else(|| WriteOperationError::SourceNotFound {
+                    path: failed_path_text(source),
+                })?,
+            );
         }
 
         let summary_source = deletes.first().map(|d| d.rsplit('/').next().unwrap_or(d).to_string());

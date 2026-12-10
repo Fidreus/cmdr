@@ -114,7 +114,7 @@ impl ListingObserver for IndexSizeListings {
         // The stored spelling is the volume's one spelling of the folder, the one the cache keys on.
         let listing = OpenListing {
             volume_id: opened.volume_id.to_string(),
-            index_dir: cmdr_fs::firmlinks::normalize_path(opened.stored_path.as_str()),
+            index_dir: cmdr_fs::firmlinks::normalize_path(&opened.stored_path.wire()),
         };
         OPEN.lock_ignore_poison().insert(listing_id.to_string(), listing);
     }
@@ -368,10 +368,10 @@ fn recheck_of(
 ) -> Option<(Duration, Touched)> {
     let flips_in = |reading: Option<&DirStats>| reading.and_then(|stats| stats.recursive_size_pending_changes_in);
     let own = flips_in(current);
-    let children: Vec<(&str, Duration)> = rows
+    let children: Vec<(std::borrow::Cow<'_, str>, Duration)> = rows
         .iter()
         .zip(stats)
-        .filter_map(|((_, entry), reading)| flips_in(reading.as_ref()).map(|after| (entry.name.as_str(), after)))
+        .filter_map(|((_, entry), reading)| flips_in(reading.as_ref()).map(|after| (entry.listed_name(), after)))
         .collect();
     let soonest = own.into_iter().chain(children.iter().map(|(_, after)| *after)).min()?;
     Some((
@@ -392,7 +392,7 @@ fn rows_to_read(listing_id: &str, touched: &Touched) -> Option<(String, Vec<(Str
     let listings = crate::listing_host::listings();
     let id = ListingId::new(listing_id);
     let (_, dir) = listings.location(&id)?;
-    let dir_path = dir.to_string_lossy().into_owned();
+    let dir_path = dir.wire().into_owned();
     let rows = match touched {
         // Whole reads nothing per row: the full re-enrich covers them.
         Touched::Whole => Vec::new(),
@@ -400,7 +400,7 @@ fn rows_to_read(listing_id: &str, touched: &Touched) -> Option<(String, Vec<(Str
             .folder_entries_named(&id, children)
             .ok()?
             .into_iter()
-            .map(|entry| (entry.path.clone(), entry))
+            .map(|entry| (entry.path.wire().into_owned(), entry))
             .collect(),
     };
     Some((dir_path, rows))

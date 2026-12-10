@@ -15,7 +15,7 @@
 //!   cancelling the clash or its operation stops it (`CompareCell::cancel`),
 //!   and its verdict is kept in the slot for a reader that arrives late.
 //! - **Skip identical compares only what could be identical**: two plain files
-//!   whose sizes are known and equal ([`identical_candidate`]). A pause stops
+//!   whose sizes are known and equal ([`identical_candidate`](super::conflict_compare_cell::identical_candidate)). A pause stops
 //!   the comparison and starts it again after the park; a cancel ends it with
 //!   no verdict.
 //!
@@ -28,58 +28,19 @@ use std::time::Duration;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::volume::EntryKind;
 use cmdr_fs::volume::content_compare::{CompareSide, ContentVerdict, compare_files};
-use cmdr_fs::volume::{EntryKind, Volume};
 use cmdr_operation_log::types::OperationId;
 use tokio_util::sync::CancellationToken;
 
 use super::Operations;
+use super::conflict_compare_cell::{ClashFile, ClashReadSides, CompareTicket, readable_sides};
 use super::event_sinks::OperationEventSink;
 use super::state::WriteOperationState;
 use super::types::{
     CompareRefusal, CompareStarted, ConflictCompareStatus, ConflictCompareVerdict, ConflictId, TransferRole,
     WriteConflictCompareProgressEvent, WriteConflictComparedEvent,
 };
-
-/// One file of a clash, as the engine reads it.
-#[derive(Clone)]
-pub(crate) struct ClashFile {
-    pub(crate) volume: Arc<dyn Volume>,
-    pub(crate) path: AppPathBuf,
-    /// Its size, when the clash knows it.
-    pub(crate) size: Option<u64>,
-}
-
-/// A clash's two files, readable. Kept in the conflict slot while the clash is
-/// on screen, ❌ never on the wire.
-#[derive(Clone)]
-pub(crate) struct ClashReadSides {
-    pub(crate) source: ClashFile,
-    pub(crate) destination: ClashFile,
-}
-
-impl ClashReadSides {
-    /// The size both files share: `None` when either is unknown or they
-    /// differ.
-    pub(crate) fn shared_size(&self) -> Option<u64> {
-        match (self.source.size, self.destination.size) {
-            (Some(source), Some(destination)) if source == destination => Some(source),
-            _ => None,
-        }
-    }
-}
-
-/// The two files of a clash, when both sides are plain files the engine can
-/// read: `None` for a folder or a link on either side, or a kind nobody knows.
-pub(crate) fn readable_sides(
-    source: (EntryKind, ClashFile),
-    destination: (EntryKind, ClashFile),
-) -> Option<ClashReadSides> {
-    match (source, destination) {
-        ((EntryKind::File, source), (EntryKind::File, destination)) => Some(ClashReadSides { source, destination }),
-        _ => None,
-    }
-}
 
 /// A local clash's two ends as the local resolver stat'd them, for the files a
 /// comparison reads.
@@ -101,8 +62,8 @@ pub(crate) struct LocalClash<'a> {
 impl LocalClash<'_> {
     /// Both files, readable through their volumes, when both are plain files:
     /// ❌ never a link on either side (the engine carries a link as itself, so
-    /// its target's bytes say nothing), a folder, a path that isn't plain
-    /// Unicode, or a volume this host can't name.
+    /// its target's bytes say nothing), a folder, or a volume this host can't
+    /// name. A name that isn't Unicode text reads by its lossless escape.
     #[cfg(not(target_family = "wasm"))]
     pub(crate) fn readable_sides(&self, state: &WriteOperationState) -> Option<ClashReadSides> {
         use std::fs;
@@ -118,7 +79,7 @@ impl LocalClash<'_> {
         let file = |id: &str, path: &std::path::Path, meta: Option<&fs::Metadata>| {
             Some(ClashFile {
                 volume: volumes.get(id)?,
-                path: AppPathBuf::from_native_unicode(path).ok()?,
+                path: AppPathBuf::from_native(path).ok()?,
                 size: meta.map(fs::Metadata::len),
             })
         };
@@ -133,13 +94,6 @@ impl LocalClash<'_> {
     pub(crate) fn readable_sides(&self, _state: &WriteOperationState) -> Option<ClashReadSides> {
         None
     }
-}
-
-/// `sides` when skip identical could find them identical: two plain files
-/// whose sizes are known and equal. Two sizes that differ, or one unknown, are
-/// never compared (and never skipped).
-pub(crate) fn identical_candidate(sides: Option<ClashReadSides>) -> Option<ClashReadSides> {
-    sides.filter(|sides| sides.shared_size().is_some())
 }
 
 /// Compares a clash's two files. `None` when `cancel` fired first.
@@ -233,120 +187,6 @@ pub(crate) fn identical_for_skip_blocking(state: &WriteOperationState, sides: &C
 #[cfg(target_family = "wasm")]
 pub(crate) fn identical_for_skip_blocking(_state: &WriteOperationState, _sides: &ClashReadSides) -> Option<bool> {
     Some(false)
-}
-
-// ============================================================================
-// The slot's half: where a requested comparison stands
-// ============================================================================
-
-/// A clash's readable sides and where comparing them stands, held in the
-/// conflict slot beside the question.
-pub(crate) struct CompareCell {
-    sides: Option<Arc<ClashReadSides>>,
-    run: CompareRun,
-}
-
-enum CompareRun {
-    /// Never compared.
-    Never,
-    Running {
-        run: u64,
-        cancel: CancellationToken,
-        bytes_compared: u64,
-    },
-    Settled {
-        verdict: ConflictCompareVerdict,
-        bytes_compared: u64,
-    },
-}
-
-/// What one started comparison runs under.
-pub(crate) struct CompareTicket {
-    pub(crate) run: u64,
-    pub(crate) sides: Arc<ClashReadSides>,
-    pub(crate) cancel: CancellationToken,
-}
-
-impl CompareCell {
-    pub(crate) fn new(sides: Option<ClashReadSides>) -> Self {
-        Self {
-            sides: sides.map(Arc::new),
-            run: CompareRun::Never,
-        }
-    }
-
-    /// Starts run `run`, unless the clash has nothing to compare or a run is
-    /// already going. A settled one is compared again (an unreadable side may
-    /// read now).
-    pub(crate) fn begin(&mut self, run: u64) -> Result<CompareTicket, CompareRefusal> {
-        let sides = self.sides.as_ref().ok_or(CompareRefusal::NotComparable)?;
-        if matches!(self.run, CompareRun::Running { .. }) {
-            return Err(CompareRefusal::AlreadyRunning);
-        }
-        let cancel = CancellationToken::new();
-        self.run = CompareRun::Running {
-            run,
-            cancel: cancel.clone(),
-            bytes_compared: 0,
-        };
-        Ok(CompareTicket {
-            run,
-            sides: Arc::clone(sides),
-            cancel,
-        })
-    }
-
-    pub(crate) fn progress(&mut self, of: u64, bytes: u64) {
-        if let CompareRun::Running {
-            run, bytes_compared, ..
-        } = &mut self.run
-            && *run == of
-        {
-            *bytes_compared = bytes;
-        }
-    }
-
-    pub(crate) fn settle(&mut self, of: u64, verdict: ConflictCompareVerdict) {
-        if let CompareRun::Running {
-            run, bytes_compared, ..
-        } = &self.run
-            && *run == of
-        {
-            self.run = CompareRun::Settled {
-                verdict,
-                bytes_compared: *bytes_compared,
-            };
-        }
-    }
-
-    /// Stops a running comparison; `true` when one was running.
-    pub(crate) fn cancel(&self) -> bool {
-        match &self.run {
-            CompareRun::Running { cancel, .. } => {
-                cancel.cancel();
-                true
-            }
-            CompareRun::Never | CompareRun::Settled { .. } => false,
-        }
-    }
-
-    pub(crate) fn status(&self, conflict_id: ConflictId) -> Option<ConflictCompareStatus> {
-        let total_bytes = self.sides.as_ref().and_then(|sides| sides.shared_size());
-        let (bytes_compared, verdict) = match &self.run {
-            CompareRun::Never => return None,
-            CompareRun::Running { bytes_compared, .. } => (*bytes_compared, None),
-            CompareRun::Settled {
-                verdict,
-                bytes_compared,
-            } => (*bytes_compared, Some(*verdict)),
-        };
-        Some(ConflictCompareStatus {
-            conflict_id,
-            bytes_compared,
-            total_bytes,
-            verdict,
-        })
-    }
 }
 
 // ============================================================================

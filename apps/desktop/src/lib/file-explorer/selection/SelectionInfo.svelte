@@ -22,7 +22,8 @@
     } from '#lib/settings/reactive-settings.svelte.js'
     import DateLabel from '#lib/ui/DateLabel.svelte'
     import {
-        getDisplaySize,
+        shownSize,
+        shownStatsSizes,
         getDirSizeDisplayState,
         isDirSizeUpdating,
         LOWER_BOUND_GLYPH,
@@ -42,6 +43,7 @@
     import ShortcutChip from '#lib/ui/ShortcutChip.svelte'
     import { commandHasShortcut } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import { useInlineSize } from '#lib/utils/inline-size-action.js'
+    import { shownName } from '#lib/path/escape.js'
 
     // Free-space text is intentionally uncolored: red GB would falsely signal "low space".
     function diskSpaceStatusText(space: SpaceInfo): string {
@@ -193,18 +195,10 @@
         unit: getFileSizeUnit(),
         format: getFileSizeFormat(),
     })
-    const displayName = $derived(entry?.name ?? '')
+    const displayName = $derived(shownName(entry?.name ?? ''))
     const isDirectory = $derived(entry?.isDirectory ?? false)
     const isBrokenSymlink = $derived(checkBrokenSymlink(entry))
-    const displaySize = $derived(
-        entry
-            ? getDisplaySize(
-                  isDirectory ? entry.recursiveSize : entry.size,
-                  isDirectory ? entry.recursivePhysicalSize : entry.physicalSize,
-                  sizeDisplayMode,
-              )
-            : undefined,
-    )
+    const displaySize = $derived(shownSize(entry?.shownSize, sizeDisplayMode))
     const sizeDisplay = $derived(getSizeDisplay(entry, isBrokenSymlink, displaySize, sizeFormatOpts))
     // Per-folder size-column state, shared with FullList via getDirSizeDisplayState.
     // `dirActive` = the folder's size is unsettled: a full scan/aggregation is
@@ -307,11 +301,11 @@
     const totalLogicalSize = $derived(stats?.totalSize ?? 0)
     const totalPhysicalSize = $derived(stats?.totalPhysicalSize ?? 0)
 
-    // Apply the user's size display preference to selection totals
-    const selectedSize = $derived(
-        getDisplaySize(selectedLogicalSize, selectedPhysicalSize, sizeDisplayMode) ?? selectedLogicalSize,
-    )
-    const totalSize = $derived(getDisplaySize(totalLogicalSize, totalPhysicalSize, sizeDisplayMode) ?? totalLogicalSize)
+    // The user's size display setting picks which of the backend's sums to show; each sums the
+    // rows' own shown sizes, so the selection never passes the total (#1357).
+    const shownSizes = $derived(stats ? shownStatsSizes(stats, sizeDisplayMode) : null)
+    const selectedSize = $derived(shownSizes?.selected ?? 0)
+    const totalSize = $derived(shownSizes?.total ?? 0)
 
     const hasFiles = $derived(totalFiles > 0)
     const hasDirs = $derived(totalDirs > 0)
@@ -478,10 +472,11 @@
         padding: var(--pane-footer-padding-block) var(--spacing-md);
         font-family: var(--font-system), sans-serif;
         font-size: var(--pane-footer-font-size); /* allowed-typography: main window: the footer band shares the pane-footer metrics */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the footer size above */
-        /* One surface for all three chrome bands: the volume strip above the list, this
-           readout, and the function-key bar below it. */
-        background-color: var(--color-bg-secondary);
+        color: var(--color-pane-footer-fg);
+        /* The house look paints all three chrome bands (the volume strip above the list, this
+           readout, and the function-key bar below it) in `--color-bg-secondary`; a theme can
+           color each band on its own through the pane tokens (`app.css` § Pane surfaces). */
+        background-color: var(--color-pane-footer-bg);
         min-height: var(--pane-footer-min-height);
     }
 

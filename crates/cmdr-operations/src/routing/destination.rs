@@ -30,9 +30,8 @@ use crate::types::WriteOperationError;
 /// `~` expands for local volumes only, per the "never tilde-expand MTP/network
 /// paths" rule: on a share, `~` is an ordinary folder name.
 ///
-/// While escapes aren't live (`cmdr_fs::app_path::ESCAPES_LIVE`) the text's
-/// escape-range code points are LITERAL, each name spelled through the listed-name
-/// door, so the place is the one the `std::path` anchor named, byte for byte.
+/// The text is app spelling, escapes live (the transfer dialog sends the prefill's own
+/// address back), so the anchor reads it as the app's own spelling.
 ///
 /// # Errors
 ///
@@ -68,6 +67,10 @@ pub(super) fn resolve_dest_path_as(
     } else {
         None
     };
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "own-spelling round trip: `anchor_at_root` reads its text as the app's own spelling (`from_wire`), so it gets `native`'s"
+    )]
     let typed = match native {
         Some(native) => match cmdr_fs::volume::anchor_at_root(root, native.as_str()) {
             Err(AnchorRefusal::OffVolume) => Ok(native),
@@ -75,7 +78,7 @@ pub(super) fn resolve_dest_path_as(
             Ok(anchored) if anchored.kind() != native.kind() => Ok(native),
             anchored => anchored,
         },
-        None => cmdr_fs::volume::anchor_at_root(root, &literal_names(&expanded)),
+        None => cmdr_fs::volume::anchor_at_root(root, &expanded),
     };
     match typed {
         // A root or text the typed anchor has no reading for (a volume rooted at a native
@@ -90,24 +93,6 @@ pub(super) fn resolve_dest_path_as(
         }
         typed => typed,
     }
-}
-
-/// `text` with each name spelled as a listing spells it while escapes aren't live
-/// (`AppName::from_listed_text`): an escape-range code point is literal text.
-/// Separators, and the empty, `.`, and `..` names the anchor answers itself, stay
-/// as they are. Borrowed for text holding no escape-range code point (nearly all).
-fn literal_names(text: &str) -> Cow<'_, str> {
-    if cmdr_fs::app_path::ESCAPES_LIVE || !text.chars().any(cmdr_fs::app_path::is_escape) {
-        return Cow::Borrowed(text);
-    }
-    let names: Vec<Cow<'_, str>> = text
-        .split('/')
-        .map(|name| match cmdr_fs::app_path::AppName::from_listed_text(name) {
-            Ok(Cow::Owned(spelled)) => Cow::Owned(spelled.into_string()),
-            _ => Cow::Borrowed(name),
-        })
-        .collect();
-    Cow::Owned(names.join("/"))
 }
 
 /// A destination the anchor refused, as a write start reports it: the place the
@@ -150,7 +135,7 @@ impl crate::Operations {
         let path = resolve_dest_path(&drive, &dest_path).map_err(|_| no_such_destination(&dest_path))?;
         let resolved = volumes.resolve(dest_volume_id, &path).await;
         let Some(volume) = resolved.volume else {
-            return Err(dest_volume_missing(self.host(), dest_volume_id, path.as_str()).await);
+            return Err(dest_volume_missing(self.host(), dest_volume_id, &path.wire()).await);
         };
         if resolved.routed.is_some_and(|kind| !kind.takes_writes()) {
             return Err(destination_takes_no_writes(&volume));

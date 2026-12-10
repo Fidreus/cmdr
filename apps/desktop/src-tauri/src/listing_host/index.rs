@@ -16,6 +16,6 @@ impl ListingIndex for AppListingIndex {
     }
 
     fn verify_directory(&self, volume_id: &str, path: &AppPath) {
-        crate::index_host::index().verify_directory(volume_id, path.as_str());
+        crate::index_host::index().verify_directory(volume_id, &path.wire());
     }
 }

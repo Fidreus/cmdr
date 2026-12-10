@@ -44,7 +44,8 @@ export const menuCommands = [
   // View > Ask Cmdr (default ⌥⌘A; registered so a custom binding syncs its accelerator)
   'askCmdr.toggle',
   // Edit menu (custom MenuItems; the focus-routed dispatch exception in
-  // handle_menu_event doesn't change that their accelerators sync generically)
+  // handle_menu_event doesn't change that their accelerators sync generically).
+  'edit.undo',
   'edit.cut',
   'edit.copy',
   'edit.paste',

@@ -9,11 +9,11 @@ are O(archive) temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cm
 - `driver.rs`: managed lifecycle and delete routing. `engine.rs`: local/remote dispatch; `remote.rs`: pull, apply,
   upload, swap; `outage_wait.rs`: their outage wait. `edit_error.rs`: shared error leaf. `conflicts.rs`: archive-index
   resolution.
-- Per-shape routes: `copy_into.rs` (transfer routing, plus the remote-source pull), `move_out.rs`, and `compress.rs`.
-  Fresh creation uses `fresh_plan.rs` (sources/identity), `fresh_compress.rs` (managed driver), `fresh_zip.rs` /
-  `fresh_7z.rs` (producers), `fresh_pipeline.rs` (run, join), `fresh_publish.rs` (publish, settle), `fresh_rows.rs` (its
-  transfer-tree rows), and `fresh_validate.rs` (pre-publish checks). Create and rename routes: with their instant ops,
-  `../create.rs` and `../rename.rs`.
+- Per-shape routes: `copy_into.rs` (transfer routing, plus the remote-source pull), `move_out.rs`, `own_archive.rs` (out
+  onto its own archive: refused), and `compress.rs`. Fresh creation: `fresh_plan.rs` (sources/identity),
+  `fresh_compress.rs` (driver), `fresh_zip.rs` / `fresh_7z.rs` (producers), `fresh_pipeline.rs` (run, join),
+  `fresh_publish.rs` (publish, settle), `fresh_rows.rs` (tree rows), and `fresh_validate.rs` (pre-publish checks).
+  Create and rename routes: `../create.rs` and `../rename.rs`.
 
 ## Must-knows
 
@@ -42,8 +42,8 @@ are O(archive) temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cm
 - **Move OUT deletes only what durably landed**: extract, then ONE batch `{ delete }` over the sources that extracted
   with ZERO deep skips (a hard error deletes the durable prefix; cancel and rollback nothing), with
   `deletes_spare_hidden` so entries the reader hid stay. The deep `skipped_file_count` fold keeps the count honest.
-- **Unrepresentable entries (symlinks, fifos, devices, broken links) are SKIPPED, never lost**, and any skip suppresses
-  a move's source deletion. Every skip increments `skipped_count` and surfaces as `files_skipped`.
+- **Unrepresentable entries (links, special files, textless names) are SKIPPED, never lost or lossy**; any skip
+  suppresses a move's source deletion and counts in `skipped_count` (`files_skipped`).
 - **Conflicts are planned INSIDE the op**, against the working copy `run_managed_edit` hands the closure (a remote
   edit's is the pull). Stop-mode prompts per FILE (dirs merge silently), storing the sender BEFORE the emit.
 - **The terminal `files_processed` is `MutationProgress::entries_changed`**, ❌ not `entries_total`: deleting one file

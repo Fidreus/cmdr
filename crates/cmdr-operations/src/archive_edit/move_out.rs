@@ -6,7 +6,7 @@
 //! partially-interrupted move CONVERGES on retry instead of restarting.
 
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -17,7 +17,7 @@ use super::super::OperationEventSink;
 use super::super::event_sinks::SinkDecorator;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::super::state::WriteSettledGuard;
-use super::super::summary::volume_items;
+use super::super::summary::volume_items_at;
 use super::super::types::ReadOnlySide;
 use super::super::types::{
     CancelRollback, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationError,
@@ -25,12 +25,12 @@ use super::super::types::{
 };
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, run_managed_edit, to_write_error};
-use super::routing::{ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use crate::transfer::volume::failed_path_text;
 use cmdr_archive::mutator::{self, Changeset, MutationError};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
-// The archive engine keys its sources by `std::path`; the copy engine takes app paths.
-use crate::transfer::volume::on_volume;
 
 impl crate::Operations {
     /// Routes a MOVE whose SOURCE is inside a zip (extract-out + delete-inside) to a
@@ -73,10 +73,10 @@ impl crate::Operations {
         events: Arc<dyn OperationEventSink>,
         source_volume_id: String,
         source_volume: Arc<dyn Volume>,
-        source_paths: Vec<PathBuf>,
+        source_paths: Vec<AppPathBuf>,
         dest_volume_id: String,
         dest_volume: Arc<dyn Volume>,
-        dest_path: PathBuf,
+        dest_path: AppPathBuf,
         config: VolumeCopyConfig,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Resolve the one archive every source belongs to, and the inner path of each
@@ -85,25 +85,28 @@ impl crate::Operations {
             path: String::new(),
             message: "no entries to move".into(),
         })?;
-        let (archive_path, _) = cmdr_fs::archive_format::archive_boundary_candidate(first)
-            .ok_or_else(|| read_only_error(first, ReadOnlySide::Source))?;
+        let (archive_path, _) = archive_and_inner(first).ok_or_else(|| read_only_error(first, ReadOnlySide::Source))?;
         // Moving OUT of a read-only archive would need to DELETE the source entries;
         // tar/7z can't be edited, so refuse (copy-out still works via the read path).
         ensure_zip_writable(&archive_path, ReadOnlySide::Source)?;
         // The inner (archive-root-relative) path of each top-level source, kept
         // paired with the source so the delete batch can be filtered to exactly the
         // sources that extract in full.
-        let mut inner_by_source: Vec<(PathBuf, String)> = Vec::with_capacity(source_paths.len());
+        let mut inner_by_source: Vec<(AppPathBuf, String)> = Vec::with_capacity(source_paths.len());
         for source in &source_paths {
-            let (source_archive, inner) = cmdr_fs::archive_format::archive_boundary_candidate(source)
-                .ok_or_else(|| read_only_error(source, ReadOnlySide::Source))?;
+            let (source_archive, inner) =
+                archive_and_inner(source).ok_or_else(|| read_only_error(source, ReadOnlySide::Source))?;
             if source_archive != archive_path {
                 return Err(WriteOperationError::IoError {
-                    path: source.display().to_string(),
+                    path: failed_path_text(source),
                     message: "can't move entries out of more than one archive at once".into(),
                 });
             }
-            inner_by_source.push((source.clone(), normalize_inner_path(&inner)));
+            // An entry name is text, so a source whose name isn't names no entry.
+            let inner = normalize_inner_path(&inner).ok_or_else(|| WriteOperationError::SourceNotFound {
+                path: failed_path_text(source),
+            })?;
+            inner_by_source.push((source.clone(), inner));
         }
 
         let operation_id = OperationId::from(cmdr_operation_log::new_operation_id());
@@ -117,11 +120,11 @@ impl crate::Operations {
         let summary = OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
-            items: Some(volume_items(
+            items: Some(volume_items_at(
                 &*source_volume,
                 &source_paths,
                 config.source_kinds,
-                Some((&*dest_volume, &dest_path)),
+                Some((&*dest_volume, &*dest_path)),
             )),
         };
         let descriptor = OperationDescriptor {
@@ -177,12 +180,9 @@ impl crate::Operations {
                     op_id.as_str(),
                     &state,
                     Arc::clone(&source_volume),
-                    &source_paths
-                        .iter()
-                        .map(|path| on_volume(path).into_owned())
-                        .collect::<Vec<_>>(),
+                    &source_paths,
                     Arc::clone(&dest_volume),
-                    &on_volume(&dest_path),
+                    &dest_path,
                     &config,
                 )
                 .await;
@@ -242,7 +242,7 @@ impl crate::Operations {
                 } else {
                     Vec::new()
                 };
-                let moving: Vec<&(PathBuf, String)> =
+                let moving: Vec<&(AppPathBuf, String)> =
                     inner_by_source.iter().filter(|(src, _)| landed.contains(src)).collect();
                 // The first source the rewrite would drop: what a refused rewrite
                 // names as the original that stayed.
@@ -368,8 +368,8 @@ impl crate::Operations {
                         let err = match (extract_error, first_moving) {
                             (Some(extract_error), _) => left.beside(extract_error),
                             (None, Some(first)) => WriteOperationError::SourceNotRemoved {
-                                path: first.display().to_string(),
-                                landed_at: dest_path.display().to_string(),
+                                path: failed_path_text(&first),
+                                landed_at: failed_path_text(&dest_path),
                                 cause: Box::new(left.beside(err)),
                             },
                             (None, None) => left.beside(err),
@@ -403,7 +403,7 @@ pub(super) struct SuppressTerminalsSink {
     /// Top-level sources that extracted in FULL (every file durably written,
     /// zero deep skips), collected via `note_source_landed_clean`. The compound
     /// op deletes exactly these from the archive.
-    landed_clean: Mutex<Vec<PathBuf>>,
+    landed_clean: Mutex<Vec<AppPathBuf>>,
 }
 
 impl SuppressTerminalsSink {
@@ -426,7 +426,7 @@ impl SinkDecorator for SuppressTerminalsSink {
     }
     fn emit_cancelled(&self, _event: WriteCancelledEvent) {}
     fn emit_error(&self, _event: WriteErrorEvent) {}
-    fn note_source_landed_clean(&self, source: &Path) {
-        self.landed_clean.lock_ignore_poison().push(source.to_path_buf());
+    fn note_source_landed_clean(&self, source: &AppPath) {
+        self.landed_clean.lock_ignore_poison().push(source.to_owned());
     }
 }

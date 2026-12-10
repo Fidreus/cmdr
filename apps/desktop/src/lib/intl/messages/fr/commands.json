@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Annuler} windows {Annuler} other {Annuler}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.} windows {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.} other {Ouvre l’historique des opérations pour choisir sur quoi revenir en arrière. Dans un champ de texte, annule votre saisie.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Afficher ou masquer la barre des menus",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Recharger le thème",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Relit votre fichier de thème et l’applique",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Paramètres > Apparence > Couleurs et formats.} linuxGnome {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Préférences > Apparence > Couleurs et formats.} linuxKde {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans « Configurer Cmdr » > Apparence > Couleurs et formats.} other {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Réglages > Apparence > Couleurs et formats.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Fichier de thème rechargé. Tout est en ordre.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Trier par nom",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Ouvrir le fichier ou le dossier",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Parcourir le contenu",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Entre dans l’archive, le document ou le paquet d’application sous le curseur, quel que soit le réglage de la touche Entrée. Ouvre tout le reste comme la touche Entrée.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Ouvrir dans l’app",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Ouvre l’élément sous le curseur dans l’app choisie par vos règles, sinon dans son application par défaut, quel que soit le réglage de la touche Entrée.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Aller au dossier parent",
   "@commands.navParent.label": {

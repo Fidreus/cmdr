@@ -15,14 +15,15 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::manager::{self, OperationDescriptor};
 use super::super::source_binding::{ExpectedSources, retain_bound_sources_on};
 use super::super::state::{WriteOperationState, WriteSettledGuard};
-use super::super::summary::volume_items;
-use super::super::transfer::volume::{PathRole, unregistered_volume_error};
+use super::super::summary::{path_summary_at, volume_items_at};
+use super::super::transfer::volume::{PathRole, failed_path_text, unregistered_volume_error};
 use super::super::types::{
     WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationStartResult, WriteOperationType,
 };
-use super::super::{journal, path_summary, scan_bridge};
+use super::super::{journal, scan_bridge};
 use super::already_gone::{self, AlreadyGoneSink};
 use super::volume_walker::delete_volume_files_with_progress_probed;
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::LaneKey;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
 
@@ -37,7 +38,7 @@ impl super::super::Operations {
     pub(crate) fn start_volume_delete(
         &self,
         events: Arc<dyn OperationEventSink>,
-        sources: Vec<std::path::PathBuf>,
+        sources: Vec<AppPathBuf>,
         config: WriteOperationConfig,
         volume_id: String,
         initiator: Initiator,
@@ -53,11 +54,11 @@ impl super::super::Operations {
             .as_ref()
             .map(|volume| volume.lane_key())
             .unwrap_or_else(|| LaneKey::new(volume_id.clone()));
-        let mut summary = path_summary(&sources, None, config.source_kinds);
+        let mut summary = path_summary_at(&sources, config.source_kinds);
         // The volume names where the items are, the way a person reads it; an
         // unregistered one (it surfaces as not-found on admission) keeps the raw path.
         if let Some(volume) = &volume {
-            summary.items = Some(volume_items(&**volume, &sources, config.source_kinds, None));
+            summary.items = Some(volume_items_at(&**volume, &sources, config.source_kinds, None));
         }
 
         let descriptor = OperationDescriptor {
@@ -108,7 +109,7 @@ struct DeferredDelete {
     operation_id: OperationId,
     state: Arc<WriteOperationState>,
     volume_id: String,
-    sources: Vec<std::path::PathBuf>,
+    sources: Vec<AppPathBuf>,
     config: WriteOperationConfig,
     initiator: Initiator,
     expected_sources: Option<ExpectedSources>,
@@ -187,7 +188,7 @@ async fn run_volume_delete(
     op_id: &str,
     state: &Arc<WriteOperationState>,
     volume_id: &str,
-    sources: Vec<std::path::PathBuf>,
+    sources: Vec<AppPathBuf>,
     config: &WriteOperationConfig,
     expected_sources: Option<&ExpectedSources>,
 ) -> ExecutionStatus {
@@ -195,7 +196,7 @@ async fn run_volume_delete(
     let Some(volume) = state.scope().host().volumes().get(volume_id) else {
         let first_source = sources
             .first()
-            .map_or_else(|| volume_id.to_string(), |p| p.display().to_string());
+            .map_or_else(|| volume_id.to_string(), |p| failed_path_text(p));
         events.emit_error(WriteErrorEvent::new(
             op_id.to_string(),
             WriteOperationType::Delete,

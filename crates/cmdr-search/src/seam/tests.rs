@@ -27,6 +27,7 @@ const MOUNT: &str = "/Volumes/fake";
 /// A source whose answers are set per test, and which counts the scope lookups.
 struct Fake {
     arena: SearchIndex,
+    root: &'static str,
     scope: Result<HashMap<&'static str, i64>, ()>,
     range: Result<HashMap<i64, u64>, ()>,
     fill: Result<HashMap<i64, u64>, ()>,
@@ -37,6 +38,7 @@ impl Fake {
     fn new() -> Self {
         Self {
             arena: arena(),
+            root: MOUNT,
             scope: Ok(HashMap::from([("/docs", 2)])),
             range: Ok(HashMap::from([(2, 5_000), (4, 50)])),
             fill: Ok(HashMap::from([(2, 5_000), (4, 50)])),
@@ -58,7 +60,7 @@ impl SearchRows for Fake {
     }
 
     fn path_prefix(&self) -> &str {
-        MOUNT
+        self.root
     }
 
     fn resolve_scope(&self, index_paths: &[&str]) -> Result<Vec<Option<i64>>, SourceError> {
@@ -221,6 +223,35 @@ fn the_caller_spelling_is_what_unresolved_reports() {
     )
     .expect("answers");
     assert_eq!(half.unresolved_scopes, ["~/missing"]);
+}
+
+/// Regression (#1452, #1453): a drive-rooted volume's rows read as app paths with one
+/// slash after the drive (`D:/docs/report.pdf`, ❌ not `D://…`), and the Windows boot
+/// volume's carry their drive (`C:/docs/…`, ❌ not `/docs/…`), so a row's path is what a
+/// pane, a scope, and the live walk spell. Windows-shaped, on every host.
+#[test]
+fn a_drive_rooted_volume_lists_its_rows_under_the_drive() {
+    for root in ["C:/", "D:/"] {
+        let fake = Fake { root, ..Fake::new() };
+        let scope = format!("{root}docs");
+        let half = search(&fake, &query("*"), &[&scope]).expect("the search answers");
+        let mut paths: Vec<&str> = half.entries.iter().map(|e| e.path.as_str()).collect();
+        paths.sort_unstable();
+        assert_eq!(
+            paths,
+            [
+                format!("{root}docs"),
+                format!("{root}docs/old"),
+                format!("{root}docs/report.pdf")
+            ],
+            "root {root}"
+        );
+
+        let whole = search(&fake, &query("docs"), &[root]).expect("the search answers");
+        assert_eq!(whole.entries[0].path, format!("{root}docs"), "root {root}");
+        let volume_relative = search(&fake, &query("*"), &["/docs"]).expect("the search answers");
+        assert_eq!(volume_relative.unresolved_scopes, ["/docs"], "a drive's rows carry it");
+    }
 }
 
 // ── Folder sizes ─────────────────────────────────────────────────────

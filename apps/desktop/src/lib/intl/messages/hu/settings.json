@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Témamód",
+  "settings.theme.mode.label": "Világos vagy sötét mód",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Világos",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "téma, sötét, világos, sötét mód, világos mód, éjszakai mód, mód, megjelenés, szín",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Téma",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Beépített témával vagy saját témafájllal színezi át a Cmdrt.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "színséma, paletta, színek, színvilág, egyéni, testreszabás, skin, retró, kinézet, stílus",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept as is (brand; the key's description says keep it)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retró kék",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klasszikus szürke",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholders only; Hungarian adds an aside in parentheses the same way."
+  },
+  "settings.theme.option.openFolder": "Témamappa megnyitása",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Kiinduló téma létrehozása",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Ellenőrzés…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {A témákhoz Safari 16.4-es vagy újabb verzió kell. Frissítsd a macOS-t, hogy használhasd őket.} other {A témákhoz a rendszer webmotorjának újabb verziója kell. Frissítsd a rendszert, hogy használhasd őket.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Ezt a témád állítja be. Ha módosítanád, válassz másik témát.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "A témád színe",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "A Cmdr nem tudta létrehozni a témamappát. Ellenőrizd, hogy a Cmdr app adatmappája nincs-e csak olvashatóra állítva.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "A lemez túl sokáig nem válaszolt. Próbáld újra egy pillanat múlva.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Nincs probléma ebben a fájlban: <code>{fileName}</code>. Minden mentés eredménye itt jelenik meg.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {Egy dolgot kell javítani a fájlban (<code>{fileName}</code>):} other {{countText} dolgot kell javítani a fájlban (<code>{fileName}</code>):}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Ennek a témának csak sötét színei vannak, ezért világos módban a Cmdr a saját kinézetét mutatja.} other {Ennek a témának csak világos színei vannak, ezért sötét módban a Cmdr a saját kinézetét mutatja.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "{lineText}. sor, {columnText}. oszlop:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {Egy probléma van ebben a fájlban: <code>{fileName}</code>} other {{countText} probléma van ebben a fájlban: <code>{fileName}</code>}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {És még egy.} other {És még {countText}.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Fájl megnyitása",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Összes probléma megjelenítése",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Ez nem érvényes TOML. Nézd meg, nem hiányzik-e egy idézőjel vagy zárójel, és nem szerepel-e kétszer egy kulcs.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "A Cmdr nem ismeri ezt a kulcsot: <code>{key}</code>, ezért kihagyja ezt a sort.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "A Cmdr nem ismeri ezt a kulcsot: <code>{key}</code>. Erre gondoltál: <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> színt vár, például <code>#4b8fe0</code>, de <code>{value}</code> nem szín.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> értéke nem lehet áttetsző szín, mert az ablakot is ez tölti ki. Vedd ki belőle az átlátszóságot.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> idézőjelek közé tett betűtípusnév-listát vár, egy általános betűcsaláddal a végén, például <code>monospace</code>. <code>{value}</code> nem ilyen.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> egész számot vár {minText} és {maxText} között.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> idézőjelek közé tett szöveget vár.} appearance {<code>{key}</code> ezek egyikét várja idézőjelek között: <code>light</code>, <code>dark</code> vagy <code>system</code>.} builtInId {<code>{key}</code> egy beépített téma azonosítóját várja idézőjelek között, például <code>retro-blue</code>.} color {<code>{key}</code> színt vár idézőjelek között, például <code>#4b8fe0</code>.} accentColor {<code>{key}</code> színt (például <code>#4b8fe0</code>) vagy <code>system</code> értéket vár idézőjelek között.} opaqueColor {<code>{key}</code> nem áttetsző színt vár idézőjelek között, például <code>#4b8fe0</code>.} fontStack {<code>{key}</code> idézőjelek közé tett betűtípusnév-listát vár, egy általános betűcsaláddal a végén, például <code>monospace</code>.} integer {<code>{key}</code> egész számot vár.} other {<code>{key}</code> kulcsokat tartalmazó szakaszt vár, nem egyetlen értéket.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> nem állhat a <code>[light]</code> szakaszban. Tedd a fájl elejére, minden szakasz elé.} dark {<code>{key}</code> nem állhat a <code>[dark]</code> szakaszban. Tedd a fájl elejére, minden szakasz elé.} other {A Cmdrben nincs <code>{key}</code> nevű szakasz. Tedd ezeket a kulcsokat a fájl elejére, vagy a <code>[light]</code> vagy a <code>[dark]</code> szakaszba.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "A Cmdrben nincs <code>{id}</code> nevű beépített téma.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> a típus szerinti színeknek van fenntartva, ezeket egy későbbi verzió adja hozzá. A Cmdr ellenőrzi, de még nem használja.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Még egy probléma nincs felsorolva. Előbb ezeket javítsd ki.} other {Még {countText} probléma nincs felsorolva. Előbb ezeket javítsd ki.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "A témafájl üres, ezért a Cmdr a téma utolsó működő változatát használja tovább.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "A témafájl nagyobb, mint {sizeText}, ezért a Cmdr a téma utolsó működő változatát használja tovább.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "A témafájl nem egyszerű szöveg, ezért a Cmdr a téma utolsó működő változatát használja tovább. Mentsd UTF-8 kódolású szövegként.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "A kiválasztott téma nem olyan fájl, amelyet a Cmdr be tud olvasni. Válassz másik témát.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "A Cmdr most nem tudja megnyitni a témafájlt, ezért a téma utolsó működő változatát használja tovább. Nézd meg, hogy te meg tudod-e nyitni.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "A témafájl eltűnt, ezért a Cmdr a téma utolsó működő változatát használja tovább. Tedd vissza, vagy válassz másik témát.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "A témafájl új neve: <code>{newName}</code>. Válaszd ki újra a Téma listában, ha továbbra is használnád.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "A témafájl nem volt meg, amikor a Cmdr elindult. Tedd a témamappába, vagy válassz másik témát.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Még nincs témamappa. Válaszd a „Témamappa megnyitása” lehetőséget, add hozzá a fájlodat, aztán futtasd a „Téma újratöltése” parancsot.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "A témamappában több témafájl van, mint amennyit a lista meg tud jeleníteni, ezért a lista csak az első {maxText} fájlt mutatja.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> olyan betűtípusokat nevez meg, amelyek nincsenek telepítve (<code>{stack}</code>), ezért a Cmdr tartalék betűtípust használ.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Az elemnevek kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} mutedText {A méretek és dátumok kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} cursorText {A kurzor alatti elem kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} selectionText {A kijelölt elemek kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} selectionCursorText {A kurzor alatti kijelölt elem kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} selectionUnfocusedCursorText {A másik panel kurzora alatti kijelölt elem kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} errorText {A problémaüzenetek kontrasztja {ratioText}:1, a kényelmes olvasáshoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.} other {A mezők és gombok körvonalának kontrasztja {ratioText}:1, a jó láthatósághoz legalább {minimumText}:1 kell. Módosítsd ezeket: <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Appszín",
   "@settings.appearance.appColor.label": {
@@ -592,9 +782,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Alkalmazáscsomagok",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Mit tesz az Enter",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip archívumok",
   "@settings.archives.zip.label": {
@@ -604,9 +794,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Mit tesz az Enter egy zip fájlon.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Mit tesz az Enter egy archívumon: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Dokumentumok és csomagok",
   "@settings.archives.ooxml.label": {
@@ -616,9 +806,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Mit tesz az Enter egy .docx, .xlsx, .pptx, .jar vagy .apk fájlon.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Mit tesz az Enter egy dokumentumon vagy csomagon: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Alkalmazáscsomagok",
   "@settings.archives.bundle.label": {
@@ -628,9 +818,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Mit tesz az Enter egy .app, .bundle vagy .framework fájlon.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Mit tesz az Enter egy alkalmazáscsomagon: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Ha inkább az appjában nyitnád meg, nyomd meg ezt: <openKey></openKey>.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Ha inkább böngésznél benne, nyomd meg ezt: <browseKey></browseKey>.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Mindig megnyitás: <openKey></openKey>, mindig böngészés: <browseKey></browseKey>.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Böngészés",
   "@settings.archives.opt.browse": {
@@ -2030,7 +2232,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "A Mappák szinkronizálása nem fut le, ha az egyik oldal elemeinek ennél nagyobb hányadát törölné. Így még azelőtt kiszűri az üres vagy rossz mappából indított tükrözést, hogy az kiürítené a másikat. A 100 kikapcsolja az ellenőrzést.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "szinkron, tükrözés, törlés, eltávolítás, korlát, határ, biztonság, védelem, százalék, arány, véletlen",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2324,6 +2526,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Appok fájltípusokhoz",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a macOS választása.} windows {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a Windows választása.} other {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a rendszered választása.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Még nincs szabály, ezért minden fájl a szokásos appjában nyílik meg.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Szabály hozzáadása…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Szerkesztés",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Eltávolítás",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "{appName} nincs telepítve",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Az Enter ezeknek a fájloknak a tartalmát böngészi: {extensions}. Ha megnyomod ezt: <openKey></openKey>, {appName} nyitja meg őket.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Az Enter ezeknek a fájloknak a tartalmát böngészi: {extensions}. A Megnyitás appban paranccsal {appName} nyitja meg őket.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Új szabály",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Szabály: {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Kiterjesztések",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Például flac, mp3. Vesszővel vagy szóközzel válaszd el őket.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Megnyitás ezzel",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "App kiválasztása",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "App kiválasztása…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Mentés",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Mégsem",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Válaszd ki, melyik app nyissa meg ezeket a fájlokat.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "A Cmdr nem tudta menteni ezt a szabályt. Próbáld újra egy pillanat múlva.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Írj be legalább egy kiterjesztést, például flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "„{extension}” nem tűnik fájlkiterjesztésnek.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} már egy másik szabályban van, és ebben az appban nyílik meg: {appName}. Előbb vedd ki abból a szabályból.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} már egy másik szabályban van. Előbb vedd ki abból a szabályból.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "A szabályok szerkesztés közben megváltoztak. Nézd át a listát, aztán ments újra.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Mentve. Mostantól minden {extensions} végű fájl ebben az appban nyílik meg: {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Szabály eltávolítva: {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "megnyitás ezzel, mindig ezzel nyissa meg, alapértelmezett app, alapértelmezett alkalmazás, alapértelmezett program, fájltípus, fájltársítás, társítás, kiterjesztés, szabály, szabályok, melyik app nyissa meg, fájlok megnyitása, megnyitás, társított app",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Ha egy másik app a „Megjelenítés a Finderben” parancsot futtatja, a Cmdr megnyitja azt a mappát, és a kurzort a fájlra teszi. Minden másban a Finder marad az alapértelmezett fájlkezelőd.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2447,6 +2761,10 @@
   "settings.section.archives": "Archívumok",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Fájlok megnyitása",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Dupla kattintás a panel hátterére a szülőmappába lépéshez",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2909,9 +3227,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Mit tesz az Enter az archívumokon és alkalmazáscsomagokon: böngészés, megnyitás vagy rákérdezés.",
+  "settings.summary.archives": "Zip- és 7z-archívumok készítése: a formátum és a tömörítés mértéke.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Mit tesz az Enter az archívumokon és alkalmazáscsomagokon, és melyik app nyissa meg az egyes fájltípusokat.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Letöltési értesítések, a globális billentyűparancs, amellyel a legutóbbi letöltéshez ugorhatsz, és figyelmeztetések, ha kevés a lemezterület.",
   "@settings.summary.notifications": {

@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use super::*;
+use crate::app_name;
 use crate::app_path::PathArithmetic;
 use crate::ignore_poison::IgnorePoison;
 use crate::volume::{ListingProgress, ScanOutages, ScanReadJudge, ScanReadNext, ScanStop, ScanStopSignal};
@@ -59,7 +60,7 @@ impl FakeTree {
             .iter()
             .map(|(name, is_dir, size)| {
                 let child = format!("{}/{name}", path.trim_end_matches('/'));
-                let mut entry = FileEntry::new(name.to_string(), child, *is_dir, false);
+                let mut entry = FileEntry::test_row(name, child, *is_dir, false);
                 entry.size = (!*is_dir).then_some(*size);
                 entry.modified_at = (!*is_dir).then_some(DATED_FROM + *size);
                 entry
@@ -80,7 +81,7 @@ impl FakeTree {
     /// find something to count.
     fn with_symlinked_dir(mut self, parent: &str, name: &str) -> Self {
         let child = format!("{}/{name}", parent.trim_end_matches('/'));
-        let entry = FileEntry::new(name.to_string(), child, true, true);
+        let entry = FileEntry::test_row(name, child, true, true);
         self.dirs.entry(parent.to_string()).or_default().push(entry);
         self
     }
@@ -95,13 +96,16 @@ impl ScanSource for FakeTree {
         Box::pin(async move {
             let key = path.as_str().to_string();
             self.drop_if_armed(&key)?;
-            let name = path.file_name().map(str::to_string).unwrap_or_default();
+            let name = path
+                .file_name()
+                .map(|name| name.as_str().to_owned())
+                .unwrap_or_default();
             if self.dirs.contains_key(&key) {
-                return Ok(FileEntry::new(name, key, true, false));
+                return Ok(FileEntry::test_row(name, key, true, false));
             }
             match self.files.get(&key) {
                 Some(size) => {
-                    let mut entry = FileEntry::new(name, key, false, false);
+                    let mut entry = FileEntry::test_row(name, key, false, false);
                     entry.size = Some(*size);
                     entry.modified_at = Some(DATED_FROM + *size);
                     Ok(entry)
@@ -146,7 +150,7 @@ fn a_tree_thousands_of_levels_deep_scans_on_a_small_stack() {
         .stack_size(256 * 1024)
         .spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
-            runtime.block_on(async { scan_tree(&tree, Path::new("/top"), &ScanBoundary::silent()).await })
+            runtime.block_on(async { scan_tree(&tree, crate::app_path!("/top"), &ScanBoundary::silent()).await })
         })
         .unwrap()
         .join()
@@ -170,7 +174,10 @@ async fn a_backend_that_keeps_files_gets_every_files_size_and_date() {
     let boundary = ScanBoundary::silent();
     let batch = scan_trees(
         &tree,
-        &[PathBuf::from("/top"), PathBuf::from("/other/c.txt")],
+        &[
+            crate::app_path!("/top").to_owned(),
+            crate::app_path!("/other/c.txt").to_owned(),
+        ],
         &boundary,
     )
     .await
@@ -202,7 +209,10 @@ async fn the_walk_records_every_entry_under_the_callers_paths() {
 
     scan_trees(
         &tree,
-        &[PathBuf::from("/top"), PathBuf::from("/other/c.txt")],
+        &[
+            crate::app_path!("/top").to_owned(),
+            crate::app_path!("/other/c.txt").to_owned(),
+        ],
         &boundary,
     )
     .await
@@ -211,12 +221,12 @@ async fn the_walk_records_every_entry_under_the_callers_paths() {
     assert_eq!(
         recording.sorted(),
         vec![
-            Recorded::Dir("/top".into()),
-            Recorded::Dir("/top/sub".into()),
-            Recorded::File("/other/c.txt".into(), 7),
-            Recorded::File("/top/a.txt".into(), 10),
-            Recorded::File("/top/link".into(), 0),
-            Recorded::File("/top/sub/b.txt".into(), 5),
+            Recorded::dir("/top"),
+            Recorded::dir("/top/sub"),
+            Recorded::file("/other/c.txt", 7),
+            Recorded::file("/top/a.txt", 10),
+            Recorded::file("/top/link", 0),
+            Recorded::file("/top/sub/b.txt", 5),
         ]
     );
 }
@@ -244,9 +254,16 @@ async fn a_walk_leaving_out_os_junk_files_neither_counts_nor_records_them() {
         .recording_to(Arc::clone(&recording) as Arc<dyn crate::volume::ScanRecorder>)
         .leaving_out(OsJunkFiles::Skip);
 
-    let batch = scan_trees(&tree, &[PathBuf::from("/top"), PathBuf::from(&picked)], &boundary)
-        .await
-        .expect("the batch");
+    let batch = scan_trees(
+        &tree,
+        &[
+            crate::app_path!("/top").to_owned(),
+            crate::testing::app_path_of_wire(&picked),
+        ],
+        &boundary,
+    )
+    .await
+    .expect("the batch");
 
     assert_eq!(
         batch.aggregate.file_count, 3,
@@ -254,11 +271,11 @@ async fn a_walk_leaving_out_os_junk_files_neither_counts_nor_records_them() {
     );
     assert_eq!(batch.aggregate.total_bytes, 18);
     let mut want = vec![
-        Recorded::Dir("/top".into()),
-        Recorded::Dir(junk_folder.clone().into()),
-        Recorded::File(picked.into(), 3),
-        Recorded::File(format!("{junk_folder}/b.txt").into(), 5),
-        Recorded::File("/top/a.txt".into(), 10),
+        Recorded::dir("/top"),
+        Recorded::dir(&junk_folder),
+        Recorded::file(&picked, 3),
+        Recorded::file(&format!("{junk_folder}/b.txt"), 5),
+        Recorded::file("/top/a.txt", 10),
     ];
     want.sort();
     assert_eq!(recording.sorted(), want);
@@ -268,7 +285,7 @@ async fn a_walk_leaving_out_os_junk_files_neither_counts_nor_records_them() {
 async fn a_backend_that_does_not_keep_files_gets_none() {
     let tree = FakeTree::new().with_dir("/top", &[("a.txt", false, 10)]);
     let boundary = ScanBoundary::silent();
-    let batch = scan_trees(&tree, &[PathBuf::from("/top")], &boundary)
+    let batch = scan_trees(&tree, &[crate::app_path!("/top").to_owned()], &boundary)
         .await
         .expect("the batch");
     assert_eq!(batch.files, None);
@@ -290,7 +307,9 @@ async fn a_subtree_counts_every_level_and_keeps_dedup_in_lockstep() {
         .with_dir("/top/deep", &[("b.txt", false, 32), ("c.txt", false, 8)]);
     let boundary = ScanBoundary::silent();
 
-    let scan = scan_tree(&tree, Path::new("/top"), &boundary).await.expect("the walk");
+    let scan = scan_tree(&tree, crate::app_path!("/top"), &boundary)
+        .await
+        .expect("the walk");
 
     assert_eq!(scan.file_count, 3);
     assert_eq!(scan.dir_count, 2, "the top and the nested directory both count");
@@ -307,7 +326,7 @@ async fn a_single_file_is_one_file_and_no_directory() {
     let tree = FakeTree::new().with_dir("/top", &[("a.txt", false, 10)]);
     let boundary = ScanBoundary::silent();
 
-    let scan = scan_tree(&tree, Path::new("/top/a.txt"), &boundary)
+    let scan = scan_tree(&tree, crate::app_path!("/top/a.txt"), &boundary)
         .await
         .expect("the walk");
 
@@ -324,7 +343,9 @@ async fn the_walk_lists_each_directory_once_and_stats_no_child() {
         .with_dir("/top/deep", &[("c.txt", false, 4)]);
     let boundary = ScanBoundary::silent();
 
-    scan_tree(&tree, Path::new("/top"), &boundary).await.expect("the walk");
+    scan_tree(&tree, crate::app_path!("/top"), &boundary)
+        .await
+        .expect("the walk");
 
     assert_eq!(tree.listings_of("/top"), 1);
     assert_eq!(tree.listings_of("/top/deep"), 1);
@@ -340,7 +361,10 @@ async fn a_batch_keeps_climbing_across_paths_rather_than_restarting() {
     let boundary = ScanBoundary::new(Some(&on_progress));
     let batch = scan_trees(
         &tree,
-        &[PathBuf::from("/top/a.txt"), PathBuf::from("/top/b.txt")],
+        &[
+            crate::app_path!("/top/a.txt").to_owned(),
+            crate::app_path!("/top/b.txt").to_owned(),
+        ],
         &boundary,
     )
     .await
@@ -362,14 +386,21 @@ async fn a_batch_of_one_carries_the_top_level_type_and_a_batch_of_two_does_not()
         .with_dir("/top", &[("only", true, 0), ("a.txt", false, 3)])
         .with_dir("/top/only", &[]);
 
-    let one = scan_trees(&tree, &[PathBuf::from("/top/only")], &ScanBoundary::silent())
-        .await
-        .expect("the batch");
+    let one = scan_trees(
+        &tree,
+        &[crate::app_path!("/top/only").to_owned()],
+        &ScanBoundary::silent(),
+    )
+    .await
+    .expect("the batch");
     assert!(one.aggregate.top_level_is_directory);
 
     let two = scan_trees(
         &tree,
-        &[PathBuf::from("/top/only"), PathBuf::from("/top/a.txt")],
+        &[
+            crate::app_path!("/top/only").to_owned(),
+            crate::app_path!("/top/a.txt").to_owned(),
+        ],
         &ScanBoundary::silent(),
     )
     .await
@@ -382,7 +413,7 @@ async fn a_destination_that_is_not_there_yet_clashes_with_nothing() {
     // ❗ Otherwise "paste into a folder I'm about to create" reads as a failure.
     let tree = FakeTree::new();
 
-    let conflicts = scan_conflicts(&tree, &[item("a.txt", 1, false)], Path::new("/not-yet"))
+    let conflicts = scan_conflicts(&tree, &[item("a.txt", 1, false)], crate::app_path!("/not-yet"))
         .await
         .expect("a missing destination is not an error");
 
@@ -400,7 +431,7 @@ async fn a_conflict_carries_both_sides_so_a_dialog_can_word_it() {
             item("keep", 0, true),
             item("new.txt", 7, false),
         ],
-        Path::new("/dest"),
+        crate::app_path!("/dest"),
     )
     .await
     .expect("the listing");
@@ -423,9 +454,9 @@ async fn a_conflict_carries_both_sides_so_a_dialog_can_word_it() {
 /// clash).
 #[test]
 fn the_pairing_maps_both_sides_field_by_field() {
-    let mut sized = FileEntry::new("report.txt".into(), "/dest/report.txt".into(), false, false);
+    let mut sized = FileEntry::test_row("report.txt", "/dest/report.txt", false, false);
     sized.modified_at = Some(1_600_000_000);
-    let mut folder_slot = FileEntry::new("Photos".into(), "/dest/Photos".into(), false, false);
+    let mut folder_slot = FileEntry::test_row("Photos", "/dest/Photos", false, false);
     folder_slot.size = Some(12);
     let dest = [sized, folder_slot];
 
@@ -484,10 +515,10 @@ fn the_pairing_maps_both_sides_field_by_field() {
 /// name, and an exact match wins over a look-alike.
 #[test]
 fn a_name_the_destination_spells_another_way_is_a_conflict() {
-    let composed = FileEntry::new("caf\u{e9}.txt".into(), "/dest/caf\u{e9}.txt".into(), false, false);
-    let cased = FileEntry::new("readme.md".into(), "/dest/readme.md".into(), false, false);
-    let exact = FileEntry::new("r\u{e9}sz".into(), "/dest/r\u{e9}sz".into(), true, false);
-    let look_alike = FileEntry::new("re\u{301}sz".into(), "/dest/re\u{301}sz".into(), true, false);
+    let composed = FileEntry::test_row("caf\u{e9}.txt", "/dest/caf\u{e9}.txt", false, false);
+    let cased = FileEntry::test_row("readme.md", "/dest/readme.md", false, false);
+    let exact = FileEntry::test_row("r\u{e9}sz", "/dest/r\u{e9}sz", true, false);
+    let look_alike = FileEntry::test_row("re\u{301}sz", "/dest/re\u{301}sz", true, false);
     let dest = [composed, cased, look_alike, exact];
 
     let source = [
@@ -535,7 +566,7 @@ async fn a_symlinked_directory_counts_as_one_entry_and_is_never_walked() {
         .with_dir("/elsewhere", &[("a.bin", false, 500), ("b.bin", false, 700)])
         .with_symlinked_dir("/src", "elsewhere");
 
-    let scan = scan_one(&tree, Path::new("/src")).await.expect("the scan runs");
+    let scan = scan_one(&tree, crate::app_path!("/src")).await.expect("the scan runs");
 
     assert_eq!(scan.dir_count, 1, "only `/src` itself is a directory here");
     assert_eq!(
@@ -575,7 +606,7 @@ async fn a_stopped_walk_returns_cancelled_rather_than_a_short_total() {
     let signal = crate::volume::scan_stop::TestScanStop::already_stopping();
     let boundary = ScanBoundary::silent().stopping_at(stop_from(&signal));
 
-    let outcome = scan_trees(&tree, &[PathBuf::from("/top")], &boundary).await;
+    let outcome = scan_trees(&tree, &[crate::app_path!("/top").to_owned()], &boundary).await;
 
     assert!(
         matches!(outcome, Err(VolumeError::Cancelled(_))),
@@ -592,7 +623,7 @@ async fn a_stopped_walk_never_issues_the_listing_it_was_about_to() {
     let signal = crate::volume::scan_stop::TestScanStop::already_stopping();
     let boundary = ScanBoundary::silent().stopping_at(stop_from(&signal));
 
-    let _ = scan_trees(&tree, &[PathBuf::from("/top")], &boundary).await;
+    let _ = scan_trees(&tree, &[crate::app_path!("/top").to_owned()], &boundary).await;
 
     assert_eq!(
         tree.listings_of("/top"),
@@ -617,7 +648,7 @@ async fn a_walk_stops_at_the_boundary_the_cancel_landed_on() {
     };
     let boundary = ScanBoundary::new(Some(&trip)).stopping_at(stop_from(&signal));
 
-    let outcome = scan_trees(&tree, &[PathBuf::from("/top")], &boundary).await;
+    let outcome = scan_trees(&tree, &[crate::app_path!("/top").to_owned()], &boundary).await;
 
     assert!(matches!(outcome, Err(VolumeError::Cancelled(_))), "got {outcome:?}");
     let counts = boundary.counts();
@@ -653,7 +684,7 @@ async fn a_paused_walk_resumes_and_still_reports_the_whole_tree() {
     });
 
     let boundary = ScanBoundary::silent().stopping_at(stop_from(&signal));
-    let scan = scan_trees(&tree, &[PathBuf::from("/top")], &boundary)
+    let scan = scan_trees(&tree, &[crate::app_path!("/top").to_owned()], &boundary)
         .await
         .expect("a resumed walk finishes");
 
@@ -671,7 +702,7 @@ async fn a_paused_walk_resumes_and_still_reports_the_whole_tree() {
 #[tokio::test]
 async fn the_single_path_body_has_no_stop_to_honor() {
     let tree = stoppable_tree();
-    let scan = scan_one(&tree, Path::new("/top")).await.expect("the walk");
+    let scan = scan_one(&tree, crate::app_path!("/top")).await.expect("the walk");
     assert_eq!(scan.file_count, 4);
 }
 
@@ -701,10 +732,10 @@ struct Judge<'a> {
 }
 
 impl ScanOutages for Owner {
-    fn read<'a>(&'a self, path: &'a Path) -> Box<dyn ScanReadJudge + Send + 'a> {
+    fn read<'a>(&'a self, path: &'a AppPath) -> Box<dyn ScanReadJudge + Send + 'a> {
         Box::new(Judge {
             owner: self,
-            path: path.to_string_lossy().into_owned(),
+            path: path.wire().into_owned(),
         })
     }
 }
@@ -734,7 +765,7 @@ async fn a_read_the_owner_rides_out_runs_again_and_counts_each_entry_once() {
             .with_dir("/top/sub", &[("b.txt", false, 5), ("deeper", true, 0)])
             .with_dir("/top/sub/deeper", &[("c.txt", false, 7)])
     };
-    let paths = [PathBuf::from("/top")];
+    let paths = [crate::app_path!("/top").to_owned()];
     let clean_recording = Arc::new(ScanRecording::default());
     let clean_boundary =
         ScanBoundary::silent().recording_to(Arc::clone(&clean_recording) as Arc<dyn crate::volume::ScanRecorder>);
@@ -791,7 +822,7 @@ async fn a_read_the_owner_does_not_ride_out_ends_the_walk() {
     };
     let owner = Owner::answering(ScanReadNext::Fail);
     let boundary = ScanBoundary::silent().waiting_out(&owner);
-    let error = scan_trees(&dropping_tree(), &[PathBuf::from("/top")], &boundary)
+    let error = scan_trees(&dropping_tree(), &[crate::app_path!("/top").to_owned()], &boundary)
         .await
         .unwrap_err();
     assert!(matches!(error, VolumeError::DeviceDisconnected(_)), "got {error:?}");
@@ -799,7 +830,7 @@ async fn a_read_the_owner_does_not_ride_out_ends_the_walk() {
 
     let owner = Owner::answering(ScanReadNext::Stopped);
     let boundary = ScanBoundary::silent().waiting_out(&owner);
-    let error = scan_trees(&dropping_tree(), &[PathBuf::from("/top")], &boundary)
+    let error = scan_trees(&dropping_tree(), &[crate::app_path!("/top").to_owned()], &boundary)
         .await
         .unwrap_err();
     assert!(matches!(error, VolumeError::Cancelled(_)), "got {error:?}");
@@ -815,7 +846,14 @@ struct StuckListings {
 
 impl ScanSource for StuckListings {
     fn scan_stat<'a>(&'a self, path: &'a AppPath) -> Walking<'a, FileEntry> {
-        Box::pin(async move { Ok(FileEntry::new("top".to_string(), path.to_string(), true, false)) })
+        Box::pin(async move {
+            Ok(FileEntry::new(
+                app_name!("top").to_owned(),
+                path.to_owned(),
+                true,
+                false,
+            ))
+        })
     }
 
     fn scan_list<'a>(&'a self, _path: &'a AppPath) -> Walking<'a, Vec<FileEntry>> {
@@ -844,7 +882,7 @@ async fn a_walk_that_may_abandon_a_listing_stops_inside_it() {
 
     let outcome = tokio::time::timeout(
         std::time::Duration::from_secs(5),
-        scan_trees(&source, &[PathBuf::from("/top")], &boundary),
+        scan_trees(&source, &[crate::app_path!("/top").to_owned()], &boundary),
     )
     .await
     .expect("the stop ends the listing it landed in");
@@ -866,33 +904,41 @@ async fn a_walk_that_may_not_abandon_a_listing_waits_it_out() {
 
     let outcome = tokio::time::timeout(
         std::time::Duration::from_millis(300),
-        scan_trees(&source, &[PathBuf::from("/top")], &boundary),
+        scan_trees(&source, &[crate::app_path!("/top").to_owned()], &boundary),
     )
     .await;
 
     assert!(outcome.is_err(), "the listing was left to answer: {outcome:?}");
 }
 
-/// ❗ A listed name that isn't one plain name fails the walk as the typed `InvalidName`,
-/// where a join would have climbed (`..`) or walked into another folder (`a/b`). A `\` is
-/// a name character under a POSIX or scheme folder on every host.
+/// ❗ A listed name that isn't one plain name never reaches a join that would climb (`..`)
+/// or walk into another folder (`a/b`). Re-pinned where the row is built: a typed
+/// `FileEntry` can't hold such a name, so the row door refuses it (`NotARow::Name`, which a
+/// backend's listing skips and counts), and the walk's own refusal (`child_of`'s typed
+/// `InvalidName`) stays behind it as defense in depth. A `\` is a name character under a
+/// POSIX or scheme folder on every host.
 #[tokio::test]
 async fn a_listed_name_that_is_no_plain_name_fails_the_walk_typed() {
+    let top = crate::app_path!("/top");
     for hostile in ["..", "a/b", "."] {
-        let tree = FakeTree::new().with_dir("/top", &[(hostile, true, 0)]);
-        let outcome = scan_tree(&tree, Path::new("/top"), &ScanBoundary::silent()).await;
+        let row = FileEntry::from_listed_text(hostile, &format!("/top/{hostile}"), true, false);
         assert!(
-            matches!(outcome, Err(VolumeError::InvalidName(_))),
-            "{hostile:?}: {outcome:?}"
+            matches!(row, Err(crate::entry::NotARow::Name(_))),
+            "{hostile:?}: {row:?}"
+        );
+        let joined = child_of(&ListedFolder::new(top), top, hostile);
+        assert!(
+            matches!(joined, Err(VolumeError::InvalidName(_))),
+            "{hostile:?}: {joined:?}"
         );
     }
     let tree = FakeTree::new()
         .with_dir("sftp://test_user_1@nas:22/srv", &[("a\\b", false, 7)])
         .with_dir("/top", &[("c:d", false, 5)]);
     let boundary = ScanBoundary::silent();
-    let remote = scan_tree_at(&tree, crate::app_path!("sftp://test_user_1@nas:22/srv"), &boundary).await;
+    let remote = scan_tree(&tree, crate::app_path!("sftp://test_user_1@nas:22/srv"), &boundary).await;
     assert_eq!(remote.map(|scan| scan.total_bytes).ok(), Some(7));
-    let local = scan_tree_at(&tree, crate::app_path!("/top"), &boundary).await;
+    let local = scan_tree(&tree, crate::app_path!("/top"), &boundary).await;
     assert_eq!(local.map(|scan| scan.total_bytes).ok(), Some(5));
 }
 
@@ -905,26 +951,31 @@ async fn a_relative_top_walks_its_children_as_before() {
         .with_dir("src/album", &[("inner", true, 0), ("a.txt", false, 3)])
         .with_dir("src/album/inner", &[]);
 
-    let scan = scan_tree(&tree, Path::new("src/album"), &ScanBoundary::silent())
-        .await
-        .expect("the walk");
+    let scan = scan_tree(
+        &tree,
+        &AppPath::from_listed_row("src/album").expect("a row"),
+        &ScanBoundary::silent(),
+    )
+    .await
+    .expect("the walk");
 
     assert_eq!((scan.file_count, scan.dir_count, scan.total_bytes), (1, 2, 3));
     assert_eq!(tree.listings_of("src/album/inner"), 1);
 }
 
 /// A refused name says which folder listed it, deep in the tree: the technical details name
-/// the name AND the folder, and a log line marks both.
+/// the name AND the folder, and a log line marks both. Re-pinned where the row is built: a
+/// typed `FileEntry` can't hold `a/b`, so no listing hands the walk one (the row door refuses
+/// it first), and the walk's refusal is pinned at `child_of`, its defense in depth.
 #[tokio::test]
 async fn a_refused_listed_name_names_the_folder_that_listed_it() {
     use crate::log_error::LogError;
     use crate::log_private::{LogPrivate, RESERVED};
 
-    let tree = FakeTree::new()
-        .with_dir("/top", &[("deep", true, 0)])
-        .with_dir("/top/deep", &[("ok.txt", false, 1), ("a/b", false, 1)]);
-
-    let outcome = scan_tree(&tree, Path::new("/top"), &ScanBoundary::silent()).await;
+    let row = FileEntry::from_listed_text("a/b", "/top/deep/a/b", false, false);
+    assert!(matches!(row, Err(crate::entry::NotARow::Name(_))), "{row:?}");
+    let deep = crate::app_path!("/top/deep");
+    let outcome = child_of(&ListedFolder::new(deep), deep, "a/b");
 
     let Err(error @ VolumeError::InvalidName(_)) = outcome else {
         panic!("a refusal: {outcome:?}");
@@ -960,7 +1011,9 @@ async fn the_walk_lists_each_child_folder_under_the_folder_as_joined() {
 
     let boundary = ScanBoundary::silent();
     for top in ["/top/", "/dot/.", "sftp://test_user_1@nas:22/srv"] {
-        scan_tree(&tree, Path::new(top), &boundary).await.expect(top);
+        scan_tree(&tree, &AppPath::from_listed_row(top).expect("a row"), &boundary)
+            .await
+            .expect(top);
     }
 
     assert_eq!(

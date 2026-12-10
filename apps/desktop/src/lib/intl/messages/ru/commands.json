@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Отменить} windows {Отменить} other {Отменить}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Открывает журнал операций, где можно выбрать, что откатить. В текстовом поле отменяет ввод.} windows {Открывает журнал операций, где можно выбрать, что откатить. В текстовом поле отменяет ввод.} other {Открывает журнал операций, где можно выбрать, что откатить. В текстовом поле отменяет ввод.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Переключить показ строки меню",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Перезагрузить тему",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Заново прочитать файл темы и применить его",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Параметры > Оформление > Цвета и форматы».} linuxGnome {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Параметры > Оформление > Цвета и форматы».} linuxKde {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Настроить Cmdr > Оформление > Цвета и форматы».} other {Файл темы не выбран, поэтому перезагружать нечего. Выберите тему в разделе «Настройки > Оформление > Цвета и форматы».}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Файл темы перезагружен и проверен: все в порядке.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Сортировать по имени",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Открыть файл или папку",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Просмотреть содержимое",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Войти в архив, документ или пакет приложения под курсором, независимо от настройки клавиши Enter. Остальные объекты открыть, как по нажатию Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Открыть в приложении",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Открыть объект под курсором в приложении, которое выбрано в ваших правилах, или, если правила нет, в приложении по умолчанию, независимо от настройки клавиши Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Перейти на уровень выше",
   "@commands.navParent.label": {

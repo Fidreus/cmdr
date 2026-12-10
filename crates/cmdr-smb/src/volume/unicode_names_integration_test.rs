@@ -61,7 +61,7 @@ async fn listed(vol: &SmbVolume, dir: &AppPath, name: &str) -> FileEntry {
         panic!(
             "{name:?} ({:x?}) must be listed in {} with the server's own bytes",
             name.as_bytes(),
-            dir
+            dir.wire()
         )
     })
 }
@@ -79,7 +79,7 @@ async fn seed_album(vol: &SmbVolume) -> (String, AppPathBuf) {
     seed_dir_raw(vol, &format!("{top}/{NFC_DIR}/{NFD_SUBDIR}")).await;
 
     let album = listed(vol, &typed(&share_path(&top)), NFC_DIR).await;
-    (top, typed(&album.path))
+    (top, typed(&album.path.wire()))
 }
 
 /// Removes everything a cell seeded, through the raw session so a regression in
@@ -123,7 +123,7 @@ async fn a_listing_hands_back_each_name_in_the_servers_own_form() {
 
     let file = listed(&vol, &album, NFD_FILE).await;
     assert_eq!(file.size, Some(PAYLOAD.len() as u64));
-    assert_eq!(file.path, format!("{}/{NFD_FILE}", album.as_str()));
+    assert_eq!(file.path, format!("{}/{NFD_FILE}", album.wire()));
     listed(&vol, &album, NFD_SUBDIR).await;
 
     remove_album(&vol, &top).await;
@@ -136,7 +136,7 @@ async fn a_listing_hands_back_each_name_in_the_servers_own_form() {
 async fn a_decomposed_file_in_a_composed_directory_reads() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
-    let file = typed(&listed(&vol, &album, NFD_FILE).await.path);
+    let file = typed(&listed(&vol, &album, NFD_FILE).await.path.wire());
 
     let metadata = vol.get_metadata(&file).await;
     let plain = read_all(&vol, &file).await;
@@ -172,8 +172,8 @@ async fn a_decomposed_file_in_a_composed_directory_reads() {
 async fn a_decomposed_file_copies_off_the_share_and_within_it() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
-    let file = typed(&listed(&vol, &album, NFD_FILE).await.path);
-    let subdir = typed(&listed(&vol, &album, NFD_SUBDIR).await.path);
+    let file = typed(&listed(&vol, &album, NFD_FILE).await.path.wire());
+    let subdir = typed(&listed(&vol, &album, NFD_SUBDIR).await.path.wire());
 
     let scan = vol.scan_for_copy(&file).await;
 
@@ -248,7 +248,7 @@ async fn read_all_from(volume: &dyn Volume, path: &AppPath) -> Result<Vec<u8>, V
 async fn a_decomposed_file_renames() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
-    let file = typed(&listed(&vol, &album, NFD_FILE).await.path);
+    let file = typed(&listed(&vol, &album, NFD_FILE).await.path.wire());
 
     let renamed = vol.rename(&file, &child(&album, "renamed.jpg"), false).await;
     let names = vol
@@ -269,7 +269,7 @@ async fn a_decomposed_file_renames() {
 async fn a_decomposed_file_deletes() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
-    let file = typed(&listed(&vol, &album, NFD_FILE).await.path);
+    let file = typed(&listed(&vol, &album, NFD_FILE).await.path.wire());
 
     let deleted = vol.delete(&file).await;
     let names = vol
@@ -289,7 +289,7 @@ async fn a_decomposed_file_deletes() {
 async fn a_decomposed_directory_in_a_composed_one_opens() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
-    let subdir = typed(&listed(&vol, &album, NFD_SUBDIR).await.path);
+    let subdir = typed(&listed(&vol, &album, NFD_SUBDIR).await.path.wire());
 
     let listing = vol.list_directory_impl(&subdir).await;
     let created = vol.create_file(&child(&subdir, "new.txt"), b"new").await;
@@ -344,7 +344,7 @@ async fn an_outside_change_in_an_accented_directory_names_the_path_the_pane_open
                 .changes()
                 .into_iter()
                 .find_map(|(_, parent, change)| match change {
-                    DirectoryChange::Added(entry) if entry.name.starts_with(&ours) => Some(parent),
+                    DirectoryChange::Added(entry) if entry.name.wire().starts_with(&ours) => Some(parent),
                     _ => None,
                 });
             // allowed-test-sleep: the poll between two looks at what the watcher heard; the outer loop re-seeds a
@@ -357,11 +357,11 @@ async fn an_outside_change_in_an_accented_directory_names_the_path_the_pane_open
 
     let heard = heard.expect("the watcher must report an outside file creation within 20 s, inside nextest's 30 s cap");
     assert_eq!(
-        heard.as_os_str().as_encoded_bytes(),
-        pane_path.as_str().as_bytes(),
+        heard.wire().as_bytes(),
+        pane_path.wire().as_bytes(),
         "the change must name {} byte-for-byte; it named {}",
-        pane_path,
-        heard.display()
+        pane_path.wire(),
+        heard.wire()
     );
 }
 
@@ -402,13 +402,13 @@ fn child(dir: &AppPath, name: &str) -> AppPathBuf {
 /// The spelling `vol` finds for `foreign`, which must differ from what was given.
 async fn stored_spelling(vol: &SmbVolume, foreign: &AppPath) -> Result<AppPathBuf, VolumeError> {
     let stored = vol.find_stored_spelling(foreign, None).await?;
-    Ok(stored.unwrap_or_else(|| panic!("{foreign} must resolve to another spelling")))
+    Ok(stored.unwrap_or_else(|| panic!("{foreign} must resolve to another spelling", foreign = foreign.wire())))
 }
 
 /// Asserts a path is exactly `want`'s bytes, with a message that shows both.
 fn assert_same_bytes(got: &AppPath, want: &str) {
     assert_eq!(
-        got.as_str().as_bytes(),
+        got.wire().as_bytes(),
         want.as_bytes(),
         "resolved to {got:?}, want {want:?}"
     );
@@ -481,11 +481,11 @@ async fn a_foreign_path_in_another_case_reaches_its_directory() {
     };
     remove_album(&vol, &top).await;
 
-    assert_same_bytes(&stored.expect("a differently cased path must resolve"), album.as_str());
+    assert_same_bytes(&stored.expect("a differently cased path must resolve"), &album.wire());
     let mut names: Vec<String> = listing
         .expect("the resolved directory must list")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     names.sort();
     assert_eq!(names, vec![NFD_FILE.to_string(), NFD_SUBDIR.to_string()]);
@@ -508,7 +508,7 @@ async fn look_alike_twins_refuse_a_path_that_matches_neither_exactly() {
     // as the leaf: the directory needs resolving, the leaf is exact.
     let exact_twin = share_path(&format!("{top}/{NFC_DIR}/{TWIN_NFD}"));
     let one = vol
-        .find_stored_spelling(&child(&decomposed(album.as_str()), TWIN_NFD), None)
+        .find_stored_spelling(&child(&decomposed(&album.wire()), TWIN_NFD), None)
         .await;
     remove_album(&vol, &top).await;
 
@@ -532,7 +532,7 @@ async fn a_pane_path_carried_over_from_the_kernel_mount_opens() {
     let vol = make_docker_volume().await;
     let (top, album) = seed_album(&vol).await;
 
-    let carried = decomposed(album.as_str());
+    let carried = decomposed(&album.wire());
     let as_given = vol.list_directory_impl(&carried).await;
     let stored = stored_spelling(&vol, &carried).await;
     let listed = match &stored {
@@ -544,7 +544,7 @@ async fn a_pane_path_carried_over_from_the_kernel_mount_opens() {
         .ok()
         .and_then(|entries| entries.iter().find(|e| e.name == NFD_FILE).cloned());
     let read = match &file {
-        Some(entry) => read_all(&vol, &typed(&entry.path)).await,
+        Some(entry) => read_all(&vol, &typed(&entry.path.wire())).await,
         None => Err(VolumeError::NotFound(NFD_FILE.to_string())),
     };
     remove_album(&vol, &top).await;
@@ -553,7 +553,7 @@ async fn a_pane_path_carried_over_from_the_kernel_mount_opens() {
         matches!(as_given, Err(VolumeError::NotFound(_))),
         "the kernel's spelling is not the server's, so as given it must miss: {as_given:?}"
     );
-    assert_same_bytes(&stored.expect("the carried path must resolve"), album.as_str());
+    assert_same_bytes(&stored.expect("the carried path must resolve"), &album.wire());
     assert_eq!(
         read.expect("a file listed from the resolved directory must read"),
         PAYLOAD

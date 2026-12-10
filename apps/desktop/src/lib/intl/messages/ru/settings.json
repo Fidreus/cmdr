@@ -15,25 +15,215 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Тема оформления",
+  "settings.theme.mode.label": "Светлый или темный режим",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
-  "settings.theme.mode.opt.light": "Светлая",
+  "settings.theme.mode.opt.light": "Светлый",
   "@settings.theme.mode.opt.light": {
     "sourceHash": "dbcd5e7"
   },
-  "settings.theme.mode.opt.dark": "Темная",
+  "settings.theme.mode.opt.dark": "Темный",
   "@settings.theme.mode.opt.dark": {
     "sourceHash": "60acc53"
   },
-  "settings.theme.mode.opt.system": "Системная",
+  "settings.theme.mode.opt.system": "Как в системе",
   "@settings.theme.mode.opt.system": {
     "sourceHash": "6725e7b"
   },
-  "settings.theme.mode.keywords": "тема, темная, светлая, темный режим, светлый режим, оформление, цвет, ночной",
+  "settings.theme.mode.keywords": "тема оформления, темная тема, светлая тема, темный, светлый, ночной режим, оформление, внешний вид, цвет",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Тема",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Раскрасьте Cmdr встроенной темой или собственным файлом темы.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "цветовая схема, палитра, цвета, раскраска, внешний вид, скин, ретро, оформление",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept verbatim as the key description asks (BRAND_WORDS)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Ретро-синяя",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Классическая серая",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only aside; Russian adds a short aside in parentheses too, as Finder does (объекты (N))."
+  },
+  "settings.theme.option.openFolder": "Открыть папку тем",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Создать заготовку темы",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Проверка…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Для тем нужен Safari 16.4 или новее. Обновите macOS, чтобы ими пользоваться.} other {Для тем нужен более новый системный веб-движок. Обновите систему, чтобы ими пользоваться.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Задано темой. Чтобы изменить, выберите другую тему.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Цвет вашей темы",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr не удалось создать папку тем. Проверьте, что папка данных приложения Cmdr доступна для записи, а не только для чтения.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Диск слишком долго не отвечает. Попробуйте еще раз чуть позже.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "В файле <code>{fileName}</code> проблем нет. Каждое сохранение сразу видно здесь.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, =1 {В файле <code>{fileName}</code> нужно исправить одну проблему:} one {В файле <code>{fileName}</code> нужно исправить {countText} проблему:} few {В файле <code>{fileName}</code> нужно исправить {countText} проблемы:} many {В файле <code>{fileName}</code> нужно исправить {countText} проблем:} other {В файле <code>{fileName}</code> нужно исправить {countText} проблемы:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {В этой теме есть только темные цвета, поэтому в светлом режиме Cmdr показывает собственное оформление.} other {В этой теме есть только светлые цвета, поэтому в темном режиме Cmdr показывает собственное оформление.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Строка {lineText}, столбец {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, =1 {В файле <code>{fileName}</code> есть проблема} one {В файле <code>{fileName}</code> {countText} проблема} few {В файле <code>{fileName}</code> {countText} проблемы} many {В файле <code>{fileName}</code> {countText} проблем} other {В файле <code>{fileName}</code> {countText} проблемы}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, =1 {И еще одна.} one {И еще {countText}.} few {И еще {countText}.} many {И еще {countText}.} other {И еще {countText}.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Открыть файл",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Показать все проблемы",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Здесь TOML записан некорректно. Проверьте, не пропущена ли кавычка или скобка и не встречается ли ключ дважды.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr не знает ключ <code>{key}</code> и пропускает эту строку.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr не знает ключ <code>{key}</code>. Вы имели в виду <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "Для ключа <code>{key}</code> нужен цвет вроде <code>#4b8fe0</code>, а значение <code>{value}</code> не цвет.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "Для ключа <code>{key}</code> нужен непрозрачный цвет, ведь им заливается и окно. Уберите прозрачность.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "Ключ <code>{key}</code> принимает список названий шрифтов в кавычках, который заканчивается общим семейством вроде <code>monospace</code>. Значение <code>{value}</code> не подходит.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "Ключ <code>{key}</code> принимает целое число от {minText} до {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {Ключ <code>{key}</code> принимает текст в кавычках.} appearance {Ключ <code>{key}</code> принимает <code>light</code>, <code>dark</code> или <code>system</code> в кавычках.} builtInId {Ключ <code>{key}</code> принимает идентификатор встроенной темы в кавычках, например <code>retro-blue</code>.} color {Ключ <code>{key}</code> принимает цвет в кавычках, например <code>#4b8fe0</code>.} accentColor {Ключ <code>{key}</code> принимает цвет вроде <code>#4b8fe0</code> или <code>system</code> в кавычках.} opaqueColor {Ключ <code>{key}</code> принимает непрозрачный цвет в кавычках, например <code>#4b8fe0</code>.} fontStack {Ключ <code>{key}</code> принимает список названий шрифтов в кавычках, который заканчивается общим семейством вроде <code>monospace</code>.} integer {Ключ <code>{key}</code> принимает целое число.} other {Ключ <code>{key}</code> принимает раздел с ключами, а не одно значение.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {Ключ <code>{key}</code> нельзя помещать в раздел <code>[light]</code>. Перенесите его в начало файла, выше всех разделов.} dark {Ключ <code>{key}</code> нельзя помещать в раздел <code>[dark]</code>. Перенесите его в начало файла, выше всех разделов.} other {Cmdr не знает раздела <code>{key}</code>. Перенесите эти ключи в начало файла или в раздел <code>[light]</code> или <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "В Cmdr нет встроенной темы <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Ключ <code>{key}</code> зарезервирован для цветов по типу файлов, которые добавятся в одной из следующих версий. Cmdr проверяет его, но пока не использует.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Еще одна проблема не показана в списке. Сначала исправьте эти.} one {Еще {countText} проблема не показана в списке. Сначала исправьте эти.} few {Еще {countText} проблемы не показаны в списке. Сначала исправьте эти.} many {Еще {countText} проблем не показано в списке. Сначала исправьте эти.} other {Еще {countText} проблемы не показано в списке. Сначала исправьте эти.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Файл темы пуст, поэтому Cmdr оставляет последнюю рабочую версию темы.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Файл темы больше {sizeText}, поэтому Cmdr оставляет последнюю рабочую версию темы.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "В файле темы не простой текст, поэтому Cmdr оставляет последнюю рабочую версию темы. Сохраните файл как текст в кодировке UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Выбранную тему Cmdr не может прочитать как файл. Выберите другую тему.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr сейчас не может открыть файл темы, поэтому оставляет последнюю рабочую версию темы. Проверьте, получается ли открыть файл самостоятельно.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Файл темы пропал, поэтому Cmdr оставляет последнюю рабочую версию темы. Верните файл на место или выберите другую тему.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Файл темы теперь называется <code>{newName}</code>. Чтобы продолжить им пользоваться, выберите его заново в списке «Тема».",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "При запуске Cmdr файла темы не оказалось на месте. Положите его в папку тем или выберите другую тему.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Папки тем пока нет. Выберите «Открыть папку тем», добавьте файл, затем выполните «Перезагрузить тему».",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "В папке тем больше файлов, чем помещается в список, поэтому список показывает только первые {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "Шрифты из ключа <code>{key}</code> (<code>{stack}</code>) не установлены, поэтому Cmdr использует запасной шрифт.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {У имен объектов контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} mutedText {У размеров и дат контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} cursorText {У объекта под курсором контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} selectionText {У выделенных объектов контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} selectionCursorText {У выделенного объекта под курсором контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} selectionUnfocusedCursorText {У выделенного объекта под курсором другой панели контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} errorText {У сообщений о проблемах контраст {ratioText}:1, а для удобного чтения нужно от {minimumText}:1. Измените <code>{keys}</code>.} other {У контуров полей и кнопок контраст {ratioText}:1, а чтобы их было хорошо видно, нужно от {minimumText}:1. Измените <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Цвет приложения",
   "@settings.appearance.appColor.label": {
@@ -590,9 +780,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Пакеты приложений",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Что делает клавиша Enter",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-архивы",
   "@settings.archives.zip.label": {
@@ -602,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Действие Enter для zip-файла.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Действие Enter для архива: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Документы и пакеты",
   "@settings.archives.ooxml.label": {
@@ -614,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Действие Enter для .docx, .xlsx, .pptx, .jar или .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Действие Enter для документа или пакета: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Пакеты приложений",
   "@settings.archives.bundle.label": {
@@ -626,9 +816,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Действие Enter для .app, .bundle или .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Действие Enter для пакета приложения: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Нажмите <openKey></openKey>, чтобы вместо этого открыть файл в приложении.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Нажмите <browseKey></browseKey>, чтобы вместо этого просмотреть содержимое файла.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Нажмите <openKey></openKey>, чтобы всегда открывать, или <browseKey></browseKey>, чтобы всегда просматривать содержимое.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Просматривать",
   "@settings.archives.opt.browse": {
@@ -2027,7 +2229,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "«Синхронизировать папки» не запустится, если придется удалить больше этой доли объектов на одной из сторон. Так зеркало из пустой или не той папки не опустошит другую. Значение 100 отключает эту проверку.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "синхронизация, зеркало, удаление, стереть, лимит, ограничение, порог, безопасность, защита, процент",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2321,6 +2523,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Приложения для типов файлов",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора macOS.} windows {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора Windows.} other {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора системы.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Правил пока нет, поэтому каждый файл открывается в своем обычном приложении.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Добавить правило…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Изменить",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Убрать",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Приложение {appName} не установлено",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Клавиша Enter позволяет просматривать содержимое файлов {extensions}. Нажмите <openKey></openKey>, чтобы открыть их в приложении {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Клавиша Enter позволяет просматривать содержимое файлов {extensions}. Чтобы открыть их в приложении {appName}, используйте команду «Открыть в приложении».",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Новое правило",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Правило для файлов {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Расширения",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Например: flac, mp3. Разделяйте их запятыми или пробелами.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Открыть в приложении",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Выбрать приложение",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Выбрать приложение…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Сохранить",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Отменить",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Выберите приложение для этих файлов в списке «Открыть в приложении».",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr не удалось сохранить это правило. Попробуйте еще раз чуть позже.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Введите хотя бы одно расширение, например flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "Это не похоже на расширение файла: «{extension}».",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Файлы .{extension} уже открываются в приложении {appName} по другому правилу. Сначала уберите это расширение из того правила.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Расширение .{extension} уже есть в другом правиле. Сначала уберите это расширение из того правила.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Пока вы редактировали, правила изменились. Проверьте список и сохраните еще раз.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Сохранено. Файлы {extensions} теперь открываются в приложении {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Правило для файлов {extensions} удалено.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "открывать в приложении, открыть с помощью, всегда открывать, приложение по умолчанию, программа по умолчанию, тип файла, ассоциация файлов, сопоставление файлов, привязка, расширение, правила, программа, открытие файлов",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Когда другое приложение выполняет «Показать в Finder», Cmdr открывает папку и ставит курсор на файл. В остальных случаях Finder остается файловым менеджером по умолчанию.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2444,6 +2758,10 @@
   "settings.section.archives": "Архивы",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Открытие файлов",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Переходить на уровень выше двойным нажатием на фон панели",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2905,9 +3223,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Действие Enter для архивов и пакетов приложений: просмотр содержимого, открытие или запрос.",
+  "settings.summary.archives": "Создание архивов zip и 7z: формат и степень сжатия.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Что делает клавиша Enter с архивами и пакетами приложений и в каком приложении открывается каждый тип файлов.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Уведомления о загрузках, глобальное сочетание перехода к последней загрузке и предупреждения о нехватке места.",
   "@settings.summary.notifications": {

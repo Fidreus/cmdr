@@ -16,17 +16,40 @@ use crate::types::{ProgressAxis, TransferLeaves, WriteOperationError};
 
 /// `/src/top/{a.bin 10 B, sub/c.bin 30 B}`, landing in `/dest`, installed in a slot.
 fn installed() -> TransferTreeSlot {
-    installed_landing(TreeLanding::under(Path::new("/dest"), &TransferLeaves::default()))
+    installed_landing(TreeLanding::under(
+        cmdr_fs::app_path!("/dest"),
+        &TransferLeaves::default(),
+    ))
 }
 
 fn installed_landing(landing: TreeLanding) -> TransferTreeSlot {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/top")], english());
-    recorder.dir(Path::new("/src/top"));
-    recorder.file(Path::new("/src/top/a.bin"), 10);
-    recorder.dir(Path::new("/src/top/sub"));
-    recorder.file(Path::new("/src/top/sub/c.bin"), 30);
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/top").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/top"));
+    recorder.file(cmdr_fs::app_path!("/src/top/a.bin"), 10);
+    recorder.dir(cmdr_fs::app_path!("/src/top/sub"));
+    recorder.file(cmdr_fs::app_path!("/src/top/sub/c.bin"), 30);
     let slot = TransferTreeSlot::default();
     slot.install(recorder.finish(), landing);
+    slot
+}
+
+/// The same tree as the local engine builds it, from its walk's native paths.
+fn installed_native(landing: TreeLanding) -> TransferTreeSlot {
+    let sources = [PathBuf::from("/src/top")];
+    let dirs = [PathBuf::from("/src/top"), PathBuf::from("/src/top/sub")];
+    let files = [
+        (PathBuf::from("/src/top/a.bin"), 10u64),
+        (PathBuf::from("/src/top/sub/c.bin"), 30),
+    ];
+    let built = super::from_local_scan(
+        &sources,
+        &dirs,
+        files.iter().map(|(path, size)| (path.as_path(), *size)),
+        &english(),
+    )
+    .map(|(model, _)| model);
+    let slot = TransferTreeSlot::default();
+    slot.install(built, landing);
     slot
 }
 
@@ -89,14 +112,14 @@ fn a_leaf_is_active_while_it_lives_and_back_to_waiting_when_dropped_unsettled() 
 /// lands at the bytes it wrote.
 #[test]
 fn a_file_of_unknown_size_reads_so_and_lands_at_what_it_wrote() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/top")], english());
-    recorder.dir(Path::new("/src/top"));
-    recorder.file(Path::new("/src/top/a.bin"), 10);
-    recorder.file_of_unknown_size(Path::new("/src/top/notes.txt"));
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/top").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/top"));
+    recorder.file(cmdr_fs::app_path!("/src/top/a.bin"), 10);
+    recorder.file_of_unknown_size(cmdr_fs::app_path!("/src/top/notes.txt"));
     let slot = TransferTreeSlot::default();
     slot.install(
         recorder.finish(),
-        TreeLanding::under(Path::new("/dest"), &TransferLeaves::default()),
+        TreeLanding::under(cmdr_fs::app_path!("/dest"), &TransferLeaves::default()),
     );
     let reporter = slot.reporter();
     let gz = node(&slot, &["top", "notes.txt"]);
@@ -132,7 +155,7 @@ fn a_file_of_unknown_size_reads_so_and_lands_at_what_it_wrote() {
 fn a_walker_finds_each_child_by_name_and_a_newcomer_joins_the_tree() {
     let slot = installed();
     let reporter = slot.reporter();
-    let top = reporter.source(Path::new("/src/top"));
+    let top = reporter.source(cmdr_fs::app_path!("/src/top"));
     assert_eq!(top, Some(node(&slot, &["top"])));
 
     let mut level = reporter.level(top, []);
@@ -172,15 +195,16 @@ fn a_failure_on_the_destination_side_marks_the_row_it_was_writing() {
 #[test]
 fn a_named_copy_and_a_staging_folder_find_their_rows_too() {
     let named = installed_landing(TreeLanding::under(
-        Path::new("/dest"),
+        cmdr_fs::app_path!("/dest"),
         &TransferLeaves::single("renamed"),
     ));
     named.note_failure(&full_disk_at("/dest/renamed/a.bin"));
     assert_eq!(state_of(&named, node(&named, &["top", "a.bin"])), LeafState::Failed);
 
-    let staged = installed_landing(
-        TreeLanding::under(Path::new("/dest"), &TransferLeaves::default())
-            .and_first_under(PathBuf::from("/dest/.cmdr-staging-op")),
+    // A cross-FS move is the local engine's, so its tree is a native one.
+    let staged = installed_native(
+        TreeLanding::under_native(Path::new("/dest"), &TransferLeaves::default())
+            .and_first_under_native(PathBuf::from("/dest/.cmdr-staging-op")),
     );
     staged.note_failure(&full_disk_at("/dest/.cmdr-staging-op/top/sub/c.bin"));
     assert_eq!(
@@ -228,7 +252,7 @@ fn a_failure_marks_the_row_its_source_path_names() {
 #[test]
 fn with_no_tree_and_no_row_every_report_is_silent() {
     let nothing = TreeReporter::none();
-    assert_eq!(nothing.source(Path::new("/src/top")), None);
+    assert_eq!(nothing.source(cmdr_fs::app_path!("/src/top")), None);
     let mut level = nothing.level(None, []);
     assert_eq!(level.child("a.bin", false, 1), None);
     nothing.skip_whole(None);
@@ -290,15 +314,18 @@ fn tree_boundary_cost_bench() {
     const ROUNDS: usize = 5;
     let mut nanos_per_file = Vec::with_capacity(ROUNDS);
     for _ in 0..ROUNDS {
-        let recorder = TreeRecorder::new(&[PathBuf::from("/src/top")], english());
-        recorder.dir(Path::new("/src/top"));
+        let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/top").to_owned()], english());
+        recorder.dir(cmdr_fs::app_path!("/src/top"));
         for file in 0..FILES {
-            recorder.file(&PathBuf::from(format!("/src/top/sub/f_{file:05}.bin")), 4_096);
+            recorder.file(
+                &cmdr_fs::testing::app_path_of_wire(&format!("/src/top/sub/f_{file:05}.bin")),
+                4_096,
+            );
         }
         let slot = TransferTreeSlot::default();
         slot.install(recorder.finish(), TreeLanding::nowhere());
         let reporter = slot.reporter();
-        let mut level = reporter.level(reporter.source(Path::new("/src/top")), []);
+        let mut level = reporter.level(reporter.source(cmdr_fs::app_path!("/src/top")), []);
         let sub = level.child("sub", true, 0);
         let mut level = reporter.level(sub, []);
         let rows: Vec<Option<NodeId>> = (0..FILES)
@@ -325,7 +352,7 @@ fn a_whole_source_skipped_by_its_path_settles_its_rows() {
     let slot = installed();
     let reporter = slot.reporter();
 
-    reporter.skip_whole(reporter.source(Path::new("/src/top")));
+    reporter.skip_whole(reporter.source(cmdr_fs::app_path!("/src/top")));
 
     let view = slot.view(&request(), ProgressAxis::Bytes);
     assert!(view.ready);
@@ -342,7 +369,7 @@ fn a_whole_source_skipped_by_its_path_settles_its_rows() {
 fn a_listed_newcomer_keeps_its_folder_open_until_it_lands() {
     let slot = installed();
     let reporter = slot.reporter();
-    let top = reporter.source(Path::new("/src/top"));
+    let top = reporter.source(cmdr_fs::app_path!("/src/top"));
     let mut level = reporter.level(top, [("sub", true, 0), ("a.bin", false, 10), ("late.bin", false, 5)]);
     let top = node(&slot, &["top"]);
     let folder_state = |slot: &TransferTreeSlot| {

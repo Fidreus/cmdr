@@ -214,9 +214,19 @@ pub fn app_spelling(native: &str, flavor: PathFlavor) -> String {
 /// folder) in the app spelling, on THIS host: on Windows through [`app_spelling`]
 /// (`C:/Windows\System32` becomes `C:/Windows/System32`), on macOS and Linux untouched, byte
 /// for byte, since there the OS already speaks app paths.
+///
+/// ❗ Lossless on Windows too: the separator swap runs over the path's escaped spelling (the
+/// host's alphabet, `crate::app_path::os_text`), where an unpaired surrogate (and a literal
+/// escape-range code point) is a plane-16 code point the grammar reads as a name character,
+/// and decodes back to the very unit after (`os_of_text`). ❌ Never `to_string_lossy`'s
+/// U+FFFD, which made a walk index (and then stat) a look-alike that names no file.
 pub fn host_app_path(native: std::path::PathBuf) -> std::path::PathBuf {
     match PathFlavor::HOST {
-        PathFlavor::Windows => std::path::PathBuf::from(app_spelling(&native.to_string_lossy(), PathFlavor::Windows)),
+        PathFlavor::Windows => {
+            let escaped = crate::app_path::os_text(native.as_os_str());
+            let spelled = app_spelling(&escaped, PathFlavor::Windows);
+            std::path::PathBuf::from(crate::app_path::os_of_text(&spelled).into_owned())
+        }
         PathFlavor::Posix => native,
     }
 }

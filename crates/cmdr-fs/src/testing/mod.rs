@@ -39,6 +39,7 @@
 )]
 
 pub mod alloc_count;
+mod app_paths;
 #[cfg(target_os = "macos")]
 pub mod disk_images;
 #[cfg(target_os = "macos")]
@@ -50,6 +51,9 @@ pub mod tcp_proxy;
 mod wedged_volume;
 
 pub use crate::file_identity::{HiddenIdentities, hide_identity_of};
+#[cfg(cmdr_host)]
+pub use app_paths::app_path_of_native;
+pub use app_paths::app_path_of_wire;
 #[cfg(cmdr_host)]
 pub use platform::*;
 pub use wedged_volume::WedgedVolume;
@@ -103,6 +107,14 @@ impl TestDir {
     #[track_caller]
     pub fn new(label: &str) -> Self {
         Self::new_in(label, &scratch_root())
+    }
+
+    /// [`TestDir::new`] on the system drive ([`system_drive_scratch_root`]), for a cell that
+    /// needs the boot volume (`root`) itself. Every other cell takes [`TestDir::new`].
+    #[cfg(cmdr_host)]
+    #[track_caller]
+    pub fn on_system_drive(label: &str) -> Self {
+        Self::new_in(label, &system_drive_scratch_root())
     }
 }
 

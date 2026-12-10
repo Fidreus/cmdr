@@ -70,11 +70,10 @@ fn a_table_without_the_row_proves_nothing() {
 }
 
 fn gate_over(dir: &AppTestDir) -> UnverifiedSmbMount {
-    UnverifiedSmbMount::new(crate::volumes::local_volume_on_mount(
-        "share",
-        dir.native(),
-        MountClass::SmbShare,
-    ))
+    UnverifiedSmbMount::new(
+        crate::volumes::local_volume_on_mount("share", dir.native(), MountClass::SmbShare)
+            .expect("a scratch folder is a mount root"),
+    )
 }
 
 /// `name` inside the scratch folder, as an app path.
@@ -138,8 +137,14 @@ async fn a_flip_moves_every_smb_mount_behind_the_gate_and_back() {
     let manager = crate::file_system::volume::manager::get_volume_manager();
     let (share_id, disk_id) = ("test-smb-gate-flip-share", "test-smb-gate-flip-disk");
     cmdr_smb::SmbEncryption::set_required(false);
-    manager.register(share_id, mount_volume("share", &share, MountClass::SmbShare));
-    manager.register(disk_id, mount_volume("disk", &disk, MountClass::LocalDisk));
+    manager.register(
+        share_id,
+        mount_volume("share", &share, MountClass::SmbShare).expect("a mount root"),
+    );
+    manager.register(
+        disk_id,
+        mount_volume("disk", &disk, MountClass::LocalDisk).expect("a mount root"),
+    );
 
     cmdr_smb::SmbEncryption::set_required(true);
     follow_requirement().await;
@@ -172,16 +177,21 @@ async fn the_gate_stands_only_for_an_smb_mount_under_the_requirement() {
     let dir = TestDir::new("smb-gate-choice");
     cmdr_smb::SmbEncryption::set_required(false);
     assert!(crate::volumes::is_local_volume(
-        mount_volume("share", &dir, MountClass::SmbShare).as_ref()
+        mount_volume("share", &dir, MountClass::SmbShare)
+            .expect("a mount root")
+            .as_ref()
     ));
     cmdr_smb::SmbEncryption::set_required(true);
     assert!(
         mount_volume("share", &dir, MountClass::SmbShare)
+            .expect("a mount root")
             .as_any()
             .is::<UnverifiedSmbMount>()
     );
     assert!(crate::volumes::is_local_volume(
-        mount_volume("disk", &dir, MountClass::OtherNetwork).as_ref()
+        mount_volume("disk", &dir, MountClass::OtherNetwork)
+            .expect("a mount root")
+            .as_ref()
     ));
     cmdr_smb::SmbEncryption::set_required(false);
 }

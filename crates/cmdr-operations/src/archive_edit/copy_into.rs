@@ -4,7 +4,7 @@
 //! the op — against the real archive for a LOCAL parent, or the pulled-local
 //! working copy for a REMOTE one.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
 use std::collections::HashSet;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -19,7 +19,8 @@ use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::transfer::left_in_source::LeftInSource;
 use super::super::transfer::volume::pull_path_to_local;
 use super::super::transfer::volume::{
-    CarriedSource, failed_native, failed_path_text, source_not_removed, stamp_source, sweep_carried_source,
+    CarriedSource, failed_path_text, label_of, leftover_folder_name, source_not_removed, stamp_source,
+    sweep_carried_source,
 };
 use super::super::types::ReadOnlySide;
 use super::super::types::{
@@ -28,7 +29,7 @@ use super::super::types::{
 use super::copy_into_plan::{build_copy_into_changeset, build_copy_into_changeset_interactive};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
-use super::routing::{ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
 use cmdr_archive::mutator::{self, MutationError};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -78,11 +79,21 @@ impl crate::Operations {
         // journaled but not rollbackable in v1. An MCP-initiated into-archive edit
         // supplies its own provenance via [`Self::route_archive_copy_into_with_provenance`]
         // (as compress does); this convenience wrapper defaults to `user`.
+        // A test hands its paths as `std::path` values, read as the app paths they name; a
+        // relative zip path names a place on the zip's parent volume (a share suite's `dir/a.zip`),
+        // anchored under its root as a remote volume read the relative text.
+        let dest = crate::testing::app_path_of(&dest_full_path);
+        let dest = match self.host().volumes().get(&parent_volume_id) {
+            Some(parent) if !dest.is_canonical() => {
+                cmdr_fs::volume::anchor_at_root(parent.root(), &dest.wire()).unwrap_or_else(|_| dest.clone())
+            }
+            _ => dest,
+        };
         self.route_archive_copy_into_with_provenance(
             events,
             source_volume,
-            source_paths,
-            dest_full_path,
+            crate::testing::app_paths_of(&source_paths),
+            dest,
             parent_volume_id,
             conflict,
             progress_interval_ms,
@@ -106,8 +117,8 @@ impl crate::Operations {
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume: Arc<dyn Volume>,
-        source_paths: Vec<PathBuf>,
-        dest_full_path: PathBuf,
+        source_paths: Vec<AppPathBuf>,
+        dest_full_path: AppPathBuf,
         parent_volume_id: String,
         conflict: ConflictResolution,
         progress_interval_ms: u64,
@@ -125,10 +136,13 @@ impl crate::Operations {
         // from the async, parent-aware `resolve`), so a pure string split is enough
         // here — and it works for a REMOTE dest zip, where the `std::fs` confirm would
         // wrongly return `None`.
-        let (archive_path, dest_inner) = cmdr_fs::archive_format::archive_boundary_candidate(&dest_full_path)
+        let (archive_path, dest_inner) = archive_and_inner(&dest_full_path)
             .ok_or_else(|| read_only_error(&dest_full_path, ReadOnlySide::Destination))?;
         ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
-        let dest_inner = normalize_inner_path(&dest_inner);
+        // A destination folder whose name isn't text is no folder of the zip.
+        let dest_inner = normalize_inner_path(&dest_inner).ok_or_else(|| WriteOperationError::DestinationNotFound {
+            path: failed_path_text(&dest_full_path),
+        })?;
 
         // Materialize sources AND plan+apply inside the managed op. The pull (remote
         // source) streams into a scratch dir; then the changeset is planned against
@@ -173,7 +187,7 @@ struct MaterializedSources {
     source_volume: Arc<dyn Volume>,
     /// Each original's volume-relative path and what the move carried out of it.
     /// Empty on a copy, which removes nothing.
-    carried: Vec<(PathBuf, CarriedSource)>,
+    carried: Vec<(AppPathBuf, CarriedSource)>,
     /// The sources left out of the pull (a name the zip can't take): counted as skipped, so
     /// a move deletes no original.
     refused: usize,
@@ -198,7 +212,7 @@ impl MaterializedSources {
     async fn delete_originals(
         &self,
         state: &Arc<WriteOperationState>,
-        landed_in: &Path,
+        landed_in: &AppPath,
     ) -> Result<LeftInSource, WriteOperationError> {
         let mut left = LeftInSource::default();
         let nothing_skipped = HashSet::new();
@@ -218,15 +232,14 @@ impl MaterializedSources {
                 log::warn!(
                     target: "archive_edit",
                     "couldn't remove {} of moved source {}: {}",
-                    LogPrivate::path(&*failed_native(&e.path)),
+                    LogPrivate::path(&e.path),
                     LogPrivate::path(path),
                     LogError(&e.error)
                 );
-                source_not_removed(&failed_native(&e.path), landed_in, e.error)
+                source_not_removed(&e.path, landed_in, e.error)
             })?;
-            left.note(
-                path,
-                matches!(carried, CarriedSource::Folder(_)),
+            left.note_named(
+                leftover_folder_name(path, matches!(carried, CarriedSource::Folder(_))),
                 kept.appeared,
                 kept.changed,
             );
@@ -244,7 +257,7 @@ impl MaterializedSources {
 /// rewrite drives the progress bar, matching the remote-PARENT flow).
 async fn materialize_sources(
     source_volume: &Arc<dyn Volume>,
-    source_paths: &[PathBuf],
+    source_paths: &[AppPathBuf],
     src_local_root: Option<PathBuf>,
     is_move: bool,
     state: &Arc<WriteOperationState>,
@@ -271,8 +284,13 @@ async fn materialize_sources(
     }
 
     if let Some(root) = src_local_root {
+        // The sources at the start's crossing, re-rooted on the volume's native root: the local
+        // engines' crossing, which item 6 of `docs/specs/app-path-close.md` flips.
+        let native = |path: &AppPathBuf| crate::wire_paths::engine_path(path);
+        // allowed-std-join: the source volume's native local root, walked by the native engine
+        let absolute = source_paths.iter().map(|path| root.join(native(path))).collect();
         return Ok(MaterializedSources {
-            absolute: source_paths.iter().map(|p| root.join(p)).collect(),
+            absolute,
             source_volume: Arc::clone(source_volume),
             carried,
             refused: 0,
@@ -293,7 +311,7 @@ async fn materialize_sources(
     );
 
     let mut absolute = Vec::with_capacity(source_paths.len());
-    let mut refused: Vec<&PathBuf> = Vec::new();
+    let mut refused: Vec<&AppPathBuf> = Vec::new();
     for src in source_paths {
         // The entry takes the scratch file's name, so the scratch must hold the source's own
         // name as the app path splits it. On Windows it can't hold a POSIX server's ONE name
@@ -302,18 +320,22 @@ async fn materialize_sources(
         // originals). Such a source is refused, counted, and kept out of `carried`, so a
         // move never deletes an original it didn't copy; so is a name that isn't UTF-8, or
         // one a second source already pulled to. On macOS and Linux `x\a.txt` pulls whole.
-        let app_name =
-            cmdr_fs::app_path::PathArithmetic::file_name(&*crate::wire_paths::seam_path(src)).map(str::to_owned);
-        let name = src
-            .file_name()
-            .and_then(|n| n.to_str())
-            .filter(|name| app_name.as_deref() == Some(*name));
-        let dest_path = name.map(|name| crate::unique_name::sibling_in(scratch.path(), name));
-        let Some(dest_path) = dest_path.filter(|path| !absolute.contains(path)) else {
+        let windows = PathFlavor::HOST == PathFlavor::Windows;
+        let name = cmdr_fs::app_path::PathArithmetic::file_name(&**src)
+            .and_then(|name| name.native_text())
+            .filter(|name| !(windows && name.contains('\\')));
+        let dest_path = name.map(|name| crate::unique_name::sibling_in(scratch.path(), &name));
+        // The scratch file as the scratch volume addresses it: the OS spelled it, so it
+        // reads at the native row door, its text kept as given.
+        let dest_app = dest_path
+            .as_ref()
+            .filter(|path| !absolute.contains(*path))
+            .and_then(|path| crate::wire_paths::os_reported(path));
+        let (Some(dest_path), Some(dest_app)) = (dest_path, dest_app) else {
             refused.push(src);
             continue;
         };
-        pull_one_source(source_volume, src, &dest_volume, &dest_path, state).await?;
+        pull_one_source(source_volume, src, &dest_volume, &dest_app, state).await?;
         absolute.push(dest_path);
     }
     carried.retain(|(path, _)| !refused.contains(&path));
@@ -334,20 +356,17 @@ async fn materialize_sources(
 /// typed. The pull is silent — the archive rewrite stage drives the progress bar.
 async fn pull_one_source(
     source_volume: &Arc<dyn Volume>,
-    source_path: &Path,
+    source_path: &AppPath,
     dest_volume: &Arc<dyn Volume>,
-    dest_path: &Path,
+    dest_path: &AppPath,
     state: &Arc<WriteOperationState>,
 ) -> Result<(), EditError> {
-    let is_directory = source_volume
-        .is_directory(&AppPath::legacy_unchecked(source_path))
-        .await
-        .map_err(|e| {
-            EditError::Op(WriteOperationError::ReadError {
-                path: source_path.display().to_string(),
-                message: cmdr_fs::error_detail::ErrorDetail::of(e),
-            })
-        })?;
+    let is_directory = source_volume.is_directory(source_path).await.map_err(|e| {
+        EditError::Op(WriteOperationError::ReadError {
+            path: failed_path_text(source_path),
+            message: cmdr_fs::error_detail::ErrorDetail::of(e),
+        })
+    })?;
 
     pull_path_to_local(source_volume, source_path, is_directory, dest_volume, dest_path, state)
         .await
@@ -355,7 +374,7 @@ async fn pull_one_source(
         .map_err(|e| match e {
             VolumeError::Cancelled(_) => EditError::Cancelled,
             other => EditError::Op(WriteOperationError::ReadError {
-                path: source_path.display().to_string(),
+                path: failed_path_text(source_path),
                 message: cmdr_fs::error_detail::ErrorDetail::of(other),
             }),
         })
@@ -380,9 +399,9 @@ impl crate::Operations {
         &self,
         events: Arc<dyn OperationEventSink>,
         source_volume: Arc<dyn Volume>,
-        source_paths: Vec<PathBuf>,
+        source_paths: Vec<AppPathBuf>,
         src_local_root: Option<PathBuf>,
-        archive_path: PathBuf,
+        archive_path: AppPathBuf,
         dest_inner: String,
         parent_volume_id: String,
         conflict: ConflictResolution,
@@ -408,10 +427,7 @@ impl crate::Operations {
             .get(&parent_volume_id)
             .map(|v| v.lane_key())
             .unwrap_or_else(|| LaneKey::new(parent_volume_id.clone()));
-        let summary_source = source_paths
-            .first()
-            .and_then(|p| p.file_name())
-            .map(|n| n.to_string_lossy().into_owned());
+        let summary_source = source_paths.first().and_then(|p| label_of(p));
         let descriptor = OperationDescriptor {
             operation_id: operation_id.clone(),
             operation_type,
@@ -586,7 +602,9 @@ impl crate::Operations {
                     // Snapshot the finished archive (size + mtime) for the rollback drift
                     // recheck; best-effort and local-only (a remote archive snapshots
                     // as `None`, so its rollback rechecks existence only).
-                    let (size, mtime) = std::fs::symlink_metadata(&archive_path)
+                    let (size, mtime) = archive_path
+                        .native_if_any()
+                        .and_then(|native| std::fs::symlink_metadata(native).ok())
                         .map(|m| (Some(m.len() as i64), super::super::journal::mtime_secs(&m)))
                         .unwrap_or((None, None));
                     super::super::journal::record_compress_archive(

@@ -104,6 +104,14 @@
   "@fileOperations.delete.scanDir": {
     "sourceHash": "46b23b5"
   },
+  "fileOperations.delete.countStoppedNothing": "Não foi possível contar estes itens, então o tamanho deles é desconhecido.",
+  "@fileOperations.delete.countStoppedNothing": {
+    "sourceHash": "0ed41ec"
+  },
+  "fileOperations.delete.countStoppedPartway": "A contagem parou antes da hora, então pode haver mais do que isso.",
+  "@fileOperations.delete.countStoppedPartway": {
+    "sourceHash": "99d0f45"
+  },
   "fileOperations.delete.confirmDelete": "{platform, select, windows {Apagar permanentemente} other {Apagar}}",
   "@fileOperations.delete.confirmDelete": {
     "sourceHash": "45efa80"
@@ -1013,6 +1021,10 @@
   "fileOperations.transferProgress.sizeProgressValueText": "{doneText} de {totalText}",
   "@fileOperations.transferProgress.sizeProgressValueText": {
     "sourceHash": "edce3be"
+  },
+  "fileOperations.transferProgress.milestoneAnnouncement": "{percentText} concluído",
+  "@fileOperations.transferProgress.milestoneAnnouncement": {
+    "sourceHash": "2ab457c"
   },
   "fileOperations.transferProgress.sizeEstimateNote": "É uma estimativa: o tamanho exato ainda é desconhecido.",
   "@fileOperations.transferProgress.sizeEstimateNote": {

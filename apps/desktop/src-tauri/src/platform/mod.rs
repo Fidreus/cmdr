@@ -28,6 +28,10 @@ pub(crate) mod startup;
 #[cfg(any(target_os = "windows", test))]
 mod windows_version;
 
+// Pure too: which AppUserModelID Cmdr claims and posts toasts under.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) mod windows_app_identity;
+
 // Pure text too: the path the Shell takes for an app path.
 #[cfg(any(target_os = "windows", test))]
 pub(crate) mod windows_shell_path;
@@ -49,6 +53,7 @@ const _: fn(i64, i64) -> bool = macos_at_least;
 const _: fn() -> PlatformCapabilities = capabilities;
 const _: fn() -> PlatformConventions = conventions;
 const _: fn(&tauri::Webview<tauri::Wry>) = prepare_webview;
+const _: fn(&str) = claim_app_identity;
 
 /// A human-readable OS version string, for example `macOS 26.0` or `Ubuntu 24.04 LTS`.
 ///
@@ -87,6 +92,11 @@ pub(crate) use imp::conventions;
 /// plugin's `on_webview_ready` (`tauri_builder.rs`).
 pub(crate) use imp::prepare_webview;
 
+/// Claims the identity the OS groups Cmdr's windows and notifications under, given the bundle
+/// identifier. Call once, before any window exists. On Windows, the AppUserModelID
+/// (`windows_app_identity.rs`); nothing elsewhere.
+pub(crate) use imp::claim_app_identity;
+
 /// The Linux distribution, for package-manager install hints. Linux-only by nature, so only Linux
 /// code reaches it.
 #[cfg(target_os = "linux")]
@@ -95,6 +105,10 @@ pub(crate) use imp::distro::LinuxDistro;
 /// Registry reads in the 64-bit view, for the Windows arms of other seams (managed policy).
 #[cfg(target_os = "windows")]
 pub(crate) use imp::registry;
+
+/// Which AppUserModelID toasts go out under (`windows/app_identity.rs`).
+#[cfg(target_os = "windows")]
+pub(crate) use imp::app_identity;
 
 /// The single-threaded COM apartment every Shell call asks for (`windows/apartment.rs`).
 #[cfg(target_os = "windows")]

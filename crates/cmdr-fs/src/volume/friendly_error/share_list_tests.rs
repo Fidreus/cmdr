@@ -107,6 +107,13 @@ fn every_share_list_refusal_maps_to_its_listing_error() {
             Some(OpenSmbEncryptionSetting),
         ),
         (
+            ShareListError::ProtocolUnsupported { message: message() },
+            false,
+            NeedsAction,
+            true,
+            None,
+        ),
+        (
             ShareListError::MissingDependency {
                 message: message(),
                 install_command: Some("sudo apt install smbclient".to_string()),

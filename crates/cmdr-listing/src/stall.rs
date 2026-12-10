@@ -456,7 +456,7 @@ fn spawn_read(read: &ListingRead<'_>, slot: ReadSlot, beat: Arc<Beat>, cancel: C
             target: "stall_probe::listing_task",
             "task started: listing_id={}, path={}",
             listing_id,
-            LogPrivate::dir_path(path.as_str()),
+            LogPrivate::dir_path(&path),
         );
         // The slot rides here, so it frees when THIS read ends, however long after
         // the listing gave up on it.

@@ -112,6 +112,11 @@ unknown pair is warning-toned. A screen reader hears each row's names, then the 
   there only on a row with a file on each side (`isFilePair`: not a folder, a link, or a one-sided row), equal or not.
 - A click's modifiers are read in the capture phase before `ColumnList` reports the cursor move: ⇧ extends from the
   anchor, ⌘ (Ctrl) toggles one row.
+- **Paging (`pull`) goes round again only for a newer view.** A page answered for an older `generation` is dropped and
+  the loop asks for the new view's rows; a page that lands after `dispose` ends it. Gotcha/Why: `dispose` also counts as
+  stale and empties `held`, and `fetchPage` answers a disposed grid at once without an IPC, so treating it like a newer
+  view spun the microtask queue forever. Closing the dialog while a page was in flight froze the whole webview (#1779, a
+  Cancel right after a re-compare). `sync-grid.svelte.test.ts` pins it.
 
 ## Keys
 
@@ -208,9 +213,8 @@ fresh session on them.
   "(edited)" (`loadedPresetEdited`) and greys a preset's Update when it already holds the dialog's settings, as
   Multi-rename's `specsEqual` does. Saving or updating makes that preset the loaded one; deleting it leaves nothing
   loaded.
-- The Rust types are `SyncPreset`, `SyncPresetMove`, and `SyncPresetSaveRefusal`: `bindings.ts` is one namespace, and
-  multi-rename owns `PresetMove` / `PresetSaveRefusal`. Sharing those would need `cmdr-sync` to depend on
-  `cmdr-multi-rename`, which depends on `cmdr-listing`, which depends on `cmdr-sync` (a cycle).
+- The Rust types are `SyncPreset` plus the shared `PresetMove` and `PresetSaveRefusal`, which Multi-rename's presets use
+  too: both crates take the list rules from `cmdr-presets` (`crates/cmdr-presets/CLAUDE.md`).
 
 ## What the backend doesn't answer yet
 
@@ -221,8 +225,9 @@ fresh session on them.
 
 ## Tests
 
-`sync-state.svelte.test.ts` (the session against a mocked IPC, the last settings included), the pure modules' own tests,
-`SyncDialog.a11y.test.ts` (the list and review steps under axe), and `routes/(main)/mcp-listeners.test.ts` (`mcp-sync`).
-End to end, through the real app and real files: `test/e2e-playwright/sync-*.spec.ts` over `sync-helpers.ts` (a Mirror →
-run and its undo from History, a pick past the mode, a refused key, the last settings and presets, and, on the Linux
-Docker lane only, a target with no Trash on the SMB fixture).
+`sync-state.svelte.test.ts` (the session against a mocked IPC, the last settings included), `sync-grid.svelte.test.ts`
+(paging across a new view and a close), the pure modules' own tests, `SyncDialog.a11y.test.ts` (the list and review
+steps under axe), and `routes/(main)/mcp-listeners.test.ts` (`mcp-sync`). End to end, through the real app and real
+files: `test/e2e-playwright/sync-*.spec.ts` over `sync-helpers.ts` (a Mirror → run and its undo from History, a pick
+past the mode, a refused key, the last settings and presets, and, on the Linux Docker lane only, a target with no Trash
+on the SMB fixture).

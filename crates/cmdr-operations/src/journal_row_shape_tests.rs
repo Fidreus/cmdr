@@ -66,7 +66,7 @@ fn created_in_place(s: &Shape) -> bool {
 
 /// A local path as its row stores it: its app text (`journal::journal_split`).
 fn local(path: PathBuf) -> (String, String) {
-    let app = app_path::AppPathBuf::from_native_unicode(&path).expect("a fixture path is plain Unicode text");
+    let app = app_path::AppPathBuf::from_native(&path).expect("a fixture path is plain Unicode text");
     ("root".to_string(), app.into_string())
 }
 
@@ -270,6 +270,54 @@ async fn a_cross_volume_folder_move_journals_like_a_copy() {
         vec![on("smb-dst", "/photos"), on("smb-dst", "/photos/sub")],
         "{rows:#?}"
     );
+}
+
+/// A same-volume move of a POSIX server's `a\b.txt` journals its one row by the app path,
+/// on every host: `a\b.txt` in `/dir` to `a\b.txt` in `/dst`, ❌ never `b.txt` in `/dir/a`,
+/// another file an undo would move (#1381, what Windows' `Path` split made of it).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_same_volume_move_journals_a_backslash_name_as_one_name() {
+    let (engine, log) = journaled();
+    let volume = Arc::new(InMemoryVolume::new("Testnas").with_space_info(1_000_000, 900_000));
+    volume.create_directory(app_path!("/dir")).await.expect("mk");
+    volume.create_directory(app_path!("/dst")).await.expect("mk");
+    volume
+        .create_file(app_path!("/dir/a\\b.txt"), b"x")
+        .await
+        .expect("file");
+
+    let st = Arc::new(
+        engine
+            .new_operation_state(Duration::ZERO)
+            .with_journal_volumes("smb-v".into(), "smb-v".into()),
+    );
+    journal::open_volume_op(
+        st.scope(),
+        "op",
+        OpKind::Move,
+        Initiator::User,
+        "smb-v",
+        Some("smb-v"),
+        1,
+    );
+    super::move_within_same_volume_with_progress(
+        Arc::new(CollectorEventSink::new()),
+        "op",
+        &st,
+        volume as Arc<dyn Volume>,
+        &[app_path!("/dir/a\\b.txt").to_owned()],
+        app_path!("/dst"),
+        &VolumeCopyConfig::default(),
+    )
+    .await
+    .expect("same-volume move");
+    journal::finalize_op(st.scope(), OpKind::Move, ExecutionStatus::Done);
+
+    let on = |p: &str| ("smb-v".to_string(), p.to_string());
+    let rows = shapes(log.db(), "op");
+    assert_eq!(rows.len(), 1, "{rows:#?}");
+    assert_eq!(rows[0].source, on("/dir/a\\b.txt"), "{rows:#?}");
+    assert_eq!(rows[0].dest, Some(on("/dst/a\\b.txt")), "{rows:#?}");
 }
 
 /// A folder delete: one FILE row per leaf at its original path, no dest. Pinned as

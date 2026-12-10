@@ -210,7 +210,7 @@ impl RepoKey {
             .iter()
             .map(|root| composed_path(root))
             .filter(|root| own.starts_with(root))
-            .max_by_key(|root| root.as_str().len());
+            .max_by_key(|root| root.wire().len());
         if let Some(mount) = mount {
             roots.extend(parent_roots.iter().filter_map(|other| own.rebase(&mount, other)));
         }

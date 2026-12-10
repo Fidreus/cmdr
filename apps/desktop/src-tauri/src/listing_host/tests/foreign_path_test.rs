@@ -6,7 +6,6 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::future::Future;
-use std::path::Path;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryVolume, ListingProgress, Volume, VolumeError};
@@ -129,7 +128,7 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
         listing
             .engine()
             .location(&listing.listing_id())
-            .is_some_and(|(_, path)| path == Path::new(STORED))
+            .is_some_and(|(_, path)| &*path.wire() == STORED)
     };
     wait_until_async(
         std::time::Duration::from_secs(5),
@@ -139,7 +138,11 @@ async fn a_listing_read_while_the_backend_is_replaced_lands_on_the_stored_spelli
     .await;
     get_volume_manager().unregister(&volume_id);
 
-    let paths: Vec<String> = listing.entries().into_iter().map(|e| e.path).collect();
+    let paths: Vec<String> = listing
+        .entries()
+        .into_iter()
+        .map(|e| e.path.wire().into_owned())
+        .collect();
     assert_eq!(
         paths,
         vec![format!("{STORED}/photo.jpg")],

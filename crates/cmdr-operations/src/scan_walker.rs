@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::apple_double::SidecarRule;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
@@ -23,7 +24,7 @@ use cmdr_fs::os_junk_files::OsJunkFiles;
 use super::state::FileInfo;
 use super::validation::is_symlink_loop;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::file_identity::{DeviceId, device_of, first_sighting};
+use cmdr_fs::file_identity::{DeviceId, NodeStat, device_of, first_sighting};
 use cmdr_fs::volume::CopyScanResult;
 use cmdr_fs::volume::host::listings::ListingHost;
 /// Per-regular-file hook fired by the walk, receiving the file path and size (the `WalkContext::on_file` field).
@@ -312,6 +313,23 @@ enum Children {
     Cached(std::vec::IntoIter<FileEntry>),
 }
 
+/// The native name a cached row of a LOCAL folder spells: its listed name read as an app name
+/// and crossed down at `AppName::to_native`, so a name holding an escape names its own file,
+/// ❌ never its text handed to `OsStr` or its row path to `PathBuf` (a file literally named
+/// with the escape). The walk joins it under its own native folder, which keeps every child
+/// under the source root it started from.
+///
+/// # Errors
+///
+/// `InvalidData` for a name that isn't one plain name or has no native spelling here, which a
+/// local listing never holds: the walk fails on it, as on an unreadable folder, ❌ never a
+/// skip that would count the folder whole.
+fn cached_native_name(name: &str) -> std::io::Result<std::ffi::OsString> {
+    let invalid = || std::io::Error::from(std::io::ErrorKind::InvalidData);
+    let app = cmdr_fs::app_path::AppName::from_listed_text(name).map_err(|_| invalid())?;
+    app.to_native().map_err(|_| invalid())
+}
+
 impl<E> Walk<'_, '_, E> {
     /// What each path costs before anything below it: the cancel check, the
     /// `lstat`, and the record of a file or link. A folder passes its guards,
@@ -325,8 +343,11 @@ impl<E> Walk<'_, '_, E> {
         // cancelled walk must never park on its way out.
         (ctx.park_while_paused)();
 
-        let metadata = fs::symlink_metadata(path).map_err(|e| (ctx.on_io_error)(path, e))?;
-        let device = device_of(&metadata);
+        // The `lstat` with the node's id and link count, which the hardlink dedup keys on
+        // (one open on Windows, where no `Metadata` carries them).
+        let stat = NodeStat::lstat(path).map_err(|e| (ctx.on_io_error)(path, e))?;
+        let metadata = stat.metadata();
+        let device = device_of(metadata);
 
         if metadata.is_symlink() {
             // Symlinks contribute their own (tiny) target-string length, never
@@ -336,7 +357,7 @@ impl<E> Walk<'_, '_, E> {
             self.files.push(FileInfo::new(
                 path.to_path_buf(),
                 self.source_root.to_path_buf(),
-                &metadata,
+                metadata,
             ));
         } else if metadata.is_file() {
             // `total_bytes` is the write footprint (every file at full size, the
@@ -346,13 +367,13 @@ impl<E> Walk<'_, '_, E> {
             // compares against the inode-dedup'd index estimate. `progress_bytes`
             // mirrors `dedup_bytes` per file so the delete active phase can sum a
             // running dedup'd total. See `CopyScanResult` for the consumer split.
-            let counts = first_sighting(&metadata, self.seen_inodes);
+            let counts = first_sighting(&stat, self.seen_inodes);
             let size = metadata.len();
             *self.total_bytes += size;
             if counts {
                 *self.dedup_bytes += size;
             }
-            let info = FileInfo::new(path.to_path_buf(), self.source_root.to_path_buf(), &metadata)
+            let info = FileInfo::new(path.to_path_buf(), self.source_root.to_path_buf(), metadata)
                 .with_progress_bytes(if counts { size } else { 0 });
             self.files.push(info);
             if let Some(on_file) = ctx.on_file {
@@ -362,7 +383,7 @@ impl<E> Walk<'_, '_, E> {
             // extra here. Files only: a symlink's own flags say nothing about the
             // cloud file it points at, and trashing one moves the link anyway.
             if let Some(watch) = ctx.online_only {
-                watch.note(path, Some(&metadata));
+                watch.note(path, Some(metadata));
             }
         } else if metadata.is_dir() {
             if is_symlink_loop(path, self.visited) {
@@ -383,10 +404,15 @@ impl<E> Walk<'_, '_, E> {
             // Oracle short-circuit: if a watcher-backed listing exists for this
             // dir, walk it from cache instead of hitting the disk. Each child
             // folder is visited like any other, which re-applies the oracle.
-            let children = match self
-                .volume_id
-                .and_then(|vid| ctx.listings.authoritative_listing(vid, path))
-            {
+            //
+            // The walk's path is native, so it crosses to the app path the listings
+            // key on (`from_native`, a name that isn't Unicode text with its escape).
+            // A path it refuses has no pane listing, so it reads the disk: its native
+            // path walks on, nothing is dropped.
+            let children = match self.volume_id.and_then(|vid| {
+                let app = AppPathBuf::from_native(path).ok()?;
+                ctx.listings.authoritative_listing(vid, &app)
+            }) {
                 Some(cached) => Children::Cached(cached.into_iter()),
                 None => {
                     let entries = cmdr_fs::dir_read::read_dir(path).map_err(|e| (ctx.on_io_error)(path, e))?;
@@ -425,16 +451,19 @@ impl<E> Walk<'_, '_, E> {
                         return Err((ctx.on_cancelled)());
                     }
                     (ctx.park_while_paused)();
+                    let native_name =
+                        cached_native_name(&entry.name.wire()).map_err(|e| (ctx.on_io_error)(&dir.path, e))?;
                     if is_left_out(
                         ctx,
                         &dir.path,
                         dir.device,
-                        OsStr::new(&entry.name),
+                        &native_name,
                         entry.is_directory && !entry.is_symlink,
                     ) {
                         continue;
                     }
-                    let child_path = PathBuf::from(&entry.path);
+                    // allowed-std-join: a local walk's native folder and the native name its cached row spells
+                    let child_path = dir.path.join(&native_name);
                     if entry.is_directory && !entry.is_symlink {
                         return Ok(Some(child_path));
                     }
@@ -497,7 +526,7 @@ impl<E> Walk<'_, '_, E> {
         if matches!(dir.children, Children::Cached(_))
             && crate::rt::since(*self.last_progress_time) >= self.ctx.progress_interval
         {
-            let current_dir = Some(dir.path.display().to_string());
+            let current_dir = Some(crate::wire_paths::path_text(&dir.path));
             // Dedup'd running total — see the matching note in `tick_after`.
             (self.ctx.on_progress)(self.files.len(), self.dirs.len(), *self.dedup_bytes, None, current_dir);
             *self.last_progress_time = crate::rt::now();
@@ -509,7 +538,7 @@ impl<E> Walk<'_, '_, E> {
     fn tick_after(&mut self, path: &Path) {
         if crate::rt::since(*self.last_progress_time) >= self.ctx.progress_interval {
             let current_file = path.file_name().map(|n| n.to_string_lossy().to_string());
-            let current_dir = path.parent().map(|p| p.display().to_string());
+            let current_dir = path.parent().map(crate::wire_paths::path_text);
             // Report the dedup'd running total: the scan-phase bar compares this
             // against the index's inode-dedup'd estimate, so reporting the raw
             // write footprint would overshoot 100% on hardlink-heavy trees.
@@ -542,6 +571,7 @@ fn is_left_out<E>(
     if sidecar {
         log::trace!(
             "scan: leaving out AppleDouble sidecar {}",
+            // allowed-std-join: the local walk's native folder, as a log value
             LogPrivate::file_path(&dir.join(name))
         );
     }

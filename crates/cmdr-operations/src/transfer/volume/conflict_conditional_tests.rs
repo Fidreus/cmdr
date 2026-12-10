@@ -7,6 +7,7 @@ use super::*;
 use cmdr_fs::app_path;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::Path;
 use std::sync::Arc;
 
 // ======================================================================
@@ -33,12 +34,7 @@ fn volume_with_file(name: &str, path: &str, size: u64, modified_at: Option<u64>)
         permissions: 0o644,
         owner: "testuser".to_string(),
         group: "staff".to_string(),
-        ..FileEntry::new(
-            path.rsplit('/').next().unwrap_or(path).to_string(),
-            path.to_string(),
-            false,
-            false,
-        )
+        ..FileEntry::test_row(path.rsplit('/').next().unwrap_or(path), path, false, false)
     };
     Arc::new(InMemoryVolume::with_entries(name, vec![entry]))
 }
@@ -61,7 +57,7 @@ async fn volume_smaller_overwrites_when_dest_strictly_smaller_via_hints() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         Some(1000),
         Some(500),
     )
@@ -82,7 +78,7 @@ async fn volume_smaller_skips_when_dest_equal_size() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         Some(500),
         Some(500),
     )
@@ -107,7 +103,7 @@ async fn volume_smaller_skips_when_dest_larger() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         Some(100),
         Some(9999),
     )
@@ -136,7 +132,7 @@ async fn volume_smaller_falls_back_to_get_metadata_when_hints_missing() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -164,7 +160,7 @@ async fn volume_smaller_skips_when_dest_metadata_unavailable() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -187,7 +183,7 @@ async fn volume_older_overwrites_when_dest_strictly_older() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -208,7 +204,7 @@ async fn volume_older_skips_when_dest_equal_mtime() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -229,7 +225,7 @@ async fn volume_older_skips_when_dest_strictly_newer() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -256,7 +252,7 @@ async fn volume_older_skips_when_source_mtime_unknown() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -281,7 +277,7 @@ async fn volume_older_skips_when_dest_mtime_unknown() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -314,7 +310,7 @@ async fn volume_non_conditional_variants_pass_through_unchanged() {
             &src,
             app_path!("/f.bin"),
             &dst,
-            (Path::new("/f.bin"), app_path!("/f.bin")),
+            app_path!("/f.bin"),
             Some(100),
             Some(100),
         )
@@ -338,7 +334,7 @@ async fn volume_smaller_ignores_mtime() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         Some(1000),
         Some(100),
     )
@@ -360,7 +356,7 @@ async fn volume_older_ignores_size() {
         &src,
         app_path!("/f.bin"),
         &dst,
-        (Path::new("/f.bin"), app_path!("/f.bin")),
+        app_path!("/f.bin"),
         None,
         None,
     )
@@ -442,7 +438,7 @@ async fn a_conditional_whose_destination_stat_fails_fails_on_the_destination() {
             &src,
             app_path!("/f.bin"),
             &dst,
-            (Path::new("/f.bin"), app_path!("/f.bin")),
+            app_path!("/f.bin"),
             Some(1000),
             None,
         )

@@ -2,6 +2,14 @@
   "reviewed": {
     "de": [
       {
+        "source": "Paste",
+        "reason": "Per-OS split (#1638): the Windows and Linux menu bars read `menu.edit.paste`'s `windows` / `other` branch `Einfügen` (Microsoft TBX, Nautilus, Thunar, Dolphin), while the plain `commands.editPaste.label` keeps macOS's `Einsetzen` on every OS. The command key needs its own per-OS block (logged in the menu-per-os feedback); until then the split is the honest one."
+      },
+      {
+        "source": "Undo",
+        "reason": "Per-OS split (#1638): `menu.edit.undo`'s `windows` / `other` branches say `Rückgängig machen` / `Rückgängig` (German Windows, Nautilus, KDE), while the plain toast and Ask Cmdr undo buttons (`fileOperations.trash.undoAction`, `askCmdr.renameUndo.undo`, `fileOperations.transferProgress.undo`) keep macOS's `Widerrufen`. Those keys need per-OS blocks (logged in the menu-per-os feedback)."
+      },
+      {
         "source": "File",
         "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Ablage` (Finder's own German menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Datei` (ruling `file`). A file kind can't read `Ablage`, which means a filing tray. Accepted (#739): Apple localizes the menu name, so the split stays."
       },
@@ -88,6 +96,10 @@
       {
         "source": "View",
         "reason": "The menu bar's View menu is Apple's own Spanish title `Visualización` (Finder); F3 and the File-menu item are the action `Ver`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Empezar` is the verb on Synchronize folders' run button (`sync.start`); `Inicio` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ],
     "fr": [
@@ -146,6 +158,10 @@
       {
         "source": "Zoom",
         "reason": "The window's green-button action is Finder's `Réduire/agrandir` (Window > Zoom); the text-size submenu keeps `Zoom`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Démarrer` is the verb on Synchronize folders' run button (`sync.start`); `Début` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ],
     "hu": [
@@ -203,6 +219,14 @@
       }
     ],
     "nl": [
+      {
+        "source": "Paste",
+        "reason": "Per-OS split (#1638): Windows and Linux menus use infinitives, so `menu.edit.paste`'s `windows` / `other` branches say `Plakken` (Microsoft TBX, Nautilus, Thunar, Dolphin), while the plain `commands.editPaste.label` keeps the macOS imperative `Plak`. The command key needs its own per-OS block (logged in the menu-per-os feedback)."
+      },
+      {
+        "source": "Go",
+        "reason": "Two surfaces: the Go menu title (`menu.bar.go`) on Linux is `Ga naar` (Thunar, Dolphin, KDE kxmlgui6.po; Windows has no Go menu and takes the same), while the Go to folder dialog's confirm button (`goToPath.dialog.confirm`) is the short button verb `Ga`, as macOS's Go menu."
+      },
       {
         "source": "File",
         "reason": "Two senses: the menu-bar File menu (`menu.bar.file`) is Apple's name `Archief` (Finder's own Dutch menu bar), while the Tell me about this card's item kind (`aboutThis.what.file`) is the noun `Bestand` (ruling `file`). A file kind can't read `Archief`, which means an archive. Accepted (#739): Apple localizes the menu name, so the split stays."
@@ -314,6 +338,10 @@
     ],
     "pt": [
       {
+        "source": "View",
+        "reason": "Two senses: the View menu title (`menu.bar.view`) reads `Exibir` on Windows and Linux (Microsoft TBX View menu item, Dolphin; Finder's `Visualizar` stays in the `macos` branch), while the F3 view action (`commands.fileView.label`, `menu.file.view`, `fileExplorer.functionKeyBar.viewLabel`) is the verb `Visualizar`. A menu title isn't the F3 command (#1638)."
+      },
+      {
         "source": "Added",
         "reason": "Agreement, not drift: the compare window's screen-reader word (`compare.text.row.added`) labels a LINE (`linha`, feminine), so it reads `Adicionada`, beside its siblings `Removida` and `Alterada`; the file-list column, git status, and shortcut tooltip (`fileExplorer.columns.added`, `fileExplorer.git.status.added`, `shortcuts.list.addedTooltip`) describe a file or shortcut and keep `Adicionado`."
       },
@@ -360,6 +388,18 @@
       {
         "source": "Unknown",
         "reason": "Gender agreement, not drift: `Desconhecido` agrees with a model (`ai.local.modelUnknown`); `suggestedOps.factUnknown` stands for both a size (masculine) and a date (feminine), so it takes the neutral `Sem informação`."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Iniciar` is the verb on Synchronize folders' run button (`sync.start`); `Início` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Filter",
+        "reason": "Two senses: `Filtro` is the noun labeling Synchronize folders' filter field (`sync.filter.label`); `Filtrar` is the verb for the quick filter's prefix and the type-to-jump mode (`fileExplorer.quickFilter.prefix`, `settings.fileExplorer.typeToJump.mode.opt.filter`), which name the action."
+      },
+      {
+        "source": "Selected",
+        "reason": "The participle agrees with what it describes: `Selecionada` for a Synchronize folders row (`sync.row.selected`, a linha), `Selecionado` for the selection-size line in the size tooltip (`fileExplorer.selectionTooltip.selected`, paired with “Of total”: the selected amount, not a row)."
       }
     ],
     "sv": [
@@ -418,6 +458,10 @@
       {
         "source": "Unknown",
         "reason": "Gender agreement, not drift: `Okänd` agrees with a model (`ai.local.modelUnknown`, en modell); `suggestedOps.factUnknownSize` agrees with a size (en storlek, `Okänd`) and `suggestedOps.factUnknownDate` with a date (ett datum), so it takes the neuter `Okänt`. The `unknown` ruling in `docs/i18n/sv/terms.json`."
+      },
+      {
+        "source": "Selected",
+        "reason": "The participle agrees with what it describes: `Markerad` for a Synchronize folders row (`sync.row.selected`, en rad, common gender), `Markerat` for the selection-size line in the size tooltip (`fileExplorer.selectionTooltip.selected`, paired with “Of total”: the selected amount, neuter, not a row)."
       }
     ],
     "vi": [
@@ -436,9 +480,17 @@
       {
         "source": "Modified",
         "reason": "`Đã sửa đổi` is the date column (Finder Get Info \"Modified:\"); `shortcuts.section.filterModified` filters commands whose shortcut the user CHANGED, so `Đã thay đổi`. One word would make the shortcut filter read like a date filter. See `docs/i18n/vi/terms.json` `modified`."
+      },
+      {
+        "source": "Action",
+        "reason": "Two senses: `Tác vụ` heads Synchronize folders' column of planned actions per row (`sync.column.action`, copy, delete, skip); `Thao tác` names the transfer dialog's Copy / Move / Compress choice (`fileOperations.transferDialog.operationAria`, screen-reader only). A planned per-row step and the kind of operation to run are different things."
       }
     ],
     "zh": [
+      {
+        "source": "Go",
+        "reason": "Two surfaces: the Go menu title (`menu.bar.go`) on Windows and Linux is `转到` (Microsoft TBX Go, Thunar, Dolphin, KDE kxmlgui6.po), while the Go to folder dialog's confirm button (`goToPath.dialog.confirm`) is a plain value keeping Finder's `前往` (#1638)."
+      },
       {
         "source": "Added",
         "reason": "Two senses of one English word. `fileExplorer.columns.added` is a date column header, so it takes Finder's date label `添加日期` (LocalizableMerged N169.38), parallel with its siblings `创建日期` and `修改日期`. `已添加` is a state: a file git added (`fileExplorer.git.status.added`) and a shortcut the user added (`shortcuts.list.addedTooltip`)."
@@ -678,6 +730,18 @@
       {
         "source": "Why",
         "reason": "Two questions. `onboarding.stepFda.why` asks what Cmdr needs Full Disk Access FOR, a purpose (`Зачем?`); `suggestedOps.agentReason` leads the AI's reason for a suggestion, a cause (`Почему:`, which its spoken form `Почему, по словам ИИ:` starts with)."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Начать` is the verb on Synchronize folders' run button (`sync.start`); `Начало` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Left",
+        "reason": "Two grammatical roles: `Слева` is the adverb on Synchronize folders' side label (`sync.leftFolder`, the folder on the left); `Левый` is the adjective agreeing with a side in Compare by content (`compare.text.side.left`). Neither reads right in the other's slot."
+      },
+      {
+        "source": "Right",
+        "reason": "Two grammatical roles: `Справа` is the adverb on Synchronize folders' side label (`sync.rightFolder`, the folder on the right); `Правый` is the adjective agreeing with a side in Compare by content (`compare.text.side.right`). Neither reads right in the other's slot."
       }
     ],
     "uk": [
@@ -764,9 +828,25 @@
       {
         "source": "Zoom",
         "reason": "Two features: the View menu’s text zoom («Масштаб»), and the Window menu’s Zoom, which Ukrainian macOS calls «Оптимізувати»."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Почати` is the verb on Synchronize folders' run button (`sync.start`); `Початок` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
+      },
+      {
+        "source": "Left",
+        "reason": "Two grammatical roles: `Зліва` is the adverb on Synchronize folders' side label (`sync.leftFolder`, the folder on the left); `Лівий` is the adjective agreeing with a side in Compare by content (`compare.text.side.left`). Neither reads right in the other's slot."
+      },
+      {
+        "source": "Right",
+        "reason": "Two grammatical roles: `Справа` is the adverb on Synchronize folders' side label (`sync.rightFolder`, the folder on the right); `Правий` is the adjective agreeing with a side in Compare by content (`compare.text.side.right`). Neither reads right in the other's slot."
       }
     ],
     "cs": [
+      {
+        "source": "Go",
+        "reason": "Two surfaces: the Go menu title (`menu.bar.go`) on Windows and Linux is `Přejít` (Thunar, Dolphin, KDE kxmlgui6.po), while the Go to folder dialog's confirm button (`goToPath.dialog.confirm`) keeps Finder's `Otevřít` (the macOS Go menu's title), a plain value every OS reads (#1638)."
+      },
       {
         "source": "Disconnecting {name}",
         "reason": "`fileExplorer.navigation.detachingShareAriaLabel` names a network share (sdílené složky), `adb.disconnectingDeviceAriaLabel` an Android phone (zařízení); Czech needs the object noun, so the two can't share a form."
@@ -858,6 +938,10 @@
       {
         "source": "Created",
         "reason": "The file list's column header and date tooltip (`fileExplorer.columns.created`, `fileExplorer.dateTooltip.created`) name the date (`Datum vytvoření`, Finder's column); the Tell me about this card's row label (`aboutThis.label.created`) sits beside `Změněno` as a Get Info–style label (`Vytvořeno`), the two forms the `create` ruling lists."
+      },
+      {
+        "source": "Start",
+        "reason": "Two senses: `Spustit` is the verb on Synchronize folders' run button (`sync.start`); `Začátek` is the noun for where a Multi-rename range or counter begins (`multiRename.counterEditor.start`, `multiRename.rangeEditor.start`). A button can't take the noun, and a range edge can't take the verb."
       }
     ]
   },

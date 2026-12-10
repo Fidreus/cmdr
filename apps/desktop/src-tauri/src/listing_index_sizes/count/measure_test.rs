@@ -40,6 +40,49 @@ fn the_walk_counts_files_folders_and_bytes() {
     jobs::cancel("measure-count");
 }
 
+/// A file with two names counts its bytes once on disk (`physical`), while the running
+/// total counts every name it met. On Windows the link count and node id come through a
+/// handle (`NodeStat`), since no `Metadata` carries them.
+#[test]
+fn a_hard_linked_file_counts_its_bytes_once_on_disk() {
+    let dir = TestDir::new("measure-hardlink");
+    std::fs::create_dir_all(dir.join("a")).expect("mkdir");
+    std::fs::write(dir.join("a/original.bin"), vec![0u8; 1000]).expect("write");
+    std::fs::hard_link(dir.join("a/original.bin"), dir.join("a/link.bin")).expect("hard link");
+    std::fs::write(dir.join("a/other.bin"), vec![0u8; 300]).expect("write");
+
+    let measured = walk_local(&dir.join("a"), &fresh_job("measure-hardlink"), &Live::default()).expect("readable");
+
+    assert_eq!((measured.progress.files, measured.progress.bytes), (3, 2300));
+    assert_eq!(measured.physical, 1300, "the shared file's bytes count once");
+    jobs::cancel("measure-hardlink");
+}
+
+/// A linked folder counts what's in its target (the walk follows its root), and a link
+/// inside counts as itself, never its target's bytes: the node read follows exactly where
+/// the walk does.
+#[test]
+fn a_linked_folder_counts_its_targets_files_and_a_link_inside_counts_as_itself() {
+    if cmdr_fs::testing::skip_without_symlinks() {
+        return;
+    }
+    let dir = TestDir::new("measure-linked");
+    std::fs::create_dir_all(dir.join("real")).expect("mkdir");
+    std::fs::write(dir.join("real/file.bin"), vec![0u8; 500]).expect("write");
+    std::fs::write(dir.join("big.bin"), vec![0u8; 9000]).expect("write");
+    cmdr_fs::testing::symlink(dir.join("big.bin"), dir.join("real/to-big.bin")).expect("symlink");
+    cmdr_fs::testing::symlink(dir.join("real"), dir.join("alias")).expect("symlink");
+
+    let measured = walk_local(&dir.join("alias"), &fresh_job("measure-linked"), &Live::default()).expect("readable");
+
+    assert_eq!(
+        (measured.progress.files, measured.progress.bytes, measured.physical),
+        (1, 500, 500),
+        "the file inside, and not the 9000 bytes behind the inner link"
+    );
+    jobs::cancel("measure-linked");
+}
+
 #[cfg(unix)] // A POSIX 0000 mode locks the subfolder; Windows needs an ACL for that.
 #[test]
 fn an_unreadable_subfolder_is_skipped_and_the_rest_still_counted() {
@@ -80,18 +123,15 @@ fn a_folder_that_isnt_there_is_unreadable_and_a_stop_stops() {
     );
 }
 
-/// A row's folder text reaches its volume through the listed-text door on every OS: a POSIX
-/// share path (the fallback on Windows) keeps an escape-range code point literal, so the walk
+/// A row's folder text reaches its volume as the row spelled it on every OS (a POSIX share
+/// path is the fallback on Windows): an escape is the row's own address, kept as is, so the walk
 /// names the folder the row listed, and a `..` names no folder.
 #[test]
-fn a_rows_folder_text_reads_back_as_listed() {
+fn a_rows_folder_text_reaches_its_volume_as_the_row_spelled_it() {
     let escape = char::from_u32(0x10_FEC3).expect("a private-use code point");
     let listed = format!("/share/caf{escape}");
     let folder = folder_on_volume(&listed).expect("a share path");
-    assert_eq!(
-        cmdr_fs::app_path::listed_text(folder.as_str()).as_deref(),
-        Some(listed.as_str())
-    );
+    assert_eq!(folder.wire(), listed.as_str());
     assert!(matches!(
         folder_on_volume("/share/../x"),
         Err(MeasureError::Unreadable(_))

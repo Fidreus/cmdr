@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::manager::{OperationItems, OperationSummaryText};
 use super::types::ItemKinds;
@@ -42,6 +42,16 @@ pub(crate) fn path_summary(
         destination: destination.map(name),
         items: Some(operation_items(sources, kinds, from, destination.map(local_location))),
     }
+}
+
+/// [`path_summary`] for sources held as app paths (a volume delete's), each read through the
+/// summary's own crossing ([`as_shown_path`]), so the text comes out as `Path::display` made it.
+pub(crate) fn path_summary_at(sources: &[AppPathBuf], kinds: Option<ItemKinds>) -> OperationSummaryText {
+    let sources: Vec<PathBuf> = sources
+        .iter()
+        .map(|source| as_shown_path(source).into_owned())
+        .collect();
+    path_summary(&sources, None, kinds)
 }
 
 /// `sources` as the queue row names them, coming `from` one folder and going
@@ -89,6 +99,27 @@ pub(crate) fn volume_items(
 /// A path on this Mac as a person reads it: the home folder as `~`.
 pub(crate) fn local_location(path: &Path) -> String {
     tildify(path, crate::local_disk::home_dir().as_deref())
+}
+
+/// [`volume_items`] for sources and a destination held as app paths: each read through the
+/// summary's own crossing (`as_shown_path`), so the text comes out as `Path::display` made it.
+pub(crate) fn volume_items_at(
+    source_volume: &dyn cmdr_fs::volume::Volume,
+    sources: &[AppPathBuf],
+    kinds: Option<ItemKinds>,
+    destination: Option<(&dyn cmdr_fs::volume::Volume, &AppPath)>,
+) -> OperationItems {
+    let sources: Vec<PathBuf> = sources
+        .iter()
+        .map(|source| as_shown_path(source).into_owned())
+        .collect();
+    let destination = destination.map(|(volume, path)| (volume, as_shown_path(path)));
+    volume_items(
+        source_volume,
+        &sources,
+        kinds,
+        destination.as_ref().map(|(volume, path)| (*volume, path.as_ref())),
+    )
 }
 
 /// A path on `volume` as a person reads it: `<volume name>/<path inside it>`,

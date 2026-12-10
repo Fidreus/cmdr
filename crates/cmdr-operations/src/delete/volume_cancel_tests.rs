@@ -148,7 +148,10 @@ impl Volume for CancellingVolume {
             if path_str == "/dir" || path_str == "dir" {
                 return Ok(make_file_entry("dir", "/", true));
             }
-            let name = path.file_name().unwrap_or("");
+            let name = path
+                .file_name()
+                .map(cmdr_fs::app_path::AppName::wire)
+                .unwrap_or_default();
             if name.is_empty() {
                 return Err(VolumeError::NotFound(path_str.to_string()));
             }
@@ -210,8 +213,8 @@ fn make_file_entry(name: &str, parent: &str, is_dir: bool) -> cmdr_fs::entry::Fi
         permissions: if is_dir { 0o755 } else { 0o644 },
         owner: "test".to_string(),
         group: "staff".to_string(),
-        ..cmdr_fs::entry::FileEntry::new(
-            name.to_string(),
+        ..cmdr_fs::entry::FileEntry::test_row(
+            name,
             format!("{}/{}", parent.trim_end_matches('/'), name),
             is_dir,
             false,
@@ -270,7 +273,7 @@ async fn mtp_listing_cancels_promptly_when_intent_flips() {
         &sink,
         &op_id,
         &state,
-        &sources,
+        &crate::testing::app_paths_of(&sources),
         &config,
     )
     .await;
@@ -426,7 +429,7 @@ async fn volume_cancel_emits_write_settled_event() {
             &*sink,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;
@@ -499,7 +502,7 @@ async fn volume_complete_emits_write_settled_event() {
             &*inner_collector,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;
@@ -619,7 +622,7 @@ async fn volume_error_emits_write_settled_event() {
             &*inner_collector,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;

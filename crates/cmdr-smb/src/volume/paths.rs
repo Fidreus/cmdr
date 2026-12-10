@@ -9,7 +9,10 @@
 //! bytes on every host: a `\` or a `:` is part of a name, ❌ never a `std::path`
 //! separator or drive (on Windows `Path` would split `a\b` and read `C:` as a drive).
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, listed_row_name, listed_text};
+use std::borrow::Cow;
+
+use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, PathArithmetic, escape_units, is_escape};
+use cmdr_fs::volume::NotAChildName;
 use cmdr_fs::volume::VolumeError;
 
 use super::SmbVolume;
@@ -38,18 +41,18 @@ impl SmbVolume {
     /// real request at a real, wrong place. Both, and what each caller does with
     /// the error: `backends/DETAILS.md` § "Per-backend decisions".
     ///
-    /// ❗ Until escapes go live (`cmdr_fs::app_path::ESCAPES_LIVE`), an app path spells a
-    /// listed escape-range code point as its own units' escapes, so it goes to the server as
-    /// the text it stands for (`listed_text`, as `RemoteRoot::to_remote` sends it, #1310):
-    /// a name listed as `x\u{10FEFF}` comes back as listed. Text no listed name escapes to
-    /// (a live escape) is `NotFound`.
+    /// ❗ SMB names are UTF-16 units (#1310): every unit escape decodes back to the unit the
+    /// server names ([`smb_spelling_of`], the exact inverse of the row door), so a name listed
+    /// as `x\u{10FEFF}` comes back as listed on every host, and an unpaired surrogate reaches
+    /// smb2 in its own NUL-led spelling. A path holding a byte escape (no SMB server holds a
+    /// raw byte) is `NotFound`.
     pub(super) fn to_smb_path(&self, path: &AppPath) -> Result<String, VolumeError> {
-        let listed = listed_text(path.as_str()).ok_or_else(|| VolumeError::NotFound(path.to_string()))?;
+        let listed = smb_spelling_of(path).ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))?;
         self.smb_path_of(&listed)
     }
 
-    /// [`Self::to_smb_path`] over LISTED text (a row's path, or an app path's text through
-    /// `listed_text`), which a transition-bridge value spells as its caller did: relative,
+    /// [`Self::to_smb_path`] over LISTED text (a server path, or an app path's text through
+    /// `native_text_in`), which a transition-bridge value spells as its caller did: relative,
     /// `.`, `//`, or with a trailing `/`. Read the way POSIX `Path` reads it, so every
     /// spelling a caller sends today reaches the server as it did.
     pub(super) fn smb_path_of(&self, text: &str) -> Result<String, VolumeError> {
@@ -59,6 +62,22 @@ impl SmbVolume {
             return Ok(self.share_root.clone());
         }
 
+        // A share Windows mapped to a drive letter has its root at `Z:/`, so the pane's
+        // paths are drive-led, ❌ never relative: read as relative, `Z:/` went to the
+        // server as a share path named `Z:` (real-Windows check, 2026-12-08). Only for a
+        // drive-rooted mount, so a POSIX mount reads every path as it always did.
+        if let Some((mount_drive, mount_below)) = drive_led(&self.mount_path.app().wire())
+            && let Some((drive, below)) = drive_led(text)
+        {
+            return match (drive.eq_ignore_ascii_case(mount_drive), below) {
+                (true, Some(below)) => below_mount_root(below, mount_below.unwrap_or("/"))
+                    .map(|relative| self.under_share_root(relative))
+                    .ok_or_else(|| VolumeError::NotFound(text.to_string())),
+                // Another drive, or a drive-relative `Z:sub`, which names no place here.
+                _ => Err(VolumeError::NotFound(text.to_string())),
+            };
+        }
+
         // Relative paths are relative to the VOLUME root, so they get the anchor
         // too, spelled as they came.
         if !text.starts_with('/') {
@@ -66,7 +85,7 @@ impl SmbVolume {
         }
 
         // Absolute (the frontend does send these): must be inside the mount.
-        match below_mount_root(text, self.mount_path.app().as_str()) {
+        match below_mount_root(text, &self.mount_path.app().wire()) {
             Some(relative) => Ok(self.under_share_root(relative)),
             None => Err(VolumeError::NotFound(text.to_string())),
         }
@@ -98,9 +117,9 @@ impl SmbVolume {
 
     /// The typed app path for a share-relative SMB path: [`Self::to_display_path`]'s
     /// place, built by the app path's own join under the mount root, so a name
-    /// holding `\` or `:` stays one name on every host. Each name goes through the
-    /// listed-name door (`AppName::from_listed_text`), so a server name holding an
-    /// escape-range code point is the value the app hands back for its row (#1310).
+    /// holding `\` or `:` stays one name on every host. Each name spells through SMB's own
+    /// alphabet ([`app_name_of`]), so a server name holding an escape-range code point or an
+    /// unpaired surrogate is the value the app hands back for its row (#1310).
     /// Empty and `.` names drop, as `Path`'s components drop them; `None` for a `..`.
     pub(super) fn app_path_of(&self, smb_path: &str) -> Option<AppPathBuf> {
         let mut path = self.mount_path.app().to_canonical().ok()?.into_owned();
@@ -108,7 +127,7 @@ impl SmbVolume {
             if name.is_empty() || name == "." {
                 continue;
             }
-            path = path.join(&AppName::from_listed_text(name).ok()?).ok()?;
+            path = path.join(&app_name_of(name).ok()?).ok()?;
         }
         Some(path)
     }
@@ -132,7 +151,9 @@ impl SmbVolume {
         if mount_relative.is_empty() {
             self.mount_path.to_string_lossy().to_string()
         } else {
-            format!("{}/{}", self.mount_path.display(), mount_relative)
+            // A root that ends in its own `/` (a mapped drive's `Z:/`) takes no second one.
+            let root = self.mount_path.to_string_lossy();
+            format!("{}/{}", root.strip_suffix('/').unwrap_or(&root), mount_relative)
         }
     }
 
@@ -140,6 +161,24 @@ impl SmbVolume {
     fn below_share_root<'a>(&self, smb_path: &'a str) -> &'a str {
         below_share_root(&self.share_root, smb_path).unwrap_or(smb_path)
     }
+}
+
+/// A drive-led `text` (`Z:`, `Z:/x`, `Z:x`) split into its drive (`Z:`) and what follows
+/// it from its `/` on (`/x`, or `/` for the bare `Z:`), `None` for that part when it's
+/// drive-relative (`Z:x`). `None` for text that isn't drive-led: on a POSIX mount root that
+/// is every path, so nothing here ever reads a POSIX path as a drive.
+fn drive_led(text: &str) -> Option<(&str, Option<&str>)> {
+    let bytes = text.as_bytes();
+    if bytes.len() < 2 || !bytes[0].is_ascii_alphabetic() || bytes[1] != b':' {
+        return None;
+    }
+    let (drive, rest) = text.split_at(2);
+    let below = match rest {
+        "" => Some("/"),
+        rest if rest.starts_with('/') => Some(rest),
+        _ => None,
+    };
+    Some((drive, below))
 }
 
 /// The names below a rooted `text` once `mount_root`'s are stripped off, as
@@ -221,16 +260,54 @@ pub(super) fn smb_file_name(smb_path: &str) -> Option<&str> {
 
 /// `path`'s parent and its last name as a listing row spells it, for a
 /// listing-cache patch: split by the app path's own arithmetic, so a name holding
-/// `\` stays one name on every host. The name is the native name's text, lossy
-/// for an escape, the spelling this backend's rows carry.
+/// `\` stays one name on every host. The name is the row's own text, its `wire()`.
 pub(super) fn parent_and_row_name(path: &AppPath) -> Option<(&AppPath, String)> {
     Some((path.parent()?, row_name(path.file_name()?)))
 }
 
-/// An app path's name as a listing row spells it (`listed_row_name`, `patching`'s
-/// rule, so every backend's patches name rows alike).
-pub(super) fn row_name(name: &str) -> String {
-    listed_row_name(name).into_owned()
+/// An app path's name as a listing row spells it, its `wire()` (`patching`'s rule, so
+/// every backend's patches name rows alike).
+pub(super) fn row_name(name: &AppName) -> String {
+    name.wire().into_owned()
+}
+
+// ---- SMB's own alphabet, at this crate's boundary (#1310) ----
+//
+// An SMB name is UTF-16 units, and smb2 hands it over as a `String` that spells an unpaired
+// surrogate as a NUL then U+10E800 + (unit − 0xD800) (`smb2::name::from_utf16`; no real name
+// holds a NUL). These two are the only crossings between that spelling and the app's: units
+// in through the app path's unit escapes, and the exact inverse out, so a literal
+// escape-range code point and a lone surrogate each spell one way on every host, and every
+// typed door takes them (no NUL reaches one).
+
+/// smb2's text for a name or a share path (`/` never sits in a name) in app spelling: its
+/// units escaped through SMB's alphabet ([`escape_units`] of `smb2::name::to_utf16`).
+/// Borrowed for text holding no NUL and no escape-range code point (nearly every name).
+pub(super) fn app_spelling_of(smb_text: &str) -> Cow<'_, str> {
+    if !smb_text.contains('\0') && !smb_text.chars().any(is_escape) {
+        return Cow::Borrowed(smb_text);
+    }
+    Cow::Owned(escape_units(&smb2::name::to_utf16(smb_text)))
+}
+
+/// One name smb2 lists, as the app names it ([`app_spelling_of`]).
+///
+/// # Errors
+///
+/// [`NotAChildName`] for a name that isn't one plain name.
+pub(super) fn app_name_of(smb_name: &str) -> Result<AppNameBuf, NotAChildName> {
+    AppName::from_listed_text(&app_spelling_of(smb_name)).map(Cow::into_owned)
+}
+
+/// The text smb2 takes for an app path: every unit escape decoded to its unit and the units
+/// spelled as smb2 spells them (`smb2::name::from_utf16`), the exact inverse of
+/// [`app_spelling_of`]. `None` for a path holding a byte escape (a Linux name joined onto a
+/// share), which no SMB server holds.
+pub(super) fn smb_spelling_of(path: &AppPath) -> Option<String> {
+    if !path.holds_escape() {
+        return Some(path.wire().into_owned());
+    }
+    Some(smb2::name::from_utf16(&path.to_native_units().ok()?))
 }
 
 /// `smb_path` re-expressed relative to `share_root`, or `None` when it isn't

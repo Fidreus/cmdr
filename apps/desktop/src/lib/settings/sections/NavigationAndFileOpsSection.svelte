@@ -32,6 +32,8 @@
      *      the retention limits (`operationLog.maxAge` / `operationLog.maxSize`)
      *      for the file-operation history and undo log.
      *
+     * Cmdr's own open-with rules live on the Opening files page (`OpeningFilesSection.svelte`).
+     *
      * Card visibility is section-owned: each `SectionCard` frame is wrapped in
      * `{#if anyVisible(shouldShow, ...ids)}` over the SAME `shouldShow` predicate
      * that gates each row, so an all-filtered-out card hides its frame too (no

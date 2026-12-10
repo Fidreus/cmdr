@@ -24,8 +24,8 @@
 //! local-FS path rely on.
 
 use crate::rt::Instant;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::fmt;
-use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -76,8 +76,8 @@ pub(super) struct TaskProbe {
     /// Whether this row holds one of the window's slots. Fixed for the row's
     /// life: a walker never becomes a file copy or the reverse.
     role: TaskRole,
-    source: PathBuf,
-    dest: PathBuf,
+    source: AppPathBuf,
+    dest: AppPathBuf,
     phase: AtomicU8,
     /// Millis since the operation started, at the last phase transition.
     phase_since_ms: AtomicU64,
@@ -272,11 +272,11 @@ impl OperationProbe {
 
     /// The driver's step, at `path` (under `row`'s label when the step belongs
     /// to one source, so a reader can match it against the table).
-    pub(super) fn set_driver_phase_at(&self, phase: DriverPhase, row: Option<TaskRow>, path: &Path) {
+    pub(super) fn set_driver_phase_at(&self, phase: DriverPhase, row: Option<TaskRow>, path: &AppPath) {
         self.driver_phase.store(phase as u8, Ordering::Relaxed);
         *self.driver_detail.lock_ignore_poison() = DriverDetail::At {
             row,
-            path: path.to_path_buf(),
+            path: path.to_owned(),
         };
     }
 
@@ -292,14 +292,14 @@ impl OperationProbe {
         self: &Arc<Self>,
         row: TaskRow,
         role: TaskRole,
-        source: &(impl AsRef<Path> + ?Sized),
-        dest: &(impl AsRef<Path> + ?Sized),
+        source: &AppPath,
+        dest: &AppPath,
     ) -> TaskProbeHandle {
         let probe = Arc::new(TaskProbe {
             row,
             role,
-            source: source.as_ref().to_path_buf(),
-            dest: dest.as_ref().to_path_buf(),
+            source: source.to_owned(),
+            dest: dest.to_owned(),
             phase: AtomicU8::new(TaskPhase::Spawned as u8),
             phase_since_ms: AtomicU64::new(
                 u64::try_from(crate::rt::since(self.started).as_millis()).unwrap_or(u64::MAX),
@@ -525,7 +525,7 @@ impl OperationProbe {
 /// wind-down report), and a raw path in prose is what they can't bound.
 pub(super) enum DriverDetail {
     Label(&'static str),
-    At { row: Option<TaskRow>, path: PathBuf },
+    At { row: Option<TaskRow>, path: AppPathBuf },
 }
 
 impl fmt::Display for DriverDetail {
@@ -580,6 +580,21 @@ pub(super) fn current_task_phase() -> Option<TaskPhase> {
     CURRENT_TASK_PROBE
         .try_with(|probe| TaskPhase::from_u8(probe.phase.load(Ordering::Relaxed)))
         .ok()
+}
+
+/// Moves the current task into, or back out of, a wait on the destination's
+/// commit, as a streamed write's report says (`StreamWriteProgress::flushing`).
+///
+/// Only a task this put into `FlushingDestination` goes back to `Streaming`:
+/// a report ❌ never overwrites a phase something else set (a park in
+/// `CheckpointStream`), and a per-chunk report doesn't restamp `Streaming`'s
+/// clock.
+pub(super) fn note_destination_flush(flushing: bool) {
+    if flushing {
+        set_task_phase(TaskPhase::FlushingDestination);
+    } else if current_task_phase() == Some(TaskPhase::FlushingDestination) {
+        set_task_phase(TaskPhase::Streaming);
+    }
 }
 
 /// Report per-chunk byte progress for the current copy task, if there is one.

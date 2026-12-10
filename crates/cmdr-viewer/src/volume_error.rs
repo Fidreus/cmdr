@@ -53,7 +53,7 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>, path: &App
         // On any route too: a zip nobody may read, or on a share that dropped, has the
         // same way out as a file there.
         VolumeError::PermissionDenied { .. } => ViewerError::PermissionDenied {
-            refusal: read_refusal(path.as_str(), path.native_if_any().as_deref()),
+            refusal: read_refusal(&path.wire(), path.native_if_any().as_deref()),
         },
         VolumeError::DeviceDisconnected(_) => ViewerError::DeviceDisconnected,
         // Whichever route read it: the container says what's locked, so the viewer

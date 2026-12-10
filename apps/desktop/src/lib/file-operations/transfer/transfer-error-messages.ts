@@ -39,6 +39,8 @@ import { hasCapability } from '#lib/platform/index.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { pathHtml } from './path-html.js'
+import { withoutEscapes } from '#lib/path/escape.js'
 import { formatByteSizeTiered } from '#lib/units/index.js'
 import { archiveEditMessage } from './archive-edit-error-messages.js'
 
@@ -246,6 +248,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // No Retry: the same drive refuses the same link. The way out is another
   // destination, or leaving the link out.
   links_not_supported: { category: 'needs_action', retryHint: false },
+  // No Retry: the same refusal until Developer Mode is on, which the suggestion says.
+  links_need_developer_mode: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
   // No Retry: there's nothing left to move, and the identical request meets the same.
   source_already_at_destination: { category: 'needs_action', retryHint: false },
@@ -277,6 +281,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   smb_negotiation_invalid: { category: 'needs_action', retryHint: false },
   smb_encryption_unavailable: { category: 'needs_action', retryHint: false },
   destination_inside_source: { category: 'needs_action', retryHint: false },
+  // No Retry: the same destination is refused again. The way out is another folder.
+  lands_on_its_own_archive: { category: 'needs_action', retryHint: false },
   // No Retry: the same selection can only be refused again. The way out is
   // picking one of the two, or transferring them one at a time.
   duplicate_source_names: { category: 'needs_action', retryHint: false },
@@ -447,7 +453,7 @@ function permissionDeniedMessage(
   const sourceSide = error.side === 'source' && (op === 'copy' || op === 'move')
   const unnamedMessageKey = sourceSide ? (op === 'move' ? 'sourceMove' : 'sourceCopy') : op
   const refused = error.refusedFolder
-    ? w('permissionDenied.message.named', { folder: escapeHtml(error.refusedFolder) })
+    ? w('permissionDenied.message.named', { folder: pathHtml(error.refusedFolder) })
     : w(`permissionDenied.message.${unnamedMessageKey}`)
   return {
     title: w('permissionDenied.title'),
@@ -541,7 +547,7 @@ function sourceNotRemovedMessage(
   const cause = getUserFriendlyMessage(error.cause, operationType)
   return {
     title: w('sourceNotRemoved.title'),
-    message: w('sourceNotRemoved.message', { landedAt: escapeHtml(error.landedAt), path: escapeHtml(error.path) }),
+    message: w('sourceNotRemoved.message', { landedAt: pathHtml(error.landedAt), path: pathHtml(error.path) }),
     suggestion: `${cause.suggestion} ${w('sourceNotRemoved.suggestion')}`,
   }
 }
@@ -655,9 +661,6 @@ const NAMED_ITEM_FAMILY: Partial<Record<WriteOperationError['type'], string>> = 
   // An S3 folder that lists empty but keeps keys no path can address (`p//x`):
   // named, so the dialog explains the empty pane instead of saying "not empty".
   folder_holds_unlisted_items: 'folderHoldsUnlistedItems',
-  // An Overwrite onto a file the OS can't tell from its source (no file id): it
-  // might BE the source, so the copy stopped before truncating it (#1291).
-  cant_tell_if_same_file: 'cantTellIfSameFile',
   // A selection straddling a view (a backup's snapshots, an archive's inside, a
   // repository's history) and its drive. The item to leave out is the user's to find.
   sources_span_volumes: 'sourcesSpanVolumes',
@@ -670,6 +673,9 @@ const NAMED_ITEM_FAMILY: Partial<Record<WriteOperationError['type'], string>> = 
   // A drive that holds no links refused one the copy carries. It says the file
   // that was there stays, because an Overwrite put that at stake.
   links_not_supported: 'linksNotSupported',
+  // Windows without Developer Mode refused a symlink the copy carries. It says the
+  // drive is fine and what to turn on, since the refusal is Windows', not the drive's.
+  links_need_developer_mode: 'linksNeedDeveloperMode',
 }
 
 /** A `NAMED_ITEM_FAMILY` variant's message, or `null` for any other variant. */
@@ -678,7 +684,7 @@ function namedItemMessage(error: WriteOperationError): FriendlyErrorMessage | nu
   if (family === undefined || !('path' in error)) return null
   return {
     title: w(`${family}.title`),
-    message: w(`${family}.message`, { path: escapeHtml(error.path) }),
+    message: w(`${family}.message`, { path: pathHtml(error.path) }),
     suggestion: w(`${family}.suggestion`),
   }
 }
@@ -716,7 +722,7 @@ function otherFieldDrivenMessage(error: WriteOperationError): FriendlyErrorMessa
     case 'archive_entry_damaged':
       return {
         title: w('archiveEntryDamaged.title'),
-        message: w('archiveEntryDamaged.message', { path: escapeHtml(error.path) }),
+        message: w('archiveEntryDamaged.message', { path: pathHtml(error.path) }),
         suggestion: w('archiveEntryDamaged.suggestion'),
       }
     default:
@@ -759,7 +765,7 @@ export function homeFolderMessage(
   const family = HOME_FOLDER_FAMILY[action]
   return {
     title: w(`${family}.title`),
-    message: w(`${family}.message.${relation}`, { path: escapeHtml(path) }),
+    message: w(`${family}.message.${relation}`, { path: pathHtml(path) }),
     suggestion: homeFolderSuggestion(family, relation),
   }
 }
@@ -776,7 +782,7 @@ function homeFolderSuggestion(family: string, relation: HomeFolderRelation): str
 function mountedVolumeMessage(mountPoint: string, action: MountedVolumeAction): FriendlyErrorMessage {
   return {
     title: w('mountedVolumeInside.title'),
-    message: w(`mountedVolumeInside.message.${action}`, { mountPoint: escapeHtml(mountPoint) }),
+    message: w(`mountedVolumeInside.message.${action}`, { mountPoint: pathHtml(mountPoint) }),
     suggestion: w(`mountedVolumeInside.suggestion.${action}`),
   }
 }
@@ -865,7 +871,7 @@ function operationWordedMessage(
     case 'named_leaves_refused':
       return {
         title: w('namedLeavesRefused.title'),
-        message: w(`namedLeavesRefused.message.${error.reason}`, { path: escapeHtml(error.path) }),
+        message: w(`namedLeavesRefused.message.${error.reason}`, { path: pathHtml(error.path) }),
         suggestion: w(`namedLeavesRefused.suggestion.${error.reason}`),
       }
     case 'duplicate_source_names':
@@ -878,14 +884,46 @@ function operationWordedMessage(
         title: w('duplicateSourceNames.title'),
         message: w('duplicateSourceNames.message', {
           name: escapeHtml(error.name),
-          first: escapeHtml(error.first),
-          second: escapeHtml(error.second),
+          first: pathHtml(error.first),
+          second: pathHtml(error.second),
         }),
         suggestion: w(`duplicateSourceNames.suggestion.${operationType}`),
       }
+    // An item out of an archive headed onto that archive itself: landing it
+    // would replace the archive it's read from, with everything else in it.
+    // Refused before anything was read or written, so it names both and says
+    // nothing changed. Only copy and move reach it.
+    case 'lands_on_its_own_archive':
+      return {
+        title: w(`landsOnItsOwnArchive.title.${operationType}`),
+        message: w(`landsOnItsOwnArchive.message.${operationType}`, {
+          source: pathHtml(error.source),
+          archive: pathHtml(error.archive),
+        }),
+        suggestion: w('landsOnItsOwnArchive.suggestion'),
+      }
+    // A replace onto a file the OS can't tell from its source (no file id): it
+    // might BE the source, so the operation stopped before replacing it (#1291).
+    // Worded per operation, since what was at stake differs: a copy's original, a
+    // move's item (or a folder it would merge into), a compress's source file.
+    case 'cant_tell_if_same_file': {
+      const family = CANT_TELL_FAMILY[operationType] ?? 'cantTellIfSameFile'
+      return {
+        title: w(`${family}.title`),
+        message: w(`${family}.message`, { path: pathHtml(error.path) }),
+        suggestion: w(`${family}.suggestion`),
+      }
+    }
     default:
       return null
   }
+}
+
+/** The `cant_tell_if_same_file` family per operation; any other operation reads as a copy. */
+const CANT_TELL_FAMILY: Partial<Record<TransferOperationType, string>> = {
+  copy: 'cantTellIfSameFile',
+  move: 'cantTellIfMovingOntoItself',
+  compress: 'cantTellIfArchiveIsASource',
 }
 
 /**
@@ -895,11 +933,28 @@ function operationWordedMessage(
  * `progressAtStop` rides on the `write-error` event rather than on the error, so
  * a surface that only kept the error (a retained failure in the queue) passes
  * nothing and gets the sentence that needs no counts.
+ *
+ * The error's paths and names arrive in the app path's wire spelling, a name that isn't
+ * UTF-8 as its escape, so every finished sentence reads through `withoutEscapes` (U+FFFD on
+ * screen), as `t()` reads a `pathParam` through `displayPath`.
  */
 export function getUserFriendlyMessage(
   error: WriteOperationError,
   operationType: TransferOperationType = 'copy',
   progressAtStop: ProgressAtStop | null = null,
+): FriendlyErrorMessage {
+  const friendly = friendlyMessageFor(error, operationType, progressAtStop)
+  return {
+    title: withoutEscapes(friendly.title),
+    message: withoutEscapes(friendly.message),
+    suggestion: withoutEscapes(friendly.suggestion),
+  }
+}
+
+function friendlyMessageFor(
+  error: WriteOperationError,
+  operationType: TransferOperationType,
+  progressAtStop: ProgressAtStop | null,
 ): FriendlyErrorMessage {
   const simpleFactory = simpleMessageFactories[error.type]
   if (simpleFactory) return simpleFactory(operationType)
@@ -945,7 +1000,7 @@ export function getUserFriendlyMessage(
       // `error.path` is the item the walker was on, not the top-level source.
       return {
         title: w('invalidName.title'),
-        message: w('invalidName.message', { path: escapeHtml(error.path) }),
+        message: w('invalidName.message', { path: pathHtml(error.path) }),
         suggestion: w('invalidName.suggestion'),
       }
     case 'new_data_kept_at':
@@ -956,10 +1011,10 @@ export function getUserFriendlyMessage(
       return {
         title: w('newDataKeptAt.title'),
         message: w('newDataKeptAt.message', {
-          path: escapeHtml(error.path),
-          keptAt: escapeHtml(error.keptAt),
+          path: pathHtml(error.path),
+          keptAt: pathHtml(error.keptAt),
         }),
-        suggestion: w('newDataKeptAt.suggestion', { keptAt: escapeHtml(error.keptAt) }),
+        suggestion: w('newDataKeptAt.suggestion', { keptAt: pathHtml(error.keptAt) }),
       }
     case 'files_too_large_for_filesystem':
       return tooLargeForFilesystemMessage(error)

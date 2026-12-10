@@ -12,6 +12,7 @@ import type { WriteOperationError, TransferOperationType } from '#lib/file-explo
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { pathHtml } from './path-html.js'
 import { formatDuration, seconds } from '#lib/units/index.js'
 import { w, type FriendlyErrorMessage } from './transfer-error-catalog'
 
@@ -49,7 +50,7 @@ export function volumeGoneMessage(
         title: w('sourceAlreadyAtDestination.title'),
         message: w('sourceAlreadyAtDestination.message', {
           name: escapeHtml(lastPathSegment(error.path)),
-          destination: escapeHtml(error.destination),
+          destination: pathHtml(error.destination),
         }),
         suggestion: w('sourceAlreadyAtDestination.suggestion'),
       }

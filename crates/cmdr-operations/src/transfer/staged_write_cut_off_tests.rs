@@ -4,6 +4,7 @@
 
 use super::*;
 use cmdr_fs::app_path;
+use std::path::PathBuf;
 
 /// A destination whose rename onto `/notes.txt` goes through and then loses
 /// its reply on the transport.
@@ -157,7 +158,7 @@ async fn a_cancel_during_a_cut_off_landings_byte_compare_stops_it_and_keeps_the_
             &dest,
             Some(LandingSource {
                 volume: &source,
-                path: Path::new("/notes.txt"),
+                path: cmdr_fs::app_path!("/notes.txt"),
             }),
         ),
     )

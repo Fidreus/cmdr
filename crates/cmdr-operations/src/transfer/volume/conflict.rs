@@ -6,11 +6,10 @@
 //! - Overwrite (file→file): safe-replace — the write stages on a temp sibling,
 //!   and its landing deletes the original and renames the temp in
 //!   (`Replaces::Swap`), so a mid-stream failure can't lose both the old and
-//!   the new copy. On a
-//!   destination that publishes every write whole (an object store), the write
-//!   replaces the original in place instead: the protocol keeps it readable
-//!   until the new bytes are complete, which is the same guarantee for one
-//!   request instead of a copy plus a delete
+//!   the new copy. On a destination that publishes every write whole (an
+//!   object store), the write replaces the original in place instead: the
+//!   protocol keeps it readable until the new bytes are complete, which is the
+//!   same guarantee for one request instead of a copy plus a delete
 //! - Overwrite (dir→dir): merge into the existing tree (no delete)
 //! - Overwrite (cross-type): only ever from a plain Overwrite a person answered
 //!   on a prompt for that SHAPE, carry included — rename the dest ASIDE, then
@@ -23,7 +22,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::super::conflict::{
@@ -32,7 +30,7 @@ use super::super::super::conflict::{
 };
 use super::super::super::conflict_compare::skip_identical_on;
 use super::super::super::event_sinks::OperationEventSink;
-use super::super::super::look_alike::is_look_alike_clash;
+use super::super::super::look_alike::is_look_alike_clash_at;
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{
     ConflictResolution, KnownSize, VolumeCopyConfig, WriteConflictEvent, WriteConflictResolvedEvent,
@@ -42,7 +40,6 @@ use super::super::volume_outage::through_outages;
 use super::conflict_identical::{IdenticalClash, prompt_sides, transfer_volume_ids};
 use super::displaced_destination::{DisplacedDestination, displace_destination};
 use super::item_identity::is_the_same_item;
-use super::listed_name::std_of;
 use super::naming::find_unique_volume_name;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -123,12 +120,6 @@ pub(super) async fn resolve_volume_conflict(
     // recursively deletes the user's destination folder. A guessed `false` on
     // the DESTINATION reaches the same arm's bare `delete`. An unanswerable
     // stat fails the item instead.
-    //
-    // Both sides as the volume spells them, and in the `std::path` spelling the
-    // conflict event's text, the identity checks, and the aside still take (a
-    // borrow for UTF-8).
-    let (source_std, dest_std) = (std_of(source_app), std_of(dest_app));
-    let (source_path, dest_path): (&Path, &Path) = (&source_std, &dest_std);
     let source_is_directory = match source_is_directory_hint {
         Some(is_dir) => is_dir,
         None => source_volume.is_directory(source_app).await.at_source(source_app)?,
@@ -152,8 +143,8 @@ pub(super) async fn resolve_volume_conflict(
         };
         log::info!(
             "resolve_volume_conflict: {} is already in the destination, duplicating it as {}",
-            LogPrivate::new(kind, source_path),
-            LogPrivate::new(kind, unique.path.as_str())
+            LogPrivate::new(kind, source_app),
+            LogPrivate::new(kind, &*unique.path.wire())
         );
         return Ok(Some(ResolvedConflict {
             write_path: unique.path,
@@ -196,11 +187,11 @@ pub(super) async fn resolve_volume_conflict(
     // replaces a folder with a file or a file with a folder; a plain Overwrite
     // answered for this very shape does. `resolution_for_clash` holds the why.
     let latched = apply_to_all_effective(&apply_to_all.lock_ignore_poison(), kind);
-    let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_path));
+    let resolution = resolution_for_clash(latched, config.conflict_resolution, kind, LogPrivate::path(dest_app));
     // An entry this operation placed itself is never replaced by a later item of
     // it, and nobody is asked (`resolution_onto_own_landing`, #1691).
     let resolution = if state.placed.holds_app(dest_app) {
-        resolution_onto_own_landing(resolution, LogPrivate::path(dest_path))
+        resolution_onto_own_landing(resolution, LogPrivate::path(dest_app))
     } else {
         resolution
     };
@@ -212,23 +203,14 @@ pub(super) async fn resolve_volume_conflict(
         None => resolution,
     };
     // The same bytes skip unasked under skip identical (`conflict_identical.rs`).
-    let skips_identical = skip_identical_on(
-        config.skip_identical,
-        apply_to_all.lock_ignore_poison().skips_identical(),
-    );
+    let latched_identical = apply_to_all.lock_ignore_poison().skips_identical();
+    let skips_identical = skip_identical_on(config.skip_identical, latched_identical);
     let identical = IdenticalClash {
         source: (source_volume, source_app, source_size_hint),
         destination: (dest_volume, dest_app, dest_size_hint),
+        file_on_file: !source_is_directory && destination_kind == Some(EntryKind::File),
     };
-    if skips_identical
-        && resolution != ConflictResolution::Skip
-        && !source_is_directory
-        && destination_kind == Some(EntryKind::File)
-        && identical
-            .is_identical(state, operation_id, dest_path)
-            .await
-            .ok_or_else(|| cancelled_at(dest_app))?
-    {
+    if resolution != ConflictResolution::Skip && identical.skips(skips_identical, state, operation_id).await? {
         return Ok(None);
     }
 
@@ -251,7 +233,7 @@ pub(super) async fn resolve_volume_conflict(
             // `write-conflict` that no one will ever answer (the dialog is tearing
             // down) — a hang. Bail with `Cancelled` before emitting anything.
             if state.work_stopped() {
-                return Err(cancelled_at(dest_app));
+                return Err(PathedVolumeError::cancelled_at(dest_app));
             }
 
             // Re-check the latch under the lock. While this task waited on the
@@ -265,14 +247,14 @@ pub(super) async fn resolve_volume_conflict(
                 // shape, refused when it is a same-kind policy reaching over.
                 // `Skip` needs no reduction, but running it through keeps the
                 // one path.
-                let saved = saved.at(kind, LogPrivate::path(dest_path));
+                let saved = saved.at(kind, LogPrivate::path(dest_app));
                 let effective = reduce_volume_conditional_resolution(
                     state,
                     saved,
                     source_volume,
                     source_app,
                     dest_volume,
-                    (dest_path, dest_app),
+                    dest_app,
                     source_size_hint,
                     dest_size_hint,
                 )
@@ -289,15 +271,8 @@ pub(super) async fn resolve_volume_conflict(
             }
             // The same for "Skip all identical": an answer ahead of this one may
             // have latched it after this clash was checked without it.
-            if !skips_identical
-                && apply_to_all.lock_ignore_poison().skips_identical()
-                && !source_is_directory
-                && destination_kind == Some(EntryKind::File)
-                && identical
-                    .is_identical(state, operation_id, dest_path)
-                    .await
-                    .ok_or_else(|| cancelled_at(dest_app))?
-            {
+            let identical_latched_since = apply_to_all.lock_ignore_poison().skips_identical();
+            if !skips_identical && identical.skips(identical_latched_since, state, operation_id).await? {
                 return Ok(None);
             }
 
@@ -374,8 +349,8 @@ pub(super) async fn resolve_volume_conflict(
                 .arm_with(tx, read_sides, |conflict_id| WriteConflictEvent {
                     operation_id: operation_id.to_string(),
                     conflict_id,
-                    source_path: source_path.display().to_string(),
-                    destination_path: dest_path.display().to_string(),
+                    source_path: failed_path_text(source_app),
+                    destination_path: failed_path_text(dest_app),
                     source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
                     destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
                     source_modified,
@@ -384,7 +359,7 @@ pub(super) async fn resolve_volume_conflict(
                     size_difference,
                     source_is_directory,
                     destination_is_directory,
-                    destination_is_look_alike: is_look_alike_clash(source_path, dest_path),
+                    destination_is_look_alike: is_look_alike_clash_at(source_app, dest_app),
                     refused_name: None,
                     source_volume_id: source_volume_id.clone(),
                     destination_volume_id: destination_volume_id.clone(),
@@ -425,15 +400,14 @@ pub(super) async fn resolve_volume_conflict(
                     // before the conditional reduction, which across types
                     // would be comparing against a directory. Local twin:
                     // `../../conflict.rs`.
-                    let answered =
-                        answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_path));
+                    let answered = answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_app));
                     let effective = reduce_volume_conditional_resolution(
                         state,
                         answered,
                         source_volume,
                         source_app,
                         dest_volume,
-                        (dest_path, dest_app),
+                        dest_app,
                         source_size,
                         dest_size,
                     )
@@ -449,7 +423,7 @@ pub(super) async fn resolve_volume_conflict(
                     .await
                 }
                 // Sender dropped = operation cancelled
-                Err(_) => Err(cancelled_at(dest_app)),
+                Err(_) => Err(PathedVolumeError::cancelled_at(dest_app)),
             }
             // `_dispatch_guard` drops here, releasing the next queued task.
         }
@@ -487,7 +461,7 @@ pub(super) async fn resolve_volume_conflict(
                 source_volume,
                 source_app,
                 dest_volume,
-                (dest_path, dest_app),
+                dest_app,
                 source_size_hint,
                 dest_size_hint,
             )
@@ -522,9 +496,6 @@ pub(super) async fn resolve_volume_conflict(
 /// the item on its side, so the person's conditional is reported as not done
 /// rather than skipped with no word. Only `NotFound` is an answer (nothing to
 /// compare, so it skips).
-///
-/// `dest` is the destination twice: the engine's path the logs name, and the
-/// same path in the volume's spelling for its stats (the caller made it once).
 #[allow(
     clippy::too_many_arguments,
     reason = "both sides' volume, path, and size hint, plus the operation for the outage wait"
@@ -535,7 +506,7 @@ async fn reduce_volume_conditional_resolution(
     source_volume: &Arc<dyn Volume>,
     source_app: &AppPath,
     dest_volume: &Arc<dyn Volume>,
-    (dest_path, dest_app): (&Path, &AppPath),
+    dest_app: &AppPath,
     source_size_hint: Option<u64>,
     dest_size_hint: Option<u64>,
 ) -> Result<ConflictResolution, PathedVolumeError> {
@@ -566,7 +537,7 @@ async fn reduce_volume_conditional_resolution(
                         target: "conflict_resolution",
                         // allowed-log-private: `src` and `dst` are byte sizes
                         "OverwriteSmaller (volume): skipping {} — destination not strictly smaller (src={src}, dst={dst})",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -574,7 +545,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteSmaller (volume): skipping {} — size unknown for source or destination (the volume backend may not surface it)",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -589,7 +560,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteOlder (volume): skipping {} — destination not strictly older than source",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -597,7 +568,7 @@ async fn reduce_volume_conditional_resolution(
                     log::info!(
                         target: "conflict_resolution",
                         "OverwriteOlder (volume): skipping {} — modified time unknown for source or destination (some SMB servers don't surface it)",
-                        LogPrivate::path(dest_path)
+                        LogPrivate::path(dest_app)
                     );
                     ConflictResolution::Skip
                 }
@@ -668,16 +639,6 @@ async fn resolve_dest_kind(
         Err(e) if matches!(e.error, VolumeError::NotFound(_)) => Ok(None),
         Err(e) => Err(e),
     }
-}
-
-/// The cancel that ended a clash, as the walk and the drivers expect it:
-/// `VolumeError::Cancelled`, which the post-loop reclassifies as a cancel.
-fn cancelled_at(dest_path: &AppPath) -> PathedVolumeError {
-    PathedVolumeError::new(
-        PathRole::Destination,
-        dest_path,
-        VolumeError::Cancelled("Operation cancelled by user".into()),
-    )
 }
 
 /// What the resolver knows of the destination's type as it applies an answer.

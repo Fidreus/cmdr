@@ -6,6 +6,7 @@
 use super::*;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::Path;
 
 // ======================================================================
 // find_unique_volume_name — TOCTOU reservation on local-FS dest volumes

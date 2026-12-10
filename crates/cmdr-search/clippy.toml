@@ -34,4 +34,11 @@ disallowed-methods = [
   { path = "time::OffsetDateTime::now_local", reason = "the core knows no zone; the user's calendar arrives as a `translate::LocalDays`", allow-invalid = true },
   { path = "dirs::home_dir", reason = "the home folder is the host's: it arrives as `SearchContext::home_dir`" },
   { path = "std::thread::spawn", reason = "the core spawns nothing; rayon's `par_chunks` is its one parallelism" },
+  # The app path types' text exits, as the workspace root's `clippy.toml` bans them (#1225,
+  # `docs/specs/app-path-gate.md` § "Half 2"); `app-path-text-exit-ban` keeps every copy whole.
+  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
+  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
+  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()` (#1225)" },
 ]

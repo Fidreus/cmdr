@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Režim motivu",
+  "settings.theme.mode.label": "Světlý nebo tmavý režim",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Světlý",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "motiv, téma, tmavý, světlý, tmavý režim, světlý režim, noční režim, vzhled, barva, barevné schéma",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Motiv",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Obarvěte Cmdr vestavěným motivem nebo vlastním souborem motivu.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "barevné schéma, paleta, barvy, vlastní, vzhled, skin, téma, barevný motiv, retro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept verbatim (BRAND_WORDS); the row names Cmdr's own look."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retro modrý",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klasický šedý",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only frame; a parenthesized aside is the usual Czech way to add a file name (Finder cs writes asides in parentheses too)."
+  },
+  "settings.theme.option.openFolder": "Otevřít složku s motivy",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Vytvořit úvodní motiv",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Kontrola…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Motivy potřebují Safari 16.4 nebo novější. Chcete-li je používat, aktualizujte macOS.} other {Motivy potřebují novější webové jádro systému. Chcete-li je používat, aktualizujte systém.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Tohle nastavuje váš motiv. Chcete-li to změnit, vyberte jiný motiv.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Barva vašeho motivu",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr nemohl vytvořit složku s motivy. Zkontrolujte, jestli složka s daty aplikace Cmdr není jen ke čtení.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Disk odpovídal příliš dlouho. Zkuste to za chvíli znovu.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "V souboru <code>{fileName}</code> nejsou žádné problémy. Každé uložení se tu hned projeví.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {Jedna věc k opravě v souboru <code>{fileName}</code>:} few {{countText} věci k opravě v souboru <code>{fileName}</code>:} many {{countText} věci k opravě v souboru <code>{fileName}</code>:} other {{countText} věcí k opravě v souboru <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Tento motiv má jen tmavé barvy, takže ve světlém režimu Cmdr zobrazí svůj vlastní vzhled.} other {Tento motiv má jen světlé barvy, takže v tmavém režimu Cmdr zobrazí svůj vlastní vzhled.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Řádek {lineText}, sloupec {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> obsahuje problém} few {<code>{fileName}</code> obsahuje {countText} problémy} many {<code>{fileName}</code> obsahuje {countText} problému} other {<code>{fileName}</code> obsahuje {countText} problémů}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {A ještě jeden.} few {A ještě {countText} další.} many {A ještě {countText} dalšího.} other {A ještě {countText} dalších.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Otevřít soubor",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Zobrazit všechny problémy",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Tohle není platný TOML. Zkontrolujte, jestli nechybí uvozovka nebo závorka a jestli tam některý klíč není dvakrát.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr nezná klíč <code>{key}</code> a tento řádek přeskočí.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr nezná klíč <code>{key}</code>. Mysleli jste <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "Klíč <code>{key}</code> potřebuje barvu, například <code>#4b8fe0</code>, a hodnota <code>{value}</code> barvou není.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "Klíč <code>{key}</code> potřebuje neprůhlednou barvu, protože vyplňuje i okno. Odstraňte průhlednost.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "Klíč <code>{key}</code> očekává seznam názvů písem v uvozovkách, zakončený obecnou rodinou písem, například <code>monospace</code>. Hodnota <code>{value}</code> tomu neodpovídá.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "Klíč <code>{key}</code> očekává celé číslo od {minText} do {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {Klíč <code>{key}</code> očekává text v uvozovkách.} appearance {Klíč <code>{key}</code> očekává <code>light</code>, <code>dark</code> nebo <code>system</code>, v uvozovkách.} builtInId {Klíč <code>{key}</code> očekává ID vestavěného motivu v uvozovkách, například <code>retro-blue</code>.} color {Klíč <code>{key}</code> očekává barvu v uvozovkách, například <code>#4b8fe0</code>.} accentColor {Klíč <code>{key}</code> očekává barvu, například <code>#4b8fe0</code>, nebo <code>system</code>, v uvozovkách.} opaqueColor {Klíč <code>{key}</code> očekává neprůhlednou barvu v uvozovkách, například <code>#4b8fe0</code>.} fontStack {Klíč <code>{key}</code> očekává seznam názvů písem v uvozovkách, zakončený obecnou rodinou písem, například <code>monospace</code>.} integer {Klíč <code>{key}</code> očekává celé číslo.} other {Klíč <code>{key}</code> očekává sekci klíčů, ne jedinou hodnotu.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {Klíč <code>{key}</code> nemůže být pod <code>[light]</code>. Přesuňte ho na začátek souboru, nad všechny sekce.} dark {Klíč <code>{key}</code> nemůže být pod <code>[dark]</code>. Přesuňte ho na začátek souboru, nad všechny sekce.} other {Cmdr nemá sekci <code>{key}</code>. Přesuňte tyto klíče na začátek souboru nebo pod <code>[light]</code> či <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr nemá žádný vestavěný motiv s názvem <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Klíč <code>{key}</code> je vyhrazený pro barvy podle typu souboru, které přidá novější verze. Cmdr ho kontroluje, ale zatím ho nepoužívá.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Jeden další problém tu není uvedený. Nejdřív opravte ty výše.} few {{countText} další problémy tu nejsou uvedené. Nejdřív opravte ty výše.} many {{countText} dalšího problému tu není uvedeno. Nejdřív opravte ty výše.} other {{countText} dalších problémů tu není uvedeno. Nejdřív opravte ty výše.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Soubor motivu je prázdný, takže Cmdr ponechá váš poslední funkční motiv.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Soubor motivu je větší než {sizeText}, takže Cmdr ponechá váš poslední funkční motiv.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Soubor motivu není prostý text, takže Cmdr ponechá váš poslední funkční motiv. Uložte ho jako text v kódování UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Vybraný motiv není soubor, který Cmdr dokáže přečíst. Vyberte jiný motiv.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr teď nemůže soubor motivu otevřít, takže ponechá váš poslední funkční motiv. Zkontrolujte, jestli ho dokážete otevřít sami.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Soubor motivu zmizel, takže Cmdr ponechá váš poslední funkční motiv. Vraťte ho zpět nebo vyberte jiný motiv.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Soubor motivu se teď jmenuje <code>{newName}</code>. Chcete-li ho dál používat, vyberte ho znovu v seznamu „Motiv“.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Soubor motivu při spuštění Cmdru chyběl. Vložte ho do složky s motivy nebo vyberte jiný motiv.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Složka s motivy zatím neexistuje. Zvolte „Otevřít složku s motivy“, přidejte svůj soubor a pak spusťte „Znovu načíst motiv“.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Složka s motivy obsahuje víc souborů motivů, než seznam dokáže zobrazit, takže seznam zobrazuje prvních {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "Klíč <code>{key}</code> uvádí písma, která nejsou nainstalovaná (<code>{stack}</code>), takže Cmdr použije náhradní písmo.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Kontrast názvů položek je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} mutedText {Kontrast velikostí a datumů je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} cursorText {Kontrast položky pod kurzorem je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionText {Kontrast vybraných položek je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionCursorText {Kontrast vybrané položky pod kurzorem je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionUnfocusedCursorText {Kontrast vybrané položky pod kurzorem druhého panelu je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} errorText {Kontrast hlášení o problémech je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} other {Kontrast obrysů polí a tlačítek je {ratioText}:1 a pro dobrou viditelnost stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Barva aplikace",
   "@settings.appearance.appColor.label": {
@@ -590,9 +780,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Balíky aplikací",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Co udělá klávesa Enter",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Archivy ZIP",
   "@settings.archives.zip.label": {
@@ -602,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Co udělá klávesa Enter na souboru ZIP.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Co udělá klávesa Enter na archivu: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Dokumenty a balíčky",
   "@settings.archives.ooxml.label": {
@@ -614,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Co udělá klávesa Enter na souboru .docx, .xlsx, .pptx, .jar nebo .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Co udělá klávesa Enter na dokumentu nebo balíčku: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Balíky aplikací",
   "@settings.archives.bundle.label": {
@@ -626,9 +816,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Co udělá klávesa Enter na balíku .app, .bundle nebo .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Co udělá klávesa Enter na balíku aplikace: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Stiskněte <openKey></openKey>, chcete-li soubor místo toho otevřít v přiřazené aplikaci.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Stiskněte <browseKey></browseKey>, chcete-li místo toho procházet obsah souboru.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Stiskněte <openKey></openKey>, chcete-li vždy otevřít, nebo <browseKey></browseKey>, chcete-li vždy procházet obsah.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Procházet",
   "@settings.archives.opt.browse": {
@@ -2028,7 +2230,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "Funkce Synchronizovat složky se nespustí, když by smazala víc než tento podíl položek na jedné straně. Zachytí tak zrcadlení z prázdné nebo špatné složky dřív, než vyprázdní tu druhou. Hodnota 100 kontrolu vypne.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "synchronizace, synchronizovat, zrcadlo, zrcadlit, mazání, odstranit, limit, bezpečnost, pojistka, procenta, ochrana",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2322,6 +2524,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Aplikace pro typy souborů",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere macOS.} windows {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere systém Windows.} other {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere váš systém.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se každý soubor otevírá ve své obvyklé aplikaci.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Přidat pravidlo…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Upravit",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Odstranit",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Aplikace {appName} není nainstalovaná",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Klávesa Enter prochází obsah souborů {extensions}. Stisknutím <openKey></openKey> je otevřete v aplikaci {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Klávesa Enter prochází obsah souborů {extensions}. Příkazem „Otevřít v přiřazené aplikaci“ je otevřete v aplikaci {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Nové pravidlo",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Pravidlo pro {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Přípony",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Například flac, mp3. Oddělte je čárkami nebo mezerami.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Otevřít v aplikaci",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Vybrat aplikaci",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Vybrat aplikaci…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Uložit",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Zrušit",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Vyberte aplikaci, ve které se tyto soubory otevřou.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr nedokázal toto pravidlo uložit. Zkuste to za chvíli znovu.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Zadejte aspoň jednu příponu, například flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "„{extension}“ nevypadá jako přípona souboru.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Přípona .{extension} už patří do jiného pravidla, které soubory otevírá v aplikaci {appName}. Nejdřív ji z toho pravidla odstraňte.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Přípona .{extension} už patří do jiného pravidla. Nejdřív ji z toho pravidla odstraňte.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Pravidla se změnila, zatímco jste je upravovali. Zkontrolujte seznam a pak znovu uložte.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Uloženo. Soubory končící na {extensions} se teď otevírají v aplikaci {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Odstraněno pravidlo pro {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "otevřít v aplikaci, vždy otvírat, výchozí aplikace, typ souboru, přidružení souborů, asociace, přípona, pravidla, otevírat pomocí, dvojklik, program, otevírání souborů, přiřazená aplikace",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Když jiná aplikace spustí „Zobrazit ve Finderu“, Cmdr otevře příslušnou složku se souborem pod kurzorem. Všude jinde zůstává vaším výchozím správcem souborů Finder.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2445,6 +2759,10 @@
   "settings.section.archives": "Archivy",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Otevírání souborů",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Přejít o složku výš dvojitým kliknutím na pozadí panelu",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2907,9 +3225,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Co udělá klávesa Enter na archivech a balících aplikací: procházet obsah, otevřít nebo se zeptat.",
+  "settings.summary.archives": "Vytváření archivů ZIP a 7z: formát a jak silně komprimovat.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Co udělá klávesa Enter na archivech a balících aplikací a jaká aplikace otevírá jednotlivé typy souborů.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Oznámení o stažených souborech, globální zkratka pro přechod na poslední stažený soubor a varování při nedostatku volného místa na disku.",
   "@settings.summary.notifications": {

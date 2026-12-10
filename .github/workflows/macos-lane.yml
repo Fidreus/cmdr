@@ -173,6 +173,12 @@ jobs:
           echo "Reading $BINARY"
           CMDR_MACOS_BINARY="$BINARY" ./scripts/check/check --check desktop-macos-framework-floor --ci
 
+      # After the tests, so the regen's `cmdr` test build reuses theirs, and after the floor
+      # check, which reads the tests' own link. Here alone: the committed `bindings.ts` is the
+      # macOS command surface, which a Linux or Windows regen can't reproduce.
+      - name: Check bindings.ts is fresh
+        run: ./scripts/check/check --check desktop-bindings-fresh --ci
+
       # Hosted only: the Linux Rust lane's `module-cycles` job measures the same graph on every PR
       # run (byte-identical DOT for all 33 library crates, ubuntu vs an M1, run 44935394792,
       # 2026-11-21), so the M1 skips it. A hosted run (the nightly, the release gate, or a land

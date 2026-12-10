@@ -489,7 +489,7 @@ async fn routed_on_pool(drive: &Asked, item: &AppPath) -> Routed {
             (Some(routed), Some(volume)) => Routed::View {
                 routed,
                 volume,
-                archive_on_local_disk: super::place::its_archive_sits_on_a_local_disk(item.as_str()),
+                archive_on_local_disk: super::place::its_archive_sits_on_a_local_disk(&item.wire()),
             },
             _ => Routed::Passthrough,
         };
@@ -642,7 +642,9 @@ pub(crate) fn through_gathered(
     drive: Option<Drive<'_>>,
 ) -> Gathered {
     let path = resolved.location.path.clone();
-    let name = item.file_name().map_or_else(|| path.clone(), str::to_owned);
+    let name = item
+        .file_name()
+        .map_or_else(|| path.clone(), |name| name.wire().into_owned());
     let index_covers = resolved.index.live && matches!(way, Way::OsMountedShare | Way::Server);
     // The image index covers a local disk and an SMB share the person opted in
     // (`media_index`); a share's picture reads its database, never the share.
@@ -659,7 +661,7 @@ pub(crate) fn through_gathered(
         index: index_covers.then(|| index_place(resolved, &path)),
         image: images.then(|| image_place(resolved, &path)).flatten(),
         snapshot: (way == Way::GitHistory)
-            .then(|| through::snapshot_of(&crate::app_text::as_std_path_text(item.as_str())))
+            .then(|| through::snapshot_of(&crate::file_system::volume::manager::lexical_spelling(item)))
             .flatten(),
     };
     let caps = VolumeCaps {
@@ -683,7 +685,7 @@ pub(crate) fn through_plan(way: Way, name: &str, is_directory: bool, caps: &Volu
         hinted_target(name, is_directory)
     };
     let extension = (target != AboutTarget::Folder)
-        .then(|| through.path.extension().map(str::to_owned))
+        .then(|| through.path.extension().map(|extension| extension.wire().into_owned()))
         .flatten();
     let mut plan = plan(PlanInput {
         target,
@@ -753,7 +755,7 @@ impl Gathered {
 /// archive sits on a local disk came from the route's pool job.
 fn archive_download(item: &AppPath, drive: Option<Drive<'_>>) -> Option<DownloadFrom> {
     let (archive_path, _inner) = cmdr_fs::archive_format::archive_boundary_candidate_at(item)?;
-    let archive = ItemText::new(archive_path.file_name()?);
+    let archive = ItemText::new(&archive_path.file_name()?.wire());
     let record = match drive {
         // A symlink in its parents into a share isn't local. The record is the archive
         // file's own xattrs, read where the OS keeps them.

@@ -65,7 +65,7 @@ pub trait OperationEventSink: Send + Sync {
     /// written, zero deep skips). Only the out-of-zip move op cares: it collects
     /// these to delete exactly the fully-extracted sources from the archive, so a
     /// partial move converges on retry. Default no-op for every other sink.
-    fn note_source_landed_clean(&self, _source: &std::path::Path) {}
+    fn note_source_landed_clean(&self, _source: &cmdr_fs::app_path::AppPath) {}
 }
 
 /// A sink that wraps another and changes only the events it overrides. Every
@@ -138,7 +138,7 @@ pub(crate) trait SinkDecorator: Send + Sync {
         self.inner().emit_settled(event);
     }
     /// [`OperationEventSink::note_source_landed_clean`], forwarded unless overridden.
-    fn note_source_landed_clean(&self, source: &std::path::Path) {
+    fn note_source_landed_clean(&self, source: &cmdr_fs::app_path::AppPath) {
         self.inner().note_source_landed_clean(source);
     }
 }
@@ -189,7 +189,7 @@ impl<T: SinkDecorator> OperationEventSink for T {
     fn emit_settled(&self, event: WriteSettledEvent) {
         SinkDecorator::emit_settled(self, event);
     }
-    fn note_source_landed_clean(&self, source: &std::path::Path) {
+    fn note_source_landed_clean(&self, source: &cmdr_fs::app_path::AppPath) {
         SinkDecorator::note_source_landed_clean(self, source);
     }
 }

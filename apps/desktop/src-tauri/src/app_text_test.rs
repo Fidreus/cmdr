@@ -5,7 +5,7 @@ use super::{last_name, parse_on_volume};
 #[test]
 fn a_phones_or_shares_posix_path_reads_on_any_host() {
     let path = parse_on_volume("/DCIM/Camera/a.jpg").expect("a POSIX path on any volume");
-    assert_eq!(path.as_str(), "/DCIM/Camera/a.jpg");
+    assert_eq!(path.wire(), "/DCIM/Camera/a.jpg");
     assert_eq!(last_name("/DCIM/Camera/a.jpg").as_deref(), Some("a.jpg"));
 }
 
@@ -36,7 +36,7 @@ fn a_native_answer_reads_back_as_its_app_path_in_either_flavor() {
     let of_native_as = |native: &Path, flavor| {
         AppPathBuf::from_native_as(native, flavor)
             .ok()
-            .map(|app| app.as_str().to_owned())
+            .map(|app| app.wire().into_owned())
     };
 
     let windows = [
@@ -67,7 +67,7 @@ fn a_native_answer_reads_back_as_its_app_path_in_either_flavor() {
 #[test]
 fn a_real_folders_realpath_is_app_text() {
     let dir = crate::test_support::AppTestDir::new("app-text-realpath");
-    let real = super::realpath(dir.app_path().as_str()).expect("an existing folder resolves");
+    let real = super::realpath(&dir.app_path().wire()).expect("an existing folder resolves");
     assert!(super::parse(&real).is_ok(), "{real} reads as an app path");
     assert!(!real.starts_with(r"\\?\"), "{real}");
 }

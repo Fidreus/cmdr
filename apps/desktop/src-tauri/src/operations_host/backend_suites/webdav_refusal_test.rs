@@ -100,7 +100,10 @@ async fn copy_album_onto_the_server(
         label,
         &state,
         Arc::clone(&local),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("album")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("album"),
+        )],
         Arc::clone(remote),
         &cmdr_operations::testing::app_path_of(dir),
         &config(ConflictResolution::Skip),
@@ -220,7 +223,10 @@ async fn webdav_integration_a_refused_replace_keeps_the_users_file() {
         "refused-replace",
         &state,
         Arc::clone(&local),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("report.txt")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("report.txt"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config(ConflictResolution::Overwrite),
@@ -279,7 +285,10 @@ async fn webdav_integration_a_refused_upload_over_the_users_file_keeps_it() {
         "refused-upload",
         &state,
         Arc::clone(&local),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("report.txt")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("report.txt"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config(ConflictResolution::Overwrite),
@@ -391,8 +400,8 @@ async fn webdav_integration_a_refused_server_side_move_leaves_both_ends_as_they_
         "server-move-refused",
         &state,
         Arc::clone(&remote),
-        &[dir.join("from/photo.jpg")],
-        &dir.join("to"),
+        &cmdr_operations::testing::app_paths_of(&[dir.join("from/photo.jpg")]),
+        &cmdr_operations::testing::app_path_of(&dir.join("to")),
         &config(ConflictResolution::Skip),
     )
     .await;

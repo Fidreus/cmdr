@@ -361,13 +361,15 @@ this: `volume/move.rs` copies and deletes PER FILE, so its bar already covers th
 
 **The cross-FS source sweep deletes a LEDGER, never a tree** (`move_op/source_sweep.rs`). Phase 2 records every source
 file it actually staged; Phase 4 removes exactly that list, then the scanned directories under each source, deepest
-first, each with `fs::remove_dir`. A directory still holding anything answers `ENOTEMPTY`, which the sweep treats as
-success: the directory stays and so does whatever kept it alive. ❌ `remove_dir_all` has no place here — it acts on what
-is on disk NOW, and the gap between the scan (taken when the transfer dialog opened, possibly a queue wait ago) and the
-sweep is long enough for a download to finish, a sync client to land a file, or an editor to save. Removing the tree by
-identity destroys those files without ever copying them; deleting the ledger is what makes the move invariant ("never
-delete the source if the destination isn't fully in place") true of the whole source rather than only of the scanned
-set.
+first, each with `fs::remove_dir`. A landed file or link goes through `local_disk::remove_leaf`, so a link goes as the
+link, and on Windows a folder link (a junction, a folder symlink) takes `RemoveDirectoryW`, which `remove_file`'s
+`DeleteFileW` refuses as access denied (#1394). A directory still holding anything answers `ENOTEMPTY`, which the sweep
+treats as success: the directory stays and so does whatever kept it alive. ❌ `remove_dir_all` has no place here — it
+acts on what is on disk NOW, and the gap between the scan (taken when the transfer dialog opened, possibly a queue wait
+ago) and the sweep is long enough for a download to finish, a sync client to land a file, or an editor to save. Removing
+the tree by identity destroys those files without ever copying them; deleting the ledger is what makes the move
+invariant ("never delete the source if the destination isn't fully in place") true of the whole source rather than only
+of the scanned set.
 
 Three kinds of original stay behind, and the sweep tells them apart. A **Skip** takes its original out of the ledger, in
 either phase: `copy_single_item` records nothing for a leaf it walked past (a clash inside the staging area, a
@@ -585,10 +587,30 @@ runs it:
 - macOS, everything else → `Chunked` (`chunked_copy_with_metadata`, 1 MB chunks, cancel and pause between chunks)
 - Linux, network → `Chunked`
 - Linux, local → `KernelCopyRange` (`copy_single_file_linux`, `copy_file_range(2)`, reflink on btrfs/XFS)
-- Windows → `Chunked`, so a copy is cancellable with live progress. `std::fs::copy` (`CopyFileW`, with no progress or
-  cancel) was the earlier arm; the end state is a `CopyFileExW` arm with a progress routine, which also carries
-  attributes and alternate data streams (Mark of the Web among them), block-clones on ReFS, and offloads to an SMB
-  server (windows-port plan, task 36). Until then a Windows copy carries no alternate data streams.
+- Windows → `WindowsCopyFileEx` (`windows_copy.rs`, `CopyFileExW` onto the temp). One call carries every alternate data
+  stream (Mark of the Web's `Zone.Identifier` among them), every attribute, and extended attributes, block-clones on
+  ReFS and Dev Drive, and lets an SMB server copy server-side. Its progress routine runs on the copying thread after
+  each chunk: it reports (clamped to the main stream's length, since `CopyFileExW` counts every stream's bytes, and
+  never backwards), parks on a pause (`stop_or_park_sync`), and answers `PROGRESS_CANCEL` on a stop, which makes
+  `CopyFileExW` delete its own partial (tier 1). No `pbCancel` flag: setting it would need a second thread, and the call
+  reads it at the same chunk boundaries it calls the routine at. A panic in the progress callback is caught in the
+  routine (unwinding through the C frame aborts) and resumed after the call.
+  - **Flags**: `FAIL_IF_EXISTS` (the temp is a name the landing just minted) and `ALLOW_DECRYPTED_DESTINATION` (an EFS
+    file onto FAT, exFAT, or a share lands decrypted, as the chunked loop's plain read and write always did). Off on
+    purpose: `COPY_SYMLINK` (links never get here), `NO_OFFLOAD`, `RESTARTABLE`, `NO_BUFFERING` (unmeasured; it slows
+    small files), and `REQUEST_COMPRESSED_TRAFFIC` / `ENABLE_SPARSE_COPY` (newer Windows only).
+  - **After the call**, as the chunked arm: the temp's read-only attribute is cleared (it would refuse the flush's write
+    open, `FlushFileBuffers` needs one), the source's not-content-indexed attribute goes on (`CopyFileExW` creates its
+    destination through `CreateFile`, whose attribute argument can't carry it), the temp is flushed (`note_written`),
+    and the source's birth, mtime, and atime go on (`CopyFileExW` keeps the mtime but stamps a new creation date).
+    Read-only and Hidden come back as flags for the landing, so Locked goes on after the rename like every flag.
+  - **Fallback**: when the call answers "unsupported" (`ERROR_NOT_SUPPORTED`, `ERROR_INVALID_FUNCTION`,
+    `ERROR_INVALID_PARAMETER`, `ERROR_CALL_NOT_IMPLEMENTED`: a filesystem or redirector without it, by code, ❌ never by
+    message), the arm removes any leftover and the chunked loop copies that file onto the same temp, logged at info. Its
+    progress can't go below what the call already reported. Every other refusal is the file's answer
+    (`classify_copy_io_error`).
+  - Pinned on the Windows lane by `windows_copy_tests.rs` (streams, attributes, dates, cancel mid-file and before the
+    first byte leave nothing, pause, monotonic progress, the fallback codes).
 
 The split exists so the landing discipline is written once instead of once per branch, and so a test can drive a
 mechanism the machine's own filesystems would never select — on a Mac every tempdir pair is one APFS volume, so without
@@ -608,13 +630,20 @@ only in Rust). The destination argument remains its parent directory. On the wir
   chosen leaf only, where a rename-by-move's target name may apply instead). No engine reads the leaf any other way, so
   a route can't honor a name another forgets. A source the binding or the queue prunes after admission simply never
   asks, so a pruned set needs nothing.
+- **A leaf is APP text; the local engines join its NATIVE name** (Gotcha/Why): the dialog sends an untouched box's leaf
+  as the source's own name, escape and all, and joining that text as an `OsStr` named a different file (`caf` + U+10FEE9
+  for a Linux `caf\xE9.txt`, found by `escape-catch-all.spec.ts`). So each leaf is decoded once through
+  `AppName::to_native` when it's made, `chosen_for` / `leaf_of` answer that, and a leaf no native name spells is refused
+  at the local start (`validation::validate_landings_are_distinct`). The volume engines read the text
+  (`chosen_name_at`), an app name. Pinned by `non_utf8_name_tests.rs`'s
+  `a_local_copy_named_by_the_escaped_spelling_lands_the_raw_bytes`.
 - **Validated once, at the start, before the operation is admitted**: `leaf_validation::validate_transfer_leaves`. The
   routed starts run it in `route_volume_copy` / `route_volume_move` (so `start_volume_*` and a retry, whose
   `RetryRecipe` keeps the config whole), through `validate_leaves_for_route`: a both-local transfer is checked in the
   frame the native engines will walk (sources re-rooted by `transfer::volume::on_local_root`, the map re-keyed the same
-  way, `dev+ino` available), anything else in the paths as given, by name. The same-`root` `move_files_start` runs it
-  before `local_move_start`, which is what the both-local facade calls. ❌ No engine re-validates: a test that drives an
-  engine directly hands it leaves it already trusts.
+  way, `dev+ino` available), anything else in its typed app paths as given, by name (`validate_transfer_leaves_at`). The
+  same-`root` `move_files_start` runs the native one before `local_move_start`, which is what the both-local facade
+  calls. ❌ No engine re-validates: a test that drives an engine directly hands it leaves it already trusts.
 - **A single leaf** must name exactly one source and be one component without NUL, within the path limits.
 - **A per-source map** refuses, typed as `WriteOperationError::NamedLeavesRefused { path, reason }` unless a leaf itself
   is bad (`InvalidName`):
@@ -638,9 +667,12 @@ only in Rust). The destination argument remains its parent directory. On the wir
     on a tokio worker for an AI proposal, where one stat of a hung mount would stall it (pinned by
     `leaf_validation::tests::names_mode_never_stats`).
   - The name rules (plain leaf, `sameName`, `ontoASource`, `alreadyInDestination`) are one function,
-    `leaf_validation::landing_clash`, and a caller checking a batch BEFORE its start asks the same one by name alone
-    through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI proposal refuses there, while the
-    model can still fix the call, rather than after the user approved. ❌ Never a second copy of the rules.
+    `leaf_validation::landing_clash_with`, written once over both path spaces (`LeafPath`, for `Path` and `AppPath`: a
+    typed route splits, joins, and folds by the app path's rules, so on Windows a POSIX server's `a\b.txt` is one name,
+    and a chosen leaf a drive folder's typed join refuses is `NotPlain`), and a caller checking a batch BEFORE its start
+    asks the same one by name alone through the public `TransferLeaves::check_landings` (typed `LandingClash`): an AI
+    proposal refuses there, while the model can still fix the call, rather than after the user approved. ❌ Never a
+    second copy of the rules.
   - Every engine keys each landing on the source PATH (the native ones through `named_destination::Landings`, the volume
     ones through `leaf_of`), so two sources sharing an ORIGINAL name but named apart land apart on every route (#1380).
     Two sources that would land under one name still refuse byte-exact on the native engines, in the started operation
@@ -698,18 +730,23 @@ conflict policy, and neither prompts. Why the suffix is ` (N)` rather than Finde
 selection") and a 10 GB video duplicates instantly, at no extra space. Worth not losing: anything that routes a
 duplicate through a rewrite rather than the ordinary copy path pays full bytes for what the filesystem gives away.
 
-**Why identity rather than paths.** `validation.rs::may_be_same_file` compares file ids (`dev+ino` on Unix, volume
-serial plus file id on Windows, read by path through `cmdr_fs::file_identity::same_node_at`), which settles a symlinked
+**Why identity rather than paths.** `validation.rs::lands_on_itself` compares file ids (`dev+ino` on Unix, volume serial
+plus file id on Windows, read by path through `cmdr_fs::file_identity::FileId::read_at`), which settles a symlinked
 parent, a case-differing path on APFS, and NFC/NFD normalization in one comparison. It FOLLOWS symlinks — that is what
 makes the symlinked-parent case work, so ❌ don't "fix" it to `Follow::NotLinks`.
 
-**The per-file guard refuses what it can't tell** (`copy/single_item.rs`, after conflict resolution, so it only ever
-sees an overwrite): `Same` skips the file as a self-collision, `Unknown` (a filesystem with no file id) stops the copy
-with `CantTellIfSameFile` before anything is written, ❌ never a skip, which reported the person's Overwrite as done
-(#1291). Pinned by `copy/overwrite_identity_tests.rs`, which runs on every OS. The top-level duplicate decision
-(`copy/mod.rs`) still takes `may_be_same` and duplicates on `Unknown`; the `unknown_identity_today_*` cells pin it until
-windows-port task 36 brings the asking flow. (`rename/` answers a narrower question with `symlink_metadata` because it
-must treat a symlink as its own entry; the two are deliberately different.)
+**Only a PROVEN `Same` is a self-collision; `Unknown` is a name clash that asks** (a filesystem whose ids read as zero,
+some SMB servers; never macOS, Linux, or a Windows local disk). Every top-level site asks `lands_on_itself` (copy's
+duplicate, move's already-in-place, the dry run, free space, `routing::transfer_would_land_on_its_source`), so the
+preview and the engine agree. Then a replace the person picks refuses with `CantTellIfSameFile` before anything is
+written: copy's per-file guard (`copy/single_item.rs`, asked only of the name that was TAKEN, since a Keep-both landing
+is this copy's own placeholder), move's same-type overwrite (`move_op::refuse_if_cant_tell`, plus the cross-FS landing,
+which asks of the ORIGINAL source because the staged copy is a new node), and a move of a folder onto a folder of its
+name, refused up front since folders merge without a question and a self-merge walks a tree into itself. A folder and a
+file are never one node, so `file_sameness` answers that pair `Different` with no ids. ❌ Never a skip, which reported
+the person's Overwrite as done (#1291). Pinned by `copy/overwrite_identity_tests.rs` and `unknown_identity_tests.rs`,
+which run on every OS. (`rename/` answers a narrower question with `symlink_metadata` because it must treat a symlink as
+its own entry; the two are deliberately different.)
 
 **The guard and the identity rule are one change, and a self-collision never reaches the conflict machinery.** An
 operation-level lexical verdict (`source.parent() == destination`) answers the wrong question at the wrong altitude: it
@@ -773,7 +810,7 @@ the overwrite/skip/rename radios, and hands the backend a pre-known-conflict lis
 handed `SourceItemInfo` (a name and a size, no source path) and so cannot answer at all; widening that DTO would mean
 touching three backends and every test double for a question one place can answer. That one place has to fork the way
 `copy_between_volumes` forks, because the two engines answer identity differently: both-local goes to the local engine
-and `may_be_same_file`'s file ids, everything else to the cross-volume engine and `is_the_same_item`'s one volume, same
+and `lands_on_itself`'s file ids, everything else to the cross-volume engine and `is_the_same_item`'s one volume, same
 parent, folded leaf. The filter is inert when the caller sends no `source_paths`, which is the pre-`sourceVolumeId`
 name-only shape.
 
@@ -1784,6 +1821,16 @@ more than one volume names (`StagedWrite::begin_over_original`, a remote zip edi
 (`transfer_sides.rs`), ❌ never a prefix match against the mount table. The three homes and why the local-mount /
 volume-namespace split can't be derived: `crates/cmdr-operations/DETAILS.md` § "What the sweep does with each kind".
 
+**A volume-space record holds the app path, end to end** (#1225). `RecordPath` follows the home: `Native` for a local or
+mount home, `App` for a volume's own namespace, which is the app path the engine addressed the volume with. The log line
+is that path's `to_text`, read back through `from_text` (the serde pair; a line it refuses is skipped like a torn one),
+and the sweep runs on a `Surface` that takes its own path type (`LocalSurface` a `Path`, `VolumeSurface` an `AppPath`),
+so nothing round-trips a volume's name through `std::path`. In memory too: the volume engine's temps sit on
+`WriteOperationState::in_flight_volume_temps` (app paths), the local engine's on `in_flight_temps` (native), and a
+`TrackedRecord<A>` holds its producer's spelling (`in_flight_records.rs::Listed`). Why: on Windows a POSIX server's byte
+escape has no `std::path` spelling, so a bridge round trip came back as a different name. The format pins
+(`in_flight_records_format_tests.rs`) hold every line byte for byte.
+
 **A path on a removable drive is NOT local-homed**, even though it's an ordinary local path. A drive can be unplugged at
 the next launch, and a record resolved against its mount point then reads as already gone, so the ledger forgets the
 only trace of a leftover still sitting on the drive. Homed to the volume, it waits for the drive instead — and stores
@@ -2090,6 +2137,16 @@ there from one stuck mid-stream (ERR-PTRGY). It waits on `Destination`, the serv
 on a stall: a one-call copy (SFTP's `copy-data`) moves no counted byte from start to end, so stillness proves nothing,
 and only an SMB end can prove a connection dead while no SMB pair copies on the server.
 
+**`TaskPhase::FlushingDestination`** (label `"flushing-destination"`) covers a streamed write waiting on its destination
+to commit what it holds: SMB's 64 MiB FLUSH checkpoints and the closing `finish()`, both a server fsync. The backend
+says so through `StreamWriteProgress::flushing` on a report sent just before the wait, and
+`transfer_probe.rs::note_destination_flush` sets the phase from `volume/stream_pipe_steps.rs`; the next plain report
+puts back `Streaming`, and only a task in `FlushingDestination` (never a park something else set). It waits on
+`Destination`. Without it a slow NAS's 15–22 s checkpoints read as `streaming`, so the notice said `copy/slow/unknown`
+(ERR-Z3MBR). It IS abortable on a stall: it's still the write's own call, and a dead connection under a FLUSH must end
+like one under a chunk. Pinned by `volume/flush_wait_tests.rs` and
+`transfer_probe_tests.rs::a_task_flushing_its_destination_is_waiting_on_the_destination`.
+
 NOT registered, on purpose: the same-volume move (`volume/move_same.rs` + `rename_merge.rs`) is a rename, so it streams
 no bytes and has no wedge of this shape; and the local-FS copy, delete, and trash keep no in-flight table at all, which
 `WriteOperationState::activity` handles by falling back to its own pause gate and conflict slot. Pinned by
@@ -2245,7 +2302,8 @@ to read only the cancel intent. A single big file is ONE item to the sync driver
 the end under a Paused dialog: the macOS case was a local→system-mounted SMB share (`/Volumes/...`), which takes the
 `Chunked` arm. The parked copy holds its open `.cmdr-tmp-*` handle; on a network mount, a session that drops during a
 long pause and doesn't come back fails the next write, which ends the copy like any other write error. Only the APFS
-clone arm (`copyfile(3)`, one instant call) has no boundary to park at. Pinned by
+clone arm (`copyfile(3)`, one instant call) has no boundary to park at. Windows' `CopyFileExW` arm parks inside its
+progress routine, which holds the call (and its share-read-only source handle) mid-file. Pinned by
 `chunked_copy::tests::{chunked_copy_parks_mid_file_while_paused_then_resumes, chunked_copy_cancel_while_paused_unblocks}`.
 
 ## Retrying one FILE, and the watchdog that ends a wait nothing else will
@@ -2750,11 +2808,11 @@ at 45 KB/s.
 
 - **Per-task, not per-operation.** A batch where any task still moves bytes leaves every other task's clock running on
   its own merits.
-- **Only `OpeningSource` / `Streaming`** (`TaskPhase::is_abortable_on_stall`; `CopyingOnServer` is reported only, see
-  its paragraph above). Every park is deliberate and self-limiting — a pause ends when the user resumes, a source yield
-  when foreground drains, a destination yield at its hard cap, a conflict when the human answers, a backoff on its timer
-  — so aborting one would break something working as designed. A deliberate park also RESTARTS the clock, so parked
-  seconds are never charged to the budget.
+- **Only `OpeningSource` / `Streaming` / `FlushingDestination`** (`TaskPhase::is_abortable_on_stall`; `CopyingOnServer`
+  is reported only, see its paragraph above). Every park is deliberate and self-limiting — a pause ends when the user
+  resumes, a source yield when foreground drains, a destination yield at its hard cap, a conflict when the human
+  answers, a backoff on its timer — so aborting one would break something working as designed. A deliberate park also
+  RESTARTS the clock, so parked seconds are never charged to the budget.
 - **Never once the work stopped.** Cancel, rollback, and the failure drain own their teardown via the driver's drain
   deadline; a second abort path racing them would only make the stop harder to reason about.
 - **Never for a `SingleShot` write** (the arm isn't even armed in `stream_pipe_file`). Those land in one indivisible

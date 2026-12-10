@@ -28,6 +28,7 @@ const pages: { name: string; path: string; slow?: boolean }[] = [
   { name: 'Accessibility conformance report', path: '/trust/accessibility' },
   { name: 'Accessibility guide', path: '/trust/accessibility-guide' },
   { name: 'Renew', path: '/renew' },
+  { name: 'Custom themes', path: '/themes' },
 ]
 
 for (const theme of ['light', 'dark'] as const) {

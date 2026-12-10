@@ -16,13 +16,11 @@ use super::host::images::DocumentImages;
 use super::markdown_images::{ImageTarget, resolve_image_src};
 use super::markdown_render::ImageMarker;
 use super::media::{MediaSource, MediaTokens};
-use super::volume_source::host_path_of;
 
 /// A Markdown session's document: where it lives, and the image tokens its render minted.
 pub(super) struct MarkdownDocument {
     /// The document's path on its volume (never a temp copy's), which relative image
-    /// sources resolve against. `None` when the app path type refuses the requested text
-    /// (a `..` in it): no relative source or link resolves then.
+    /// sources resolve against. `None` resolves no relative source or link.
     path: Option<AppPathBuf>,
     volume_id: String,
     /// Set when the session closes, so an image pull still running stops.
@@ -89,7 +87,7 @@ impl MarkdownDocument {
         match &target {
             ImageTarget::Local(path) => ImageMarker::Local(token(&mut images, &|| {
                 self.sources
-                    .on_volume(host_path_of(path), self.volume_id.clone(), Arc::clone(&self.closed))
+                    .on_volume(path.clone(), self.volume_id.clone(), Arc::clone(&self.closed))
             })),
             ImageTarget::Remote(url) => ImageMarker::Remote(token(&mut images, &|| {
                 self.sources

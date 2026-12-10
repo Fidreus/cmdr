@@ -29,7 +29,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{ToolError, ToolResult, fit_to_result_budget, resolve_pane_target_paths, target_pane_state};
 use crate::agent::AgentDb;
 use crate::agent::store::proposals::{GroupIntent, NewGroup, NewRename, NewSweep, OpSnapshot};
-use crate::commands::wire_path::{as_sent_std_path, read_on_volume};
+use crate::commands::wire_path::read_on_volume;
 use crate::ignore_poison::IgnorePoison;
 use crate::multi_rename::app_host::{app_multi_rename, volume_loader};
 use crate::multi_rename::media::{FileJob, Loader, MediaRead, SessionMedia};
@@ -298,7 +298,7 @@ fn rename_group(
     siblings: &[FileEntry],
     rationale: Option<String>,
 ) -> Result<NewGroup, ProposalRefusal> {
-    let by_name: HashMap<&str, &FileEntry> = siblings.iter().map(|e| (e.name.as_str(), e)).collect();
+    let by_name: HashMap<std::borrow::Cow<'_, str>, &FileEntry> = siblings.iter().map(|e| (e.name.wire(), e)).collect();
     let renames: Vec<NewRename> = rows
         .iter()
         .filter(|row| row.status.is_ready())
@@ -307,7 +307,7 @@ fn rename_group(
                 name: row.old_name.clone(),
             })?;
             Ok(NewRename {
-                source_path: source.into_string(),
+                source_path: source.wire().into_owned(),
                 new_name: row.new_name.clone(),
                 snapshot: by_name.get(row.old_name.as_str()).map(|entry| OpSnapshot {
                     size: entry.size,
@@ -322,7 +322,7 @@ fn rename_group(
         ready if ready > MAX_PROPOSED_RENAMES => return Err(ProposalRefusal::TooMany { ready }),
         _ => {}
     }
-    let parent = folder.as_str().to_owned();
+    let parent = folder.wire().into_owned();
     let display_name = crate::tools::propose::rename::rename_display_name(&parent, renames.len());
     Ok(NewGroup {
         intent: GroupIntent::Rename { parent, renames },
@@ -406,8 +406,8 @@ fn gated(loader: Loader, refused: &RefusedReads) -> Loader {
     let inner = loader.reader;
     let refused = refused.clone();
     Loader {
-        reader: Arc::new(
-            move |job: &FileJob| match path_gate_within(&job.path.to_string_lossy(), GATE_BUDGET) {
+        reader: Arc::new(move |job: &FileJob| {
+            match job_app_text(job).map_or(Err(GateStop::Unresolved), |text| path_gate_within(&text, GATE_BUDGET)) {
                 Ok(()) => match inner(job) {
                     Ok(facts) if holds_a_private_key(&facts) => {
                         refused.0.lock_ignore_poison().push(Protected::PrivateKey);
@@ -420,10 +420,22 @@ fn gated(loader: Loader, refused: &RefusedReads) -> Loader {
                     Err(ReadError::NotSupported)
                 }
                 Err(GateStop::TimedOut) => Err(ReadError::TimedOut),
-            },
-        ),
+                Err(GateStop::Unresolved) => Err(ReadError::NotSupported),
+            }
+        }),
         ..loader
     }
+}
+
+/// The app text the gate reads for `job`: the session folder the media engine joined its
+/// listed name under (a `std::path` value of app text, until that engine takes app paths),
+/// read back as app text, and the listed name joined under it typed. `None` when either has
+/// no app spelling (a Windows name holding `\`), which the gate refuses, fail closed.
+fn job_app_text(job: &FileJob) -> Option<String> {
+    let folder = crate::app_text::parse_on_volume(job.path.parent()?.to_str()?).ok()?;
+    let name = AppName::from_listed_text(&job.name).ok()?;
+    let path = cmdr_fs::app_path::ListedFolder::new(&folder).join(&name).ok()?;
+    Some(path.to_text().ok()?.into_owned())
 }
 
 /// Whether any text a file's media facts carry holds a private key's armor. Every text field: a
@@ -448,7 +460,7 @@ fn holds_a_private_key(facts: &MediaFacts) -> bool {
 /// Whether the folder itself passes the gate, off the dispatch task. Anything but a clear yes
 /// is a no: this only decides whether another session's answers may be taken.
 async fn folder_passes_gate(folder: &AppPath) -> bool {
-    let folder = folder.as_str().to_owned();
+    let folder = folder.wire().into_owned();
     matches!(
         tokio::task::spawn_blocking(move || path_gate_within(&folder, GATE_BUDGET)).await,
         Ok(Ok(()))
@@ -470,21 +482,21 @@ async fn read_media(
 ) -> Result<Arc<SessionMedia>, ToolError> {
     let media = Arc::new(SessionMedia::seed(
         "mcp-multi-rename",
-        as_sent_std_path(folder.as_str()),
+        cmdr_multi_rename::session::session_dir(folder),
         names,
         siblings,
     ));
     // A sheet read for a person, past the gate. So an answer is taken only where nothing needs
     // resolving, and whatever isn't taken reads through the gated loader, which refuses it.
     if !open.is_empty() && folder_passes_gate(folder).await {
-        let links: HashSet<&str> = siblings
+        let links: HashSet<std::borrow::Cow<'_, str>> = siblings
             .iter()
             .filter(|entry| entry.is_symlink)
-            .map(|entry| entry.name.as_str())
+            .map(|entry| entry.name.wire())
             .collect();
         let may_take = |name: &str, answer: &MediaRead| {
             !links.contains(name)
-                && joined(folder, name).is_some_and(|path| classify(path.as_str()).is_none())
+                && joined(folder, name).is_some_and(|path| classify(&path.wire()).is_none())
                 && !matches!(answer, MediaRead::Read(facts) if holds_a_private_key(facts))
         };
         for sheet in open {
@@ -544,20 +556,20 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     let paths = resolve_pane_target_paths(&state, request.names.as_deref())?;
     let folder = read_on_volume(&state.path)
         .map_err(|why| ToolError::internal(format!("The pane's folder isn't a place Cmdr can name: {why}")))?;
-    // The listing engine, the sheet's sessions, and the name rules still key a folder by its
-    // `std::path` text (`cmdr-listing`'s typed locations, the write engine's starts).
-    let std_folder = as_sent_std_path(folder.as_str());
+    // The sheet's sessions and its preview still hold a folder as `std::path`: crossed as the
+    // sheet crosses its own, so `media_over` finds the sessions open over it.
+    let std_folder = cmdr_multi_rename::session::session_dir(&folder);
     let names: Vec<String> = paths
         .iter()
         .map(|p| {
             read_on_volume(p)
                 .ok()
-                .and_then(|path| path.file_name().map(str::to_owned))
+                .and_then(|path| path.file_name().map(|name| name.wire().into_owned()))
                 .ok_or_else(|| ToolError::internal(format!("'{p}' has no filename")))
         })
         .collect::<Result<_, _>>()?;
     let siblings = crate::listing_host::listings()
-        .cached_entries(&volume_id, &std_folder)
+        .cached_entries(&volume_id, &folder)
         .ok_or_else(|| ToolError::internal("The pane's listing isn't available yet"))?;
     let compiled = compile(&request.spec)?;
     let refused = RefusedReads::default();
@@ -581,8 +593,8 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     // The folder's filesystem judges each new name, as in the sheet's session.
     let rules = match crate::operations_host::operations() {
         Ok(engine) => {
-            let (engine, volume_id, folder) = (engine.clone(), volume_id.clone(), std_folder.clone());
-            tokio::task::spawn_blocking(move || engine.name_rules_at(&volume_id, &folder))
+            let (engine, volume_id, folder) = (engine.clone(), volume_id.clone(), folder.clone());
+            tokio::task::spawn_blocking(move || engine.naming_in_folder(&volume_id, Some(&folder)).0)
                 .await
                 .unwrap_or(NameRules::POSIX)
         }

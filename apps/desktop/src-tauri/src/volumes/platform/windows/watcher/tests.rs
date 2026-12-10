@@ -358,7 +358,7 @@ fn a_drive_mapped_to_a_folder_arrives_and_leaves_as_its_own_share() {
     Lifecycle.arrived(&root);
     let registered = get_volume_manager().get(&id).expect("the arrival registers it");
     assert_eq!(
-        registered.root().as_str(),
+        registered.root().wire(),
         root,
         "rooted at its letter, the folder it maps"
     );
@@ -430,7 +430,7 @@ fn unmapping_a_whole_share_keeps_the_share_a_unc_pane_is_on() {
     let volume = get_volume_manager()
         .get(&id)
         .expect("the share's volume stays registered");
-    assert_eq!(volume.root().as_str(), share_root, "at the share's own root");
+    assert_eq!(volume.root().wire(), share_root, "at the share's own root");
     drop(watch);
     get_volume_manager().unregister(&id);
 }

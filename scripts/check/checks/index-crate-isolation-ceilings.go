@@ -438,13 +438,15 @@ var surfaceGuardedCrates = []struct {
 		// zip and its error (`widths_from_parallel`, `FontMetricsError`), and the Brief
 		// query (`BriefColumnsQuery`, `compute_brief_column_text_widths`) with its
 		// answer and three error types. The handle is `FontMetricsStore`: `new`,
-		// `insert`, `extend_with`, `contains`. No public module. Item-by-item:
+		// `insert`, `extend_with`, `contains`, and `retain` (raised 2026-12-09 for
+		// custom themes: the app prunes a stale theme font's widths from memory as
+		// well as disk). No public module. Item-by-item:
 		// `crates/cmdr-brief-columns/DETAILS.md` § "The public surface is capped".
 		Name:       "cmdr-brief-columns",
 		HandleType: "FontMetricsStore",
 		Ceilings: surfaceCeilings{
 			RootPromises:   10,
-			HandleMethods:  4,
+			HandleMethods:  5,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},
@@ -494,13 +496,23 @@ var surfaceGuardedCrates = []struct {
 		//     a toggle, and `compare_byte_pair` (both sides plus a differs mask) replaces
 		//     the retired one-side byte read. Folding the row lookup into
 		//     `set_compare_view` was the alternative; it couples a read to a write.
+		//
+		// Raised on 2026-12-07 (approved for #1225 part 3 by the lead, per David's note that
+		// day) when a session started opening by app path:
+		//
+		//   - `SubsystemItems` 139 → 141: `ViewerError::not_an_app_path`, the one wording
+		//     both hosts (the app, the demo) answer a refused wire path with, and
+		//     `PreviewTemp::unkeyed`, a temp no view switch reuses (Quick Look's, a
+		//     document's picture), now that a keyed temp's key is a typed path. Folding
+		//     the first into each host repeats the wording; folding the second into `new`
+		//     makes every keyed caller pass an `Option`.
 		Name:       "cmdr-viewer",
 		HandleType: "Viewer",
 		Ceilings: surfaceCeilings{
 			RootPromises:   56,
 			HandleMethods:  35,
 			PublicModules:  22,
-			SubsystemItems: 139,
+			SubsystemItems: 141,
 		},
 	},
 	{
@@ -858,6 +870,23 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-07, at the extraction, and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// Nine root promises, the rules of a named presets list: the `Preset` trait an
+		// entry implements, `name_key`, the cap (`MAX_PRESETS`), the two wire types
+		// (`PresetSaveRefusal`, `PresetMove`), and the four list verbs (`save_in`,
+		// `move_in`, `rename_in`, `delete_in`). No public module. A preset's payload
+		// and file are each feature's, so anything more here is argued in
+		// `crates/cmdr-presets/DETAILS.md` first.
+		Name: "cmdr-presets",
+		Ceilings: surfaceCeilings{
+			RootPromises:   9,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
+	{
 		// Measured 2026-11-05, when the sessions, media reads, and apply joined the
 		// pure engine, and set to exactly what the crate exposes, with no headroom.
 		// Argued in `crates/cmdr-multi-rename/DETAILS.md` § "The public surface".
@@ -959,6 +988,26 @@ var surfaceGuardedCrates = []struct {
 			RootPromises:   13,
 			PublicModules:  13,
 			SubsystemItems: 158,
+		},
+	},
+	{
+		// Measured 2026-12-09, at the crate's creation (#1632), and set to exactly
+		// what it exposes, with no headroom. Argued item by item in
+		// `crates/cmdr-theme/DETAILS.md` § "The public surface".
+		//
+		// 26 root promises, all flat re-exports (every module is private): the key
+		// table (`THEME_KEYS`, `theme_key`, `ThemeKey`, `KeyGroup`, `ValueKind`,
+		// `HouseDefault`), the value vocabulary (`Rgba`, `FontStack`, `FontFamily`,
+		// `ThemeValue`, `ThemeValues`, `Appearance`), the parse (`parse_theme`,
+		// `ParsedTheme`, `ThemeMetadata`, `KeyStatus`, `KeyOutcome`), the problems
+		// (`ThemeProblem`, `ThemeProblemKind`, `TextPosition`, `Section`), the merge
+		// (`ResolvedTheme`), `BuiltInTheme`, the completed payload (`ThemePayload`,
+		// `ModePayload`), and the starter file (`starter_theme`).
+		Name: "cmdr-theme",
+		Ceilings: surfaceCeilings{
+			RootPromises:   26,
+			PublicModules:  0,
+			SubsystemItems: 0,
 		},
 	},
 }

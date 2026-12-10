@@ -6,7 +6,6 @@
 //! when the journal has a gap. `resume_or_scan` in `manager.rs` picks between
 //! them; everything after either one starts is the same live-event machinery.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -20,13 +19,14 @@ use crate::indexing::hold::HoldKind;
 use crate::indexing::lifecycle::cover;
 use crate::indexing::lifecycle::progress_reporter::ScanProgressReporter;
 use crate::indexing::lifecycle::rescan_request::ScanStartError;
+use crate::indexing::lifecycle::scan_pulse::PulseWalk;
 use crate::indexing::lifecycle::signals::apply_freshness_event_on;
 use crate::indexing::lifecycle::steps_ahead::{RunShape, StepsAhead};
 use crate::indexing::reconcile::local_reconcile;
 use crate::indexing::scanner::{self, ScanConfig};
-use crate::indexing::store::{IndexStore, StepDurations};
+use crate::indexing::store::{IndexStore, ScanCalibrationKind, StepDurations};
 use crate::indexing::watch::branches::{self, AfterWalk};
-use crate::indexing::watch::event_loop::{ReplayBudget, ReplayChunks, ReplayConfig, run_replay_event_loop};
+use crate::indexing::watch::event_loop::{PacePlan, ReplayBudget, ReplayChunks, ReplayConfig, run_replay_event_loop};
 use crate::indexing::watch::watcher::{self, DriveWatcher};
 use crate::indexing::writer::{AggSource, IndexWriter, WriteMessage};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -130,6 +130,17 @@ impl IndexManager {
             None
         };
 
+        // What the replay's pace is judged against: the journal's current id as
+        // where its history ends, and how long this volume's rescans in place
+        // have taken (`watch/DETAILS.md` § "Replay pace"). A rescan this replay
+        // falls back to reconciles in place, so that's the walk to compare with.
+        let walk_history = IndexStore::read_walk_history(self.store.read_conn(), ScanCalibrationKind::ChangeCheck)
+            .unwrap_or_else(|e| {
+                log::debug!("Replay: couldn't read the walk history, so no pace check: {e}");
+                Vec::new()
+            });
+        let pace = PacePlan::new(since_event_id, current_id, &walk_history);
+
         // Suppress verifier until replay completes. The spawned task resets
         // this to false when replay is done (or on fallback to full scan).
         self.ground_in_flux.store(true, Ordering::Relaxed);
@@ -203,6 +214,7 @@ impl IndexManager {
                     work: replay_work,
                     ground,
                     budget,
+                    pace,
                     chunks: ReplayChunks::SHIPPING,
                 },
                 fallback_tx,
@@ -445,10 +457,7 @@ impl IndexManager {
         // In E2E mode, scope the watcher to the fixture directory instead of `/`.
         // On Linux, inotify's RecursiveMode::Recursive adds a watch per subdirectory,
         // so watching `/` blocks for minutes on a container with thousands of dirs.
-        let watcher_root = std::env::var("CMDR_E2E_START_PATH")
-            .ok()
-            .map(PathBuf::from)
-            .unwrap_or_else(|| local_root.clone());
+        let watcher_root = cmdr_fs::native_text::env_path("CMDR_E2E_START_PATH").unwrap_or_else(|| local_root.clone());
         let scan_start_event_id = watcher::current_event_id(&watcher_root);
 
         // Both flags are None if the watcher failed to start (non-fatal).
@@ -583,6 +592,11 @@ impl IndexManager {
             self.volume_id.clone(),
             partial_agg_source,
         )
+        .logging_pulse(if reconcile {
+            PulseWalk::Reconcile
+        } else {
+            PulseWalk::FreshScan
+        })
         .spawn(Arc::clone(&scan_done));
 
         // Step 3: Spawn completion handler that also does reconciliation.

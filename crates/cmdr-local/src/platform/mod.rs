@@ -35,6 +35,11 @@ mod write_verdict;
 
 #[cfg(unix)]
 pub use local_posix::LocalPosixVolume;
+/// A Windows link as a local copy carries it, a junction as a junction and a symlink with its
+/// file or folder kind (`local_windows/links.rs`); macOS and Linux copy a link with
+/// `read_link` plus `symlink(2)`.
+#[cfg(target_os = "windows")]
+pub use local_windows::LocalLink;
 #[cfg(target_os = "windows")]
 pub use local_windows::LocalWindowsVolume;
 /// Whether a Windows drive keeps a Recycle Bin: the one answer the volume's `has_trash`, the
@@ -50,6 +55,23 @@ pub type LocalVolume = LocalPosixVolume;
 /// and when the sibling: the module doc.
 #[cfg(target_os = "windows")]
 pub type LocalVolume = LocalWindowsVolume;
+
+/// A typed refusal of an app path at the native crossing (`AppPath::to_native`) as the
+/// `io::Error` both siblings answer, the refusal riding as its source: a name the OS can't
+/// spell or store (another alphabet's escape, `:` and the rest of Win32's forbidden
+/// characters, NUL) or a path past its ceiling is `InvalidFilename`, so
+/// `VolumeError::InvalidName`; anything else (a scheme path, a path shaped for the other OS, a
+/// bridge value) is `InvalidInput`.
+pub(crate) fn native_refusal(why: cmdr_fs::app_path::NativeRefusal) -> io::Error {
+    use cmdr_fs::app_path::NativeRefusal;
+    let kind = match why {
+        NativeRefusal::ForbiddenCharacter | NativeRefusal::TooLong | NativeRefusal::ForeignEscape => {
+            io::ErrorKind::InvalidFilename
+        }
+        _ => io::ErrorKind::InvalidInput,
+    };
+    io::Error::new(kind, why)
+}
 
 #[cfg(unix)]
 use local_posix as imp;

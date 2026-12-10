@@ -400,7 +400,7 @@ async fn move_into_whose_source_refuses_the_delete_reports_the_source_not_remove
         matches!(
             errors.first().map(|event| &event.error),
             Some(WriteOperationError::SourceNotRemoved { path, landed_at, .. })
-                if path == "new.txt" && landed_at == &archive.display().to_string()
+                if path == "new.txt" && *landed_at == crate::transfer::volume::failed_path_text(&crate::testing::app_path_of(&archive))
         ),
         "the refusal names the original that stayed and the zip its copy landed in: {errors:?}"
     );

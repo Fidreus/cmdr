@@ -22,7 +22,7 @@
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::sync::Arc;
 
-use super::listed_name::{ListedName, join_under, native_text, std_of};
+use super::listed_name::{ListedName, join_under};
 use std::borrow::Cow;
 
 use super::super::super::look_alike::{LookAlike, look_alike_in};
@@ -32,7 +32,7 @@ use super::super::dest_name_index::{DestLookup, DestNameIndex};
 use super::super::transfer_driver::{FetchFut, NameAtDest};
 use super::super::transfer_probe::{DriverPhase, OperationProbe};
 use super::super::volume_outage::through_outages;
-use super::transfer_error::{AtPath, WriteFailure};
+use super::transfer_error::{AtPath, WriteFailure, failed_path_text};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 
@@ -99,7 +99,7 @@ pub(super) fn top_level_precheck(
         let probe = probe.clone();
         Box::pin(async move {
             if let Some(probe) = probe {
-                probe.set_driver_phase_at(DriverPhase::PreparingNext, None, &std_of(dest));
+                probe.set_driver_phase_at(DriverPhase::PreparingNext, None, dest);
             }
             name_at_destination(&state, &dest_volume, dest, new_name).await
         })
@@ -159,9 +159,19 @@ async fn name_at_destination(
 /// one name it is, read as the native text it spells: a name that isn't UTF-8 has
 /// no Windows class to check, as its `std::path` name had none.
 pub(super) fn destination_refuses(state: &WriteOperationState, dest: &AppPath) -> bool {
-    dest.file_name()
-        .and_then(native_text)
-        .is_some_and(|name| state.destination_names.refuses(std::ffi::OsStr::new(&*name)))
+    dest.file_name().is_some_and(|name| refuses_spelled(state, name))
+}
+
+/// [`destination_refuses`] for one name: a listed child's, before anything is written for
+/// it (`merge.rs`).
+pub(super) fn destination_refuses_name(state: &WriteOperationState, name: &AppName) -> bool {
+    refuses_spelled(state, name)
+}
+
+/// Whether the destination refuses the name `app` spells, read as the native text it spells.
+fn refuses_spelled(state: &WriteOperationState, app: &AppName) -> bool {
+    app.native_text()
+        .is_some_and(|text| state.destination_names.refuses(std::ffi::OsStr::new(&*text)))
 }
 
 /// Where a TOP-LEVEL destination path the driver hands in lands: its last name
@@ -177,7 +187,7 @@ pub(super) async fn landing_at(
     // Split by the app path's own arithmetic: a POSIX server's `a\b.txt` is one
     // name on every host (#1457), and a bridge value splits as `Path` split it there.
     if let (Some(dir), Some(name)) = (dest.parent(), dest.file_name()) {
-        let name = ListedName::app(name)?;
+        let name = ListedName::app(name);
         return where_it_lands(dest_volume, dir, &name, folder, new_name).await;
     }
     if matches!(folder, DestFolder::CreatedByUs) {
@@ -226,11 +236,11 @@ pub(super) async fn where_it_lands(
     };
     let look_alike_at = |entry: Box<FileEntry>| -> Result<Landing, VolumeError> {
         Ok(Landing::Taken {
-            path: join_under(&under, &AppName::from_listed_text(&entry.name)?)?,
+            path: join_under(&under, entry.name.as_app_name())?,
             entry,
         })
     };
-    let ambiguous = |asked: &AppPath| VolumeError::AmbiguousName(std_of(asked).display().to_string());
+    let ambiguous = |asked: &AppPath| VolumeError::AmbiguousName(failed_path_text(asked));
 
     let may_be_a_look_alike = match folder {
         DestFolder::CreatedByUs => return free(asked),
@@ -255,7 +265,7 @@ pub(super) async fn where_it_lands(
             let Some(text) = name.text.as_deref().filter(|_| may_be_a_look_alike) else {
                 return free(asked);
             };
-            match look_alike_in(dest_volume.as_ref(), &std_of(dest_dir), text).await? {
+            match look_alike_in(dest_volume.as_ref(), dest_dir, text).await? {
                 LookAlike::None => free(asked),
                 LookAlike::One(entry) => look_alike_at(entry),
                 LookAlike::Several => Err(ambiguous(&asked)),

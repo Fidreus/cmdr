@@ -76,7 +76,8 @@ A slow incident carries `since` (when it stopped moving, `Date.now()` time) rath
 duration is the one on screen when the person clicked. It records an `operationSlow` breadcrumb twice: when the notice
 first shows (`ReportOffer`'s mount, so a report sent later from the Help menu still carries it) and when it's reported
 (`openErrorReportFor`, before the dialog-opened crumb, with the current duration). A notice shown in both windows (the
-progress dialog and the queue row) records once per window; the ring holds 50, so that's noise, not loss.
+progress dialog and the queue row) mounts once per window; the backend keeps the first and drops the other as its echo
+(`breadcrumbs.rs::is_echo`, ERR-Z3MBR).
 
 ### The dialog lives in the main window
 

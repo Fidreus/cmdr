@@ -29,8 +29,8 @@ use std::path::{Path, PathBuf};
 use super::super::state::WriteOperationState;
 use super::super::types::{RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, WriteOperationError};
 use super::super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app};
+use super::staged_paths::native_spelling;
 use super::staged_paths::{Spelled, Temp};
-use super::volume::into_std;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -103,7 +103,7 @@ pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Pa
         return keeps_its_temp_name(temp);
     };
     match dest_volume.rename(&temp_app, &recovered, false).await {
-        Ok(()) => return into_std(recovered),
+        Ok(()) => return native_spelling(&recovered).into_owned(),
         Err(VolumeError::AlreadyExists(_)) => {}
         Err(_) => return keeps_its_temp_name(temp),
     }
@@ -115,7 +115,7 @@ pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Pa
             break;
         };
         match dest_volume.rename(&temp_app, &candidate, false).await {
-            Ok(()) => return into_std(candidate),
+            Ok(()) => return native_spelling(&candidate).into_owned(),
             Err(VolumeError::AlreadyExists(_)) => candidates.advance(),
             Err(_) => return keeps_its_temp_name(temp),
         }
@@ -214,8 +214,11 @@ impl KeptNewData {
     #[must_use]
     pub(crate) fn beside(mut self, failure: &WriteOperationError) -> Self {
         if let WriteOperationError::NewDataKeptAt { path, kept_at, .. } = failure {
-            self.landings.retain(|landing| landing != Path::new(path));
-            self.rescued.retain(|rescue| rescue != Path::new(kept_at));
+            // The error spells each path as `display()` spelled the engine's own value
+            // (`transfer_error.rs`), so it's that value's text: compared as text, a name that
+            // isn't UTF-8 (lossy in the error) matching none, as its `Path` never did.
+            self.landings.retain(|landing| landing.to_str() != Some(path.as_str()));
+            self.rescued.retain(|rescue| rescue.to_str() != Some(kept_at.as_str()));
         }
         self
     }

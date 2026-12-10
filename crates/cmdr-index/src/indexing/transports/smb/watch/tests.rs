@@ -122,7 +122,7 @@ fn seed_index() -> (rusqlite::Connection, tempfile::TempDir) {
 fn file_entry(name: &str, path: &str, size: u64) -> FileEntry {
     FileEntry {
         size: Some(size),
-        ..FileEntry::new(name.to_string(), path.to_string(), false, false)
+        ..FileEntry::test_row(name, path, false, false)
     }
 }
 
@@ -261,7 +261,7 @@ fn the_excluded_dir_s_own_row_and_ordinary_siblings_still_update() {
     // passes the gate like any other entry — as do ordinary folders next to it.
     let (conn, _dir) = seed_index();
 
-    let own = FileEntry::new("@eaDir".into(), "/Volumes/share/@eaDir".into(), true, false);
+    let own = FileEntry::test_row("@eaDir", "/Volumes/share/@eaDir", true, false);
     match resolve_change(&conn, "/", &DirectoryChange::Modified(own)).expect("a write") {
         ResolvedWrite::Upsert {
             name,
@@ -363,7 +363,7 @@ fn a_renamed_folder_keeps_its_children() {
         &dir,
         &DirectoryChange::Renamed {
             old_name: "sub".into(),
-            new_entry: FileEntry::new("folder".into(), "/Volumes/share/folder".into(), true, false),
+            new_entry: FileEntry::test_row("folder", "/Volumes/share/folder", true, false),
         },
     );
 
@@ -456,12 +456,7 @@ fn the_same_added_applied_twice_counts_once() {
 
     for change in [
         DirectoryChange::Added(file_entry("new.txt", "/Volumes/share/sub/new.txt", 7)),
-        DirectoryChange::Added(FileEntry::new(
-            "made".into(),
-            "/Volumes/share/sub/made".into(),
-            true,
-            false,
-        )),
+        DirectoryChange::Added(FileEntry::test_row("made", "/Volumes/share/sub/made", true, false)),
     ] {
         apply(&change);
         let once = stats(&conn);
@@ -496,7 +491,11 @@ fn buffer_accumulates_then_discard_clears_it() {
 
     for i in 0..3 {
         let change = DirectoryChange::Added(file_entry(&format!("f{i}.txt"), &format!("/Volumes/share/f{i}.txt"), 1));
-        buffer_change_during_scan(vid, Path::new("/Volumes/share"), &change);
+        buffer_change_during_scan(
+            vid,
+            AppPath::from_normalized("/Volumes/share").expect("canonical"),
+            &change,
+        );
     }
     {
         let buf = SCAN_CHANGE_BUFFER.lock_ignore_poison();
@@ -523,15 +522,22 @@ fn buffer_overflow_sets_the_flag_and_stops_growing() {
         let entry = buf.entry(vid.to_string()).or_default();
         entry.changes.reserve(MAX_BUFFERED_CHANGES);
         for _ in 0..MAX_BUFFERED_CHANGES {
-            entry
-                .changes
-                .push((std::path::PathBuf::from("/Volumes/share"), DirectoryChange::FullRefresh));
+            entry.changes.push((
+                AppPath::from_normalized("/Volumes/share")
+                    .expect("canonical")
+                    .to_owned(),
+                DirectoryChange::FullRefresh,
+            ));
         }
     }
 
     // One more push must trip overflow and NOT grow the buffer past the cap.
     let change = DirectoryChange::Added(file_entry("x.txt", "/Volumes/share/x.txt", 1));
-    buffer_change_during_scan(vid, Path::new("/Volumes/share"), &change);
+    buffer_change_during_scan(
+        vid,
+        AppPath::from_normalized("/Volumes/share").expect("canonical"),
+        &change,
+    );
     {
         let buf = SCAN_CHANGE_BUFFER.lock_ignore_poison();
         let b = buf.get(vid).expect("buffer present");

@@ -37,8 +37,8 @@ async fn compress_with(src_root: &Path, selection: Vec<PathBuf>, dest: &Path, se
         .compress_start_leaving_out(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
             source_volume,
-            selection,
-            dest.to_path_buf(),
+            crate::testing::app_paths_of(&selection),
+            crate::testing::app_path_of(dest),
             unique_lane_id(),
             ConflictResolution::Overwrite,
             0,
@@ -90,7 +90,7 @@ async fn a_password_encrypts_every_file_and_opens_only_with_it() {
     write_tree(&src_root);
     let dest = tmp.path().join("project.zip");
 
-    compress_with(&src_root, vec![PathBuf::from("project")], &dest, encrypted(None)).await;
+    compress_with(&src_root, vec![src_root.join("project")], &dest, encrypted(None)).await;
 
     for (name, body) in [
         ("project/readme.txt", b"top secret notes".as_slice()),
@@ -119,7 +119,7 @@ async fn cmdrs_own_reader_opens_it_with_the_password_and_types_a_wrong_one() {
     write_tree(&src_root);
     let dest = tmp.path().join("project.zip");
 
-    compress_with(&src_root, vec![PathBuf::from("project")], &dest, encrypted(None)).await;
+    compress_with(&src_root, vec![src_root.join("project")], &dest, encrypted(None)).await;
 
     let bytes = std::fs::read(&dest).expect("read zip");
     let source: Arc<dyn cmdr_archive::ArchiveByteSource> = Arc::new(BytesSource::new(bytes));
@@ -156,7 +156,7 @@ async fn an_encrypted_archive_is_still_compressed() {
     std::fs::write(src_root.join("data.txt"), &payload).expect("write");
     let dest = tmp.path().join("data.zip");
 
-    compress_with(&src_root, vec![PathBuf::from("data.txt")], &dest, encrypted(Some(6))).await;
+    compress_with(&src_root, vec![src_root.join("data.txt")], &dest, encrypted(Some(6))).await;
 
     assert_eq!(decrypt_entry(&dest, "data.txt", PASSWORD).expect("decrypts"), payload);
     let stored = std::fs::metadata(&dest).expect("stat").len();
@@ -176,7 +176,7 @@ async fn no_password_still_writes_a_plain_archive() {
 
     compress_with(
         &src_root,
-        vec![PathBuf::from("project")],
+        vec![src_root.join("project")],
         &dest,
         CompressSettings::default(),
     )

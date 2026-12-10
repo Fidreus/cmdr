@@ -212,8 +212,8 @@ pub(super) fn record_trashed(
     mtime: Option<i64>,
 ) {
     let dest_identity = in_trash
-        .and_then(|path| std::fs::symlink_metadata(path).ok())
-        .and_then(|metadata| NodeIdentity::of(&metadata));
+        .and_then(|path| Some((path, std::fs::symlink_metadata(path).ok()?)))
+        .and_then(|(path, metadata)| NodeIdentity::of_at(&metadata, path));
     // Under the op's own volume, as the header names it: `root` on a Mac, the drive on
     // Windows' `D:` (#1433). An undo reads each row's volume id.
     record_row(
@@ -237,26 +237,29 @@ pub(super) fn record_trashed(
 /// differ from the source on a cross-volume copy / move). The local helpers bake
 /// in `"root"`; the volume paths must pass the REAL ids so a volume op's rows
 /// never journal under `"root"` (the honesty invariant — a wrong volume id would
-/// corrupt history silently).
+/// corrupt history silently). Each end splits by the app path's own `/`
+/// (`journal_split_app`), so a POSIX server's `a\b.txt` journals as the ONE name the
+/// operation touched on Windows too, ❌ never `a` + `b.txt` under the folder, a different
+/// file an undo would act on (#1381).
 #[allow(clippy::too_many_arguments, reason = "the natural fields of a journal row")]
 pub(super) fn record_volume_leaf(
     scope: &OpScope,
     entry_type: EntryType,
     source_volume_id: &str,
-    source: &Path,
-    dest: Option<(&str, &Path)>,
+    source: &AppPath,
+    dest: Option<(&str, &AppPath)>,
     size: Option<i64>,
     mtime: Option<i64>,
     overwrote: bool,
     outcome: ItemOutcome,
 ) {
-    record_row(
+    record_split_row(
         scope,
         entry_type,
         RowRole::RollbackUnit,
         source_volume_id,
-        source,
-        dest,
+        journal_split_app(source),
+        dest.map(|(vol, d)| (vol, journal_split_app(d))),
         size,
         mtime,
         overwrote,
@@ -523,7 +526,7 @@ pub(super) fn journal_instant_create(
     kind: OpKind,
     entry_type: EntryType,
     volume_id: &str,
-    created: Option<&Path>,
+    created: Option<&AppPath>,
 ) {
     match created {
         Some(path) => {
@@ -730,12 +733,12 @@ fn open_archive_op_between(
 pub(super) fn record_compress_archive(
     scope: &OpScope,
     parent_volume_id: &str,
-    archive: &Path,
+    archive: &AppPath,
     size: Option<i64>,
     mtime: Option<i64>,
     net_new: bool,
 ) {
-    let (dir, name) = journal_split(archive);
+    let (dir, name) = journal_split_app(archive);
     journal_record_items(
         scope,
         vec![JournalItem {

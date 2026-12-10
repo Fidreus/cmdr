@@ -12,14 +12,14 @@ use cmdr_fs::volume::LaneKey;
 use cmdr_operation_log::types::Initiator;
 
 #[cfg(not(target_family = "wasm"))]
-use super::leaf_validation::{LeafIdentity, validate_transfer_leaves};
+use super::leaf_validation::validate_transfer_leaves;
 use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
 use super::types::{
     HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{distinct_sources, distinct_sources_with, engine_path, engine_paths};
+use super::wire_paths::{distinct_sources, distinct_sources_with, engine_path, engine_paths, start_key};
 use super::{OperationEventSink, Operations, transfer_sides};
 
 impl Operations {
@@ -50,14 +50,14 @@ impl Operations {
         let root = cmdr_fs::volume::DEFAULT_VOLUME_ID;
         #[cfg(not(target_family = "wasm"))]
         if self.host().volumes().local_disk(root).is_some() {
-            // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
-            let sources = engine_paths(&sources);
-            let destination = engine_path(&destination);
             // Never the person's own home folder, nor a folder holding it (`home_folder.rs`).
             if let Some(refusal) = self.home_folder_guard(root, &sources, HomeFolderAction::Move) {
                 return Err(refusal);
             }
-            validate_transfer_leaves(&config.leaves, &sources, &destination, LeafIdentity::NamesAndInodes)?;
+            // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
+            let sources = engine_paths(&sources);
+            let destination = engine_path(&destination);
+            validate_transfer_leaves(&config.leaves, &sources, &destination)?;
             return self
                 .local_move_start(
                     events,
@@ -81,7 +81,7 @@ impl Operations {
             root.into(),
             sources,
             root.into(),
-            engine_path(&destination).display().to_string(),
+            crate::wire_paths::path_text(&engine_path(&destination)),
             VolumeCopyConfig::from(&config),
             initiator,
             expected_sources,
@@ -119,7 +119,7 @@ impl Operations {
         );
 
         // Never the person's own home folder, nor a folder holding it (`home_folder.rs`).
-        if let Some(refusal) = self.home_folder_guard(&volume_id_str, &sources, HomeFolderAction::Delete) {
+        if let Some(refusal) = self.home_folder_guard(&volume_id_str, &typed_sources, HomeFolderAction::Delete) {
             return Err(refusal);
         }
 
@@ -137,7 +137,7 @@ impl Operations {
             return self
                 .route_archive_delete(
                     events,
-                    &sources,
+                    &typed_sources,
                     &volume_id_str,
                     config.progress_interval_ms,
                     config.preview_id.clone(),
@@ -161,7 +161,8 @@ impl Operations {
         // Volume-aware delete: its body is async (the `Volume` trait's I/O is), so
         // it owns its own deferred start rather than riding `start_write_operation`.
         // `delete/volume_start.rs`.
-        Ok(self.start_volume_delete(events, sources, config, volume_id_str, initiator, expected_sources))
+        let keyed = typed_sources.iter().map(|source| start_key(source)).collect();
+        Ok(self.start_volume_delete(events, keyed, config, volume_id_str, initiator, expected_sources))
     }
 
     /// Starts a trash operation in the background.
@@ -195,9 +196,11 @@ impl Operations {
         // Never the person's own home folder, nor a folder holding it
         // (`home_folder.rs`). Before the preview is freed: the dialog that asked
         // is still up and owns it.
-        if let Some(refusal) =
-            self.home_folder_guard(cmdr_fs::volume::DEFAULT_VOLUME_ID, &sources, HomeFolderAction::Delete)
-        {
+        if let Some(refusal) = self.home_folder_guard(
+            cmdr_fs::volume::DEFAULT_VOLUME_ID,
+            &typed_sources,
+            HomeFolderAction::Delete,
+        ) {
             return Err(refusal);
         }
 
@@ -234,7 +237,10 @@ impl Operations {
         // no Trash, which is exactly what a share without one answers.
         let _ = (events, item_sizes, initiator, expected_sources);
         Err(WriteOperationError::TrashNotSupported {
-            path: sources.first().map(|p| p.display().to_string()).unwrap_or_default(),
+            path: sources
+                .first()
+                .map(|p| crate::wire_paths::path_text(p))
+                .unwrap_or_default(),
         })
     }
 }

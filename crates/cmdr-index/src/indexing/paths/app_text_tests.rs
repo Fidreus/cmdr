@@ -5,7 +5,7 @@ use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
 fn a_root_of_plain_text_is_stored_as_its_own_text() {
     for root in ["/", "/Volumes/NAS share", "mtp://pixel-7a1b/65537", "adb://R58M1234/"] {
         let path = AppPathBuf::parse(root, PathFlavor::Posix).expect("a canonical root");
-        assert_eq!(stored_text(&path), path.as_str());
+        assert_eq!(stored_text(&path), path.wire());
         assert!(
             matches!(stored_text(&path), Cow::Borrowed(_)),
             "the text of {root} is borrowed"
@@ -13,23 +13,56 @@ fn a_root_of_plain_text_is_stored_as_its_own_text() {
     }
 }
 
+// A root that isn't Unicode text is stored as its escaped wire text, the key a pane sends,
+// ❌ never a lossy look-alike.
 #[test]
-fn a_root_that_isnt_unicode_text_is_stored_as_the_lossy_spelling_the_index_always_stored() {
+fn a_root_that_isnt_unicode_text_is_stored_as_its_escaped_wire_text() {
     let native = b"/Volumes/caf\xe9";
     let path = AppPathBuf::from_native_posix(native, PathFlavor::Posix).expect("an absolute path");
     assert_ne!(
-        path.as_str(),
+        path.wire(),
         "/Volumes/caf\u{FFFD}",
         "the app path spells the byte losslessly"
     );
-    assert_eq!(stored_text(&path), String::from_utf8_lossy(native));
+    assert_eq!(stored_text(&path), path.wire());
 }
 
+// A root literally named with an escape-range character is stored as its escaped spelling (four
+// byte escapes), which names that literal name, ❌ never the character read as an escape.
 #[test]
-fn a_root_holding_a_literal_escape_range_character_keeps_that_character() {
+fn a_root_holding_a_literal_escape_range_character_is_stored_as_its_escaped_spelling() {
     let literal = "/Volumes/x\u{10FEE9}";
     let path = AppPathBuf::from_native_posix(literal.as_bytes(), PathFlavor::Posix).expect("an absolute path");
-    assert_eq!(stored_text(&path), literal);
+    assert_eq!(stored_text(&path), path.wire());
+    assert_ne!(
+        stored_text(&path),
+        literal,
+        "the literal character is escaped as literal"
+    );
+}
+
+// Stored local text with no escape opens what it spells, byte for byte, a non-canonical shape
+// included, and with no copy.
+#[test]
+fn stored_local_text_without_an_escape_is_its_own_native_path() {
+    const { assert!(cmdr_fs::app_path::ESCAPES_LIVE, "this pin is the live half") };
+    for text in ["/Users/x/caf\u{e9}", "/Users/x/", "C:/x\\y"] {
+        let native = local_path(text).expect("every text without an escape has a native spelling");
+        assert!(matches!(native, Cow::Borrowed(_)), "{text:?} crosses with no copy");
+        assert_eq!(native.as_os_str(), text);
+    }
+}
+
+// Stored text holding an escape crosses through `to_native`, so the OS gets the byte the walk
+// met, ❌ never the escape's own UTF-8; text no OS path spells is `None`.
+#[cfg(unix)]
+#[test]
+fn stored_local_text_holding_an_escape_opens_the_native_name_it_stands_for() {
+    use std::os::unix::ffi::OsStrExt;
+    let native = local_path("/Volumes/x\u{10FEE9}/y").expect("a canonical escaped path");
+    assert_eq!(native.as_os_str().as_bytes(), b"/Volumes/x\xe9/y");
+    assert_eq!(local_path("/Volumes/x\u{10FEE9}/y/"), None, "not canonical");
+    assert_eq!(local_path("/Volumes/x\u{10E800}"), None, "the other OS's alphabet");
 }
 
 #[cfg(unix)]
@@ -44,10 +77,11 @@ fn a_local_root_crosses_to_its_native_bytes_and_a_device_root_to_none() {
 }
 
 #[test]
-fn a_windows_root_holding_an_unpaired_surrogate_is_stored_lossily_too() {
+fn a_windows_root_holding_an_unpaired_surrogate_is_stored_as_its_escaped_spelling_too() {
     let units: Vec<u16> = "C:\\x".encode_utf16().chain([0xD800]).collect();
     let path = AppPathBuf::from_native_windows(&units, PathFlavor::Windows).expect("a drive path");
-    assert_eq!(stored_text(&path), "C:/x\u{FFFD}");
+    assert_eq!(stored_text(&path), path.wire());
+    assert!(!stored_text(&path).contains('\u{FFFD}'));
 }
 
 /// A volume's root is the bridge's unnormalized text of the path its registration got
@@ -71,18 +105,16 @@ fn a_bridge_root_the_os_reads_as_one_place_crosses_to_that_place() {
             "{text}"
         );
     }
-    assert_eq!(
-        native_root(root_of("/Volumes/X/../Y").root()),
-        None,
-        "a `..` is a volume's question, never the text's"
-    );
+    // A `..` is a volume's question, never the text's: no root holds one (the row door, which
+    // `with_root` reads a fixture's text at, refuses it before a volume exists).
+    assert!(cmdr_fs::app_path::AppPathBuf::from_native_row(Path::new("/Volumes/X/../Y")).is_err());
 }
 
 #[test]
 fn stored_text_reads_back_as_its_own_place_or_none_never_a_look_alike() {
-    assert_eq!(app_path_of("/Volumes/s/a").expect("canonical").as_str(), "/Volumes/s/a");
+    assert_eq!(app_path_of("/Volumes/s/a").expect("canonical").wire(), "/Volumes/s/a");
     assert_eq!(
-        app_path_of("adb://R58").expect("a bare scheme root").as_str(),
+        app_path_of("adb://R58").expect("a bare scheme root").wire(),
         "adb://R58/"
     );
     // The wire reads text in the host's flavor, where `/Volumes/…` is no place on Windows.
@@ -91,10 +123,10 @@ fn stored_text_reads_back_as_its_own_place_or_none_never_a_look_alike() {
     } else {
         ("/Volumes/s//a/", "/Volumes/s/a")
     };
-    assert_eq!(app_path_of(unfolded).expect("folded").as_str(), folded);
+    assert_eq!(app_path_of(unfolded).expect("folded").wire(), folded);
     // A canonical escape stays the row's own text.
     let lone = "/Volumes/s/x\u{10FEFF}";
-    assert_eq!(app_path_of(lone).expect("canonical").as_str(), lone);
+    assert_eq!(app_path_of(lone).expect("canonical").wire(), lone);
     // Non-canonical escapes would respell to `/Volumes/s/xé`, another folder.
     assert!(app_path_of("/Volumes/s/x\u{10FEC3}\u{10FEA9}").is_none());
     assert!(app_path_of("/Volumes/s/../x").is_none());
@@ -124,21 +156,31 @@ fn a_native_unicode_path_is_its_own_text_borrowed_in_both_unicode_forms() {
     assert!(matches!(name, Cow::Borrowed(_)));
 }
 
+// A native name that isn't Unicode text, or holds a literal escape-range code point, is stored
+// by its lossless app spelling (the escaped text a pane sends), ❌ never a lossy look-alike, and a
+// path under it too, its shape kept; `local_path` opens the native bytes again.
 #[cfg(unix)]
 #[test]
-fn a_native_name_the_app_path_cant_hold_keeps_its_lossy_row_and_is_counted() {
+fn a_native_name_the_app_path_spells_with_an_escape_is_stored_losslessly() {
     use std::os::unix::ffi::OsStrExt;
-    let before = names_kept_lossy();
     let bytes = OsStr::from_bytes(b"/Volumes/caf\xe9");
-    assert_eq!(native_text(Path::new(bytes)), "/Volumes/caf\u{FFFD}");
-    assert_eq!(native_name(OsStr::from_bytes(b"caf\xe9")), "caf\u{FFFD}");
-    // A literal escape-range code point is Unicode text the app path would escape: kept.
+    assert_eq!(native_text(Path::new(bytes)), "/Volumes/caf\u{10FEE9}");
+    assert_eq!(native_name(OsStr::from_bytes(b"caf\xe9")), "caf\u{10FEE9}");
+    assert_eq!(
+        local_path("/Volumes/caf\u{10FEE9}").map(|p| p.as_os_str().as_bytes().to_vec()),
+        Some(bytes.as_bytes().to_vec()),
+        "the stored text opens the native name again"
+    );
+    // A literal escape-range code point is escaped as literal (its UTF-8 bytes, one escape each).
     let literal = "/Volumes/x\u{10FEE9}";
-    assert_eq!(native_text(Path::new(literal)), literal);
-    assert_eq!(native_name(OsStr::new("x\u{10FEE9}")), "x\u{10FEE9}");
-    // Counted where a row's NAME crosses, once each: a lossy folder makes every path under
-    // it lossy, so the paths above don't count.
-    assert!(names_kept_lossy() >= before + 2, "each name is counted");
+    let spelled = native_text(Path::new(literal));
+    assert_ne!(spelled, literal);
+    assert_eq!(local_path(&spelled).as_deref(), Some(Path::new(literal)));
+    let name = native_name(OsStr::new("x\u{10FEE9}"));
+    assert_eq!(
+        local_path(&format!("/{name}")).as_deref(),
+        Some(Path::new("/x\u{10FEE9}"))
+    );
 }
 
 #[cfg(windows)]

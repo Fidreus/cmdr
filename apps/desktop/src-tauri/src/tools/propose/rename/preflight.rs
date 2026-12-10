@@ -29,7 +29,7 @@ use super::store::{
 };
 use crate::agent::AgentDb;
 use crate::agent::store::proposals::AcceptanceOutcome;
-use crate::commands::wire_path::{as_sent_std_path, read_on_volume};
+use crate::commands::wire_path::read_on_volume;
 use cmdr_operations::same_local_file;
 
 /// A row's user-action-time validation result. It deliberately contains no
@@ -212,36 +212,30 @@ fn spawn_scan(
 const NAME_RULES_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The name rules of the folder every row renames in, the same answer every other rename
-/// meets (`Operations::name_rules_at`).
+/// meets (`Operations::naming_in_folder`).
 async fn folder_name_rules(proposal: &RenameProposal) -> NameRules {
     let (Ok(engine), Some(row)) = (crate::operations_host::operations(), proposal.rows.first()) else {
         return NameRules::POSIX;
     };
+    let folder = row_source(row).and_then(|source| source.parent().map(AppPath::to_owned));
     let engine = engine.clone();
     let volume_id = proposal.volume_id.clone();
-    // The write engine's name rules still take the folder as `std::path` text (10d's starts).
-    let folder = as_sent_std_path(
-        row_source(row)
-            .as_deref()
-            .and_then(PathArithmetic::parent)
-            .map_or("", AppPath::as_str),
-    );
     cmdr_fs::deadline::blocking_with_timeout(NAME_RULES_TIMEOUT, NameRules::POSIX, move || {
-        engine.name_rules_at(&volume_id, &folder)
+        engine.naming_in_folder(&volume_id, folder.as_deref()).0
     })
     .await
 }
 
 /// A stored row's source as the app path it names. Rows were plain app paths when the plan
 /// staged them (`rows.rs::is_plain_path`).
-fn row_source(row: &RenameProposalRow) -> Option<AppPathBuf> {
+pub(crate) fn row_source(row: &RenameProposalRow) -> Option<AppPathBuf> {
     read_on_volume(&row.source_path).ok()
 }
 
 /// Where a row renames its file to: its new name in the source's folder, by the app path's
 /// own join (a `Path` join gave `C:/x\b.jpg` on Windows, so a cycle or a swap went unseen).
 /// `None` when the name can't be one name there.
-fn row_destination(row: &RenameProposalRow) -> Option<AppPathBuf> {
+pub(crate) fn row_destination(row: &RenameProposalRow) -> Option<AppPathBuf> {
     let source = row_source(row)?;
     let name = AppName::from_app_spelling(&row.destination_name).ok()?;
     source.parent()?.join(name).ok()
@@ -249,7 +243,7 @@ fn row_destination(row: &RenameProposalRow) -> Option<AppPathBuf> {
 
 /// [`row_destination`]'s comparison key, the fold every rename check compares sources with.
 fn destination_key(row: &RenameProposalRow) -> Option<String> {
-    row_destination(row).map(|destination| cmdr_index::store::normalize_for_comparison(destination.as_str()))
+    row_destination(row).map(|destination| cmdr_index::store::normalize_for_comparison(&destination.wire()))
 }
 
 /// Blocks each allowed row whose new name the folder refuses, and warns on one it takes but
@@ -407,7 +401,7 @@ pub(super) fn preflight_local(
                 continue;
             }
         };
-        if !allowed_sources.contains(destination.as_str()) {
+        if !allowed_sources.contains(&*destination.wire()) {
             match std::fs::symlink_metadata(&native_destination) {
                 Ok(destination_meta) if !same_local_file(&source_meta, &destination_meta) => {
                     block(status, BulkRenameBlockReason::TargetExists);
@@ -466,7 +460,7 @@ async fn preflight_remote(
                 continue;
             }
         };
-        if !allowed_sources.contains(destination.as_str()) && volume.get_metadata(&destination).await.is_ok() {
+        if !allowed_sources.contains(&*destination.wire()) && volume.get_metadata(&destination).await.is_ok() {
             block(status, BulkRenameBlockReason::TargetExists);
             continue;
         }
@@ -513,8 +507,8 @@ pub(super) fn rename_warnings(source_path: &str, destination_name: &str) -> Vec<
     let source_name = source
         .as_deref()
         .and_then(PathArithmetic::file_name)
-        .unwrap_or(source_path);
-    if extensions_match(source_name, destination_name) {
+        .map_or(std::borrow::Cow::Borrowed(source_path), AppName::wire);
+    if extensions_match(&source_name, destination_name) {
         Vec::new()
     } else {
         vec![BulkRenameWarning::ExtensionChanged]

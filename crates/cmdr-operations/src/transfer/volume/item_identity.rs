@@ -10,12 +10,11 @@
 use std::sync::Arc;
 
 use super::super::dest_name_index::fold;
-use super::listed_name::native_text;
-use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
 use cmdr_fs::volume::Volume;
 
 /// Whether `source_path` and `dest_path` name the same item: the question
-/// `validation::may_be_same_file` settles with `dev+ino` on the local-FS side, asked
+/// `validation::lands_on_itself` settles with `dev+ino` on the local-FS side, asked
 /// the only way a volume can answer it.
 ///
 /// Same volume is `Arc::ptr_eq`, which is what every path in this directory
@@ -63,13 +62,13 @@ pub(crate) fn is_the_same_item(
 /// its folder, ❌ never `b.txt` in `a` (#1491: a move to a chosen `a\b.txt` read
 /// `/dst/a/b.txt` as already in place). Each leaf is folded as the native text it
 /// spells (`native_text`), so a literal escape-range code point folds as it did.
-pub(super) fn is_the_same_volume_path(source_path: &AppPath, dest_path: &AppPath) -> bool {
+pub(crate) fn is_the_same_volume_path(source_path: &AppPath, dest_path: &AppPath) -> bool {
     if source_path.parent() != dest_path.parent() {
         return false;
     }
     match (
-        source_path.file_name().and_then(native_text),
-        dest_path.file_name().and_then(native_text),
+        source_path.file_name().and_then(AppName::native_text),
+        dest_path.file_name().and_then(AppName::native_text),
     ) {
         (Some(source), Some(dest)) => fold(&source) == fold(&dest),
         _ => source_path == dest_path,

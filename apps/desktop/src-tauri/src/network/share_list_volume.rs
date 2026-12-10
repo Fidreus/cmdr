@@ -32,7 +32,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathFlavor};
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, NotARow};
 use cmdr_fs::share_list::ShareListRefusal;
 use cmdr_fs::share_meta::{SavedShareMeta, ShareMeta};
 use cmdr_fs::volume::{BackendKind, ListingProgress, SupportedDates, Volume, VolumeError, WatchCoverage};
@@ -128,7 +128,7 @@ impl SmbServerVolume {
     /// The account the last pane listing of the share list at `path` signed in as, from
     /// memory only; `None` for any other path, or when no listing said (a cached list).
     pub(crate) fn listed_account(&self, path: &AppPath) -> Option<ShareListAccount> {
-        let NetworkPath::ShareList(address) = NetworkPath::of(path.as_str()) else {
+        let NetworkPath::ShareList(address) = NetworkPath::of(&path.wire()) else {
             return None;
         };
         let host = resolve(&address, &self.shares.known_hosts())?;
@@ -243,7 +243,11 @@ impl SmbServerVolume {
         listed
             .shares
             .iter()
-            .map(|share| share_entry(path, share, saved.get(&share.name.to_lowercase()).cloned()))
+            .filter_map(|share| {
+                share_entry(path, share, saved.get(&share.name.to_lowercase()).cloned())
+                    .inspect_err(|why| why.skip_listed(&share.name, path))
+                    .ok()
+            })
             .collect()
     }
 
@@ -262,7 +266,7 @@ impl SmbServerVolume {
 
     /// The Servers list as the folder entries `smb://` lists. Memory only.
     pub(crate) fn server_entries(&self) -> Vec<FileEntry> {
-        self.server_rows().into_iter().map(server_entry).collect()
+        self.server_rows().into_iter().filter_map(server_entry).collect()
     }
 
     /// The Servers row at `path`, whatever scheme the row's path is on.
@@ -270,23 +274,23 @@ impl SmbServerVolume {
         self.server_rows()
             .into_iter()
             .find(|row| {
-                AppPathBuf::parse(&row.path, PathFlavor::Posix).is_ok_and(|row_path| row_path.as_str() == path.as_str())
+                AppPathBuf::parse(&row.path, PathFlavor::Posix).is_ok_and(|row_path| row_path.wire() == path.wire())
             })
-            .map(server_entry)
+            .and_then(server_entry)
     }
 
     /// The server a share list's `path` names, or `NotFound` when nothing known goes by it.
     fn server_named(&self, path: &AppPath, address: &ShareListAddress) -> Result<NetworkHost, VolumeError> {
-        resolve(address, &self.shares.known_hosts()).ok_or_else(|| VolumeError::NotFound(path.as_str().to_string()))
+        resolve(address, &self.shares.known_hosts()).ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
     }
 
     async fn list(&self, path: &AppPath, reader: Reader) -> Result<Vec<FileEntry>, VolumeError> {
-        let address = match NetworkPath::of(path.as_str()) {
+        let address = match NetworkPath::of(&path.wire()) {
             NetworkPath::ShareList(address) => address,
             // Memory only, so every reader gets it (#324 has nothing to gate here).
             NetworkPath::ServersList => return Ok(self.server_entries()),
-            NetworkPath::InShare(_) => return Err(VolumeError::NotConnected(path.as_str().to_string())),
-            NetworkPath::Elsewhere => return Err(VolumeError::NotFound(path.as_str().to_string())),
+            NetworkPath::InShare(_) => return Err(VolumeError::NotConnected(path.wire().into_owned())),
+            NetworkPath::Elsewhere => return Err(VolumeError::NotFound(path.wire().into_owned())),
         };
         // The i18n capture's seam: a person's listing refused as the test said, with no lookup or dial.
         #[cfg(feature = "playwright-e2e")]
@@ -303,30 +307,28 @@ impl SmbServerVolume {
             Reader::Other => self
                 .shares
                 .cached(&host)
-                .ok_or_else(|| VolumeError::NotConnected(path.as_str().to_string()))?,
+                .ok_or_else(|| VolumeError::NotConnected(path.wire().into_owned()))?,
             Reader::Pane => self.sign_in_and_list(&host, Freshness::Cached).await?,
             Reader::Refresh => self.sign_in_and_list(&host, Freshness::Fresh).await?,
         };
-        Ok(self.share_entries(path.as_str(), &address, &listed))
+        Ok(self.share_entries(&path.wire(), &address, &listed))
     }
 
     /// What `path` is, from memory and the share cache only.
     fn metadata(&self, path: &AppPath) -> Result<FileEntry, VolumeError> {
-        let text = path.as_str();
-        match NetworkPath::of(text) {
-            NetworkPath::ServersList => Ok(FileEntry::new(
-                crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
-                text.to_string(),
-                true,
-                false,
-            )),
+        let text = path.wire();
+        match NetworkPath::of(&text) {
+            NetworkPath::ServersList => {
+                FileEntry::labeled(crate::volume_listing::SERVERS_VOLUME_NAME, path.to_owned(), true, false)
+                    .map_err(NotARow::into_volume_error)
+            }
             // A server's share list is its Servers row; one nothing lists any more (a
             // host whose row went) still resolves as a folder by its name.
             NetworkPath::ShareList(address) => match self.server_entry_at(path) {
                 Some(row) => Ok(row),
                 None => {
                     let host = self.server_named(path, &address)?;
-                    Ok(FileEntry::new(host.name, text.to_string(), true, false))
+                    FileEntry::labeled(host.name, path.to_owned(), true, false).map_err(NotARow::into_volume_error)
                 }
             },
             NetworkPath::InShare(at) => {
@@ -345,7 +347,7 @@ impl SmbServerVolume {
                     .or_else(|| named(&at.share_as_typed))
                     .ok_or_else(not_connected)?;
                 let saved = self.saved_shares(&at.server).remove(&share.name.to_lowercase());
-                Ok(share_entry(&at.share_list, share, saved))
+                share_entry(&at.share_list, share, saved).map_err(NotARow::into_volume_error)
             }
             // A one-place server's row sits at its place, on another scheme.
             NetworkPath::Elsewhere => self
@@ -365,21 +367,22 @@ pub(crate) const SHARE_ICON_ID: &str = "network:share";
 /// `saved` is the person's saved place for it, when they saved one. A hidden share (`C$`)
 /// is a hidden row, so the pane's show-hidden setting shows (dimmed) or hides it like a
 /// dotfile, with no dial on a toggle.
-fn share_entry(share_list: &str, share: &cmdr_smb::ShareInfo, saved: Option<SavedShareMeta>) -> FileEntry {
-    FileEntry {
+fn share_entry(
+    share_list: &str,
+    share: &cmdr_smb::ShareInfo,
+    saved: Option<SavedShareMeta>,
+) -> Result<FileEntry, NotARow> {
+    let path = format!("{}/{}", share_list.trim_end_matches('/'), share.name);
+    let row = FileEntry::from_listed_text(&share.name, &path, true, false)?;
+    Ok(FileEntry {
         icon_id: SHARE_ICON_ID.to_string(),
         is_hidden: share.is_hidden,
         share_meta: Some(ShareMeta {
             description: share.comment.clone().filter(|comment| !comment.trim().is_empty()),
             saved,
         }),
-        ..FileEntry::new(
-            share.name.clone(),
-            format!("{}/{}", share_list.trim_end_matches('/'), share.name),
-            true,
-            false,
-        )
-    }
+        ..row
+    })
 }
 
 /// A listing the server refused: the typed share-list refusal, naming the server by
@@ -429,7 +432,7 @@ impl Volume for SmbServerVolume {
     /// last and isn't held in name order by "Folders always by name" (every row is a folder
     /// standing for a server). A share list carries no dates at all.
     fn supported_dates<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = SupportedDates> + Send + 'a>> {
-        let dates = match NetworkPath::of(path.as_str()) {
+        let dates = match NetworkPath::of(&path.wire()) {
             NetworkPath::ServersList => SupportedDates::LAST_USE,
             _ => SupportedDates::NONE,
         };

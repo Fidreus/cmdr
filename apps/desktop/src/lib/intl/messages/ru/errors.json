@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Возможно, это тот же объект, который вы перемещаете",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Этот диск не сообщает, тот же ли это объект, что вы перемещаете, только доступный другим путем: {path}. Замена или объединение могли лишить вас оригинала, поэтому Cmdr остановил перемещение здесь и не тронул этот объект.} other {Этот диск не сообщает, тот же ли это объект, что вы перемещаете, только доступный другим путем: {path}. Замена или объединение могли лишить вас оригинала, поэтому Cmdr остановил перемещение здесь и не тронул этот объект.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Если вы точно знаете, что это два разных объекта, удалите объект в месте назначения и переместите снова. Или переместите в другую папку либо сохраните оба объекта под разными именами.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Возможно, этот архив и есть один из файлов, которые вы сжимаете",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Этот диск не сообщает, совпадает ли архив {path} с одним из файлов, которые вы сжимаете, только доступным другим путем. Замена могла уничтожить этот файл, поэтому Cmdr не стал запускать сжатие.} other {Этот диск не сообщает, совпадает ли архив {path} с одним из файлов, которые вы сжимаете, только доступным другим путем. Замена могла уничтожить этот файл, поэтому Cmdr не стал запускать сжатие.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Дайте архиву другое имя или сохраните его в другой папке. Если вы точно знаете, что это другой файл, сначала удалите архив и сожмите снова.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Мешает подключенный диск",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопируйте на диск в формате APFS или Mac OS Extended либо исключите ссылку из копирования.} windows {В Windows Cmdr пока не умеет создавать ссылки. Исключите ссылку из копирования или скопируйте объект, на который она указывает.} other {Скопируйте на диск с файловой системой Linux, например ext4, либо исключите ссылку из копирования.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопируйте на диск в формате APFS или Mac OS Extended либо исключите ссылку из копирования.} windows {Скопируйте на диск в формате NTFS либо исключите ссылку из копирования.} other {Скопируйте на диск с файловой системой Linux, например ext4, либо исключите ссылку из копирования.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Включите режим разработчика, чтобы копировать ссылки",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows разрешает приложениям создавать символические ссылки, только когда включен режим разработчика, поэтому Cmdr не стал создавать ссылку по пути {path}. Там ничего не изменилось.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Включите режим разработчика в Параметрах Windows (введите в поиске «Параметры для разработчиков»), затем скопируйте снова. Или исключите ссылку из копирования.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Новый файл сохранен под другим именем",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "В этот раз система Windows не дала извлечь диск. Повторите попытку или извлеките диск в Проводнике.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Что-то пошло не так, и Cmdr не может понять, что именно.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "У Windows уже есть подключение к серверу «{server}» под другой учетной записью, а к одному серверу можно подключиться только под одной учетной записью. Отключите другие общие папки сервера «{server}» и повторите попытку.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows открывает общие папки только через порт 445, а сервер «{server}» использует порт {port}. Настройте на сервере общий доступ через порт 445 и повторите попытку.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "При подключении к «{share}» на сервере «{server}» что-то пошло не так. Попробуйте еще раз чуть позже.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "Сервер «{server}» не может зашифровать это подключение, а в Cmdr включен параметр «Всегда требовать шифрование SMB». Проверьте настройки шифрования SMB на сервере.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "Сервер «{server}» закрыл соединение сразу, как только Cmdr начал с ним общаться. Возможно, он понимает только SMB1 — устаревший протокол общего доступа к файлам, который Cmdr не поддерживает. Если это старый NAS или роутер, включите SMB2 или новее в его настройках.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Что-то пошло не так при запросе общих папок у сервера «{server}». Попробуйте еще раз чуть позже.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Перемещайте по одному или сначала переименуйте один объект.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Нельзя скопировать объект поверх его собственного архива",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Нельзя переместить объект поверх его собственного архива",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Объект {source} находится внутри архива {archive}, поэтому копирование сюда заменило бы этот архив и все остальное, что в нем есть. Ничего не изменилось.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Объект {source} находится внутри архива {archive}, поэтому перемещение сюда заменило бы этот архив и все остальное, что в нем есть. Ничего не изменилось.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Выберите для объекта другую папку и попробуйте еще раз.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Эти новые имена нельзя использовать",
   "@errors.write.namedLeavesRefused.title": {

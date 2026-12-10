@@ -167,7 +167,7 @@ async fn streaming_copy_cancel_while_paused_mid_file_unblocks() {
             Some(false),
             SourceFileFacts::default(),
             &dest_drv,
-            &crate::testing::app_path_of(Path::new("big.bin")),
+            &crate::testing::under_root(&*dest_drv, "big.bin"),
             state_ref,
             &CreatedPaths::default(),
             &progress_drv,
@@ -216,7 +216,7 @@ async fn streaming_copy_cancel_while_paused_mid_file_unblocks() {
     // Keep-partials: the local sink removes its in-flight file on the cancel
     // break, so no torn target is left behind.
     assert!(
-        !dest.exists(&AppPath::legacy_unchecked(Path::new("big.bin"))).await,
+        !dest.exists(&crate::testing::under_root(&*dest, "big.bin")).await,
         "a cancelled mid-file copy leaves no partial dest file"
     );
 }
@@ -260,7 +260,7 @@ async fn paused_mtp_copy_parks_in_place_then_resumes_byte_exact() {
             Some(false),
             SourceFileFacts::default(),
             &dest_drv,
-            &crate::testing::app_path_of(Path::new("movie.bin")),
+            &crate::testing::under_root(&*dest_drv, "movie.bin"),
             &state_drv,
             &CreatedPaths::default(),
             &progress_drv,
@@ -367,7 +367,7 @@ async fn paused_mtp_copy_cancel_while_paused_keeps_no_partial() {
             Some(false),
             SourceFileFacts::default(),
             &dest_drv,
-            &crate::testing::app_path_of(Path::new("movie.bin")),
+            &crate::testing::under_root(&*dest_drv, "movie.bin"),
             state_ref,
             &CreatedPaths::default(),
             &progress_drv,
@@ -416,7 +416,7 @@ async fn paused_mtp_copy_cancel_while_paused_keeps_no_partial() {
         "cancel wins over pause: the copy ends Cancelled, got {result:?}"
     );
     assert!(
-        !dest.exists(&AppPath::legacy_unchecked(Path::new("movie.bin"))).await,
+        !dest.exists(&crate::testing::under_root(&*dest, "movie.bin")).await,
         "a cancelled mid-file copy leaves no partial dest file"
     );
 }
@@ -449,7 +449,7 @@ async fn unpaused_mtp_copy_streams_straight_through() {
         Some(false),
         SourceFileFacts::default(),
         &dest,
-        &crate::testing::app_path_of(Path::new("movie.bin")),
+        &crate::testing::under_root(&*dest, "movie.bin"),
         &state,
         &CreatedPaths::default(),
         &LeafProgressLedger::silent_source(Arc::clone(&state)),

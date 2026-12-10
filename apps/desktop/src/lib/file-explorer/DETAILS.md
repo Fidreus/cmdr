@@ -85,7 +85,10 @@ fallback contract, and the snapshot-pane note.
 - **Visual**: three-tier `--color-selection-fg` cascade (red, Total-Commander-style):
   - `--color-selection-fg-primary` (strong red — `#cc0000` light, `#ff4040` dark) applies on the selection bg.
   - `--color-selection-fg-cursor` (`#b80808` / `#ff8c8c`) takes over when the row is also under the cursor
-    (`.is-selected.is-under-cursor`), where the bg flips to the translucent cursor color.
+    (`.is-selected.is-under-cursor`), where the bg flips to the translucent cursor color. Under the OTHER pane's cursor
+    the row reads `--color-selection-fg-cursor-unfocused` instead: the house aliases it to the cursor variant, and a
+    custom theme points it at its plain red, since a solid focused bar and the unfocused fill need different reds
+    (`app-file-list.css`).
   - `--color-selection-fg-fallback` (= `--color-text-primary`) takes over only in the dark + tinted + cursor-active
     corner _under Increase contrast_ (`html.increase-contrast`, 25% tint), where no AA-clearing red exists; at normal
     contrast the red cursor variant stays. CSS rule keyed on `.file-pane[data-pane-tint]`, both list containers.
@@ -465,25 +468,28 @@ The status bar and usage bar below each pane show live disk space for the volume
 `navigation/pane-volume-state.svelte.ts` answer (`paneVolumeOf`), which the header, the switcher checkmark, and the
 index prompt read too. `pane/volume/volume-space.svelte.ts` follows that volume by ANY route (a switcher pick, a walk-up
 after an eject, a navigation into another drive): on a change it clears the readout at once, moves the watch
-(`watchVolumeSpace(paneId, volumeId, volumePath)`), and fetches for the volume's OWN path, dropping an answer for a
-volume the pane has since left. The key includes whether the volume answers now (`connection-state.ts::answersNow`): a
-saved share and the live share it becomes are one id at one path, and keyed on those alone the change from placeholder
-to live was no change, so the readout stayed blank until the poller happened to emit. A placeholder shows nothing and is
-never asked (its mount point is a boot-disk folder). ❗ Never the pane's path: it can be dead (an ejected share's mount
-point, the moment the pane resolves to the boot disk) or inside an archive, and one fetch for a dead path left the
-readout blank. Driving it from the volume switch alone left a pane that an eject walked to the boot disk showing the
-share's figure on every folder after. It listens for `volume-space-changed` events for that volume only. The watcher key
-is the pane ID, so two panes on the same volume have independent registrations (one pane navigating away doesn't affect
-the other). The backend deduplicates by volume_id, polls each volume at its own cadence
-(`Volume::space_poll_interval()`: 2 s local, 5 s network/MTP), and emits only when the readout would draw a different
-figure AND the change passes the Settings > Advanced threshold (`space_poller/readout.rs`). ❗ A new watch counts as a
-reader that has seen nothing: the poller polls that volume on the next one-second tick and sends the reading even if it
-hasn't moved (`space_poller::watch`). A remote volume (`sftp://`, `webdav://`) has no other route to the pane, because
-the on-demand `getVolumeSpace` reads the mount table and answers `null`, so a second pane on a volume the first one
-already showed stayed blank until the free space moved. For the same reason a `null` fetch never overwrites a figure: it
-means "this route can't tell". While the main window is hidden it polls only the boot volume's low-space check, then
-catches up the moment the window shows. The volume dropdown (`volume-space-manager.svelte.ts`) uses a separate on-demand
-fetch and is unaffected.
+(`watchVolumeSpace(paneId, volumeId, volumePath, folder)`), and fetches for the volume's OWN path, dropping an answer
+for a volume the pane has since left. Each folder change re-asks the watch, whose answer names the DISK under the folder
+(`apps/desktop/src-tauri/src/space_poller/disk_key.rs`, #1392): below a mount inside a local volume (a folder mount of
+`D:` on `C:`, a share's second mount on the boot disk) that mount's key and root, else the volume's. Only a changed disk
+clears and re-fetches, and live events match on that key. The key includes whether the volume answers now
+(`connection-state.ts::answersNow`): a saved share and the live share it becomes are one id at one path, and keyed on
+those alone the change from placeholder to live was no change, so the readout stayed blank until the poller happened to
+emit. A placeholder shows nothing and is never asked (its mount point is a boot-disk folder). ❗ Never the pane's path:
+it can be dead (an ejected share's mount point, the moment the pane resolves to the boot disk) or inside an archive, and
+one fetch for a dead path left the readout blank. Driving it from the volume switch alone left a pane that an eject
+walked to the boot disk showing the share's figure on every folder after. It listens for `volume-space-changed` events
+for that volume only. The watcher key is the pane ID, so two panes on the same volume have independent registrations
+(one pane navigating away doesn't affect the other). The backend deduplicates by volume_id, polls each volume at its own
+cadence (`Volume::space_poll_interval()`: 2 s local, 5 s network/MTP), and emits only when the readout would draw a
+different figure AND the change passes the Settings > Advanced threshold (`space_poller/readout.rs`). ❗ A new watch
+counts as a reader that has seen nothing: the poller polls that volume on the next one-second tick and sends the reading
+even if it hasn't moved (`space_poller::watch`). A remote volume (`sftp://`, `webdav://`) has no other route to the
+pane, because the on-demand `getVolumeSpace` reads the mount table and answers `null`, so a second pane on a volume the
+first one already showed stayed blank until the free space moved. For the same reason a `null` fetch never overwrites a
+figure: it means "this route can't tell". While the main window is hidden it polls only the boot volume's low-space
+check, then catches up the moment the window shows. The volume dropdown (`volume-space-manager.svelte.ts`) uses a
+separate on-demand fetch and is unaffected.
 
 The wording lives in `disk-space-utils.ts`, catalog-backed functions over one `SpaceInfo` plus the user's binary/SI
 format.

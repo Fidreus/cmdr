@@ -18,7 +18,7 @@ Full details (save flow, validation tiers, cursor tracking, decisions): `DETAILS
 
 ## Must-knows
 
-- **Same-name edit (`trimmedName === originalName`) is a no-op**: no watcher event, no refresh.
+- **Same-name edit is a no-op**, judged against the SHOWN name (`shownOriginalName`): `originalName` is an address.
 - **Case-only (`.JPG` → `.jpg`) and known-equivalent (`.jpeg` → `.jpg`, `.md` → `.txt`) extension changes count as no
   change under every extension policy**, as do non-package folders: no dialog, no red border. Details: `DETAILS.md`.
 - **Conflict detection on local FS compares `dev+ino` via `symlink_metadata()`, never `exists()`**: on case-insensitive

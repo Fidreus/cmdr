@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Hoàn tác} windows {Hoàn tác} other {Hoàn tác}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.} windows {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.} other {Mở nhật ký thao tác để bạn chọn nội dung cần hoàn tác. Trong ô văn bản, hoàn tác những gì bạn đã nhập.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Bật/tắt thanh menu",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Tải lại chủ đề",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Đọc lại tệp chủ đề của bạn và áp dụng",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện > Màu sắc và định dạng.} linuxGnome {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Tùy thích > Giao diện > Màu sắc và định dạng.} linuxKde {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cấu hình Cmdr > Giao diện > Màu sắc và định dạng.} other {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện > Màu sắc và định dạng.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Đã tải lại tệp chủ đề của bạn. Kiểm tra xong, mọi thứ đều ổn.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Sắp xếp theo tên",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Mở tệp hoặc thư mục",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Duyệt bên trong",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Vào bên trong tệp nén, tài liệu hoặc gói ứng dụng dưới con trỏ, bất kể phím Enter đang được đặt thế nào. Mở mọi thứ khác giống như Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Mở bằng ứng dụng",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Mở mục dưới con trỏ bằng ứng dụng mà quy tắc của bạn chọn cho mục đó, nếu không có thì bằng ứng dụng mặc định, bất kể phím Enter đang được đặt thế nào.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Đi tới thư mục cha",
   "@commands.navParent.label": {

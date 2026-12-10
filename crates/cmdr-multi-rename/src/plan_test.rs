@@ -18,7 +18,7 @@ const DIR: &str = "/Users/me/Photos/Holiday 2026";
 fn file(name: &str) -> FileEntry {
     FileEntry {
         modified_at: Some(1_781_557_809), // 2026-06-15 21:10:09 UTC
-        ..FileEntry::new(name.to_string(), format!("{DIR}/{name}"), false, false)
+        ..FileEntry::test_row(name, format!("{DIR}/{name}"), false, false)
     }
 }
 
@@ -46,7 +46,7 @@ fn run(spec: &MultiRenameSpec, folder: &[FileEntry], batch: &[&str]) -> Vec<(Str
     let rows: Vec<(usize, &FileEntry)> = folder
         .iter()
         .enumerate()
-        .filter(|(_, e)| batch.contains(&e.name.as_str()))
+        .filter(|(_, e)| batch.contains(&&*e.name.wire()))
         .collect();
     preview(
         &compiled,
@@ -336,7 +336,8 @@ fn a_huge_counter_width_is_capped() {
 #[test]
 fn a_preview_compiles_the_search_once_not_per_row() {
     let folder: Vec<FileEntry> = (0..200).map(|i| file(&format!("IMG_{i:04}.jpg"))).collect();
-    let batch: Vec<&str> = folder.iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = folder.iter().map(|e| e.name.wire().into_owned()).collect();
+    let batch: Vec<&str> = names.iter().map(String::as_str).collect();
     let s = MultiRenameSpec {
         search: r"IMG_(\d+)".to_string(),
         replace: "photo $1".to_string(),
@@ -355,7 +356,8 @@ fn a_long_chain_blocked_at_its_end_settles_in_linear_work() {
     // the whole chain, one row at a time from the end.
     const N: usize = 1000;
     let folder: Vec<FileEntry> = (1..=N + 1).map(|i| file(&format!("f{i:04}.txt"))).collect();
-    let batch: Vec<&str> = folder[..N].iter().map(|e| e.name.as_str()).collect();
+    let names: Vec<String> = folder[..N].iter().map(|e| e.name.wire().into_owned()).collect();
+    let batch: Vec<&str> = names.iter().map(String::as_str).collect();
     let s = spec("f[C2:4]");
     FOLDS.with(|n| n.set(0));
     let out = run(&s, &folder, &batch);
@@ -370,7 +372,7 @@ fn a_long_chain_blocked_at_its_end_settles_in_linear_work() {
 fn a_row_carries_its_file_icon_and_whether_it_is_a_folder() {
     let folder = [
         file("notes.txt"),
-        FileEntry::new("Trips".to_string(), format!("{DIR}/Trips"), true, false),
+        FileEntry::test_row("Trips", format!("{DIR}/Trips"), true, false),
     ];
     let compiled = Compiled::new(&spec("[N]")).expect("a valid spec");
     let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
@@ -751,4 +753,53 @@ fn a_typed_name_matches_an_old_name_in_either_unicode_form() {
     let folder = [file("Z\u{030C}adost.pdf")];
     let out = run_edited(&spec("[N]"), &folder, &[("\u{017D}adost.pdf", "Zadost.pdf")]);
     assert_eq!(out[0], ("Zadost.pdf".to_string(), RowStatus::Ready, true));
+}
+
+/// The new names `compiled` gives `folder`'s rows, with `edits`.
+fn new_names(compiled: &Compiled, folder: &[FileEntry], edits: &NameEdits) -> Vec<String> {
+    let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
+    preview(
+        compiled,
+        Path::new(DIR),
+        NameRules::POSIX,
+        &rows,
+        folder,
+        edits,
+        &NoMedia,
+    )
+    .into_iter()
+    .map(|p| p.new_name)
+    .collect()
+}
+
+/// A new name DERIVED from a real one keeps its spelling, and only what a person TYPED reads
+/// literally (`Compiled::for_volume`): `[N]` of `caf\xE9.txt` keeps its byte escape, and a
+/// pasted U+10FEE9 in the mask is that character (its four byte escapes), ❌ never a live
+/// escape naming the byte `E9`.
+#[test]
+fn a_typed_mask_piece_reads_literally_and_a_derived_one_keeps_its_spelling() {
+    use cmdr_fs::app_path::{Namer, typed_spelling};
+    let folder = [file("caf\u{10FEE9}.txt")];
+    let compiled = Compiled::for_volume(&spec("[N]-\u{10FEE9}"), Namer::Bytes).expect("a valid spec");
+    let literal = typed_spelling("\u{10FEE9}", Namer::Bytes);
+    assert_ne!(&*literal, "\u{10FEE9}", "the premise: a literal spells as escapes");
+    assert_eq!(
+        new_names(&compiled, &folder, &NameEdits::default()),
+        vec![format!("caf\u{10FEE9}-{literal}.txt")]
+    );
+}
+
+/// A Results name keeps what the person left of the name it showed (in its own spelling) and
+/// reads the rest literally: a pasted U+10FEE9 is that character.
+#[test]
+fn a_results_name_reads_what_was_typed_literally() {
+    use cmdr_fs::app_path::{Namer, typed_spelling};
+    let folder = [file("a.txt")];
+    let compiled = Compiled::for_volume(&spec("[N]"), Namer::Bytes).expect("a valid spec");
+    let mut edits = NameEdits::default();
+    edits.insert("a.txt".to_string(), "x\u{10FEE9}.txt".to_string());
+    assert_eq!(
+        new_names(&compiled, &folder, &edits),
+        vec![format!("x{}.txt", typed_spelling("\u{10FEE9}", Namer::Bytes))]
+    );
 }

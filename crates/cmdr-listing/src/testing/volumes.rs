@@ -265,7 +265,7 @@ impl Volume for SpelledVolume {
             // answers a name it doesn't store with a miss, which is the whole point.
             None => Box::pin(async move {
                 if path != self.inner.root() && !self.inner.exists(path).await {
-                    return Err(VolumeError::NotFound(path.as_str().to_owned()));
+                    return Err(VolumeError::NotFound(path.wire().into_owned()));
                 }
                 self.inner.list_directory(path, on_progress).await
             }),

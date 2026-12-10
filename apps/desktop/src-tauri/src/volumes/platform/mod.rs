@@ -59,8 +59,6 @@ fn _startup_signatures() {
 }
 
 const _: fn() -> Arc<dyn Volume> = root_volume;
-const _: fn(&str, &Path, MountClass) -> Arc<dyn Volume> = local_volume_on_mount;
-const _: fn(&dyn Volume) -> bool = is_local_volume;
 const _: &str = NETWORK_FS_TYPE;
 const _: bool = LOCAL_DISK_CASE_SENSITIVE;
 
@@ -71,12 +69,41 @@ pub(crate) use imp::root_volume;
 
 /// A volume over a folder on this host's own filesystem at `root`, with the mount class its
 /// registration found. ❗ An SMB kernel mount goes through `network::smb_mount_gate`, ❌ never
-/// here directly with `MountClass::SmbShare`.
-pub(crate) use imp::local_volume_on_mount;
+/// here directly with `MountClass::SmbShare`. `None` for a root that's empty or holds a `..`
+/// (`LocalVolume::try_on_mount` refuses it, [`kept_mount`] logs why): the registry drops that
+/// volume, ❌ never a panic from a mount-table root. One body for every OS: `LocalVolume` is
+/// each one's own volume.
+pub(crate) fn local_volume_on_mount(name: &str, root: &Path, mount: MountClass) -> Option<Arc<dyn Volume>> {
+    kept_mount(
+        cmdr_local::LocalVolume::try_on_mount(name, root, mount, crate::volume_host::host()),
+        root,
+    )
+}
+
+/// The volume `built` for the mount root `root`, or `None` with a warning when the root was
+/// refused (empty, or holding a `..`, which by text can name another place across a link).
+fn kept_mount(
+    built: Result<cmdr_local::LocalVolume, cmdr_fs::app_path::NotAnAppPath>,
+    root: &Path,
+) -> Option<Arc<dyn Volume>> {
+    match built {
+        Ok(volume) => Some(Arc::new(volume)),
+        Err(why) => {
+            log::warn!(
+                target: "volumes",
+                "Skipped the mount at {}: its root is empty or holds a `..` ({why})",
+                cmdr_fs::log_private::LogPrivate::dir_path(root)
+            );
+            None
+        }
+    }
+}
 
 /// Whether `volume` is this host's plain local volume ([`local_volume_on_mount`]'s kind), as
 /// opposed to a gate, a remote backend, or a device.
-pub(crate) use imp::is_local_volume;
+pub(crate) fn is_local_volume(volume: &dyn Volume) -> bool {
+    volume.as_any().is::<cmdr_local::LocalVolume>()
+}
 
 /// Every location the switcher lists, deduplicated: favorites, the main volume, attached and
 /// network mounts, and cloud drives. Blocking: run it off the async thread
@@ -168,6 +195,15 @@ pub(crate) use imp::{
     eject_target, storage,
     watcher::{let_go_for_eject, take_back_after_eject},
 };
+
+/// Lets go of a share Cmdr reaches at its UNC root with no drive letter (its own session
+/// alone): the root leaves as an unmounted one does, so the volume's last root going drops the
+/// session and sends every pane on it home. What ⏏ does to such a share, which has no OS mount
+/// to take away (`file_system/volume/eject/platform/windows.rs`).
+#[cfg(target_os = "windows")]
+pub(crate) fn let_go_of_share_root(root: &str) {
+    lifecycle::handle_volume_unmounted(root);
+}
 
 /// Whether a row's `fs_type` names an SMB share, and whether it names a network filesystem that
 /// can hang. macOS reads `statfs` type names, Linux `/proc/mounts` ones; Windows tags every

@@ -19,8 +19,8 @@ use std::time::Instant;
 
 fn make_file_info(path: &str, source_root: &str) -> FileInfo {
     FileInfo {
-        path: PathBuf::from(path),
-        source_root: PathBuf::from(source_root),
+        path: cmdr_fs::native_text::os_path_buf(path),
+        source_root: cmdr_fs::native_text::os_path_buf(source_root),
         size: 100,
         progress_bytes: 100,
         is_symlink: false,
@@ -300,7 +300,6 @@ fn walker_sums_bytes_for_unique_files() {
     assert_eq!(outcome.bytes, 3000);
 }
 
-#[cfg(unix)]
 #[test]
 fn walker_dedupes_hardlinks_by_inode() {
     let temp = tempfile::tempdir().unwrap();
@@ -325,7 +324,6 @@ fn walker_dedupes_hardlinks_by_inode() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn walker_dedupes_hardlinks_across_separate_sources() {
     // A file hardlinked into two different source roots in one scan
@@ -352,7 +350,6 @@ fn walker_dedupes_hardlinks_across_separate_sources() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn walker_does_not_dedupe_distinct_inodes_with_same_size() {
     // Sanity: two unrelated 1000-byte files (distinct inodes) should

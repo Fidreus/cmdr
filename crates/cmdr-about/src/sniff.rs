@@ -212,7 +212,9 @@ pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
         // together), plus formats Cmdr knows but doesn't open.
         "zip" | "tar" | "gz" | "tgz" | "bz2" | "tbz2" | "tbz" | "xz" | "txz" | "7z" | "rar" | "zst" | "tzst"
         | "lz4" | "tlz4" | "br" | "tbr" | "z" | "tz" | "taz" | "lzh" | "lha" | "cab" | "cbr" | "cb7" | "cbt"
-        | "cbz" | "deb" | "rpm" | "jar" | "apk" | "ipa" | "war" | "cpio" => SniffedKind::Archive,
+        | "cbz" | "deb" | "rpm" | "jar" | "apk" | "ipa" | "xpi" | "vsix" | "whl" | "war" | "cpio" => {
+            SniffedKind::Archive
+        }
         "pdf" => SniffedKind::Pdf,
         "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "avif" | "bmp" | "tif" | "tiff" | "ico" | "psd"
         | "jxl" => SniffedKind::Image,

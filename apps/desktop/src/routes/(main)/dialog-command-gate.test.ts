@@ -57,6 +57,9 @@ describe('isRefusedOverDialog', () => {
     expect(refused('selection.selectAll', 'keyboard', DIALOG_OPEN, true)).toBe(false)
     expect(refused('edit.paste', 'menu', DIALOG_OPEN, false)).toBe(true)
     expect(refused('edit.copy', 'menu', DIALOG_OPEN, false)).toBe(true)
+    // Undo outside a field opens the operation log, a dialog of its own: never over another one.
+    expect(refused('edit.undo', 'menu', DIALOG_OPEN, true)).toBe(false)
+    expect(refused('edit.undo', 'keyboard', DIALOG_OPEN, false)).toBe(true)
   })
 
   it('counts the palette as in the way for every road but its own rows', () => {

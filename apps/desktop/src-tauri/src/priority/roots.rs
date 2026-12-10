@@ -149,9 +149,9 @@ fn local_favorite_path(favorite: crate::favorites::store::Favorite) -> Option<Pa
 fn is_on_another_volume(path: &Path) -> bool {
     // The walker's native folder as the app path a mount root is compared with; a name
     // that isn't Unicode text stays on the boot volume's walk, as no app path names it.
-    cmdr_fs::app_path::AppPathBuf::from_native_unicode(path).is_ok_and(|app| {
+    cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|app| {
         crate::file_system::volume::manager::get_volume_manager()
-            .mount_id_for_path(app.as_str())
+            .mount_id_for_path(&app.wire())
             .is_some()
     })
 }
@@ -442,8 +442,10 @@ fn local_path(path: Option<&serde_json::Value>, volume_id: Option<&serde_json::V
     if let Some(rest) = raw.strip_prefix("~/") {
         return Some(home.join(rest));
     }
-    let path = PathBuf::from(raw);
-    path.is_absolute().then_some(path)
+    // App text, crossed down once (`app_text::native_plain`, the plain spelling the other
+    // roots compare with), ❌ never through `PathBuf::from`, which would name a folder literally
+    // called with a live escape.
+    crate::app_text::native_plain(raw)
 }
 
 mod platform;

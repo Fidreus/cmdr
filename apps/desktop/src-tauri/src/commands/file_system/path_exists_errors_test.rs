@@ -126,7 +126,7 @@ impl Volume for RefusingVolume {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        let shown = path.as_str().to_owned();
+        let shown = path.wire().into_owned();
         Box::pin(async move {
             if shown.ends_with("/private") {
                 Err(VolumeError::PermissionDenied {

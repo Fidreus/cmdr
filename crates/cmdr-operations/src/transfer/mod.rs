@@ -37,6 +37,8 @@ pub(super) mod transfer_probe;
 /// code calls, and every module under it is private to that directory.
 pub(super) mod volume;
 pub(super) mod volume_outage;
+#[cfg(target_os = "windows")]
+pub(super) mod windows_copy;
 
 // Fresh archive creation is a generated cross-volume write and uses the same
 // tracked sibling staging as ordinary files rather than growing a parallel temp
@@ -89,6 +91,11 @@ mod named_leaves_engine_tests;
 pub(crate) mod outage_volume_test_support;
 #[cfg(test)]
 mod self_collision_tests;
+#[cfg(test)]
+mod unknown_identity_tests;
+/// A local copy or move carries a Windows link as the same kind of link (#1376, #1394).
+#[cfg(all(test, windows))]
+mod windows_link_carry_tests;
 // The real-detach pins (macOS, `#[ignore]`d, run by `pnpm check disk-images`). ❗ The
 // `macos` gate is load-bearing: the harness it uses (`cmdr_fs::testing::disk_images`)
 // is macOS-only, so without it the Linux test build doesn't compile.

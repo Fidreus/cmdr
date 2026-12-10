@@ -728,6 +728,13 @@ and make `NameEntry::filename` byte-backed (1 594 and 1 162 lines of `src/` at t
 [#193](https://github.com/getcmdr/cmdr/issues/193). `a_name_that_is_not_utf8_takes_the_whole_session_down` pins the
 current behaviour so the day it changes is a visible day.
 
+So the listing reads a name's bytes through the bytes door (`query.rs::file_entry`), and they're always UTF-8 there; a
+non-UTF-8 name a later client hands up is skipped, ❌ never spelled lossily. The way back stays text:
+`RemoteRoot::to_remote` refuses an app path holding a byte escape (a copy of a Linux `caf\xE9.txt` onto this server
+answers `NotFound` for its destination). Decision/Why: writing such a name would leave a folder whose every listing
+takes the session down, so the refusal protects the server's folder until the client reads bytes. A link target is read
+as bytes (`dot_dot`), so following one costs nothing extra once that day comes.
+
 ## Host-key trust
 
 ### The two halves, and why one alone is a hole
@@ -942,11 +949,11 @@ spellings are deliberately NOT the typed canonical one: `Volume::root` and every
 `RemoteRoot`'s own text (`app_root`, `to_app_path`), byte for byte what the wire carried before, so a root or row never
 changes spelling under a pane that compares by string. The typed `to_app` answers only the listing patcher
 (`display_path_for`), whose matches are component-wise. A server path no app path holds (a NUL) still gets its row, and
-only loses its patch (the pane re-lists). An escape-range code point in a server name goes through the listed-text door
-both ways (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"): its row's text stays literal, and its patch and every
-request name it as listed. Tests name files through the root (`testing::app_at`), since a typed path is absolute; what
-the volume does with relative TEXT a `std::path` caller still sends is `paths_test.rs`'s, through `RemoteRoot`'s
-`std::path` form, the same rules.
+only loses its patch (the pane re-lists). An escape-range code point in a server name spells through the server's own
+alphabet (bytes) both ways (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"): its row escapes it as literal, and its
+patch and every request name it as listed. Tests name files through the root (`testing::app_at`), since a typed path is
+absolute; what the volume does with relative TEXT a `std::path` caller still sends is `paths_test.rs`'s, through
+`RemoteRoot`'s `std::path` form, the same rules.
 
 Resolution is lexical — no round trip, no symlink following. The question is "did the caller address something outside
 this volume", which is about the path they wrote rather than about what it resolves to, and asking the server would be

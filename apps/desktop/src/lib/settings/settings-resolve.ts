@@ -48,7 +48,7 @@ function resolveConstraints(c: SettingConstraintsSource | undefined): SettingCon
 /** Turns an authored source into a `SettingDefinition` with resolved copy. */
 export function resolveDefinition(src: SettingDefinitionSource): SettingDefinition {
   // `labelKey` / `cardKey` stay on the definition (in `rest`): search indexes them in other languages.
-  const { descriptionKey, descriptionWithKey, descriptionInTip, constraints, ...rest } = src
+  const { descriptionKey, descriptionParams, descriptionWithKey, descriptionInTip, constraints, ...rest } = src
   const { labelKey, cardKey } = rest
   const summaryKey = typeof descriptionInTip === 'object' ? descriptionInTip.summaryKey : undefined
   const def = {
@@ -62,7 +62,7 @@ export function resolveDefinition(src: SettingDefinitionSource): SettingDefiniti
       // A key a hint names must run the command (`shortcutAsText` reads live keys).
       const combo = descriptionWithKey && shortcutAsText(descriptionWithKey.commandId, 'settingDescription')
       if (descriptionWithKey && combo !== undefined) return tString(descriptionWithKey.key, { combo })
-      return descriptionKey === undefined ? '' : tString(descriptionKey)
+      return descriptionKey === undefined ? '' : tString(descriptionKey, descriptionParams?.())
     },
     get summary() {
       return summaryKey === undefined ? '' : tString(summaryKey)

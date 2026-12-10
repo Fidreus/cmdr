@@ -78,11 +78,12 @@ path stays the caller's path.
   with size 0. Hard links are separate nodes, so they list and copy as separate files. Owner and group are the user and
   group names the node recorded. Dates are whole Unix seconds; a date before 1970 is left out.
 - **Odd names** pass through as stored (NFD, double spaces, 255 bytes, `a\b`, `12:00`: one name on every OS, § "App
-  paths"). A name crosses into app spelling at `AppNameBuf::from_native_os_unicode`. One that isn't UTF-8 (a Linux
-  machine's backup) lists lossily, the way `LocalPosixVolume` lists one (`to_string_lossy`), until escapes go live. The
-  lossy name then finds nothing (`NotFound`), and when a real sibling's stored name IS that lossy spelling, the lookup
-  answers `AmbiguousName` rather than hand over the wrong file. A name a hostile repo stores that isn't one plain name
-  (`a/b`, `..`) keeps the row text `Path::join` gave it, ❌ never a dropped row.
+  paths"). A name crosses into app spelling at `AppNameBuf::from_native_os`. One that would need an escape (a Linux
+  machine's backup) lists lossily (`to_string_lossy`): this volume's paths are its repository's text, which holds no
+  escape (the app-path plan's 10f keeps restic out of the escape). The lossy name then finds nothing (`NotFound`), and
+  when a real sibling's stored name IS that lossy spelling, the lookup answers `AmbiguousName` rather than hand over the
+  wrong file. A name a hostile repo stores that isn't one plain name (`a/b`, `..`) keeps the row text `Path::join` gave
+  it, ❌ never a dropped row.
 
 ### Reads (`read_stream.rs`)
 
@@ -422,16 +423,11 @@ tests' `/Volumes/…` fixtures root the same on every OS.
   reads against the view's root as before.
 - **Text stays main's, byte for byte, on macOS and Linux** (a differential harness over 200,000 routed requests found 0
   differences, 2026-11-21): rows and errors spell through `path::child_text` (the typed join under a canonical folder,
-  else `Path::join`'s POSIX text, so a bridge folder and a hostile repo's `a/b` keep their row) and `path::text_of` /
-  `spelled`. Until escapes go live, an escape in app text is the bridge's lossless spelling of a literal escape-range
-  code point the wire carried, so `spelled` spells it back before a name match, a row, or an error, as `Path` did; once
-  live, the text stays.
+  else `Path::join`'s POSIX text, so a bridge folder and a hostile repo's `a/b` keep their row) and `path::text_of` (the
+  path's wire text, escapes kept).
 - **The route, the confirm, the memo, and the view are typed only**: `restic_route` / `restic_route_candidates` take an
-  `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`.
-  `overlay_row` and `FixtureRepo::{write_into, sync_into}` keep a `std::path` form beside their `*_at` twin, crossing
-  once each through `hub::bridged`, the crate's one `legacy_unchecked`; they go when the overlay and tests switch
-  (#1225). `test_fixtures::std_path_of`, the tests' one `as_std_legacy`, feeds `cmdr_fs::volume::conformance` and
-  `InMemoryVolume::set_stat_failing`, which still take `std::path` (§ "11").
+  `&AppPath` and answer slices of it, `ResticRepos::{confirm_repo_at, serves_confirmed_at}`, `ResticVolume::new_at`,
+  `overlay_row`, and the fixture's `FixtureRepo::{write_into, sync_into}`.
 - **❗ A repo root is never rebuilt from `std::path` components**: they collapse `sftp://h/x` to `sftp:/h/x`, a folder
   the parent doesn't serve, so the confirm never answered yes and a repo on SFTP, WebDAV, S3, or a phone never browsed
   (#1308; regression: `restic_view::tests::a_remote_root_stays_one_root` and the host's
@@ -522,8 +518,8 @@ exactly what it exposes. Each has a caller in the host:
 
 - Detection: `is_restic_repo` (the overlay asks it per listing).
 - The route: `restic_route` and `VIRTUAL_ENTRY_NAME` (the host's lexical gate, and the row's name).
-- The hub: `ResticRepos`, with `new`, `confirm_repo_at`, `serves_confirmed_at`, and `overlay_row` with its
-  `overlay_row_at` twin (§ "App paths").
+- The hub: `ResticRepos`, with `new`, `confirm_repo_at`, `serves_confirmed_at`, and `overlay_row` with its `overlay_row`
+  twin (§ "App paths").
 - The view: `ResticVolume`, with `new_at`.
 
 `test_fixtures` is `testing`-gated and counts apart. Opening, the snapshot list, trees, and the adapter stay

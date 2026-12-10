@@ -143,7 +143,7 @@
             />
             <!-- Hidden, not disabled, under Skip, which leaves identical files alone anyway. -->
             {#if skipIdenticalOffered(policy)}
-                <div class="box-choice skip-identical-choice type-small">
+                <div class="skip-identical-choice type-small">
                     <Checkbox checked={skipIdentical} onCheckedChange={onSkipIdenticalChange}>
                         {tString('fileOperations.transferDialog.skipIdentical')}
                     </Checkbox>
@@ -156,7 +156,7 @@
             <!-- Hidden, not disabled, on "Ask later" with nothing to skip: remembering that is
              what an unticked box already saves, so there's nothing to choose. -->
             {#if rememberOffered({ policy, skipIdentical })}
-                <div class="box-choice remember-choice type-small">
+                <div class="remember-choice type-small">
                     <Checkbox checked={remember} onCheckedChange={onRememberChange}>
                         {tString('fileOperations.transferDialog.rememberChoice')}
                     </Checkbox>
@@ -296,7 +296,8 @@
     /* Each box and its info glyph on one line under the radios. `flex-start` keeps
        the box at its own width, so the empty card space beside it isn't a click
        target. */
-    .box-choice {
+    .skip-identical-choice,
+    .remember-choice {
         display: flex;
         align-items: center;
         align-self: flex-start;

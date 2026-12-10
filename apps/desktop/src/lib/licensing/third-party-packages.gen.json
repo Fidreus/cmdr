@@ -1367,7 +1367,7 @@
     },
     {
       "name": "genai",
-      "version": "0.7.6",
+      "version": "0.7.7",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/jeremychone/rust-genai"
     },
@@ -2441,7 +2441,7 @@
     },
     {
       "name": "mtp-rs",
-      "version": "0.41.0",
+      "version": "0.43.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/mtp-rs"
     },
@@ -3353,7 +3353,7 @@
     },
     {
       "name": "rmcp",
-      "version": "3.12.0",
+      "version": "3.12.1",
       "license": "Apache-2.0",
       "url": "https://github.com/modelcontextprotocol/rust-sdk/"
     },
@@ -3557,7 +3557,7 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/serde-rs/serde"
     },
@@ -3581,13 +3581,13 @@
     },
     {
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/serde-rs/serde"
     },
     {
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.228",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/serde-rs/serde"
     },
@@ -3599,7 +3599,7 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.154",
+      "version": "1.0.157",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/serde-rs/json"
     },
@@ -3767,7 +3767,7 @@
     },
     {
       "name": "smb2",
-      "version": "0.43.4",
+      "version": "0.44.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/vdavid/smb2"
     },
@@ -4631,6 +4631,12 @@
     },
     {
       "name": "windows",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows",
       "version": "0.61.3",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
@@ -4643,6 +4649,12 @@
     },
     {
       "name": "windows-collections",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-collections",
       "version": "0.2.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
@@ -4650,6 +4662,12 @@
     {
       "name": "windows-collections",
       "version": "0.3.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.101.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -4667,6 +4685,12 @@
     },
     {
       "name": "windows-future",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-future",
       "version": "0.2.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
@@ -4679,7 +4703,19 @@
     },
     {
       "name": "windows-implement",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-implement",
       "version": "0.60.2",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-interface",
+      "version": "0.101.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -4697,6 +4733,12 @@
     },
     {
       "name": "windows-link",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-link",
       "version": "0.2.1",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
@@ -4706,6 +4748,12 @@
       "version": "1.1.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/open-source-cooperative/windows-native-keyring-store.git"
+    },
+    {
+      "name": "windows-numerics",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
     },
     {
       "name": "windows-numerics",
@@ -4720,8 +4768,20 @@
       "url": "https://github.com/microsoft/windows-rs"
     },
     {
+      "name": "windows-reference",
+      "version": "0.101.0",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
       "name": "windows-registry",
       "version": "0.6.1",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.101.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -4734,6 +4794,12 @@
     {
       "name": "windows-result",
       "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-strings",
+      "version": "0.101.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -4806,6 +4872,12 @@
     {
       "name": "windows-threading",
       "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "url": "https://github.com/microsoft/windows-rs"
+    },
+    {
+      "name": "windows-time",
+      "version": "0.101.0",
       "license": "MIT OR Apache-2.0",
       "url": "https://github.com/microsoft/windows-rs"
     },
@@ -5659,7 +5731,7 @@
     },
     {
       "name": "devalue",
-      "version": "5.9.4",
+      "version": "6.0.4",
       "license": "MIT",
       "url": "https://github.com/sveltejs/devalue#readme"
     },
@@ -5725,7 +5797,7 @@
     },
     {
       "name": "svelte",
-      "version": "5.58.0",
+      "version": "5.60.2",
       "license": "MIT",
       "url": "https://svelte.dev"
     },

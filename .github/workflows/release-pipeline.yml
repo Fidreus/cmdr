@@ -11,7 +11,7 @@
 #   `scripts/release-finish.sh` on David's laptop waits for both, verifies each archive's
 #   provenance, signs it with the key from sops, uploads the `.sig` files, then dispatches this
 #   workflow on the tag (`workflow_dispatch`), which runs only `guard`, `ci-gate`, `demo` (which
-#   finds the tag push's image), `vet-update-archives`, `publish`, `attest`, and `bump-tap`.
+#   finds the tag push's image), `vet-update-archives`, `publish`, and `attest`.
 #   The updater key never reaches GitHub.
 # `ci-gate` runs in whichever run publishes, so nothing ships without a green full CI run on the
 # tagged commit: before `compile` in `ci` mode, before `publish` in the `local` dispatch.
@@ -1051,6 +1051,10 @@ jobs:
           OUT="$RUNNER_TEMP/windows-x86_64"
           mkdir -p "$OUT"
           cp "target/x86_64-pc-windows-msvc/release/bundle/nsis/Cmdr_${VERSION}_x64-setup.exe" "$OUT/"
+          # The one compile's PDB (public symbols), which the installer never carries: crash and
+          # panic frames (`Cmdr.exe+0x…`) resolve against it, for the NSIS and the Store copy alike,
+          # since both hold this same link (`crash_reporter/DETAILS.md` § Image base).
+          cp target/x86_64-pc-windows-msvc/release/Cmdr.pdb "$OUT/Cmdr_${VERSION}_x64.pdb"
           MSIX="Cmdr_${VERSION}_x64.msix"
           # shellcheck disable=SC2086 # the plan's space-separated names
           if printf '%s\n' $UPLOADS | grep -qxF "$MSIX"; then
@@ -1227,6 +1231,25 @@ jobs:
           fi
           ./scripts/release-upload.sh "$TAG" "$RELEASE_ID" "${paths[@]}"
           echo "published=$FILES" >> "$GITHUB_OUTPUT"
+
+      # The winget manifest for the installer just uploaded, hashed from the staged bytes and
+      # pointing at the mirror's copy (the URL `latest.json` gives the updater). A workflow artifact
+      # for David to submit; nothing here submits it (`docs/guides/releasing.md` § The winget manifest).
+      - name: Write the winget manifest
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ./scripts/release-assets.sh winget -version "${TAG#v}" -from "$RUNNER_TEMP/windows-x86_64" \
+            -base-url "https://download.getcmdr.com/$TAG" -out "$RUNNER_TEMP/winget"
+
+      - name: Keep the winget manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: winget-manifest
+          path: ${{ runner.temp }}/winget
+          if-no-files-found: error
+          retention-days: 90
 
   # Build provenance for the Windows files as published, as soon as they're up, so `local` mode's
   # laptop can verify them without `attest` (which no Windows job holds) waiting for the leg. In `ci`
@@ -2066,78 +2089,3 @@ jobs:
         with:
           sbom-path: sbom/${{ needs.guard.outputs.sbom-frontend }}
           subject-path: ${{ needs.guard.outputs.sbom-frontend-subjects }}
-
-  bump-tap:
-    name: Bump Homebrew tap
-    needs: [publish]
-    # ❗ Explicit, because the default `success()` reads every job upstream, and `draft` always
-    # skips in `ci` mode: without this the tap silently never bumped (v0.51.0 had to be bumped by hand).
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    runs-on: ubuntu-latest
-
-    steps:
-      # The repo's cask is the source of truth for everything but version and sha256, so the tap
-      # gets a fresh copy of it each release. Only that one file, at the tagged commit.
-      - name: Check out the cask
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: apps/desktop/packaging/homebrew/cmdr.rb
-          sparse-checkout-cone-mode: false
-
-      - name: Bump the cask in vdavid/homebrew-tap
-        env:
-          # SSH deploy key with write access to vdavid/homebrew-tap and nothing else.
-          # When absent (e.g. a fork or before the secret is created), skip cleanly:
-          # the tap is a fallback channel, not part of the release contract.
-          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-
-          if [ -z "${HOMEBREW_TAP_DEPLOY_KEY:-}" ]; then
-            echo "HOMEBREW_TAP_DEPLOY_KEY absent; skipping tap bump (tap is a fallback channel)."
-            exit 0
-          fi
-
-          VERSION="${TAG#v}"
-
-          # Compute the universal DMG's sha256 from the published release asset itself,
-          # not from any pre-existing checksum file (the pipeline ships none).
-          DMG="Cmdr_${VERSION}_universal.dmg"
-          # -R is required: this job has no checkout, so gh has no repo context to infer.
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$DMG" -D /tmp/tap-dmg
-          SHA256=$(shasum -a 256 "/tmp/tap-dmg/$DMG" | cut -d' ' -f1)
-          echo "Universal DMG sha256: $SHA256"
-
-          # Clone the tap with the deploy key, copy the repo's cask over it, and fill in version and
-          # sha256. Rewriting only those two lines in the tap's own copy let every other cask change
-          # (the `cmdr` binary, a new zap path) silently never ship. GitHub's host keys come from
-          # its API over TLS, so the SSH connection is verified, not trusted on first use.
-          REPO_CASK="$GITHUB_WORKSPACE/apps/desktop/packaging/homebrew/cmdr.rb"
-          SSH_DIR="$RUNNER_TEMP/tap-ssh"
-          mkdir -m 700 "$SSH_DIR"
-          printf '%s\n' "$HOMEBREW_TAP_DEPLOY_KEY" > "$SSH_DIR/key"
-          chmod 600 "$SSH_DIR/key"
-          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$SSH_DIR/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $SSH_DIR/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$SSH_DIR/known_hosts -o StrictHostKeyChecking=yes"
-          git clone git@github.com:vdavid/homebrew-tap.git /tmp/homebrew-tap
-          CASK="/tmp/homebrew-tap/Casks/cmdr.rb"
-
-          cp "$REPO_CASK" "$CASK"
-          sed -i -E "s|^(  version \").*(\")|\1${VERSION}\2|" "$CASK"
-          sed -i -E "s|^(  sha256 \").*(\")|\1${SHA256}\2|" "$CASK"
-
-          cd /tmp/homebrew-tap
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          if git diff --quiet; then
-            echo "Cask already at version ${VERSION} with this sha256; nothing to bump."
-            exit 0
-          fi
-
-          git add Casks/cmdr.rb
-          git commit -m "cmdr ${VERSION}"
-          git push origin HEAD

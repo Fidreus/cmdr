@@ -7,9 +7,10 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Open met standaardapp",
+  "fileExplorer.archiveEnterMenu.open": "Open in app",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12",
+    "sameAsSourceJustification": "Same words as the command commands.navOpenInDefaultApp.label; valid Dutch stem imperative ‘Open’ plus the ruled term ‘app’."
   },
   "fileExplorer.archiveEnterMenu.configure": "Configureer…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +145,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "{server} is nu niet bereikbaar, dus deze gedeelde map blijft op de systeemverbinding.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr kon {server} niet op naam vinden, dus deze gedeelde map blijft op de systeemverbinding.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Iets op deze Mac verhindert dat Cmdr direct verbinding maakt met {server}, dus deze gedeelde map blijft op de systeemverbinding. Probeer Cmdr onder {localNetwork} uit en weer aan te zetten, of controleer je firewallapp.} windows {Iets op deze pc verhindert dat Cmdr direct verbinding maakt met {server}, dus deze gedeelde map blijft op de systeemverbinding. Controleer je firewallinstellingen.} other {Iets op deze computer verhindert dat Cmdr direct verbinding maakt met {server}, dus deze gedeelde map blijft op de systeemverbinding. Controleer je firewallinstellingen.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -345,6 +350,43 @@
   "fileExplorer.open.noPlainPath": "Andere apps kunnen {fileName} niet via het pad openen. Het pad is langer dan Windows-apps aankunnen, of een naam erin eindigt op een punt of spatie, of is een gereserveerde naam zoals CON. Maak het pad korter of wijzig de naam van het bestand of de map, of toon het in Cmdr.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr heeft {fileName} niet geopend. Volgens je regels opent {appName} .{extension}-bestanden, en die app staat niet op deze Mac.} windows {Cmdr heeft {fileName} niet geopend. Volgens je regels opent {appName} .{extension}-bestanden, en die app staat niet op deze pc.} other {Cmdr heeft {fileName} niet geopend. Volgens je regels opent {appName} .{extension}-bestanden, en die app staat niet op deze computer.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Open in {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7",
+    "sameAsSourceJustification": "Valid Dutch: stem imperative ‘Open’ plus ‘in’ and the app name; matches menu.context.openInRuleApp."
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Open zonder de regel",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Wijzig regels",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Vanaf nu opent Cmdr .{extension}-bestanden met {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "Vanaf nu opent Cmdr .{extension}-bestanden met {appName} als je op {openKey} drukt. Enter bladert er nog steeds in.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "Vanaf nu opent de opdracht ‘Open in app’ .{extension}-bestanden met {appName}. Enter bladert er nog steeds in.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr opent .{extension}-bestanden weer in hun gebruikelijke app.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Instellingen} linuxGnome {Voorkeuren} linuxKde {Cmdr configureren} other {Instellingen}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of server is offline.} windows {Verkenner kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of gedeelde map is offline.} other {Je bestandsbeheerder kon dit onderdeel niet tonen. Het is misschien verplaatst, of de schijf of server is offline.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1498,6 +1540,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Altijd beschikbaar",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Bezig met uploaden",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2285,6 +2331,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} heeft geen eigen index nodig. De bestanden staan in een map op deze computer, en Cmdr indexeert ze al samen met de rest van je opstartschijf.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Het indexeren van schijven staat uit in Instellingen, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} linuxGnome {Het indexeren van schijven staat uit in Voorkeuren, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} linuxKde {Het indexeren van schijven staat uit in ‘Cmdr configureren’, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.} other {Het indexeren van schijven staat uit in Instellingen, dus {name} wordt niet geïndexeerd. Zet het aan bij ‘Indexeren > Schijf indexeren’.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2312,6 +2362,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr kan niet lezen waar een of meer van de gesleepte onderdelen staan, dus heeft het alles overgeslagen. Probeer het opnieuw zonder die onderdelen.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Neerzetten",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Kopieer hierheen",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Verplaats hierheen",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Annuleer",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} uit {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

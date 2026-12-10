@@ -9,6 +9,7 @@ use crate::ignore_poison::IgnorePoison;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_local::LocalPosixVolume;
 use std::pin::Pin;
@@ -44,26 +45,54 @@ fn equal_length_roots_break_ties_lexicographically() {
     assert_eq!(reg.best_root().expect("two roots").path, *app_path!("/Volumes/aaa"));
 }
 
-/// The tie orders roots exactly as the `PathBuf` set did, a `..` name included:
-/// `Path` sorts a `..` before every name, where comparing name TEXT puts `-a` first.
+/// A root holding a `..` never reaches the tie: the local volume refuses it at the native row
+/// door (by text a `..` can name another place across a link), so the registry holds no such
+/// root to order. Re-pinned by design (#1225, wave 3 (f)): `Path` sorted one before every name.
 #[test]
-fn the_tie_orders_roots_as_path_did() {
-    let mut reg = Registration::new(local_volume("share", "/Volumes/-a"));
-    // A volume's own root keeps the spelling it was built with, `..` and all.
-    reg.record_root(local_volume("other", "/Volumes/..").root());
-    let path_pick = [Path::new("/Volumes/-a"), Path::new("/Volumes/..")]
-        .into_iter()
-        .min()
-        .expect("two roots");
-    assert_eq!(
-        Some(reg.best_root().expect("two roots").path.as_str()),
-        path_pick.to_str()
+fn a_dot_dot_root_is_refused_before_the_tie() {
+    assert!(
+        LocalPosixVolume::try_on_mount(
+            "other",
+            Path::new("/Volumes/.."),
+            MountClass::LocalDisk,
+            VolumeHost::detached()
+        )
+        .is_err()
     );
+    assert!(crate::volumes::local_volume_on_mount("other", Path::new("/Volumes/.."), MountClass::LocalDisk).is_none());
 }
 
-/// `same_root` answers what `Path`'s `==` answered over the roots it held.
+/// The registry survives a mount root holding a `..`: building its volume answers `None` (and
+/// logs why) instead of panicking, so a registration sweep or a mount event goes on without it.
+#[test]
+fn the_registry_survives_a_dot_dot_mount_root() {
+    for root in [Path::new("/Volumes/.."), Path::new("/Volumes/../X"), Path::new("")] {
+        assert!(
+            crate::network::smb_mount_gate::mount_volume("share", root, MountClass::LocalDisk).is_none(),
+            "{root:?}"
+        );
+        assert!(
+            crate::network::smb_mount_gate::mount_volume("share", root, MountClass::SmbShare).is_none(),
+            "{root:?}"
+        );
+    }
+}
+
+/// `same_root` answers what `Path`'s `==` answered over the roots it held. A root holding a
+/// `..` (`/Volumes/../X`) is no longer one of them: the local volume refuses it (re-pinned by
+/// design, #1225 wave 3 (f)).
 #[test]
 fn same_root_is_paths_equality() {
+    assert!(
+        LocalPosixVolume::try_on_mount(
+            "a",
+            Path::new("/Volumes/../X"),
+            MountClass::LocalDisk,
+            VolumeHost::detached()
+        )
+        .is_err(),
+        "a `..` root is refused"
+    );
     let texts = [
         "/",
         "/Volumes/X",
@@ -76,7 +105,6 @@ fn same_root_is_paths_equality() {
         "/Volumes/Data",
         "/Volumes/fot\u{f3}k",
         "/Volumes/foto\u{301}k",
-        "/Volumes/../X",
         "smb://testnas.local/share",
         "smb://testnas.local/share/",
     ];
@@ -85,7 +113,7 @@ fn same_root_is_paths_equality() {
             // Each root as a registered volume spells it: the text it was built with.
             let (volume_a, volume_b) = (local_volume("a", a), local_volume("b", b));
             let (app_a, app_b) = (volume_a.root(), volume_b.root());
-            assert_eq!((app_a.as_str(), app_b.as_str()), (a, b), "spelled as given");
+            assert_eq!((&*app_a.wire(), &*app_b.wire()), (a, b), "spelled as given");
             assert_eq!(same_root(app_a, app_b), Path::new(a) == Path::new(b), "{a:?} vs {b:?}");
         }
     }

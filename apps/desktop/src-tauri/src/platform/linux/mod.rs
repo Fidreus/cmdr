@@ -22,6 +22,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         get_info: false,
         open_terminal_here: false,
         text_editor_choice: false,
+        open_with_rules: false,
         cloud_file_actions: false,
         color_tags: false,
         // No app menu: Quit is Cmdr's own command (File > Quit Cmdr), and there's nothing to hide.
@@ -101,6 +102,10 @@ pub(crate) fn macos_at_least(_major: i64, _minor: i64) -> bool {
 /// Nothing to set: a bare WebKitGTK webview has no browser keys of its own (reload, find, and print
 /// are a host app's, and Cmdr binds what it wants).
 pub(crate) fn prepare_webview(_webview: &tauri::Webview<tauri::Wry>) {}
+
+/// Nothing to claim: the desktop entry and the window's app id (tao's, from the identifier) name
+/// Cmdr already.
+pub(crate) fn claim_app_identity(_identifier: &str) {}
 
 #[cfg(test)]
 mod tests {

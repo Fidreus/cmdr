@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Může jít o položku, kterou právě přesouváte",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Tato jednotka neumí říct, jestli je položka {path} ta samá položka, kterou přesouváte, jen dostupná jinou cestou. Nahrazení nebo sloučení by vás mohlo připravit o původní položku, a proto Cmdr přesun tady zastavil a tu položku nechal tak, jak byla.} other {Tento disk neumí říct, jestli je položka {path} ta samá položka, kterou přesouváte, jen dostupná jinou cestou. Nahrazení nebo sloučení by vás mohlo připravit o původní položku, a proto Cmdr přesun tady zastavil a tu položku nechal tak, jak byla.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Pokud víte jistě, že jde o dvě různé položky, smažte položku v cíli a spusťte přesun znovu. Nebo přesuňte do jiné složky, případně si ponechte obě položky pod různými názvy.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Tento archiv může být jedním ze souborů, které komprimujete",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Tato jednotka neumí říct, jestli je archiv {path} jedním ze souborů, které komprimujete, jen dostupný jinou cestou. Nahrazení by mohlo ten soubor smazat, a proto Cmdr komprimování nespustil.} other {Tento disk neumí říct, jestli je archiv {path} jedním ze souborů, které komprimujete, jen dostupný jinou cestou. Nahrazení by mohlo ten soubor smazat, a proto Cmdr komprimování nespustil.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Dejte archivu jiný název, nebo ho uložte do jiné složky. Pokud víte jistě, že jde o jiný soubor, nejdřív ho smažte a spusťte komprimování znovu.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "V cestě je připojený disk",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopírujte na disk naformátovaný jako APFS nebo Mac OS rozšířený, nebo odkaz při kopírování vynechte.} windows {Cmdr ve Windows zatím neumí vytvářet odkazy. Odkaz při kopírování vynechte, nebo zkopírujte položku, na kterou odkaz vede.} other {Kopírujte na disk s linuxovým souborovým systémem, například ext4, nebo odkaz při kopírování vynechte.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopírujte na disk naformátovaný jako APFS nebo Mac OS rozšířený, nebo odkaz při kopírování vynechte.} windows {Kopírujte na jednotku naformátovanou jako NTFS, nebo odkaz při kopírování vynechte.} other {Kopírujte na disk s linuxovým souborovým systémem, například ext4, nebo odkaz při kopírování vynechte.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Ke kopírování odkazů zapněte režim vývojáře",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows dovolí aplikacím vytvářet symbolické odkazy jen se zapnutým režimem vývojáře, takže Cmdr odkaz do umístění {path} nevytvořil. Nic se tam nezměnilo.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Zapněte režim vývojáře v Nastavení Windows (vyhledejte „Nastavení pro vývojáře“) a kopírujte znovu. Nebo odkaz při kopírování vynechte.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Váš nový soubor má jiný název",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Systém Windows tentokrát vysunutí nedovolil. Zkuste to znovu, nebo disk vysuňte v Průzkumníku souborů.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Něco se pokazilo a Cmdr nezjistil co.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows už má k serveru „{server}“ připojení pod jiným účtem a k jednomu serveru používá vždy jen jeden účet. Odpojte ostatní sdílené složky serveru „{server}“ a zkuste to znovu.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows otevírá sdílené složky jen na portu 445, ale server „{server}“ používá port {port}. Nastavte sdílení na serveru na port 445 a zkuste to znovu.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Při připojování ke sdílené složce „{share}“ na serveru „{server}“ se něco pokazilo. Zkuste to za chvíli znovu.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "Server „{server}“ toto připojení zašifrovat nedokáže a v Cmdru je zapnutá volba „Vždy vyžadovat šifrování SMB“. Zkontrolujte nastavení šifrování SMB na serveru.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "Server „{server}“ ukončil připojení, jakmile s ním Cmdr začal komunikovat. Možná umí jen SMB1, starý protokol pro sdílení souborů, který Cmdr nepodporuje. Pokud jde o starší NAS nebo router, zapněte v jeho nastavení SMB2 nebo novější.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Při zjišťování sdílených složek na serveru „{server}“ se něco pokazilo. Zkuste to za chvíli znovu.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Přesuňte je po jedné, nebo jednu z nich nejdřív přejmenujte.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Položku nelze zkopírovat přes její vlastní archiv",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Položku nelze přesunout přes její vlastní archiv",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Položka {source} je uvnitř archivu {archive}, takže by její zkopírování sem nahradilo tento archiv i vše ostatní, co v něm je. Nic se nezměnilo.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Položka {source} je uvnitř archivu {archive}, takže by její přesunutí sem nahradilo tento archiv i vše ostatní, co v něm je. Nic se nezměnilo.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Vyberte pro položku jinou složku a zkuste to znovu.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Tyto nové názvy nejde použít",
   "@errors.write.namedLeavesRefused.title": {

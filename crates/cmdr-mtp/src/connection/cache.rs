@@ -335,7 +335,7 @@ impl EventDebouncer {
     /// The coalescing key for a targeted (per-folder) refresh. A NUL can't occur
     /// in a device id or a path, so the two parts can't run together.
     pub(super) fn targeted_key(device_id: &str, affected_dir: &AppPath) -> String {
-        format!("{device_id}\0{}", affected_dir.as_str())
+        format!("{device_id}\0{}", affected_dir.wire())
     }
 
     /// Clears the debounce state for a device (called on disconnect).
@@ -470,7 +470,12 @@ mod path_handle_cache_tests {
     #[test]
     fn each_twin_row_resolves_to_its_own_object_and_the_shared_name_to_neither() {
         let row = |handle| {
-            super::super::twins::picked(storage_root(), ObjectHandle(handle), "IMG_1.JPG").expect("a twin row")
+            super::super::twins::picked(
+                storage_root(),
+                ObjectHandle(handle),
+                cmdr_fs::app_path::AppName::from_app_spelling("IMG_1.JPG").expect("a name"),
+            )
+            .expect("a twin row")
         };
         let mut cache = PathHandleCache::default();
         cache.record_listing(

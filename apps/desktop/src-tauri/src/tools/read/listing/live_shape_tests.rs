@@ -18,7 +18,7 @@ fn entry(name: &str, is_directory: bool, size: Option<u64>) -> FileEntry {
     FileEntry {
         size,
         modified_at: Some(1_700_000_000),
-        ..FileEntry::new(name.to_string(), format!("/x/{name}"), is_directory, false)
+        ..FileEntry::test_row(name, format!("/x/{name}"), is_directory, false)
     }
 }
 
@@ -160,16 +160,16 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
     assert!(problem.message.contains("subfolder"), "the refusal names the next move");
 }
 
-// `gate_local`'s link walk starts at `/`, so on Windows it places no `C:/…` folder (#1411).
-#[cfg(unix)]
+/// Every OS: on Windows the folder is a `C:/…` one, which `gate_local`'s link walk once
+/// placed from `/` and missed (#1411).
 #[tokio::test]
 async fn a_live_read_lists_a_real_folder_through_its_volume() {
     let dir = TestDir::new("live-real-read");
     let folder = dir.join("documents");
     std::fs::create_dir_all(folder.join("2024")).expect("dirs");
     std::fs::write(folder.join("receipt.pdf"), b"%PDF").expect("file");
-    let root = native_app_path(&dir).as_str().to_string();
-    let folder_text = native_app_path(&folder).as_str().to_string();
+    let root = native_app_path(&dir).wire().into_owned();
+    let folder_text = native_app_path(&folder).wire().into_owned();
     let facts = facts_for(&root);
     let resolved = resolve(
         &facts,
@@ -212,7 +212,7 @@ async fn a_live_read_lists_a_real_folder_through_its_volume() {
 #[tokio::test]
 async fn a_missing_folder_read_live_is_a_typed_miss_not_an_empty_listing() {
     let dir = TestDir::new("live-real-missing");
-    let root = native_app_path(&dir).as_str().to_string();
+    let root = native_app_path(&dir).wire().into_owned();
     let facts = facts_for(&root);
     let path = format!("{root}/gone");
     let resolved = resolve(
@@ -248,13 +248,11 @@ async fn a_missing_folder_read_live_is_a_typed_miss_not_an_empty_listing() {
 
 /// A file listed as a folder answered `unreachable`, "stopped answering … may have
 /// disconnected", about the boot disk itself (seen 2026-11-27 on a plain `.zip`).
-/// Unix only for the same reason as the real-folder read above (#1411).
-#[cfg(unix)]
 #[tokio::test]
 async fn a_file_read_live_is_not_a_folder_and_not_an_unreachable_volume() {
     let dir = TestDir::new("live-real-file");
     std::fs::write(dir.join("notes.zip"), b"PK").expect("write file");
-    let root = native_app_path(&dir).as_str().to_string();
+    let root = native_app_path(&dir).wire().into_owned();
     let facts = facts_for(&root);
     let path = format!("{root}/notes.zip");
     let resolved = resolve(

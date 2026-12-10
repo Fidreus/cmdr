@@ -315,7 +315,7 @@ async fn smb_integration_a_single_shot_write_leaves_as_one_compound_frame() {
         .await
         .unwrap()
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert_eq!(names, vec!["one-shot.bin".to_string()], "no leftovers; got {names:?}");
 
@@ -754,7 +754,7 @@ async fn smb_integration_a_refused_frame_to_a_final_name_writes_nothing_there() 
             .await
             .unwrap()
             .into_iter()
-            .map(|e| e.name)
+            .map(|e| e.name.wire().into_owned())
             .collect();
         assert!(
             names.is_empty(),
@@ -835,8 +835,8 @@ async fn smb_integration_a_create_new_temp_the_window_cant_frame_streams_without
 
     cmdr_fs::volume::conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &vol,
-        Path::new(&taken),
-        Path::new(&free),
+        &app_at(vol.root(), &taken),
+        &app_at(vol.root(), &free),
         &data,
     )
     .await;

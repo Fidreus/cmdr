@@ -77,6 +77,8 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
+
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
@@ -91,7 +93,7 @@ use crate::file_viewer::media::read_image_dimensions;
 use crate::file_viewer::{ArchiveFailureKind, Matcher, ViewerError};
 use crate::search::{format_local_date, format_local_datetime, format_size};
 use crate::security_log::ContentTool;
-use crate::tools::sensitive::{self, PROTECTED_NOTE, Protected};
+use crate::tools::sensitive::{self, GateStop, PROTECTED_NOTE, Protected};
 use crate::tools::{ToolError, ToolResult, fit_to_result_budget, is_virtual_path};
 
 pub use archive::{ArchiveContent, ArchiveEntry};
@@ -503,8 +505,16 @@ pub(crate) fn inspect_path_with(path: &str, ask: &TextAsk, cancel: &AtomicBool, 
     let owned = path.to_string();
     // Before anything opens the file, an archive's temp extraction included. A hung mount holds
     // this thread, and the runner abandons it (`unreachable`), which reads nothing either.
-    if let Err(reason) = sensitive::path_gate(path) {
-        return FileRow::protected(owned, reason);
+    match sensitive::path_gate(path) {
+        Ok(()) => {}
+        Err(GateStop::Protected(reason)) => return FileRow::protected(owned, reason),
+        // Nothing proves where the path goes: refused, ❌ never read on its name alone.
+        Err(GateStop::Unresolved | GateStop::TimedOut) => {
+            return FileRow::Unreadable {
+                path: owned,
+                reason: UnreadableReason::Io,
+            };
+        }
     }
     // The volume that holds the path: the longest registered mount root over it, else the
     // main drive. It is the archive's parent for routing, and the one place a path with no
@@ -519,19 +529,21 @@ pub(crate) fn inspect_path_with(path: &str, ask: &TextAsk, cancel: &AtomicBool, 
         return row;
     }
 
-    // The viewer and archive seams below still key by `std::path` text.
-    let p: &Path = &crate::app_text::as_std_path_text(path);
-    if let Some(row) = inspect_routed_path(&owned, p, &volume_id, ask, cancel, extract) {
+    // The route and the materializer read the app path; text that's none names no file.
+    let Ok(at) = crate::app_text::parse_on_volume(path) else {
+        return status_for(owned, ReadFailure::Io(ErrorKind::NotFound.into()));
+    };
+    if let Some(row) = inspect_routed_path(&owned, &at, &volume_id, ask, cancel, extract) {
         return row;
     }
-    match materialize_for_inspect(p, &volume_id, cancel) {
-        Ok(Some(materialized)) => return inspect_materialized(&owned, p, ask, cancel, materialized),
+    match materialize_for_inspect(&at, &volume_id, cancel) {
+        Ok(Some(materialized)) => return inspect_materialized(&owned, &at, ask, cancel, materialized),
         Ok(None) => {}
         Err(e) => return status_for(owned, ReadFailure::Viewer(e)),
     }
 
     // The plain pipeline opens the file itself: the app path crosses to its native file here.
-    // Text with none (no app path, or a place the OS can't name) is a file that isn't there.
+    // Text with none (a place the OS can't name) is a file that isn't there.
     let Some(native) = crate::app_text::native(path) else {
         return status_for(owned, ReadFailure::Io(ErrorKind::NotFound.into()));
     };
@@ -544,7 +556,7 @@ pub(crate) fn inspect_path_with(path: &str, ask: &TextAsk, cancel: &AtomicBool, 
     }
     let size = meta.len();
     match read_content(&native, size, ask, cancel) {
-        Ok(content) => ok_row(owned, p, Some(size), modified_secs(&meta), content),
+        Ok(content) => ok_row(owned, &at, Some(size), modified_secs(&meta), content),
         Err(failure) => status_for(owned, failure),
     }
 }
@@ -563,30 +575,30 @@ pub(crate) fn inspect_path_with(path: &str, ask: &TextAsk, cancel: &AtomicBool, 
 /// report today's date for a file committed years back.
 fn inspect_routed_path(
     owned: &str,
-    p: &Path,
+    at: &AppPath,
     volume_id: &str,
     ask: &TextAsk,
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> Option<FileRow> {
-    use crate::file_system::volume::manager::path_routes_over_its_parent;
+    use crate::file_system::volume::manager::app_path_routes_over_its_parent;
 
-    if !path_routes_over_its_parent(p) {
+    if !app_path_routes_over_its_parent(at) {
         return None;
     }
-    let materialized = match extract(p, volume_id, cancel) {
+    let materialized = match extract(at, volume_id, cancel) {
         Ok(Some(entry)) => entry,
         Ok(None) => return None,
         Err(e) => return Some(status_for(owned.to_string(), ReadFailure::Viewer(e))),
     };
-    Some(inspect_materialized(owned, p, ask, cancel, materialized))
+    Some(inspect_materialized(owned, at, ask, cancel, materialized))
 }
 
 /// Inspect a bounded local snapshot without reporting the temp's freshly-written mtime
 /// as the source file's. The guard removes the snapshot however classification ends.
 fn inspect_materialized(
     owned: &str,
-    source_path: &Path,
+    source_path: &AppPath,
     ask: &TextAsk,
     cancel: &AtomicBool,
     materialized: MaterializedFile,
@@ -599,21 +611,22 @@ fn inspect_materialized(
     }
 }
 
-/// An `ok` row: the metadata every kind shares, named after the requested path.
-fn ok_row(path: String, p: &Path, size: Option<u64>, modified_secs: Option<u64>, content: Content) -> FileRow {
+/// An `ok` row: the metadata every kind shares, named after the requested path `at` (its
+/// name, and the extension the MIME guess reads, as `Path::extension` reads one).
+fn ok_row(path: String, at: &AppPath, size: Option<u64>, modified_secs: Option<u64>, content: Content) -> FileRow {
     let (modified, modified_human) = spoken_modified(modified_secs);
+    let extension = at.extension().map(|ext| ext.wire().to_lowercase());
     FileRow::Ok(Box::new(InspectedFile {
         path,
-        name: p
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
-        extension: p.extension().map(|e| e.to_string_lossy().to_lowercase()),
+        name: at.file_name().map(|name| name.wire().into_owned()).unwrap_or_default(),
+        extension: extension.clone(),
         size_bytes: size,
         size_human: size.map(format_size),
         modified,
         modified_human,
-        mime: mime_guess::from_path(p).first().map(|m| m.essence_str().to_string()),
+        mime: extension
+            .and_then(|ext| mime_guess::from_ext(&ext).first())
+            .map(|m| m.essence_str().to_string()),
         content,
     }))
 }

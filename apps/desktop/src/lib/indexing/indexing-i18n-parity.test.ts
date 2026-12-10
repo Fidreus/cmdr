@@ -97,7 +97,6 @@ describe('indexing catalog parity (en)', () => {
     expect(tString('indexing.rescan.watcherChannelOverflow')).toBe(
       'A burst of filesystem activity overflowed the watcher channel. Running a fresh scan to stay accurate.',
     )
-    expect(tString('indexing.rescan.fallback')).toBe('Running a fresh drive scan to keep the index accurate.')
   })
 
   it('names the drive in the notice a disconnection leaves behind', () => {

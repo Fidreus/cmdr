@@ -19,56 +19,57 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4438 / 6428 keys have a screenshot (69%):** 2215 direct (34%), 2001 representative (31%), and 222 not shown
-(3%). 1793 remain uncoupled, and 197 are native surfaces a webview capture cannot reach.
+**Total: 4525 / 6747 keys have a screenshot (67%):** 2283 direct (34%), 2015 representative (30%), and 227 not shown
+(3%). 2017 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
 | aboutThis       |    168 |              0 |         9 |       174 |      0 |   351 |   50% |
 | adb             |      3 |              0 |         0 |        19 |      0 |    22 |   14% |
 | ai              |      1 |            172 |         0 |         0 |      0 |   173 |  100% |
-| askCmdr         |    176 |            322 |         3 |        48 |      0 |   549 |   91% |
+| askCmdr         |    176 |            327 |         3 |        48 |      0 |   554 |   91% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
-| commands        |    247 |              5 |         1 |        95 |      0 |   348 |   73% |
-| common          |      7 |              1 |         1 |        10 |      0 |    19 |   47% |
+| commands        |    286 |              5 |         1 |        92 |      0 |   384 |   76% |
+| common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
 | compare         |      0 |              0 |         0 |        63 |      0 |    63 |    0% |
-| crashReporter   |     12 |             11 |         0 |         0 |      0 |    23 |  100% |
+| crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    198 |            526 |         0 |         0 |      0 |   724 |  100% |
+| errors          |    213 |            529 |         0 |         0 |      0 |   742 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    170 |             62 |        11 |       373 |      0 |   616 |   39% |
-| fileOperations  |    130 |            110 |         7 |       143 |      0 |   390 |   63% |
+| fileExplorer    |    171 |             62 |        11 |       388 |      0 |   632 |   39% |
+| fileOperations  |    131 |            114 |         7 |       143 |      0 |   395 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
-| indexing        |     39 |             13 |         0 |        18 |      0 |    70 |   74% |
+| indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
 | main            |      7 |              0 |         0 |        56 |      2 |    65 |   11% |
-| menu            |      4 |              0 |         2 |         0 |    195 |   201 |    3% |
+| menu            |      4 |              0 |         2 |         0 |    203 |   209 |    3% |
 | mtp             |     18 |              3 |         0 |         0 |      0 |    21 |  100% |
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
 | notifications   |      0 |              0 |         0 |         1 |      0 |     1 |    0% |
 | onboarding      |     81 |             66 |        12 |        25 |      0 |   184 |   86% |
-| operationLog    |     30 |             83 |         0 |         0 |      0 |   113 |  100% |
+| operationLog    |     30 |             84 |         0 |         0 |      0 |   114 |  100% |
 | queryUi         |     36 |            130 |         0 |         0 |      0 |   166 |  100% |
 | queue           |     22 |             21 |         1 |         5 |      0 |    49 |   90% |
 | search          |      8 |             56 |         0 |         0 |      0 |    64 |  100% |
 | securityNotices |      0 |              0 |         0 |        16 |      0 |    16 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
 | servers         |     63 |             90 |        15 |        54 |      0 |   222 |   76% |
-| settings        |    429 |             65 |       120 |       345 |      0 |   959 |   64% |
-| shortcuts       |     37 |             46 |         0 |         0 |      0 |    83 |  100% |
-| stateRecovery   |      0 |              0 |         0 |        33 |      0 |    33 |    0% |
+| settings        |    439 |             65 |       124 |       372 |      0 |  1000 |   63% |
+| shortcuts       |     39 |             45 |         0 |         0 |      0 |    84 |  100% |
+| stateRecovery   |      0 |              0 |         0 |        54 |      0 |    54 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
+| sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
 | ui              |     39 |              0 |         4 |        33 |      0 |    76 |   57% |
-| updates         |      6 |             29 |         0 |         0 |      0 |    35 |  100% |
+| updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
 | viewer          |     25 |            110 |         0 |         0 |      0 |   135 |  100% |
-| whatsNew        |      8 |              1 |         0 |         2 |      0 |    11 |   82% |
+| whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review
 
-The run captured 388 surfaces. This section is regenerated every run, so it stays true as the UI changes.
+The run captured 397 surfaces. This section is regenerated every run, so it stays true as the UI changes.
 
 ### No key's screenshot (13)
 
@@ -76,17 +77,17 @@ No key is coupled to these images: every key they recorded is coupled to another
 dropping one costs no coverage. Worth considering, NOT an automatic delete. To drop one, remove its staging (or add it
 to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 
-- `settings-advanced-page-8` (133 keys, each coupled elsewhere)
-- `onboarding-fda-denied` (92 keys, each coupled elsewhere)
-- `expiration` (87 keys, each coupled elsewhere)
-- `settings-appearance-tint-page-2` (84 keys, each coupled elsewhere)
-- `settings-appearance-date-format` (79 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-done` (75 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-waiting` (73 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-scanning` (73 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-counting` (73 keys, each coupled elsewhere)
-- `settings-image-indexing-importance-counting-page-3` (73 keys, each coupled elsewhere)
-- `settings-appearance-listing-page-2` (51 keys, each coupled elsewhere)
+- `onboarding-fda-denied` (93 keys, each coupled elsewhere)
+- `expiration` (88 keys, each coupled elsewhere)
+- `settings-appearance-tint-page-2` (85 keys, each coupled elsewhere)
+- `settings-appearance-date-format` (80 keys, each coupled elsewhere)
+- `settings-appearance-date-format-page-3` (80 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-done` (76 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-waiting` (74 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-scanning` (74 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting` (74 keys, each coupled elsewhere)
+- `settings-image-indexing-importance-counting-page-3` (74 keys, each coupled elsewhere)
+- `settings-appearance-listing-page-2` (52 keys, each coupled elsewhere)
 - `viewer-encoding` (20 keys, each coupled elsewhere)
 - `toast-compare-needs-two-folders` (2 keys, each coupled elsewhere)
 

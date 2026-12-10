@@ -84,12 +84,12 @@ fn local_folder_is_a_repo(folder: &Path) -> bool {
         let Ok(kind) = entry.file_type() else {
             return false;
         };
-        entries.push(FileEntry::new(
-            entry.file_name().to_string_lossy().into_owned(),
-            entry.path().to_string_lossy().into_owned(),
-            kind.is_dir(),
-            kind.is_symlink(),
-        ));
+        let (name, path) = (entry.file_name(), entry.path());
+        let (name, path) = (name.to_string_lossy(), path.to_string_lossy());
+        // A probe, ❌ no listing: a name no row holds is none of the repo's names, so it's left out uncounted.
+        if let Ok(row) = FileEntry::from_listed_text(&name, &path, kind.is_dir(), kind.is_symlink()) {
+            entries.push(row);
+        }
     }
     is_restic_repo(&entries)
 }

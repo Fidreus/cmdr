@@ -33,12 +33,10 @@
 //! `boundary.through_outages`, so a dropped share is waited out by the scan's
 //! owner and the walk carries on from the directory it was listing.
 
-use std::borrow::Cow;
 use std::fmt;
-use std::path::{Path, PathBuf};
 use std::pin::Pin;
 
-use crate::app_path::{AppNameBuf, AppPath, AppPathBuf, ListedFolder, Namer};
+use crate::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
 use crate::entry::FileEntry;
 use crate::error_detail::ErrorDetail;
 use crate::log_error::{ErrorLogText, ErrorText, write_plain};
@@ -115,15 +113,6 @@ async fn unless_stopped<T>(
 /// A backend that grows one takes its own walk rather than a flag here.
 pub fn scan_tree<'a>(
     source: &'a dyn ScanSource,
-    path: &'a Path,
-    boundary: &'a ScanBoundary<'a>,
-) -> Walking<'a, CopyScanResult> {
-    Box::pin(async move { scan_tree_at(source, &bridged(path), boundary).await })
-}
-
-/// [`scan_tree`] for an app path.
-pub fn scan_tree_at<'a>(
-    source: &'a dyn ScanSource,
     path: &'a AppPath,
     boundary: &'a ScanBoundary<'a>,
 ) -> Walking<'a, CopyScanResult> {
@@ -133,22 +122,11 @@ pub fn scan_tree_at<'a>(
     })
 }
 
-/// A `std::path` caller's path, as the app path the walk speaks.
-fn bridged(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
-}
-
-/// The spelling the boundary's progress, recorder, and outage judge take: they still speak
-/// `std::path`, and the bridge hands back the exact native bytes.
-fn for_boundary(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
-}
-
 /// `name`, listed in `folder` (`dir`, its join decided once per level), as its child:
 /// [`ListedFolder`]'s join, so a remote or in-memory path never gains a Windows `\`, and a
 /// top with no canonical twin (a relative `src/album` a local engine hands its backend, a
-/// `..`) joins as the `std::path` walk joined it. A listed name is text the backend handed
-/// over, so an escape-range code point in it is literal, as the bridge reads it.
+/// `..`) joins as the `std::path` walk joined it. The name is a row's wire text, its app
+/// spelling (`AppName::from_listed_text`), escapes live.
 ///
 /// ❗ A name that isn't one plain name (`..`, a `/`, a `\` under a drive or UNC folder)
 /// fails the walk as the typed `InvalidName`, naming the folder that listed it, ❌ never a
@@ -161,7 +139,7 @@ fn child_of(folder: &ListedFolder<'_>, dir: &AppPath, name: &str) -> Result<AppP
             folder: dir.shown().into_owned(),
         }))
     };
-    let typed = AppNameBuf::from_typed(name, Namer::HOST).map_err(|_| refused())?;
+    let typed = AppName::from_listed_text(name).map_err(|_| refused())?;
     folder.join(&typed).map_err(|_| refused())
 }
 
@@ -194,14 +172,13 @@ fn scan_tree_keeping<'a>(
     files: &'a mut Option<Vec<ScannedFile>>,
 ) -> Walking<'a, CopyScanResult> {
     Box::pin(async move {
-        let native = for_boundary(path);
         let top = boundary
-            .through_outages(&native, || unless_stopped(source, boundary, source.scan_stat(path)))
+            .through_outages(path, || unless_stopped(source, boundary, source.scan_stat(path)))
             .await?;
         if !top.is_directory {
             let size = top.size.unwrap_or(0);
             keep(files, &top);
-            boundary.file(&native, size).await?;
+            boundary.file(path, size).await?;
             return Ok(CopyScanResult {
                 file_count: 1,
                 dir_count: 0,
@@ -242,15 +219,10 @@ fn keep(files: &mut Option<Vec<ScannedFile>>, entry: &FileEntry) {
 /// boundary here would have nowhere to send its counts and nothing to ask.
 /// [`scan_trees`] is the one a scan preview drives, and the one a person can
 /// cancel.
-pub fn scan_one<'a>(source: &'a dyn ScanSource, path: &'a Path) -> Walking<'a, CopyScanResult> {
-    Box::pin(async move { scan_one_at(source, &bridged(path)).await })
-}
-
-/// [`scan_one`] for an app path.
-pub fn scan_one_at<'a>(source: &'a dyn ScanSource, path: &'a AppPath) -> Walking<'a, CopyScanResult> {
+pub fn scan_one<'a>(source: &'a dyn ScanSource, path: &'a AppPath) -> Walking<'a, CopyScanResult> {
     Box::pin(async move {
         let boundary = ScanBoundary::silent();
-        scan_tree_at(source, path, &boundary).await
+        scan_tree(source, path, &boundary).await
     })
 }
 
@@ -261,18 +233,6 @@ pub fn scan_one_at<'a>(source: &'a dyn ScanSource, path: &'a AppPath) -> Walking
 /// trait promises. It is also what carries the stop, so every path in the batch
 /// answers to the same Cancel.
 pub fn scan_trees<'a>(
-    source: &'a dyn ScanSource,
-    paths: &'a [PathBuf],
-    boundary: &'a ScanBoundary<'a>,
-) -> Walking<'a, BatchScanResult> {
-    Box::pin(async move {
-        let paths: Vec<AppPathBuf> = paths.iter().map(|path| bridged(path).into_owned()).collect();
-        scan_trees_at(source, &paths, boundary).await
-    })
-}
-
-/// [`scan_trees`] for app paths.
-pub fn scan_trees_at<'a>(
     source: &'a dyn ScanSource,
     paths: &'a [AppPathBuf],
     boundary: &'a ScanBoundary<'a>,
@@ -286,7 +246,7 @@ pub fn scan_trees_at<'a>(
         }
         Ok(BatchScanResult {
             files,
-            ..fold_batch_at(per_path)
+            ..fold_batch(per_path)
         })
     })
 }
@@ -298,17 +258,7 @@ pub fn scan_trees_at<'a>(
 /// callers that need them read `per_path`. Public because a backend with its own
 /// batch strategy (SMB's oracle short-circuit, MTP's parent grouping) still owes
 /// the same fold.
-pub fn fold_batch(per_path: Vec<(PathBuf, CopyScanResult)>) -> BatchScanResult {
-    fold_batch_at(
-        per_path
-            .into_iter()
-            .map(|(path, scan)| (bridged(&path).into_owned(), scan))
-            .collect(),
-    )
-}
-
-/// [`fold_batch`] for app paths.
-pub fn fold_batch_at(per_path: Vec<(AppPathBuf, CopyScanResult)>) -> BatchScanResult {
+pub fn fold_batch(per_path: Vec<(AppPathBuf, CopyScanResult)>) -> BatchScanResult {
     let mut aggregate = CopyScanResult {
         file_count: 0,
         dir_count: 0,
@@ -354,14 +304,14 @@ pub fn conflicts_against(source_items: &[SourceItemInfo], dest_entries: &[FileEn
         let existing = dest_entries.iter().find(|entry| entry.name == item.name).or_else(|| {
             dest_entries
                 .iter()
-                .find(|entry| crate::name_fold::differ_only_in_form(&entry.name, &item.name))
+                .find(|entry| crate::name_fold::differ_only_in_form(&entry.name.wire(), &item.name))
         });
         let Some(existing) = existing else {
             continue;
         };
         conflicts.push(ScanConflict {
             source_path: item.name.clone(),
-            dest_path: existing.path.clone(),
+            dest_path: existing.path.wire().into_owned(),
             source_size: item.size,
             dest_size: existing.size.unwrap_or(0),
             source_modified: item.modified,
@@ -380,15 +330,6 @@ pub fn conflicts_against(source_items: &[SourceItemInfo], dest_entries: &[FileEn
 /// promise that a destination which isn't there yet answers an empty list; that
 /// method's doc says why the promise exists.
 pub fn scan_conflicts<'a>(
-    source: &'a dyn ScanSource,
-    source_items: &'a [SourceItemInfo],
-    dest_path: &'a Path,
-) -> Walking<'a, Vec<ScanConflict>> {
-    Box::pin(async move { scan_conflicts_at(source, source_items, &bridged(dest_path)).await })
-}
-
-/// [`scan_conflicts`] for an app path.
-pub fn scan_conflicts_at<'a>(
     source: &'a dyn ScanSource,
     source_items: &'a [SourceItemInfo],
     dest_path: &'a AppPath,
@@ -426,12 +367,11 @@ fn walk_directory<'a>(
         loop {
             if let Some(dir) = opening.take() {
                 into.dir_count += 1;
-                let native = for_boundary(&dir);
-                boundary.dir(&native).await?;
+                boundary.dir(&dir).await?;
                 // A listing a dropped session cut off runs again once the owner has
                 // waited it out; its entries are counted only after it answers.
                 let entries = boundary
-                    .through_outages(&native, || unless_stopped(source, boundary, source.scan_list(&dir)))
+                    .through_outages(&dir, || unless_stopped(source, boundary, source.scan_list(&dir)))
                     .await?;
                 inside.push((dir, entries.into_iter()));
             }
@@ -443,10 +383,10 @@ fn walk_directory<'a>(
             let folder = ListedFolder::new(dir);
             for entry in entries.by_ref() {
                 // An OS junk file the transfer leaves out is no part of it (#314, #1305).
-                if boundary.leaves_out(&entry.name, entry.is_directory && !entry.is_symlink) {
+                if boundary.leaves_out(&entry.name.wire(), entry.is_directory && !entry.is_symlink) {
                     continue;
                 }
-                let child = child_of(&folder, dir, &entry.name)?;
+                let child = child_of(&folder, dir, &entry.name.wire())?;
                 // ❗ A symlinked directory is ONE entry, never a subtree. Following
                 // one double-counts its target (Android's `/sdcard` and
                 // `/storage/emulated/0` are the same bytes) and a link pointing at
@@ -462,7 +402,7 @@ fn walk_directory<'a>(
                 into.file_count += 1;
                 into.total_bytes += size;
                 into.dedup_bytes += size;
-                boundary.file(&for_boundary(&child), size).await?;
+                boundary.file(&child, size).await?;
             }
             if opening.is_none() {
                 inside.pop();

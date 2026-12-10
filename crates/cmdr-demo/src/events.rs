@@ -9,7 +9,7 @@
 //! readings (no archives here), the MCP error ring, the TCC-restricted set, the
 //! stale-mount check, and analytics. None has a browser counterpart.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
 
 use cmdr_fs::volume::friendly_error::{
@@ -221,8 +221,8 @@ impl ListingEvents for DemoEvents {
                         listing_id,
                         total_count,
                         hidden_count,
-                        volume_root: volume_root.into_string(),
-                        stored_path: stored_path.map(AppPathBuf::into_string),
+                        volume_root: volume_root.wire().into_owned(),
+                        stored_path: stored_path.map(|path| path.wire().into_owned()),
                         effective_sort_by,
                         share_parent: None,
                         at_volume_top,
@@ -247,7 +247,7 @@ impl ListingEvents for DemoEvents {
     }
 
     fn respelled(&self, id: &ListingId, path: &AppPath) {
-        let path = path.as_str().to_string();
+        let path = path.wire().into_owned();
         self.send(
             "listing-respelled",
             ListingPathEvent {

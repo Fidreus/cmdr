@@ -39,7 +39,7 @@ pub async fn delete_volume_files_for_test(
     events: &dyn super::event_sinks::OperationEventSink,
     operation_id: &str,
     state: &std::sync::Arc<super::state::WriteOperationState>,
-    sources: &[std::path::PathBuf],
+    sources: &[cmdr_fs::app_path::AppPathBuf],
     config: &super::types::WriteOperationConfig,
 ) -> Result<(), super::types::WriteOperationError> {
     delete_volume_files_with_progress_inner(volume, volume_id, events, operation_id, state, sources, config).await

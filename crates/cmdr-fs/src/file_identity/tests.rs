@@ -112,6 +112,38 @@ mod by_path {
         assert_eq!(FileId::of_open(&file), opened, "the handle still names the first");
     }
 
+    /// The index's hardlink dedup keys on these two (#1466): on Windows no `Metadata`
+    /// carries them, so the one-open `lstat` must read them through its handle.
+    #[test]
+    fn an_lstat_reads_a_hard_links_id_and_link_count() {
+        let dir = tempfile::tempdir().unwrap();
+        let (original, link, sibling) = (dir.path().join("a.txt"), dir.path().join("b.txt"), dir.path().join("c"));
+        fs::write(&original, b"xyz").unwrap();
+        fs::hard_link(&original, &link).unwrap();
+        fs::write(&sibling, b"x").unwrap();
+
+        let (a, b, c) = (
+            NodeStat::lstat(&original).unwrap(),
+            NodeStat::lstat(&link).unwrap(),
+            NodeStat::lstat(&sibling).unwrap(),
+        );
+        assert_eq!(a.link_count(), Some(2));
+        assert_eq!(c.link_count(), Some(1));
+        assert!(a.id().is_some());
+        assert_eq!(a.id(), b.id(), "two links, one node");
+        assert_ne!(a.id(), c.id());
+        assert_eq!(
+            a.id(),
+            FileId::at(&original, Follow::NotLinks),
+            "the same id space as the path reader"
+        );
+        assert_eq!(a.metadata().len(), 3);
+        assert_eq!(
+            NodeStat::lstat(&dir.path().join("missing")).unwrap_err().kind(),
+            std::io::ErrorKind::NotFound
+        );
+    }
+
     #[test]
     fn a_folder_has_an_id_of_its_own() {
         let dir = tempfile::tempdir().unwrap();

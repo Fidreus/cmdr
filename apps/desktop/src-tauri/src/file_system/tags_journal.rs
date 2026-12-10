@@ -80,11 +80,11 @@ impl TagWrites {
                     source_volume_id: file.volume_id,
                     source_dir: path
                         .and_then(PathArithmetic::parent)
-                        .map(|dir| dir.as_str().to_owned())
+                        .map(|dir| dir.wire().into_owned())
                         .unwrap_or_default(),
                     source_name: path
                         .and_then(PathArithmetic::file_name)
-                        .map(str::to_owned)
+                        .map(|name| name.wire().into_owned())
                         .unwrap_or_default(),
                     dest_volume_id: None,
                     dest_dir: None,

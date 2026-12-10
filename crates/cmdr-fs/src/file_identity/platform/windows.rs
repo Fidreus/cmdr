@@ -44,6 +44,12 @@ pub(crate) fn file_id_at(path: &Path, follow: Follow) -> std::io::Result<Option<
     Ok(file_id_of_open(&file))
 }
 
+/// `Metadata` carries no id here, so the id comes through a handle on `path` (the link
+/// itself, as the caller's `lstat` describes it).
+pub(crate) fn file_id_of_lstat(_metadata: &Metadata, path: &Path) -> Option<FileId> {
+    file_id_at(path, Follow::NotLinks).ok().flatten()
+}
+
 /// The node an open handle names, with no second open by path (so nothing swapped in at the
 /// name between the caller's open and this read can answer for it).
 pub(crate) fn file_id_of_open(file: &std::fs::File) -> Option<FileId> {
@@ -194,6 +200,26 @@ pub(crate) fn device_of(_metadata: &Metadata) -> Option<DeviceId> {
 
 pub(crate) fn link_count(_metadata: &Metadata) -> Option<u64> {
     None
+}
+
+/// One handle on the item (a final link followed or not, per `follow`), asked for its
+/// metadata, its id (the same `FileIdInfo` read every other reader here makes, so the ids
+/// compare), and its link count (`GetFileInformationByHandle`'s `nNumberOfLinks`). An open
+/// that fails (a file held without delete sharing, like `pagefile.sys`; access denied) falls
+/// back to `metadata` / `symlink_metadata`, whose own fallback answers those, with no id or
+/// count: the error a caller sees is the one that std read would give.
+pub(crate) fn read_node(path: &Path, follow: Follow) -> std::io::Result<super::super::NodeParts> {
+    let Ok(file) = open_for_id(path, follow) else {
+        let metadata = match follow {
+            Follow::Links => std::fs::metadata(path)?,
+            Follow::NotLinks => std::fs::symlink_metadata(path)?,
+        };
+        return Ok((metadata, None, None));
+    };
+    let metadata = file.metadata()?;
+    let id = file_id_of_open(&file);
+    let links = file_index(file.as_raw_handle()).map(|info| u64::from(info.nNumberOfLinks));
+    Ok((metadata, id, links))
 }
 
 #[cfg(test)]

@@ -6,18 +6,15 @@
 //! returns is [`EditError`], in its own leaf so `remote` can name it too.
 
 use crate::rt::Instant;
-use cmdr_fs::app_path::AppPath;
-#[cfg(not(target_family = "wasm"))]
-use cmdr_fs::app_path::AppPathBuf;
-use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use super::super::OperationEventSink;
 use super::super::host::EngineHost;
-use super::super::in_flight_temps::{self, RecordHome};
+use super::super::in_flight_temps::{self, VolumeHome};
 use super::super::state::WriteOperationState;
 use super::super::transfer::leftover_cleanup::{LeftBehind, finish_in_background};
 use super::super::transfer::recovered_name::{KeptNewData, take_kept_originals, with_originals_kept};
@@ -51,7 +48,7 @@ use cmdr_fs::volume::{ConnectionState, Volume};
 /// the caller emits its terminal event: see [`show_the_edit`].
 pub(super) async fn run_managed_edit<T, F>(
     parent_volume_id: &str,
-    archive_path: PathBuf,
+    archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     remote_progress: RemoteProgressObserver,
     plan_and_apply: F,
@@ -84,31 +81,18 @@ where
 /// app's own swap many seconds late or not at all (a pane stayed stale until
 /// re-entered, getcmdr/cmdr-reports#55), and a remote parent has no watch at all.
 /// The parsed index goes first, since the cache key can miss the change.
-async fn show_the_edit(host: &EngineHost, parent_volume_id: &str, archive_path: &Path) {
-    host.volumes().forget_archive_index(&archive_app_path(archive_path));
+async fn show_the_edit(host: &EngineHost, parent_volume_id: &str, archive: &AppPath) {
+    host.volumes().forget_archive_index(archive);
     host.listings()
-        .refresh_archive_listings(parent_volume_id, archive_path)
+        .refresh_archive_listings(parent_volume_id, archive)
         .await;
-}
-
-/// The edited archive as the registry names it (`OperationVolumes::forget_archive_index`):
-/// a path on the local disk as the OS spells it (Windows' `C:\…` is the app's `C:/…`, which
-/// the routed archive's id hashes from its native file), anything else (a scheme path on a
-/// remote parent, a name that isn't Unicode text) through the bridge, its text as held.
-/// A page in the browser has no disk, so there it's the bridge's text.
-fn archive_app_path(archive_path: &Path) -> Cow<'_, AppPath> {
-    #[cfg(not(target_family = "wasm"))]
-    if let Ok(app) = AppPathBuf::from_native_unicode(archive_path) {
-        return Cow::Owned(app);
-    }
-    crate::wire_paths::seam_path(archive_path)
 }
 
 /// [`run_managed_edit`]'s dispatch: the closure on the real file for a local
 /// parent, or pull-apply-upload-swap for a remote one.
 async fn apply_local_or_remote<T, F>(
     parent_volume_id: &str,
-    archive_path: PathBuf,
+    archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
     remote_progress: RemoteProgressObserver,
     plan_and_apply: F,
@@ -122,8 +106,11 @@ where
     let is_remote = parent.as_ref().is_some_and(|p| !p.supports_local_fs_access());
 
     if !is_remote {
-        // LOCAL: run plan+apply on the real archive file (mutator temp+rename).
-        let path = archive_path.clone();
+        // LOCAL: run plan+apply on the real archive file (mutator temp+rename), at the
+        // start's crossing (`wire_paths::engine_path`), whose text the mutator's errors
+        // carry: the local engines' crossing, which item 6 of `docs/specs/app-path-close.md`
+        // moves to `to_native` once their text exits read the app's spelling.
+        let path = crate::wire_paths::engine_path(&archive_path);
         let applying = state
             .scope()
             .host()
@@ -132,7 +119,7 @@ where
         return match applying.await {
             Ok(result) => result,
             Err(join) => Err(EditError::Op(WriteOperationError::IoError {
-                path: archive_path.display().to_string(),
+                path: crate::transfer::volume::failed_path_text(&archive_path),
                 message: format!("archive edit task failed: {join}").into(),
             })),
         };
@@ -153,7 +140,7 @@ where
 /// Maps a mutator failure onto the typed `WriteOperationError` the FE renders.
 /// `Cancelled` never reaches here (it's handled as a `write-cancelled`).
 pub(super) fn to_write_error(archive_path: &Path, err: MutationError) -> WriteOperationError {
-    let path = archive_path.display().to_string();
+    let path = crate::wire_paths::path_text(archive_path);
     match err {
         MutationError::Cancelled => WriteOperationError::Cancelled {
             message: "the archive edit was cancelled".into(),
@@ -274,11 +261,11 @@ fn hand_off_temps(
     if state.backend_abort.is_cancelled() {
         return Vec::new();
     }
-    let temps = std::mem::take(&mut *state.in_flight_temps.lock_ignore_poison());
+    let temps = std::mem::take(&mut *state.in_flight_volume_temps.lock_ignore_poison());
     if temps.is_empty() {
         return Vec::new();
     }
-    let home = RecordHome::volume_space(parent_volume_id);
+    let home = VolumeHome::new(parent_volume_id);
     let Some(volume) = volume else {
         // The drive left: its next arrival's sweep removes them.
         for temp in &temps {
@@ -450,7 +437,7 @@ impl MutatorHooks {
     pub(super) fn emit_scan_progress(
         &self,
         tally: super::fresh_plan::PlanProgress<'_>,
-        current_dir: Option<&Path>,
+        current_dir: Option<&AppPath>,
         force: bool,
     ) {
         {
@@ -471,7 +458,11 @@ impl MutatorHooks {
             tally.bytes,
             0,
         )
-        .with_scan_meta(current_dir.map(|dir| dir.display().to_string()), tally.dirs, None);
+        .with_scan_meta(
+            current_dir.map(crate::transfer::volume::failed_path_text),
+            tally.dirs,
+            None,
+        );
         self.emit(event);
     }
 
@@ -650,32 +641,3 @@ impl MutationHooks for MutatorHooks {
 #[cfg(test)]
 #[path = "engine_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-mod archive_app_path_tests {
-    use super::*;
-
-    /// A zip on the local disk reaches the registry as the OS spells it, so on
-    /// Windows its `C:\…` native path is the routed archive's `C:/…`; a scheme
-    /// path keeps its text.
-    #[test]
-    fn the_registry_reads_a_local_zip_as_the_os_spells_it() {
-        let dir = cmdr_fs::testing::TestDir::new("archive_app_path");
-        let zip = dir.join("bundle.zip");
-        let crossed = archive_app_path(&zip);
-        assert!(
-            matches!(crossed, Cow::Owned(_)),
-            "a scratch dir's zip reads as the OS spells it"
-        );
-        assert!(
-            !crossed.as_str().contains('\\'),
-            "an app path, separated by `/`: {}",
-            crossed.as_str()
-        );
-        assert!(crossed.as_str().ends_with("/bundle.zip"));
-        assert_eq!(
-            archive_app_path(Path::new("smb://nas/share/bundle.zip")).as_str(),
-            "smb://nas/share/bundle.zip"
-        );
-    }
-}

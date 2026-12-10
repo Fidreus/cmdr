@@ -72,7 +72,7 @@ async fn read_dest_file(dest: &Arc<dyn Volume>, path: &AppPath) -> Vec<u8> {
     let mut stream = dest
         .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("dest missing {path}: {e:?}"));
+        .unwrap_or_else(|e| panic!("dest missing {path}: {e:?}", path = path.wire()));
     let mut out = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
         out.extend_from_slice(&chunk.expect("chunk"));
@@ -338,7 +338,7 @@ async fn a_copy_mixing_a_snapshot_with_real_git_files_refuses_whole() {
         .await;
 
     assert!(
-        matches!(&answer, Err(cmdr_operations::WriteOperationError::SourcesSpanVolumes { path }) if Path::new(path) == snapshot),
+        matches!(&answer, Err(cmdr_operations::WriteOperationError::SourcesSpanVolumes { path }) if crate::native_text::os_path(path) == snapshot),
         "{answer:?}"
     );
     cleanup(&dir);

@@ -14,7 +14,7 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic as _};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -70,7 +70,7 @@ async fn children(vol: &Arc<dyn Volume>, path: &str) -> Vec<String> {
         .await
         .expect("directory should be listable")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     names.sort();
     names
@@ -87,7 +87,7 @@ async fn subtree(vol: &Arc<dyn Volume>, root: &str) -> Vec<String> {
             .await
             .expect("listable")
         {
-            let full = format!("{}/{}", dir.trim_end_matches('/'), entry.name);
+            let full = format!("{}/{}", dir.trim_end_matches('/'), entry.name.wire());
             out.push(
                 full.strip_prefix(root)
                     .unwrap_or(&full)
@@ -128,7 +128,7 @@ async fn duplicating_a_file_in_place_on_one_volume_renames_it_and_never_prompts(
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/photos")),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -183,7 +183,7 @@ async fn duplicating_a_whole_series_at_once_gives_every_source_its_own_name() {
             PathBuf::from("/photos/photo (2).jpg"),
         ]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/photos")),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -256,7 +256,7 @@ async fn duplicating_a_folder_in_place_lands_the_whole_subtree_under_the_renamed
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/photos")),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -301,7 +301,7 @@ async fn duplicating_an_empty_folder_in_place_lands_an_empty_sibling() {
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/photos")),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -341,7 +341,7 @@ async fn a_pre_known_conflict_naming_the_source_itself_does_not_skip_the_duplica
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/photos")),
+        app_path!("/photos"),
         &config,
     )
     .await
@@ -381,7 +381,7 @@ async fn a_genuine_conflict_on_one_volume_still_raises_the_normal_flow() {
         Arc::clone(&volume),
         &crate::testing::app_paths_of(&[PathBuf::from("/from/photo.jpg")]),
         Arc::clone(&volume),
-        &crate::testing::app_path_of(Path::new("/to")),
+        app_path!("/to"),
         &duplicate_config(),
     )
     .await
@@ -430,9 +430,9 @@ async fn resolve(
     };
     resolve_volume_conflict(
         source_volume,
-        &crate::testing::app_path_of(Path::new(source_path)),
+        &crate::testing::app_path_buf(source_path),
         dest_volume,
-        &crate::testing::app_path_of(Path::new(dest_path)),
+        &crate::testing::app_path_buf(dest_path),
         &config,
         events,
         "op-resolve",
@@ -605,8 +605,8 @@ async fn moving_a_file_into_its_own_folder_on_one_volume_leaves_it_alone() {
         "op-volume-move-in-place",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/photos/photo.jpg")],
-        Path::new("/photos"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/photos/photo.jpg")]),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -656,8 +656,8 @@ async fn moving_into_a_case_differing_folder_on_one_volume_really_moves() {
         "op-volume-move-case-differing-folder",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/DCIM/photo.jpg")],
-        Path::new("/dcim"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/DCIM/photo.jpg")]),
+        app_path!("/dcim"),
         &duplicate_config(),
     )
     .await
@@ -720,8 +720,8 @@ async fn moving_a_folder_into_its_own_parent_on_one_volume_leaves_the_subtree_al
         "op-volume-move-folder-in-place",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/photos/docs")],
-        Path::new("/photos"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/photos/docs")]),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await
@@ -762,11 +762,11 @@ async fn a_mixed_move_batch_on_one_volume_leaves_the_local_source_and_moves_the_
         "op-volume-move-mixed",
         &state,
         Arc::clone(&volume),
-        &[
+        &crate::testing::app_paths_of(&[
             PathBuf::from("/photos/photo.jpg"),
             PathBuf::from("/elsewhere/notes.txt"),
-        ],
-        Path::new("/photos"),
+        ]),
+        app_path!("/photos"),
         &duplicate_config(),
     )
     .await

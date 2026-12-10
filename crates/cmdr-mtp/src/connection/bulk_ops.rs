@@ -4,8 +4,8 @@ use log::debug;
 
 use super::errors::MtpConnectionError;
 use super::storage_path::{storage_path, storage_root};
-use super::{MtpConnectionManager, std_path_for_host, twins};
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
+use super::{MtpConnectionManager, twins};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -95,10 +95,7 @@ impl MtpConnectionManager {
         match self.list_directory(device_id, storage_id, path).await {
             Ok(entries) if !entries.is_empty() => {
                 // Directory with contents: recurse using entries directly
-                boundary
-                    .dir(&std_path_for_host(caller_path))
-                    .await
-                    .map_err(|_| scan_cancelled(device_id))?;
+                boundary.dir(caller_path).await.map_err(|_| scan_cancelled(device_id))?;
                 let mut result = self
                     .scan_entries(device_id, storage_id, entries, caller_path, boundary)
                     .await?;
@@ -112,16 +109,13 @@ impl MtpConnectionManager {
                 boundary.check().await.map_err(|_| scan_cancelled(device_id))?;
                 if let Some(result) = self.try_scan_as_file(device_id, storage_id, path).await {
                     boundary
-                        .file(&std_path_for_host(caller_path), result.total_bytes)
+                        .file(caller_path, result.total_bytes)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     return Ok(result);
                 }
                 // Empty directory
-                boundary
-                    .dir(&std_path_for_host(caller_path))
-                    .await
-                    .map_err(|_| scan_cancelled(device_id))?;
+                boundary.dir(caller_path).await.map_err(|_| scan_cancelled(device_id))?;
                 Ok(CopyScanResult {
                     file_count: 0,
                     dir_count: 1,
@@ -145,7 +139,7 @@ impl MtpConnectionManager {
                 );
                 if let Some(result) = self.try_scan_as_file(device_id, storage_id, path).await {
                     boundary
-                        .file(&std_path_for_host(caller_path), result.total_bytes)
+                        .file(caller_path, result.total_bytes)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     return Ok(result);
@@ -194,25 +188,21 @@ impl MtpConnectionManager {
                 // listing is the round trip, and asking after it is a Cancel the
                 // person waits out.
                 // An OS junk file the transfer leaves out is no part of it (#314, #1305).
-                if boundary.leaves_out(&entry.name, entry.is_directory) {
+                if boundary.leaves_out(&entry.name.wire(), entry.is_directory) {
                     continue;
                 }
-                // A listed row's name is one plain name (`directory_ops::entry_for_object`),
-                // spelled as the app spells its row (the listed-name door, #1310).
-                let Some(caller_child) = AppName::from_listed_text(&entry.name)
-                    .ok()
-                    .and_then(|name| caller_folder.join(&name).ok())
-                else {
+                // A listed row's name is one plain name by its type (`directory_ops::entry_for_object`).
+                let Ok(caller_child) = caller_folder.join(entry.name.as_app_name()) else {
                     continue;
                 };
                 if entry.is_directory {
                     boundary
-                        .dir(&std_path_for_host(&caller_child))
+                        .dir(&caller_child)
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     dir_count += 1;
                     // One list_directory call per subdirectory
-                    let children = self.list_directory(device_id, storage_id, &entry.path).await?;
+                    let children = self.list_directory(device_id, storage_id, &entry.path.wire()).await?;
                     boundary.check().await.map_err(|_| scan_cancelled(device_id))?;
                     if !children.is_empty() {
                         descend = Some((caller_child, children));
@@ -220,7 +210,7 @@ impl MtpConnectionManager {
                     }
                 } else {
                     boundary
-                        .file(&std_path_for_host(&caller_child), entry.size.unwrap_or(0))
+                        .file(&caller_child, entry.size.unwrap_or(0))
                         .await
                         .map_err(|_| scan_cancelled(device_id))?;
                     file_count += 1;
@@ -263,10 +253,10 @@ impl MtpConnectionManager {
         let path_buf = storage_path(path)?;
         let parent = twins::folder_of(&path_buf)?;
 
-        let parent_entries = self.list_directory(device_id, storage_id, parent.as_str()).await.ok()?;
+        let parent_entries = self.list_directory(device_id, storage_id, &parent.wire()).await.ok()?;
 
         // By path, not name: a twin's row path is the one entry that's its object.
-        let entry = parent_entries.iter().find(|e| e.path == path_buf.as_str())?;
+        let entry = parent_entries.iter().find(|e| e.path == path_buf.wire())?;
 
         if entry.is_directory {
             // It's a directory, not a file. Let caller handle it.

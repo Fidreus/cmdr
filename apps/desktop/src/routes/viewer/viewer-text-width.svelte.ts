@@ -1,3 +1,5 @@
+import { observeResizeDeferred } from '#lib/utils/resize-observer-deferred.js'
+
 /** Tracks the width available for line text inside the given content ref: the
  *  scroll container's client width minus the `.line` row padding and the gutter
  *  (line number + its margin). Used by the viewer's height-map logic to wrap
@@ -63,17 +65,15 @@ export function createTextWidthTracker(deps: TextWidthDeps) {
   function runResizeEffect(): (() => void) | undefined {
     const ref = deps.getContentRef()
     if (!ref) return undefined
-    const observer = new ResizeObserver(() => {
+    // Deferred: a new width reflows the height map, which re-windows the rows mid-round.
+    const disconnect = observeResizeDeferred(ref, () => {
       measure(ref)
     })
-    observer.observe(ref)
     // Initial measurement after mount
     requestAnimationFrame(() => {
       measure(ref)
     })
-    return () => {
-      observer.disconnect()
-    }
+    return disconnect
   }
 
   /** Re-measures when visible lines first appear: `ResizeObserver` won't fire if the

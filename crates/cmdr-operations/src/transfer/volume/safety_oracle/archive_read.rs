@@ -83,20 +83,21 @@ async fn read_entries(store: &Arc<InMemoryVolume>, path: &str, host: &VolumeHost
     let parent = Arc::clone(store) as Arc<dyn Volume>;
     let archive = ArchiveVolume::new_at(parent, root.clone(), ArchiveFormat::Zip, host.clone());
     let mut entries = Vec::new();
-    let mut folders = vec![root.as_str().to_owned()];
+    let mut folders = vec![root.wire().into_owned()];
     while let Some(folder) = folders.pop() {
         let listed = archive.list_directory(app(&folder)?, None).await.ok()?;
         for entry in listed {
             let inner = entry
                 .path
-                .strip_prefix(root.as_str())?
+                .wire()
+                .strip_prefix(&*root.wire())?
                 .trim_start_matches('/')
                 .to_owned();
             if entry.is_directory {
-                folders.push(entry.path.clone());
+                folders.push(entry.path.wire().into_owned());
                 entries.push((inner, Node::Dir));
             } else {
-                let bytes = read_entry(&archive, &entry.path).await?;
+                let bytes = read_entry(&archive, &entry.path.wire()).await?;
                 entries.push((
                     inner,
                     Node::File {

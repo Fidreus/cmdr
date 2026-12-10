@@ -96,7 +96,7 @@ impl FileRun<'_> {
     /// write reads through, and a Cancel ends it within a chunk. A read that
     /// fails is the open's failure: the next pass opens and measures again.
     pub(super) async fn measure(&self, stream: Box<dyn VolumeReadStream>) -> Result<u64, Stop> {
-        let (state, source_path) = (self.state, self.source_path);
+        let (state, source_path) = (self.state, self.source_app);
         set_task_phase(TaskPhase::Measuring);
         log::info!(
             target: "copy",

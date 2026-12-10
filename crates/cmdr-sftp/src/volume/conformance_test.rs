@@ -12,8 +12,6 @@
 //! five contracts `volume::conformance` holds every backend to. SFTP has no
 //! in-process double, and the answers that matter are the server's.
 
-use std::path::Path;
-
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::conformance;
 
@@ -51,7 +49,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_listing_dates_are_claimed(&volume, Path::new(&dir)).await;
+    conformance::assert_listing_dates_are_claimed(&volume, &app_at(&volume, &dir)).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -76,7 +74,12 @@ async fn a_forceless_rename_refuses_an_existing_destination_on_a_posix_rename_se
         .await
         .expect(FIXTURE);
 
-    conformance::assert_rename_refuses_an_existing_destination(&volume, Path::new(&source), Path::new(&target)).await;
+    conformance::assert_rename_refuses_an_existing_destination(
+        &volume,
+        &app_at(&volume, &source),
+        &app_at(&volume, &target),
+    )
+    .await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -93,7 +96,7 @@ async fn create_file_refuses_to_clobber() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, Path::new(&notes), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &app_at(&volume, &notes), b"new").await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -112,8 +115,8 @@ async fn write_from_stream_create_new_refuses_to_clobber() {
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        Path::new(&notes),
-        Path::new(&fresh),
+        &app_at(&volume, &notes),
+        &app_at(&volume, &fresh),
         b"new",
     )
     .await;
@@ -133,7 +136,7 @@ async fn create_directory_all_reports_an_existing_directory_honestly() {
     let album = format!("{dir}/album");
     volume.create_directory(&app_at(&volume, &album)).await.expect(FIXTURE);
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, Path::new(&album)).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &app_at(&volume, &album)).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -153,7 +156,7 @@ async fn create_directory_all_refuses_a_file_in_the_way() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, Path::new(&notes)).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &app_at(&volume, &notes)).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -181,8 +184,8 @@ async fn create_directory_all_goes_through_a_link_to_a_folder() {
 
     conformance::assert_create_directory_all_goes_through_a_link_to_a_folder(
         &volume,
-        Path::new(&link),
-        Path::new(&real),
+        &app_at(&volume, &link),
+        &app_at(&volume, &real),
     )
     .await;
 
@@ -216,8 +219,8 @@ async fn delete_of_a_link_to_a_folder_removes_the_link_alone() {
 
     conformance::assert_delete_of_a_link_to_a_folder_removes_the_link_alone(
         &volume,
-        Path::new(&link),
-        Path::new(&real),
+        &app_at(&volume, &link),
+        &app_at(&volume, &real),
         "keep.txt",
     )
     .await;
@@ -245,9 +248,9 @@ async fn a_link_to_a_folder_moves_as_the_link() {
 
     conformance::assert_a_link_to_a_folder_moves_as_the_link(
         &volume,
-        Path::new(&link),
-        Path::new(&format!("{moved}/link")),
-        Path::new(&real),
+        &app_at(&volume, &link),
+        &app_at(&volume, &format!("{moved}/link")),
+        &app_at(&volume, &real),
         "keep.txt",
     )
     .await;
@@ -259,7 +262,7 @@ async fn a_link_to_a_folder_moves_as_the_link() {
 #[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
 async fn a_link_lands_verbatim() {
     let (volume, dir) = stock_server_with_scratch("link-landing").await;
-    conformance::assert_a_link_lands_verbatim(&volume, Path::new(&dir)).await;
+    conformance::assert_a_link_lands_verbatim(&volume, &app_at(&volume, &dir)).await;
     clean_scratch_deep(&volume, &dir).await;
 }
 
@@ -274,7 +277,7 @@ async fn delete_leaves_a_non_empty_directory_intact() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, Path::new(&album), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &app_at(&volume, &album), "keep.txt").await;
 
     let _ = volume.delete(&app_at(&volume, &format!("{album}/keep.txt"))).await;
     let _ = volume.delete(&app_at(&volume, &album)).await;
@@ -290,7 +293,7 @@ async fn writability_matches_the_mutations_offered() {
     let dir = scratch_dir("writability");
     clean_scratch(&volume, &dir).await;
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, Path::new(&dir)).await;
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &app_at(&volume, &dir)).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -312,7 +315,7 @@ async fn export_matches_the_bytes_offered() {
         .await
         .expect(FIXTURE);
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, Path::new(&file), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &app_at(&volume, &file), content).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -329,8 +332,8 @@ async fn copy_within_matches_what_is_offered() {
 
     conformance::assert_copy_within_matches_what_is_offered(
         &volume,
-        Path::new(&from),
-        Path::new(&format!("{dir}/duplicate.txt")),
+        &app_at(&volume, &from),
+        &app_at(&volume, &format!("{dir}/duplicate.txt")),
     )
     .await;
 
@@ -343,10 +346,15 @@ async fn a_copy_keeps_the_source_date() {
     let (volume, dir) = stock_server_with_scratch("dated-copy").await;
     let dated = format!("{dir}/dated.txt");
 
-    conformance::assert_write_from_stream_keeps_the_source_date(&volume, Path::new(&dated), std::time::Duration::ZERO)
+    conformance::assert_write_from_stream_keeps_the_source_date(
+        &volume,
+        &app_at(&volume, &dated),
+        std::time::Duration::ZERO,
+    )
+    .await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &app_at(&volume, &dated)).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &app_at(&volume, &format!("{dir}/landed.txt")))
         .await;
-    conformance::assert_read_stream_reports_the_listed_date(&volume, Path::new(&dated)).await;
-    conformance::assert_landed_time_agrees_with_get_metadata(&volume, Path::new(&format!("{dir}/landed.txt"))).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -358,7 +366,7 @@ async fn apply_metadata_dates_a_folder() {
 
     conformance::assert_apply_metadata_dates_a_folder(
         &volume,
-        Path::new(&format!("{dir}/dated")),
+        &app_at(&volume, &format!("{dir}/dated")),
         std::time::Duration::ZERO,
     )
     .await;
@@ -375,9 +383,9 @@ async fn sftp_honors_the_shared_metadata_contract() {
     let (volume, dir) = stock_server_with_scratch("metadata-contract").await;
     let born = format!("{dir}/born.txt");
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new(&born)).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new(&born)).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new(&format!("{dir}/born"))).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &app_at(&volume, &born)).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &app_at(&volume, &born)).await;
+    conformance::assert_apply_metadata_keeps(&volume, &app_at(&volume, &format!("{dir}/born"))).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -390,7 +398,7 @@ async fn not_found_carries_the_path() {
     // name of the file the user is missing unless the mapper puts the path there.
     let (volume, dir) = stock_server_with_scratch("not-found-path").await;
 
-    conformance::assert_not_found_carries_the_path(&volume, Path::new(&format!("{dir}/no-such-file.txt"))).await;
+    conformance::assert_not_found_carries_the_path(&volume, &app_at(&volume, &format!("{dir}/no-such-file.txt"))).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -405,7 +413,7 @@ async fn conflict_scan_reads_a_missing_destination_as_empty() {
 
     conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
         &volume,
-        Path::new(&format!("{dir}/not-created-yet")),
+        &app_at(&volume, &format!("{dir}/not-created-yet")),
     )
     .await;
 
@@ -426,7 +434,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
         .await
         .expect("seed a file");
 
-    conformance::assert_batch_scan_stops_when_told(&volume, Path::new(&dir)).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &app_at(&volume, &dir)).await;
 
     clean_scratch(&volume, &dir).await;
 }
@@ -444,7 +452,7 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
         .await
         .expect("seed a second file");
 
-    conformance::assert_batch_scan_asks_inside_the_walk(&volume, Path::new(&dir), 3).await;
+    conformance::assert_batch_scan_asks_inside_the_walk(&volume, &app_at(&volume, &dir), 3).await;
 
     clean_scratch(&volume, &dir).await;
 }

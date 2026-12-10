@@ -40,7 +40,6 @@
 
     import { canGoBack, getCurrentEntry } from '../navigation/navigation-history'
     import { recordCursor, type CursorReading } from '../navigation/history-cursor'
-    import { volumeMountedAt } from '../navigation/pane-volume'
     import TabBar from '../tabs/TabBar.svelte'
     import TabDragOverlay from '../tabs/TabDragOverlay.svelte'
     import { createTabDragController } from '../tabs/tab-drag-controller.svelte'
@@ -326,6 +325,7 @@
         navigate: navigateIntent,
         getReturnPoint: (pane) => returnPointFor(navigateDeps, pane),
         getPaneVolumeId,
+        getPanePath,
         getTabMgr,
         getVolumes: () => volumes,
         followFocusedPane,
@@ -399,7 +399,10 @@
         },
         getPaneRef,
         getVolumePathById: (volumeId) => volumes.find((v) => v.id === volumeId)?.path,
-        getVolumeIdHolding: (path) => listedOsVolumeHolding(path, volumes)?.id,
+        getVolumeHolding: (path) => {
+            const held = listedOsVolumeHolding(path, volumes)
+            return held && { volumeId: held.volume.id, path: held.path }
+        },
         getVolumeLandingById: (volumeId) => volumes.find((v) => v.id === volumeId)?.landingPath,
         getVolumeConnectionStateById: (volumeId) => volumes.find((v) => v.id === volumeId)?.connectionState,
         determineNavigationPath: (args) => determineNavigationPath(args),
@@ -641,16 +644,16 @@
             mountScope.add(() => { window.removeEventListener('resize', handleResizeForDevTools); })
         }
 
-        // Subscribe to volume unmount events (redirect panes off ejected volumes)
+        // Subscribe to volume unmount events (redirect panes off ejected volumes).
         // ❗ The id first: a "Forget server" takes the row out of the store, so
         // looking the path up would find nothing if the `volumes-changed` refresh
-        // won the race. The mount watchers still speak in paths, which is the
-        // fallback.
+        // won the race. A mount watcher names the id only when the volume itself
+        // is gone; with a path alone, only panes under that path move, since the
+        // volume may still serve from another root (#1492).
         const unlistenVolumeUnmount = await onVolumeUnmounted((payload) => {
-            const volumeId = payload.volumeId ?? volumeMountedAt(volumes, payload.volumePath)?.id
-            if (volumeId) {
-                void edgeFlow.handleVolumeUnmount(volumeId)
-            }
+            void edgeFlow.handleVolumeUnmount(
+                payload.volumeId ? { volumeId: payload.volumeId } : { mountPath: payload.volumePath },
+            )
         })
         if (!mountScope.add(unlistenVolumeUnmount)) return
         await volumeRootFollow.init()
@@ -1059,6 +1062,16 @@
     // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `file.contextMenu` handler
     export async function openContextMenuAtCursor(): Promise<void> {
         await paneCommands.openContextMenuAtCursor()
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.browseInside` handler
+    export async function browseInsideItemUnderCursor(): Promise<void> {
+        await paneCommands.browseInsideItemUnderCursor()
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.openInDefaultApp` handler
+    export async function openItemUnderCursorInDefaultApp(): Promise<void> {
+        await paneCommands.openItemUnderCursorInDefaultApp()
     }
 
     /**

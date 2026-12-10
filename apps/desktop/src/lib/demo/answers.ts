@@ -70,7 +70,6 @@ export const silentCommands = [
   'setShowVirtualGitPortal',
   'setDiskSpaceSizeFormat',
   'updateFocusedPane',
-  'watchVolumeSpace',
   'unwatchVolumeSpace',
   'drainPendingReveals',
   'updateServicesSelection',
@@ -83,7 +82,19 @@ export const silentCommands = [
   'prepareSelfDragOverlay',
   'clearSelfDragOverlay',
   'setSelfDragResolvedOp',
+  // Theme support and window materials feed the native fills, which a page doesn't have.
+  'setThemeSupport',
+  'setWindowMaterial',
 ] as const satisfies readonly VoidCommand[]
+
+/** The demo's theme: the house look, always (no themes folder, no Rust to read one). */
+const houseTheme = () => ({
+  selection: 'cmdr',
+  payload: null,
+  problems: [],
+  accentOverridden: false,
+  appearanceOverridden: false,
+})
 
 export const appAnswers = {
   // Run mode and platform
@@ -115,6 +126,10 @@ export const appAnswers = {
   getHomeFolder: () => DEMO_HOME,
   // The demo is POSIX: a native path is its own app text, as on macOS.
   appPathsFromNative: (payload) => (payload.paths as string[]).map((path) => ({ kind: 'app' as const, path })),
+  // No macOS panel in a page to refuse: an empty pick is always the person's cancel.
+  takeEmptyPickReason: () => 'cancelled',
+  // The demo has one disk per volume: its own key, read at its root.
+  watchVolumeSpace: (payload) => ({ key: payload.volumeId as string, root: payload.volumeRoot as string }),
   getPathLimits: () => ({ name: { max: 255, unit: 'utf16Units' }, path: { max: 1023, unit: 'bytes' } }),
   // The demo's one volume is in memory, which takes what POSIX takes.
   getNameRules: () => ({
@@ -151,7 +166,28 @@ export const appAnswers = {
     ai: { mode: 'allowed', allowedCloudHosts: null },
     lockedSettings: [],
   }),
+  getActiveTheme: houseTheme,
+  reloadTheme: houseTheme,
+  listThemes: () => ({
+    entries: [
+      {
+        value: 'cmdr',
+        source: 'house',
+        name: null,
+        fileName: null,
+        builtIn: null,
+        showFileName: false,
+        status: 'clean',
+      },
+    ],
+    problems: [],
+  }),
+  // The demo paints the house font only (`system`), and its engine keeps widths in memory: nothing to prune.
+  pruneFontMetrics: () => 0,
   takeStateRecoveries: empty,
+  // Nothing in the demo writes a list to disk, so nothing is ever left unsaved.
+  takeUnsavedLists: empty,
+  retryUnsavedList: () => ({ kind: 'nothing_pending' }),
   checkPendingCrashReport: none,
   getRestrictedPaths: empty,
 
@@ -185,6 +221,8 @@ export const appAnswers = {
   quitApp: () => {
     sayDesktopOnly('ui.demoDesktopOnly.quit')
   },
+  // Settings' "Open log file": a page has no file manager to show a log in.
+  revealLogFile: () => sayDesktopOnly('ui.demoDesktopOnly.revealFolder'),
   // No visit history to feed: the demo has no frecency store.
   recordVisit: none,
   // A demo panel opens centered every time (`windows.ts`): no remembered rect.

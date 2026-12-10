@@ -3,6 +3,38 @@
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
   },
+  "settings.theme.active.keywords": "colour scheme, palette, colours, custom, skin, retro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.builtIn.classicGray": "Classic grey",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.accentFromTheme": "Your theme’s colour",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {This theme only has dark colours, so in light mode Cmdr shows its own look.} other {This theme only has light colours, so in dark mode Cmdr shows its own look.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> needs a colour like <code>#4b8fe0</code>, and <code>{value}</code> isn’t one.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> needs a solid colour, since it also fills the window. Drop the transparency.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes <code>light</code>, <code>dark</code>, or <code>system</code>, in quotes.} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like <code>retro-blue</code>.} color {<code>{key}</code> takes a colour in quotes, like <code>#4b8fe0</code>.} accentColor {<code>{key}</code> takes a colour like <code>#4b8fe0</code>, or <code>system</code>, in quotes.} opaqueColor {<code>{key}</code> takes a solid colour in quotes, like <code>#4b8fe0</code>.} fontStack {<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>.} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colours, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
   "settings.appearance.appColor.label": "App colour",
   "@settings.appearance.appColor.label": {
     "sourceHash": "b1107c8"
@@ -101,7 +133,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "Synchronise folders won’t run when it would delete more than this share of the items on one side. It catches a mirror from an empty or wrong folder before it empties the other one. 100 turns the check off.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "sync, synchronise, mirror, delete, remove, limit, safety, guard, per cent, protect",
   "@settings.sync.maxRemovalPercent.keywords": {

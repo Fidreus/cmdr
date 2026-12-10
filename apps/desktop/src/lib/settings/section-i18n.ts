@@ -25,6 +25,7 @@ const SECTION_TITLE_KEY: Partial<Record<string, MessageKey>> = {
   Listing: 'settings.section.listing',
   Behavior: 'settings.section.behavior',
   'Navigation & file ops': 'settings.section.navigationAndFileOps',
+  'Opening files': 'settings.section.openingFiles',
   Archives: 'settings.section.archives',
   Notifications: 'settings.section.notifications',
   Search: 'settings.section.search',

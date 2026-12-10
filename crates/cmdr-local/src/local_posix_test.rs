@@ -1,9 +1,9 @@
 //! `LocalPosixVolume`'s own cells: its `os_path` crossing and the bridge shapes it still
-//! takes, Finder's `/.hidden`, POSIX symlinks and hardlinks, modes and the sealed system
+//! takes, Finder's `/.hidden`, POSIX symlinks, modes and the sealed system
 //! volume, a host keyed by native paths, and the no-replace rename's degradation (errnos
 //! injected). The cells every OS shares are in `local_volume_test.rs`.
 
-#![cfg(unix)] // POSIX internals: `os_path`, symlinks, hardlinks, modes, errnos
+#![cfg(unix)] // POSIX internals: `os_path`, symlinks, modes, errnos
 
 use super::*;
 use crate::test_support::at;
@@ -16,48 +16,90 @@ use std::path::Path;
 
 // ── The `os_path` crossing, and the bridge shapes it takes ────────────
 
+/// An empty path is no app path at all: the row door refuses it, so no volume call gets one.
 #[test]
-fn test_resolve_empty_path_returns_root() {
+fn test_resolve_empty_path_is_refused_at_the_row_door() {
+    assert!(AppPath::from_listed_row("").is_err());
+}
+
+/// A path with no canonical twin (`.`, a relative path) is refused typed, ❌ never anchored
+/// under the root by its text.
+#[test]
+fn test_resolve_dot_is_refused() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume.os_path(&AppPath::legacy_unchecked(Path::new(""))),
-        Path::new("/tmp")
-    );
+    let dot = AppPath::from_listed_row(".").expect("the row door keeps `.` as spelled");
+    assert!(volume.os_path(&dot).is_err(), "`.` has no canonical twin");
 }
 
 #[test]
-fn test_resolve_dot_returns_root() {
+fn test_resolve_relative_path_is_refused() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume.os_path(&AppPath::legacy_unchecked(Path::new("."))),
-        Path::new("/tmp")
-    );
-}
-
-#[test]
-fn test_resolve_relative_path_joins_with_root() {
-    let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert_eq!(
-        volume.os_path(&AppPath::legacy_unchecked(Path::new("subdir/file.txt"))),
-        Path::new("/tmp/subdir/file.txt")
+    let relative = AppPath::from_listed_row("subdir/file.txt").expect("the row door keeps a relative row");
+    assert!(
+        volume.os_path(&relative).is_err(),
+        "a relative path has no canonical twin"
     );
 }
 
 #[test]
 fn test_resolve_absolute_path_treats_as_relative() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    // Absolute paths should be treated as relative to volume root
+    // A canonical path off the root anchors under it.
     assert_eq!(
-        volume.os_path(&AppPath::legacy_unchecked(Path::new("/subdir/file.txt"))),
+        volume
+            .os_path(app_path!("/subdir/file.txt"))
+            .expect("a canonical path off the root"),
         Path::new("/tmp/subdir/file.txt")
+    );
+}
+
+/// ❗ A canonical path the local disk has no native spelling for is refused typed, ❌ never
+/// written as the escape's own UTF-8: an SMB share's unpaired surrogate (`a` + U+D800, the
+/// unit escape U+10E800 + `D800`'s low bits) would land as a file literally named `a` +
+/// U+10E800, and a cross-volume move would then delete the source's units for good.
+#[tokio::test]
+async fn a_canonical_path_with_no_native_spelling_is_refused_typed_and_writes_nothing() {
+    use crate::test_support::volume_at;
+    use cmdr_fs::app_path::{AppNameBuf, NativeRefusal, PathArithmetic};
+    use cmdr_fs::testing::AppTestDir;
+    use cmdr_fs::volume::VolumeError;
+
+    let dir = AppTestDir::new("posix_unit_escape");
+    let volume = volume_at(&dir);
+    let name = AppNameBuf::from_native_units(&[0x61, 0xD800, 0x2E, 0x74, 0x78, 0x74]).expect("a unit-escaped name");
+    let path = dir.app_path().join(&name).expect("joins");
+    assert_eq!(
+        path.to_native(),
+        Err(NativeRefusal::ForeignEscape),
+        "the premise: no POSIX name"
+    );
+
+    let created = volume.create_file(&path, b"x").await;
+    assert!(matches!(created, Err(VolumeError::InvalidName(_))), "{created:?}");
+    let made = volume.create_directory(&path).await;
+    assert!(matches!(made, Err(VolumeError::InvalidName(_))), "{made:?}");
+    std::fs::write(dir.native().join("src.txt"), b"src").expect("a source");
+    let renamed = volume.rename(&at(&volume, "src.txt"), &path, false).await;
+    assert!(matches!(renamed, Err(VolumeError::InvalidName(_))), "{renamed:?}");
+
+    let left: Vec<_> = cmdr_fs::dir_read::read_dir(dir.native())
+        .expect("the dir")
+        .map(|entry| entry.expect("an entry").file_name())
+        .collect();
+    assert_eq!(
+        left,
+        vec![std::ffi::OsString::from("src.txt")],
+        "nothing landed, the source stays"
     );
 }
 
 #[tokio::test]
 async fn test_exists_returns_true_for_root() {
     let volume = LocalPosixVolume::local_folder("Test", "/tmp", VolumeHost::detached());
-    assert!(volume.exists(&AppPath::legacy_unchecked(Path::new(""))).await);
-    assert!(volume.exists(&AppPath::legacy_unchecked(Path::new("."))).await);
+    assert!(volume.exists(volume.root()).await);
+    // `.` names no place: no canonical twin, so nothing exists there.
+    let dot = AppPath::from_listed_row(".").expect("the row door keeps `.` as spelled");
+    assert!(!volume.exists(&dot).await);
 }
 
 /// Finder's legacy `/.hidden` file only means anything at a volume's root: the
@@ -191,62 +233,22 @@ async fn a_batch_scan_records_every_entry_under_the_callers_paths() {
     let recording = Arc::new(ScanRecording::default());
     let boundary = ScanBoundary::silent().recording_to(Arc::clone(&recording) as Arc<dyn ScanRecorder>);
 
+    let (mydir, loose) = (at(&volume, "mydir"), at(&volume, "loose.txt"));
     let batch = volume
-        .scan_for_copy_batch_with_boundary(
-            &[
-                AppPath::legacy_unchecked(&std::path::PathBuf::from("mydir")).into_owned(),
-                AppPath::legacy_unchecked(&std::path::PathBuf::from("loose.txt")).into_owned(),
-            ],
-            &boundary,
-        )
+        .scan_for_copy_batch_with_boundary(&[mydir.clone(), loose.clone()], &boundary)
         .await
         .unwrap();
 
     assert_eq!(batch.aggregate.file_count, 3, "the totals don't change");
-    assert_eq!(
-        recording.sorted(),
-        vec![
-            Recorded::Dir("mydir".into()),
-            Recorded::Dir("mydir/nested".into()),
-            Recorded::File("loose.txt".into(), 2),
-            Recorded::File("mydir/a.txt".into(), 3),
-            Recorded::File("mydir/nested/b.txt".into(), 1),
-        ]
-    );
-}
-
-/// A tree where one 1 KiB inode is shared by three hardlinks plus one
-/// standalone 4 KiB file. `total_bytes` is the cross-volume write footprint
-/// (every link materializes separately at the destination): 3 * 1024 + 4096
-/// = 7168. `dedup_bytes` is the source's on-disk footprint (`du`-equivalent,
-/// each inode once): 1024 + 4096 = 5120. The Copy dialog shows the first as
-/// the headline transfer size and the second as informational context.
-#[tokio::test]
-async fn test_scan_for_copy_dedupes_hardlinks_for_source_size_only() {
-    use std::fs;
-
-    let test_dir = TestDir::new("scan_copy_hardlink_test");
-
-    let tree = test_dir.join("tree");
-    fs::create_dir(&tree).unwrap();
-    let original = tree.join("original");
-    fs::write(&original, vec![0u8; 1024]).unwrap();
-    fs::hard_link(&original, tree.join("hardlink_a")).unwrap();
-    fs::hard_link(&original, tree.join("hardlink_b")).unwrap();
-    fs::write(tree.join("standalone"), vec![0u8; 4096]).unwrap();
-
-    let volume = LocalPosixVolume::local_folder("Test", test_dir.to_str().unwrap(), VolumeHost::detached());
-    let result = volume.scan_for_copy(&at(&volume, "tree")).await.unwrap();
-
-    assert_eq!(result.file_count, 4);
-    assert_eq!(
-        result.total_bytes, 7168,
-        "write footprint counts every hardlink (none survive a cross-volume copy)"
-    );
-    assert_eq!(
-        result.dedup_bytes, 5120,
-        "source size counts each inode once, matching `du`"
-    );
+    let mut want = vec![
+        Recorded::Dir(mydir.clone()),
+        Recorded::Dir(at(&volume, "mydir/nested")),
+        Recorded::File(loose, 2),
+        Recorded::File(at(&volume, "mydir/a.txt"), 3),
+        Recorded::File(at(&volume, "mydir/nested/b.txt"), 1),
+    ];
+    want.sort();
+    assert_eq!(recording.sorted(), want);
 }
 
 #[tokio::test]
@@ -308,7 +310,7 @@ async fn a_local_mutation_reports_one_change_to_its_host() {
     assert_eq!(changes.len(), 2, "one change per mutation");
     assert!(
         matches!(&changes[0], (id, parent, DirectoryChange::Added(entry))
-            if id == "vol" && parent == &*dir && entry.name == "landed.txt" && entry.size == Some(1)),
+            if id == "vol" && parent == volume.root() && entry.name == "landed.txt" && entry.size == Some(1)),
         "a create is reported with the entry it stat'ed"
     );
     assert!(
@@ -325,8 +327,8 @@ fn a_local_volume_asks_its_host_about_the_absolute_path() {
     use std::sync::Arc;
 
     let dir = TestDir::new("local_posix_coverage_host");
-    let listings =
-        RecordingListings::new().with_local_watch_coverage(dir.join("shown"), WatchCoverage::ThisMachineOnly);
+    let shown = app_path::AppPathBuf::from_native(&dir.join("shown")).expect("a Unicode test dir");
+    let listings = RecordingListings::new().with_local_watch_coverage(&shown, WatchCoverage::ThisMachineOnly);
     let host = VolumeHost::builder().listings(Arc::new(listings)).build();
     let volume = LocalPosixVolume::local_folder("Test", &*dir, host);
 

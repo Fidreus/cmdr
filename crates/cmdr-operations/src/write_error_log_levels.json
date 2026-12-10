@@ -129,6 +129,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "lands_on_its_own_archive",
+        "source": "/Users/test_user_11/Downloads/test-backup.zip/test-backup.zip",
+        "archive": "/Users/test_user_11/Downloads/test-backup.zip"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "destination_not_a_folder",
         "path": "/Volumes/Testnas/media/photos/2026"
       }
@@ -253,6 +261,13 @@
       "error": {
         "type": "links_not_supported",
         "path": "/Volumes/USB/projects/current"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
+        "type": "links_need_developer_mode",
+        "path": "C:/Users/test_user_1/projects/current"
       }
     },
     {

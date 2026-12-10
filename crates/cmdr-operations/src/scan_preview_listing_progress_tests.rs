@@ -20,7 +20,6 @@
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -208,7 +207,10 @@ async fn run_oracle_aware_batch_scan_forwards_dirs_and_bytes_from_backend() {
     let vol = Arc::new(ProgressEmittingVolume::new("emit-vol", emit));
     panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
 
-    let sources = vec![PathBuf::from("/anywhere/a"), PathBuf::from("/anywhere/b")];
+    let sources = vec![
+        cmdr_fs::app_path!("/anywhere/a").to_owned(),
+        cmdr_fs::app_path!("/anywhere/b").to_owned(),
+    ];
     let is_cancelled = || false;
     let recorder = Recorder::default();
     let on_progress = |p: ListingProgress| recorder.record(p);
@@ -270,7 +272,10 @@ async fn dirs_and_bytes_baseline_shifts_across_parent_groups() {
     panes.show_volume(&vid, vol.clone() as Arc<dyn Volume>);
 
     // Two sources, two different parent directories → two groups, two scan calls.
-    let sources = vec![PathBuf::from("/parent_one/a"), PathBuf::from("/parent_two/b")];
+    let sources = vec![
+        cmdr_fs::app_path!("/parent_one/a").to_owned(),
+        cmdr_fs::app_path!("/parent_two/b").to_owned(),
+    ];
     let is_cancelled = || false;
     let recorder = Recorder::default();
     let on_progress = |p: ListingProgress| recorder.record(p);

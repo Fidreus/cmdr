@@ -136,8 +136,9 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   root-anchoring its `O_EXCL` reservation needs) walks `unique_name::AppNameCandidates` (the shared ` (N)` sequence over
   an app path's own split and join, so a POSIX server's `a\b.txt` numbers as `a\b (1).txt` beside it on Windows too,
   #1470) and owns only HOW a pick is held on a volume; `conflict.rs` decides POLICY and asks it for a name. The resolver
-  takes and answers app paths (`ResolvedConflict::write_path`); the op's `ClaimedNames` ledger and a local placeholder
-  key by the `std::path` spelling, since a reservation only lands on a local disk. Its tests are `naming_tests.rs`.
+  takes and answers app paths (`ResolvedConflict::write_path`), and the op's `ClaimedNames` ledger keys the pick and its
+  placeholder by that app path (`claim_on_volume`, `hold_placeholder`, `release_placeholder`). Its tests are
+  `naming_tests.rs`.
 - **Duplicating in place is pinned once, for both engines**, in `self_collision_tests.rs` (declared from `mod.rs`, so
   `super::` is `volume`): it drives the real `copy_volumes_with_progress` and `move_within_same_volume_with_progress`
   over one `InMemoryVolume` used as BOTH sides, and pins the folding cases at the `resolve_volume_conflict` seam,
@@ -240,10 +241,10 @@ expanded: a folder at `<archive>!` and every entry the reader shows at `<archive
 One that doesn't read whole stays a plain file. So does an archive's scratch sibling (an upload temp, or the aside a
 swap moved the original to): its entries wear the scratch class, clause 1 counts them kept when the outcome names the
 file they ride (an original at its aside needs `OriginalsKeptAside`, #1697), clause 2 finds a dest-only entry there
-under the same naming, and clause 8 counts the file once. A `.zip` entry inside an archive (an archive copied or moved
-into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four levels, read through an `ArchiveVolume`
-over a scratch store holding its bytes: without it, a move of an archive file into an archive read the moved file's
-entries as lost though its bytes rode whole (pinned by
+under the same naming, clause 5 a moved entry that didn't land, and clause 8 counts the file once. A `.zip` entry inside
+an archive (an archive copied or moved into one) expands the same way, at `<archive>!/<inner>!/<its inner>`, up to four
+levels, read through an `ArchiveVolume` over a scratch store holding its bytes: without it, a move of an archive file
+into an archive read the moved file's entries as lost though its bytes rode whole (pinned by
 `fuzzing/judge_tests.rs::an_archive_moved_into_an_archive_keeps_its_entries_and_trips_clause_5_when_they_go`). The plan
 matches an entry to its innermost archive (`snapshot::archive_of`), so a nested archive's entries ride it. So an entry
 is a path at or under its archive file's (`is_at_or_under`): deleting, overwriting, or carrying the file takes its
@@ -263,9 +264,9 @@ when the operation ends (`displaced_destination.rs`), which is the consent the r
 
 **Accounting** (`accounts.rs`) is what the terminal event says about engine-chosen names: by path
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
-`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clause 2 reads), and by group
-(`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on its
-volume).
+`SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clauses 2 and 5 read), and by
+group (`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on
+its volume).
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `step.rs::messages`, each a mutant record's `expect`):
@@ -281,7 +282,10 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    the data-safety contract"). A zip edit that completed holds exactly the old entries with its change (paths and
    bytes); one that didn't, the old entries or the changed ones, never a set in between (`torn.rs`).
 2. **"a move removed a source that didn't land"** (5): a moved source file gone from its place has its bytes under the
-   destination folder at a non-scratch name.
+   destination folder at a non-scratch name. An archive's entry that didn't land (a conditional skip) may instead be as
+   it was inside an aside the outcome names for that archive (`RecoveredOriginal`, a swap the share cut off, #1697),
+   clause 2's rule; an unnamed aside, or one missing the entry, still trips it (pinned by
+   `step_archive_tests.rs::clause_5_an_unlanded_source_entry_whole_only_at_its_archives_aside_needs_the_failure_to_name_it`).
 3. **"a copy changed its source"** (3): every entry under a copy's sources is as it was.
 4. **"dest-only file changed"** (2): every destination entry no source shadows (a clash, or a cross-type item and all
    under it) is as it was, the merge invariant; a same-volume step's own sources are exempt. An archive's entry may
@@ -302,14 +306,18 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
    nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
 7. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
-   authorized, is in the after snapshot at a user's name (or a rescue name it already had), or at an engine-chosen name
-   the event accounts for; a byte only under a scratch or new rescue name counts against the volume's new-data groups
-   (`StagedLeftoverFate::holds_new_data`).
+   authorized, is in the after snapshot at a user's name (or a rescue name it already had, wherever the step carried it:
+   same count of ` (recovered)` marks, so a moved rescue-named file or its ` (N)` stays the user's and a fresh rescue of
+   it doesn't), or at an engine-chosen name the event accounts for; a byte only under a scratch or new rescue name
+   counts against the volume's new-data groups (`StagedLeftoverFate::holds_new_data`).
 8. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
    by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
    delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
    share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused
-   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`).
+   keeps its record for the volume's next sweep, `staged_write_landing_aside.rs::discard_aside`). A folder aside's
+   removal goes through `cleanup.rs::remove_tree`, whose `entry_kind` and listing come before any delete, so one of
+   those failing at an aside counts as that removal turned down (`fuzzing/interrupt.rs::Fired::refused_deletes`): the
+   sweep fails on it (only `NotFound` reads as gone) and the aside keeps its record (#881).
 
 `ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
 its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.
@@ -604,11 +612,16 @@ folder, and app-path `Eq` keeps them apart on purpose (`crates/cmdr-fs/DETAILS.m
 on"). So "inside the source?" is never an app-path question: the local guard compares native `canonicalize` results on
 both sides (`to_native`, then `canonicalize`; ❌ never one canonical native path against an app path). `canonicalize`
 folds `subst`, junctions, symlinks, and 8.3 into the drive path, but leaves a loopback or mapped share as
-`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so copying `D:/x` into
-`//localhost/D$/x/sub` passes the guard and recurses until the disk fills. The fix is `file_identity` (volume serial
-plus 128-bit file id, an ancestor walk by identity); until then a move asks `same_device` (copy then delete when it
+`\\?\UNC\localhost\D$\x` (verified on Windows 10 22H2, the builder, by hand, 2026-11-18), so the prefix check alone let
+`D:/x` copy into `//localhost/D$/x/sub` and recurse until the disk filled (#1639). So on Windows the guard also walks
+the canonical destination's ancestors by file identity (`validation.rs::source_at_or_above_by_identity`: volume serial
+plus 128-bit file id, links followed, which a share shows as the disk under it) and refuses when one IS a source folder.
+A level not there yet, or an id the filesystem won't give (zero), is skipped, since the prefix check already spoke for
+it; a level that exists but won't open fails closed like `canonicalize`. POSIX keeps the prefix check alone:
+`canonicalize` folds every alias there. Pinned by `validation_identity_tests.rs` (its `windows` cells go through
+`\\localhost\<drive>$`, skipping without an administrator token). A move asks `same_device` (copy then delete when it
 can't tell), and a selection deduped by app path keeps two aliases as two items, whose second op meets an already-gone
-source, never a different file. Open: [#1639](https://github.com/getcmdr/cmdr/issues/1639).
+source, never a different file.
 
 **Self-collision: a source that would land on ITSELF duplicates, and never prompts.** The rule, why it isn't a conflict,
 and why no policy answer is acceptable for it: `../DETAILS.md` § "Self-collision (duplicating in place)". What's
@@ -987,12 +1000,10 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   and the top-level pre-check (`landing_at`, shared by both drivers) all validate before joining; the same-volume
   rename-merge does too, and the native drag-out fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`)
   through `ChildName`. One check under every backend, so a new backend can't forget it.
-- **The typed join is byte-exact with the `Path` join it replaced**, for every canonical folder: a row's name is app
-  text read with escapes not live (`AppName::from_listed_text`: a literal escape-range code point is spelled the way the
-  bridge spells it inside a joined `Path`), and `ListedFolder` joins it. A bridge folder folds to its canonical place
-  (`//`, `/./`, a leading `//` on macOS and Linux), the same file. The walk's crossings back to `std::path` for the
-  bodies that still take it are `listed_name.rs`'s `on_volume`, `std_of`, and `into_std` (the join's own buffer, no
-  copy, when the two spellings are one).
+- **The typed join is byte-exact with the `Path` join it replaced**, for every canonical folder: a row's name is its app
+  spelling (`AppName::from_listed_text`, escapes live), and `ListedFolder` joins it. A bridge folder folds to its
+  canonical place (`//`, `/./`, a leading `//` on macOS and Linux), the same file. The walk holds app paths end to end:
+  its text exits read `failed_path_text`, its OS calls `AppPath::native_if_any`.
 - **A walk reads a listed child's own path through `listed_name.rs::listed_path`** (`AppPath::from_listed_row`), ❌
   never `Path::new(&entry.path)` and the bridge back, which re-escapes a live escape as literal text once escapes are
   live: the merge walk's source side (each level holds its source folder typed too, `LevelAt`), the rename-merge, the
@@ -1011,13 +1022,18 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   spellings, the app one for every volume call), `server_side_copy`, the staged write (`staged_paths.rs::Temp::mint`
   names the temp by the app path's split), `CreatedPaths` and the drivers' op-wide ledgers (`WrittenFile<AppPathBuf>`),
   their rollback, the move sweep's `SourceLedger` and skipped set (keyed by app path: a Windows `PathBuf` key compares
-  `a\b` equal to `a/b`), and the journal rows (`journal_split.rs::journal_split_app`, `LandedReadBack`). So it lands
-  whole on a remote destination, and a local NTFS one refuses it by its rules, per item
-  (`name_rules::DestinationNames`). Pinned by `refused_class_tests.rs`' `run_remote_names_case` (both ways, every
-  driver) and `listed_row_tests.rs`' `a_backslash_name_copies_and_moves_as_one_name`, on every host (`InMemoryVolume`
-  keys its store by app path, so Windows holds `a\b.txt` beside `a/b.txt`). A drive or UNC folder takes no name holding
-  `\` (the typed join refuses it), so the walk refuses such a child per item BEFORE `where_it_lands`, ❌ never as the
-  level's failure, which would blame and, on a Skip, drop the whole folder.
+  `a\b` equal to `a/b`), the same-volume engine (`move_same.rs` and `rename_merge.rs` hold every item and child as an
+  app path, its hints, aside, and overwrite sets keyed by one; only the progress tree, the index's search leaves, and
+  the host's announce still take a `std::path` spelling, crossed once per item), the op's `ClaimedNames` picks, and the
+  journal rows (`journal_split.rs::journal_split_app`, `LandedReadBack`, `journal::record_volume_leaf` for a same-volume
+  move's, a volume rename's, and a create's row, #1381, pinned by
+  `journal_row_shape_tests.rs::a_same_volume_move_journals_a_backslash_name_as_one_name`). So it lands whole on a remote
+  destination, and a local NTFS one refuses it by its rules, per item (`name_rules::DestinationNames`). Pinned by
+  `refused_class_tests.rs`' `run_remote_names_case` (both ways, every driver) and `listed_row_tests.rs`'
+  `a_backslash_name_copies_and_moves_as_one_name`, on every host (`InMemoryVolume` keys its store by app path, so
+  Windows holds `a\b.txt` beside `a/b.txt`). A drive or UNC folder takes no name holding `\` (the typed join refuses
+  it), so the walk refuses such a child per item BEFORE `where_it_lands`, ❌ never as the level's failure, which would
+  blame and, on a Skip, drop the whole folder.
 - **A TOP-LEVEL source's name is the app path's own last name** (#1457): the drivers take their sources and destination
   as app paths, and `listed_name.rs::top_level` (its chosen name, else `own_name`, joined by `ListedFolder`) is where
   every volume driver's top-level destination comes from: the serial driver's loop (`transfer_driver/async_driver.rs`,
@@ -1801,6 +1817,14 @@ byte for byte**, like `ditto -x` and bsdtar (verified, `docs/notes/transfer-meta
 quirks"). It's a Gatekeeper fix: without it an app extracted from a downloaded zip launched unchecked.
 `extract_quarantine.rs` is the whole of it; its header says why and what travels.
 
+**Windows' twin is the Mark of the Web**, the archive's `Zone.Identifier` stream, which Explorer's "Extract all" copies
+onto every extracted FILE and no folder. The per-OS name, read, and folder rule are `extract_quarantine/platform/`; the
+rest below holds for both. The Windows local disk keeps no xattrs (#1375) except this one, which `cmdr_fs::metadata`'s
+Windows `write_xattrs` writes as the staged file's own `Zone.Identifier` stream, before the dates (a stream write bumps
+the modified time). An oversized mark (past 64 KiB) travels as the plain Internet-zone mark.
+`cmdr_fs::metadata::is_download_mark` keeps either mark out of the metadata-loss count. Pinned by
+`extract_mark_of_the_web_tests.rs` and `cmdr-fs`' `metadata/platform/windows_tests.rs` (Windows lane).
+
 - **Read once per operation**, cached on `WriteOperationState::extract_quarantine` and keyed by the archive's path (an
   operation reads from one source volume, so the key only guards a future second one). The engine finds the archive file
   through `Volume::local_backing_file`, which only `ArchiveVolume` answers, and only for a local parent: `None` for a
@@ -2226,16 +2250,14 @@ decision exists to avoid.
 to the three drivers. The frame that knows the item attaches it, through `AtPath::at_source` or
 `AtPath::at_destination`. Both phases of a cross-volume move are covered: the copy AND the source delete.
 
-**The path it names is any `FailedAt`**: a `std::path` value, or the app path a typed body holds (`remove_tree`,
-`source_sweep.rs`). `PathedVolumeError.path` is an `AppPathBuf`: a typed body's path goes in as is, and a `std::path`
-value crosses in through ONE named seam, `impl FailedAt for Path` (the bridge, lossless). Its text leaves through ONE
-named exit, `failed_native` (the exact bytes back), which every reader uses: `failed_path_text` for the error the person
-reads (`display()` of those bytes), a log's `LogPrivate`, and `refused_item.rs`'s `Path ==` (so `std::path`'s component
-rules still decide it). ❌ Never `as_str()` or `shown()` for those while escapes aren't live: an escaped Linux name that
-isn't UTF-8 would read as escape text, or with another count of U+FFFD. Byte-exact by a differential (2,000,000
-generated byte paths, non-UTF-8 and escape-range text included: the old `PathBuf`'s `display()` and bytes against the
-new exits, and an app-path failure's old and new text; 0 differ, macOS, 2026-11-21). Both seams go in the app-path
-plan's 10f.
+**The path it names is an app path** (`FailedAt`, for `AppPath` and `AppPathBuf`): every body that fails, the volume
+delete included, holds its paths typed, so `PathedVolumeError.path` takes them as they are. Its text leaves through ONE
+named exit, `failed_path_text` (`display()` of the exact bytes, `failed_native`), for the error the person reads; a log
+reads the app path itself (`LogPrivate`), and `refused_item.rs` compares the app paths. ❌ Never `as_str()` or `shown()`
+for those: an escaped Linux name that isn't UTF-8 would read as escape text, or with another count of U+FFFD. Byte-exact
+by a differential (2,000,000 generated byte paths, non-UTF-8 and escape-range text included: the old `PathBuf`'s
+`display()` and bytes against the new exits, and an app-path failure's old and new text; 0 differ, macOS, 2026-11-21).
+The exit goes with the bridge (`docs/specs/app-path-close.md`, item 6 decides its spelling).
 
 **Why**: one `copy_single_path` call can walk an entire subtree, so the error a driver receives may come from a file
 thousands of entries below the top-level item the user selected. With a bare `VolumeError` the driver's only available
@@ -2431,12 +2453,12 @@ The pieces, in the order a copy meets them:
   `ArchiveIndex::copy_size` promises, so the bar doesn't hold that header size on top of the file's work and stop short
   of full (pinned by `unknown_length_tests.rs::a_zst_with_a_header_size_ends_its_bar_full_and_its_size_exact`).
 
-The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the two wire phases
-only); the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a
-destination that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a
-multi-chunk double for the converging estimate, a file that changed between the passes, a late decode failure, a pause
-and a cancel inside the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial
-reseed), and `strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
+The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the wire phases only);
+the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a destination
+that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a multi-chunk double
+for the converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside
+the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
+`strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
 
 ## A child with no bytes is one skipped item
 
@@ -2482,7 +2504,11 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
   merge, so "can this destination hold it?" has to be settled before the resolver runs. `can_hold_links` is the
   backend's word, and the filesystem under it has the last one (exFAT on a local volume), so the first link that turns
   up makes one on a tracked temp and removes it. One write and one delete per operation, none if no link appears. A
-  refusal after a good proof (a target the protocol can't carry) is `NoContent`: a counted skip.
+  refusal after a good proof (a target the protocol can't carry) is `NoContent`: a counted skip. A proof Windows refuses
+  for want of the privilege (`PermissionDenied` carrying `ERROR_PRIVILEGE_NOT_HELD`,
+  `error_classification::volume_link_needs_privilege`) still counts as holding links: the drive does, so each link then
+  fails as `LinksNeedDeveloperMode`, which says what to turn on, ❌ never a silent copy of what it points at (#1376;
+  `link_carry_windows_tests.rs`).
 - **A carried link has no bytes**: a selected one is left out of the scan (walking what it points at would count, and
   reserve room for, a tree this copy never writes) and counted as one file; a nested one credits what the scan counted.
   `LocalPosixVolume`'s scan now counts a nested link as one entry, as the shared `scan_walk` and the preview always did.

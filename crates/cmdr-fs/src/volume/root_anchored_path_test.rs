@@ -5,6 +5,7 @@ use super::root_anchored;
 use std::path::{Path, PathBuf};
 
 fn anchor(root: &str, path: &str) -> PathBuf {
+    // allowed-native-text: tests the `std::path` form itself on its fixture text; its callers still hand it a `Path`
     root_anchored(Path::new(root), Path::new(path))
 }
 
@@ -137,7 +138,8 @@ mod typed {
             assert!(
                 matches!(anchor_at_root(root, wire), Err(AnchorRefusal::OffVolume)),
                 "{wire:?} under {root}: {:?}",
-                anchor_at_root(root, wire)
+                anchor_at_root(root, wire),
+                root = root.wire(),
             );
         }
         // A volume-relative `/x` still hangs off the root, as the transfer dialog types it.

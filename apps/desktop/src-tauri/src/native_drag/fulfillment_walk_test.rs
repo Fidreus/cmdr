@@ -43,7 +43,7 @@ fn fulfill_on_the_promise_queue(
             handle.block_on(fulfill_with_resolver(
                 &FixedResolver(volume),
                 "phone",
-                Path::new(source),
+                AppPath::from_normalized(source).expect("a canonical app path"),
                 &dest,
             ))
         })
@@ -118,7 +118,7 @@ impl Volume for HiddenLoopVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            if path.as_str() == HIDDEN_LOOP {
+            if &*path.wire() == HIDDEN_LOOP {
                 return Ok(EntryKind::Symlink);
             }
             self.inner.entry_kind(path).await
@@ -126,7 +126,7 @@ impl Volume for HiddenLoopVolume {
     }
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
         Box::pin(async move {
-            match path.as_str() {
+            match &*path.wire() {
                 SHARED_FOLDER | HIDDEN_LOOP => Some(FileId::from_stored(1, 7)),
                 "/" => Some(FileId::from_stored(1, 2)),
                 _ => None,
@@ -181,7 +181,8 @@ struct NamelessChain {
 
 impl NamelessChain {
     fn level(path: &AppPath) -> Option<usize> {
-        let below = path.as_str().strip_prefix("/top")?;
+        let text = path.wire();
+        let below = text.strip_prefix("/top")?;
         below
             .split('/')
             .skip(1)
@@ -209,14 +210,14 @@ impl Volume for NamelessChain {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             match Self::level(path) {
-                Some(level) if level < self.depth => Ok(vec![FileEntry::new(
-                    "d".into(),
-                    format!("{}/d", path.as_str()),
+                Some(level) if level < self.depth => Ok(vec![FileEntry::test_row(
+                    "d",
+                    format!("{}/d", path.wire()),
                     true,
                     self.links,
                 )]),
                 Some(_) => Ok(Vec::new()),
-                None => Err(VolumeError::NotFound(path.as_str().to_owned())),
+                None => Err(VolumeError::NotFound(path.wire().into_owned())),
             }
         })
     }
@@ -226,8 +227,8 @@ impl Volume for NamelessChain {
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             Self::level(path)
-                .map(|_| FileEntry::new("d".into(), path.as_str().to_owned(), true, false))
-                .ok_or_else(|| VolumeError::NotFound(path.as_str().to_owned()))
+                .map(|_| FileEntry::test_row("d", &*path.wire(), true, false))
+                .ok_or_else(|| VolumeError::NotFound(path.wire().into_owned()))
         })
     }
     fn entry_kind<'a>(

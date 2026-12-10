@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_fs::app_path::{AppPathBuf, Namer, PathFlavor};
 use cmdr_fs::volume::{Volume, VolumeError};
 
 use super::super::test_support::{make_test_volume, typed};
@@ -25,7 +25,7 @@ const PREFIX: &str = "webdav://test_user_1@127.0.0.1:1";
 #[test]
 fn every_spelling_of_the_root_is_the_root() {
     let volume = make_test_volume(ROOT);
-    assert_eq!(volume.root().as_str(), format!("{PREFIX}{ROOT}"));
+    assert_eq!(volume.root().wire(), format!("{PREFIX}{ROOT}"));
     assert_eq!(volume.to_remote_path(volume.root()).expect("the root"), ROOT);
     assert_eq!(volume.to_remote_path(app_path!("/")).expect("the root"), ROOT);
     assert_eq!(volume.root_remote(), ROOT);
@@ -47,7 +47,7 @@ fn a_prefixed_and_a_relative_path_land_on_the_same_remote_path_and_round_trip() 
     assert_eq!(
         volume
             .app_path_for(&at(&volume, "photos/a b.jpg"))
-            .map(AppPathBuf::into_string),
+            .map(|path| path.wire().into_owned()),
         Some(format!("{PREFIX}/srv/data/photos/a b.jpg")),
         "what the listing-cache patcher spells is what a pane holds"
     );
@@ -67,7 +67,8 @@ fn a_bare_remote_path_is_refused() {
     for bare in [app_path!("/srv/data/photos"), app_path!("/etc/passwd")] {
         assert!(
             matches!(volume.to_remote_path(bare), Err(VolumeError::NotFound(_))),
-            "a path with no prefix names nothing on this volume: {bare}"
+            "a path with no prefix names nothing on this volume: {bare}",
+            bare = bare.wire(),
         );
     }
 }
@@ -165,7 +166,7 @@ async fn a_name_holding_a_backslash_or_a_colon_is_one_name() {
     server.put_node(name, false);
     // `FakeDav` holds its nodes under `tree/`.
     let tree = super::super::testing::child(volume.root(), "tree");
-    let expected_path = format!("{tree}/{name}");
+    let expected_path = format!("{tree}/{name}", tree = tree.wire());
 
     let listed = volume.list_directory(&tree, None).await.expect("the listing");
     let row = listed.iter().find(|entry| entry.name == name).expect("the row");
@@ -196,19 +197,20 @@ async fn a_member_named_dot_or_dot_dot_is_no_row() {
 
     let listed = volume.list_directory(&folder, None).await.expect("the listing");
 
-    let names: Vec<&str> = listed.iter().map(|entry| entry.name.as_str()).collect();
+    let names: Vec<String> = listed.iter().map(|entry| entry.name.wire().into_owned()).collect();
     assert_eq!(names, vec!["kept.txt"]);
 }
 
 /// #1310: a name the server lists with an escape-range code point reaches it as listed: the
-/// row's text through the app's door (the listed-text one, which the wire and the bridge
-/// spell alike), and what the listing-cache patcher spells comes back the same value.
+/// row's path through the server's own alphabet (bytes) and back over the wire, and what the
+/// listing patcher spells comes back the same value.
 #[test]
 fn a_listed_escape_range_name_reaches_the_server_as_listed() {
     let volume = make_test_volume(ROOT);
     let listed = "/srv/data/x\u{10FEFF}/caf\u{10FEC3}\u{10FEA9}";
     let row = volume.row_path_of(listed).expect("a row");
-    let sent = AppPathBuf::from_listed_text(&row, PathFlavor::Posix).expect("an app path");
+    let own = AppPathBuf::from_native_text(&row, Namer::Bytes, PathFlavor::Posix).expect("the row's path");
+    let sent = AppPathBuf::from_text(&own.wire()).expect("an app path");
     assert_eq!(volume.to_remote_path(&sent).expect("on the volume"), listed);
     assert_eq!(volume.app_path_for(&sent), Some(sent.clone()));
 }

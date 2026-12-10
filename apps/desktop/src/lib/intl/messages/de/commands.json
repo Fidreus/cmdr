@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Widerrufen} windows {Rückgängig machen} other {Rückgängig}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Öffnet das Vorgangsprotokoll, damit du auswählen kannst, was rückgängig gemacht werden soll. In einem Textfeld widerruft es deine Eingabe.} windows {Öffnet das Vorgangsprotokoll, damit du auswählen kannst, was rückgängig gemacht werden soll. In einem Textfeld macht es deine Eingabe rückgängig.} other {Öffnet das Vorgangsprotokoll, damit du auswählen kannst, was rückgängig gemacht werden soll. In einem Textfeld macht es deine Eingabe rückgängig.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Menüleiste ein-/ausblenden",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Design neu laden",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Liest deine Designdatei erneut ein und wendet sie an",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.} linuxGnome {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.} linuxKde {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter „Cmdr einrichten“ > Erscheinungsbild > Farben und Formate eine aus.} other {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Designdatei neu geladen und geprüft: alles in Ordnung.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Nach Name sortieren",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Datei oder Ordner öffnen",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Inhalt durchsehen",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Wechselt in das Archiv, Dokument oder App-Paket unter dem Cursor, egal, worauf die Eingabetaste eingestellt ist. Öffnet alles andere wie die Eingabetaste.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "In App öffnen",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Öffnet das Objekt unter dem Cursor in der App, die deine Regeln dafür wählen, sonst in der Standard-App, egal, worauf die Eingabetaste eingestellt ist.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Zum übergeordneten Ordner gehen",
   "@commands.navParent.label": {

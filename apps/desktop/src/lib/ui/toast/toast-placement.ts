@@ -124,6 +124,7 @@ export function watchToastPlacement(
     }
     schedule()
   }
+  // eslint-disable-next-line no-restricted-syntax -- already deferred: `schedule` measures in an animation frame
   const sizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule)
   sizeWatch?.observe(stack)
 

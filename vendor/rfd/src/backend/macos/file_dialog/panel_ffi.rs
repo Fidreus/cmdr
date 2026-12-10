@@ -43,6 +43,7 @@ fn new_open_panel(_mtm: MainThreadMarker) -> Option<Retained<NSOpenPanel>> {
         unsafe { msg_send![NSOpenPanel::class(), openPanel] };
     if panel.is_none() {
         log::error!("+[NSOpenPanel openPanel] returned nil; the dialog can't be shown");
+        crate::panel_refusal::note_panel_refused(); // CMDR-PATCH: Change 3
     }
     panel
 }
@@ -54,6 +55,7 @@ fn new_save_panel(_mtm: MainThreadMarker) -> Option<Retained<NSSavePanel>> {
         unsafe { msg_send![NSSavePanel::class(), savePanel] };
     if panel.is_none() {
         log::error!("+[NSSavePanel savePanel] returned nil; the dialog can't be shown");
+        crate::panel_refusal::note_panel_refused(); // CMDR-PATCH: Change 3
     }
     panel
 }

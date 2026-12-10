@@ -418,7 +418,7 @@ fn run_folder() -> String {
 }
 
 fn names(entries: &[FileEntry]) -> Vec<String> {
-    let mut names: Vec<String> = entries.iter().map(|e| e.name.clone()).collect();
+    let mut names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
     names.sort();
     names
 }
@@ -440,7 +440,7 @@ async fn smb_dfs_a_folder_behind_a_link_lists() {
     let hello = top.iter().find(|e| e.name == "hello.txt").unwrap();
     assert_eq!(hello.size, Some(23));
     assert!(
-        hello.path.ends_with("data/hello.txt"),
+        hello.path.wire().ends_with("data/hello.txt"),
         "an entry keeps the caller's path, link folder included, got {:?}",
         hello.path
     );
@@ -778,7 +778,8 @@ async fn smb_dfs_a_shown_folder_behind_a_link_hears_another_clients_change() {
         "another client's file reaches the pane",
         || {
             listings.changes().iter().any(|(_, parent, change)| {
-                matches!(change, DirectoryChange::Added(entry) if entry.name == name) && *parent == pane_path
+                matches!(change, DirectoryChange::Added(entry) if entry.name == name)
+                    && &*parent.wire() == pane_path.to_str().expect("a Unicode test path")
             })
         },
     )

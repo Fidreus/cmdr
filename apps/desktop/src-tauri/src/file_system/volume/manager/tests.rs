@@ -182,7 +182,7 @@ fn an_identity_conflict_keeps_the_incumbent_whatever_the_order() {
 
         let registered = manager.get("smb-share").expect("registered above");
         assert_eq!(registered.name(), "First", "the incumbent keeps the ID");
-        assert_eq!(registered.root().as_str(), first_root);
+        assert_eq!(registered.root().wire(), first_root);
     }
 }
 

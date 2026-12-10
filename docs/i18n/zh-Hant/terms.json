@@ -3583,7 +3583,7 @@
     "chosen": "查看",
     "confidence": "high",
     "exceptions": {
-      "menu.bar.view": "English sense: the View menu title, Apple's 顯示方式 (not the F3 view command). Proposed as a concept fix."
+      "menu.bar.view": "English sense: the View menu title (not the F3 view command): Apple's 顯示方式 in the macos branch, 檢視 (Microsoft TBX, Thunar, Dolphin) in windows and other. Proposed as a concept fix."
     },
     "forms": "See … → 查看…; the F3 view command and to view a file → 檢視 (never 顯示方式)",
     "sources": "catalog commands.logOperationLog.description, commands.appLicenseKey.seeDetails.label; AP to View %@ → 檢視"
@@ -4122,12 +4122,17 @@
       {
         "form": "佈景主題",
         "why": "a Windows-ism: zero in both Apple corpora and 12,418 live zh_TW strings"
+      },
+      {
+        "form": "主題模式",
+        "why": "主題 now names the color theme file (settings.theme.active.label), so 主題模式 reads as a mode of that file; the light/dark/system switch is theme-mode (淺色或深色模式)"
       }
     ],
     "chosen": "主題",
     "confidence": "high",
-    "forms": "the OS light/dark switch is Apple's 外觀",
-    "sources": "AP-TW = AP-HK live (Theme → 主題, Use Theme Color → 使用主題顏色; macOS 26.6.2)"
+    "forms": "Reload theme → 重新載入主題; theme file → 主題檔案; themes folder → 主題資料夾; built-in theme → 內建主題 (MS 內建, the catalog's shortcuts.section.fixedTooltip); starter theme → 起始主題; built-in theme names → 復古藍, 經典灰; the Settings card heading (settings.appearance.card.theme) stays 主題, since it holds the Theme picker, the light/dark switch, and the app color; macOS's 系統主題色 (Apple's accent color label) keeps Apple's wording",
+    "sources": "AP-TW = AP-HK live (Theme → 主題, Use Theme Color → 使用主題顏色; macOS 26.6.2)",
+    "note": "A color theme (file of colors and fonts). The light/dark/system switch is theme-mode, never 主題; the Settings section is appearance (外觀)."
   },
   "this-mac": {
     "accept": ["你的 Mac", "你 Mac"],
@@ -4921,10 +4926,20 @@
     "avoid": [
       {
         "form": "「說明」選單",
-        "why": "MS/DC's Help; the macOS menu bar and menu.bar.help say 輔助說明"
+        "why": "in the macos branch and plain prose: MS/DC's Help; the macOS menu bar says 輔助說明 (the windows and other branches do say 說明)"
       }
     ],
-    "forms": "the menu title → 輔助說明 (menu.bar.help); in prose → 「輔助說明」選單"
+    "forms": "the menu title → 輔助說明 (menu.bar.help); in prose → 「輔助說明」選單",
+    "windows": {
+      "chosen": "說明",
+      "accept": ["說明"],
+      "note": "Windows' Help menu is 說明 (Microsoft TBX help → 說明)."
+    },
+    "other": {
+      "chosen": "說明",
+      "accept": ["說明"],
+      "note": "Thunar's Help menu is 說明 (Nautilus says 求助); 輔助說明 is Apple's."
+    }
   },
   "usb-preferences": {
     "chosen": "USB 偏好設定",
@@ -5099,5 +5114,41 @@
         "why": "MS's one Hong Kong-leaning variant; Finder and the rest of the TBX say 上傳"
       }
     ]
+  },
+  "developer-mode": {
+    "chosen": "開發人員模式",
+    "confidence": "high",
+    "sources": "Microsoft terminology CHINESE (TRADITIONAL).tbx: developer mode → 開發人員模式 (HKG, TWN)"
+  },
+  "open-with": {
+    "chosen": "開啟檔案的應用程式",
+    "accept": ["用預設 App 開啟", "開啟檔案的 App", "用 {appName} 開啟", "開啟", "開啟方式"],
+    "forms": "the Open With label (menu.context.openWith, settings.openRules.editor.appLabel) → 開啟檔案的應用程式, Apple Finder N152 with 開啟 per the outlier rule; open with the default app → 用預設 App 開啟; prose → 用 {app} 開啟",
+    "confidence": "high",
+    "sources": "macOS zh-TW Finder N152 Open With → 打開檔案的應用程式 (打開 → 開啟 per the Apple-zh-TW outlier rule); AppKit MenuCommands 打開方式; Microsoft TBX Open with → 開啟檔案; Nautilus 開啟使用, Thunar 以此開啟; catalog menu.context.openWith, fileExplorer.archiveEnterMenu.open"
+  },
+  "open-rule": {
+    "chosen": "規則",
+    "forms": "classifier 條 (這條規則, 另一條規則); the submenu → Cmdr 的 .{ext} 檔案規則; Remove the rule → 移除規則; Add a rule… → 加入規則⋯; New rule → 新規則",
+    "confidence": "high",
+    "sources": "Microsoft TBX rule (a set of conditions) → 規則 (HKG, TWN); catalog mtp.permissionDialog udev 規則, multiRename.nameMask 名稱規則"
+  },
+  "theme-mode": {
+    "chosen": "淺色或深色模式",
+    "confidence": "tentative",
+    "accept": ["淺色模式", "深色模式"],
+    "forms": "the Settings row (settings.theme.mode.label) → 淺色或深色模式; options agree → 淺色 / 深色 / 系統; in light mode → 在淺色模式下",
+    "avoid": [
+      {
+        "form": "主題模式",
+        "why": "主題 is the color theme picker in the same card, so 主題模式 reads as a setting of that theme"
+      },
+      {
+        "form": "外觀",
+        "why": "macOS's word for the switch, but it's already the Settings section holding this row (settings.section.appearance)"
+      }
+    ],
+    "sources": "dark-mode ruling 深色模式 / 淺色模式 (MS zh-Hant TBX); mirrors zh 浅色或深色模式 and the fr/es/hu/ru/sv/nl/uk/vi split from theme",
+    "note": "Names both modes so it reads apart from the 主題 picker in the same card."
   }
 }

@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Det här kan vara objektet du flyttar",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Den här enheten talar inte om ifall {path} är just det objekt du flyttar, fast nått via en annan väg. Att ersätta objektet eller slå samman med det kunde ha kostat dig ditt original, så Cmdr stoppade flytten här och lät objektet vara som det var.} other {Den här enheten talar inte om ifall {path} är just det objekt du flyttar, fast nått via en annan väg. Att ersätta objektet eller slå samman med det kunde ha kostat dig ditt original, så Cmdr stoppade flytten här och lät objektet vara som det var.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Är du säker på att det är två olika objekt kan du radera det som ligger på målet och flytta igen. Du kan också flytta till en annan mapp eller behålla båda objekten med olika namn.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Det här arkivet kan vara en fil du komprimerar",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Den här enheten talar inte om ifall arkivet {path} är en av filerna du komprimerar, fast nådd via en annan väg. Att ersätta arkivet kunde ha raderat den filen, så Cmdr startade inte komprimeringen.} other {Den här enheten talar inte om ifall arkivet {path} är en av filerna du komprimerar, fast nådd via en annan väg. Att ersätta arkivet kunde ha raderat den filen, så Cmdr startade inte komprimeringen.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Ge arkivet ett annat namn eller spara det i en annan mapp. Är du säker på att det är en annan fil kan du radera arkivet först och komprimera igen.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "En monterad enhet är i vägen",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopiera till en enhet formaterad med APFS eller Mac OS Extended, eller lämna länken utanför det du kopierar.} windows {Cmdr kan inte skapa länkar i Windows än. Lämna länken utanför det du kopierar eller kopiera objektet som länken pekar på.} other {Kopiera till en enhet med ett Linux-filsystem som ext4, eller lämna länken utanför det du kopierar.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Kopiera till en enhet formaterad med APFS eller Mac OS Extended, eller lämna länken utanför det du kopierar.} windows {Kopiera till en enhet formaterad med NTFS, eller lämna länken utanför det du kopierar.} other {Kopiera till en enhet med ett Linux-filsystem som ext4, eller lämna länken utanför det du kopierar.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Slå på utvecklarläge för att kopiera länkar",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows låter bara appar skapa symboliska länkar när utvecklarläget är påslaget, så Cmdr placerade inte länken på {path}. Där har inget ändrats.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Slå på utvecklarläget i Inställningar i Windows (sök efter ”Utvecklarinställningar”) och kopiera sedan igen. Eller lämna länken utanför det du kopierar.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Din nya fil ligger under ett annat namn",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Windows ville inte släppa enheten den här gången. Försök igen eller mata ut enheten i Utforskaren.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Något gick fel och Cmdr kunde inte avgöra vad det var.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows är redan anslutet till ”{server}” med ett annat konto och använder bara ett konto per server. Koppla från de andra delade mapparna på ”{server}” och försök sedan igen.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows öppnar delade mappar bara på port 445, och ”{server}” använder port {port}. Ställ in servern så att den delar på port 445 och försök sedan igen.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Något gick fel vid anslutningen till ”{share}” på ”{server}”. Försök igen om en stund.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "”{server}” kan inte kryptera den här anslutningen och inställningen ”Kräv alltid SMB-kryptering” är aktiverad i Cmdr. Kontrollera serverns inställningar för SMB-kryptering.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "”{server}” stängde anslutningen så fort Cmdr började prata med servern. Den kanske bara kan SMB1, ett gammalt protokoll för fildelning som Cmdr inte har stöd för. Om det är en äldre NAS eller router, slå på SMB2 eller senare i dess inställningar.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Något gick fel när listan över delade mappar hämtades från ”{server}”. Försök igen om en stund.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Flytta dem ett i taget, eller byt namn på ett först.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Det går inte att kopiera ett objekt över sitt eget arkiv",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Det går inte att flytta ett objekt över sitt eget arkiv",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Objektet {source} ligger i arkivet {archive}, så om du kopierar hit skulle objektet ersätta arkivet och allt annat som ligger i det. Inget ändrades.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Objektet {source} ligger i arkivet {archive}, så om du flyttar hit skulle objektet ersätta arkivet och allt annat som ligger i det. Inget ändrades.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Välj en annan mapp för objektet och försök sedan igen.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "De här nya namnen kan inte användas",
   "@errors.write.namedLeavesRefused.title": {

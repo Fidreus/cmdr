@@ -210,6 +210,12 @@ describe('driveIndexRefusalMessageKey', () => {
     expect(driveIndexRefusalMessageKey('not_indexable')).toBe('fileExplorer.navigation.driveIndex.refusedNotIndexable')
   })
 
+  // Regression anchor for ERR-T52CG: a cloud drive's enable reached the SMB gate
+  // and said the drive "isn't connected". Its files are already indexed.
+  it('tells the user a cloud drive is already covered, not to connect it', () => {
+    expect(driveIndexRefusalMessageKey('cloud_drive')).toBe('fileExplorer.navigation.driveIndex.refusedCloudDrive')
+  })
+
   // Regression anchor for ERR-JUCNB / ERR-JT9ZX: a phone waiting for its USB
   // debugging tap got "this shouldn't happen, restart Cmdr", so the user restarted
   // and reported it twice. It only needed connecting.

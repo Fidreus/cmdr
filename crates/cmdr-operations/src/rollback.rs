@@ -28,10 +28,8 @@
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
-use std::borrow::Cow;
 use std::future::Future;
 use std::ops::ControlFlow;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -227,8 +225,11 @@ impl RollbackRunner for ReversalRunner {
                         // record (a no-op elsewhere). Only on a local disk; the browser
                         // build has no OS trash (`delete::trash` is gated off there).
                         #[cfg(not(target_family = "wasm"))]
-                        if from.local_path().is_some() {
-                            crate::delete::trash::forget_restored(&std_seam_path(from_path));
+                        if let Some(in_trash) = from
+                            .local_path()
+                            .and_then(|root| crate::wire_paths::os_key_under(&root, from_path))
+                        {
+                            crate::delete::trash::forget_restored(&in_trash);
                         }
                         Ok(())
                     } else {
@@ -244,16 +245,11 @@ impl RollbackRunner for ReversalRunner {
                             self.frame(progress.written, false);
                             ControlFlow::Continue(())
                         };
-                        Ok(move_file_across_volumes(
-                            from,
-                            &std_seam_path(from_path),
-                            to,
-                            &std_seam_path(to_path),
-                            &self.state,
-                            &on_progress,
+                        Ok(
+                            move_file_across_volumes(from, from_path, to, to_path, &self.state, &on_progress)
+                                .await
+                                .map(|_bytes| ())?,
                         )
-                        .await
-                        .map(|_bytes| ())?)
                     }
                 }
                 // A tag write's undo: one attribute, atomic per attribute on every
@@ -268,15 +264,13 @@ impl RollbackRunner for ReversalRunner {
                     value,
                 } => {
                     volume.write_xattr(path, name, value).await?;
-                    // The listings seam files panes by `std::path`, so the folder is the
-                    // `Path` parent it always was (`sftp://h` for `sftp://h/a`, where the
-                    // app path's own parent is the root `sftp://h/`).
-                    let path = std_seam_path(path);
+                    // The panes showing the file's folder, by its app path, as the listings
+                    // key them.
                     if let Some(parent) = path.parent() {
                         self.state.scope().host().listings().row_xattrs_may_have_changed(
                             volume_id,
                             parent,
-                            vec![path.to_path_buf()],
+                            vec![path.to_owned()],
                         );
                     }
                     Ok(())
@@ -327,20 +321,12 @@ async fn delete_clearing_blockers(
     path: &AppPath,
     kind: NodeKind,
 ) -> Result<(), ActRefusal> {
-    super::unblocked_removal::delete_clearing_blockers(runtime, volume, &std_seam_path(path), kind)
+    super::unblocked_removal::delete_clearing_blockers(runtime, volume, path, kind)
         .await
         .map_err(|refused| match refused {
             RemovalRefused::Volume(e) => ActRefusal::Volume(e),
             RemovalRefused::Locked => ActRefusal::Locked,
         })
-}
-
-/// A decided act's path for a callee that still speaks `std::path` (the reversal's blocker
-/// clearing, the staged cross-volume move, and the listings seam): the planner's app path
-/// as the `Path` the journal row held, losslessly. The executor's one crossing; it goes
-/// when those callees take app paths.
-fn std_seam_path(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
 }
 
 impl super::types::OperationSnapshot {

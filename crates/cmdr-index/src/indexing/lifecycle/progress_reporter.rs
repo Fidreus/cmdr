@@ -17,11 +17,12 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::task::JoinHandle;
 
 use super::partial_agg;
+use super::scan_pulse::{PulseSample, PulseWalk, ScanPulse};
 use crate::indexing::events::{EventSink, IndexEvent};
 use crate::indexing::paths::routing;
 use crate::indexing::scanner::ScanProgress;
@@ -55,6 +56,9 @@ pub(crate) struct ScanProgressReporter {
     /// tick, ❌ not from anything faster", and frontier-root boundaries are far
     /// faster than that — many finish in milliseconds.
     visits: Option<Arc<super::phases::VisitLog>>,
+    /// The once-a-minute log line, for a whole-volume local walk only: the other
+    /// paths don't feed `ScanProgress::walk`, so their line would name nothing.
+    pulse: Option<ScanPulse>,
     /// Tick counter; gates partial-aggregation passes via `partial_agg`.
     tick: u64,
 }
@@ -78,6 +82,7 @@ impl ScanProgressReporter {
             volume_id,
             partial_agg_source,
             visits: None,
+            pulse: None,
             tick: 0,
         }
     }
@@ -88,12 +93,26 @@ impl ScanProgressReporter {
         self
     }
 
+    /// Also log a [`scan_pulse`](super::scan_pulse) line every minute.
+    pub(crate) fn logging_pulse(mut self, walk: PulseWalk) -> Self {
+        self.pulse = Some(ScanPulse::new(walk, Instant::now()));
+        self
+    }
+
     /// Do one tick's work: report progress, then (on an interval tick with a
     /// shallow writer queue) fire a partial-aggregation pass. The gating and
     /// hot-path collection live in the tested `partial_agg` helpers; this body
     /// just snapshots and sends.
     fn tick(&mut self) {
         let snap = self.progress.snapshot();
+        let progress = &self.progress;
+        if let Some(line) = self
+            .pulse
+            .as_mut()
+            .and_then(|pulse| pulse.observe(Instant::now(), || PulseSample::of(progress)))
+        {
+            line.log(&self.volume_id);
+        }
         self.events.emit(IndexEvent::ScanProgress {
             volume_id: self.volume_id.clone(),
             entries_scanned: snap.entries_scanned,

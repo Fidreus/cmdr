@@ -89,7 +89,7 @@ impl InMemoryVolume {
             return None;
         }
         let normalized = self.normalize(path);
-        if normalized.as_str() == "/" {
+        if normalized.spelling() == "/" {
             // A bucket's top can't be renamed at all, which `rename` says.
             return Some(Ok(RenameWork::OneCall));
         }
@@ -208,7 +208,7 @@ impl InMemoryVolume {
             }
             self.replace_whole(to, content)?;
             self.server.server_copies.fetch_add(1, Ordering::SeqCst);
-            self.patch_created_at(&self.normalize(to)).await;
+            self.patch_created(&self.normalize(to)).await;
             Ok(size)
         })
     }

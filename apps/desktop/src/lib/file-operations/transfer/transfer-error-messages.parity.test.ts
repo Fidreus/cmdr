@@ -869,6 +869,18 @@ const cases: Case[] = [
     },
   },
   {
+    // Says the drive holds links and what to turn on: the refusal is Windows', not the drive's.
+    name: 'links_need_developer_mode',
+    error: { type: 'links_need_developer_mode', path: 'C:/Users/test_user_1/notes.txt' },
+    expected: {
+      title: 'Turn on Developer Mode to copy links',
+      message:
+        'Windows lets apps make symbolic links only with Developer Mode on, so Cmdr didn’t put the link at C:/Users/test_user_1/notes.txt. Nothing there changed.',
+      suggestion:
+        'Turn on Developer Mode in Windows Settings (search for “Developer settings”), then copy again. Or leave the link out of what you copy.',
+    },
+  },
+  {
     // Names the file: a move involves two, and "this file" left a reader guessing
     // between the one being moved and the one at the destination (cmdr-reports#17).
     name: 'delete_pending',
@@ -935,6 +947,32 @@ const cases: Case[] = [
         'This drive doesn’t say whether D:/Shared/test_user_1/notes.txt is the very file you’re copying, reached another way. Replacing it could have erased your original, so Cmdr stopped the copy here and left that file as it was.',
       suggestion:
         'If you’re sure they’re two different files, delete the one at the destination and copy again. Or copy to another folder, or keep both files under different names.',
+    },
+  },
+  {
+    // The same, for a move: its Overwrite, or a folder it would merge into.
+    name: 'cant_tell_if_same_file (move)',
+    error: { type: 'cant_tell_if_same_file', path: 'D:/Shared/test_user_1/notes.txt' },
+    op: 'move',
+    expected: {
+      title: 'This might be the item you’re moving',
+      message:
+        'This drive doesn’t say whether D:/Shared/test_user_1/notes.txt is the very item you’re moving, reached another way. Replacing it or merging into it could have lost your original, so Cmdr stopped the move here and left that item as it was.',
+      suggestion:
+        'If you’re sure they’re two different items, delete the one at the destination and move again. Or move to another folder, or keep both under different names.',
+    },
+  },
+  {
+    // A compress onto an existing archive that might be one of its source files.
+    name: 'cant_tell_if_same_file (compress)',
+    error: { type: 'cant_tell_if_same_file', path: 'D:/Shared/test_user_1/reports.zip' },
+    op: 'compress',
+    expected: {
+      title: 'This archive might be a file you’re compressing',
+      message:
+        'This drive doesn’t say whether the archive D:/Shared/test_user_1/reports.zip is one of the files you’re compressing, reached another way. Replacing it could have erased that file, so Cmdr didn’t start the compress.',
+      suggestion:
+        'Give the archive another name, or save it in another folder. If you’re sure it’s a different file, delete it first and compress again.',
     },
   },
 
@@ -1092,6 +1130,28 @@ const cases: Case[] = [
       title: 'Can’t copy a folder into itself',
       message: 'You’re trying to copy a folder into one of its own subfolders.',
       suggestion: 'Choose a destination outside of the folder you are copying.',
+    },
+  },
+  {
+    name: 'lands_on_its_own_archive (copy, escapes HTML)',
+    error: { type: 'lands_on_its_own_archive', source: '/d/a&b.zip/a&b.zip', archive: '/d/a&b.zip' },
+    op: 'copy',
+    expected: {
+      title: 'Can’t copy an item over its own archive',
+      message:
+        '/d/a&amp;b.zip/a&amp;b.zip is inside /d/a&amp;b.zip, so copying it here would replace that archive and everything else in it. Nothing changed.',
+      suggestion: 'Choose another folder for it, then try again.',
+    },
+  },
+  {
+    name: 'lands_on_its_own_archive (move)',
+    error: { type: 'lands_on_its_own_archive', source: '/d/box.zip/box.zip', archive: '/d/box.zip' },
+    op: 'move',
+    expected: {
+      title: 'Can’t move an item over its own archive',
+      message:
+        '/d/box.zip/box.zip is inside /d/box.zip, so moving it here would replace that archive and everything else in it. Nothing changed.',
+      suggestion: 'Choose another folder for it, then try again.',
     },
   },
   {

@@ -3,9 +3,8 @@
 //! After each directory navigation, compares disk reality against the index DB
 //! and corrects any drift. Runs asynchronously, deduplicated and debounced.
 
-use crate::indexing::paths::app_text::native_name;
+use crate::indexing::paths::app_text::{self, native_name};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::{LazyLock, Mutex};
 use std::time::Instant;
 
@@ -24,6 +23,7 @@ use crate::indexing::read::enrichment::get_read_pool_for;
 use crate::indexing::scanner;
 use crate::indexing::store::{self, IndexStore};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 
 // ── Dedup/debounce state ─────────────────────────────────────────────
 
@@ -283,7 +283,7 @@ async fn verify_and_correct(
                     }
                 };
                 let name = native_name(&dir_entry.file_name()).into_owned();
-                let metadata = match std::fs::symlink_metadata(dir_entry.path()) {
+                let stat = match NodeStat::lstat(&dir_entry.path()) {
                     Ok(m) => m,
                     Err(e) => {
                         if !reconciler::child_is_absent(&e) {
@@ -293,9 +293,9 @@ async fn verify_and_correct(
                     }
                 };
 
-                let is_dir = metadata.is_dir();
-                let is_symlink = metadata.is_symlink();
-                let snap = extract_metadata(&metadata, is_dir, is_symlink);
+                let is_dir = stat.metadata().is_dir();
+                let is_symlink = stat.metadata().is_symlink();
+                let snap = extract_metadata(&stat, is_dir, is_symlink);
 
                 let key = store::normalize_for_comparison(&name);
                 disk_map.insert(
@@ -513,7 +513,10 @@ async fn verify_and_correct(
             if scanner::should_exclude(new_dir, space.exclusion_scope()) {
                 continue;
             }
-            match scanner::scan_subtree(Path::new(new_dir), space, writer, work) {
+            let Some(native) = app_text::local_path(new_dir) else {
+                continue;
+            };
+            match scanner::scan_subtree(&native, space, writer, work) {
                 Ok(summary) => {
                     log::debug!(
                         "Verifier: scanned new dir path={:?} ({} entries, {}ms)",

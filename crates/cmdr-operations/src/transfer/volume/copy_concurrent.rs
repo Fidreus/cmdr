@@ -53,7 +53,7 @@ use super::super::transfer_probe::OperationProbe;
 use super::copy::CopyCells;
 use super::copy::drain_deadline as drain_deadline_for;
 use super::copy_concurrent_task::{CopyTask, CopyTaskEnd, CopyTaskFailure, CopyTaskSuccess, run_copy_task};
-use super::listed_name::{label_of, std_of};
+use super::listed_name::label_of;
 use super::merge_ctx::CreatedPaths;
 use super::preflight::SourceHint;
 use super::transfer_error::{WriteFailure, failed_path_text};
@@ -609,9 +609,7 @@ impl Settlements {
         } else {
             SourceItemOutcome::Done
         };
-        // The sink and the event keep the `std::path` spelling (a borrow for UTF-8).
-        let done_source_std = std_of(&done_source);
-        emit_source_outcome(&*ctx.events, ctx.operation_id, &done_source_std, verdict, false);
+        emit_source_outcome(&*ctx.events, ctx.operation_id, &done_source, verdict, false);
 
         // Fold this source's deep-merge skips into the op-wide tally, and — when
         // the source landed with ZERO skips — record it as fully extracted so
@@ -623,11 +621,11 @@ impl Settlements {
             .deep_skipped_bytes
             .fetch_add(task_skipped_bytes, Ordering::Relaxed);
         if task_skipped_count == 0 {
-            ctx.events.note_source_landed_clean(&done_source_std);
+            ctx.events.note_source_landed_clean(&done_source);
         }
         // Record what the op wrote for rollback.
         // Whatever this source set aside is now fully replaced.
-        ctx.cells.displaced.landed_under(&std_of(&recorded_path));
+        ctx.cells.displaced.landed_under(&recorded_path);
         let file_name_done = label_of(&recorded_path);
         // Journal the per-leaf `rollback_unit` rows under the REAL volume ids (a
         // file source → one leaf at `recorded_path`; a dir source → one leaf per
@@ -691,7 +689,7 @@ impl Settlements {
             emit_source_outcome(
                 &*ctx.events,
                 ctx.operation_id,
-                &std_of(&done_source),
+                &done_source,
                 SourceItemOutcome::Failed,
                 false,
             );
@@ -759,12 +757,12 @@ impl Settlements {
             target: "copy",
             "copy_volumes_with_progress: op={} copy task for {} panicked: {ended}",
             ctx.operation_id,
-            LogPrivate::path(unsettled.source_path.as_str()),
+            LogPrivate::path(&unsettled.source_path),
         );
         emit_source_outcome(
             &*ctx.events,
             ctx.operation_id,
-            &std_of(&unsettled.source_path),
+            &unsettled.source_path,
             SourceItemOutcome::Failed,
             false,
         );

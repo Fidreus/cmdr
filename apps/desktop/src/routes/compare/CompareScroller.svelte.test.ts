@@ -165,3 +165,47 @@ describe('CompareScroller', () => {
     await unmount(instance)
   })
 })
+
+describe('CompareScroller: a resize', () => {
+  // Regression: the compare window logged "ResizeObserver loop completed with undelivered
+  // notifications". The observer set the height inside its own callback, which re-windowed the
+  // rows while WebKit was still delivering that round. The callback now only schedules the read.
+  it('re-windows after the observer callback, never inside it', async () => {
+    const scrollerObservers: ResizeObserverCallback[] = []
+    const original = globalThis.ResizeObserver
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly callback: ResizeObserverCallback
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback
+        }
+        observe(el: Element): void {
+          if (el.hasAttribute('data-compare-scroller')) scrollerObservers.push(this.callback)
+        }
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    )
+    try {
+      const { instance, container } = mountScroller()
+      const drawn = () => container.querySelectorAll('.compare-row').length
+      const before = drawn()
+      heightSpy.mockRestore()
+      heightSpy = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(900)
+      if (scrollerObservers.length === 0) throw new Error('the scroller never observed itself')
+      for (const callback of scrollerObservers) callback([], {} as ResizeObserver)
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+        flushSync()
+      }
+      expect(drawn(), 'nothing re-rendered while the observer was delivering').toBe(before)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      flushSync()
+      expect(drawn()).toBeGreaterThan(before)
+      await unmount(instance)
+    } finally {
+      vi.stubGlobal('ResizeObserver', original)
+    }
+  })
+})

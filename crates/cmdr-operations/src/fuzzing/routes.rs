@@ -4,6 +4,7 @@
 //! and a corpus replay can say which none reached. What a route's detector
 //! reads: `DETAILS.md` § "Routes".
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use cmdr_fs::staging::is_cmdr_scratch_name;
@@ -122,12 +123,12 @@ impl StepView<'_> {
             .filter(move |call| call.side == side && call.method == method)
     }
 
-    fn path(call: &Call, at: usize) -> &str {
-        call.paths.get(at).map_or("", |path| path.as_str())
+    fn path(call: &Call, at: usize) -> Cow<'_, str> {
+        call.paths.get(at).map_or(Cow::Borrowed(""), |path| path.wire())
     }
 
     /// `rename(from → to)` calls on `side`, as text.
-    fn renames(&self, side: Side) -> impl Iterator<Item = (&str, &str)> {
+    fn renames(&self, side: Side) -> impl Iterator<Item = (Cow<'_, str>, Cow<'_, str>)> {
         self.on(side, "rename")
             .map(|call| (Self::path(call, 0), Self::path(call, 1)))
     }
@@ -148,7 +149,7 @@ impl StepView<'_> {
                 && call.paths.iter().any(|path| {
                     roots
                         .iter()
-                        .any(|root| path.as_str() == root || path.as_str().starts_with(&format!("{root}/")))
+                        .any(|root| &*path.wire() == root || path.wire().starts_with(&format!("{root}/")))
                 })
         })
     }
@@ -172,7 +173,7 @@ impl StepView<'_> {
     fn archive_swapped(&self) -> bool {
         self.zip.is_some_and(|side| {
             self.renames(side)
-                .any(|(from, to)| to == ZIP && from.starts_with(ZIP) && is_scratch(from))
+                .any(|(from, to)| to == ZIP && from.starts_with(ZIP) && is_scratch(&from))
         })
     }
 
@@ -181,29 +182,29 @@ impl StepView<'_> {
         match route {
             Route::StagedWrite => self
                 .on(self.to, "write_from_stream")
-                .any(|call| is_scratch(Self::path(call, 0))),
+                .any(|call| is_scratch(&Self::path(call, 0))),
             Route::InPlaceWrite => self
                 .on(self.to, "write_from_stream")
-                .any(|call| !is_scratch(Self::path(call, 0))),
+                .any(|call| !is_scratch(&Self::path(call, 0))),
             Route::ServerCopy => self.on(self.to, "copy_on_server").next().is_some(),
             Route::OneStepReplace => {
-                let set_aside: Vec<&str> = self
+                let set_aside: Vec<Cow<str>> = self
                     .renames(self.to)
                     .filter(|(from, to)| !is_scratch(from) && is_scratch(to))
                     .map(|(from, _)| from)
                     .collect();
                 self.renames(self.to).any(|(from, to)| {
-                    is_scratch(from) && !set_aside.contains(&to) && self.held_before(self.to, to, false)
+                    is_scratch(&from) && !set_aside.contains(&to) && self.held_before(self.to, &to, false)
                 })
             }
             Route::SwapThroughAside => {
-                let set_aside: Vec<&str> = self
+                let set_aside: Vec<Cow<str>> = self
                     .renames(self.to)
                     .filter(|(from, to)| !is_scratch(from) && is_scratch(to))
                     .map(|(from, _)| from)
                     .collect();
                 self.renames(self.to)
-                    .any(|(from, to)| is_scratch(from) && set_aside.contains(&to))
+                    .any(|(from, to)| is_scratch(&from) && set_aside.contains(&to))
             }
             Route::SerialDriver | Route::ConcurrentDriver => {
                 // Read off the step, not the trace: on one paused thread the
@@ -237,7 +238,7 @@ impl StepView<'_> {
                     && self.same_volume
                     && self
                         .renames(self.from)
-                        .any(|(from, to)| sources.iter().any(|source| source == from) && !is_scratch(to))
+                        .any(|(from, to)| sources.iter().any(|source| *source == from) && !is_scratch(&to))
             }
             Route::SameVolumeCopyThenDelete => {
                 self.step.kind == StepKind::Move
@@ -256,7 +257,7 @@ impl StepView<'_> {
             Route::LateLandingRecheck => self
                 .fired()
                 .and_then(|fired| fired.planted.as_ref())
-                .is_some_and(|planted| self.deletes_under(self.to, &[planted.as_str().to_owned()])),
+                .is_some_and(|planted| self.deletes_under(self.to, &[planted.wire().into_owned()])),
             Route::RollbackReversal => {
                 self.step.interrupt.kind == InterruptKind::CancelWithRollback
                     && self.fired().is_some()
@@ -267,7 +268,7 @@ impl StepView<'_> {
                     && self.archive_swapped()
                     && !DELETES
                         .iter()
-                        .any(|method| self.on(self.from, method).any(|call| !is_scratch(Self::path(call, 0))))
+                        .any(|method| self.on(self.from, method).any(|call| !is_scratch(&Self::path(call, 0))))
             }
             Route::ArchiveMoveInto => {
                 self.step.kind == StepKind::MoveIntoZip

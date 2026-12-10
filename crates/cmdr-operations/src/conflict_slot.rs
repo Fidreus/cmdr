@@ -33,7 +33,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use std::sync::{Arc, Mutex};
 use tokio::sync::oneshot;
 
-use super::conflict_compare::{ClashReadSides, CompareCell, CompareTicket};
+use super::conflict_compare_cell::{ClashReadSides, CompareCell, CompareTicket};
 use super::human_wait::{HumanWaitClock, HumanWaitSource};
 use super::types::{
     CompareRefusal, ConflictCompareStatus, ConflictCompareVerdict, ConflictId, ConflictResolution,

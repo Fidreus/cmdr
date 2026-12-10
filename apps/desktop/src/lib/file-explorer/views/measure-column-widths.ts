@@ -15,15 +15,15 @@ import type { FileSizeFormat, FileSizeUnit } from '#lib/settings/types.js'
 import { joinSegments, type FormattedDate } from '#lib/settings/format-utils.js'
 import { createPretextMeasure } from '#lib/utils/shorten-middle.js'
 import { getEffectiveScale, onDebouncedScaleChange } from '#lib/text-size.svelte.js'
-import { paneFontFamily, paneFontPx } from '#lib/font-metrics/pane-font-size.js'
+import { paneCanvasFont } from '#lib/font-metrics/pane-font-size.js'
+import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
 
 import type { DirStats } from './file-list-utils'
 import {
   getDirSizeDisplayState,
   LOWER_BOUND_GLYPH,
   extCellText,
-  getDisplaySize,
-  hasSizeMismatch,
+  shownSize,
   showsPausedSizeWarning,
   wordGitMeta,
 } from './full-list-utils'
@@ -38,14 +38,15 @@ export interface ColumnWidths {
 
 /**
  * Builds the CSS `font` shorthand for `.col-date`, `.col-size`, `.col-ext`
- * scaled by the current effective text size, in the family the rows render in
- * (`paneFontFamily`: the resolved `--font-system`, so Segoe UI under the
- * Windows look). Pretext's README warns `system-ui` is unsafe for layout
- * accuracy; every look's stack names a concrete family first (`-apple-system`,
- * `'Segoe UI Variable Text'`), so `system-ui` is only ever a late fallback.
+ * scaled by the current effective text size, in the weight and family the rows
+ * render in (`paneCanvasFont`: the resolved `--font-pane`, so Segoe UI under the
+ * Windows look and a theme's face under a theme). Pretext's README warns
+ * `system-ui` is unsafe for layout accuracy; every look's stack names a concrete
+ * family first (`-apple-system`, `'Segoe UI Variable Text'`), so `system-ui` is
+ * only ever a late fallback.
  */
 function buildFont(scale: number): string {
-  return `${String(paneFontPx(scale))}px ${paneFontFamily()}`
+  return paneCanvasFont(scale)
 }
 
 /**
@@ -159,20 +160,23 @@ function tabularize(text: string): string {
 }
 
 /**
- * Subscribe once to "settled" scale changes and invalidate the pretext
- * measurer so the next `getMeasure` call rebuilds it with the new font size.
+ * Subscribe once to "settled" scale changes and to pane font changes (a theme's
+ * family, size, or weight), and invalidate the pretext measurer so the next
+ * `getMeasure` call rebuilds it with the new font.
  *
  * Why "debounced" rather than reactive: pretext rebuilds are fast but the
  * follow-up column-width recomputes aren't free, and we don't want to thrash
  * during slider drag. The CSS layer reflows immediately via `--text-scale`;
  * this path catches up after the user releases.
  */
+function forgetMeasure(): void {
+  measureWidthCached = null
+  measureUnavailable = false
+  cachedScale = 0
+}
 if (typeof window !== 'undefined') {
-  onDebouncedScaleChange(() => {
-    measureWidthCached = null
-    measureUnavailable = false
-    cachedScale = 0
-  })
+  onDebouncedScaleChange(forgetMeasure)
+  onPaneFontChanged(forgetMeasure)
 }
 
 function getMeasure(): ((text: string) => number) | null {
@@ -243,7 +247,7 @@ function sizeTextForEntry(
     return wordGitMeta(entry.gitMeta).override ?? ''
   }
   if (entry.isDirectory) {
-    const s = getDisplaySize(entry.recursiveSize, entry.recursivePhysicalSize, sizeDisplayMode)
+    const s = shownSize(entry.shownSize, sizeDisplayMode)
     // Mirror FullList's honest-size render decision (same `getDirSizeDisplayState`):
     // `'dir'`/`'scanning'` (size unknown — not enriched yet, or an incomplete subtree
     // with nothing known below) → the `<dir>` placeholder; lower-bound → `≥` prefix +
@@ -257,7 +261,7 @@ function sizeTextForEntry(
     const prefix = state === 'lower-bound' ? LOWER_BOUND_GLYPH : ''
     return prefix + sizeCellText(s ?? 0, sizeFormatOpts)
   }
-  const s = getDisplaySize(entry.size, entry.physicalSize, sizeDisplayMode)
+  const s = shownSize(entry.shownSize, sizeDisplayMode)
   return s !== undefined ? sizeCellText(s, sizeFormatOpts) : ''
 }
 
@@ -273,7 +277,7 @@ function pausedWarningForEntry(
   isUpdating: boolean,
 ): boolean {
   if (!ctx.sizesPaused || !entry.isDirectory || isRestricted || entry.gitMeta != null) return false
-  const s = getDisplaySize(entry.recursiveSize, entry.recursivePhysicalSize, ctx.sizeDisplayMode)
+  const s = shownSize(entry.shownSize, ctx.sizeDisplayMode)
   const state = getDirSizeDisplayState(s, entry.recursiveSizeComplete, entry.recursiveSizeStale, isUpdating)
   return showsPausedSizeWarning(state, true)
 }
@@ -299,11 +303,7 @@ function sizeIconSuffixForEntry(
     // wrong ones and clips the glyph on exactly the rows that show it.
     if (isUpdating) suffix += SIZE_ICON_WIDTH
   }
-  if (showSizeMismatchWarning) {
-    const logical = entry.isDirectory ? entry.recursiveSize : entry.size
-    const physical = entry.isDirectory ? entry.recursivePhysicalSize : entry.physicalSize
-    if (hasSizeMismatch(logical, physical)) suffix += SIZE_ICON_WIDTH
-  }
+  if (showSizeMismatchWarning && entry.shownSize?.onDiskDiffers === true) suffix += SIZE_ICON_WIDTH
   return suffix
 }
 
@@ -431,7 +431,7 @@ export function computeFullListColumnWidths(args: {
   // The ".." row borrows the current folder's recursive size, often the largest
   // number in the listing, so fold it in or the column snaps wider the moment it loads.
   if (parentDirStats) {
-    const s = getDisplaySize(parentDirStats.recursiveSize, parentDirStats.recursivePhysicalSize, sizeDisplayMode)
+    const s = shownSize(parentDirStats.shownSize, sizeDisplayMode)
     if (s !== undefined) {
       const w = measureNum(sizeCellText(s, sizeFormatOpts)) + sizeIconSuffixMax
       if (w > sizeMax) sizeMax = w

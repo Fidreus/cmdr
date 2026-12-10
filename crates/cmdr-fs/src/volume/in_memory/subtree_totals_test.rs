@@ -1,7 +1,7 @@
 //! `InMemoryVolume::subtree_totals`: the drive index's counting rules, read off
 //! the store.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::{HeldAt, InMemoryVolume, SubtreeTotals};
 use crate::entry::FileEntry;
@@ -10,13 +10,13 @@ fn file(path: &str, size: u64) -> FileEntry {
     let name = path.rsplit('/').next().unwrap_or(path).to_string();
     FileEntry {
         size: Some(size),
-        ..FileEntry::new(name, path.to_string(), false, false)
+        ..FileEntry::test_row(name, path, false, false)
     }
 }
 
 fn dir(path: &str) -> FileEntry {
     let name = path.rsplit('/').next().unwrap_or(path).to_string();
-    FileEntry::new(name, path.to_string(), true, false)
+    FileEntry::test_row(name, path, true, false)
 }
 
 fn volume() -> InMemoryVolume {
@@ -38,7 +38,8 @@ fn volume() -> InMemoryVolume {
 }
 
 fn ask(volume: &InMemoryVolume, path: &str) -> Option<HeldAt> {
-    volume.subtree_totals(&[PathBuf::from(path)]).pop().flatten()
+    let path = crate::app_path::AppPath::from_normalized(path).expect("a canonical app path");
+    volume.subtree_totals(&[path.to_owned()]).pop().flatten()
 }
 
 #[test]
@@ -99,8 +100,8 @@ fn a_file_answers_its_own_size_and_a_missing_path_none() {
 #[test]
 fn held_entries_lists_every_path_below_the_root_with_its_facts() {
     let mut held = volume().held_entries();
-    held.sort_by(|a, b| a.path.cmp(&b.path));
-    let paths: Vec<&str> = held.iter().map(|e| e.path.as_str()).collect();
+    held.sort_by(|a, b| a.path.wire().cmp(&b.path.wire()));
+    let paths: Vec<String> = held.iter().map(|e| e.path.wire().into_owned()).collect();
     assert_eq!(
         paths,
         [

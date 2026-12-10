@@ -22,6 +22,7 @@ use crate::types::{ConflictResolution, WriteOperationError};
 use cmdr_fs::app_path;
 use cmdr_fs::volume::{InMemoryVolume, UnwritableReason, WriteAccess};
 use std::path::Path;
+use std::path::PathBuf;
 
 /// Happy-path same-volume rename: files end up at their new paths via `Volume::rename`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -40,8 +41,8 @@ async fn same_volume_move_happy_path() {
         "op-same-move-happy",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")],
-        Path::new("/dst"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/a.txt"), PathBuf::from("/b.txt")]),
+        &crate::testing::app_path_of(Path::new("/dst")),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -82,8 +83,8 @@ async fn same_volume_move_conflict_skip_preserves_both() {
         "op-same-move-skip",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/src/a.txt")],
-        Path::new("/dst"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),
+        &crate::testing::app_path_of(Path::new("/dst")),
         &config,
     )
     .await;
@@ -123,8 +124,8 @@ async fn same_volume_move_conflict_overwrite_replaces_dest() {
         "op-same-move-overwrite",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/src/a.txt")],
-        Path::new("/dst"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/src/a.txt")]),
+        &crate::testing::app_path_of(Path::new("/dst")),
         &config,
     )
     .await;
@@ -170,12 +171,12 @@ async fn same_volume_move_pre_known_conflicts_bulk_skip() {
         "op-same-move-bulk-skip",
         &state,
         Arc::clone(&volume),
-        &[
+        &crate::testing::app_paths_of(&[
             PathBuf::from("/src/a.txt"),
             PathBuf::from("/src/b.txt"),
             PathBuf::from("/src/c.txt"),
-        ],
-        Path::new("/dst"),
+        ]),
+        &crate::testing::app_path_of(Path::new("/dst")),
         &config,
     )
     .await;
@@ -231,8 +232,8 @@ async fn same_volume_move_creates_missing_nested_dest() {
         "op-same-move-mkdir",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("/a.txt")],
-        Path::new("/archive/2026"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
+        &crate::testing::app_path_of(Path::new("/archive/2026")),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -280,8 +281,8 @@ async fn a_same_volume_move_into_a_folder_that_takes_no_writes_is_refused_before
         "op-same-move-unwritable",
         &make_state(&engine),
         Arc::clone(&volume),
-        &[PathBuf::from("/a.txt")],
-        Path::new("/system/New"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/a.txt")]),
+        &crate::testing::app_path_of(Path::new("/system/New")),
         &VolumeCopyConfig::default(),
     )
     .await

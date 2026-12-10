@@ -119,6 +119,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Visszavonás} windows {Visszavonás} other {Visszavonás}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.} windows {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.} other {Megnyitja a műveletnaplót, hogy kiválaszthasd, mit szeretnél visszagörgetni. Szövegmezőben visszavonja a beírt szöveget.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -251,6 +259,22 @@
   "commands.viewToggleMenuBar.label": "Menüsor ki-be",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Téma újratöltése",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Újra beolvassa a témafájlt, és alkalmazza",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.} linuxGnome {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.} linuxKde {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Cmdr beállítása > Megjelenés > Színek és formátumok.} other {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Témafájl újratöltve. Minden rendben van.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Rendezés név szerint",
   "@commands.sortByName.label": {
@@ -435,6 +459,22 @@
   "commands.navOpen.label": "Fájl vagy mappa megnyitása",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Tartalom böngészése",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Belép a kurzor alatti archívumba, dokumentumba vagy alkalmazáscsomagba, bármire is van állítva az Enter. Minden mást úgy nyit meg, mint az Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Megnyitás appban",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12"
+  },
+  "commands.navOpenInDefaultApp.description": "Megnyitja a kurzor alatti elemet abban az appban, amelyet a szabályaid választanak hozzá, különben az alapértelmezett appjában, bármire is van állítva az Enter.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ugrás a szülőmappára",
   "@commands.navParent.label": {

@@ -135,4 +135,4 @@ driven through a symlink to the bundled script, state read over MCP (`cmdr://sta
 - Linux: nothing yet. The script and the URL are macOS-shaped (`open -a`, bundles).
 - The admin-prompt path needs a production build in `/Applications` and a human at the password dialog, so it's covered
   by unit tests over a fake host plus manual QA, not by an automated run. Same for the label flipping to Uninstall or
-  to Homebrew's wording on a real Mac, and the cask's `binary` stanza (it needs a release that ships the script).
+  to Homebrew's wording on a real Mac.

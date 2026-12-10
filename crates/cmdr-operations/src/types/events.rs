@@ -20,8 +20,8 @@ use cmdr_operation_log::rollback::SkipBreakdown;
 use cmdr_operation_log::types::SkipReason;
 
 use super::{
-    ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers, TransferActivity,
-    TransferRole, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    ConflictCompareVerdict, ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers,
+    TransferActivity, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -964,43 +964,6 @@ pub struct WriteConflictComparedEvent {
     pub verdict: ConflictCompareVerdict,
 }
 
-/// What comparing a clash's two files found.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(tag = "type", rename_all = "snake_case")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub enum ConflictCompareVerdict {
-    /// Every byte matched.
-    Same,
-    /// A byte or the length differs.
-    Differs,
-    /// This side couldn't be read, so nothing is known about the bytes. ❌
-    /// Never read as "differs".
-    Unreadable { side: TransferRole },
-    /// Stopped before it knew: cancelled, or the clash was answered or went
-    /// away first.
-    Cancelled,
-}
-
-/// Where comparing the pending clash's files stands, for a reader that arrives
-/// after the events (`cmdr://state`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct ConflictCompareStatus {
-    /// The clash compared: the one the operation is parked on.
-    pub conflict_id: ConflictId,
-    pub bytes_compared: u64,
-    pub total_bytes: Option<u64>,
-    /// `None` while the comparison runs.
-    pub verdict: Option<ConflictCompareVerdict>,
-}
-
 /// Progress event during scanning phase (emitted in dry-run mode).
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -1192,63 +1155,5 @@ pub struct ScanPreviewCancelledEvent {
 }
 
 #[cfg(test)]
-mod write_conflict_event_serde_tests {
-    use super::*;
-
-    fn sample_event(source_size: Option<u64>) -> WriteConflictEvent {
-        let source_size = source_size.map(|bytes| KnownSize::Exact { bytes });
-        WriteConflictEvent {
-            operation_id: "op-1".to_string(),
-            conflict_id: ConflictId(3),
-            source_path: "/src/photos".to_string(),
-            destination_path: "/dst/photos".to_string(),
-            source_size,
-            destination_size: Some(KnownSize::Exact { bytes: 4_096 }),
-            source_modified: Some(1_700_000_000),
-            destination_modified: Some(1_700_000_001),
-            destination_is_newer: true,
-            size_difference: source_size.and_then(KnownSize::exact).map(|s| 4_096_i64 - s as i64),
-            source_is_directory: true,
-            destination_is_directory: true,
-            destination_is_look_alike: false,
-            refused_name: None,
-            source_volume_id: None,
-            destination_volume_id: None,
-            comparable: false,
-        }
-    }
-
-    #[test]
-    fn write_conflict_event_round_trips_with_known_source_size() {
-        let event = sample_event(Some(1_024));
-        let json = serde_json::to_string(&event).unwrap();
-        // camelCase on the wire (matches the FE binding).
-        assert!(
-            json.contains("\"sourceSize\":{\"kind\":\"exact\",\"bytes\":1024}"),
-            "json was: {json}"
-        );
-        let back: WriteConflictEvent = serde_json::from_str(&json).unwrap();
-        assert_eq!(back.source_size, Some(KnownSize::Exact { bytes: 1_024 }));
-        assert_eq!(back.size_difference, Some(4_096 - 1_024));
-        assert!(back.source_is_directory);
-        assert!(back.destination_is_directory);
-    }
-
-    #[test]
-    fn write_conflict_event_round_trips_with_unknown_source_size() {
-        let event = sample_event(None);
-        let json = serde_json::to_string(&event).unwrap();
-        // `None` serializes as JSON null — the FE renders `(unknown)`.
-        assert!(json.contains("\"sourceSize\":null"), "json was: {json}");
-        let back: WriteConflictEvent = serde_json::from_str(&json).unwrap();
-        assert_eq!(back.source_size, None);
-        assert_eq!(back.size_difference, None);
-    }
-
-    /// The `≥` the FE renders hangs off this spelling.
-    #[test]
-    fn a_lower_bound_size_names_itself_on_the_wire() {
-        let json = serde_json::to_string(&KnownSize::AtLeast { bytes: 12_288 }).unwrap();
-        assert_eq!(json, "{\"kind\":\"atLeast\",\"bytes\":12288}");
-    }
-}
+#[path = "events_wire_tests.rs"]
+mod write_conflict_event_serde_tests;

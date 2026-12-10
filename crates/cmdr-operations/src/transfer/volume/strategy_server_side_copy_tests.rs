@@ -310,7 +310,10 @@ async fn a_server_side_copy_lands_on_a_temp_and_leaves_none_behind() {
         .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
         .await
         .unwrap();
-    let leftovers: Vec<&FileEntry> = entries.iter().filter(|e| e.name.contains(".cmdr-tmp-")).collect();
+    let leftovers: Vec<&FileEntry> = entries
+        .iter()
+        .filter(|e| e.name.wire().contains(".cmdr-tmp-"))
+        .collect();
     assert!(
         leftovers.is_empty(),
         "the staging temp took the final name and left nothing: {leftovers:?}"
@@ -730,9 +733,12 @@ async fn a_server_side_copy_names_its_own_phase_in_the_probe() {
         Arc::clone(&state),
         Arc::new(crate::event_sinks::CollectorEventSink::new()),
     );
-    let task_probe = op_probe
-        .probe()
-        .begin_task(TaskRow::source(0), TaskRole::File, "a.bin", "b.bin");
+    let task_probe = op_probe.probe().begin_task(
+        TaskRow::source(0),
+        TaskRole::File,
+        &crate::testing::app_path_of(Path::new("a.bin")),
+        &crate::testing::app_path_of(Path::new("b.bin")),
+    );
     // Parked at the copy's checkpoint, so the dump is read mid-copy.
     state.pause_gate.pause();
 
@@ -808,7 +814,7 @@ async fn a_server_side_copy_whose_landing_reply_was_lost_lands_once() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     assert!(
         !names.iter().any(|name| name.contains(".cmdr-tmp-")),

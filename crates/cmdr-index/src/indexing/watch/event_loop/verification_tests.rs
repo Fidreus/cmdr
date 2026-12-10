@@ -20,6 +20,7 @@ use crate::indexing::read::enrichment::{
 use crate::indexing::store::{DirStatsById, EntryRow, ROOT_ID};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use std::fs;
+use std::path::Path;
 use std::sync::Arc;
 
 /// Temp dir inside the crate root, not `/tmp/`: on Linux `/tmp/` is an
@@ -141,9 +142,9 @@ fn ensure_path_in_db(db_path: &Path, path: &Path, writer: &IndexWriter) -> i64 {
 /// Index everything currently on disk under `dir_path` as children of `parent_id`.
 fn insert_children_from_disk(writer: &IndexWriter, parent_id: i64, dir_path: &Path) {
     for entry in cmdr_fs::dir_read::read_dir(dir_path).unwrap().flatten() {
-        let meta = fs::symlink_metadata(entry.path()).unwrap();
-        let is_dir = meta.is_dir();
-        let is_symlink = meta.is_symlink();
+        let meta = NodeStat::lstat(&entry.path()).unwrap();
+        let is_dir = meta.metadata().is_dir();
+        let is_symlink = meta.metadata().is_symlink();
         let snap = metadata::extract_metadata(&meta, is_dir, is_symlink);
         let _ = writer.send(WriteMessage::UpsertEntryV2 {
             parent_id,

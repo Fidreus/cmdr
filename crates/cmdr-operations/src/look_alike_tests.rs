@@ -17,7 +17,7 @@ const CAFE_NFC: &str = "caf\u{e9}.txt";
 const CAFE_NFD: &str = "cafe\u{301}.txt";
 
 fn entry(name: &str) -> FileEntry {
-    FileEntry::new(name.to_string(), format!("/dir/{name}"), false, false)
+    FileEntry::test_row(name, format!("/dir/{name}"), false, false)
 }
 
 #[test]
@@ -53,7 +53,7 @@ async fn a_byte_exact_volume_lists_to_find_the_look_alike() {
     let volume = InMemoryVolume::new("v");
     volume.create_directory(app_path!("/dir")).await.unwrap();
     volume.create_file(app_path!("/dir/caf\u{e9}.txt"), b"x").await.unwrap();
-    match look_alike_in(&volume, Path::new("/dir"), "cafe\u{301}.txt").await {
+    match look_alike_in(&volume, app_path!("/dir"), "cafe\u{301}.txt").await {
         Ok(LookAlike::One(found)) => assert_eq!(found.path, "/dir/caf\u{e9}.txt"),
         other => panic!("expected the composed entry, got {other:?}"),
     }
@@ -63,7 +63,7 @@ async fn a_byte_exact_volume_lists_to_find_the_look_alike() {
 async fn a_folder_that_is_not_there_holds_no_look_alike() {
     let volume = InMemoryVolume::new("v");
     assert!(matches!(
-        look_alike_in(&volume, Path::new("/nowhere"), "cafe\u{301}.txt").await,
+        look_alike_in(&volume, app_path!("/nowhere"), "cafe\u{301}.txt").await,
         Ok(LookAlike::None)
     ));
 }
@@ -102,7 +102,7 @@ async fn a_folder_a_watched_pane_shows_is_answered_from_its_listing() {
         share_with_pane_listing(&panes, "pane-hit", WatchCoverage::EveryWriter, CAFE_NFC).await;
 
     let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &id)
-        .look_alike_in(Path::new("/dir"), CAFE_NFD)
+        .look_alike_in(app_path!("/dir"), CAFE_NFD)
         .await;
 
     match answer {
@@ -122,7 +122,7 @@ async fn a_pane_listing_only_this_machine_keeps_current_is_read_past() {
         share_with_pane_listing(&panes, "pane-blind", WatchCoverage::ThisMachineOnly, CAFE_NFC).await;
 
     let answer = ListedFolders::with_pane_listings(panes.as_ref(), volume.as_ref(), &id)
-        .look_alike_in(Path::new("/dir"), CAFE_NFD)
+        .look_alike_in(app_path!("/dir"), CAFE_NFD)
         .await;
 
     assert!(matches!(answer, Ok(LookAlike::None)), "{answer:?}");
@@ -137,7 +137,7 @@ async fn without_a_volume_id_the_folder_is_listed() {
         share_with_pane_listing(&panes, "pane-unnamed", WatchCoverage::EveryWriter, CAFE_NFC).await;
 
     let answer = ListedFolders::new(volume.as_ref())
-        .look_alike_in(Path::new("/dir"), CAFE_NFD)
+        .look_alike_in(app_path!("/dir"), CAFE_NFD)
         .await;
 
     assert!(matches!(answer, Ok(LookAlike::None)), "{answer:?}");
@@ -155,8 +155,20 @@ async fn a_new_folder_beside_a_watched_pane_is_placed_without_a_listing() {
     let engine = TestOperations::seeing(&panes);
     engine.volumes().register(&id, Arc::clone(&volume) as Arc<dyn Volume>);
 
-    let refused = create_directory_core_on(engine.host(), Some(id.clone()), "/dir", CAFE_NFD).await;
-    let created = create_directory_core_on(engine.host(), Some(id.clone()), "/dir", "\u{f6}k\u{f6}r").await;
+    let refused = create_directory_core_on(
+        engine.host(),
+        Some(id.clone()),
+        &crate::testing::app_path_of(Path::new("/dir")),
+        CAFE_NFD,
+    )
+    .await;
+    let created = create_directory_core_on(
+        engine.host(),
+        Some(id.clone()),
+        &crate::testing::app_path_of(Path::new("/dir")),
+        "\u{f6}k\u{f6}r",
+    )
+    .await;
 
     assert!(
         matches!(refused, Err(MutationError::AlreadyExists { .. })),

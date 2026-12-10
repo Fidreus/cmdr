@@ -112,7 +112,7 @@ async fn virtual_mtp_archive_browses_and_extracts_via_read_range() {
         .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
         .await
         .expect("browse archive root");
-    let names: Vec<String> = root_listing.iter().map(|e| e.name.clone()).collect();
+    let names: Vec<String> = root_listing.iter().map(|e| e.name.wire().into_owned()).collect();
     assert_eq!(
         names,
         vec!["dir", "a.txt"],
@@ -152,7 +152,7 @@ async fn virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device() {
     let result = pull_apply_upload_swap(
         Arc::clone(&vol) as Arc<dyn Volume>,
         "virtual-mtp",
-        archive_path.clone(),
+        cmdr_operations::testing::app_path_of(&archive_path),
         state,
         None,
         move |working: &Path| -> Result<(), EditError> {
@@ -183,7 +183,7 @@ async fn virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device() {
         "exactly one archive object remains (no duplicate)"
     );
     assert!(
-        !entries.iter().any(|e| e.name.contains(".cmdr-tmp-")),
+        !entries.iter().any(|e| e.name.wire().contains(".cmdr-tmp-")),
         "no leftover upload temp on the device"
     );
 

@@ -146,6 +146,63 @@ pub fn mapped_drive(root: &str, unc: Option<&str>, system_root: &str) -> Windows
     }
 }
 
+/// The drive letters as the drive table lists them: each one, and before a whole-share
+/// mapping its share's UNC root as an alias (once, however many letters map that share). Two
+/// letters on one share or one folder of it are one volume, so only the first by name stays its
+/// row and every other letter is an alias of it too, as the UNC root is (#1495): the switcher
+/// lists one row per id, and a path on either letter still lands on that letter's spelling
+/// ([`covering_drive`]).
+pub fn with_aliases(letters: Vec<WindowsDrive>) -> Vec<WindowsDrive> {
+    let canonical = |drive: &WindowsDrive| {
+        letters
+            .iter()
+            .filter(|other| other.id == drive.id)
+            .min_by_key(|other| other.root.to_lowercase())
+            .is_some_and(|first| same_root(&first.root, &drive.root))
+    };
+    let mut table: Vec<WindowsDrive> = Vec::with_capacity(letters.len() * 2);
+    for drive in &letters {
+        if let Some(share_root) = drive.share_root.clone()
+            && !table
+                .iter()
+                .any(|known| known.id == drive.id && same_root(&known.root, &share_root))
+        {
+            table.push(WindowsDrive {
+                root: share_root,
+                is_alias: true,
+                share_root: None,
+                ..drive.clone()
+            });
+        }
+        table.push(if canonical(drive) {
+            drive.clone()
+        } else {
+            WindowsDrive {
+                is_alias: true,
+                share_root: None,
+                ..drive.clone()
+            }
+        });
+    }
+    table
+}
+
+/// The other spellings of `row`'s root in a drive table built by [`with_aliases`]: its share's
+/// UNC root and every other letter on the same id, each naming the very folder `row.root` names
+/// (a folder mapping keys on its folder, so two letters on one id map one folder). What the
+/// switcher row publishes as its alias roots, so a typed `\\server\share\x` homes on `Z:`'s row
+/// (#1391). Empty for an alias itself.
+pub fn alias_roots_of(table: &[WindowsDrive], row: &WindowsDrive) -> Vec<String> {
+    if row.is_alias {
+        return Vec::new();
+    }
+    table
+        .iter()
+        .filter(|drive| drive.is_alias && drive.id == row.id && !same_root(&drive.root, &row.root))
+        .map(|drive| drive.root.clone())
+        .collect()
+}
+
 /// The folder a `subst` drive points at, from its `QueryDosDeviceW` target (`\??\C:\Windows`),
 /// as an app path (`C:/Windows`). `None` for a target that isn't a `subst` (a real drive names
 /// a device, `\Device\HarddiskVolume4`).
@@ -202,8 +259,9 @@ pub struct WindowsDrive {
     /// For a mapped drive, what it maps, as an app path: `//server/share/` for a whole share,
     /// `//server/share/sub` for a folder below it. `None` when Windows wouldn't say.
     pub remote: Option<String>,
-    /// Whether this root is only an alias (a mapped share's UNC spelling), a second address
-    /// of a volume whose switcher row is the mapped drive.
+    /// Whether this root is only an alias, a second address of a volume whose switcher row is
+    /// another root: a mapped share's UNC spelling, or a second letter mapped to the same share
+    /// or folder ([`with_aliases`]).
     pub is_alias: bool,
     /// The filesystem Windows reports (`NTFS`, `exFAT`), `None` for a share or when unknown.
     pub fs_type: Option<String>,

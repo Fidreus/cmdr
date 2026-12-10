@@ -37,12 +37,14 @@ export {
   destinationExists,
   statPathsKinds,
   storedSpellings,
+  editedDestination,
   createDirectory,
   createFile,
   getSyncStatus,
   storeFontMetrics,
   extendFontMetrics,
   hasFontMetrics,
+  pruneFontMetrics,
   onListingOpening,
   onListingStalled,
   onListingProgress,
@@ -57,7 +59,7 @@ export {
 export type { CompareDirectoriesMode, CompareDirectoriesResult } from './file-listing'
 export { getHomeFolder } from './home-folder'
 // Native path text (drops, pickers) crossed to app text: the one door (#1311).
-export { onAppPathDragDrop, pickOneAsAppPath, chooseSaveTarget } from './native-paths'
+export { onAppPathDragDrop, pickOneAsAppPath, chooseSaveTarget, takeEmptyPickReason } from './native-paths'
 export type { AppPathDragDropEvent } from './native-paths'
 export type {
   ListingOpeningEvent,
@@ -171,6 +173,7 @@ export type {
 // File actions (open, reveal, preview, context menu)
 export {
   openFile,
+  openFileIgnoringRules,
   openExternalUrl,
   showFileContextMenu,
   showBreadcrumbContextMenu,
@@ -597,7 +600,13 @@ export {
   onAgentWakeStaged,
 } from './ask-cmdr'
 export { onSecurityNoticeRaised } from './security-notices'
-export { onStateRecoveryQueued, takeStateRecoveries } from './state-recovery'
+export {
+  onStateRecoveryQueued,
+  onUnsavedListQueued,
+  retryUnsavedList,
+  takeStateRecoveries,
+  takeUnsavedLists,
+} from './state-recovery'
 export type {
   BulkRenameCheckProgress,
   BulkRenameError,
@@ -715,6 +724,18 @@ export {
   onOsLocalesChanged,
 } from './appearance'
 
+// Custom themes: the applied theme, and the reports that gate native fills
+export {
+  getActiveTheme,
+  setThemeSupport,
+  setWindowMaterial,
+  onCmdrThemeChanged,
+  listThemes,
+  reloadTheme,
+  createStarterTheme,
+  openThemesFolder,
+} from './themes'
+
 // Native-menu events
 export {
   onViewModeChanged,
@@ -727,6 +748,7 @@ export {
   onOpenWithNoPlainPath,
   onOpenWithNotOnThisMac,
   onOpenWithCopyLaunched,
+  onNativePickerRefused,
 } from './menu-events'
 
 // Directory-watcher events
@@ -934,6 +956,7 @@ export {
   setSecurityLogEnabled,
   setRequireSmbEncryption,
   revealSecurityLog,
+  revealLogFile,
   setShowVirtualGitPortal,
   setIndexingEnabled,
   setImageIndexEnabled,
@@ -1374,8 +1397,6 @@ export type {
   NameFilter,
   NodeKind,
   PlanAction,
-  SyncPresetMove,
-  SyncPresetSaveRefusal,
   SummaryGroup,
   SyncActionChanged,
   SyncContentProgress,
@@ -1406,3 +1427,17 @@ export type {
   UndecidedReason,
   Verdict,
 } from './sync'
+
+// Cmdr's own "open with this app" rules (macOS)
+export {
+  OpenRuleRefused,
+  asOpenRuleRefusal,
+  openRulesList,
+  openRulesSave,
+  openRulesRemove,
+  openRulesAppsForExtensions,
+  openRulesPickApp,
+  onOpenRulesChanged,
+  onOpenRuleSetByMenu,
+} from './open-rules'
+export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp } from './open-rules'

@@ -129,7 +129,11 @@ pub(crate) fn recheck_local(file: &WrittenFile) -> Recheck {
 /// `live_size` comes off the entry the caller already fetched, which is why the
 /// answer is a [`PresentRecheck`]: a path the backend says is gone never reaches
 /// here, so nothing pays a second round trip to re-ask.
-pub(crate) fn recheck_volume(identity: &WrittenIdentity, live_size: Option<u64>, path: &Path) -> PresentRecheck {
+pub(crate) fn recheck_volume(
+    identity: &WrittenIdentity,
+    live_size: Option<u64>,
+    path: &(impl cmdr_fs::log_private::LogText + ?Sized),
+) -> PresentRecheck {
     match identity {
         WrittenIdentity::VolumeFile { size } => {
             PresentRecheck::of(verify_snapshot(Some(*size as i64), None, live_size, None))
@@ -279,6 +283,16 @@ impl ReversalTally {
     /// Count one item. `path` is where the reversal found it, so a report can
     /// name the file rather than only the reason.
     pub(crate) fn record(&mut self, result: ItemResult, path: &Path) {
+        self.record_named(result, || {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        });
+    }
+
+    /// [`Self::record`] for a caller holding the item at an app path (the volume reversal):
+    /// `example_name` is its leaf name as the progress row shows it, read only for a skip.
+    pub(crate) fn record_named(&mut self, result: ItemResult, example_name: impl FnOnce() -> String) {
         match result {
             ItemResult::Reversed => self.reversed += 1,
             // The end state already held, so this counts as undone and is worth
@@ -286,7 +300,7 @@ impl ReversalTally {
             ItemResult::Skipped(reason) if reason.counts_as_reversed() => self.reversed += 1,
             ItemResult::Skipped(reason) => {
                 self.skipped += 1;
-                self.skips.record(reason, path);
+                self.skips.record_named(reason, example_name());
             }
         }
     }

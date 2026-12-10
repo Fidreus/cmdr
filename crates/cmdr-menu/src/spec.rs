@@ -270,7 +270,6 @@ pub enum Predefined {
     HideOthers,
     ShowAll,
     Quit,
-    Undo,
     Redo,
     Minimize,
     Maximize,

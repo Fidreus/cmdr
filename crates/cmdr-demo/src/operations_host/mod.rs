@@ -66,7 +66,7 @@ impl DemoOperations {
         listings: &Listings,
         index: Arc<dyn OperationIndex>,
         sink: Arc<dyn EventSink>,
-        home: Option<PathBuf>,
+        home: Option<String>,
     ) -> Self {
         let volumes = Arc::new(volumes::DemoVolumes::new(volume_id.clone(), Arc::clone(&volume)));
         let registry = Arc::clone(&volumes);
@@ -98,10 +98,13 @@ impl DemoOperations {
             .name_order(Arc::new(PaneNameOrder {
                 listings: listings.clone(),
             }));
-        let home_text = home.as_ref().and_then(|home| home.to_str()).map(str::to_owned);
-        if let Some(home) = home {
-            builder = builder.home_folder(home);
+        if let Some(home) = &home {
+            // The guard compares typed sources with the typed home (the page has no disk).
+            if let Ok(typed) = crate::invoke::demo_path(home) {
+                builder = builder.home_folder_on_volume(typed);
+            }
         }
+        let home_text = home;
         let engine = builder.build();
         // Unpersisted on purpose: a page has nowhere to keep a ledger across
         // reloads, and an in-memory volume loses its leftovers with it.

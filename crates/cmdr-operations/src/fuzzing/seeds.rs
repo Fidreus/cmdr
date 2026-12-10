@@ -4,9 +4,11 @@
 //! kind, one per phase of a remote zip edit with a fault or a pause in it,
 //! the inputs two of the target's mutant records need, and the fixed
 //! findings (#1695, #1696, the oracle's archive held in an archive, the S3
-//! move out that left its original at an aside, and the move in whose
-//! dest-only entries rode that aside), as
-//! `judge_tests.rs` pins them.
+//! move out that left its original at an aside, the move in whose dest-only
+//! entries rode that aside, the cross-type Overwrite whose folder aside the
+//! share couldn't classify, the move out whose skipped entries rode an
+//! archive's aside, and the entry headed onto its own archive, now refused),
+//! as `judge_tests.rs` pins them.
 
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
@@ -24,6 +26,10 @@ pub(crate) struct Seed {
     pub(crate) program: fn() -> Program,
     /// The routes its trace must show it reached (`routes.rs`).
     pub(crate) routes: &'static [Route],
+    /// The one step whose start refuses, on purpose: a fixed finding the
+    /// engine now turns down whole (the replay holds it to that refusal and
+    /// every other step to acting). `None` for every seed that acts throughout.
+    pub(crate) refused_at: Option<usize>,
 }
 
 /// Where the listed seeds are committed, one file each, relative to this
@@ -173,26 +179,31 @@ pub(crate) const SEEDS: &[Seed] = &[
             steps: vec![step(StepKind::Copy, Side::A, 0b0111, 0, ConflictResolution::Stop)],
         },
         routes: &[Route::StagedWrite, Route::SerialDriver],
+        refused_at: None,
     },
     Seed {
         name: "an Overwrite onto SMB replaces in one step",
         program: || overwrite_onto(Backend::Smb),
         routes: &[Route::OneStepReplace],
+        refused_at: None,
     },
     Seed {
         name: "a copy within one SMB share runs on the server",
         program: || copy_within(Backend::Smb),
         routes: &[Route::ServerCopy],
+        refused_at: None,
     },
     Seed {
         name: "a copy within one SFTP server runs on the server",
         program: || copy_within(Backend::Sftp),
         routes: &[Route::ServerCopy],
+        refused_at: None,
     },
     Seed {
         name: "an Overwrite onto SFTP swaps the original through an aside",
         program: || overwrite_onto(Backend::Sftp),
         routes: &[Route::SwapThroughAside, Route::MergeIntoFolder],
+        refused_at: None,
     },
     Seed {
         name: "a WebDAV destination takes known-length writes",
@@ -201,11 +212,13 @@ pub(crate) const SEEDS: &[Seed] = &[
             steps: vec![step(StepKind::Copy, Side::A, 0b1111, 1, ConflictResolution::Skip)],
         },
         routes: &[Route::StagedWrite],
+        refused_at: None,
     },
     Seed {
         name: "an Overwrite onto S3 publishes in place",
         program: || overwrite_onto(Backend::S3),
         routes: &[Route::InPlaceWrite],
+        refused_at: None,
     },
     Seed {
         name: "a move of a folder within one S3 bucket copies, then deletes",
@@ -214,6 +227,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             steps: vec![step(StepKind::Move, Side::A, 0b111, 3, ConflictResolution::Skip)],
         },
         routes: &[Route::SameVolumeCopyThenDelete],
+        refused_at: None,
     },
     Seed {
         name: "a move of a file within one S3 bucket is one rename",
@@ -222,6 +236,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             steps: vec![step(StepKind::Move, Side::A, 0b1, 1, ConflictResolution::Skip)],
         },
         routes: &[Route::SameVolumeRename],
+        refused_at: None,
     },
     Seed {
         name: "three files across to a wide window run side by side",
@@ -238,11 +253,13 @@ pub(crate) const SEEDS: &[Seed] = &[
             }
         },
         routes: &[Route::ConcurrentDriver],
+        refused_at: None,
     },
     Seed {
         name: "an Overwrite onto NFS replaces in one step",
         program: || overwrite_onto(Backend::Nfs),
         routes: &[Route::OneStepReplace],
+        refused_at: None,
     },
     Seed {
         name: "an MTP source feeds a serial window across to SMB",
@@ -251,11 +268,13 @@ pub(crate) const SEEDS: &[Seed] = &[
             steps: vec![step(StepKind::Move, Side::A, 0b0111, 0, ConflictResolution::Rename)],
         },
         routes: &[Route::SerialDriver, Route::CrossVolumeSweep],
+        refused_at: None,
     },
     Seed {
         name: "a copy within one ADB phone runs on the device",
         program: || copy_within(Backend::Adb),
         routes: &[Route::ServerCopy],
+        refused_at: None,
     },
     Seed {
         name: "a touch, a delete, and a cross move in one program",
@@ -269,36 +288,43 @@ pub(crate) const SEEDS: &[Seed] = &[
             ],
         },
         routes: &[Route::VolumeDelete, Route::CrossVolumeSweep],
+        refused_at: None,
     },
     Seed {
         name: "a write that fails is retried for its file",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Fail(Fault::Io), 11),
         routes: &[Route::StagedWrite],
+        refused_at: None,
     },
     Seed {
         name: "a cancel after the first landing keeps it",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::Cancel, 13),
         routes: &[Route::StagedWrite],
+        refused_at: None,
     },
     Seed {
         name: "a rollback after the first landing takes it back",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::CancelWithRollback, 13),
         routes: &[Route::RollbackReversal],
+        refused_at: None,
     },
     Seed {
         name: "a pause holds the copy until its resume",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenResume, 13),
         routes: &[Route::StagedWrite],
+        refused_at: None,
     },
     Seed {
         name: "a paused copy cancelled keeps what landed",
         program: || interrupted_copy(bare(Backend::Smb), InterruptKind::PauseThenCancel, 13),
         routes: &[Route::StagedWrite],
+        refused_at: None,
     },
     Seed {
         name: "a session blip mid-write reconnects and carries on",
         program: || interrupted_copy(smb_with_outage(), InterruptKind::SessionBlip, 11),
         routes: &[Route::Reconnect],
+        refused_at: None,
     },
     Seed {
         name: "a session gone mid-write fails the copy, and the next copy reconnects",
@@ -310,11 +336,13 @@ pub(crate) const SEEDS: &[Seed] = &[
             program
         },
         routes: &[Route::Reconnect],
+        refused_at: None,
     },
     Seed {
         name: "a cut-off upload to WebDAV lands late and the recheck takes it",
         program: || interrupted_copy(bare(Backend::Webdav), InterruptKind::LateLanding, 0),
         routes: &[Route::LateLandingRecheck],
+        refused_at: None,
     },
     Seed {
         name: "a copy into a zip on a share pulls it, rewrites it, and swaps it in",
@@ -328,6 +356,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveCopyInto],
+        refused_at: None,
     },
     Seed {
         name: "a move into a zip removes its sources once the swap lands",
@@ -341,6 +370,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveMoveInto],
+        refused_at: None,
     },
     Seed {
         name: "a copy out of a zip reads its entries in place",
@@ -354,6 +384,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveExtract],
+        refused_at: None,
     },
     Seed {
         name: "a move out of a zip extracts, then rewrites the zip without it",
@@ -367,6 +398,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveMoveOut],
+        refused_at: None,
     },
     Seed {
         name: "a delete inside a zip rewrites it",
@@ -380,6 +412,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveEdit],
+        refused_at: None,
     },
     Seed {
         name: "a rename inside a zip rewrites it",
@@ -393,6 +426,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveEdit],
+        refused_at: None,
     },
     Seed {
         name: "a new folder inside a zip rewrites it",
@@ -406,6 +440,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::ArchiveEdit],
+        refused_at: None,
     },
     Seed {
         name: "a delete inside a zip in an S3 bucket swaps by a rename that copies",
@@ -421,6 +456,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             program
         },
         routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
+        refused_at: None,
     },
     Seed {
         name: "a move into a zip in an S3 bucket removes its sources once the swap lands",
@@ -436,31 +472,37 @@ pub(crate) const SEEDS: &[Seed] = &[
             program
         },
         routes: &[Route::ArchiveMoveInto],
+        refused_at: None,
     },
     Seed {
         name: "a zip edit whose pull fails leaves the zip as it was",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::Io), 1),
         routes: &[],
+        refused_at: None,
     },
     Seed {
         name: "a zip edit paused while it applies holds on the gate, then cancelled keeps the zip",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::PauseThenCancel, 1),
         routes: &[],
+        refused_at: None,
     },
     Seed {
         name: "a zip edit whose upload fails leaves the zip as it was",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::StorageFull), 2),
         routes: &[],
+        refused_at: None,
     },
     Seed {
         name: "a zip edit whose one-step swap is refused keeps the original",
         program: || zip_edit_phase(Backend::Smb, InterruptKind::Fail(Fault::PermissionDenied), 4),
         routes: &[Route::ArchiveEdit],
+        refused_at: None,
     },
     Seed {
         name: "a zip edit whose landing after the aside is refused puts the original back",
         program: || zip_edit_phase(Backend::Sftp, InterruptKind::Fail(Fault::Io), 5),
         routes: &[Route::ArchiveEdit, Route::SwapThroughAside],
+        refused_at: None,
     },
     // Inputs a mutant record needs that no seed above reaches
     // (`fuzz/fuzz_targets/write_sequences.mutants.json`).
@@ -477,6 +519,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )],
         },
         routes: &[Route::SwapThroughAside],
+        refused_at: None,
     },
     Seed {
         name: "a move into a zip that skips a clash keeps every source",
@@ -490,6 +533,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             )
         },
         routes: &[Route::OneStepReplace],
+        refused_at: None,
     },
     // Past findings, as `judge_tests.rs` pins them.
     Seed {
@@ -500,6 +544,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::SwapThroughAside, Route::Reconnect],
+        refused_at: None,
     },
     Seed {
         name: "a move out of a zip whose refused swap meets a blip takes its temp away",
@@ -509,6 +554,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ArchiveExtract, Route::Reconnect],
+        refused_at: None,
     },
     Seed {
         name: "a copy of a zip moved into that zip rides inside it whole",
@@ -519,6 +565,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ServerCopy, Route::ArchiveMoveInto],
+        refused_at: None,
     },
     Seed {
         name: "a move out of an S3 zip whose session goes mid-swap names the original at its aside",
@@ -528,6 +575,7 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
+        refused_at: None,
     },
     Seed {
         name: "a move into a zip whose session goes mid-swap keeps its dest-only entries at the named aside",
@@ -539,6 +587,49 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::SwapThroughAside, Route::Reconnect],
+        refused_at: None,
+    },
+    Seed {
+        name: "a cross-type overwrite whose aside the share cant classify keeps it for the next sweep",
+        program: || {
+            Program::decode(&[
+                0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0xaa, 0x00, 0x00, 0x00, 0x01, 0x21, 0x11,
+            ])
+        },
+        routes: &[Route::StagedWrite, Route::SwapThroughAside],
+        refused_at: None,
+    },
+    Seed {
+        name: "a move out of a zip whose session goes mid-swap keeps its skipped entries at the named aside",
+        program: || {
+            Program::decode(&[
+                0x01, 0x42, 0x00, 0x00, 0x00, 0x32, 0x35, 0x30, 0x35, 0x31, 0x04, 0x03, 0x07, 0x1e,
+            ])
+        },
+        routes: &[Route::ArchiveMoveOut, Route::Reconnect],
+        refused_at: None,
+    },
+    Seed {
+        name: "an archive entry headed onto its own archive is refused before anything moves",
+        program: || {
+            Program::decode(&[
+                0x00, 0x00, 0x00, 0x01, 0x00, 0x22, 0x2c, 0x2c, 0x00, 0x00, 0x0c, 0x0c, 0x00, 0x00, 0x93, 0x04, 0x1e,
+                0x14, 0x00, 0x00, 0x45, 0x42, 0x14, 0x10, 0x00, 0x00,
+            ])
+        },
+        routes: &[Route::StagedWrite, Route::ArchiveMoveInto],
+        refused_at: Some(2),
+    },
+    Seed {
+        name: "a rescued file the next step moves keeps its name and its bytes",
+        program: || {
+            Program::decode(&[
+                0x01, 0x00, 0x00, 0x01, 0x00, 0x20, 0x2c, 0x2f, 0x01, 0x00, 0x00, 0x01, 0x05, 0x05, 0x31, 0x02, 0x1f,
+                0x02, 0x00, 0x00,
+            ])
+        },
+        routes: &[Route::StagedWrite, Route::CrossVolumeSweep],
+        refused_at: None,
     },
 ];
 

@@ -14,7 +14,7 @@ use super::{
     BackendKind, ConnectionState, IndexWalk, LandedModified, NodeIdentity, SpaceInfo, StreamWritten, SupportedDates,
     VolumeError,
 };
-use crate::app_path::{AppPath, AppPathBuf};
+use crate::app_path::{AppName, AppPath, AppPathBuf};
 use crate::entry::FileEntry;
 use crate::ignore_poison::IgnorePoison;
 use crate::ignore_poison::RwLockIgnorePoison;
@@ -26,7 +26,7 @@ use std::sync::{Arc, RwLock};
 
 pub use device::InMemoryContent;
 use device::{Bandwidth, Yielder};
-use keys::{join_tail, name_of, shown, slash};
+use keys::{join_tail, listed_row, row_text, shown, slash};
 use std::sync::atomic::{AtomicU64, Ordering};
 pub use subtree_totals::{HeldAt, SubtreeTotals};
 
@@ -567,8 +567,8 @@ impl InMemoryVolume {
     /// free, so a caller which clears the way and retries still can't land. The
     /// per-path twin of [`Self::with_rename_failing`], which refuses every name
     /// and so can't exercise a caller reaching for a SECOND one.
-    pub fn set_rename_to_failing(&self, to: &Path) {
-        let normalized = self.normalize(&app_of(to)).into_owned();
+    pub fn set_rename_to_failing(&self, to: &(impl FixturePath + ?Sized)) {
+        let normalized = self.normalize(&to.fixture_path()).into_owned();
         self.rename_to_failing.write_ignore_poison().insert(normalized);
     }
 
@@ -576,8 +576,8 @@ impl InMemoryVolume {
     /// (typed `IoError`), rather than reporting it missing. The path keeps
     /// existing for everything else, so a test can put an unanswerable stat in
     /// front of code that has to decide what to do without one.
-    pub fn set_stat_failing(&self, path: &Path) {
-        let normalized = self.normalize(&app_of(path)).into_owned();
+    pub fn set_stat_failing(&self, path: &(impl FixturePath + ?Sized)) {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
         self.stat_failing.write_ignore_poison().insert(normalized);
     }
 
@@ -618,8 +618,8 @@ impl InMemoryVolume {
     /// Test helper: overwrites an existing entry's `modified_at` (unix seconds), so
     /// a test can age a file into the past (or clear its mtime). Panics if the path
     /// isn't present.
-    pub fn set_modified_at(&self, path: &Path, modified_at: Option<u64>) {
-        self.stamp_modified(&app_of(path), modified_at);
+    pub fn set_modified_at(&self, path: &(impl FixturePath + ?Sized), modified_at: Option<u64>) {
+        self.stamp_modified(&path.fixture_path(), modified_at);
     }
 
     /// [`Self::set_modified_at`] for an app path, what a landing write stamps.
@@ -637,16 +637,16 @@ impl InMemoryVolume {
     /// the shape a copy carries it: `created_at` (whole seconds) and
     /// `permissions` (`None` for 0) off the listing, the flags and xattrs off
     /// the double's own store. `None` when the path isn't present.
-    pub fn carried_metadata(&self, path: &Path) -> Option<CarriedMetadata> {
-        let normalized = self.normalize(&app_of(path)).into_owned();
+    pub fn carried_metadata(&self, path: &(impl FixturePath + ?Sized)) -> Option<CarriedMetadata> {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
         self.entries.read_ignore_poison().get(&normalized).map(Self::carried_of)
     }
 
     /// Test helper: makes the existing entry at `path` carry `carried`, as a
     /// source a copy reads (`created`, `mode`, the flags, and the xattrs;
     /// `None` leaves that field as it was). Panics if the path isn't present.
-    pub fn set_carried_metadata(&self, path: &Path, carried: CarriedMetadata) {
-        self.store_carried_at(&app_of(path), carried);
+    pub fn set_carried_metadata(&self, path: &(impl FixturePath + ?Sized), carried: CarriedMetadata) {
+        self.store_carried_at(&path.fixture_path(), carried);
     }
 
     /// [`Self::set_carried_metadata`] for an app path, what a landing write keeps.
@@ -796,8 +796,8 @@ impl InMemoryVolume {
     /// source whose listed size lies (a stale or racy directory entry). The
     /// content is untouched — `open_read_stream` still yields the real bytes — so
     /// a transfer that plans against the real stream lands correct bytes. Test-only.
-    pub fn set_reported_size(&self, path: &Path, reported_size: u64) {
-        let normalized = self.normalize(&app_of(path)).into_owned();
+    pub fn set_reported_size(&self, path: &(impl FixturePath + ?Sized), reported_size: u64) {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
         let mut entries = self.entries.write_ignore_poison();
         if let Some(entry) = entries.get_mut(&normalized) {
             entry.metadata.size = Some(reported_size);
@@ -810,8 +810,8 @@ impl InMemoryVolume {
     /// area defends against: a directory answered as a file gets streamed as one
     /// and picks the destructive cleanup branch, and until now there was no way
     /// to express it in a test. Test-only.
-    pub fn set_reported_type(&self, path: &Path, is_directory: bool) {
-        let normalized = self.normalize(&app_of(path)).into_owned();
+    pub fn set_reported_type(&self, path: &(impl FixturePath + ?Sized), is_directory: bool) {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
         let mut entries = self.entries.write_ignore_poison();
         if let Some(entry) = entries.get_mut(&normalized) {
             entry.metadata.is_directory = is_directory;
@@ -820,14 +820,18 @@ impl InMemoryVolume {
 
     /// Overrides the NAME an existing entry is listed under, while it stays
     /// stored (and readable) at its real path: a hostile server or device that
-    /// lists `../x` or `/x` for a file. Whatever joins a listed name onto a
+    /// lists an unexpected name for a file. Whatever joins a listed name onto a
     /// destination path has to refuse it rather than write outside the folder it
-    /// was given (`ChildName`). Test-only.
-    pub fn set_reported_name(&self, path: &Path, reported_name: &str) {
-        let normalized = self.normalize(&app_of(path)).into_owned();
+    /// was given (`ChildName`). Test-only. A name no row can hold (`..`, `/x`, empty)
+    /// panics: since `FileEntry.name` is an `AppNameBuf`, a hostile name is refused where
+    /// a listing makes its row (`FileEntry::from_listed_text`), so no walk ever meets one.
+    pub fn set_reported_name(&self, path: &(impl FixturePath + ?Sized), reported_name: &str) {
+        let normalized = self.normalize(&path.fixture_path()).into_owned();
         let mut entries = self.entries.write_ignore_poison();
         if let Some(entry) = entries.get_mut(&normalized) {
-            entry.metadata.name = reported_name.to_string();
+            entry.metadata.name = AppName::from_listed_text(reported_name)
+                .unwrap_or_else(|_| panic!("set_reported_name({reported_name:?}): a row can't hold that name"))
+                .into_owned();
         }
     }
 
@@ -837,12 +841,9 @@ impl InMemoryVolume {
         {
             let mut map = volume.entries.write_ignore_poison();
             for entry in entries {
-                // A row's own path, through the listed-row door; an empty or climbing
-                // row (no plain row path) keys as the bridge reads its text.
-                let path = match AppPath::from_listed_row(&entry.path) {
-                    Ok(path) => path.into_owned(),
-                    Err(_) => app_of(Path::new(&entry.path)).into_owned(),
-                };
+                // A row's own path, as the listed-row door read it: an empty or
+                // climbing row never became a `FileEntry`.
+                let path = entry.path.clone();
                 map.insert(path, InMemoryEntry::new(entry, None));
             }
         }
@@ -867,7 +868,8 @@ impl InMemoryVolume {
                     permissions: 0o644,
                     owner: "testuser".to_string(),
                     group: "staff".to_string(),
-                    ..FileEntry::new(file_name.clone(), format!("/{}", file_name), is_dir, i % 50 == 0)
+                    ..FileEntry::from_listed_text(&file_name, &format!("/{file_name}"), is_dir, i % 50 == 0)
+                        .expect("a generated `file_NNNNNN.txt` is one plain name under `/`")
                 }
             })
             .collect();
@@ -886,7 +888,7 @@ impl InMemoryVolume {
         {
             return Err(VolumeError::IsADirectory(shown(&normalized)));
         }
-        self.insert_file(&mut entries, normalized, data);
+        self.insert_file(&mut entries, normalized, data)?;
         Ok(())
     }
 
@@ -897,7 +899,7 @@ impl InMemoryVolume {
         entries: &mut HashMap<AppPathBuf, InMemoryEntry>,
         normalized: AppPathBuf,
         data: InMemoryContent,
-    ) {
+    ) -> Result<(), VolumeError> {
         let metadata = FileEntry {
             size: Some(data.len()),
             modified_at: Some(self.now_secs()),
@@ -905,10 +907,11 @@ impl InMemoryVolume {
             permissions: 0o644,
             owner: "testuser".to_string(),
             group: "staff".to_string(),
-            ..FileEntry::new(name_of(&normalized), shown(&normalized), false, false)
+            ..listed_row(&normalized, false, false)?
         };
         self.touch_parent_of(entries, &normalized);
         entries.insert(normalized, InMemoryEntry::new(metadata, Some(data)));
+        Ok(())
     }
 
     /// Gets current timestamp as seconds since Unix epoch.
@@ -926,8 +929,8 @@ impl InMemoryVolume {
 }
 
 /// The crossing from a `std::path` argument (the public test helpers, the
-/// builders) to the store's app path: the bridge's lossless read ([`app_verbatim`]), so a name that
-/// isn't UTF-8 keys as its escapes, exactly as a `Volume` call's bridged path does.
+/// builders) to the store's app path: the native row door's lossless read
+/// ([`AppPathBuf::from_native_row`]), so a name that isn't UTF-8 keys as its escapes.
 ///
 /// ❗ The argument is a `std::path` value, so its separators are `std::path`'s: on Windows a
 /// test's `Path::new("/dest").join("a.jpg")` is `/dest\a.jpg`, and that `\` separates, so it
@@ -938,17 +941,41 @@ fn app_of(path: &Path) -> Cow<'_, AppPath> {
         .to_str()
         .filter(|text| std::path::MAIN_SEPARATOR == '\\' && text.contains('\\'))
         .map(|text| PathBuf::from(text.replace('\\', "/")));
-    Cow::Owned(app_verbatim(slashed.as_deref().unwrap_or(path)).into_owned())
+    let native = slashed.as_deref().unwrap_or(path);
+    Cow::Owned(
+        AppPathBuf::from_native_row(native)
+            .unwrap_or_else(|why| panic!("a fixture path names a row, not {native:?}: {why}")),
+    )
 }
 
-/// [`app_of`] with every `\` kept as text: a symlink's TARGET, which a POSIX server stores as
-/// the link's bytes, so `a\b` in it is one name on every host.
-pub(super) fn app_verbatim(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
+/// A path a test helper's argument names the entry by: an app path as is, or a `std::path`
+/// value through [`app_of`]'s crossing, so a cell holding its paths typed (`app_path!`) needs
+/// no `std::path` value just to point at an entry.
+pub trait FixturePath {
+    /// The path as the store keys it.
+    fn fixture_path(&self) -> Cow<'_, AppPath>;
 }
 
-/// The ONE crossing back, for what still answers `std::path` (`canonicalize`, the
-/// scan recorder): the exact native bytes the app path spells.
-fn std_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
+impl FixturePath for AppPath {
+    fn fixture_path(&self) -> Cow<'_, AppPath> {
+        Cow::Borrowed(self)
+    }
+}
+
+impl FixturePath for AppPathBuf {
+    fn fixture_path(&self) -> Cow<'_, AppPath> {
+        Cow::Borrowed(self)
+    }
+}
+
+impl FixturePath for Path {
+    fn fixture_path(&self) -> Cow<'_, AppPath> {
+        app_of(self)
+    }
+}
+
+impl FixturePath for PathBuf {
+    fn fixture_path(&self) -> Cow<'_, AppPath> {
+        app_of(self)
+    }
 }

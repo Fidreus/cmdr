@@ -20,11 +20,10 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::future::Future;
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::state::WriteOperationState;
-use super::super::transfer::volume::{PathRole, map_failure_after_wait};
+use super::super::transfer::volume::{PathRole, failed_path_text, map_failure_after_wait};
 use super::super::transfer::volume_outage::{
     LostConnection, OutageEnd, OutageFailure, StartedOn, cancelled, lost_connection, through_outages,
     wait_after_failure,
@@ -60,13 +59,13 @@ pub(super) enum EntryStop {
 
 impl EntryStop {
     /// The typed error the delete reports for this stop at `path` on `volume`.
-    pub(super) fn into_error(self, path: &Path, volume: &dyn Volume) -> WriteOperationError {
+    pub(super) fn into_error(self, path: &AppPath, volume: &dyn Volume) -> WriteOperationError {
         match self {
             Self::Cancelled => WriteOperationError::Cancelled {
                 message: "Operation cancelled by user".into(),
             },
             Self::Changed => WriteOperationError::ChangedWhileDisconnected {
-                path: path.display().to_string(),
+                path: failed_path_text(path),
                 volume_name: volume.name().to_owned(),
             },
             Self::Failed { error, lost } => map_failure_after_wait(path, PathRole::Source, error, lost),
@@ -95,28 +94,26 @@ pub(super) enum Removed {
 pub(super) async fn delete_entry(
     volume: &Arc<dyn Volume>,
     state: &Arc<WriteOperationState>,
-    path: &Path,
+    path: &AppPath,
     listed: Listed,
     cut_off: Option<(VolumeError, StartedOn)>,
 ) -> Result<Removed, EntryStop> {
     let volumes = [volume];
     let mut outages = 0;
     let mut pending = cut_off;
-    // The one crossing: `path` is the walk's `std::path` value until the walk is typed.
-    let path_app = AppPath::legacy_unchecked(path);
     loop {
         let (error, started_on) = match pending.take() {
             Some(failure) => failure,
             None => {
                 let started_on = StartedOn::now(&volumes);
-                match attempt(volume, state, &path_app, listed, outages > 0).await {
+                match attempt(volume, state, path, listed, outages > 0).await {
                     Ok(()) => return Ok(Removed::Deleted),
                     Err(AttemptStop::Changed) => return Err(EntryStop::Changed),
                     Err(AttemptStop::Failed(error)) => (error, started_on),
                 }
             }
         };
-        if outages == 0 && matches!(error, VolumeError::NotFound(_)) && is_gone(volume.as_ref(), &path_app).await {
+        if outages == 0 && matches!(error, VolumeError::NotFound(_)) && is_gone(volume.as_ref(), path).await {
             return Ok(Removed::AlreadyGone);
         }
         if matches!(error, VolumeError::Cancelled(_)) {
@@ -222,7 +219,7 @@ pub(super) struct ReadStop {
 
 impl ReadStop {
     /// The typed error the delete reports for a read of `path` that stopped it.
-    pub(super) fn into_error(self, path: &Path) -> WriteOperationError {
+    pub(super) fn into_error(self, path: &AppPath) -> WriteOperationError {
         map_failure_after_wait(path, PathRole::Source, self.error, self.lost)
     }
 }

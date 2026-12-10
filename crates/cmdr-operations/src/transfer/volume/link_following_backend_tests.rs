@@ -133,11 +133,7 @@ impl Volume for LinkFollowingVolume {
         boundary: &'a ScanBoundary<'a>,
     ) -> Pin<Box<dyn Future<Output = Result<BatchScanResult, VolumeError>> + Send + 'a>> {
         if self.shared_scan_walk {
-            Box::pin(async move {
-                let paths_std: Vec<PathBuf> = paths.iter().map(|p| p.as_std_legacy().into_owned()).collect();
-                let paths: &[PathBuf] = &paths_std;
-                scan_walk::scan_trees(self, paths, boundary).await
-            })
+            Box::pin(async move { scan_walk::scan_trees(self, paths, boundary).await })
         } else {
             self.inner.scan_for_copy_batch_with_boundary(paths, boundary)
         }
@@ -212,7 +208,7 @@ async fn a_copied_folder_holding_a_dir_link_ends_with_every_tree_row_done() {
         "op-follow-tree-rows",
         &state,
         source,
-        &crate::testing::app_paths_of(&[PathBuf::from("src/album")]),
+        &[cmdr_fs::testing::app_path_of_native(&root.join("src/album"))],
         dest,
         &crate::testing::app_path_of(Path::new("/")),
         &config(ConflictResolution::Stop),
@@ -240,7 +236,7 @@ async fn a_link_racing_into_a_freed_name_is_never_merged_into() {
     let root = dir.path();
     let volume: Arc<dyn Volume> = Arc::new(LinkFollowingVolume {
         inner: LocalVolume::local_folder("V", root.to_path_buf(), crate::host::testing::pane_order_host()),
-        link_takes_freed_name: Some((PathBuf::from("dst/album/thing"), root.join("outside/target"))),
+        link_takes_freed_name: Some((root.join("dst/album/thing"), root.join("outside/target"))),
         shared_scan_walk: false,
     });
     plant_target(root);
@@ -254,8 +250,8 @@ async fn a_link_racing_into_a_freed_name_is_never_merged_into() {
         "op-follow-racing-link",
         &state,
         Arc::clone(&volume),
-        &[PathBuf::from("src/album")],
-        Path::new("dst"),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config(ConflictResolution::Stop),
     )
     .await;
@@ -337,13 +333,7 @@ async fn a_cross_volume_move_of_a_dir_link_removes_the_link_never_the_target() {
     mkdir(root, "src");
     link(root, "src/album", "outside/target");
 
-    let dest = move_across(
-        &engine,
-        &source,
-        "op-follow-cross-top-link",
-        &[PathBuf::from("src/album")],
-    )
-    .await;
+    let dest = move_across(&engine, &source, "op-follow-cross-top-link", &[root.join("src/album")]).await;
 
     assert_eq!(
         read(root, "outside/target/inside.txt"),
@@ -374,7 +364,7 @@ async fn a_cross_volume_move_of_a_folder_holding_a_dir_link_spares_the_target() 
         &engine,
         &source,
         "op-follow-cross-child-link",
-        &[PathBuf::from("src/album")],
+        &[root.join("src/album")],
     )
     .await;
 
@@ -401,8 +391,8 @@ async fn a_same_volume_move_onto_a_dir_link_never_lands_in_the_target() {
         "op-follow-same-dest-link",
         &make_state(&engine),
         Arc::clone(&volume),
-        &[PathBuf::from("src/album")],
-        Path::new("dst"),
+        &crate::testing::app_paths_of(&[root.join("src/album")]),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config(ConflictResolution::Skip),
     )
     .await;
@@ -444,13 +434,7 @@ async fn on_an_lstat_backend_a_moved_dir_link_goes_as_the_link() {
     mkdir(root, "src");
     link(root, "src/album", "outside/target");
 
-    let dest = move_across(
-        &engine,
-        &source,
-        "op-plain-cross-top-link",
-        &[PathBuf::from("src/album")],
-    )
-    .await;
+    let dest = move_across(&engine, &source, "op-plain-cross-top-link", &[root.join("src/album")]).await;
 
     assert_eq!(read(root, "outside/target/inside.txt"), b"OUTSIDE THE SELECTION");
     assert!(!is_link(root, "src/album"), "the moved link is gone");
@@ -469,13 +453,7 @@ async fn on_an_lstat_backend_a_moved_folder_holding_a_dir_link_spares_the_target
     write_file(root, "src/album/plain.txt", b"PLAIN");
     link(root, "src/album/link", "outside/target");
 
-    move_across(
-        &engine,
-        &source,
-        "op-plain-cross-child-link",
-        &[PathBuf::from("src/album")],
-    )
-    .await;
+    move_across(&engine, &source, "op-plain-cross-child-link", &[root.join("src/album")]).await;
 
     assert_eq!(read(root, "outside/target/inside.txt"), b"OUTSIDE THE SELECTION");
     assert!(!exists(root, "src/album/plain.txt"), "the carried file went");
@@ -488,13 +466,13 @@ async fn stamp_then_sweep_spares_a_link_target(source: Arc<dyn Volume>, root: &P
     write_file(root, "src/album/plain.txt", b"PLAIN");
     link(root, "src/album/link", "outside/target");
 
-    let album = Path::new("src/album");
+    let album = crate::testing::under_root(&*source, "src/album");
     let state = make_state(&TestOperations::new());
-    let carried = super::source_sweep::stamp_source(&source, album).await.expect("stamp");
+    let carried = super::source_sweep::stamp_source(&source, &album).await.expect("stamp");
     let left = super::source_sweep::sweep_carried_source(
         &state,
         &source,
-        album,
+        &album,
         &carried,
         &Default::default(),
         &crate::locked_sources::LockedPlan::none(),
@@ -591,7 +569,7 @@ async fn copy_album_onto(
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
         Arc::clone(dest),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::under_root(&**dest, "dst"),
         &config(resolution),
     )
     .await;
@@ -763,7 +741,7 @@ async fn a_blanket_overwrite_copy_leaves_a_top_level_dest_link_alone() {
         source,
         &crate::testing::app_paths_of(&[PathBuf::from("/album/link")]),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config(ConflictResolution::Overwrite),
     )
     .await;
@@ -800,10 +778,10 @@ async fn a_policy_free_pull_refuses_a_deep_dest_link_instead_of_walking_through_
 
     let result = super::strategy::pull_path_to_local(
         &source,
-        Path::new("/album"),
+        app_path!("/album"),
         true,
         &dest,
-        Path::new("scratch/album"),
+        &crate::testing::app_path_of(&root.join("scratch/album")),
         &make_state(&engine),
     )
     .await;
@@ -833,7 +811,7 @@ async fn a_cross_volume_move_onto_a_deep_dest_link_keeps_the_target_and_the_unla
         Arc::clone(&source),
         &crate::testing::app_paths_of(&[PathBuf::from("/album")]),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("dst")),
+        &crate::testing::app_path_of(&root.join("dst")),
         &config(ConflictResolution::Overwrite),
     )
     .await;

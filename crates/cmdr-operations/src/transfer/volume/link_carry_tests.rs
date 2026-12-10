@@ -104,7 +104,7 @@ async fn names_at(volume: &dyn Volume, dir: &str) -> Vec<String> {
         .list_directory(AppPath::from_normalized(dir).expect("a canonical path"), None)
         .await
         .unwrap();
-    listed.into_iter().map(|entry| entry.name).collect()
+    listed.into_iter().map(|entry| entry.name.wire().into_owned()).collect()
 }
 
 /// The restore case, an escaping target included: the link lands holding exactly
@@ -368,7 +368,14 @@ async fn a_copy_inside_one_volume_carries_nothing() {
     volume.plant_symlink(Path::new("/alone"), Path::new("/real"));
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let as_dyn: Arc<dyn Volume> = volume;
-    let carry = super::LinkCarry::for_copy(&state, &as_dyn, &[PathBuf::from("/alone")], &as_dyn, Path::new("/")).await;
+    let carry = super::LinkCarry::for_copy(
+        &state,
+        &as_dyn,
+        &[crate::testing::app_path_buf("/alone")],
+        &as_dyn,
+        cmdr_fs::app_path!("/"),
+    )
+    .await;
     assert_eq!(carry.selected().count(), 0);
 }
 

@@ -147,6 +147,14 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
       destination: '/Users/test_user_11/Pictures/Photo Library/2026/backup-of-everything',
     },
   },
+  lands_on_its_own_archive: {
+    operationType: 'move',
+    error: {
+      type: 'lands_on_its_own_archive',
+      source: '/Users/test_user_11/Downloads/test-backup.zip/test-backup.zip',
+      archive: '/Users/test_user_11/Downloads/test-backup.zip',
+    },
+  },
   duplicate_source_names: {
     operationType: 'move',
     error: {
@@ -221,6 +229,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
   links_not_supported: {
     operationType: 'copy',
     error: { type: 'links_not_supported', path: '/Volumes/USB/projects/current' },
+  },
+  // A symlink copied on Windows without Developer Mode.
+  links_need_developer_mode: {
+    operationType: 'copy',
+    error: { type: 'links_need_developer_mode', path: 'C:/Users/test_user_11/projects/current' },
   },
   cancelled: {
     operationType: 'copy',
@@ -554,6 +567,16 @@ const extraStates: Record<string, TransferErrorFixture> = {
   'mounted_volume_inside-copy': {
     operationType: 'copy',
     error: { type: 'mounted_volume_inside', mountPoint: '/Users/test_user_11/projects/backup/nas', action: 'replace' },
+  },
+  // A move onto a share whose files carry no id, meeting a file of the same name.
+  'cant_tell_if_same_file-move': {
+    operationType: 'move',
+    error: { type: 'cant_tell_if_same_file', path: '//testnas.local/public/reports/notes.txt' },
+  },
+  // A compress on such a share whose archive name is already taken.
+  'cant_tell_if_same_file-compress': {
+    operationType: 'compress',
+    error: { type: 'cant_tell_if_same_file', path: '//testnas.local/public/reports/reports.zip' },
   },
   // A move onto an external drive of a project folder holding a mounted share.
   'mounted_volume_inside-move': {

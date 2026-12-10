@@ -220,6 +220,15 @@ funnel, and threaded to the completion handler (`lifecycle/scan_completion.rs` f
 `lifecycle/manager/network_scan.rs`'s completion arm for SMB/MTP). Pinned by
 `store::tests::meta_and_calibration::calibration_for_kind_*`.
 
+### The walk history, for the replay's pace check
+
+`walk_history_ms_<kind>` (`WalkHistory`) keeps the durations of the volume's last 10 completed LOCAL walks of a kind,
+oldest first, as a comma list, appended by `../lifecycle/scan_completion/stamps.rs::stamp_a_completed_walk` (a
+read-modify-write, safe under the volume's one whole-volume claim). `IndexStore::read_walk_history` falls back to the
+single `scan_duration_ms_<kind>` a DB from before the history kept. Its one reader is the replay's pace check, which
+takes the mean of whatever it holds, from one walk up (`../watch/DETAILS.md` § "Replay pace"). Pinned by
+`store::tests::meta_and_calibration::the_walk_history_*`.
+
 ### The steps after the walk, for the overall "~X left"
 
 A host's overall figure adds what the steps AFTER the walk took last time (`../lifecycle/steps_ahead.rs`), so each of

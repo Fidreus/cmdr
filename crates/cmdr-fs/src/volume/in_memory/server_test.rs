@@ -1,6 +1,7 @@
 //! The server knobs: each answers what its backend answers, and a plain double
 //! keeps answering as a local store.
 
+use crate::testing::app_path_of_wire;
 use std::future::Future;
 use std::ops::ControlFlow;
 use std::pin::Pin;
@@ -62,8 +63,8 @@ async fn a_copy_within_double_copies_on_its_server_and_says_so() {
 
     assert_copy_within_matches_what_is_offered(
         &volume,
-        std::path::Path::new("/notes.txt"),
-        std::path::Path::new("/copy.txt"),
+        &app_path_of_wire("/notes.txt"),
+        &app_path_of_wire("/copy.txt"),
     )
     .await;
     let copied = volume
@@ -87,12 +88,8 @@ async fn a_copy_within_double_copies_on_its_server_and_says_so() {
 async fn a_plain_double_refuses_a_copy_within_as_not_offered() {
     let plain = InMemoryVolume::new("plain");
     plain.create_file(app_path!("/notes.txt"), b"the notes").await.unwrap();
-    assert_copy_within_matches_what_is_offered(
-        &plain,
-        std::path::Path::new("/notes.txt"),
-        std::path::Path::new("/copy.txt"),
-    )
-    .await;
+    assert_copy_within_matches_what_is_offered(&plain, &app_path_of_wire("/notes.txt"), &app_path_of_wire("/copy.txt"))
+        .await;
     assert!(!plain.exists(app_path!("/copy.txt")).await);
     assert_eq!(plain.server_copies(), 0);
 }

@@ -22,8 +22,10 @@ import { getEffectiveShortcuts, isShadowed, onShortcutChange } from './shortcuts
 import { keyComboCandidates } from './key-capture'
 import { getActiveScopes } from './scope-hierarchy'
 
-// Command IDs that have showInPalette: false but still need central dispatch
-const ALWAYS_DISPATCH_IDS = new Set<CommandId>(['app.commandPalette'])
+// Command IDs that have showInPalette: false but still need central dispatch. `edit.undo` stays
+// out of the palette because the palette's own input still holds focus while a pick runs, so its
+// text undo would land there (`sources/app.ts`).
+const ALWAYS_DISPATCH_IDS = new Set<CommandId>(['app.commandPalette', 'edit.undo'])
 
 let shortcutMap = new Map<string, CommandId>()
 let unsubscribe: (() => void) | null = null
@@ -84,7 +86,7 @@ export function lookupCommand(shortcutString: string): CommandId | undefined {
  *
  * `allowShift` accepts the same combo with Shift held, for ANY combo (`⌘⇧A` matches
  * `⌘A`, not just `⇧↓` matching `↓`). The file list uses Shift to extend the selection
- * while the cursor moves, so `⇧↓` still has to mean "move down" — while `⌘↓` (open) and
+ * while the cursor moves, so `⇧↓` still has to mean "move down" — while `⌘↓` (browse inside) and
  * `⌥↓` (go to end) stay different commands. Only pass it where Shift genuinely carries
  * that extra meaning.
  */

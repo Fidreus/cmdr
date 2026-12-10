@@ -18,6 +18,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         get_info: true,
         open_terminal_here: true,
         text_editor_choice: true,
+        open_with_rules: true,
         cloud_file_actions: true,
         color_tags: true,
         app_menu: true,
@@ -75,6 +76,9 @@ pub(crate) fn macos_at_least(major: i64, minor: i64) -> bool {
 /// Nothing to set: a bare WKWebView has no browser keys of its own (reload, find, and print are a
 /// host app's menu items, and Cmdr's menus bind what it wants).
 pub(crate) fn prepare_webview(_webview: &tauri::Webview<tauri::Wry>) {}
+
+/// Nothing to claim: the bundle's `Info.plist` identifier is Cmdr's identity already.
+pub(crate) fn claim_app_identity(_identifier: &str) {}
 
 #[cfg(test)]
 mod tests {

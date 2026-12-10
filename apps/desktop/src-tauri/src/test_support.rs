@@ -48,18 +48,28 @@ use cmdr_fs::entry::FileEntry;
 
 /// A fixture's native path (a scratch dir's, a POSIX constant on a Unix-only cell) as the
 /// app path a pane would hand a volume or the route: crossed once through
-/// `from_native_unicode`, so a Windows scratch dir reads `C:/…`. Panics on a name that
+/// `from_native`, so a Windows scratch dir reads `C:/…`. Panics on a name that
 /// isn't Unicode, which no fixture makes.
 #[track_caller]
 pub(crate) fn native_app_path(path: impl AsRef<std::path::Path>) -> cmdr_fs::app_path::AppPathBuf {
-    cmdr_fs::app_path::AppPathBuf::from_native_unicode(path.as_ref()).expect("a fixture path is Unicode")
+    cmdr_fs::app_path::AppPathBuf::from_native(path.as_ref()).expect("a fixture path is Unicode")
 }
 
 /// Registers the boot disk as `root` (if nothing has yet), the way the app does, so the
 /// resolver places a scratch path: rooted at the scratch folder's filesystem root, which is
 /// `/` on macOS and Linux and the drive on Windows. Idempotent.
 pub(crate) fn ensure_scratch_root_volume() {
-    let scratch = cmdr_fs::testing::scratch_root();
+    register_root_over(&cmdr_fs::testing::scratch_root());
+}
+
+/// [`ensure_scratch_root_volume`] for a cell whose scratch folder is on the system drive
+/// (`TestDir::on_system_drive`): the boot volume the app registers as `root` on every OS, which
+/// on a Windows CI runner is `C:` while `TEMP` sits on `D:`. Idempotent.
+pub(crate) fn ensure_system_drive_root_volume() {
+    register_root_over(&cmdr_fs::testing::system_drive_scratch_root());
+}
+
+fn register_root_over(scratch: &std::path::Path) {
     let fs_root = scratch
         .ancestors()
         .last()

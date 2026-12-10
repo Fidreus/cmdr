@@ -14,7 +14,7 @@ use cmdr_fs::app_path::AppPath;
 use std::future::Future;
 use std::io::Cursor;
 use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -240,10 +240,10 @@ async fn compress(direct: bool, atomic: bool, replace: bool, cut: Cut, meanwhile
     let result = tokio::time::timeout(
         Duration::from_secs(30),
         run(
-            source,
-            vec![PathBuf::from("photo.jpg")],
+            Arc::clone(&source),
+            vec![crate::testing::under_root(&*source, "photo.jpg")],
             dest,
-            PathBuf::from(ARCHIVE),
+            crate::testing::app_path_buf(ARCHIVE),
             replace,
             ConflictResolution::Stop,
             Arc::clone(&state),
@@ -286,7 +286,7 @@ impl Ran {
             .await
             .unwrap()
             .into_iter()
-            .map(|entry| entry.name)
+            .map(|entry| entry.name.wire().into_owned())
             .collect();
         names.sort();
         names
@@ -423,10 +423,10 @@ async fn a_refused_upload_fails_at_once() {
         Duration::ZERO,
     ));
     let result = run(
-        source,
-        vec![PathBuf::from("photo.jpg")],
+        Arc::clone(&source),
+        vec![crate::testing::under_root(&*source, "photo.jpg")],
         Arc::clone(&faulty) as Arc<dyn Volume>,
-        PathBuf::from(ARCHIVE),
+        crate::testing::app_path_buf(ARCHIVE),
         false,
         ConflictResolution::Stop,
         state,

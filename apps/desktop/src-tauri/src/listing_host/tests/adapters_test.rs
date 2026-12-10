@@ -48,8 +48,8 @@ async fn app_volumes_answer_from_the_volume_registry() {
 fn the_app_index_leaves_a_volume_it_never_indexed_alone() {
     let volume_id = unique_test_id("adapter-index");
     let mut entries = vec![
-        FileEntry::new("photos".to_string(), "/photos".to_string(), true, false),
-        FileEntry::new("a.txt".to_string(), "/a.txt".to_string(), false, false),
+        FileEntry::test_row("photos", "/photos", true, false),
+        FileEntry::test_row("a.txt", "/a.txt", false, false),
     ];
 
     AppListingIndex.enrich(&volume_id, &mut entries);

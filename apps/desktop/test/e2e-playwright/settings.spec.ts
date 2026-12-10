@@ -62,6 +62,7 @@ test.describe('Settings page', () => {
       'Listing',
       'Behavior',
       'Navigation & file ops',
+      'Opening files',
       'Archives',
       'Notifications',
       'Search',
@@ -161,7 +162,7 @@ test.describe('Settings page', () => {
     )
     // Theme mode at the top, plus a couple of canaries to confirm the rest of the
     // subsection didn't lose rows in the rewrite.
-    expect(labels).toContain('Theme mode')
+    expect(labels).toContain('Light or dark mode')
     expect(labels).toContain('App color')
     expect(labels).toContain('Striped rows')
   })

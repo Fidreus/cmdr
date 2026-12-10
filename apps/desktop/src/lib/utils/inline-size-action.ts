@@ -31,6 +31,7 @@ export interface InlineSizeParams {
 export function useInlineSize(node: HTMLElement, params: InlineSizeParams): ActionReturn<InlineSizeParams> {
   let onResize = params.onResize
 
+  // eslint-disable-next-line no-restricted-syntax -- the container-query stand-in answers in-round like `@container`; its node's width is its container's
   const observer = new ResizeObserver((entries) => {
     // Only the last entry matters: the batch is this one element's sizes, oldest
     // first. `contentRect`, not `contentBoxSize`, which is Safari 15.4+ and so

@@ -5,6 +5,7 @@
  */
 import type { WriteOperationError } from '#lib/file-explorer/types.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { pathHtml } from './path-html.js'
 import { w, type FriendlyErrorMessage } from './transfer-error-catalog.js'
 
 /** The message for a refused zip edit, or `null` for any other error. */
@@ -27,7 +28,7 @@ export function archiveEditMessage(error: WriteOperationError): FriendlyErrorMes
         message: w('archiveEntryNamesCollide.message', {
           entry: escapeHtml(error.entry),
           other: escapeHtml(error.other),
-          archivePath: escapeHtml(error.archivePath),
+          archivePath: pathHtml(error.archivePath),
         }),
         suggestion: w('archiveEntryNamesCollide.suggestion'),
       }
@@ -39,8 +40,8 @@ export function archiveEditMessage(error: WriteOperationError): FriendlyErrorMes
         title: w('archiveDuplicateEntryName.title'),
         message:
           error.name === null
-            ? w('archiveDuplicateEntryName.messageUnnamed', { path: escapeHtml(error.path) })
-            : w('archiveDuplicateEntryName.message', { name: escapeHtml(error.name), path: escapeHtml(error.path) }),
+            ? w('archiveDuplicateEntryName.messageUnnamed', { path: pathHtml(error.path) })
+            : w('archiveDuplicateEntryName.message', { name: escapeHtml(error.name), path: pathHtml(error.path) }),
         suggestion: w('archiveDuplicateEntryName.suggestion'),
       }
     // Named, because the protected entry is rarely the one the user touched.
@@ -49,7 +50,7 @@ export function archiveEditMessage(error: WriteOperationError): FriendlyErrorMes
         title: w('archiveEncryptedEntry.title'),
         message: w('archiveEncryptedEntry.message', {
           name: escapeHtml(error.name),
-          path: escapeHtml(error.path),
+          path: pathHtml(error.path),
         }),
         suggestion: w('archiveEncryptedEntry.suggestion'),
       }
@@ -60,7 +61,7 @@ export function archiveEditMessage(error: WriteOperationError): FriendlyErrorMes
         message: w('archiveEntryUnderFile.message', {
           entry: escapeHtml(error.entry),
           file: escapeHtml(error.file),
-          path: escapeHtml(error.path),
+          path: pathHtml(error.path),
         }),
         suggestion: w('archiveEntryUnderFile.suggestion'),
       }

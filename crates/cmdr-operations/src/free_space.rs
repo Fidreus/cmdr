@@ -24,7 +24,7 @@ use super::cancellable::run_cancellable;
 use super::scan_cache::{FileInfo, ScanResult};
 use super::state::WriteOperationState;
 use super::types::{ConflictResolution, SpaceShortfall, WriteOperationConfig, WriteOperationError};
-use super::validation::may_be_same_file;
+use super::validation::lands_on_itself;
 use cmdr_fs::log_private::LogPrivate;
 
 /// The local copy's free-space pre-flight, skipped when the person chose "Copy
@@ -170,7 +170,8 @@ pub(super) fn local_copy_need(
         .filter(|source| {
             source
                 .file_name()
-                .is_some_and(|name| may_be_same_file(source, &destination.join(name)))
+                // allowed-std-join: the local destination, stat'ed natively
+                .is_some_and(|name| lands_on_itself(source, &destination.join(name)))
         })
         .collect();
 
@@ -181,6 +182,7 @@ pub(super) fn local_copy_need(
         }
         let duplicate = duplicated.iter().any(|root| file.path.starts_with(root));
         let existing = match file.path.strip_prefix(&file.source_root) {
+            // allowed-std-join: the local destination, stat'ed natively
             Ok(relative) if !duplicate => fs::symlink_metadata(destination.join(relative))
                 .ok()
                 .filter(|metadata| metadata.file_type().is_file())

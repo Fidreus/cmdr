@@ -20,6 +20,7 @@ use crate::rename_volume_error;
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::NativeRefusal;
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::entry::FileEntry;
 #[cfg(feature = "playwright-e2e")]
@@ -189,8 +190,10 @@ pub struct LocalPosixVolume {
     name: String,
     /// The root as an app path, what `Volume::root` answers.
     root: AppPathBuf,
-    /// The root as the OS opens it: the same bytes on macOS and Linux.
-    root_os: PathBuf,
+    /// The root as the OS opens it: the same bytes on macOS and Linux, each escape decoded.
+    /// A canonical root with no native spelling (an SMB unit escape) makes every call refuse
+    /// typed, as the Windows sibling's does.
+    root_os: Result<PathBuf, NativeRefusal>,
     /// The mount this volume sits on, which decides whether a drive index can
     /// serve it (`capabilities`).
     mount: MountClass,
@@ -234,13 +237,35 @@ impl LocalPosixVolume {
     }
 
     /// A volume rooted at a mount, with the [`MountClass`] its registration found
-    /// (`index_provider::mount_class_at`).
+    /// (`index_provider::mount_class_at`). The root keeps the spelling it was given
+    /// (`AppPathBuf::from_native_row`: `/Volumes/X/` stays as written), and the OS opens
+    /// its canonical twin.
+    ///
+    /// # Panics
+    ///
+    /// On a root the native row door refuses: empty, or holding a `..` (no lexical fold, which
+    /// could retarget across a link). For a test's root; a root the mount table reported goes
+    /// through [`Self::try_on_mount`], which refuses instead.
     pub fn on_mount(name: impl Into<String>, root: impl Into<PathBuf>, mount: MountClass, host: VolumeHost) -> Self {
-        let root_os = root.into();
-        // The root's own text, unnormalized, as `Volume::root` answered before app paths: its
-        // callers move to `on_mount_at` with their crates (plan milestones 10a–10d).
-        let root = AppPath::legacy_unchecked(&root_os).into_owned();
-        Self::with_roots(name.into(), root, root_os, mount, host)
+        let root_os: PathBuf = root.into();
+        Self::try_on_mount(name, &root_os, mount, host)
+            .unwrap_or_else(|why| panic!("a volume root is empty or holds a `..` ({why:?}): {root_os:?}"))
+    }
+
+    /// [`Self::on_mount`] for a root the mount table reported: the registry's door.
+    ///
+    /// # Errors
+    ///
+    /// The native row door's refusal of an empty root or one holding a `..`: the registry
+    /// drops such a volume and logs why, ❌ never a panic from a mount-table root.
+    pub fn try_on_mount(
+        name: impl Into<String>,
+        root: &Path,
+        mount: MountClass,
+        host: VolumeHost,
+    ) -> Result<Self, cmdr_fs::app_path::NotAnAppPath> {
+        let root = AppPathBuf::from_native_row(root)?;
+        Ok(Self::on_mount_at(name, root, mount, host))
     }
 
     /// [`Self::local_folder`] at an app path.
@@ -254,7 +279,13 @@ impl LocalPosixVolume {
         Self::with_roots(name.into(), root, root_os, mount, host)
     }
 
-    fn with_roots(name: String, root: AppPathBuf, root_os: PathBuf, mount: MountClass, host: VolumeHost) -> Self {
+    fn with_roots(
+        name: String,
+        root: AppPathBuf,
+        root_os: Result<PathBuf, NativeRefusal>,
+        mount: MountClass,
+        host: VolumeHost,
+    ) -> Self {
         Self {
             name,
             root,
@@ -313,45 +344,67 @@ impl LocalPosixVolume {
     }
 
     /// A caller's path as the absolute path the OS opens under this volume's root. The one
-    /// crossing down: `AppPath::to_native` for a canonical path on this volume (the bytes,
-    /// each escape decoded), which is every path a pane or a listing hands in.
+    /// crossing down: `AppPath::to_native` for every canonical path (the bytes, each escape
+    /// decoded), which is every path a pane or a listing hands in.
     ///
-    /// ❗ Anything else is a transition-bridge value a caller's crate still sends (a relative
-    /// path, a trailing `/`, a `..`, a path on another root), and it reaches the OS exactly as
-    /// before app paths: `cmdr_fs::volume::root_anchored` over its unnormalized text, so
-    /// `lstat("link/")` still follows the link until the wire normalizes (plan milestones
-    /// 10c/10d, the pins in `wire_path_shape_test.rs`). It goes with the bridge (milestone 11).
-    pub(crate) fn os_path(&self, path: &AppPath) -> PathBuf {
-        self.located(path).0
+    /// # Errors
+    ///
+    /// ❗ A canonical path with no POSIX spelling (an SMB or Windows unit escape, a scheme path, a
+    /// drive path) is refused with its typed [`NativeRefusal`] (`super::native_refusal`), ❌
+    /// never written as the escape's own UTF-8: that would land `a` + U+10E800 for an SMB
+    /// `a<U+D800>`, a different file, and a cross-volume move would then delete the source.
+    /// A non-canonical spelling crosses at its canonical twin, so `x/link/` names the link
+    /// itself (`lstat("x/link")`), ❌ never its target; one with no twin (a relative path, a
+    /// `..`, which by text can name another file across a link) is refused as
+    /// `NativeRefusal::NotCanonical` (the pins in `wire_path_shape_test.rs`).
+    pub(crate) fn os_path(&self, path: &AppPath) -> Result<PathBuf, VolumeError> {
+        self.located(path).map(|(os, _)| os)
     }
 
-    /// [`Self::os_path`], plus the app path itself when it's the canonical one the fast way
-    /// took: the spelling rows and entries built under it carry.
-    pub(crate) fn located<'p>(&self, path: &'p AppPath) -> (PathBuf, Option<&'p AppPath>) {
-        if self.root.is_canonical()
-            && path.is_canonical()
-            && path.starts_with(&self.root)
-            && let Ok(os) = path.to_native()
-        {
-            return (os, Some(path));
+    /// [`Self::os_path`], plus the canonical app path when it sits under this volume's root:
+    /// the spelling rows and entries built under it carry.
+    pub(crate) fn located<'p>(&self, path: &'p AppPath) -> Result<(PathBuf, Option<Cow<'p, AppPath>>), VolumeError> {
+        let canonical = path
+            .to_canonical()
+            .map_err(|_| refusal_at(path, NativeRefusal::NotCanonical))?;
+        let os = canonical.to_native().map_err(|why| refusal_at(path, why))?;
+        if self.root.to_canonical().is_ok_and(|root| canonical.starts_with(&root)) {
+            return Ok((os, Some(canonical)));
         }
-        (
-            cmdr_fs::volume::root_anchored(&self.root_os, &path.as_std_legacy()),
-            None,
-        )
+        // A path off the root (`local_folder("/tmp")` handed `/x`) anchors under it, as
+        // before app paths, by its native bytes.
+        let root_os = self.root_os.as_ref().map_err(|why| refusal_at(path, *why))?;
+        Ok((cmdr_fs::volume::root_anchored(root_os, &os), None))
+    }
+
+    /// The root as the OS opens it, or its refusal named after the root.
+    fn root_os(&self) -> Result<PathBuf, VolumeError> {
+        self.root_os.clone().map_err(|why| refusal_at(&self.root, why))
     }
 
     /// The listing folder at `path`, owned for a blocking thread.
-    fn listing_dir(&self, path: &AppPath) -> ListingDir<'static> {
-        let (os, app) = self.located(path);
-        ListingDir::new(Cow::Owned(os), app.map(|app| Cow::Owned(app.to_owned())))
+    fn listing_dir(&self, path: &AppPath) -> Result<ListingDir<'static>, VolumeError> {
+        let (os, app) = self.located(path)?;
+        Ok(ListingDir::new(
+            Cow::Owned(os),
+            app.map(|app| Cow::Owned(app.into_owned())),
+        ))
     }
 }
 
-/// The path the OS opens for `path`, the volume's root: its bytes, each escape decoded, or a
-/// bridge value's own text (an unnormalized root a caller's crate still hands in).
-fn os_of(path: &AppPath) -> PathBuf {
-    path.to_native().unwrap_or_else(|_| path.as_std_legacy().into_owned())
+/// `why` as a `VolumeError` naming `path` as the caller spelled it (`super::native_refusal`'s
+/// kinds: a name the OS can't spell is `InvalidName`).
+fn refusal_at(path: &AppPath, why: NativeRefusal) -> VolumeError {
+    Named::new(path.wire().into_owned()).error(&super::native_refusal(why))
+}
+
+/// The path the OS opens for `root`, the volume's root: its canonical twin's bytes (a root
+/// spelled `/Volumes/X/` opens `/Volumes/X`), each escape decoded, or its typed refusal; a
+/// root with no canonical twin (a relative one) is `NotCanonical`.
+fn os_of(root: &AppPath) -> Result<PathBuf, NativeRefusal> {
+    root.to_canonical()
+        .map_err(|_| NativeRefusal::NotCanonical)?
+        .to_native()
 }
 
 impl LocalPosixVolume {
@@ -379,11 +432,14 @@ impl LocalPosixVolume {
                 });
             }
         }
-        let dir = self.listing_dir(path);
+        let dir = match self.listing_dir(path) {
+            Ok(dir) => dir,
+            Err(e) => return Box::pin(async move { Err(e) }),
+        };
         // The one place Cmdr knows a directory IS a volume root, not merely
         // somewhere under one: `/.hidden` (`read_dot_hidden_names`) means nothing
         // anywhere else, so this is threaded through rather than re-derived below.
-        let is_volume_root = dir.os() == self.root_os;
+        let is_volume_root = self.root_os.as_deref().is_ok_and(|root| dir.os() == root);
         #[cfg(any(test, feature = "testing"))]
         let tally = Arc::new(ListingTally::with_hook(self.listing_hook.clone()));
         #[cfg(not(any(test, feature = "testing")))]
@@ -482,7 +538,7 @@ impl Volume for LocalPosixVolume {
         name: &'a str,
         value: &'a [u8],
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(xattrs::write(self.os_path(path), name.to_string(), value.to_vec()))
+        Box::pin(async move { xattrs::write(self.os_path(path)?, name.to_string(), value.to_vec()).await })
     }
 
     fn remove_xattr<'a>(
@@ -490,19 +546,21 @@ impl Volume for LocalPosixVolume {
         path: &'a AppPath,
         name: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        Box::pin(xattrs::remove(self.os_path(path), name.to_string()))
+        Box::pin(async move { xattrs::remove(self.os_path(path)?, name.to_string()).await })
     }
 
     fn get_metadata<'a>(
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
-        let (abs_path, app) = self.located(path);
-        let app = app.map(AppPath::to_owned);
+        let located = self
+            .located(path)
+            .map(|(abs_path, app)| (abs_path, app.map(Cow::into_owned)));
         Box::pin(async move {
+            let (abs_path, app) = located?;
             spawn_blocking(move || {
-                single_entry(&abs_path, Row::of(&abs_path, app.as_deref()))
-                    .map_err(|e| VolumeError::from_io_at(&e, &abs_path))
+                let row = Row::of(&abs_path, app.as_deref()).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
+                single_entry(&abs_path, row).map_err(|e| VolumeError::from_io_at(&e, &abs_path))
             })
             .await
             .expect("spawn_blocking metadata closure doesn't panic and the task is uncancelable")
@@ -513,7 +571,10 @@ impl Volume for LocalPosixVolume {
         // `symlink_metadata`, ❌ not `Path::exists()`, which follows a link and
         // answers false for a broken one. Only ENOENT / ENOTDIR are a definite
         // miss: EACCES, EIO, or a stalled FUSE daemon say nothing about the path.
-        let abs_path = self.os_path(path);
+        // A path this volume can't place says nothing about the path.
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { Presence::Unknown });
+        };
         Box::pin(async move {
             spawn_blocking(move || match std::fs::symlink_metadata(abs_path) {
                 Ok(_) => Presence::Present,
@@ -533,6 +594,7 @@ impl Volume for LocalPosixVolume {
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         let abs_path = self.os_path(path);
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || {
                 let metadata =
                     std::fs::symlink_metadata(&abs_path).map_err(|e| VolumeError::from_io_at(&e, &abs_path))?;
@@ -551,6 +613,7 @@ impl Volume for LocalPosixVolume {
         // up owner names, none of which answers this.
         let abs_path = self.os_path(path);
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || {
                 let file_type = std::fs::symlink_metadata(&abs_path)
                     .map_err(|e| VolumeError::from_io_at(&e, &abs_path))?
@@ -575,6 +638,7 @@ impl Volume for LocalPosixVolume {
         // One bare `lstat`, the same read the trash journals the identity from.
         let abs_path = self.os_path(path);
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || {
                 std::fs::symlink_metadata(&abs_path)
                     .map(|metadata| NodeIdentity::of(&metadata))
@@ -590,7 +654,9 @@ impl Volume for LocalPosixVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Option<cmdr_fs::file_identity::FileId>> + Send + 'a>> {
         // One `stat`, following links, as the walk reaches the path.
-        let abs_path = self.os_path(path);
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { None });
+        };
         Box::pin(async move {
             spawn_blocking(move || cmdr_fs::file_identity::FileId::at(&abs_path, cmdr_fs::file_identity::Follow::Links))
                 .await
@@ -605,20 +671,20 @@ impl Volume for LocalPosixVolume {
         mutation: cmdr_fs::volume::MutationEvent,
     ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
         Box::pin(async move {
-            // The listing host is told the folder as the caller named it, as before app
-            // paths: a bridge value's own text, unresolved, until its crate sends typed ones.
+            // The listing host is told the folder by its canonical app path; a folder off the
+            // root (anchored under it) by the app path of where it landed on disk.
             let listings = self.host.listings();
-            match self.located(parent_path) {
-                (os, Some(app)) => {
-                    let parent = ListingDir::new(Cow::Borrowed(os.as_path()), Some(Cow::Borrowed(app)));
-                    crate::mutation::patch_after_local_mutation(listings, volume_id, &os, &parent, mutation);
-                }
-                (_, None) => {
-                    let given = parent_path.as_std_legacy();
-                    let parent = ListingDir::new(Cow::Borrowed(&*given), None);
-                    crate::mutation::patch_after_local_mutation(listings, volume_id, &given, &parent, mutation);
-                }
-            }
+            let (os, app) = match self.located(parent_path) {
+                Ok((os, Some(app))) => (os, app.into_owned()),
+                Ok((os, None)) => match AppPathBuf::from_native(&os) {
+                    Ok(app) => (os, app),
+                    Err(_) => return,
+                },
+                // A folder this volume can't place holds no row a pane shows.
+                Err(_) => return,
+            };
+            let parent = ListingDir::new(Cow::Borrowed(os.as_path()), Some(Cow::Borrowed(app.as_app_path())));
+            crate::mutation::patch_after_local_mutation(listings, volume_id, &app, &parent, mutation);
         })
     }
 
@@ -628,10 +694,19 @@ impl Volume for LocalPosixVolume {
 
     fn listing_watch_coverage(&self, path: &AppPath) -> WatchCoverage {
         // Resolve relative-to-volume paths to their absolute form so the comparison
-        // against the listing cache (which stores absolute paths) lines up.
-        let abs_path = self.os_path(path);
-        // By path: this volume doesn't know its own id (the registry assigns it).
-        self.host.listings().local_watch_coverage(&abs_path)
+        // against the listing cache (which stores absolute app paths) lines up. By path:
+        // this volume doesn't know its own id (the registry assigns it).
+        match self.located(path) {
+            Ok((_, Some(app))) => self.host.listings().local_watch_coverage(&app),
+            Err(_) => WatchCoverage::None,
+            // A path off the root, anchored under it: its OS path crosses as its app path (a
+            // name that isn't Unicode text with its escape). One `from_native` refuses keys no
+            // listing, so no watch.
+            Ok((abs_path, None)) => match AppPathBuf::from_native(&abs_path) {
+                Ok(app) => self.host.listings().local_watch_coverage(&app),
+                Err(_) => WatchCoverage::None,
+            },
+        }
     }
 
     fn local_path(&self) -> Option<AppPathBuf> {
@@ -672,6 +747,7 @@ impl Volume for LocalPosixVolume {
         let abs_path = self.os_path(path);
         let content = content.to_vec();
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || -> Result<(), VolumeError> {
                 use std::io::Write;
                 // `create_new(true)` is the no-clobber contract the IPC layer
@@ -699,6 +775,7 @@ impl Volume for LocalPosixVolume {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let abs_path = self.os_path(path);
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || {
                 std::fs::create_dir(&abs_path).map_err(|e| VolumeError::from_io_at(&e, &abs_path))?;
                 Ok(())
@@ -717,7 +794,9 @@ impl Volume for LocalPosixVolume {
         path: &'a AppPath,
         wanted: MetadataClasses,
     ) -> Pin<Box<dyn Future<Output = CarriedMetadata> + Send + 'a>> {
-        let abs_path = self.os_path(path);
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { CarriedMetadata::default() });
+        };
         Box::pin(async move {
             if wanted
                 .intersection(MetadataClasses::XATTRS | MetadataClasses::FLAGS)
@@ -740,8 +819,11 @@ impl Volume for LocalPosixVolume {
         carried: &'a CarriedMetadata,
         modified: Option<std::time::SystemTime>,
     ) -> Pin<Box<dyn Future<Output = MetadataReport> + Send + 'a>> {
-        let abs_path = self.os_path(path);
         let carried = carried.clone();
+        // A path this volume can't place holds nothing it was handed.
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async move { MetadataReport::none_applicable(&carried, modified) });
+        };
         Box::pin(async move {
             spawn_blocking(move || crate::item_metadata::apply_metadata_at(&abs_path, &carried, modified))
                 .await
@@ -754,7 +836,9 @@ impl Volume for LocalPosixVolume {
     /// Locked FOLDER refusing its child's removal is the caller's to open
     /// (`open_parent_folder`), since only it knows when to close it again.
     fn clear_blockers<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Unblock> + Send + 'a>> {
-        let abs_path = self.os_path(path);
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { Unblock::NothingToClear });
+        };
         Box::pin(async move {
             spawn_blocking(move || cmdr_fs::metadata::clear_blockers(&abs_path))
                 .await
@@ -765,6 +849,7 @@ impl Volume for LocalPosixVolume {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let abs_path = self.os_path(path);
         Box::pin(async move {
+            let abs_path = abs_path?;
             spawn_blocking(move || {
                 let metadata = std::fs::symlink_metadata(&abs_path).map_err(|e| {
                     log::warn!(
@@ -807,10 +892,12 @@ impl Volume for LocalPosixVolume {
         to: &'a AppPath,
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        let from_abs = self.os_path(from);
-        let to_abs = self.os_path(to);
+        let ends = self
+            .os_path(from)
+            .and_then(|from_abs| Ok((from_abs, self.os_path(to)?)));
         let barriers = Arc::clone(&self.barriers);
         Box::pin(async move {
+            let (from_abs, to_abs) = ends?;
             spawn_blocking(move || {
                 if !force && from_abs != to_abs {
                     rename_local_exclusive(&from_abs, &to_abs)
@@ -854,7 +941,9 @@ impl Volume for LocalPosixVolume {
     /// Per folder, from what the listers fill there (`supported_dates_of`): an
     /// APFS folder carries both dates, an smbfs or exFAT one only Created.
     fn supported_dates<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = SupportedDates> + Send + 'a>> {
-        let abs_path = self.os_path(path);
+        let Ok(abs_path) = self.os_path(path) else {
+            return Box::pin(async { SupportedDates::default() });
+        };
         Box::pin(async move {
             spawn_blocking(move || supported_dates_of(&abs_path))
                 .await
@@ -866,12 +955,15 @@ impl Volume for LocalPosixVolume {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<CopyScanResult, VolumeError>> + Send + 'a>> {
-        crate::copy_scan::scan_subtree(
-            self.subtree(path),
-            cmdr_fs::volume::ScanStop::none(),
-            None,
-            cmdr_fs::os_junk_files::OsJunkFiles::Include,
-        )
+        match self.subtree(path) {
+            Ok(subtree) => crate::copy_scan::scan_subtree(
+                subtree,
+                cmdr_fs::volume::ScanStop::none(),
+                None,
+                cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            ),
+            Err(e) => Box::pin(async move { Err(e) }),
+        }
     }
 
     /// ❗ Overridden so the walk gets the stop. The trait default loops
@@ -884,7 +976,7 @@ impl Volume for LocalPosixVolume {
         paths: &'a [AppPathBuf],
         boundary: &'a cmdr_fs::volume::ScanBoundary<'a>,
     ) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::BatchScanResult, VolumeError>> + Send + 'a>> {
-        crate::copy_scan::scan_batch(paths, boundary, |path| Ok(self.subtree(path)))
+        crate::copy_scan::scan_batch(paths, boundary, |path| self.subtree(path))
     }
 
     fn supports_streaming(&self) -> bool {
@@ -933,7 +1025,7 @@ impl Volume for LocalPosixVolume {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
-        crate::streams::open_read_stream(self.os_path(path))
+        Box::pin(async move { crate::streams::open_read_stream(self.os_path(path)?).await })
     }
 
     fn read_range<'a>(
@@ -942,7 +1034,7 @@ impl Volume for LocalPosixVolume {
         offset: u64,
         len: usize,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<u8>, VolumeError>> + Send + 'a>> {
-        crate::streams::read_range(self.os_path(path), offset, len)
+        Box::pin(async move { crate::streams::read_range(self.os_path(path)?, offset, len).await })
     }
 
     fn write_from_stream<'a>(
@@ -953,14 +1045,11 @@ impl Volume for LocalPosixVolume {
         stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
-        crate::streams::stream_into(
-            self.os_path(dest),
-            Arc::clone(&self.barriers),
-            crate::streams::Opening::Fresh(mode),
-            length,
-            stream,
-            on_progress,
-        )
+        Box::pin(async move {
+            let opening = crate::streams::Opening::Fresh(mode);
+            let barriers = Arc::clone(&self.barriers);
+            crate::streams::stream_into(self.os_path(dest)?, barriers, opening, length, stream, on_progress).await
+        })
     }
 
     fn flush_writes(&self) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + '_>> {
@@ -973,7 +1062,7 @@ impl Volume for LocalPosixVolume {
         version: &'a cmdr_fs::volume::SourceVersion,
         offset: u64,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
-        crate::streams::resume_read_stream(self.os_path(path), version, offset)
+        Box::pin(async move { crate::streams::resume_read_stream(self.os_path(path)?, version, offset).await })
     }
 
     /// A local write lands its chunks in order with `write_all`, so its
@@ -990,14 +1079,11 @@ impl Volume for LocalPosixVolume {
         stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
-        crate::streams::stream_into(
-            self.os_path(target),
-            Arc::clone(&self.barriers),
-            crate::streams::Opening::Continue(at),
-            length,
-            stream,
-            on_progress,
-        )
+        Box::pin(async move {
+            let opening = crate::streams::Opening::Continue(at);
+            let barriers = Arc::clone(&self.barriers);
+            crate::streams::stream_into(self.os_path(target)?, barriers, opening, length, stream, on_progress).await
+        })
     }
 
     fn scan_for_conflicts<'a>(
@@ -1009,8 +1095,9 @@ impl Volume for LocalPosixVolume {
     }
 
     fn get_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
-        let root = self.root_os.clone();
+        let root = self.root_os();
         Box::pin(async move {
+            let root = root?;
             spawn_blocking(move || get_space_info_for_path(&root))
                 .await
                 .expect("spawn_blocking get_space_info closure doesn't panic and the task is uncancelable")
@@ -1025,6 +1112,7 @@ impl Volume for LocalPosixVolume {
     ) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
         let target = self.os_path(path);
         Box::pin(async move {
+            let target = target?;
             spawn_blocking(move || space_info_at_nearest_folder(&target))
                 .await
                 .expect("spawn_blocking get_space_info_at closure doesn't panic and the task is uncancelable")
@@ -1032,8 +1120,9 @@ impl Volume for LocalPosixVolume {
     }
 
     fn get_live_space_info<'a>(&'a self) -> Pin<Box<dyn Future<Output = Result<SpaceInfo, VolumeError>> + Send + 'a>> {
-        let root = self.root_os.clone();
+        let root = self.root_os();
         Box::pin(async move {
+            let root = root?;
             spawn_blocking(move || live_space_info_for_path(&root))
                 .await
                 .expect("spawn_blocking get_live_space_info closure doesn't panic and the task is uncancelable")
@@ -1046,7 +1135,10 @@ impl Volume for LocalPosixVolume {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = cmdr_fs::volume::WriteAccess> + Send + 'a>> {
-        let target = self.os_path(path);
+        // A path this volume can't place has no answer here.
+        let Ok(target) = self.os_path(path) else {
+            return Box::pin(async { cmdr_fs::volume::WriteAccess::Unknown });
+        };
         Box::pin(async move {
             spawn_blocking(move || write_access_for_path(&target))
                 .await

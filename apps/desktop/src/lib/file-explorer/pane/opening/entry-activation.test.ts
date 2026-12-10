@@ -311,6 +311,77 @@ describe('createEntryActivation', () => {
       expect(launcher.open).toHaveBeenCalledWith('/dir/a.zip')
     })
   })
+
+  describe('Browse inside (⌘↓), whatever the Enter setting says', () => {
+    it('steps into an archive set to Open, never launching it', async () => {
+      policy.resolveEnterPolicy.mockReturnValue('open')
+      await createEntryActivation(deps).browseInside(entryOf({ name: 'a.cbz', path: '/dir/a.cbz', isArchive: true }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir/a.cbz', selectName: undefined })
+      expect(launcher.open).not.toHaveBeenCalled()
+      expect(calls.openEnterMenu).not.toHaveBeenCalled()
+    })
+
+    it('steps into a bundle set to Ask, with no popup', async () => {
+      policy.resolveEnterPolicy.mockReturnValue('ask')
+      await createEntryActivation(deps).browseInside(entryOf({ name: 'X.app', path: '/dir/X.app', isDirectory: true }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir/X.app', selectName: undefined })
+      expect(calls.openEnterMenu).not.toHaveBeenCalled()
+    })
+
+    it('browses into a plain folder, and up through `..`', async () => {
+      paneState.currentPath = '/dir/sub'
+      await createEntryActivation(deps).browseInside(entryOf({ name: '..', path: '/dir', isDirectory: true }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir', selectName: 'sub' })
+    })
+
+    it('follows a redirect entry to its target', async () => {
+      await createEntryActivation(deps).browseInside(entryOf({ name: 'worktree', redirectToPath: '/elsewhere' }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/elsewhere' })
+    })
+
+    it('leaves the snapshot volume first on a search-results pane', async () => {
+      paneState.isSearchResultsView = true
+      navigate.resolveLocationOrToast.mockResolvedValue({ volumeId: 'ext', path: '/dir/a.zip' })
+      await createEntryActivation(deps).browseInside(entryOf({ name: 'a.zip', path: '/dir/a.zip', isArchive: true }))
+      expect(calls.onGoToLocation).toHaveBeenCalledWith({ volumeId: 'ext', path: '/dir/a.zip' })
+    })
+
+    it('browses into a later RAR part`s first part when the folder holds it', async () => {
+      const firstPart = entryOf({ name: 'movie.part1.rar', path: '/dir/movie.part1.rar', isArchive: true })
+      calls.findArchiveSetFirstPart.mockResolvedValue(firstPart)
+      policy.resolveEnterPolicy.mockReturnValue('ask')
+      await createEntryActivation(deps).browseInside(entryOf({ name: 'movie.part2.rar', path: '/dir/movie.part2.rar' }))
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir/movie.part1.rar', selectName: undefined })
+      expect(calls.openEnterMenu).not.toHaveBeenCalled()
+    })
+
+    it('opens anything it can`t step into the way Enter does', async () => {
+      await createEntryActivation(deps).browseInside(entryOf())
+      expect(launcher.open).toHaveBeenCalledWith('/dir/a.txt')
+    })
+  })
+
+  describe('Open in app (⇧⏎), whatever the Enter setting says', () => {
+    it('launches an archive set to Browse', async () => {
+      policy.resolveEnterPolicy.mockReturnValue('browse')
+      await createEntryActivation(deps).openInDefaultApp(
+        entryOf({ name: 'a.zip', path: '/dir/a.zip', isArchive: true }),
+      )
+      expect(launcher.open).toHaveBeenCalledWith('/dir/a.zip')
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+    })
+
+    it('launches a folder too (the file manager shows it)', async () => {
+      await createEntryActivation(deps).openInDefaultApp(entryOf({ name: 'sub', path: '/dir/sub', isDirectory: true }))
+      expect(launcher.open).toHaveBeenCalledWith('/dir/sub')
+    })
+
+    it('does nothing on the `..` row', async () => {
+      await createEntryActivation(deps).openInDefaultApp(entryOf({ name: '..', path: '/', isDirectory: true }))
+      expect(launcher.open).not.toHaveBeenCalled()
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('what a tool has to ask about', () => {

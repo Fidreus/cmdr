@@ -334,7 +334,7 @@ async fn delete(world: &impl World) -> Value {
 
 /// A typed path as a rename target, through its one door.
 fn target(path: &AppPath) -> crate::RenameTarget {
-    crate::RenameTarget::read(path.as_str(), |_| Ok(path.to_owned())).expect("a real new name")
+    crate::RenameTarget::read(&path.wire(), |_| Ok(path.to_owned())).expect("a real new name")
 }
 
 async fn rename_and_mkdir(world: &impl World) -> Value {
@@ -363,13 +363,22 @@ async fn rename_and_mkdir(world: &impl World) -> Value {
     let made = engine
         .create_directory_managed(
             Some(volume_id.clone()),
-            world.folder(),
+            AppPath::from_normalized(&world.folder())
+                .expect("a canonical folder")
+                .to_owned(),
             "New folder".into(),
             Initiator::User,
         )
         .await;
     let taken = engine
-        .create_directory_managed(Some(volume_id), world.folder(), "New folder".into(), Initiator::User)
+        .create_directory_managed(
+            Some(volume_id),
+            AppPath::from_normalized(&world.folder())
+                .expect("a canonical folder")
+                .to_owned(),
+            "New folder".into(),
+            Initiator::User,
+        )
         .await;
     trace(
         world,

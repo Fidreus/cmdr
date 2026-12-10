@@ -31,7 +31,7 @@ use crate::location::resolve::{LocationInput, VolumeFacts, resolve};
 use crate::tools::params::{ParamViolation, check_object, list_names};
 use crate::tools::propose::evidence::{EvidenceRejection, EvidenceScope, ImageFactsLedger};
 use crate::tools::{ToolError, ToolResult};
-use cmdr_fs::app_path::{AppName, PathArithmetic};
+use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::validation::{NameRules, validate_filename};
 
 pub(super) const MAX_RENAMES: usize = 200;
@@ -519,8 +519,8 @@ pub(super) fn plan_draft(
 fn moved_onto(folder: &str, source: &str) -> Option<String> {
     let folder = read_on_volume(folder).ok()?;
     let source = read_on_volume(source).ok()?;
-    let name = AppName::from_app_spelling(source.file_name()?).ok()?;
-    Some(folder.join(name).ok()?.into_string())
+    let name = source.file_name()?;
+    Some(folder.join(name).ok()?.wire().into_owned())
 }
 
 /// A plan's rows, sorted into the ones its own checks pass and the ones they reject.
@@ -551,7 +551,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
         .map(|rename| {
             read_on_volume(&rename.source_path)
                 .ok()
-                .and_then(|path| path.parent().map(|parent| parent.as_str().to_owned()))
+                .and_then(|path| path.parent().map(|parent| parent.wire().into_owned()))
                 .unwrap_or_default()
         })
         .collect();
@@ -575,7 +575,7 @@ fn plan_rows(renames: Vec<RenameInput>) -> PlannedRows {
     for (rename, row_parent) in renames.into_iter().zip(parents) {
         let source_name = read_on_volume(&rename.source_path)
             .ok()
-            .and_then(|path| path.file_name().map(destination_key))
+            .and_then(|path| path.file_name().map(|name| destination_key(&name.wire())))
             .unwrap_or_default();
         let problem = own_problem(&rename.source_path, &rename.volume_id, &rename.destination_name)
             .or_else(|| (rename.volume_id != volume_id).then_some(RowProblem::OtherVolume))

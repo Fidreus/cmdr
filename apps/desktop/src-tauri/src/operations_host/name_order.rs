@@ -57,7 +57,7 @@ mod tests {
         ];
         let entries: Vec<FileEntry> = names
             .iter()
-            .map(|(name, is_dir)| FileEntry::new(name.to_string(), format!("/x/{name}"), *is_dir, false))
+            .map(|(name, is_dir)| FileEntry::test_row(name, format!("/x/{name}"), *is_dir, false))
             .collect();
 
         let mut by_app = entries.clone();

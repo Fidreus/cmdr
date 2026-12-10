@@ -18,7 +18,6 @@
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -40,14 +39,11 @@ use super::super::volume_outage::through_outages;
 use super::displaced_destination::DisplacedLedger;
 use super::held_sweeps::HeldSweeps;
 use super::link_carry::LinkCarry;
-use super::listed_name::std_of;
 use super::preflight::SourceFileFacts;
 use super::preflight::{SourceHint, scan_volume_sources, sources_in_tree_order};
 use super::refused_item::{RefusalSubject, has_no_content, name_refused_at, skip_if_refused};
 use super::strategy::{copy_single_path, resolve_source_is_directory};
-use super::transfer_error::{
-    PathRole, PathedVolumeError, WriteFailure, failed_native, failed_path_text, map_volume_error,
-};
+use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure, failed_path_text, map_volume_error};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -77,10 +73,6 @@ pub async fn move_volumes_with_progress(
     dest_path: &AppPath,
     config: &VolumeCopyConfig,
 ) -> Result<(), WriteFailure> {
-    // The seams still keyed by `std::path` (the mount table, the Locked plan) read
-    // the sources in that spelling, made once each.
-    let std_paths =
-        |sources: &[AppPathBuf]| -> Vec<PathBuf> { sources.iter().map(|source| std_of(source).into_owned()).collect() };
     // A volume this move needs is already gone (a Retry while the NAS is still
     // down): wait for it before the first step fails on it
     // (`preflight::wait_for_gone_volumes`).
@@ -95,7 +87,7 @@ pub async fn move_volumes_with_progress(
     // A source that is or holds a mount point (on a `LocalVolume`) would
     // have the drive's files copied off it and then deleted there: refused
     // before the destination is touched.
-    super::super::super::mount_boundary::refuse_moving_a_volume_mount(&*source_volume, &std_paths(source_paths), state)
+    super::super::super::mount_boundary::refuse_moving_a_volume_mount(&*source_volume, source_paths, state)
         .await
         .map_err(WriteFailure::synthetic)?;
 
@@ -119,7 +111,7 @@ pub async fn move_volumes_with_progress(
     // held to them before its write (`landing.rs::name_at_destination`, the walk).
     state
         .destination_names
-        .resolve_on(state.scope().host(), &dest_volume, &std_of(dest_path))
+        .resolve_on(state.scope().host(), &dest_volume, dest_path)
         .await;
     // A drop here is waited out, as the copy's Phase 0.5 does (`copy.rs`).
     through_outages(state, &[&dest_volume], || dest_volume.create_directory_all(dest_path))
@@ -145,10 +137,9 @@ pub async fn move_volumes_with_progress(
         &LinkCarry::default(),
     )
     .await?;
-    state.transfer_tree.install(
-        preflight.tree.take(),
-        TreeLanding::under(&std_of(dest_path), &config.leaves),
-    );
+    state
+        .transfer_tree
+        .install(preflight.tree.take(), TreeLanding::under(dest_path, &config.leaves));
     let total_files = preflight.total_files;
     let total_bytes = preflight.total_bytes;
     let unknown_length_files = preflight.unknown_length_files.clone();
@@ -166,9 +157,7 @@ pub async fn move_volumes_with_progress(
     // Asked before the first byte moves: the sweep deletes each original once
     // its copy lands, and a Locked one refuses, so the person decides now
     // whether to unlock them for it (`locked_sources.rs`).
-    let Some(locked) =
-        plan_locked_on_volume(&*events, operation_id, state, &source_volume, &std_paths(source_paths)).await
-    else {
+    let Some(locked) = plan_locked_on_volume(&*events, operation_id, state, &source_volume, source_paths).await else {
         return Err(WriteFailure::synthetic(WriteOperationError::Cancelled {
             message: "Operation cancelled by user".into(),
         }));
@@ -186,12 +175,7 @@ pub async fn move_volumes_with_progress(
     );
     // A Locked top-level item the person said to leave goes the same way. One
     // deeper down stays out of its folder's walk (`MergeCtx::locked`).
-    pre_skip_paths.extend(
-        source_paths
-            .iter()
-            .filter(|source| locked.skips(&std_of(source)))
-            .cloned(),
-    );
+    pre_skip_paths.extend(source_paths.iter().filter(|source| locked.skips_at(source)).cloned());
     let mut bulk_skip_files = 0usize;
     let mut bulk_skip_bytes = 0u64;
     for path in &pre_skip_paths {
@@ -427,10 +411,6 @@ pub async fn move_volumes_with_progress(
                 };
                 let bytes_done_so_far = ctx.bytes_done_so_far;
                 Box::pin(async move {
-                    // The seams still keyed by `std::path` (the probe, the sweep's
-                    // stamp, the sink, the refusal question) read these, a borrow
-                    // for UTF-8.
-                    let (source_std, dest_std) = (std_of(&source_path), std_of(&dest_item_path));
                     // Use the cached scan hint for type + size. A missing hint
                     // means UNKNOWN, so it falls back to a per-source
                     // `is_directory` probe (a cached preview without per-path
@@ -505,7 +485,7 @@ pub async fn move_volumes_with_progress(
                     op_probe.set_driver_phase_at(
                         super::super::transfer_probe::DriverPhase::TransferringSource,
                         Some(source_row),
-                        &source_std,
+                        &source_path,
                     );
                     // Held for this source's whole transfer, copy phase AND any
                     // held sweeps after it; dropping it clears the row. Mirrors
@@ -519,8 +499,8 @@ pub async fn move_volumes_with_progress(
                         } else {
                             super::super::transfer_probe::TaskRole::File
                         },
-                        &*source_std,
-                        &*dest_std,
+                        &source_path,
+                        &dest_item_path,
                     );
                     let probe = task_probe.probe();
                     // A FILE source's stamp, taken before a byte is read. A
@@ -528,7 +508,7 @@ pub async fn move_volumes_with_progress(
                     let stamp_before = if source_is_dir || dest_name_refused {
                         None
                     } else {
-                        super::source_sweep::stamp_file(&source_volume, &source_std).await
+                        super::source_sweep::stamp_file(&source_volume, &source_path).await
                     };
                     let copied = if dest_name_refused {
                         Err(name_refused_at(&dest_item_path))
@@ -571,8 +551,8 @@ pub async fn move_volumes_with_progress(
                         // source stays whole: its only copy.
                         Err(e) if created.files.lock_ignore_poison().is_empty() => {
                             let subject = RefusalSubject {
-                                source: &source_std,
-                                dest: &dest_std,
+                                source: &source_path,
+                                dest: &dest_item_path,
                                 source_size,
                                 source_is_directory: source_is_dir,
                             };
@@ -618,7 +598,7 @@ pub async fn move_volumes_with_progress(
                         } else {
                             SourceItemOutcome::Done
                         };
-                    emit_source_outcome(&*events, &operation_id, &source_std, verdict, false);
+                    emit_source_outcome(&*events, &operation_id, &source_path, verdict, false);
                     // Held until the destination's barrier confirms its copy:
                     // until then the original is the only copy proven on a disk
                     // (`held_sweeps.rs`). The sweep removes the LEDGER the copy
@@ -804,10 +784,10 @@ fn copy_phase_failed(e: PathedVolumeError, source_path: &AppPath, dest_item_path
     log::warn!(
         target: "move",
         "move_between_volumes: copy phase failed for {} on the {:?} (under {} -> {}): {}",
-        LogPrivate::path(&*failed_native(&e.path)),
+        LogPrivate::path(&e.path),
         e.role,
-        LogPrivate::path(source_path.as_str()),
-        LogPrivate::path(dest_item_path.as_str()),
+        LogPrivate::path(source_path),
+        LogPrivate::path(dest_item_path),
         LogError(&e.error)
     );
     WriteFailure::from(e).error

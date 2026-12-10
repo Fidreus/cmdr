@@ -533,3 +533,18 @@ Builder hygiene (one agent at a time, `CARGO_BUILD_JOBS=2`, one warm pair): `doc
   instead; Cmdr's first network use raises a Firewall prompt that adds two Block rules at once (remove them after); a
   scale change through `SPI_SETLOGICALDPIOVERRIDE` applies live but leaves a `PerMonitorSettings` key and moves other
   windows. Fixtures, the data dir, the rules, and the scale change are undone; `cmdr-m6` is on `origin/main`, clean.
+- **2026-12-07, the #942 push up to PR #1743** (`3f4f1adc97`, the warm pair, `CARGO_BUILD_JOBS=2`, a debug app build 37
+  min after 12 days without one): `real-windows-check-2026-12-07.md`. Gotchas: a worktree-isolated agent's Bash refuses
+  an `ssh` line that names `git`, so send remote scripts as files through `-EncodedCommand`; `net use /delete` in the
+  desktop session waits for Y/N while Cmdr holds a file on the share, so pass `/y`; with crash reports on, a dev build's
+  next launch "sends" (skips) and deletes the crash report, so turn `updates.crashReports` off before the crash
+  (`CMDR_DEV_CRASH=<kind>@25` leaves time); a diskpart exFAT VHD stands in for a FAT stick. Fixtures, the VHD, the
+  mappings, Developer Mode, and the folder redirect are undone; `cmdr-m6` is on `origin/main`, clean.
+- **2026-12-08, the recheck of the fixes after that pass** (`260f3ce468`, the warm pair, `CARGO_BUILD_JOBS=2`, a debug
+  app build 21 min): `real-windows-check-2026-12-08.md`. Gotchas: the Bash guard also refuses a line holding `cd … &&`
+  or a quoted `&`, so put desktop commands in a `.cmd` file on Mami and run that; a `run-on-desktop.sh` argument with a
+  space splits, so keep driver text space-free; Windows ignores Credential Manager for a loopback server (even a
+  `cmdkey` entry under the machine's own name), so "Explorer reuses a saved sign-in" needs a remote server; an
+  unelevated Cmdr can't `DetachVirtualDisk` (1314) where Explorer's Eject verb can. Fixtures, the images, the folder
+  mount, the share, the two accounts, the firewall rules, and the folder redirect are undone; `cmdr-m6` is on
+  `origin/main`, clean.

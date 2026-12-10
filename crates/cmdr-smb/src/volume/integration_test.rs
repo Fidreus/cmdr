@@ -337,7 +337,7 @@ async fn smb_integration_a_forced_case_only_rename_keeps_the_file() {
         .await
         .unwrap()
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert_eq!(names, vec!["Report.txt".to_string()]);
     let kept = drain(vol.open_read_stream(&app_at(vol.root(), &upper)).await.unwrap()).await;
@@ -382,7 +382,7 @@ async fn smb_integration_a_case_only_rename_isnt_refused_as_taken() {
         .await
         .unwrap()
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect();
     assert_eq!(names, vec!["Report.txt".to_string()]);
 
@@ -596,7 +596,7 @@ async fn smb_integration_scan_for_copy_batch_mixed() {
     assert_eq!(batch.per_path.len(), paths.len());
     for (i, (path, scan)) in batch.per_path.iter().enumerate() {
         assert_eq!(path, &paths[i]);
-        let is_dir_name = path.as_str().ends_with("/nested");
+        let is_dir_name = path.wire().ends_with("/nested");
         assert_eq!(scan.top_level_is_directory, is_dir_name, "path #{} type mismatch", i);
     }
 
@@ -604,7 +604,7 @@ async fn smb_integration_scan_for_copy_batch_mixed() {
     let a = batch
         .per_path
         .iter()
-        .find(|(p, _)| p.as_str().ends_with("/a.txt"))
+        .find(|(p, _)| p.wire().ends_with("/a.txt"))
         .unwrap();
     assert_eq!(a.1.total_bytes, 3);
 
@@ -770,7 +770,7 @@ async fn smb_integration_anchored_mount_lists_its_own_root() {
         .list_directory(&app_at(anchored.root(), ANCHORED_MOUNT), None)
         .await
         .unwrap();
-    let mut names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+    let mut names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
     names.sort_unstable();
     assert_eq!(
         names,
@@ -778,7 +778,7 @@ async fn smb_integration_anchored_mount_lists_its_own_root() {
         "the anchored mount lists the directory it is anchored at, not the whole share"
     );
     assert!(
-        entries.iter().all(|e| e.path.starts_with(ANCHORED_MOUNT)),
+        entries.iter().all(|e| e.path.wire().starts_with(ANCHORED_MOUNT)),
         "every path it hands back is addressable under its own mount root: {entries:#?}"
     );
 

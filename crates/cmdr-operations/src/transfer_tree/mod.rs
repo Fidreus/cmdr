@@ -8,6 +8,8 @@
 //! `DETAILS.md` beside this file.
 
 mod build;
+mod keys;
+mod lookup;
 mod model;
 mod order;
 mod report;
@@ -28,6 +30,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 pub(crate) use build::{TreeRecorder, from_archive_plan, from_local_scan, from_per_path, from_sources, sort_sources};
 pub use model::TreeRowState;
+
 pub(crate) use model::{NodeId, TreeLanding, TreeModel};
 pub(crate) use order::TreeOrder;
 pub(crate) use report::{TreeLeaf, TreeLevel, TreeReporter};

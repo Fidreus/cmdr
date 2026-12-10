@@ -1,35 +1,35 @@
 {
-  "menu.bar.file": "Файл",
+  "menu.bar.file": "{platform, select, macos {Файл} windows {Файл} other {Файл}}",
   "@menu.bar.file": {
-    "sourceHash": "50009ce"
+    "sourceHash": "7ed14ee"
   },
-  "menu.bar.edit": "Редагування",
+  "menu.bar.edit": "{platform, select, macos {Редагування} windows {Редагування} other {Зміни}}",
   "@menu.bar.edit": {
-    "sourceHash": "464c4ff"
+    "sourceHash": "610bf54"
   },
-  "menu.bar.select": "Вибір",
+  "menu.bar.select": "{platform, select, macos {Вибір} windows {Вибір} other {Вибір}}",
   "@menu.bar.select": {
-    "sourceHash": "2a78025"
+    "sourceHash": "648fc5e"
   },
-  "menu.bar.view": "Перегляд",
+  "menu.bar.view": "{platform, select, macos {Перегляд} windows {Вигляд} other {Вигляд}}",
   "@menu.bar.view": {
-    "sourceHash": "dcc839a"
+    "sourceHash": "6c4e106"
   },
-  "menu.bar.go": "Перейти",
+  "menu.bar.go": "{platform, select, macos {Перейти} windows {Перейти} other {Перейти}}",
   "@menu.bar.go": {
-    "sourceHash": "6cc8519"
+    "sourceHash": "0f6508a"
   },
-  "menu.bar.tab": "Вкладка",
+  "menu.bar.tab": "{platform, select, macos {Вкладка} windows {Вкладка} other {Вкладка}}",
   "@menu.bar.tab": {
-    "sourceHash": "90ddf19"
+    "sourceHash": "8445cfc"
   },
   "menu.bar.window": "Вікно",
   "@menu.bar.window": {
     "sourceHash": "19734a1"
   },
-  "menu.bar.help": "Довідка",
+  "menu.bar.help": "{platform, select, macos {Довідка} windows {Довідка} other {Довідка}}",
   "@menu.bar.help": {
-    "sourceHash": "b79cac9"
+    "sourceHash": "c577278"
   },
   "menu.app.about": "Про Cmdr",
   "@menu.app.about": {
@@ -175,13 +175,13 @@
   "@menu.file.quickLook": {
     "sourceHash": "f5616ce"
   },
-  "menu.edit.undo": "Відмінити",
+  "menu.edit.undo": "{platform, select, macos {Відмінити} windows {Відмінити} other {Відмінити}}",
   "@menu.edit.undo": {
-    "sourceHash": "a8283ad"
+    "sourceHash": "b917377"
   },
-  "menu.edit.redo": "Повторити",
+  "menu.edit.redo": "{platform, select, macos {Повторити} windows {Повторити} other {Повторити}}",
   "@menu.edit.redo": {
-    "sourceHash": "7427398"
+    "sourceHash": "d0e315f"
   },
   "menu.edit.undoTrash": "{platform, select, windows {Відмінити видалення} other {Відмінити переміщення в Смітник}}",
   "@menu.edit.undoTrash": {
@@ -203,9 +203,9 @@
   "@menu.edit.copy": {
     "sourceHash": "e21f935"
   },
-  "menu.edit.paste": "Вставити",
+  "menu.edit.paste": "{platform, select, macos {Вставити} windows {Вставити} other {Вставити}}",
   "@menu.edit.paste": {
-    "sourceHash": "f3380f7"
+    "sourceHash": "c613b0b"
   },
   "menu.edit.moveHere": "Перемістити сюди",
   "@menu.edit.moveHere": {
@@ -468,9 +468,9 @@
   "@menu.tab.closeOtherTabs": {
     "sourceHash": "0ddc2c5"
   },
-  "menu.window.minimize": "Згорнути",
+  "menu.window.minimize": "{platform, select, macos {Згорнути} windows {Згорнути} other {Згорнути}}",
   "@menu.window.minimize": {
-    "sourceHash": "d72e311"
+    "sourceHash": "f94cdca"
   },
   "menu.window.zoom": "Оптимізувати",
   "@menu.window.zoom": {
@@ -499,6 +499,18 @@
   "menu.context.edit": "Редагувати",
   "@menu.context.edit": {
     "sourceHash": "464c4ff"
+  },
+  "menu.context.browseInside": "Переглянути вміст",
+  "@menu.context.browseInside": {
+    "sourceHash": "b6bbb73"
+  },
+  "menu.context.openInDefaultApp": "Відкрити типовою програмою",
+  "@menu.context.openInDefaultApp": {
+    "sourceHash": "9e0b4d6"
+  },
+  "menu.context.openInRuleApp": "Відкрити в програмі «{appName}»",
+  "@menu.context.openInRuleApp": {
+    "sourceHash": "6aa73d7"
   },
   "menu.context.selection": "Вибір",
   "@menu.context.selection": {
@@ -591,6 +603,18 @@
   "menu.context.openWithOther": "Іншою…",
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlways": "Правило Cmdr для файлів .{ext}",
+  "@menu.context.openWithAlways": {
+    "sourceHash": "afa3162"
+  },
+  "menu.context.openWithAlwaysOther": "Іншою…",
+  "@menu.context.openWithAlwaysOther": {
+    "sourceHash": "1e37529"
+  },
+  "menu.context.openWithAlwaysStop": "Вилучити правило",
+  "@menu.context.openWithAlwaysStop": {
+    "sourceHash": "f79d624"
   },
   "menu.tag.red": "Червоний",
   "@menu.tag.red": {
@@ -760,6 +784,10 @@
   "@menu.dock.locationInParent": {
     "sourceHash": "0bf83e2",
     "sameAsSourceJustification": "Two placeholders and parentheses only; Ukrainian reads the qualifier in parentheses after the name, as Finder shows duplicates."
+  },
+  "menu.jumpList.recentPaths": "Недавні шляхи",
+  "@menu.jumpList.recentPaths": {
+    "sourceHash": "b698143"
   },
   "menu.help.viewDebugLog": "Переглянути журнал налагодження",
   "@menu.help.viewDebugLog": {

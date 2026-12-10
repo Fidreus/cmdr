@@ -4,9 +4,8 @@
 //! two-phase DB-vs-disk reconcile. Root-scoped (boot disk only), so it stays on
 //! `BootDisk` / `ROOT_VOLUME_ID`.
 
-use crate::indexing::paths::app_text::{native_name, native_text};
+use crate::indexing::paths::app_text::{self, native_name, native_text};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
@@ -23,6 +22,7 @@ use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner;
 use crate::indexing::store::{self, IndexStore};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
+use cmdr_fs::file_identity::NodeStat;
 use cmdr_fs::firmlinks;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -116,7 +116,10 @@ pub(super) async fn run_background_verification(
                 if scanner::should_exclude(dir_path, space.exclusion_scope()) {
                     continue;
                 }
-                match scanner::scan_subtree(Path::new(dir_path), &space, &scan_writer, &scan_work) {
+                let Some(native) = app_text::local_path(dir_path) else {
+                    continue;
+                };
+                match scanner::scan_subtree(&native, &space, &scan_writer, &scan_work) {
                     Ok(summary) => {
                         log::debug!(
                             "Background verification: scanned new dir path={:?} ({} entries, {}ms)",
@@ -426,14 +429,14 @@ fn verify_affected_dirs_with(affected_paths: &HashSet<String>, writer: &IndexWri
                 continue;
             }
 
-            let metadata = match std::fs::symlink_metadata(&child_path) {
+            let stat = match NodeStat::lstat(&child_path) {
                 Ok(m) => m,
                 Err(_) => continue,
             };
 
-            let is_dir = metadata.is_dir();
-            let is_symlink = metadata.is_symlink();
-            let snap = metadata::extract_metadata(&metadata, is_dir, is_symlink);
+            let is_dir = stat.metadata().is_dir();
+            let is_symlink = stat.metadata().is_symlink();
+            let snap = metadata::extract_metadata(&stat, is_dir, is_symlink);
 
             let _ = writer.send(WriteMessage::UpsertEntryV2 {
                 parent_id: *parent_id,

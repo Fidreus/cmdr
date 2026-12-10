@@ -91,7 +91,11 @@ fn assert_listing_matches_restat(lister: Lister, dir: &Path, is_volume_root: boo
         dir.display()
     );
     for raw_path in raw_paths {
-        let name = raw_path.file_name().expect("a name").to_string_lossy().into_owned();
+        // The row's name for this native name: its lossless app spelling.
+        let name = cmdr_fs::app_path::AppNameBuf::from_native_os(raw_path.file_name().expect("a name"))
+            .expect("one plain name")
+            .wire()
+            .into_owned();
         let entry = entry_named(&listed, &name);
         let mut restat = get_single_entry(&raw_path).unwrap_or_else(|e| panic!("re-stat {}: {e}", raw_path.display()));
         if dot_hidden.contains(&name) {
@@ -269,17 +273,23 @@ fn secs_since_epoch(time: std::io::Result<std::time::SystemTime>) -> Option<u64>
 /// The names: exactly the fixture's, nothing dropped or invented.
 fn check_names(fx: &Fixture, lister: Lister) {
     let listed = fx.list(lister);
-    let mut names: Vec<&str> = listed.iter().map(|entry| entry.name.as_str()).collect();
+    let mut names: Vec<String> = listed.iter().map(|entry| entry.name.wire().into_owned()).collect();
     names.sort_unstable();
     let mut expected = Fixture::names();
     expected.sort_unstable();
     assert_eq!(names, expected, "{lister:?} lists exactly the fixture");
     for entry in &listed {
+        // The row's path is its folder's app path joined with its row name, ❌ never a
+        // `Path` built from the row's text.
+        let folder = cmdr_fs::app_path::AppPathBuf::from_native(&fx.root).expect("an app path");
+        let name = entry.name.as_app_name();
         assert_eq!(
-            Path::new(&entry.path),
-            fx.root.join(&entry.name),
+            entry.path,
+            cmdr_fs::app_path::PathArithmetic::join(folder.as_app_path(), name)
+                .expect("joins")
+                .wire(),
             "{lister:?}: {}'s path",
-            entry.name
+            entry.name.wire()
         );
     }
 }
@@ -370,8 +380,8 @@ fn check_symlinks(fx: &Fixture, lister: Lister) {
     assert_eq!(broken.icon_id, "symlink-file", "{lister:?}: broken_link's icon");
 
     for link in [to_folder, to_file, broken] {
-        let name = &link.name;
-        let meta = fx.lstat(name);
+        let name = link.name.wire();
+        let meta = fx.lstat(&name);
         assert_eq!(
             link.size, None,
             "{lister:?}: {name} has no size, even when its target does"
@@ -474,7 +484,7 @@ fn check_dates(fx: &Fixture, lister: Lister) {
 /// `testing::disk_images` HFS+ image, 2026-10-22), so a link may have none;
 /// whether the two listers agree on it is the re-stat parity cell's job.
 fn check_added_at_is_fresh(entry: &FileEntry, lister: Lister) {
-    let name = &entry.name;
+    let name = entry.name.wire();
     if cfg!(target_os = "macos") {
         let now = secs_since_epoch(Ok(std::time::SystemTime::now())).expect("after 1970");
         let Some(added) = entry.added_at else {
@@ -508,18 +518,18 @@ fn check_permissions(fx: &Fixture, lister: Lister) {
 /// Owner and group are names resolved from the entry's own uid and gid.
 fn check_owner_and_group(fx: &Fixture, lister: Lister) {
     for entry in fx.list(lister) {
-        let meta = fx.lstat(&entry.name);
+        let meta = fx.lstat(&entry.name.wire());
         assert_eq!(
             entry.owner,
             get_owner_name(meta.uid()),
             "{lister:?}: {}'s owner",
-            entry.name
+            entry.name.wire()
         );
         assert_eq!(
             entry.group,
             get_group_name(meta.gid()),
             "{lister:?}: {}'s group",
-            entry.name
+            entry.name.wire()
         );
     }
 }
@@ -753,18 +763,22 @@ fn a_move_into_another_folder_renews_the_added_date() {
     }
 }
 
-/// APFS refuses a non-UTF-8 name (`EILSEQ`), so this runs on Linux only. The name
-/// is lossy, and the path is the lossy spelling too.
+/// APFS refuses a non-UTF-8 name (`EILSEQ`), so this runs on Linux only. The name is spelled
+/// losslessly (a byte escape, U+10FEE9 for `0xE9`), and the path is the native path's own app
+/// spelling, so `FileEntry.name == path.file_name()` and the row names exactly that file.
 #[cfg(target_os = "linux")]
 #[test]
-fn a_non_utf8_name_lists_lossily() {
+fn a_non_utf8_name_lists_losslessly() {
+    use cmdr_fs::app_path::{AppNameBuf, AppPathBuf, PathArithmetic};
     let dir = TestDir::new("parity_non_utf8");
     let raw = std::ffi::OsStr::from_bytes(b"caf\xe9.txt");
     fs::write(dir.join(raw), b"x").expect("a non-UTF-8 name");
+    let spelled = AppNameBuf::from_native_os(raw).expect("one plain name");
+    assert_eq!(spelled, "caf\u{10FEE9}.txt", "a byte escape, ❌ never U+FFFD");
 
     for &lister in LISTERS {
         let listed = list(lister, &dir, false);
-        let entry = entry_named(&listed, "caf\u{FFFD}.txt");
+        let entry = entry_named(&listed, "caf\u{10FEE9}.txt");
         assert_eq!(
             entry.size,
             Some(1),
@@ -772,22 +786,27 @@ fn a_non_utf8_name_lists_lossily() {
         );
         assert_eq!(
             entry.path,
-            dir.join(raw).to_string_lossy(),
-            "{lister:?}: the path is the lossy spelling"
+            AppPathBuf::from_native(&dir.join(raw)).expect("the native path crosses up"),
+            "{lister:?}: the path is the lossless spelling"
+        );
+        assert_eq!(
+            entry.path.file_name(),
+            Some(&*entry.name),
+            "{lister:?}: name == path's last name"
         );
         assert_listing_matches_restat(lister, &dir, false);
     }
 }
 
-/// ❗ Today's wrong behavior, pinned so the lossless-name change flips it on
-/// purpose (#1236): two names that differ only in their invalid bytes, and a
-/// UTF-8 sibling literally named with U+FFFD, list as three rows with ONE name
-/// and ONE path. Each row still carries its own file's size (the reader stats
-/// through the raw name), so nothing but the size tells them apart, and any
-/// action addressed by that path or name reaches the U+FFFD sibling.
+/// ❗ The lossless-name change (#1236), flipped on purpose from the lossy behavior this pinned:
+/// two names that differ only in their invalid bytes, and a UTF-8 sibling literally named with
+/// U+FFFD, list as three rows with three names and three paths, each carrying its own file's
+/// size, so an action addressed by a row's path or name reaches that row's file, ❌ never the
+/// U+FFFD sibling.
 #[cfg(target_os = "linux")]
 #[test]
-fn non_utf8_names_differing_only_in_invalid_bytes_list_as_one_spelling() {
+fn non_utf8_names_differing_only_in_invalid_bytes_list_as_their_own_spellings() {
+    use cmdr_fs::app_path::PathArithmetic;
     let dir = TestDir::new("parity_non_utf8_collision");
     fs::write(dir.join(std::ffi::OsStr::from_bytes(b"caf\xe9.txt")), b"1").expect("caf\\xe9.txt");
     fs::write(dir.join(std::ffi::OsStr::from_bytes(b"caf\xe8.txt")), b"22").expect("caf\\xe8.txt");
@@ -796,21 +815,18 @@ fn non_utf8_names_differing_only_in_invalid_bytes_list_as_one_spelling() {
     for &lister in LISTERS {
         let listed = list(lister, &dir, false);
         assert_eq!(listed.len(), 3, "{lister:?}: three files, three rows");
-        let lossy_path = dir.join("caf\u{FFFD}.txt").to_string_lossy().into_owned();
-        for entry in &listed {
+        for (name, size) in [
+            ("caf\u{10FEE9}.txt", Some(1)),
+            ("caf\u{10FEE8}.txt", Some(2)),
+            ("caf\u{FFFD}.txt", Some(3)),
+        ] {
+            let entry = entry_named(&listed, name);
             assert_eq!(
-                entry.name, "caf\u{FFFD}.txt",
-                "{lister:?}: every row has the lossy name"
+                entry.size, size,
+                "{lister:?}: {name:?} is stat'ed through its own raw name"
             );
-            assert_eq!(entry.path, lossy_path, "{lister:?}: every row has the lossy path");
+            assert_eq!(entry.path.file_name(), Some(&*entry.name), "{lister:?}: {name:?}");
         }
-        let mut sizes: Vec<_> = listed.iter().map(|entry| entry.size).collect();
-        sizes.sort();
-        assert_eq!(
-            sizes,
-            vec![Some(1), Some(2), Some(3)],
-            "{lister:?}: each row is stat'ed through its own raw name"
-        );
     }
 }
 
@@ -846,7 +862,7 @@ fn an_unsearchable_folder_lists_every_name_as_the_minimal_row() {
 
     for &lister in LISTERS {
         let listed = list(lister, &locked, false);
-        let mut names: Vec<&str> = listed.iter().map(|entry| entry.name.as_str()).collect();
+        let mut names: Vec<String> = listed.iter().map(|entry| entry.name.wire().into_owned()).collect();
         names.sort_unstable();
         assert_eq!(
             names,
@@ -854,16 +870,11 @@ fn an_unsearchable_folder_lists_every_name_as_the_minimal_row() {
             "{lister:?}: every name"
         );
         for entry in &listed {
-            let name = &entry.name;
+            let name = entry.name.wire();
             let is_link = name == "child_link";
             let expected = FileEntry {
                 icon_id: if is_link { "symlink-broken" } else { "file" }.to_string(),
-                ..FileEntry::new(
-                    name.clone(),
-                    locked.join(name).to_string_lossy().into_owned(),
-                    false,
-                    is_link,
-                )
+                ..FileEntry::test_row(&*name, locked.join(&*name).to_string_lossy(), false, is_link)
             };
             assert_eq!(
                 format!("{entry:#?}"),

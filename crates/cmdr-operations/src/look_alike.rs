@@ -11,7 +11,8 @@
 //! `Report` and `report` read as two names, and a case-sensitive destination
 //! keeps both on purpose. `DETAILS.md` § "Look-alike names".
 
-use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -23,9 +24,14 @@ use cmdr_fs::volume::{Volume, VolumeError};
 
 use cmdr_fs::volume::host::listings::ListingHost;
 
-use crate::transfer::volume::{native_text, std_of};
-use crate::unique_name::sibling_in;
 use crate::wire_paths::seam_path;
+
+/// A `std::path` caller's path, as the app path this module works in: its one crossing,
+/// which goes with the callers that still hold `std::path` values (create, rename, the local
+/// conflict, compress's target).
+fn seam(path: &Path) -> Cow<'_, AppPath> {
+    seam_path(path)
+}
 
 /// What a folder holds under another spelling of one name.
 #[derive(Debug)]
@@ -51,7 +57,7 @@ pub(crate) fn among<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, name: 
         if entry.name == name {
             return LookAlike::None;
         }
-        if differ_only_in_form(&entry.name, name) {
+        if differ_only_in_form(&entry.name.wire(), name) {
             several |= found.is_some();
             found = Some(entry);
         }
@@ -73,6 +79,11 @@ pub(crate) fn among<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, name: 
 /// here keeps it one rule for every engine rather than a flag threaded through
 /// each of them.
 pub(crate) fn is_look_alike_clash(source: &Path, destination: &Path) -> bool {
+    is_look_alike_clash_at(&seam(source), &seam(destination))
+}
+
+/// [`is_look_alike_clash`] for the two leaves as app paths (the volume engine's).
+pub(crate) fn is_look_alike_clash_at(source: &AppPath, destination: &AppPath) -> bool {
     match (folder_and_name(source), folder_and_name(destination)) {
         (Some((_, source)), Some((_, destination))) => differ_only_in_form(&source, &destination),
         _ => false,
@@ -84,10 +95,8 @@ pub(crate) fn is_look_alike_clash(source: &Path, destination: &Path) -> bool {
 /// Windows' `Path` split it into `b.txt` inside `/dir/a`, another folder. `None` at a
 /// root, for a trailing `..`, and for a name that isn't UTF-8 (no text to compare or
 /// respell, as `Path`'s `to_str` had none). On macOS and Linux it's `Path`'s own split.
-pub(crate) fn folder_and_name(path: &Path) -> Option<(PathBuf, String)> {
-    let app = seam_path(path);
-    let (folder, name) = (app.parent()?, app.file_name()?);
-    Some((std_of(folder).into_owned(), native_text(name)?.into_owned()))
+pub(crate) fn folder_and_name(path: &AppPath) -> Option<(&AppPath, Cow<'_, str>)> {
+    Some((path.parent()?, path.file_name()?.native_text()?))
 }
 
 /// `name`'s look-alike in `dir` on `volume`, for a caller whose exact lookup of
@@ -98,7 +107,7 @@ pub(crate) fn folder_and_name(path: &Path) -> Option<(PathBuf, String)> {
 /// answered with that miss. Otherwise one listing of `dir`. A `dir` that isn't
 /// there holds nothing; any other listing failure is the caller's to fail the
 /// item on, ❌ never "nothing is there".
-pub(crate) async fn look_alike_in(volume: &dyn Volume, dir: &Path, name: &str) -> Result<LookAlike, VolumeError> {
+pub(crate) async fn look_alike_in(volume: &dyn Volume, dir: &AppPath, name: &str) -> Result<LookAlike, VolumeError> {
     ListedFolders::new(volume).look_alike_in(dir, name).await
 }
 
@@ -108,10 +117,11 @@ pub(crate) async fn look_alike_in(volume: &dyn Volume, dir: &Path, name: &str) -
 /// that follows lands on a look-alike or refuses it, so the answer the person
 /// sees is "there", ❌ never "free".
 pub async fn held_in_another_spelling(volume: &dyn Volume, path: &Path) -> Result<bool, VolumeError> {
-    let Some((dir, name)) = folder_and_name(path) else {
+    let path = seam(path);
+    let Some((dir, name)) = folder_and_name(&path) else {
         return Ok(false);
     };
-    Ok(!matches!(look_alike_in(volume, &dir, &name).await?, LookAlike::None))
+    Ok(!matches!(look_alike_in(volume, dir, &name).await?, LookAlike::None))
 }
 
 /// Where a NEW entry a person named goes: a new folder or file, or a rename's
@@ -155,12 +165,29 @@ pub(crate) async fn place_new_entry(
 /// stored bytes. Split and joined typed ([`folder_and_name`], `seam_child`), so on Windows a
 /// POSIX volume's `a\b.txt` stays one name in its folder and the folder never gains a `\`;
 /// a spelling with no typed join keeps `path` as it was.
+///
+/// ❗ The name is native text here (`folder_and_name`), so a respelled one re-enters through
+/// the native door (`AppNameBuf::from_native_text`, in `spelled_new_path_at`), ❌ never a listed name's: read as app
+/// spelling, a name a person typed with a literal escape-range character (`x\u{10FEE9}`)
+/// became the live escape of another byte (`x\xE9`). A name the volume keeps as is is
+/// `path` itself.
 pub(crate) fn spelled_new_path(volume: &dyn Volume, path: &Path) -> PathBuf {
-    match folder_and_name(path) {
-        Some((dir, name)) => crate::wire_paths::seam_child(&dir, volume.spell_new_name(&name).as_ref())
-            .unwrap_or_else(|_| path.to_path_buf()),
+    match spelled_new_path_at(volume, &seam(path)) {
+        Some(spelled) => crate::wire_paths::engine_path(&spelled),
         None => path.to_path_buf(),
     }
+}
+
+/// [`spelled_new_path`] for an app path: the respelled path, or `None` when the volume keeps
+/// the name as is (or a respelled name has no typed join).
+pub(crate) fn spelled_new_path_at(volume: &dyn Volume, path: &AppPath) -> Option<AppPathBuf> {
+    let (dir, name) = folder_and_name(path)?;
+    let spelled = volume.spell_new_name(&name);
+    if spelled == name {
+        return None;
+    }
+    let spelled = AppNameBuf::from_native_text(spelled.as_ref(), Namer::HOST).ok()?;
+    crate::wire_paths::named_child(dir, &spelled).ok()
 }
 
 /// Look-alike answers for many names on one volume: each folder is listed at
@@ -172,7 +199,7 @@ pub(crate) struct ListedFolders<'v> {
     /// the caller trusts a pane's listing over a read. See
     /// [`Self::with_pane_listings`].
     pane_listings_of: Option<(&'v dyn ListingHost, &'v str)>,
-    listed: HashMap<PathBuf, Vec<FileEntry>>,
+    listed: HashMap<AppPathBuf, Vec<FileEntry>>,
 }
 
 impl<'v> ListedFolders<'v> {
@@ -202,7 +229,7 @@ impl<'v> ListedFolders<'v> {
     }
 
     /// [`look_alike_in`], answered from `dir`'s one listing.
-    pub(crate) async fn look_alike_in(&mut self, dir: &Path, name: &str) -> Result<LookAlike, VolumeError> {
+    pub(crate) async fn look_alike_in(&mut self, dir: &AppPath, name: &str) -> Result<LookAlike, VolumeError> {
         if name.is_ascii() || self.volume.matches_names_in_any_unicode_form() {
             return Ok(LookAlike::None);
         }
@@ -211,13 +238,13 @@ impl<'v> ListedFolders<'v> {
 
     /// `dir`'s entries, from a pane's listing or one read, kept for the next
     /// question about `dir`.
-    pub(crate) async fn entries_in(&mut self, dir: &Path) -> Result<&[FileEntry], VolumeError> {
+    pub(crate) async fn entries_in(&mut self, dir: &AppPath) -> Result<&[FileEntry], VolumeError> {
         if !self.listed.contains_key(dir) {
             let entries = match self.pane_listing(dir) {
                 Some(entries) => entries,
                 None => self.read(dir).await?,
             };
-            self.listed.insert(dir.to_path_buf(), entries);
+            self.listed.insert(dir.to_owned(), entries);
         }
         Ok(self.listed.get(dir).map_or(&[], Vec::as_slice))
     }
@@ -228,7 +255,7 @@ impl<'v> ListedFolders<'v> {
     /// A watch's debounce can leave it a moment behind another client, which
     /// risks only a missed twin: a second, look-alike entry, never an
     /// overwrite, since the volume holds the two spellings as two names.
-    fn pane_listing(&self, dir: &Path) -> Option<Vec<FileEntry>> {
+    fn pane_listing(&self, dir: &AppPath) -> Option<Vec<FileEntry>> {
         let (listings, volume_id) = self.pane_listings_of?;
         let entries = listings.authoritative_listing(volume_id, dir)?;
         log::debug!(
@@ -242,9 +269,9 @@ impl<'v> ListedFolders<'v> {
 
     /// `dir`'s entries, read off the volume. A `dir` that isn't there holds
     /// nothing.
-    async fn read(&self, dir: &Path) -> Result<Vec<FileEntry>, VolumeError> {
+    async fn read(&self, dir: &AppPath) -> Result<Vec<FileEntry>, VolumeError> {
         let start = crate::rt::now();
-        let entries = match self.volume.list_directory(&AppPath::legacy_unchecked(dir), None).await {
+        let entries = match self.volume.list_directory(dir, None).await {
             Ok(entries) => entries,
             Err(VolumeError::NotFound(_)) => Vec::new(),
             Err(e) => return Err(e),
@@ -266,14 +293,18 @@ impl<'v> ListedFolders<'v> {
         renaming: Option<&Path>,
     ) -> Result<NewEntry, VolumeError> {
         let spelled_path = spelled_new_path(self.volume, path);
-        let Some((dir, spelled)) = folder_and_name(&spelled_path) else {
+        let spelled_app = seam(&spelled_path);
+        let Some((dir, spelled)) = folder_and_name(&spelled_app) else {
             return Ok(NewEntry::Free(spelled_path));
         };
-        match self.look_alike_in(&dir, &spelled).await? {
+        let renaming = renaming.map(seam);
+        let is_renaming = |entry: &FileEntry| {
+            crate::wire_paths::app_child(dir, &entry.name.wire())
+                .is_ok_and(|sibling| renaming.as_deref() == Some(sibling.as_app_path()))
+        };
+        match self.look_alike_in(dir, &spelled).await? {
             LookAlike::None => Ok(NewEntry::Free(spelled_path)),
-            LookAlike::One(entry) if renaming == Some(sibling_in(&dir, &entry.name).as_path()) => {
-                Ok(NewEntry::Free(spelled_path))
-            }
+            LookAlike::One(entry) if is_renaming(&entry) => Ok(NewEntry::Free(spelled_path)),
             LookAlike::One(entry) => Ok(NewEntry::Taken(entry)),
             LookAlike::Several => Ok(NewEntry::Ambiguous),
         }

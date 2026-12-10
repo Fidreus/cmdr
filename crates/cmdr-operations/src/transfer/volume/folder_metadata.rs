@@ -27,7 +27,6 @@
 //! archive's here, so this pass never undoes that one.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -37,7 +36,6 @@ use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataClasses};
 use super::super::super::metadata_losses::FolderLosses;
 use super::super::super::state::WriteOperationState;
 use super::super::volume_outage::{OutageEnd, StartedOn, wait_after_shortfall};
-use super::listed_name::std_of;
 use cmdr_fs::volume::Volume;
 
 /// A source folder's own dates (Unix seconds), as the listing entry or the
@@ -64,7 +62,7 @@ impl SourceFolderDates {
 /// from, and that folder's dates.
 struct FilledFolder {
     dest: AppPathBuf,
-    source: PathBuf,
+    source: AppPathBuf,
     dates: SourceFolderDates,
 }
 
@@ -81,7 +79,7 @@ pub(super) struct FolderMetadata {
 impl FolderMetadata {
     /// A folder the walk created at `dest` from the source folder `source` and
     /// has just finished filling.
-    pub(super) fn note_filled(&mut self, dest: AppPathBuf, source: PathBuf, dates: SourceFolderDates) {
+    pub(super) fn note_filled(&mut self, dest: AppPathBuf, source: AppPathBuf, dates: SourceFolderDates) {
         self.folders.push(FilledFolder { dest, source, dates });
     }
 
@@ -230,9 +228,7 @@ async fn source_set(
     if wanted.is_empty() {
         return (CarriedMetadata::default(), false);
     }
-    let mut carried = source_volume
-        .folder_metadata(&AppPath::legacy_unchecked(&folder.source), wanted)
-        .await;
+    let mut carried = source_volume.folder_metadata(&folder.source, wanted).await;
     super::extract_quarantine::keep_archive_quarantine(state, source_volume, &mut carried.xattrs);
     (carried, true)
 }
@@ -308,7 +304,7 @@ async fn stamp_one(dest_volume: &Arc<dyn Volume>, folder: &FilledFolder, carried
         log::warn!(
             target: "transfer",
             "folder metadata: {} keeps some of the copy's own, the destination refused the source's: {report:?}",
-            LogPrivate::dir_path(&*std_of(dest))
+            LogPrivate::dir_path(dest)
         );
     }
     Stamped::Answered {

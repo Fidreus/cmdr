@@ -87,7 +87,10 @@ async fn delete(
     sources: &[&str],
 ) -> Run {
     let sink = CollectorEventSink::new();
-    let sources: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
+    let sources: Vec<PathBuf> = sources
+        .iter()
+        .map(|text| crate::testing::engine_path_text(text))
+        .collect();
     let _op = engine.register_state(op_id, Arc::clone(state));
     let result = delete_volume_files_with_progress_inner(
         volume,
@@ -95,7 +98,7 @@ async fn delete(
         &sink,
         op_id,
         state,
-        &sources,
+        &crate::testing::app_paths_of(&sources),
         &WriteOperationConfig::default(),
     )
     .await;
@@ -103,7 +106,9 @@ async fn delete(
 }
 
 async fn exists(inner: &InMemoryVolume, path: &str) -> bool {
-    inner.exists(&AppPath::legacy_unchecked(Path::new(path))).await
+    inner
+        .exists(AppPath::from_normalized(path).expect("a canonical path"))
+        .await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -494,7 +499,7 @@ async fn a_selected_file_its_pane_listing_describes_costs_no_stat() {
     let volume_id = "delete-pane-hint";
     engine.volumes().register(volume_id, watched.clone() as Arc<dyn Volume>);
     panes.show_volume(volume_id, watched.clone() as Arc<dyn Volume>);
-    let mut listed = cmdr_fs::entry::FileEntry::new("b.txt".to_string(), "/dir/b.txt".to_string(), false, false);
+    let mut listed = cmdr_fs::entry::FileEntry::test_row("b.txt", "/dir/b.txt", false, false);
     listed.size = Some(4);
     let _listing = cmdr_listing::testing::TestListing::new()
         .volume(volume_id)

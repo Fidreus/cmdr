@@ -431,7 +431,7 @@ async fn measure(
                     .await
                     .expect("server copy"),
                 "delete-tree" => engine
-                    .delete_volume(smb.clone(), &target.volume_id(), &[rel(&work)])
+                    .delete_volume(smb.clone(), &target.volume_id(), &app_paths_of([rel(&work)]))
                     .await
                     .expect("delete"),
                 other => panic!("no scenario {other}"),

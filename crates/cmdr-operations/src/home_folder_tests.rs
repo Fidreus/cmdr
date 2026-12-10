@@ -78,6 +78,32 @@ fn the_refusal_names_the_source_with_its_tilde_expanded() {
     );
 }
 
+/// A typed source crosses down in the verbatim spelling (`AppPath::to_native`), the home
+/// folder the host hands over doesn't: the guard must see one folder, and name it plain, in
+/// the app's wire spelling every native text exit carries (the frontend shows it as
+/// `D:\Users\me`).
+#[cfg(windows)]
+#[test]
+fn a_verbatim_source_meets_its_plain_home_folder() {
+    for (home, source, shown) in [
+        (r"D:\Users\me", r"\\?\D:\Users\me", "D:/Users/me"),
+        (r"\\nas\home\me", r"\\?\UNC\nas\home\me", "//nas/home/me"),
+    ] {
+        assert_eq!(
+            home_folder_hit(Path::new(home), &[PathBuf::from(source)], false),
+            Some(HomeFolderHit {
+                path: shown.into(),
+                relation: HomeFolderRelation::IsHome,
+            }),
+            "source: {source}"
+        );
+    }
+    assert_eq!(
+        hit_on_paper(r"D:\Users\me", r"\\?\D:\Users"),
+        Some(HomeFolderRelation::HoldsHome)
+    );
+}
+
 #[test]
 fn one_guarded_source_refuses_the_whole_batch() {
     let sources = [PathBuf::from("/Users/me/a.txt"), PathBuf::from("/Users")];
@@ -88,9 +114,9 @@ fn one_guarded_source_refuses_the_whole_batch() {
 /// A home folder on disk, `<root>/Users/me`, and a second user beside it.
 fn disk_home(label: &str) -> (TestDir, PathBuf) {
     let root = TestDir::new(label);
-    let home = root.join("Users/me");
+    let home = root.join("Users").join("me");
     std::fs::create_dir_all(&home).expect("home");
-    std::fs::create_dir_all(root.join("Users/other")).expect("other home");
+    std::fs::create_dir_all(root.join("Users").join("other")).expect("other home");
     (root, home)
 }
 
@@ -205,7 +231,7 @@ async fn a_delete_preview_over_the_home_folder_refuses_without_walking() {
 
     let refused = engine.start_scan_preview(
         Arc::new(CollectorScanPreviewSink::new()),
-        vec![PathBuf::from(&home)],
+        vec![typed(&home)],
         None,
         "root".into(),
         50,
@@ -216,7 +242,7 @@ async fn a_delete_preview_over_the_home_folder_refuses_without_walking() {
     assert_eq!(
         refused.err(),
         Some(ScanPreviewRefusal::HomeFolder {
-            path: home.display().to_string(),
+            path: crate::wire_paths::path_text(&home),
             relation: HomeFolderRelation::IsHome,
         })
     );
@@ -229,7 +255,7 @@ async fn a_copy_preview_of_the_home_folder_still_walks() {
     let engine = engine_guarding(&home);
     let started = engine.start_scan_preview(
         Arc::new(CollectorScanPreviewSink::new()),
-        vec![PathBuf::from(&home)],
+        vec![typed(&home)],
         None,
         "root".into(),
         50,
@@ -249,7 +275,7 @@ async fn another_users_home_folder_stays_deletable() {
     engine
         .delete_files_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            vec![crate::testing::app_path_of(&root.join("Users/other"))],
+            vec![crate::testing::app_path_of(&root.join("Users").join("other"))],
             WriteOperationConfig::default(),
             None,
             Initiator::User,
@@ -263,7 +289,12 @@ async fn another_users_home_folder_stays_deletable() {
 async fn a_delete_on_another_volume_is_not_the_home_folders_business() {
     let (_root, home) = disk_home("home-guard-other-volume");
     let engine = engine_guarding(&home);
-    assert_eq!(engine.home_folder_hit("usb-1", &[home]), None);
+    assert_eq!(engine.home_folder_hit("usb-1", &[typed(&home)]), None);
+}
+
+/// A scratch path as the app path a start takes.
+fn typed(path: &Path) -> cmdr_fs::app_path::AppPathBuf {
+    cmdr_fs::app_path::AppPathBuf::from_native(path).expect("a test path is text")
 }
 
 fn refused_as(result: &Option<WriteOperationError>) -> Option<(HomeFolderRelation, HomeFolderAction)> {
@@ -285,16 +316,16 @@ async fn the_guard_answers_each_action_before_anything_opens() {
         HomeFolderAction::Rename,
     ] {
         assert_eq!(
-            refused_as(&engine.home_folder_guard("root", std::slice::from_ref(&home), action)),
+            refused_as(&engine.home_folder_guard("root", &[typed(&home)], action)),
             Some((HomeFolderRelation::IsHome, action))
         );
         assert_eq!(
-            refused_as(&engine.home_folder_guard("root", std::slice::from_ref(&users), action)),
+            refused_as(&engine.home_folder_guard("root", &[typed(&users)], action)),
             Some((HomeFolderRelation::HoldsHome, action))
         );
         assert!(
             engine
-                .home_folder_guard("root", &[root.join("Users/other")], action)
+                .home_folder_guard("root", &[typed(&root.join("Users").join("other"))], action)
                 .is_none()
         );
     }
@@ -379,7 +410,10 @@ async fn a_rename_of_the_home_folder_refuses_at_the_preflight_and_the_rename() {
     let renamed = home.with_file_name("someone-else");
 
     let preflight = engine
-        .check_rename_permission_for_volume(home.clone(), "root".into())
+        .check_rename_permission_for_volume(
+            cmdr_fs::app_path::AppPathBuf::from_native(&home).expect("a test path is text"),
+            "root".into(),
+        )
         .await;
     assert!(
         matches!(
@@ -409,7 +443,7 @@ async fn a_rename_of_the_home_folder_refuses_at_the_preflight_and_the_rename() {
 async fn a_rename_of_another_users_home_folder_goes_ahead() {
     let (root, home) = disk_home("home-guard-rename-other");
     let engine = engine_guarding(&home);
-    let other = root.join("Users/other");
+    let other = root.join("Users").join("other");
     engine
         .rename_managed(
             crate::testing::app_path_of(&other),
@@ -429,8 +463,8 @@ async fn a_batch_rename_or_a_rename_by_move_of_the_home_folder_refuses() {
     let events = Arc::new(CollectorEventSink::new());
     let row = BulkRenameRow {
         row_id: "row-1".into(),
-        source: home.clone(),
-        destination: home.with_file_name("renamed"),
+        source: super::super::testing::app_path_of(&home),
+        destination: super::super::testing::app_path_of(&home.with_file_name("renamed")),
         expected_fingerprint: SourceFingerprint::capture_local(&home).expect("fingerprint"),
     };
 

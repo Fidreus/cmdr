@@ -15,6 +15,7 @@
     import { onMount } from 'svelte'
     // eslint-disable-next-line no-restricted-imports -- OS-only: the adb binary the backend spawns. It stays native (`C:\…\adb.exe` on Windows), the same text a person types into this field.
     import { open } from '@tauri-apps/plugin-dialog'
+    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import SettingsSection from '../components/SettingsSection.svelte'
     import SettingRow from '../components/SettingRow.svelte'
     import SettingSwitch from '../components/SettingSwitch.svelte'
@@ -82,7 +83,10 @@
     async function handleBrowse(): Promise<void> {
         try {
             const picked = await open({ multiple: false, directory: false, title: tString('settings.adb.pickerTitle') })
-            if (typeof picked !== 'string') return
+            if (typeof picked !== 'string') {
+                await noticeIfPickerRefused()
+                return
+            }
             commitPath(picked)
             // ❗ AWAITED, and before the re-check. `setSetting`'s applier fires
             // its own `pushAdbConfigToBackend()` unawaited, and Tauri runs the

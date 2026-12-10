@@ -24,10 +24,11 @@ use cmdr_fs::metadata::{
 };
 use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::http_session::HttpBackend;
-use cmdr_fs::volume::patching::patch_modified_at;
+use cmdr_fs::volume::patching::patch_modified;
 use log::warn;
 
 use super::NfsVolume;
+use super::paths::wire_name;
 use super::reconnect::NfsClient;
 use crate::errors::map_nfs_error;
 use crate::proto::nfs3::{FileHandle, FileType, NfsTime, Sattr3, SetTime};
@@ -138,7 +139,7 @@ impl NfsVolume {
                 warn!(
                     target: "nfs",
                     "couldn't reach {} to put its metadata on: {}",
-                    LogPrivate::path(path.as_str()),
+                    LogPrivate::path(path),
                     LogError(&err)
                 );
                 if carried.mode.is_some() {
@@ -168,7 +169,7 @@ impl NfsVolume {
             report.modified = set.modified;
         }
         if set.modified == ClassOutcome::Kept || set.mode == ClassOutcome::Kept {
-            patch_modified_at(self, path).await;
+            patch_modified(self, path).await;
         }
         report
     }
@@ -193,7 +194,7 @@ impl NfsVolume {
         let (dir, name) = self.parent_for_mutation(&client, &remote).await?;
         let found = client
             .nfs
-            .lookup(&dir.handle, name.as_bytes())
+            .lookup(&dir.handle, &wire_name(name))
             .await
             .map_err(|err| map_nfs_error(&err, &remote))?;
         let is_folder = found

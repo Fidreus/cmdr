@@ -68,17 +68,15 @@ pub use copy::copy_volumes_with_progress;
 pub(crate) use displaced_destination::{DisplacedDestination, displace_destination};
 /// The cross-volume copy body, reused as the extract phase of an out-of-zip
 /// move (`archive_edit`).
-pub(crate) use item_identity::is_the_same_item;
+pub(crate) use item_identity::{is_the_same_item, is_the_same_volume_path};
 /// The one way a listed name joins under a folder (the remote zip edit's temp reap).
-pub(crate) use listed_name::{
-    ListedName, TopLevel, into_std, label_of, listed_path, native_text, on_volume, own_name, std_of, top_level,
-};
+pub(crate) use listed_name::{ListedName, TopLevel, label_of, listed_path, own_name, top_level};
 /// Move ONE file across two volumes, staged and mid-file cancelable, with no
 /// driver above it (the operation-log rollback's cross-volume restore).
 pub(crate) use move_file::move_file_across_volumes;
 /// A move's source sweep, for an into-zip move: stamp what it carries before
 /// reading it, then remove exactly that once the archive commits.
-pub(crate) use source_sweep::{CarriedSource, stamp_source, sweep_carried_source};
+pub(crate) use source_sweep::{CarriedSource, leftover_folder_name, stamp_source, sweep_carried_source};
 /// Pull a remote path down to a local scratch copy (remote zip edits).
 pub(crate) use strategy::pull_path_to_local;
 /// The refusal for a volume id the registry had nothing for, shared by the
@@ -88,8 +86,7 @@ pub(crate) use transfer_error::unregistered_volume_error;
 /// The one place a `VolumeError` becomes a typed `WriteOperationError`; the
 /// delete walker maps its own volume failures through it too.
 pub(crate) use transfer_error::{
-    PathRole, failed_native, failed_path_text, map_failure_after_wait, map_finalize_failure, map_volume_error,
-    source_not_removed,
+    PathRole, failed_path_text, map_failure_after_wait, map_finalize_failure, map_volume_error, source_not_removed,
 };
 
 /// A both-local transfer's source as the native engines walk it: re-rooted on
@@ -97,6 +94,7 @@ pub(crate) use transfer_error::{
 /// The one rule the both-local facades and the routed start's leaf validation
 /// share, so the leaves' keys and the sources can't be re-rooted two ways.
 pub(crate) fn on_local_root(src_root: &std::path::Path, source: &std::path::Path) -> std::path::PathBuf {
+    // allowed-std-join: a both-local transfer's native root
     src_root.join(source)
 }
 
@@ -169,6 +167,10 @@ mod forward_volume_tests;
 #[cfg(any(test, feature = "testing"))]
 #[path = "faulty_volume_test_support.rs"]
 mod faulty_volume;
+
+/// A destination's flush report parks its task on the destination (ERR-Z3MBR).
+#[cfg(test)]
+mod flush_wait_tests;
 
 /// The coverage grid: op × cache state × outcome, and the shape axis.
 #[cfg(test)]
@@ -272,6 +274,10 @@ mod copy_metadata_tests;
 /// A copy out of a local FAT folder leaves its AppleDouble sidecars behind.
 #[cfg(test)]
 mod copy_sidecar_tests;
+/// An extract carries a downloaded archive's Mark of the Web onto each file.
+// Windows-only cells: the mark is an NTFS alternate data stream, read back as one.
+#[cfg(all(test, target_os = "windows"))]
+mod extract_mark_of_the_web_tests;
 
 /// Every backend pair keeps or reports each class: the loss note's matrix.
 #[cfg(test)]

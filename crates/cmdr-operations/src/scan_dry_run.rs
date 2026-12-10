@@ -14,6 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::cancellable::run_cancellable_scoped;
+use super::conflict::{calculate_dest_path, create_conflict_info, sample_conflicts};
 use super::error_classification::IoResultExt;
 use super::event_sinks::OperationEventSink;
 use super::state::WriteOperationState;
@@ -97,7 +98,7 @@ fn dry_run_scan_internal(
         // same-folder folder copy is its own self-collision, and a per-leaf
         // question would be answering about `docs/a.txt` instead of `docs/`.
         let lands_on_itself = calculate_dest_path(source, source, destination)
-            .is_ok_and(|dest_path| super::validation::may_be_same_file(source, &dest_path));
+            .is_ok_and(|dest_path| super::validation::lands_on_itself(source, &dest_path));
         dry_run_scan_recursive(
             source,
             source,
@@ -267,7 +268,7 @@ impl DryRun<'_> {
             // Check for symlink loop before descending
             if is_symlink_loop(path, self.visited) {
                 return Err(WriteOperationError::SymlinkLoop {
-                    path: path.display().to_string(),
+                    path: crate::wire_paths::path_text(path),
                 });
             }
 
@@ -369,101 +370,4 @@ pub(super) fn handle_dry_run(
 
     events.emit_dry_run_complete(result);
     Ok(true)
-}
-
-// ============================================================================
-// Conflict info helpers (the dry run's, and only its)
-// ============================================================================
-
-/// Calculates destination path for a source file relative to source root.
-fn calculate_dest_path(path: &Path, source_root: &Path, dest_root: &Path) -> Result<PathBuf, WriteOperationError> {
-    // If path is the source root itself, use the filename in dest_root
-    if path == source_root {
-        let file_name = path.file_name().ok_or_else(|| WriteOperationError::IoError {
-            path: path.display().to_string(),
-            message: "Invalid source path".into(),
-        })?;
-        // allowed-std-join: the dry run walks the local engine's own disk, natively.
-        return Ok(dest_root.join(file_name));
-    }
-
-    // Otherwise, strip the source root's parent and join with dest_root
-    let source_parent = source_root.parent().unwrap_or(source_root);
-    let relative = path
-        .strip_prefix(source_parent)
-        .map_err(|_| WriteOperationError::IoError {
-            path: path.display().to_string(),
-            message: "Failed to calculate relative path".into(),
-        })?;
-
-    // allowed-std-join: the dry run walks the local engine's own disk, natively.
-    Ok(dest_root.join(relative))
-}
-
-/// Creates ConflictInfo for a source/destination pair.
-fn create_conflict_info(
-    source: &Path,
-    dest: &Path,
-    source_metadata: &fs::Metadata,
-) -> Result<Option<ConflictInfo>, WriteOperationError> {
-    let dest_metadata = match fs::symlink_metadata(dest) {
-        Ok(m) => m,
-        Err(_) => return Ok(None), // No conflict if dest doesn't exist
-    };
-
-    let source_modified = source_metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs());
-
-    let dest_modified = dest_metadata
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs());
-
-    let destination_is_newer = match (source_modified, dest_modified) {
-        (Some(s), Some(d)) => d > s,
-        _ => false,
-    };
-
-    Ok(Some(ConflictInfo {
-        source_path: source.display().to_string(),
-        destination_path: dest.display().to_string(),
-        source_size: source_metadata.len(),
-        destination_size: dest_metadata.len(),
-        source_modified,
-        destination_modified: dest_modified,
-        destination_is_newer,
-        is_directory: source_metadata.is_dir(),
-    }))
-}
-
-/// Samples conflicts if there are too many, using reservoir sampling.
-fn sample_conflicts(conflicts: Vec<ConflictInfo>, max_count: usize) -> (Vec<ConflictInfo>, bool) {
-    if conflicts.len() <= max_count {
-        return (conflicts, false);
-    }
-
-    // Use reservoir sampling for uniform random selection
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-
-    let mut sampled: Vec<ConflictInfo> = conflicts.iter().take(max_count).cloned().collect();
-
-    for (i, conflict) in conflicts.iter().enumerate().skip(max_count) {
-        // Deterministic "random" based on path hash for reproducibility
-        let mut hasher = DefaultHasher::new();
-        conflict.source_path.hash(&mut hasher);
-        i.hash(&mut hasher);
-        let hash = hasher.finish();
-        let j = (hash as usize) % (i + 1);
-
-        if j < max_count {
-            sampled[j] = conflict.clone();
-        }
-    }
-
-    (sampled, true)
 }

@@ -38,6 +38,38 @@ const browserUa = {
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15',
 }
 
+describe('GET /download from one of our own IPs', () => {
+  it('serves the file but records no download, so our testing never counts as a user', async () => {
+    const { db, prepareMock } = createMockD1()
+    const bindings = createBindings({ TELEMETRY_DB: db, INTERNAL_IPS: '198.51.100.7' })
+    const res = await app.request(
+      '/download/1.2.3/aarch64',
+      {
+        headers: {
+          'user-agent': 'Homebrew/7.0.20 (Macintosh; arm64 Mac OS X 27.2.1) curl/8.7.1',
+          'cf-connecting-ip': '198.51.100.7',
+        },
+      },
+      bindings,
+    )
+
+    expect(res.status).toBe(302)
+    expect(prepareMock).not.toHaveBeenCalled()
+  })
+
+  it('still records a download from any other IP', async () => {
+    const { db, prepareMock } = createMockD1()
+    const bindings = createBindings({ TELEMETRY_DB: db, INTERNAL_IPS: '198.51.100.7' })
+    await app.request(
+      '/download/1.2.3/aarch64',
+      { headers: { ...browserUa, 'cf-connecting-ip': '203.0.113.9' } },
+      bindings,
+    )
+
+    expect(prepareMock).toHaveBeenCalledOnce()
+  })
+})
+
 describe('GET /download/:version/checksums', () => {
   it('redirects to the release checksums file', async () => {
     const bindings = createBindings()

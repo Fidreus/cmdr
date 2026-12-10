@@ -32,7 +32,6 @@ use crate::event_sinks::CollectorEventSink;
 use crate::ledger::{WrittenFile, WrittenIdentity};
 use crate::testing::TestOperations;
 use crate::transfer::transfer_driver::LeafProgressLedger;
-use crate::transfer::volume::into_std;
 use crate::types::{ConflictResolution, WriteOperationError, WriteOperationType};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -233,7 +232,7 @@ impl Harness {
                 .created_dirs
                 .lock_ignore_poison()
                 .iter()
-                .map(|dir| into_std(dir.clone()))
+                .map(|dir| crate::wire_paths::engine_path(dir))
                 .collect(),
         }
     }
@@ -283,7 +282,10 @@ impl DriverRun {
     /// Just the paths of the rollback ledger, for the assertions that are about
     /// WHICH destinations were recorded.
     fn copied_paths(&self) -> Vec<PathBuf> {
-        self.copied.iter().map(|entry| into_std(entry.path.clone())).collect()
+        self.copied
+            .iter()
+            .map(|entry| crate::wire_paths::engine_path(&entry.path))
+            .collect()
     }
 }
 
@@ -413,7 +415,7 @@ async fn every_recorded_destination_carries_the_size_it_was_written_with() {
             entry.identity,
             WrittenIdentity::VolumeFile { size: 20_000 },
             "{} lost the size it was written with",
-            entry.path
+            entry.path.wire()
         );
     }
 }
@@ -498,7 +500,7 @@ async fn a_swap_whose_stream_fails_leaves_the_original_whole() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(STAGING_TEMP_MARKER))
         .collect();
     assert!(leftovers.is_empty(), "the write took its own temp away: {leftovers:?}");
@@ -793,11 +795,14 @@ async fn misbehaving_batch(misbehave_for: Option<&str>, panics: bool) -> (Arc<Mi
     }
     let source = Arc::new(MisbehaveOnOpenVolume {
         inner,
-        misbehave_for: misbehave_for.map(PathBuf::from),
+        misbehave_for: misbehave_for.map(crate::testing::engine_path_text),
         panics,
         parked: Arc::new(()),
     });
-    let sources = ["/a.txt", "/b.txt", "/c.txt"].into_iter().map(PathBuf::from).collect();
+    let sources = ["/a.txt", "/b.txt", "/c.txt"]
+        .into_iter()
+        .map(crate::testing::engine_path_text)
+        .collect();
     (source, sources)
 }
 
@@ -1016,7 +1021,7 @@ async fn a_sibling_landing_when_another_source_fails_lands_and_is_recorded() {
         .await
         .unwrap()
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .filter(|name| name.contains(STAGING_TEMP_MARKER))
         .collect();
     assert!(leftovers.is_empty(), "no temp left behind: {leftovers:?}");

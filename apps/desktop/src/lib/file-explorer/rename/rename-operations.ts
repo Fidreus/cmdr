@@ -27,9 +27,8 @@ import {
 import { asMutationError } from '#lib/file-operations/mutation-error.js'
 import { renderMutationError } from '#lib/file-operations/mutation-error-messages.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import type { RenameTarget } from './rename-state.svelte'
+import { shownOriginalName, type RenameTarget } from './rename-state.svelte'
 import type { ExtensionChangePolicy } from '#lib/settings/index.js'
-import { joinPath } from '#lib/path/grammar.js'
 
 const log = getAppLogger('rename')
 
@@ -59,8 +58,8 @@ export async function executeRenameSave(
   skipExtensionCheck?: boolean,
   volumeId?: string,
 ): Promise<RenameResult> {
-  // No-op if name unchanged
-  if (trimmedName === target.originalName) {
+  // No-op if name unchanged, as the person saw it: the editor's prefill is the SHOWN name.
+  if (trimmedName === shownOriginalName(target)) {
     return { type: 'noop' }
   }
 
@@ -123,8 +122,8 @@ export async function performRename(
   force: boolean,
   volumeId?: string,
 ): Promise<RenameResult> {
-  const fromPath = target.path
-  const toPath = joinPath(target.parentPath, newName)
+  // The edited text goes as is: the backend reads it over the name's own spelling
+  // (`RenameTarget::edited`), so an untouched escape keeps its byte.
 
   // Whichever comes first: the rename's end, or the backend saying it's still
   // running. The second hands the caller `settled` so the editor needn't wait.
@@ -134,7 +133,7 @@ export async function performRename(
       resolve('still-running')
     }
   })
-  const settled = renameFile(fromPath, toPath, force, volumeId, target.initiator, {
+  const settled = renameFile(target.path, newName, force, volumeId, target.initiator, {
     onStillRunning: reportStillRunning,
   }).then(
     (): RenameSettled => ({ type: 'success', newName }),

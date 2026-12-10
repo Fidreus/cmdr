@@ -5,7 +5,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
 }))
 
-import { createRenameState, type RenameTarget } from './rename-state.svelte'
+import { createRenameState, shownOriginalName, type RenameTarget } from './rename-state.svelte'
 
 const sampleTarget: RenameTarget = {
   path: '/Users/test/file.txt',
@@ -158,5 +158,35 @@ describe('session ids', () => {
     state.cancel()
 
     expect(state.isSuperseded(id)).toBe(false)
+  })
+})
+
+describe('an original name holding an escape', () => {
+  // `caf\xe9.txt` from a Linux disk: the 0xE9 byte arrives as the escape U+10FEE9.
+  const escaped: RenameTarget = {
+    ...sampleTarget,
+    path: '/Users/test/caf\u{10FEE9}.txt',
+    originalName: 'caf\u{10FEE9}.txt',
+  }
+
+  it('prefills the shown name, never the escape', () => {
+    const state = createRenameState()
+    state.activate(escaped)
+    expect(state.currentName).toBe('caf\u{FFFD}.txt')
+    expect(shownOriginalName(escaped)).toBe('caf\u{FFFD}.txt')
+  })
+
+  it('reads an untouched prefill as unchanged, so Enter renames nothing', () => {
+    const state = createRenameState()
+    state.activate(escaped)
+    expect(state.hasChanged()).toBe(false)
+    state.setCurrentName('caf\u{FFFD}2.txt')
+    expect(state.hasChanged()).toBe(true)
+  })
+
+  it('keeps the escaped address on the target', () => {
+    const state = createRenameState()
+    state.activate(escaped)
+    expect(state.target?.originalName).toBe('caf\u{10FEE9}.txt')
   })
 })

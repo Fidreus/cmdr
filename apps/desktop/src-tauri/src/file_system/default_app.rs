@@ -21,14 +21,25 @@
 //! code stands in for the exit code. The path goes over in its plain spelling, so one
 //! with none (too long, a trailing dot, `CON`) is refused as `NoPlainPath` first.
 //!
-//! The `playwright-e2e` build asks the same volume question, then records the path
-//! in `crate::open_mock` instead of launching, so a suite run piles up no windows.
+//! macOS: Cmdr's own open rules come first (`open_rules/`). A file whose extension a rule
+//! names opens with that rule's app (`open -a`), and when that app is gone nothing opens and
+//! the answer says so (`RuleAppMissing`), never the default app in its place. The toast's "Open
+//! with default app" comes back through
+//! [`open_with_default_app_ignoring_rules`](crate::file_system::default_app::open_with_default_app_ignoring_rules).
+//!
+//! The `playwright-e2e` build asks the same volume question (and the same rule question), then
+//! records the path in `crate::open_mock` instead of launching, so a suite run piles up no
+//! windows.
 
 /// How long `open` gets to say whether LaunchServices took the file. A normal open
 /// answers in well under a second; a wedged mount can hold LaunchServices' read of
 /// the file far longer, and then no answer is coming.
 #[cfg(not(feature = "playwright-e2e"))]
 const OPEN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// How long finding an open rule's app may take: a LaunchServices lookup, and a `stat` of the
+/// saved path, which is the one that can hang (an app saved on a mount that stopped answering).
+const RULE_APP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Why a file didn't go to its default app. The frontend words every variant.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
@@ -62,6 +73,20 @@ pub enum OpenPathError {
     /// demo does (`lib/demo/answers.ts`), so the shape stays shared.
     #[error("no opener on this platform")]
     Unsupported,
+    /// macOS: one of Cmdr's open rules names this file's extension, and neither the rule's bundle
+    /// id nor its saved path finds the app any more. Nothing was launched: the default app
+    /// opening it instead would break the rule silently. `extension` is the rule's key (lowercase,
+    /// no dot), `app_name` the name the rule saved.
+    #[error("the open rule's app for .{extension} is gone")]
+    RuleAppMissing { extension: String, app_name: String },
+}
+
+/// Whether an open follows Cmdr's open rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Rules {
+    Follow,
+    /// The rule's app is gone and the person asked for the default app anyway.
+    Ignore,
 }
 
 /// Opens `path` with its default app, unless `volume_id` names a registered volume
@@ -70,7 +95,22 @@ pub enum OpenPathError {
 /// `volume_id` is the volume the ROW lives on. `None`, or an id nothing is
 /// registered under (the search-results snapshot, a favorite), skips the check:
 /// the opener then answers for the path itself.
+///
+/// A file one of Cmdr's open rules names opens with that rule's app instead (macOS).
 pub async fn open_with_default_app(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
+    open(path, volume_id, Rules::Follow).await
+}
+
+/// [`open_with_default_app`] past Cmdr's open rules: the default app, whatever a rule says. For
+/// the "Open in {app}" button on the toast that says a rule's app is gone.
+pub async fn open_with_default_app_ignoring_rules(
+    path: String,
+    volume_id: Option<String>,
+) -> Result<(), OpenPathError> {
+    open(path, volume_id, Rules::Ignore).await
+}
+
+async fn open(path: String, volume_id: Option<String>, rules: Rules) -> Result<(), OpenPathError> {
     if let Some(id) = volume_id.as_deref()
         && !paths_reach_other_apps(id)
     {
@@ -81,7 +121,40 @@ pub async fn open_with_default_app(path: String, volume_id: Option<String>) -> R
         );
         return Err(OpenPathError::NotOnThisMac);
     }
-    launch(path).await
+    let app = match rules {
+        Rules::Follow => rule_app(&path).await?,
+        Rules::Ignore => None,
+    };
+    launch(path, app).await
+}
+
+/// The app an open rule sends `path` to, `None` when no rule names its extension, or the
+/// rule's refusal when its app is gone. Where the platform offers no rules, there's never one
+/// (`open_rules::host::rule_open_for`).
+async fn rule_app(path: &str) -> Result<Option<std::path::PathBuf>, OpenPathError> {
+    use crate::file_system::open_rules::{RuleOpen, host::rule_open_for};
+
+    let owned = path.to_string();
+    let answer =
+        cmdr_fs::deadline::blocking_with_timeout(RULE_APP_TIMEOUT, None, move || Some(rule_open_for(&owned))).await;
+    match answer {
+        Some(RuleOpen::NoRule) => Ok(None),
+        Some(RuleOpen::App(app)) => Ok(Some(app)),
+        Some(RuleOpen::Missing { extension, app_name }) => {
+            log::info!(
+                target: "file_actions",
+                "Not opening {}: the app of the open rule for .{extension} is gone",
+                cmdr_fs::log_private::LogPrivate::path(path)
+            );
+            Err(OpenPathError::RuleAppMissing { extension, app_name })
+        }
+        // Past the deadline the rule's app wasn't found, and the default app opening the file
+        // would break the rule, so nothing opens.
+        None => {
+            log::warn!(target: "file_actions", "Finding an open rule's app took over {RULE_APP_TIMEOUT:?}");
+            Err(OpenPathError::TimedOut)
+        }
+    }
 }
 
 /// Whether the volume registered under `id` hands out paths other apps can open.
@@ -129,37 +202,49 @@ pub struct OpenWithNoPlainPath {
     pub file_name: String,
 }
 
+/// `open <file>`, or with an open rule's `app`, `open -a <app> <file>`: the file goes to that app
+/// whatever LaunchServices' default is, with the same exit-code answers and deadline.
 #[cfg(all(target_os = "macos", not(feature = "playwright-e2e")))]
-async fn launch(path: String) -> Result<(), OpenPathError> {
-    run_opener("open", path).await
+async fn launch(path: String, app: Option<std::path::PathBuf>) -> Result<(), OpenPathError> {
+    let mut args: Vec<std::ffi::OsString> = Vec::new();
+    if let Some(app) = app {
+        args.push("-a".into());
+        args.push(app.into_os_string());
+    }
+    run_opener("open", args, path).await
 }
 
+/// No open rules on Linux (`open_rules`' seam answers none), so `_app` is always `None`.
 #[cfg(all(target_os = "linux", not(feature = "playwright-e2e")))]
-async fn launch(path: String) -> Result<(), OpenPathError> {
-    run_opener("xdg-open", path).await
+async fn launch(path: String, _app: Option<std::path::PathBuf>) -> Result<(), OpenPathError> {
+    run_opener("xdg-open", Vec::new(), path).await
 }
 
 /// The Shell's default verb, under [`OPEN_TIMEOUT`] (`platform::shell::launch_default_app`).
+/// No open rules on Windows yet, so `_app` is always `None` (#729's O4 launches it through the
+/// rule app's Shell handler).
 #[cfg(all(target_os = "windows", not(feature = "playwright-e2e")))]
-async fn launch(path: String) -> Result<(), OpenPathError> {
+async fn launch(path: String, _app: Option<std::path::PathBuf>) -> Result<(), OpenPathError> {
     crate::platform::shell::launch_default_app(path, OPEN_TIMEOUT).await
 }
 
 /// E2E: record the open request instead of launching an external app, so the suite
-/// never floods the desktop with orphan TextEdit/Preview windows.
+/// never floods the desktop with orphan TextEdit/Preview windows. A rule's app, resolved the
+/// same way as a real open, isn't recorded: every recorder keeps the file alone.
 #[cfg(feature = "playwright-e2e")]
-async fn launch(path: String) -> Result<(), OpenPathError> {
+async fn launch(path: String, _app: Option<std::path::PathBuf>) -> Result<(), OpenPathError> {
     crate::open_mock::record(path);
     Ok(())
 }
 
-/// Runs `program path` to its exit, under [`OPEN_TIMEOUT`].
+/// Runs `program args… path` to its exit, under [`OPEN_TIMEOUT`].
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[cfg(not(feature = "playwright-e2e"))]
-async fn run_opener(program: &str, path: String) -> Result<(), OpenPathError> {
+async fn run_opener(program: &str, args: Vec<std::ffi::OsString>, path: String) -> Result<(), OpenPathError> {
     use crate::subprocess::{SubprocessError, output_within};
 
     let mut command = tokio::process::Command::new(program);
+    command.args(args);
     command.arg(&path);
     match output_within(program, OPEN_TIMEOUT, &mut command).await {
         Ok(output) if output.status.success() => Ok(()),

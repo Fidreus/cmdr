@@ -21,9 +21,10 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
   required constructor argument. ❌ Never default it to `VolumeHost::detached()` in production: the scan oracle's fast
   path turns off and panes go stale after every local copy. ❌ Never depend on `cmdr-listing` or the app.
 - **❗ On Windows, `std::fs::rename` REPLACES**: forced path only.
-- **One crossing per OS**: a body turns its `&AppPath` into the OS path once (`os_path`, `locate`: `to_native`), and
-  rows join by `AppPath::join`; ❌ no `Path::join` on an app path. A bridge value still reaches the POSIX OS as its raw
-  text (`lstat("link/")` follows the link). DETAILS § "App paths in and out".
+- **One crossing per OS** (`os_path`, `locate`: `to_native`); rows join by `AppPath::join`, ❌ no `Path::join`. A
+  refused path is refused typed, ❌ never written as its text; a non-canonical one crosses at its canonical twin, one
+  with none (relative, `..`) is `NotCanonical`. A mount-table root takes `try_on_mount`, ❌ never `on_mount` (panics).
+  DETAILS § "App paths in and out".
 - **`rename_local_exclusive` is the ONE no-replace rename**, and it degrades on a filesystem with no kernel flag (smbfs
   answers `ENOTSUP`). ❌ Never write a second `renamex_np` call: while `overwrite::rename_no_replace` was a separate
   copy, only it degraded, and every rename on a mounted SMB share failed (ERR-8RFN4). DETAILS § "Local renames are

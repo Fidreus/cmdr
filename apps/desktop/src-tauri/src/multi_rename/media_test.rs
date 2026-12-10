@@ -37,7 +37,7 @@ fn folder(tag: &str, files: &[&str], folders: &[&str]) -> (TestDir, TestListingG
     }
     let listing = TestListing::new()
         .volume("root")
-        .path(crate::test_support::native_app_path(&dir).as_str())
+        .path(&*crate::test_support::native_app_path(&dir).wire())
         .entries(list_directory_core(&dir, &crate::listing_host::backends::AppListings).expect("the dir lists"))
         .insert(crate::listing_host::listings(), tag);
     (dir, listing)
@@ -51,9 +51,11 @@ fn change_file(listing: &TestListingGuard, dir: &Path, name: &str, bytes: &[u8])
         .into_iter()
         .find(|e| e.name == name)
         .expect("the file lists");
-    listing
-        .engine()
-        .directory_changed("root", dir, DirectoryChange::Modified(entry));
+    listing.engine().directory_changed(
+        "root",
+        &crate::test_support::native_app_path(dir),
+        DirectoryChange::Modified(entry),
+    );
 }
 
 fn titled(title: &str) -> MediaFacts {

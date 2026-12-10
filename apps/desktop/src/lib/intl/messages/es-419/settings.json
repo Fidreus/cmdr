@@ -7,6 +7,22 @@
   "@settings.appearance.language.opt.systemWithLanguage": {
     "sourceHash": "6542719"
   },
+  "settings.theme.folderProblem.unwritable": "Cmdr no pudo crear la carpeta de temas. Comprueba que la carpeta de datos de la app no sea de solo lectura.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "271a67c"
+  },
+  "settings.theme.folderProblem.timedOut": "El disco tardó demasiado en responder. Inténtalo de nuevo en un momento.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "463a524"
+  },
+  "settings.theme.problem.fileMissing": "El archivo de tema ya no está, así que Cmdr conserva la última versión de tu tema que funcionaba. Vuelve a ponerlo en su lugar o elige otro tema.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "e135ab3"
+  },
+  "settings.theme.problem.folderMissing": "Todavía no hay carpeta de temas. Elige “Abrir carpeta de temas”, agrega tu archivo y luego ejecuta “Recargar tema”.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "6081029"
+  },
   "settings.appearance.appColor.description": "{platform, select, macos {Para cambiar el color del tema del sistema, ve a Configuración del Sistema > Apariencia.} windows {Para cambiar el color de énfasis del sistema, ve a Configuración > Personalización > Colores.} other {Para cambiar el color de énfasis del sistema, ve a la configuración de apariencia de tu sistema.}}",
   "@settings.appearance.appColor.description": {
     "sourceHash": "76afbf9"
@@ -39,17 +55,29 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
-  "settings.archives.zip.description": "Qué hace presionar Intro en un archivo zip.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "e33a325"
+  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "a89089e"
   },
-  "settings.archives.ooxml.description": "Qué hace presionar Intro en un .docx, .xlsx, .pptx, .jar o .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "f14c5f8"
+  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "8794e97"
   },
-  "settings.archives.bundle.description": "Qué hace presionar Intro en un .app, .bundle o .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "c69721a"
+  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "7fc32ad"
+  },
+  "settings.archives.hint.openInstead": "Presiona <openKey></openKey> si prefieres abrir uno en su app.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "6d35996"
+  },
+  "settings.archives.hint.browseInstead": "Presiona <browseKey></browseKey> si prefieres explorar uno por dentro.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "d16b66a"
+  },
+  "settings.archives.hint.both": "Presiona <openKey></openKey> para abrir siempre o <browseKey></browseKey> para explorar siempre por dentro.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "e8bf7fb"
   },
   "settings.archives.compressFormat.description": "Lo que crea el comando Comprimir. Un zip se abre casi en cualquier lugar; un 7z suele ser más pequeño. Elegir un formato en el diálogo Comprimir también lo cambia.",
   "@settings.archives.compressFormat.description": {
@@ -247,6 +275,34 @@
   "@settings.finderExtension.description": {
     "sourceHash": "3e663dc"
   },
+  "settings.openRules.add": "Agregar regla…",
+  "@settings.openRules.add": {
+    "sourceHash": "4ac71a6"
+  },
+  "settings.openRules.enterBrowses": "Intro explora por dentro los archivos {extensions}. Presiona <openKey></openKey> para abrirlos en {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "112b517"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr no pudo guardar esta regla. Inténtalo de nuevo en un momento.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "c9d787f"
+  },
+  "settings.openRules.refusal.listChanged": "Las reglas cambiaron mientras editabas. Revisa la lista y vuelve a guardar.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "de7ed1a"
+  },
+  "settings.openRules.announce.saved": "Se guardó. Los archivos que terminan en {extensions} ahora se abren con {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "940ef60"
+  },
+  "settings.openRules.announce.removed": "Se quitó la regla para {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "d8b7949"
+  },
+  "settings.behavior.openRules.keywords": "abrir con, abrir siempre con, app predeterminada, aplicación predeterminada, aplicación, programa, tipo de archivo, asociación de archivos, extensión, reglas, apertura de archivos, abrir archivos",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "48874c2"
+  },
   "settings.revealHandler.description": "Cuando otra app ejecuta “Mostrar en el Finder”, Cmdr abre esa carpeta con el archivo bajo el cursor. Para todo lo demás, el Finder sigue siendo tu administrador de archivos predeterminado.",
   "@settings.revealHandler.description": {
     "sourceHash": "d46bf80"
@@ -322,10 +378,6 @@
   "settings.summary.listing": "Íconos de documentos, ordenación de carpetas y ancho de columna en la vista breve.",
   "@settings.summary.listing": {
     "sourceHash": "f632baf"
-  },
-  "settings.summary.archives": "Qué hace presionar Intro en archivos comprimidos y paquetes de apps: explorar, abrir o preguntar.",
-  "@settings.summary.archives": {
-    "sourceHash": "072f6ec"
   },
   "settings.summary.servers": "Las claves de host SSH en las que confiaste.",
   "@settings.summary.servers": {

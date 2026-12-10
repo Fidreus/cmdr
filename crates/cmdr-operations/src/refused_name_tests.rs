@@ -86,8 +86,8 @@ fn paths(name: &str) -> Paths {
 fn item<'a>(paths: &'a Paths) -> RefusedItem<'a> {
     RefusedItem {
         operation_id: "op-refused",
-        source_path: &paths.source,
-        dest_path: &paths.dest,
+        source_path: paths.source.display().to_string(),
+        dest_path: paths.dest.display().to_string(),
         source_size: Some(4_096),
         source_is_directory: false,
         reason: RefusedNameReason::TooLong,

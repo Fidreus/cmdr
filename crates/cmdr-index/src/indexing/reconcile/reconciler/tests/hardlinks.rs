@@ -179,7 +179,7 @@ fn reconcile_sized_hardlink_still_compares_on_size() {
     ensure_path_in_db(&db_path, &parent, &writer);
 
     // Seed both rows by hand: the first sized but WRONG, the second deduped.
-    let meta = std::fs::symlink_metadata(&path).unwrap();
+    let meta = cmdr_fs::file_identity::NodeStat::lstat(&path).unwrap();
     let snap = extract_metadata(&meta, false, false);
     {
         let wconn = IndexStore::open_write_connection(&db_path).unwrap();

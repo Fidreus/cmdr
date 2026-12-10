@@ -4,14 +4,17 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import {
   ARCHIVE_ENTER_FORMATS,
+  enterActionForFileExtension,
   enterBehaviorFromSettings,
   enterFormatOf,
+  enterFormatExtensions,
   resolveEnterPolicy,
   type ArchiveEnterSettingId,
   type EnterAction,
   type EnterBehaviorByFormat,
   type EnterCandidate,
 } from './archive-enter-policy'
+import { hasSupportedArchiveExtension, SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
 import { getSettingDefinition, settingsRegistry } from '#lib/settings/settings-registry.js'
 
 /** A plain file entry with the fields the resolver reads. */
@@ -36,6 +39,36 @@ describe('resolveEnterPolicy classification', () => {
     for (const name of ['report.docx', 'sheet.xlsx', 'deck.pptx', 'lib.jar', 'app.apk']) {
       expect(resolveEnterPolicy(file(name), {})).toBe('open')
     }
+  })
+
+  it('classifies comic books as documents (default open), though the backend flags them as archives', () => {
+    // A `.cbz` is read in a comic reader, so Enter opens it like a `.docx`; Browse stays a choice.
+    for (const name of ['issue.cbz', 'issue.cbr', 'issue.cb7', 'issue.cbt']) {
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
+      expect(enterFormatOf(file(name, true))).toBe('ooxml')
+      expect(resolveEnterPolicy(file(name, true), { zip: 'ask', ooxml: 'browse' })).toBe('browse')
+    }
+  })
+
+  it('classifies e-books, add-ons, and app or code packages as documents (default open)', () => {
+    for (const name of ['book.epub', 'app.ipa', 'addon.xpi', 'ext.vsix', 'pkg-1.0-py3-none-any.whl']) {
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
+      expect(enterFormatOf(file(name, true))).toBe('ooxml')
+    }
+  })
+
+  it('puts only extensions the backend browses in the documents group, so Browse never launches', () => {
+    // Every documents-group name must be one the backend flags `isArchive`, or its Browse is a lie.
+    for (const extension of enterFormatExtensions('ooxml')) {
+      expect(hasSupportedArchiveExtension(`x.${extension}`), extension).toBe(true)
+    }
+  })
+
+  it('names every browsable suffix in exactly one of the archive and documents lists', () => {
+    const named = [...enterFormatExtensions('zip'), ...enterFormatExtensions('ooxml')].map((e) => `.${e}`)
+    expect(new Set(named).size).toBe(named.length)
+    expect([...named].sort()).toEqual([...SUPPORTED_ARCHIVE_SUFFIXES].sort())
+    expect(enterFormatExtensions('zip').slice(0, 2)).toEqual(['zip', '7z'])
   })
 
   it('classifies macOS bundle directories (default ask)', () => {
@@ -99,6 +132,25 @@ describe('enterFormatOf', () => {
   it('answers null for an ordinary file or folder', () => {
     expect(enterFormatOf(file('notes.md'))).toBeNull()
     expect(enterFormatOf(dir('Documents'))).toBeNull()
+  })
+})
+
+describe('enterActionForFileExtension', () => {
+  it('answers what Enter does on a file with that extension, as the pane would resolve it', () => {
+    const behavior: EnterBehaviorByFormat = { zip: 'browse', ooxml: 'ask' }
+    expect(enterActionForFileExtension('zip', behavior)).toBe('browse')
+    expect(enterActionForFileExtension('7z', behavior)).toBe('browse')
+    expect(enterActionForFileExtension('cbz', behavior)).toBe('ask')
+    expect(enterActionForFileExtension('CBZ', behavior)).toBe('ask')
+  })
+
+  it('answers null for a type Enter simply opens', () => {
+    expect(enterActionForFileExtension('flac', { zip: 'browse' })).toBeNull()
+    expect(enterActionForFileExtension('', { zip: 'browse' })).toBeNull()
+  })
+
+  it('never reads a rule’s extension as a bundle: a rule names files, and bundles are folders', () => {
+    expect(enterActionForFileExtension('app', { bundle: 'browse' })).toBeNull()
   })
 })
 
@@ -181,15 +233,15 @@ describe('ARCHIVE_ENTER_FORMATS ↔ settings registry parity', () => {
     expect([...registered].sort()).toEqual([...declared].sort())
   })
 
-  it('every format has a row in ArchivesSection, so none is configurable only on paper', () => {
+  it('every format has a row in OpeningFilesSection, so none is configurable only on paper', () => {
     // The last silent way to add a format: registry entry, matcher, migration — and no
     // row. A registry entry alone renders NOTHING (`docs/guides/adding-a-new-setting.md`
     // opens on that trap), so the setting would exist, persist, and be searchable while
-    // the Archives page never showed it. Reading the source is how `searchable-rows.test.ts`
+    // the Opening files page never showed it. Reading the source is how `searchable-rows.test.ts`
     // pins the same class of claim about markup in another file.
-    const source = readFileSync(resolve(process.cwd(), 'src/lib/settings/sections/ArchivesSection.svelte'), 'utf8')
+    const source = readFileSync(resolve(process.cwd(), 'src/lib/settings/sections/OpeningFilesSection.svelte'), 'utf8')
     for (const format of ARCHIVE_ENTER_FORMATS) {
-      expect(source, `${format.settingId} has no row in ArchivesSection.svelte`).toContain(format.settingId)
+      expect(source, `${format.settingId} has no row in OpeningFilesSection.svelte`).toContain(format.settingId)
     }
   })
 })

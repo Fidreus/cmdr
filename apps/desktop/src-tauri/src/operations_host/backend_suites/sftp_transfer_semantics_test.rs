@@ -156,8 +156,8 @@ async fn sftp_integration_a_link_in_a_folder_moved_off_the_server_leaves_its_tar
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(200))),
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("tree")]),
-        local,
-        &cmdr_operations::testing::app_path_of(Path::new("")),
+        Arc::clone(&local),
+        &super::network_transfer_test_support::start_path_on(local.as_ref(), Path::new("")),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -253,8 +253,8 @@ async fn sftp_integration_a_selected_link_moved_off_the_server_lands_its_target_
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(200))),
         Arc::clone(&remote),
         &cmdr_operations::testing::app_paths_of(&[dir.join("ln")]),
-        local,
-        &cmdr_operations::testing::app_path_of(Path::new("")),
+        Arc::clone(&local),
+        &super::network_transfer_test_support::start_path_on(local.as_ref(), Path::new("")),
         &VolumeCopyConfig::default(),
     )
     .await;
@@ -390,7 +390,10 @@ async fn sftp_integration_a_move_into_a_dialog_addressed_subfolder_lands_where_t
         "test-op-sftp-dialog-dest",
         &state,
         Arc::clone(&local),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("clip.mp4")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("clip.mp4"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dest_path),
         &VolumeCopyConfig::default(),
@@ -463,7 +466,10 @@ async fn sftp_integration_a_bare_server_path_destination_is_refused_before_anyth
         "test-op-sftp-bare-dest",
         &state,
         Arc::clone(&local),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("clip.mp4")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("clip.mp4"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&bare),
         &VolumeCopyConfig::default(),

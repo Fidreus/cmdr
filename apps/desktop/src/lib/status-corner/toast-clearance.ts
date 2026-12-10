@@ -27,6 +27,7 @@ export function publishCornerBottom(corner: HTMLElement): () => void {
   }
   publish()
   // A member appearing, a zoom, or a text-size change resizes the corner; that's every way its bottom moves.
+  // eslint-disable-next-line no-restricted-syntax -- publishes a variable only the toasts read, never the corner
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(publish) : undefined
   observer?.observe(corner)
   return () => {

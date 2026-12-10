@@ -16,6 +16,11 @@ pub enum DriveIndexRefusal {
     /// because it isn't an SMB share.
     #[error("no drive index can serve this volume")]
     NotIndexable,
+    /// A cloud drive (iCloud Drive, Dropbox, a `~/Library/CloudStorage` provider)
+    /// gets no index of its own: its folder sits on the boot disk, so `root`'s
+    /// index already holds it. Refused whether or not the drive is registered.
+    #[error("a cloud drive is indexed with the startup disk")]
+    CloudDrive,
     /// The share is OS-mounted but the upgrade to a direct smb2 session failed
     /// (network unreachable, server refused). Indexing stays disabled.
     #[error("upgrade to a direct smb2 connection failed")]

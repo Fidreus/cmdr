@@ -27,7 +27,7 @@ fn a_renamed_drive_keeps_its_id_at_its_new_root() {
     );
 
     let serving = manager.get(ID).expect("still registered under its id");
-    assert_eq!(serving.root().as_str(), NEW, "it serves from the new root");
+    assert_eq!(serving.root().wire(), NEW, "it serves from the new root");
     assert_eq!(
         manager.known_roots(ID),
         vec![AppPath::from_normalized(NEW).expect("canonical").to_owned()]
@@ -54,7 +54,7 @@ fn a_renamed_sibling_root_moves_in_the_set_only() {
         RootMove::SiblingMoved { id: ID.to_string() }
     );
     assert_eq!(
-        manager.get(ID).expect("registered").root().as_str(),
+        manager.get(ID).expect("registered").root().wire(),
         "/Volumes/Active",
         "the active root stays"
     );
@@ -77,7 +77,7 @@ fn a_backend_that_cant_reroot_stays_anchored_to_the_old_root() {
         manager.move_root(Path::new(OLD), Path::new(NEW)),
         RootMove::BackendCantReroot { id: ID.to_string() }
     );
-    assert_eq!(manager.get(ID).expect("still registered").root().as_str(), OLD);
+    assert_eq!(manager.get(ID).expect("still registered").root().wire(), OLD);
 }
 
 /// A root nobody registered is nobody's to move.

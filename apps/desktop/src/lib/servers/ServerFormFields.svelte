@@ -28,6 +28,7 @@
      */
     // eslint-disable-next-line no-restricted-imports -- OS-only: the SFTP key file the backend reads off this disk. It stays native (`C:\…\id_ed25519` on Windows), the same text a person types into this field.
     import { open as openFilePicker } from '@tauri-apps/plugin-dialog'
+    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import Button from '#lib/ui/Button.svelte'
     import Checkbox from '#lib/ui/Checkbox.svelte'
     import InfoTip from '#lib/ui/InfoTip.svelte'
@@ -227,6 +228,7 @@
         try {
             const picked = await openFilePicker({ multiple: false, directory: false })
             if (typeof picked === 'string') onChange({ keyFile: picked })
+            else await noticeIfPickerRefused()
         } catch (e) {
             // The picker not opening leaves the field exactly as it was, which is
             // a path the user can still type. Nothing to put on screen.

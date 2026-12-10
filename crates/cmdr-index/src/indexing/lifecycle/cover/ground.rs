@@ -24,10 +24,12 @@
 //! goes, so it takes that case itself. ❌ No path ever deletes: covering is
 //! add-only work.
 
-use std::path::Path;
+use std::borrow::Cow;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::SyncSender;
 
+use cmdr_fs::file_identity::NodeStat;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
@@ -96,10 +98,10 @@ impl Ground {
     pub(super) fn stat_directory(&self, path: &str) -> Option<MetadataSnapshot> {
         match self {
             Ground::Local => {
-                let metadata = std::fs::symlink_metadata(app_text::local_path(path)).ok()?;
+                let stat = NodeStat::lstat(&app_text::local_path(path)?).ok()?;
                 // A symlink reports `is_dir() == false` here, which is the answer we
                 // want: the index stores symlinks without descending into them.
-                metadata.is_dir().then(|| extract_metadata(&metadata, true, false))
+                stat.metadata().is_dir().then(|| extract_metadata(&stat, true, false))
             }
             Ground::ViaTrait { volume, .. } => {
                 let entry = runtime::block_on(stat_one_directory(
@@ -118,6 +120,18 @@ impl Ground {
         }
     }
 
+    /// What a frontier root's own `CoveredEntry` carries as its path (`path` as the index
+    /// stores it): the native path on a local filesystem, as the walker's entries under it
+    /// carry theirs, and the stored text on a trait-scanned volume, as its walk's rows do.
+    /// `None` for a local root with no native spelling, which [`Self::stat_directory`]
+    /// already refused.
+    pub(super) fn covered_path(&self, path: &str) -> Option<PathBuf> {
+        match self {
+            Ground::Local => app_text::local_path(path).map(Cow::into_owned),
+            Ground::ViaTrait { .. } => Some(app_text::carried_path(path)),
+        }
+    }
+
     /// Cover one frontier root, and say how it went.
     pub(super) fn cover(
         &self,
@@ -129,7 +143,11 @@ impl Ground {
     ) -> (Option<ScanSummary>, RootOutcome) {
         match self {
             Ground::Local => {
-                let root = app_text::local_path(root);
+                let Some(root) = app_text::local_path(root) else {
+                    log::warn!("Cover: {} has no native spelling here", LogPrivate::dir_path(root));
+                    return (None, RootOutcome::Failed);
+                };
+                let root: &Path = &root;
                 match cover_subtree(
                     root,
                     &context.space,

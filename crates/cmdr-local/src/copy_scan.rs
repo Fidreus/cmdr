@@ -3,18 +3,18 @@
 //! boundary between sources and inside each walk (`Volume::scan_for_copy_batch_with_boundary`).
 //!
 //! One walk for `LocalPosixVolume` and `LocalWindowsVolume`: each sibling hands in the OS
-//! path it crossed to, the caller's spelling the recorder names entries under, and its
+//! path it crossed to, the caller's app path the recorder names entries under, and its
 //! AppleDouble rule (a FAT folder on a Mac; Windows keeps no sidecars, so its rule never
 //! matches). Counting a tree while staying cancelable is its own subject, as `mtp/scan.rs`
 //! and `crates/cmdr-smb/src/volume/scan.rs` are.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::apple_double::SidecarRule;
 use cmdr_fs::file_identity::{device_of, first_sighting};
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::{BatchScanResult, CopyScanResult, ScanBoundary, ScanRecorder, ScanStop, VolumeError};
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
 use tokio::task::spawn_blocking;
@@ -22,20 +22,13 @@ use tokio::task::spawn_blocking;
 /// A boxed future a scan body hands back, as the `Volume` trait's methods return it.
 type Boxed<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + Send + 'a>>;
 
-/// How a walked entry is named to the recorder: the caller's spelling of the scanned path,
-/// with the entry's path below the walk's OS root (empty for the root itself).
-pub(crate) type SpellBelow = fn(as_called: &Path, below: &Path) -> PathBuf;
-
 /// One subtree's walk, as a sibling hands it in.
 pub(crate) struct Subtree {
     /// The path the OS opens.
     pub(crate) os: PathBuf,
-    /// The scanned path as the caller spelled it, which the recorder names entries under.
-    /// `ScanRecorder` still takes `std::path` (it lives in the write engine, typed with it,
-    /// app-path plan milestone 10a), so the caller's spelling crosses back once per scan.
-    pub(crate) as_called: PathBuf,
-    /// How an entry below the root joins onto `as_called`.
-    pub(crate) spell_below: SpellBelow,
+    /// The scanned path as the caller spelled it, which the recorder names entries under
+    /// (`EntryNames`).
+    pub(crate) as_called: AppPathBuf,
     /// Which `._name` files the walk leaves out as a FAT folder's sidecars.
     pub(crate) sidecars: SidecarRule,
 }
@@ -53,7 +46,7 @@ pub(crate) struct Subtree {
 /// NFS, a mapped drive) a single `readdir` can take seconds and a subtree
 /// minutes, and `stop` costs two atomic loads when nobody has pressed anything.
 ///
-/// `recorder` gets every entry the walk counts, named under the caller's spelling.
+/// `recorder` gets every entry the walk counts, named under the caller's app path.
 /// Handed in directly because the walk can't await the boundary from in here (see
 /// `ScanBoundary::counted`).
 ///
@@ -68,16 +61,12 @@ pub(crate) fn scan_subtree<'a>(
     let Subtree {
         os: abs_path,
         as_called,
-        spell_below,
         sidecars,
     } = subtree;
     Box::pin(async move {
         spawn_blocking(move || {
-            // The entry as the caller spells it, for the recorder.
-            let as_called_path = |entry_path: &Path| match entry_path.strip_prefix(&abs_path) {
-                Ok(relative) if !relative.as_os_str().is_empty() => spell_below(&as_called, relative),
-                _ => as_called.clone(),
-            };
+            // Each entry as the caller spells it, for the recorder.
+            let mut names = EntryNames::under(as_called);
 
             let mut file_count = 0;
             let mut dir_count = 0;
@@ -87,8 +76,10 @@ pub(crate) fn scan_subtree<'a>(
             // hardlink (the cross-volume write footprint). The set is
             // scoped to this one top-level source; cross-source hardlinks
             // aren't deduped (rare; see `CopyScanResult::dedup_bytes`).
-            // Windows' `Metadata` carries no link count, so every name
-            // counts there (`first_sighting`).
+            // Each file's read comes with its node id and link count
+            // (`WalkEntry::node_stat`, following where the walk follows):
+            // on Windows no `Metadata` carries them, so it opens the
+            // file's handle once to read them.
             let mut dedup_bytes = 0u64;
             let mut seen_inodes: std::collections::HashSet<u64> = std::collections::HashSet::new();
 
@@ -111,21 +102,25 @@ pub(crate) fn scan_subtree<'a>(
                 let ft = entry.file_type();
                 if ft.is_file() {
                     file_count += 1;
-                    let meta = entry.metadata();
-                    if let Some(recorder) = &recorder {
-                        let len = meta.as_ref().map(|meta| meta.len()).unwrap_or(0);
-                        recorder.file(&as_called_path(entry.path()), len);
+                    let stat = entry.node_stat();
+                    if let Some(recorder) = &recorder
+                        && let Some(at) = names.of(&entry)
+                    {
+                        let len = stat.as_ref().map(|stat| stat.metadata().len()).unwrap_or(0);
+                        recorder.file(&at, len);
                     }
-                    if let Ok(meta) = meta {
-                        let len = meta.len();
+                    if let Ok(stat) = stat {
+                        let len = stat.metadata().len();
                         total_bytes += len;
-                        if first_sighting(&meta, &mut seen_inodes) {
+                        if first_sighting(&stat, &mut seen_inodes) {
                             dedup_bytes += len;
                         }
                     }
                 } else if ft.is_dir() {
-                    if let Some(recorder) = &recorder {
-                        recorder.dir(&as_called_path(entry.path()));
+                    if let Some(recorder) = &recorder
+                        && let Some(at) = names.of(&entry)
+                    {
+                        recorder.dir(&at);
                     }
                     // Don't count the root itself if it's the starting point
                     if entry.depth() > 0 {
@@ -137,8 +132,10 @@ pub(crate) fn scan_subtree<'a>(
                     // (depth 0): `dir_read::walk` walks through it, and the top-level
                     // stat below answers for it.
                     file_count += 1;
-                    if let Some(recorder) = &recorder {
-                        recorder.file(&as_called_path(entry.path()), 0);
+                    if let Some(recorder) = &recorder
+                        && let Some(at) = names.of(&entry)
+                    {
+                        recorder.file(&at, 0);
                     }
                 }
             }
@@ -198,8 +195,48 @@ pub(crate) fn scan_batch<'a>(
             boundary.counted(&scan).await?;
             per_path.push((path.clone(), scan));
         }
-        Ok(cmdr_fs::volume::scan_walk::fold_batch_at(per_path))
+        Ok(cmdr_fs::volume::scan_walk::fold_batch(per_path))
     })
+}
+
+/// Names each entry the walk yields under the caller's app path of the scanned root: its
+/// folder's app path joined with its own name (`AppNameBuf::from_native_os`), one name per
+/// entry, ❌ never the whole native path read back per entry (a cost per depth, and a `..`
+/// refusal). An entry whose name no app path holds goes unnamed with everything below it:
+/// the recorder never hears of it, a hole in the tree, ❌ never a row that names another
+/// file.
+///
+/// ❗ Ask it for every DIRECTORY the walk yields (the recorder asks for each entry it
+/// records, and records every folder), so its stack follows the walk's depth.
+struct EntryNames {
+    /// The folders the walk is inside, by depth, the scanned root first: `None` below an
+    /// unnamed one.
+    inside: Vec<Option<AppPathBuf>>,
+}
+
+impl EntryNames {
+    fn under(root: AppPathBuf) -> Self {
+        Self {
+            inside: vec![Some(root)],
+        }
+    }
+
+    /// `entry`'s app path, or `None` under a name no app path holds.
+    fn of(&mut self, entry: &cmdr_fs::dir_read::WalkEntry) -> Option<AppPathBuf> {
+        let depth = entry.depth();
+        self.inside.truncate(depth.max(1));
+        if depth == 0 {
+            return self.inside[0].clone();
+        }
+        let path = self.inside.get(depth - 1).and_then(Option::as_ref).and_then(|folder| {
+            let name = AppNameBuf::from_native_os(entry.file_name()).ok()?;
+            folder.join(&name).ok()
+        });
+        if entry.file_type().is_dir() {
+            self.inside.push(path.clone());
+        }
+        path
+    }
 }
 
 /// Whether the scan walk leaves `entry` out as an AppleDouble sidecar. Only a

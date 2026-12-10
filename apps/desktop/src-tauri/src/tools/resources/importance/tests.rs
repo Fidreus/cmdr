@@ -560,18 +560,19 @@ async fn tilde_in_a_path_expands_to_home() {
     write_db(
         dir.path(),
         "root",
-        &[(downloads.as_str(), scored_signals(PathClass::UserContent, now))],
+        &[(&*downloads.wire(), scored_signals(PathClass::UserContent, now))],
         now,
     );
 
     let q = typed_query(Some("path=~/Downloads"), &no_volumes())
         .await
         .expect("the door reads it");
-    assert_eq!(q.get("path").map(String::as_str), Some(downloads.as_str()));
-    let snapshot = snapshot_path(dir.path(), downloads.as_str(), now);
+    assert_eq!(q.get("path").map(String::as_str), Some(&*downloads.wire()));
+    let snapshot = snapshot_path(dir.path(), &downloads.wire(), now);
     assert!(
         matches!(snapshot, PathImportance::Scored { .. }),
-        "~/Downloads resolves to the scored {downloads}, got {snapshot:?}"
+        "~/Downloads resolves to the scored {downloads}, got {snapshot:?}",
+        downloads = downloads.wire(),
     );
 }
 

@@ -109,8 +109,10 @@ pub(super) fn push_literal(text: &str, namer: Namer, out: &mut String) {
 }
 
 /// `text` with every escape-range code point spelled as literal text (see [`push_literal`]),
-/// borrowed when it holds none.
-pub(super) fn literal(text: &str, namer: Namer) -> Cow<'_, str> {
+/// borrowed when it holds none: the app spelling of text a person typed, through `namer`'s
+/// units (the alphabet of the volume it names things on). Exported as `typed_spelling` for
+/// typed pieces a caller composes into a name (Multi-Rename's mask and replacement).
+pub fn literal(text: &str, namer: Namer) -> Cow<'_, str> {
     if !has_escape(text) {
         return Cow::Borrowed(text);
     }
@@ -244,53 +246,19 @@ pub fn canonical_name(text: &str) -> Result<Cow<'_, str>, EscapeRefusal> {
     })
 }
 
-/// The text a server or a device lists for app text, while escapes aren't live
-/// ([`super::ESCAPES_LIVE`]): the exact inverse of the one escaping door a listed name
-/// takes into an app path ([`AppName::from_listed_text`](super::AppName::from_listed_text),
-/// [`AppPathBuf::from_listed_text`](super::AppPathBuf::from_listed_text), and the bridge's
-/// [`AppPath::legacy_unchecked`](super::AppPath::legacy_unchecked), which all spell a
-/// literal escape-range code point as its own units' escapes). So a name listed as
-/// `x\u{10FEFF}` reaches the server as `x\u{10FEFF}` whichever door the app's value came
-/// through. Borrowed when there's no escape (nearly every path).
-///
-/// Either alphabet decodes (the bridge escapes through the host's units, the operation log's
-/// rows through the volume's namer), and the text must be exactly what that alphabet's
-/// literal spelling of the answer is. `None`, so the caller refuses, for text no door makes:
-/// both alphabets at once, escapes that decode to no text (a live escape: no producer makes
-/// one yet), or escapes that aren't the literal spelling of what they decode to
-/// (`caf\u{10FEC3}\u{10FEA9}` would reach `café`, a look-alike: a value that skipped the door).
-///
-/// ❗ Until escapes go live only: 10f decodes each backend's own alphabet instead.
-pub fn listed_text(text: &str) -> Option<Cow<'_, str>> {
-    let (mut bytes, mut units) = (false, false);
-    for c in text.chars() {
-        bytes |= byte_of(c).is_some();
-        units |= unit_of(c).is_some();
+/// The Unicode text a backend naming things in `namer`'s units holds for app spelling `text`:
+/// each escape of that alphabet decoded. `None` when the decoded name isn't Unicode text (a
+/// raw byte, an unpaired surrogate) or `text` holds the other alphabet's escapes, which no
+/// such backend's name spells. Borrowed when there's no escape (nearly every path).
+pub(super) fn native_text_in(text: &str, namer: Namer) -> Option<Cow<'_, str>> {
+    if !has_escape(text) {
+        return Some(Cow::Borrowed(text));
     }
-    let (decoded, namer) = match (bytes, units) {
-        (false, false) => return Some(Cow::Borrowed(text)),
-        (true, true) => return None,
-        (true, false) => (
-            String::from_utf8(unescape_bytes(text).ok()?.into_owned()).ok()?,
-            Namer::Bytes,
-        ),
-        (false, true) => (String::from_utf16(&unescape_units(text).ok()?).ok()?, Namer::Units),
+    let decoded = match namer {
+        Namer::Bytes => String::from_utf8(unescape_bytes(text).ok()?.into_owned()).ok()?,
+        Namer::Units => String::from_utf16(&unescape_units(text).ok()?).ok()?,
     };
-    (literal(&decoded, namer) == text).then_some(Cow::Owned(decoded))
-}
-
-/// The name a listing row carries for an app path's name (what a listing-cache patch
-/// matches rows by): [`listed_text`], or for text no listed name escapes to, the native
-/// name's lossy text (a unit escape's U+FFFD), the spelling such a row always had.
-pub fn listed_row_name(name: &str) -> Cow<'_, str> {
-    if let Some(text) = listed_text(name) {
-        return text;
-    }
-    match unescape_bytes(name) {
-        Ok(bytes) => Cow::Owned(String::from_utf8_lossy(&bytes).into_owned()),
-        // A unit escape (an unpaired surrogate on Windows): what a person reads.
-        Err(_) => shown_name(name),
-    }
+    Some(Cow::Owned(decoded))
 }
 
 /// `text` as a person reads it: every escape as U+FFFD, the replacement character the lossy

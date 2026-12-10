@@ -150,6 +150,10 @@ export function computeSearchPaneKeyAction(
   // binding works.
   if (eventMatchesCommand(event, 'nav.parent')) return { kind: 'reveal-cursor' }
 
+  // Browse inside and Open in app belong to the unified dispatch layer, which acts on
+  // this pane's cursor row. ⇧⏎ in particular must not read as a plain Enter below.
+  if (eventMatchesCommand(event, 'nav.browseInside') || eventMatchesCommand(event, 'nav.openInDefaultApp')) return null
+
   // Cmd / Ctrl combos belong to the unified dispatch layer. Don't shadow them here.
   if (metaKey || ctrlKey) return null
 

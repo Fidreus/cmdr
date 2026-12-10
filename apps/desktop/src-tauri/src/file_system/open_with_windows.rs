@@ -129,7 +129,11 @@ pub fn compute_open_with_choices(paths: Vec<PathBuf>) -> OpenWithChoices {
         .into_iter()
         .filter(|candidate| kept.contains(&PathBuf::from(candidate.bundle_id.to_lowercase())))
         .collect();
-    OpenWithChoices { candidates }
+    // No "Cmdr rule for .ext files" offer on Windows yet (`openWithRules` is off there).
+    OpenWithChoices {
+        candidates,
+        ..OpenWithChoices::default()
+    }
 }
 
 /// Each of `paths` as the Shell's NUL-terminated plain path.
@@ -147,7 +151,7 @@ fn shell_items(paths: &[PathBuf]) -> Result<Vec<Vec<u16>>, OpenWithLaunchError> 
     paths
         .iter()
         .map(|path| {
-            let app_path = AppPathBuf::from_native_unicode(path).map_err(|_| OpenWithLaunchError::NoPath)?;
+            let app_path = AppPathBuf::from_native(path).map_err(|_| OpenWithLaunchError::NoPath)?;
             crate::platform::windows_shell_path::shell_path(&app_path).map_err(|why| match why {
                 NativeRefusal::NotPlainSafe(_) => OpenWithLaunchError::NoPlainPath,
                 _ => OpenWithLaunchError::NoPath,

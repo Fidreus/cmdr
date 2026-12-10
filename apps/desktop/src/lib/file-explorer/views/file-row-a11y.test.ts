@@ -34,6 +34,10 @@ describe('fileRowKind', () => {
 // WCAG 2.5.3 (axe `label-content-name-mismatch`): the words the row shows run through the
 // name in order, and the words only the name says sit in parentheses, which axe drops.
 describe('fileRowName', () => {
+  it('says an escaped name (a non-Unicode byte) the way the row shows it, with U+FFFD', () => {
+    expect(fileRowName({ entry: entry({ name: 'caf\u{10FEE9}.txt' }) })).toBe('caf\u{FFFD}.txt')
+  })
+
   it('says the name, then the kind in parentheses', () => {
     expect(fileRowName({ entry: entry({ name: 'subfolder', isDirectory: true }) })).toBe('subfolder (folder)')
     expect(fileRowName({ entry: entry({ name: 'Safari.app', isDirectory: true, isPackage: true }) })).toBe(

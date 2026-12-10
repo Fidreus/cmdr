@@ -31,9 +31,9 @@ async fn a_phone_sending_slowly(id: &str, len: usize, delay: Duration) -> String
 fn request(left_path: String, left_volume_id: &str, right_path: String) -> CompareRequest {
     CompareRequest {
         window_label: String::new(),
-        left_path,
+        left_path: crate::commands::file_viewer::sent_path(&left_path).expect("an app path"),
         left_volume_id: left_volume_id.to_string(),
-        right_path,
+        right_path: crate::commands::file_viewer::sent_path(&right_path).expect("an app path"),
         right_volume_id: "root".to_string(),
         mode: CompareMode::Auto,
         view: CompareView {
@@ -61,7 +61,14 @@ async fn a_compare_reports_a_pulling_sides_progress_and_frees_its_temp_on_close(
     let outcome = {
         let heard = Arc::clone(&heard);
         open_compare(
-            request(phone, "compare-emit-cell", right.to_string_lossy().into_owned()),
+            request(
+                phone,
+                "compare-emit-cell",
+                crate::test_support::native_app_path(&right)
+                    .to_text()
+                    .expect("a fixture path is text")
+                    .into_owned(),
+            ),
             Duration::from_secs(5),
             move |progress| heard.lock_ignore_poison().push(progress),
         )
@@ -112,7 +119,14 @@ async fn a_side_that_goes_quiet_answers_stopped_responding_and_leaves_no_temp() 
     std::fs::write(&right, b"b\n").expect("writes the right side");
 
     let outcome = open_compare(
-        request(phone, "compare-stall-cell", right.to_string_lossy().into_owned()),
+        request(
+            phone,
+            "compare-stall-cell",
+            crate::test_support::native_app_path(&right)
+                .to_text()
+                .expect("a fixture path is text")
+                .into_owned(),
+        ),
         Duration::from_millis(250),
         |_| {},
     )

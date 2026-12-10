@@ -9,13 +9,12 @@
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::super::super::look_alike::{LookAlike, look_alike_in};
 use super::super::super::unique_name::AppNameCandidates;
 use super::super::super::unique_name::ClaimedNames;
-use super::listed_name::std_of;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
@@ -84,9 +83,9 @@ impl ClaimedName {
 ///
 /// The candidates are the app path's own split and join
 /// (`unique_name::AppNameCandidates`), so a POSIX server's `a\b.txt` numbers as
-/// `a\b (1).txt` beside it on every host (#1470). The op's ledger and a local
-/// placeholder key by the `std::path` spelling (`std_of`): a reservation only
-/// ever lands on a local disk, whose names never hold a POSIX server's `\`.
+/// `a\b (1).txt` beside it on every host (#1470). The op's ledger keys the pick by
+/// its app path (`ClaimedNames::claim_on_volume`), so `a\b (1).txt` and
+/// `a/b (1).txt` stay two picks on Windows too.
 pub(super) async fn find_unique_volume_name(
     dest_volume: &Arc<dyn Volume>,
     path: &AppPath,
@@ -115,9 +114,8 @@ pub(super) async fn find_unique_volume_name(
         // (`Volume::spell_new_name`), whatever the clashing name it counts up
         // from was spelled in.
         let new_path = spelled_for(dest_volume, candidate);
-        let new_native = std_of(&new_path).into_owned();
 
-        if !claimed.claim(&new_native) {
+        if !claimed.claim_on_volume(&new_path) {
             // Spoken for by another source of this same operation.
             candidates.advance();
             continue;
@@ -126,7 +124,11 @@ pub(super) async fn find_unique_volume_name(
         if let Some(root) = &local_root {
             // Local-FS dest: reserve the name with an O_CREAT|O_EXCL placeholder
             // so no concurrent writer can sneak a file in before our write lands.
-            let local_path = resolve_local_path(&root.as_std_legacy(), &new_native);
+            // A pick with no native place has nothing to reserve: it leaks to the write
+            // attempt, as a reservation that failed does.
+            let Some(local_path) = resolve_local_path(root, &new_path) else {
+                return ClaimedName::probed(new_path);
+            };
             match std::fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
@@ -135,7 +137,7 @@ pub(super) async fn find_unique_volume_name(
                 Ok(_) => {
                     // On the op's ledger until a write lands on it, so a write
                     // that never does can't leave it behind.
-                    claimed.hold_placeholder(&new_native);
+                    claimed.hold_placeholder(&new_path);
                     return ClaimedName {
                         path: new_path,
                         reserved_on_disk: true,
@@ -173,14 +175,10 @@ pub(super) async fn find_unique_volume_name(
 fn spelled_for(dest_volume: &Arc<dyn Volume>, path: AppPathBuf) -> AppPathBuf {
     // A name holding an escape (a Linux name that isn't UTF-8) has no text to respell,
     // as its `std::path` name had none.
-    let (Some(parent), Some(name)) = (
-        path.parent(),
-        path.file_name()
-            .filter(|name| !name.chars().any(cmdr_fs::app_path::is_escape)),
-    ) else {
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name().filter(|name| !name.holds_escape())) else {
         return path;
     };
-    match dest_volume.spell_new_name(name) {
+    match dest_volume.spell_new_name(&name.wire()) {
         Cow::Borrowed(_) => path,
         Cow::Owned(spelled) => AppName::from_listed_text(&spelled)
             .ok()
@@ -199,18 +197,18 @@ async fn holds_a_look_alike(dest_volume: &Arc<dyn Volume>, path: &AppPath) -> bo
         return false;
     };
     matches!(
-        look_alike_in(dest_volume.as_ref(), &std_of(parent), name).await,
+        look_alike_in(dest_volume.as_ref(), parent, &name.wire()).await,
         Ok(LookAlike::One(_) | LookAlike::Several)
     )
 }
 
 /// Resolves a destination-volume path against a local-FS volume root, so the
 /// O_EXCL reservation lands at the same local path the volume's streaming
-/// writer will later resolve `new_path` to. The rule itself is
-/// `cmdr_fs::volume::root_anchored`, which `LocalPosixVolume::resolve` uses too:
-/// that shared rule IS the guarantee the two paths agree.
-fn resolve_local_path(root: &Path, path: &Path) -> PathBuf {
-    cmdr_fs::volume::root_anchored(root, path)
+/// writer will later resolve `new_path` to: anchored under the root as the local volume
+/// anchors a path (`anchor_at_root`, `root_anchored`'s rule), then crossed. That shared rule
+/// IS the guarantee the two paths agree. `None` for a path with no plain native spelling.
+fn resolve_local_path(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
+    crate::wire_paths::os_key_under(root, path)
 }
 
 /// Removes the `O_EXCL` placeholder a `Rename` resolution reserved for a write
@@ -222,21 +220,24 @@ fn resolve_local_path(root: &Path, path: &Path) -> PathBuf {
 /// reservation is a worse bug than the litter. Best-effort otherwise: a
 /// destination that won't answer keeps the empty file, which is the same
 /// outcome as before and no worse.
-pub(super) async fn take_back_reservation(dest_volume: &Arc<dyn Volume>, path: &Path, claimed: &ClaimedNames) {
+pub(super) async fn take_back_reservation(
+    dest_volume: &Arc<dyn Volume>,
+    placeholder: &AppPath,
+    claimed: &ClaimedNames,
+) {
     // Released FIRST: once we've looked, a later sweep has no business looking
     // again, and the name may be someone else's by then.
-    claimed.release_placeholder(path);
-    let placeholder = AppPath::legacy_unchecked(path);
-    match dest_volume.get_metadata(&placeholder).await {
+    claimed.release_placeholder(placeholder);
+    match dest_volume.get_metadata(placeholder).await {
         Ok(entry) if !entry.is_directory && entry.size.unwrap_or(0) == 0 => {
-            if let Err(e) = dest_volume.delete(&placeholder).await {
-                log::debug!(target: "copy", "couldn't take back the reservation at {}: {e}", LogPrivate::file_path(path), e = LogError(&e));
+            if let Err(e) = dest_volume.delete(placeholder).await {
+                log::debug!(target: "copy", "couldn't take back the reservation at {}: {e}", LogPrivate::file_path(placeholder), e = LogError(&e));
             }
         }
         Ok(_) => log::warn!(
             target: "copy",
             "the reservation at {} isn't an empty file any more, so it stays",
-            LogPrivate::path(path)
+            LogPrivate::path(placeholder)
         ),
         Err(_) => {}
     }

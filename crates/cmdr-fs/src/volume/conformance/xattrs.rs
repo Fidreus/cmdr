@@ -3,8 +3,7 @@
 //! The fixture is two names in one writable folder: one a file with no attributes
 //! yet, the other nothing at all.
 
-use crate::app_path::AppPath;
-use std::path::{Path, PathBuf};
+use crate::app_path::{AppPath, AppPathBuf};
 
 use super::modification_date::DatedSource;
 use crate::metadata::{CarriedMetadata, ClassOutcome, MetadataAsk, MetadataClasses, Xattr};
@@ -17,22 +16,15 @@ const NAME: &str = "user.cmdr-conformance";
 
 /// Reads, writes, and removes `NAME` on `file` (seeded, no attributes), asking about
 /// `missing` (nothing there) along the way.
-pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &Path, missing: &Path) {
+pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &AppPath, missing: &AppPath) {
     assert!(
         volume.supports_xattrs(),
         "this contract is for a backend that claims to store them"
     );
-    let read_one = async |path: &Path, mode| {
-        let paths = [path.to_path_buf()];
+    let read_one = async |path: &AppPath, mode| {
+        let paths = [path.to_owned()];
         volume
-            .read_xattr_many(
-                &paths
-                    .iter()
-                    .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                    .collect::<Vec<_>>(),
-                NAME,
-                mode,
-            )
+            .read_xattr_many(&paths.iter().map(|p| p.to_owned()).collect::<Vec<_>>(), NAME, mode)
             .await
             .pop()
             .expect("one result per path")
@@ -63,10 +55,7 @@ pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &Path,
     );
 
     // A write lands byte for byte, and a shorter one leaves nothing of the longer.
-    volume
-        .write_xattr(&AppPath::legacy_unchecked(file), NAME, b"a longer value")
-        .await
-        .expect("write");
+    volume.write_xattr(file, NAME, b"a longer value").await.expect("write");
     assert_eq!(
         read_one(file, XattrReadMode::Verified)
             .await
@@ -74,10 +63,7 @@ pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &Path,
             .as_deref(),
         Some(&b"a longer value"[..])
     );
-    volume
-        .write_xattr(&AppPath::legacy_unchecked(file), NAME, b"short")
-        .await
-        .expect("overwrite");
+    volume.write_xattr(file, NAME, b"short").await.expect("overwrite");
     assert_eq!(
         read_one(file, XattrReadMode::AssumePathsExist)
             .await
@@ -87,13 +73,10 @@ pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &Path,
     );
 
     // A batch answers per path, in order, each on its own.
-    let batch: Vec<PathBuf> = vec![missing.to_path_buf(), file.to_path_buf(), missing.to_path_buf()];
+    let batch: Vec<AppPathBuf> = vec![missing.to_owned(), file.to_owned(), missing.to_owned()];
     let answers = volume
         .read_xattr_many(
-            &batch
-                .iter()
-                .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                .collect::<Vec<_>>(),
+            &batch.iter().map(|p| p.to_owned()).collect::<Vec<_>>(),
             NAME,
             XattrReadMode::Verified,
         )
@@ -106,36 +89,25 @@ pub async fn assert_xattrs_keep_their_promises(volume: &dyn Volume, file: &Path,
     // Writing never creates the file, and removing asks for a file too.
     assert!(
         matches!(
-            volume
-                .write_xattr(&AppPath::legacy_unchecked(missing), NAME, b"x")
-                .await,
+            volume.write_xattr(missing, NAME, b"x").await,
             Err(VolumeError::NotFound(_))
         ),
         "a write to a missing file is NotFound"
     );
+    assert!(!volume.exists(missing).await, "a refused write creates nothing");
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(missing)).await,
-        "a refused write creates nothing"
-    );
-    assert!(
-        matches!(
-            volume.remove_xattr(&AppPath::legacy_unchecked(missing), NAME).await,
-            Err(VolumeError::NotFound(_))
-        ),
+        matches!(volume.remove_xattr(missing, NAME).await, Err(VolumeError::NotFound(_))),
         "a removal on a missing file is NotFound"
     );
 
     // Removal, and removing what's already gone.
-    volume
-        .remove_xattr(&AppPath::legacy_unchecked(file), NAME)
-        .await
-        .expect("remove");
+    volume.remove_xattr(file, NAME).await.expect("remove");
     assert_eq!(
         read_one(file, XattrReadMode::Verified).await.expect("after removal"),
         None
     );
     volume
-        .remove_xattr(&AppPath::legacy_unchecked(file), NAME)
+        .remove_xattr(file, NAME)
         .await
         .expect("removing what's gone succeeds");
 }
@@ -174,24 +146,20 @@ fn sorted(mut xattrs: Vec<Xattr>) -> Vec<Xattr> {
 }
 
 /// Each of `expected` reads back from `path` byte for byte.
-async fn assert_reads_back(volume: &dyn Volume, path: &Path, expected: &[Xattr]) {
+async fn assert_reads_back(volume: &dyn Volume, path: &AppPath, expected: &[Xattr]) {
     for xattr in expected {
         let name = xattr.name.to_str().expect("a UTF-8 name");
         let read = volume
-            .read_xattr_many(
-                &[AppPath::legacy_unchecked(path).into_owned()],
-                name,
-                XattrReadMode::Verified,
-            )
+            .read_xattr_many(&[path.to_owned()], name, XattrReadMode::Verified)
             .await
             .pop()
             .expect("one result per path");
         assert_eq!(
-            read.unwrap_or_else(|e| panic!("{name} on {} must read, got {e:?}", path.display()))
+            read.unwrap_or_else(|e| panic!("{name} on {} must read, got {e:?}", path.wire()))
                 .as_deref(),
             Some(xattr.value.as_slice()),
             "{name} on {} must read back as the copy wrote it",
-            path.display()
+            path.wire()
         );
     }
 }
@@ -210,21 +178,21 @@ async fn assert_reads_back(volume: &dyn Volume, path: &Path, expected: &[Xattr])
 /// their names and no values, and a file with none reports none. Then the same
 /// on a folder through `apply_metadata` and `folder_metadata`, where
 /// `folder_stores` claims them. `dir` must not exist yet.
-pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &Path) {
+pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &AppPath) {
     let caps = volume.metadata_caps();
     assert!(
         caps.stores.contains(MetadataClasses::XATTRS),
         "this contract is for a backend that claims to keep a copy's xattrs"
     );
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(dir)).await,
+        !volume.exists(dir).await,
         "fixture precondition: {} must not exist yet",
-        dir.display()
+        dir.wire()
     );
     volume
-        .create_directory(&AppPath::legacy_unchecked(dir))
+        .create_directory(dir)
         .await
-        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.display()));
+        .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", dir.wire()));
     let expected = copied_xattrs();
     let carried = CarriedMetadata {
         xattrs: expected.clone(),
@@ -240,39 +208,39 @@ pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &Path) {
     };
 
     for (name, size) in [("small.txt", 64usize), ("large.bin", 1024 * 1024)] {
-        let path = dir.join(name);
+        let path = super::child(dir, name);
         let written = volume
             .write_from_stream(
-                &AppPath::legacy_unchecked(&path),
+                &path,
                 WriteMode::CreateNew,
                 StreamLength::Known(size as u64),
                 Box::new(DatedSource::new(vec![b'x'; size]).carrying(carried.clone())),
                 &|_| std::ops::ControlFlow::Continue(()),
             )
             .await
-            .unwrap_or_else(|e| panic!("the write onto {} must land, got {e:?}", path.display()));
+            .unwrap_or_else(|e| panic!("the write onto {} must land, got {e:?}", path.wire()));
         assert!(
             !written.refused().contains(MetadataClasses::XATTRS),
             "a copy onto {} must keep its xattrs; the write reports them refused",
-            path.display()
+            path.wire()
         );
         assert_reads_back(volume, &path, &expected).await;
 
         if caps.reports.contains(MetadataClasses::XATTRS) {
             let stream = volume
-                .open_read_stream_for_copy(&AppPath::legacy_unchecked(&path), Some(size as u64), values)
+                .open_read_stream_for_copy(&path, Some(size as u64), values)
                 .await
-                .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.display()));
+                .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.wire()));
             assert_eq!(
                 sorted(stream.metadata(MetadataClasses::XATTRS).xattrs),
                 expected,
                 "a copy off {} must report the xattrs it carries",
-                path.display()
+                path.wire()
             );
             let stream = volume
-                .open_read_stream_for_copy(&AppPath::legacy_unchecked(&path), Some(size as u64), outline)
+                .open_read_stream_for_copy(&path, Some(size as u64), outline)
                 .await
-                .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.display()));
+                .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", path.wire()));
             assert!(
                 stream
                     .metadata(MetadataClasses::XATTRS)
@@ -280,7 +248,7 @@ pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &Path) {
                     .iter()
                     .all(|xattr| !xattr.value.is_empty()),
                 "a value the read didn't fetch must never reach `metadata` from {}",
-                path.display()
+                path.wire()
             );
             let mut names: Vec<_> = stream
                 .metadata_outline(MetadataClasses::XATTRS)
@@ -290,31 +258,26 @@ pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &Path) {
                 .collect();
             names.sort();
             let expected_names: Vec<_> = expected.iter().map(|xattr| xattr.name.clone()).collect();
-            assert_eq!(
-                names,
-                expected_names,
-                "the outline of {} names its xattrs",
-                path.display()
-            );
+            assert_eq!(names, expected_names, "the outline of {} names its xattrs", path.wire());
         }
     }
 
-    let plain = dir.join("plain.txt");
+    let plain = super::child(dir, "plain.txt");
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(&plain),
+            &plain,
             WriteMode::CreateNew,
             StreamLength::Known(5),
             Box::new(DatedSource::new(b"plain".to_vec())),
             &|_| std::ops::ControlFlow::Continue(()),
         )
         .await
-        .unwrap_or_else(|e| panic!("the write onto {} must land, got {e:?}", plain.display()));
+        .unwrap_or_else(|e| panic!("the write onto {} must land, got {e:?}", plain.wire()));
     if caps.reports.contains(MetadataClasses::XATTRS) {
         let stream = volume
-            .open_read_stream_for_copy(&AppPath::legacy_unchecked(&plain), Some(5), values)
+            .open_read_stream_for_copy(&plain, Some(5), values)
             .await
-            .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", plain.display()));
+            .unwrap_or_else(|e| panic!("{} must be readable, got {e:?}", plain.wire()));
         assert!(
             stream.metadata(MetadataClasses::XATTRS).xattrs.is_empty(),
             "a file with no xattrs reports none"
@@ -322,27 +285,20 @@ pub async fn assert_a_copy_keeps_xattrs(volume: &dyn Volume, dir: &Path) {
     }
 
     if caps.folder_stores.contains(MetadataClasses::XATTRS) {
-        let folder = dir.join("folder");
+        let folder = super::child(dir, "folder");
         volume
-            .create_directory(&AppPath::legacy_unchecked(&folder))
+            .create_directory(&folder)
             .await
-            .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", folder.display()));
-        let report = volume
-            .apply_metadata(&AppPath::legacy_unchecked(&folder), &carried, None)
-            .await;
+            .unwrap_or_else(|e| panic!("{} must be creatable, got {e:?}", folder.wire()));
+        let report = volume.apply_metadata(&folder, &carried, None).await;
         assert_eq!(report.xattrs, ClassOutcome::Kept, "the folder's xattrs; got {report:?}");
         assert_reads_back(volume, &folder, &expected).await;
         if caps.reports.contains(MetadataClasses::XATTRS) {
             assert_eq!(
-                sorted(
-                    volume
-                        .folder_metadata(&AppPath::legacy_unchecked(&folder), MetadataClasses::XATTRS)
-                        .await
-                        .xattrs
-                ),
+                sorted(volume.folder_metadata(&folder, MetadataClasses::XATTRS).await.xattrs),
                 expected,
                 "a copy off {} must report the folder's xattrs",
-                folder.display()
+                folder.wire()
             );
         }
     }

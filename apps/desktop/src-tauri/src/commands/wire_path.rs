@@ -12,24 +12,22 @@
 //!   ([`refused`]).
 //! - **A write start's paths** ([`start_path`]) are read here as app paths, the type the
 //!   engine's starts take; text that's no app path (relative, empty) is refused with the
-//!   `..`. The engine's pre-checks and the instant ops outside the starts (the single
-//!   trash, the rename pre-flight) still take `std::path` values ([`checked`]), handed on
-//!   as sent: each drops a trailing `/` itself (`crates/cmdr-operations/src/wire_paths.rs`).
+//!   `..`. The rename pre-flight takes one too. The single trash and the trash-folder
+//!   lookup are OS-only, so their path crosses down once here ([`local`]).
 //! - **A person-typed destination** (the transfer dialog's box) anchors on its volume's root
 //!   ([`anchored`]), and a `..` in it is no sender bug: [`destination`] resolves it through the
 //!   typed-path resolver on the volume doing the write, so the probes, the conflict scan, and
 //!   the start ([`transfer_destination`]) all name the place `ls` names, and the engine never
 //!   sees a `..`. Text with no `..` crosses as it always did.
 //!
-//! While escapes aren't live ([`ESCAPES_LIVE`]), an escape-range code point in wire text is
-//! LITERAL (no producer made it), so it parses through `from_literal_store`, and the native
-//! path out is byte for byte the text in.
+//! An escape in wire text is LIVE: the lossless spelling of a native byte or unit that isn't
+//! Unicode text, decoded back at `to_native`.
 
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, ESCAPES_LIVE, NotAnAppPath, PathFlavor, is_escape, is_scheme_url};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, is_scheme_url};
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::typed_path::{TypedBy, TypedPathRefusal};
@@ -131,37 +129,40 @@ pub(crate) fn routes_over_its_parent(text: &str) -> bool {
     matches!(app_path(text), Ok(Some(path)) if crate::file_system::volume::manager::app_path_routes_over_its_parent(&path))
 }
 
-/// A path for an engine entry point that still takes `std::path` (the single trash, the
-/// trash-folder lookup, the rename pre-flight), checked: refused for a `..`, else the text as
-/// sent (the entry point drops a trailing `/` itself, byte for byte).
-pub(crate) fn checked(text: &str) -> Result<PathBuf, WirePathRefused> {
-    app_path(text)?;
-    Ok(PathBuf::from(text))
+/// Wire text an OS-only engine entry point acts on (the single trash, the trash-folder
+/// lookup), read as [`app_path`] reads it and crossed down once through `to_native`: `None`
+/// for text that names no file this OS holds (no app path, a scheme path, the other OS's
+/// shape), which the caller answers as nothing there.
+///
+/// # Errors
+///
+/// [`WirePathRefused`] for a `..` name, logged as the sender bug it is.
+pub(crate) fn local(text: &str) -> Result<Option<PathBuf>, WirePathRefused> {
+    Ok(app_path(text)?.and_then(|path| path.to_native().ok()))
 }
 
-/// Text a `std::path` API reads LEXICALLY, handed on as sent with no `..` check: the write
-/// engine's pre-checks and the transfer box's text (which [`destination`] answers where a
-/// `..` matters), the listing engine's stored-spelling lookup, `root_echo`, and the git chip's
-/// `repo_root` (native text `RepoInfo` reported, handed back). Those APIs
-/// still speak `std::path`, so this is their one crossing from the command edge, byte for
-/// byte; it goes as each engine's entry points take app paths (`cmdr-listing`'s with its typed
-/// listing locations, the write engine's in milestone 10d). ❌ Not for a path the OS opens: that's [`native`].
-pub(crate) fn as_sent_std_path(text: &str) -> PathBuf {
-    crate::app_text::as_std_path_text(text)
-}
-
-/// A write pre-check's rows (the home-folder guard, the scan preview) as its engine call takes
-/// them: [`as_sent_std_path`], `~` expanded on the local volume only (a phone's or a share's
+/// A pre-check's row (the home-folder guard, the scan preview) as an app path: read as
+/// [`start_path`] reads it, `~` expanded on the local volume only (a phone's or a share's
 /// path is volume-relative, `commands/CLAUDE.md`).
-pub(crate) fn pre_check_rows(rows: &[String], is_local: bool) -> Vec<PathBuf> {
-    let as_sent = |row: &String| {
-        if is_local {
-            as_sent_std_path(&cmdr_fs::tilde::expand_tilde(row))
-        } else {
-            as_sent_std_path(row)
-        }
-    };
-    rows.iter().map(as_sent).collect()
+///
+/// # Errors
+///
+/// As [`start_path`].
+pub(crate) fn pre_check_path(row: &str, is_local: bool) -> Result<AppPathBuf, WirePathRefused> {
+    if is_local {
+        start_path(&cmdr_fs::tilde::expand_tilde(row))
+    } else {
+        start_path(row)
+    }
+}
+
+/// [`pre_check_path`] over a pre-check's rows.
+///
+/// # Errors
+///
+/// As [`start_path`], refusing the set on the first refusal.
+pub(crate) fn pre_check_paths(rows: &[String], is_local: bool) -> Result<Vec<AppPathBuf>, WirePathRefused> {
+    rows.iter().map(|row| pre_check_path(row, is_local)).collect()
 }
 
 /// A write start's path (copy, move, delete, trash, rename, compress), as the engine's
@@ -205,11 +206,10 @@ pub(crate) fn anchored(root: &AppPath, text: &str) -> Option<AppPathBuf> {
     if has_dot_dot_name(text) {
         return None;
     }
-    // `anchor_at_root` reads app spelling, so text that parses goes in as its literal
-    // spelling; other text holding an escape-range code point has none, so stays as typed.
+    // `anchor_at_root` reads app spelling, so text that parses goes in as its own spelling;
+    // other text (relative to the root) stays as typed.
     let spelled: Cow<'_, str> = match parsed(text) {
-        Ok(path) => Cow::Owned(path.as_str().to_owned()),
-        Err(_) if !ESCAPES_LIVE && text.chars().any(is_escape) => return None,
+        Ok(path) => Cow::Owned(path.wire().into_owned()),
         Err(_) => Cow::Borrowed(text),
     };
     anchor_at_root(root, &spelled).ok()
@@ -232,8 +232,7 @@ pub(crate) fn start_destination(root: &AppPath, text: &str) -> Result<AppPathBuf
 /// Why a destination box's text names no place on its volume ([`destination`]).
 #[derive(Debug)]
 pub(crate) enum DestinationRefusal {
-    /// No path on this volume: another volume's, no app path at all, or (while escapes
-    /// aren't live) a `..` beside an escape-range code point, which has no typed spelling.
+    /// No path on this volume: another volume's, or no app path at all.
     NoAnchor,
     /// The volume couldn't say what a `..` means there (a hung mount, a link loop).
     Unresolved(TypedPathRefusal),
@@ -316,9 +315,6 @@ async fn destination_over(volume: &dyn Volume, text: &str, host: &AppHost) -> Re
     if !has_dot_dot_name(text) {
         return anchored(root, text).ok_or(DestinationRefusal::NoAnchor);
     }
-    if !ESCAPES_LIVE && text.chars().any(is_escape) {
-        return Err(DestinationRefusal::NoAnchor);
-    }
     let slashed = if PathFlavor::HOST == PathFlavor::Windows && !is_scheme_url(text) {
         text.replace('\\', "/")
     } else {
@@ -332,7 +328,7 @@ async fn destination_over(volume: &dyn Volume, text: &str, host: &AppHost) -> Re
         head
     };
     let anchor = anchored(root, head).ok_or(DestinationRefusal::NoAnchor)?;
-    let typed_text = format!("{}/{rest}", anchor.as_str().trim_end_matches('/'));
+    let typed_text = format!("{}/{rest}", anchor.wire().trim_end_matches('/'));
     let typed = host
         .resolve_typed(&typed_text, None, TypedBy::Person)
         .await
@@ -366,7 +362,7 @@ pub(crate) async fn box_destination(volume_id: &str, text: &str) -> Result<Optio
         Cow::Borrowed(text)
     };
     let path = destination(&volume, &expanded).await?;
-    Ok(Some(path.into_string()))
+    Ok(Some(path.wire().into_owned()))
 }
 
 /// [`box_destination`] for a write start: the text as sent, or the resolved place.

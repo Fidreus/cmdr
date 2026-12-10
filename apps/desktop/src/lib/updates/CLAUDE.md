@@ -13,6 +13,8 @@ Frontend auto-update checker, restart toast, and the manual "Check for updates" 
   level and spot a policy refusal (`DETAILS.md`).
 - `UpdateToastContent.svelte` (`id: 'update'`, persistent) is the restart prompt; `UpdateCheckToastContent.svelte`
   (`id: 'update-check'`, 10 s) the menu-triggered phase status.
+- `picker-refused.ts` + `PickerRefusedToastContent.svelte` (`id: 'picker-refused'`): a picker macOS refused after the
+  bundle was replaced asks for a restart. ❗ Call `noticeIfPickerRefused()` after EVERY picker's empty answer.
 - `blocker-notices.ts`: what an install that can't write its bundle hears. `MoveToApplicationsDialog.svelte` for where
   it sits (translocated, read-only volume), `UpdateUnwritableToastContent.svelte` (`id: 'update-unwritable'`, persistent
   warn, once per version) for who may write it (a root-owned `.pkg` install).
@@ -25,7 +27,8 @@ Frontend auto-update checker, restart toast, and the manual "Check for updates" 
   `@tauri-apps/plugin-updater`: what "install" means (bundle sync, or a staged installer that Restart hands off) is the
   backend's. Only the toast's second line differs, through the catalog's platform select.
 - **Nothing may show during onboarding.** Only `showUpdateToast()` (gated by the pure `shouldShowUpdateToast()`) and
-  `raiseBlockerNotice()` (handed the same gate as `screenFree()`) raise anything; ❌ never `addToast` directly.
+  `raiseBlockerNotice()` (handed the same gate as `screenFree()`) raise anything; ❌ never `addToast` directly (except
+  picker-refused, which replies to a click).
 - **`checkForUpdates()` ❌ never returns early on `ready`.** That guard let installs sit 25-38 days on a build newer
   releases had passed; only `supersedesStagedUpdate` may overwrite a staged one.
 - **"Later" can't silence the restart prompt, and the toast's second line is why it needn't.** ❌ Don't shorten the 24 h

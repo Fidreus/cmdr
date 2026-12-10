@@ -44,8 +44,7 @@ pub fn list_categories(handle: &RepoHandle, repo_root: &Path) -> Vec<FileEntry> 
         .into_iter()
         .filter_map(|cat| {
             let segment = cat.as_segment();
-            let path = dot_git.child(segment)?.into_text();
-            let mut fe = FileEntry::new(segment.to_string(), path, true, false);
+            let mut fe = dot_git.child(segment)?.listed_row(segment, true, false)?;
             fe.permissions = 0o755;
             fe.icon_id = icon_for_category(cat).to_string();
             populate_root_category(&mut fe, cat, handle, repo_root);
@@ -161,7 +160,7 @@ fn populate_ref_columns(fe: &mut FileEntry, cat: Cat, name: &str, handle: &RepoH
         }
         Cat::Worktrees => {
             if let Ok(entries) = crate::worktrees::list_worktrees(handle, repo_root)
-                && let Some(found) = entries.into_iter().find(|e| e.name == name)
+                && let Some(found) = entries.into_iter().find(|e| e.listed_name() == name)
             {
                 fe.modified_at = found.modified_at;
                 fe.git_meta = found.git_meta;
@@ -169,7 +168,7 @@ fn populate_ref_columns(fe: &mut FileEntry, cat: Cat, name: &str, handle: &RepoH
         }
         Cat::Submodules => {
             if let Ok(entries) = crate::submodules::list_submodules(handle, repo_root)
-                && let Some(found) = entries.into_iter().find(|e| e.name == name)
+                && let Some(found) = entries.into_iter().find(|e| e.listed_name() == name)
             {
                 fe.modified_at = found.modified_at;
                 fe.git_meta = found.git_meta;
@@ -308,7 +307,9 @@ pub fn list_branches(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEn
         let Some(path) = parent.under(&short).map(RowPath::into_text) else {
             continue;
         };
-        let mut fe = FileEntry::new(short.clone(), path, true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(short.as_str(), &path, true, false) else {
+            continue;
+        };
         fe.permissions = 0o755;
         fe.icon_id = "git:branch".into();
 
@@ -329,7 +330,7 @@ pub fn list_branches(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEn
         }
         out.push(fe);
     }
-    out.sort_by_key(|a| a.name.to_lowercase());
+    out.sort_by_key(|a| a.listed_name().to_lowercase());
     Ok(out)
 }
 
@@ -363,7 +364,9 @@ pub fn list_tags(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEntry>
         let Some(path) = parent.under(&short).map(RowPath::into_text) else {
             continue;
         };
-        let mut fe = FileEntry::new(short, path, true, false);
+        let Some(mut fe) = FileEntry::labeled_or_skipped(short, &path, true, false) else {
+            continue;
+        };
         fe.permissions = 0o755;
         fe.icon_id = "git:tag".into();
 
@@ -381,7 +384,7 @@ pub fn list_tags(handle: &RepoHandle, repo_root: &Path) -> Result<Vec<FileEntry>
         }
         out.push(fe);
     }
-    out.sort_by_key(|a| a.name.to_lowercase());
+    out.sort_by_key(|a| a.listed_name().to_lowercase());
     Ok(out)
 }
 
@@ -394,8 +397,9 @@ pub fn get_metadata_for(
     use crate::path::VirtualGitPath::*;
     match virt {
         Root => {
-            let path = RowPath::dot_git_of(repo_root).into_text();
-            let mut fe = FileEntry::new(".git".into(), path, true, false);
+            let Some(mut fe) = RowPath::dot_git_of(repo_root).row(".git", true, false) else {
+                return Ok(None);
+            };
             fe.permissions = 0o755;
             fe.icon_id = "git:fork".into();
             // Use the on-disk `.git/` mtime so the row isn't blank.
@@ -409,8 +413,9 @@ pub fn get_metadata_for(
         }
         Category(cat) => {
             let segment = cat.as_segment();
-            let path = RowPath::category_of(repo_root, *cat).into_text();
-            let mut fe = FileEntry::new(segment.into(), path, true, false);
+            let Some(mut fe) = RowPath::category_of(repo_root, *cat).row(segment, true, false) else {
+                return Ok(None);
+            };
             fe.permissions = 0o755;
             fe.icon_id = icon_for_category(*cat).to_string();
             populate_root_category(&mut fe, *cat, handle, repo_root);
@@ -429,7 +434,9 @@ pub fn get_metadata_for(
             else {
                 return Ok(None);
             };
-            let mut fe = FileEntry::new(name.clone(), path, true, false);
+            let Ok(mut fe) = FileEntry::labeled_at_text(name.as_str(), &path, true, false) else {
+                return Ok(None);
+            };
             fe.permissions = 0o755;
             fe.icon_id = icon_for_category(*cat).to_string();
             populate_ref_columns(&mut fe, *cat, name, handle, repo_root);

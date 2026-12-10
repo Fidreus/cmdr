@@ -32,14 +32,23 @@ with `/` under it, so the paths the volume speaks are export-relative. No accoun
 - **The bodies speak `AppPath`**: every one takes the typed path and gets its server path from `RemoteRoot::to_remote`;
   ❌ never `Path::file_name`/`parent`/`join` on an app or server path (on Windows they split `a\b`). A stat's name is
   the server path's last `/`-name. Server paths stay `String` (`paths::child_of`, `components`), POSIX on every host.
-- ❗ **The wire text keeps `RemoteRoot::to_app_path`'s spelling**: `Volume::root` (`app_root().app()`) and every row's
+- ❗ **The wire text keeps `RemoteRoot::to_app_path`'s spelling**: `Volume::root` (`app_root()`) and every row's
   `FileEntry.path` (`app_path_of`). Why: the export root's text is `nfs://h:2049/export/`, WITH its trailing `/`, and a
   canonical app path (`RemoteRoot::app`, `to_app`) drops it; the frontend compares root text (`path === root`). Pinned
   by `the_export_root_keeps_its_trailing_slash_on_the_wire`. The typed `to_app` serves only where an `AppPathBuf` is
   needed and `Eq` is component-wise (`patch_app_path`).
 - A server name no app path holds (a NUL) keeps today's row text; the patcher makes no patch for it. One holding an
-  escape-range code point keeps its literal row text too, and goes through the listed-text door both ways (#1310,
-  `crates/cmdr-fs/DETAILS.md` § "App paths"), so its patch and every request name it as listed.
+  escape-range code point spells through the server's own alphabet (bytes) both ways, the row escaping it as literal
+  (#1310, `crates/cmdr-fs/DETAILS.md` § "App paths"), so its patch and every request name it as listed.
+- **A server path inside this crate is SPELLED** (`paths.rs`'s header, Decision/Why): the bytes alphabet's app spelling
+  (`RemoteRoot::to_remote_spelled`), a name that isn't UTF-8 as its byte escape, a literal escape-range code point as
+  its four. Each name becomes the server's bytes only at the wire (`wire_name`, every LOOKUP, CREATE, MKDIR, REMOVE,
+  RMDIR, and RENAME), and a listed name or link target enters through `spelled_name` (`escape_bytes`). So the walk, the
+  handle cache, the poller, and the error paths keep one `String` per server path, and a listed `caf\xE9.txt` reads,
+  renames, and deletes as itself (`fake_volume_test.rs`'s
+  `a_name_that_isnt_utf8_is_read_renamed_and_deleted_by_its_own_bytes`). Rejected: `Vec<u8>` server paths, a rewrite of
+  every module for no gain over one decode at the wire. A link target that isn't UTF-8 is still not followed
+  (`follow_link`, pinned by `paths_test.rs`).
 
 ## Connecting
 
@@ -227,7 +236,7 @@ the length and date the caller wants.
 ### Listings and reads
 
 - **Listings**: `list_dir` pages of `dtpref` clamped to 8–128 KiB (about 600 entries each), `on_progress` per page, a
-  child folder's handle offered to the cache. A name that isn't UTF-8 is counted and left out (one `debug!`). A pane's
+  child folder's handle offered to the cache. A name that isn't UTF-8 lists by its byte escape (§ "App paths"). A pane's
   listing goes through `list_for_pane`, the poller's cue; a scan lists through `list_directory_impl` and never starts
   it.
 - **The read window** (`streams.rs`): `cmdr_fs`'s `ReadWindow` (shared with SFTP) over positioned READs of `rtpref`
@@ -372,8 +381,7 @@ folder edited on a connected place moves the live params (`NfsVolume::set_start_
   `app_path` (a typed path under the root, joined by the app path's own arithmetic), `scratch_dir_at`, and `clean_deep`,
   for this crate's cells and the app's suites (`nfs_transfer_*` in
   `apps/desktop/src-tauri/src/operations_host/backend_suites/`). `scratch_dir` is the `std::path` form those suites
-  still hold; it and `cmdr_fs::volume::conformance`'s `std::path` assertions cross through `std_path_of`, the crate's
-  one transition bridge, gone once both take app paths.
+  still hold, crossing through `std_path_of`, the crate's one transition bridge, gone once they take app paths.
 - **Scratch folders share the export root with the seeded tree**, and every worktree on the machine shares the stack, so
   a cell that lists the root skips `SCRATCH_PREFIX` names: another run's cell can be mid-flight there, and a cell that
   fails or hits the nextest cap never reaches its `clean_deep`. `scratch_dir` sweeps scratch folders older than an hour

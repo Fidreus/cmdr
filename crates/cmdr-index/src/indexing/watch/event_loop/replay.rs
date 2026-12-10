@@ -6,7 +6,7 @@
 //! (`process_live_batch`, `mark_pending_and_drain`) and the shared primitives
 //! (`merge_fs_events`, `open_read_conn_with_retry`) from the parent module.
 
-use crate::indexing::paths::app_text::native_text;
+use crate::indexing::paths::app_text::{self, native_text};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,7 +19,9 @@ use super::super::branches::{self, Admission, WatchScope};
 use super::super::watcher;
 use super::live::{drain_promoted, mark_pending_and_drain, process_live_batch, queue_admitted};
 use super::replay_chunks::{JournalPosition, ReplayCommits, load_deferred_rescans};
-use super::replay_cost::{ReplayBudget, ReplayWindow};
+use super::replay_cost::ReplayWindow;
+use super::replay_handover::{fall_back_over_budget, judge_pace};
+use super::replay_pace::{PACE_CHECK_EVERY, ReplayPace};
 use super::verification::run_background_verification;
 use super::{
     BacklogTracker, IngestionPressure, JOURNAL_GAP_THRESHOLD, LIVE_FLUSH_INTERVAL_MS, ReplayConfig,
@@ -60,7 +62,7 @@ const REPLAY_PRESSURE_CHECK_EVERY: u64 = 1_000;
 /// in chunks ([`ReplayCommits`]): every few thousand paths, and at each drain
 /// together with `UpdateLastEventId` and the rescans deferred so far, so the WAL
 /// stays bounded and a crash resumes from the last drain (`replay_chunks.rs`). A
-/// [`ReplayBudget`] caps the events delivered and paths processed; past it, a
+/// [`ReplayBudget`](super::replay_cost::ReplayBudget) caps the events delivered and paths processed; past it, a
 /// full reconcile is cheaper and the loop falls back.
 ///
 /// **Phase 2 (after HistoryDone):** Commit the final `UpdateLastEventId`, flush
@@ -89,11 +91,21 @@ pub(in crate::indexing) async fn run_replay_event_loop(
         work,
         ground,
         mut budget,
+        pace,
         chunks,
     } = config;
 
+    let pace_note = match pace {
+        Some(plan) => format!(
+            "pace judged every {}s toward id {} against a typical {}s walk",
+            PACE_CHECK_EVERY.as_secs(),
+            plan.target_event_id,
+            plan.walk_estimate.as_secs()
+        ),
+        None => "no pace check (too little walk history)".to_string(),
+    };
     log::info!(
-        "Replay: started (since_event_id={since_event_id}, estimated_total={estimated_total:?}, budget={} walked entries)",
+        "Replay: started (since_event_id={since_event_id}, estimated_total={estimated_total:?}, budget={} walked entries, {pace_note})",
         budget.limit()
     );
     log::info!(target: "stall_probe::reconciler", "replay_event_loop_started since_event_id={since_event_id}");
@@ -139,6 +151,7 @@ pub(in crate::indexing) async fn run_replay_event_loop(
     // Progress reporting interval
     let mut last_progress = Instant::now();
     let replay_start = Instant::now();
+    let mut pace = pace.map(|plan| ReplayPace::start(plan, since_event_id, replay_start));
 
     // Batch the replay's writes into explicit transactions: autocommitted, 50K+
     // writes take minutes, batched they take seconds. Batched in CHUNKS, though,
@@ -185,6 +198,23 @@ pub(in crate::indexing) async fn run_replay_event_loop(
                 event.event_id,
                 event.event_id.saturating_sub(since_event_id),
             );
+        }
+
+        // Is the walk the faster way to a current index now? Judged on the events
+        // processed so far, so what's still queued counts as work ahead.
+        if !event.flags.history_done
+            && let Some(check) = pace.as_mut().and_then(|pace| pace.check(Instant::now(), last_event_id))
+            && judge_pace(
+                &check,
+                event_rx.len(),
+                events.as_ref(),
+                &volume_id,
+                event_count,
+                &mut fallback_tx,
+            )
+        {
+            commits.abandon(&writer);
+            return Ok(());
         }
 
         // Whether the window drains on this event: always at HistoryDone (which
@@ -501,8 +531,8 @@ pub(in crate::indexing) async fn run_replay_event_loop(
     // per-subtree-throttles them at background QoS, so a churn-heavy gap catches up
     // subtree by subtree. The genuine full-scan fallbacks (journal purge, the
     // cost budget, the RAM guard, watcher overflow) remain.
-    for path in pending_rescans {
-        reconciler.route_must_scan_sub_dirs(std::path::PathBuf::from(path), &writer);
+    for native in pending_rescans.iter().filter_map(|text| app_text::local_path(text)) {
+        reconciler.route_must_scan_sub_dirs(native.into_owned(), &writer);
     }
 
     let mut live_count = 0u64;
@@ -671,33 +701,6 @@ fn send_replay_deletes(deletes_to_send: Vec<WriteMessage>, work: &VolumeWork, wr
         let _ = writer.send(message);
     }
     deletes::batch_sent(work.volume_id());
-}
-
-/// Give up on a replay whose next event or window would go past its cost budget: a full
-/// reconcile brings the index current for less. Nothing is lost by stopping
-/// here, because the walk that follows reads the disk whole.
-fn fall_back_over_budget(
-    events: &dyn EventSink,
-    volume_id: &str,
-    budget: &ReplayBudget,
-    event_count: u64,
-    fallback_tx: &mut Option<tokio::sync::oneshot::Sender<RescanReason>>,
-) {
-    emit_rescan_notification(
-        events,
-        volume_id,
-        RescanReason::ReplayOverflow,
-        format!(
-            "Replay would cost more than walking the index's {} after {} (spent {} walked entries' worth); \
-             a full reconcile is cheaper.",
-            pluralize(budget.limit(), "entry"),
-            pluralize(event_count, "event"),
-            budget.spent(),
-        ),
-    );
-    if let Some(tx) = fallback_tx.take() {
-        let _ = tx.send(RescanReason::ReplayOverflow);
-    }
 }
 
 /// Defer a rescan anchor into the replay-phase pending set. Shared by

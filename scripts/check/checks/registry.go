@@ -76,6 +76,21 @@ var AllChecks = []CheckDefinition{
 		Run:          RunClippyMimalloc,
 	},
 	{
+		ID:          "desktop-rust-clippy-e2e-features",
+		CpuWeight:   8,
+		Nickname:    "clippy-e2e-features",
+		DisplayName: "clippy with the E2E features",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		// Slow: a build directory of its own, cold on a fresh machine, so only
+		// `pnpm check pre-land` (and naming it) pays for it.
+		IsSlow:    true,
+		NotInCI:   "CI's E2E lanes build the app with these same features, so a break there is already red in CI; this lane catches it before the push, through `pnpm check pre-land`",
+		DependsOn: []string{"desktop-rust-clippy"},
+		Inputs:    inputs(rustCompileInputs, []string{"clippy.toml"}),
+		Run:       RunClippyE2EFeatures,
+	},
+	{
 		ID:          "desktop-rust-rustdoc",
 		CpuWeight:   4,
 		Nickname:    "rustdoc",
@@ -506,6 +521,17 @@ var AllChecks = []CheckDefinition{
 		Run:         RunAppPathStdBridge,
 	},
 	{
+		ID:          "desktop-rust-app-path-text-exit-ban",
+		Nickname:    "app-path-text-exit-ban",
+		DisplayName: "app-path-text-exit-ban",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		DependsOn:   nil,
+		IsFast:      true,
+		Inputs:      []string{"clippy.toml", "crates/*/clippy.toml"},
+		Run:         RunAppPathTextExitBan,
+	},
+	{
 		ID:          "desktop-rust-lock-poison",
 		Nickname:    "lock-poison",
 		DisplayName: "lock-poison",
@@ -604,14 +630,11 @@ var AllChecks = []CheckDefinition{
 		DisplayName: "bindings-fresh",
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
-		// The committed bindings.ts is the macOS command surface (Cmdr ships
-		// macOS-only). Platform-gated #[tauri::command]s (clipboard, Linux-only
-		// mount commands; see ipc.rs) mean regenerating on a Linux CI runner
-		// produces a DIFFERENT surface, so the check would always report
-		// "stale" there against the canonical macOS file. It stays a local
-		// pre-commit check on macOS (the canonical platform); CI on Linux
-		// fundamentally can't validate macOS bindings.
-		NotInCI:   "regen is platform-specific; the committed bindings.ts is the macOS surface, which a Linux CI runner can't reproduce",
+		// The committed bindings.ts is the macOS command surface: platform-gated
+		// #[tauri::command]s (clipboard, Linux-only mount commands; see ipc.rs) make a
+		// Linux or Windows regen differ, so CI runs it in the macOS lane alone
+		// (`macos-lane.yml`). It sat out of CI before that lane existed, and a
+		// day of Rust edits landed without their regen (#1225's `FileEntry` split).
 		DependsOn: nil,
 		Inputs:    inputs(rustCompileInputs, []string{"pnpm-lock.yaml"}),
 		Run:       RunDesktopBindingsFresh,

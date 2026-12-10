@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Temaläge",
+  "settings.theme.mode.label": "Ljust eller mörkt läge",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Ljust",
   "@settings.theme.mode.opt.light": {
@@ -35,6 +35,196 @@
   "settings.theme.mode.keywords": "tema, mörkt, ljust, mörkt läge, ljust läge, nattläge, läge, utseende, färg",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Tema",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Ge Cmdr nya färger med ett inbyggt tema eller din egen temafil.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "färgschema, palett, färger, egen, anpassad, skal, stil, retro, mörk, ljus",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's own name, kept as is (brand)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retroblå",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klassisk grå",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholders only; Swedish writes a short aside in parentheses too (style.md typography)."
+  },
+  "settings.theme.option.openFolder": "Öppna temamappen",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Skapa temamall",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Kontrollerar…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Teman kräver Safari 16.4 eller senare. Uppdatera macOS för att använda dem.} other {Teman kräver en nyare version av systemets webbvy. Uppdatera systemet för att använda dem.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Styrs av ditt tema. Välj ett annat tema för att ändra inställningen.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Ditt temas färg",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr kunde inte skapa temamappen. Kontrollera att Cmdrs appdatamapp inte är skrivskyddad.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Disken tog för lång tid på sig att svara. Försök igen om en stund.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Inga problem i <code>{fileName}</code>. Ändringar syns här varje gång du sparar.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {En sak att rätta i <code>{fileName}</code>:} other {{countText} saker att rätta i <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Det här temat har bara mörka färger, så i ljust läge visar Cmdr sitt eget utseende.} other {Det här temat har bara ljusa färger, så i mörkt läge visar Cmdr sitt eget utseende.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Rad {lineText}, kolumn {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> har ett problem} other {<code>{fileName}</code> har {countText} problem}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {Och ett till.} other {Och {countText} till.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Öppna filen",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Visa alla problem",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Det här är inte giltig TOML. Kontrollera om det saknas ett citattecken eller en hakparentes, eller om en nyckel står två gånger.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr känner inte till <code>{key}</code> och hoppar över den raden.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr känner inte till <code>{key}</code>. Menade du <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> behöver en färg som <code>#4b8fe0</code>, men <code>{value}</code> är ingen färg.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> behöver en ogenomskinlig färg eftersom färgen också fyller fönstret. Ta bort genomskinligheten.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> ska vara en lista med typsnittsnamn inom citattecken som slutar med en allmän familj som <code>monospace</code>. <code>{value}</code> följer inte det formatet.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> ska vara ett heltal från {minText} till {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> ska vara text inom citattecken.} appearance {<code>{key}</code> ska vara <code>light</code>, <code>dark</code> eller <code>system</code> inom citattecken.} builtInId {<code>{key}</code> ska vara id för ett inbyggt tema inom citattecken, som <code>retro-blue</code>.} color {<code>{key}</code> ska vara en färg inom citattecken, som <code>#4b8fe0</code>.} accentColor {<code>{key}</code> ska vara en färg som <code>#4b8fe0</code>, eller <code>system</code>, inom citattecken.} opaqueColor {<code>{key}</code> ska vara en ogenomskinlig färg inom citattecken, som <code>#4b8fe0</code>.} fontStack {<code>{key}</code> ska vara en lista med typsnittsnamn inom citattecken som slutar med en allmän familj som <code>monospace</code>.} integer {<code>{key}</code> ska vara ett heltal.} other {<code>{key}</code> ska vara en sektion med nycklar, inte ett enskilt värde.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> kan inte stå under <code>[light]</code>. Flytta nyckeln högst upp i filen, ovanför alla sektioner.} dark {<code>{key}</code> kan inte stå under <code>[dark]</code>. Flytta nyckeln högst upp i filen, ovanför alla sektioner.} other {Cmdr har ingen sektion som heter <code>{key}</code>. Flytta nycklarna därifrån högst upp i filen, eller in under <code>[light]</code> eller <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr har inget inbyggt tema som heter <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Nyckeln <code>{key}</code> är reserverad för färger per filtyp, som kommer i en senare version. Cmdr kontrollerar nyckeln men använder den inte än.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Ett problem till visas inte. Rätta de här först.} other {{countText} problem till visas inte. Rätta de här först.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Temafilen är tom, så Cmdr behåller ditt senaste fungerande tema.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Temafilen är större än {sizeText}, så Cmdr behåller ditt senaste fungerande tema.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Temafilen är inte ren text, så Cmdr behåller ditt senaste fungerande tema. Spara filen som UTF-8-text.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Det valda temat är inte en fil som Cmdr kan läsa. Välj ett annat tema.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr kan inte öppna temafilen just nu, så Cmdr behåller ditt senaste fungerande tema. Kontrollera att du själv kan öppna filen.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Temafilen finns inte längre, så Cmdr behåller ditt senaste fungerande tema. Lägg tillbaka filen eller välj ett annat tema.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Temafilen heter nu <code>{newName}</code>. Välj den igen i listan Tema för att fortsätta använda den.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Temafilen fanns inte när Cmdr startade. Lägg filen i temamappen eller välj ett annat tema.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Det finns ingen temamapp än. Välj ”Öppna temamappen”, lägg till din fil och kör sedan ”Läs in temat på nytt”.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Temamappen innehåller fler temafiler än listan kan visa, så listan visar de första {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> anger typsnitt som inte är installerade (<code>{stack}</code>), så Cmdr använder ett reservtypsnitt.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Kontrasten för objektnamn är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} mutedText {Kontrasten för storlekar och datum är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} cursorText {Kontrasten för objektet under markören är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionText {Kontrasten för markerade objekt är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionCursorText {Kontrasten för ett markerat objekt under markören är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionUnfocusedCursorText {Kontrasten för ett markerat objekt under den andra panelens markör är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} errorText {Kontrasten för problemmeddelanden är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} other {Kontrasten för konturerna på fält och knappar är {ratioText}:1. För att de ska synas tydligt behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Appfärg",
   "@settings.appearance.appColor.label": {
@@ -594,9 +784,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Appaket",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Vad Retur gör",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-arkiv",
   "@settings.archives.zip.label": {
@@ -606,9 +796,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Vad Retur gör med en zip-fil.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Vad Retur gör med ett arkiv: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Dokument och paket",
   "@settings.archives.ooxml.label": {
@@ -618,9 +808,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Vad Retur gör med en .docx, .xlsx, .pptx, .jar eller .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Vad Retur gör med ett dokument eller paket: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Appaket",
   "@settings.archives.bundle.label": {
@@ -630,9 +820,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Vad Retur gör med en .app, .bundle eller .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Vad Retur gör med ett appaket: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Tryck på <openKey></openKey> för att öppna filen i tillhörande app i stället.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Tryck på <browseKey></browseKey> för att bläddra i filen i stället.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Tryck på <openKey></openKey> för att alltid öppna eller <browseKey></browseKey> för att alltid bläddra i innehållet.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Bläddra",
   "@settings.archives.opt.browse": {
@@ -2032,7 +2234,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "Synkronisera mappar körs inte om den skulle radera en större andel än så av objekten på ena sidan. Det stoppar en spegling från en tom eller fel mapp innan den tömmer den andra. 100 stänger av kontrollen.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "synka, synkronisering, spegla, radera, ta bort, gräns, säkerhet, skydd, spärr, procent, andel",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2331,6 +2533,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Appar för filtyper",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som macOS väljer.} windows {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som Windows väljer.} other {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som systemet väljer.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Inga regler än, så varje fil öppnas i sin vanliga app.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Lägg till regel…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Redigera",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Ta bort",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Appen {appName} är inte installerad",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Retur bläddrar i filer som slutar på {extensions}. Tryck på <openKey></openKey> för att öppna dem i {appName}.",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Retur bläddrar i filer som slutar på {extensions}. Använd ”Öppna i tillhörande app” för att öppna dem i {appName}.",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Ny regel",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Regel för {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Filtillägg",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Till exempel flac, mp3. Skilj dem åt med kommatecken eller mellanslag.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Öppna med",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Välj app",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Välj app…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Spara",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Avbryt",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Välj vilken app de här filerna ska öppnas med.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr kunde inte spara den här regeln. Försök igen om en stund.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Skriv minst ett filtillägg, till exempel flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "”{extension}” ser inte ut som ett filtillägg.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": ".{extension} finns redan i en annan regel, som öppnar filerna med {appName}. Ta bort filtillägget från den regeln först.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} finns redan i en annan regel. Ta bort filtillägget från den regeln först.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Reglerna ändrades medan du redigerade. Kontrollera listan och spara sedan igen.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Sparad. Filer som slutar på {extensions} öppnas nu med {appName}.",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Tog bort regeln för {extensions}.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "öppna med, öppna alltid med, standardapp, standardprogram, filtyp, filtyper, filassociation, filkoppling, filtillägg, regel, regler, välj app, koppla app, öppna filer, filöppning",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "När en annan app kör ”Visa i Finder” öppnar Cmdr den mappen med filen under markören. I övrigt är Finder fortfarande din förvalda filhanterare.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2454,6 +2768,10 @@
   "settings.section.archives": "Arkiv",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Öppning av filer",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Dubbelklicka på panelens bakgrund för att gå upp till den överordnade mappen",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2916,9 +3234,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Vad Retur gör med arkiv och appaket: bläddra i dem, öppna eller fråga.",
+  "settings.summary.archives": "Zip- och 7z-arkiv som Cmdr skapar: formatet och hur hårt de komprimeras.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Vad Retur gör med arkiv och appaket samt vilken app som öppnar varje filtyp.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Aviseringar om hämtningar, den globala genvägen för att hoppa till den senaste hämtningen och varningar om lågt diskutrymme.",
   "@settings.summary.notifications": {

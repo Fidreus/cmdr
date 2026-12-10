@@ -129,7 +129,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
     use cmdr_fs::volume::CopyScanResult as CSR;
     let one_photo = || {
         vec![(
-            PathBuf::from("/photo.jpg"),
+            crate::testing::app_path_buf("/photo.jpg"),
             CSR {
                 file_count: 1,
                 dir_count: 0,
@@ -146,7 +146,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
         preview_id.clone(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Transfer,
-            vec![PathBuf::from("/photo.jpg")],
+            crate::testing::app_path_bufs(["/photo.jpg"]),
             1,
             15,
             15,
@@ -196,7 +196,7 @@ async fn test_stop_conflict_does_not_rescan_source_when_hint_provided() {
         "test-preview-id-stop".to_string(),
         CachedScanResult::from_volume_batch(
             crate::types::ScanPreviewPurpose::Transfer,
-            vec![PathBuf::from("/photo.jpg")],
+            crate::testing::app_path_bufs(["/photo.jpg"]),
             1,
             15,
             15,
@@ -611,15 +611,9 @@ async fn test_pre_known_conflicts_bulk_skip_on_real_local_volumes() {
         "test-op-bulk-skip-real-fs",
         &state,
         Arc::clone(&source),
-        &crate::testing::app_paths_of(&[
-            PathBuf::from("a.txt"),
-            PathBuf::from("b.txt"),
-            PathBuf::from("c.txt"),
-            PathBuf::from("d.txt"),
-            PathBuf::from("e.txt"),
-        ]),
+        &["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"].map(|name| crate::testing::under_root(&*source, name)),
         Arc::clone(&dest),
-        &crate::testing::app_path_of(Path::new("")),
+        &crate::testing::under_root(&*dest, ""),
         &config,
     )
     .await;

@@ -139,6 +139,13 @@ cmdr-multi-rename = { path = "../../../crates/cmdr-multi-rename" }
 # Synchronize folders' comparison, plan, guards, profiles, and grid (#871); this crate
 # hosts its sessions and presets file (`src/sync/`), and the write engine runs its plan.
 cmdr-sync = { path = "../../../crates/cmdr-sync" }
+# Custom themes minus I/O: the key table, parsing, the merge, completion into the payload,
+# the starter file, and the built-ins; this crate hosts it (`src/themes/`: the themes
+# folder, safe reads, last good, the commands, and the event).
+cmdr-theme = { path = "../../../crates/cmdr-theme" }
+# Canonical paths without Windows' `\\?\` prefix, so the themes folder and a theme file
+# in it compare as the same folder (`themes/folder.rs`). Plain `canonicalize` elsewhere.
+dunce = "1.0.5"
 # The filename collator the panes sort with. The write engine names it from
 # here rather than through `cmdr-listing`'s re-export, so it never needs the
 # listing engine for one type.
@@ -168,6 +175,11 @@ tauri-plugin-opener = "2"
 tauri-plugin-mcp-bridge = "0.13"
 tauri-plugin-store = "2"
 tauri-plugin-dialog = "2.6"
+# Only for `rfd::take_panel_refused` (our vendored patch, `vendor/rfd/CMDR-PATCH.md` Change 3):
+# telling a file picker macOS refused to make from a cancel (`native_picker.rs`); `false` on the
+# other OSes. The plugin's own backend, so already in the tree; no default features, so it adds
+# none to what the plugin enables.
+rfd = { version = "0.18", default-features = false }
 tauri-plugin-notification = "2.8.1"
 # Global system-wide keyboard shortcut (default ⌃⌥⌘J for "reveal latest download"). On
 # macOS, the plugin uses Carbon's `RegisterEventHotKey` so it needs no extra TCC grant
@@ -244,7 +256,7 @@ reqwest = { version = "0.13", features = ["cookies", "json", "rustls", "stream",
 # The one door every HTTP client is built through: proxy routing the way macOS decides it.
 cmdr-http = { path = "../../../crates/cmdr-http" }
 # MCP server. `rmcp` is the official Rust SDK; ❌ never its `local` feature (its handlers would stop being `Send`).
-rmcp = { version = "=3.12.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-streamable-http-server"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "process"] }
 futures-util = "0.3"
@@ -291,7 +303,7 @@ rand = "0.10"
 # reasoning items, Gemini per-part thought signatures, Mistral `thinking` chunks, and OpenRouter's
 # streamed `reasoning_details` round-trip (`src/agent/llm/DETAILS.md` § Reasoning round-trip).
 # Solo maintainer; MIT/Apache-2.0; ~25k LOC if we ever need to fork.
-genai = "=0.7.6"
+genai = "=0.7.7"
 # Type-safe IPC: typed Rust↔TS bindings for tauri commands and events.
 # Generated `bindings.ts` lands in `apps/desktop/src/lib/ipc/`; the frontend
 # imports `commands.commandName(args)` instead of `invoke('command_name', ...)`.
@@ -321,7 +333,7 @@ mdns-sd = { version = "0.22.0", features = ["logging"] }
 # SMB2/3 protocol client for share enumeration (pure Rust, pipelined I/O).
 # When bumping: also re-vendor the test containers per
 # apps/desktop/test/smb-servers/.compose/VENDORED.md
-smb2 = { version = "0.43.3", features = ["serde"] }
+smb2 = { version = "0.44.0", features = ["serde"] }
 # The MTP backend: device discovery, the PTP session layer, and the `Volume` over
 # one device storage. No `tauri` in its tree, so `cargo check -p cmdr-mtp`
 # verifies it without building the app. The hotplug watcher, the ptpcamerad
@@ -384,6 +396,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_Graphics_Gdi",
     "Win32_NetworkManagement_WNet",
     "Win32_Security",
+    # SMB OS mounts' Credential Manager entries (`network/os_mount/platform/windows/`).
+    "Win32_Security_Credentials",
     "Win32_Storage_FileSystem",
     "Win32_Storage_Packaging_Appx",
     "Win32_Storage_Vhd",
@@ -395,6 +409,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Ioctl",
     "Win32_System_Kernel",
     "Win32_System_Memory",
+    # The launch pipe's sender (`shell_open/pipe.rs`): waiting out a busy pipe and naming the
+    # server's process so it may take the foreground.
+    "Win32_System_Pipes",
     "Win32_System_ProcessStatus",
     "Win32_System_Registry",
     "Win32_System_SystemInformation",
@@ -419,8 +436,14 @@ windows = { version = "0.62", features = [
     "UI_ViewManagement",
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    # The jump list (`shell_open/taskbar.rs`): `ICustomDestinationList` and shell links whose
+    # row text is `PKEY_Title`, set through `IPropertyStore` as a `VT_LPWSTR` `PROPVARIANT`.
+    "Win32_Storage_EnhancedStorage",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    # A virtual drag's data object, made in the multithreaded apartment and handed to the UI
+    # thread as a proxy (`commands/file_system/drag/platform/windows/virtual_files/`).
+    "Win32_System_Com_Marshal",
     # The file clipboard (`clipboard/platform/windows.rs`): `CF_HDROP` and `Preferred DropEffect`
     # through the plain clipboard API, and `Paste Succeeded` on the source's `IDataObject`, whose
     # `STGMEDIUM` needs `StructuredStorage` (and Gdi, above).
@@ -429,11 +452,17 @@ windows = { version = "0.62", features = [
     "Win32_System_Memory",
     "Win32_System_Ole",
     "Win32_System_SystemServices",
+    "Win32_System_Variant",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
+# Toasts under Cmdr's own AppUserModelID (`notifications/platform/windows.rs`, `platform/windows/app_identity.rs`):
+# the crate `tauri-plugin-notification` sends through, already in the lockfile, which lets the
+# caller name the ID where the plugin always passes the bundle identifier.
+notify-rust = "4.18"
 # Secrets in Windows Credential Manager (`secrets/platform/windows/`): the `keyring-core` backend
 # from the same maintainers as the Linux Secret Service one, so both arms share one API.
 keyring-core = "1.1.0"
@@ -540,7 +569,7 @@ block2 = "0.6"
 # indexer's FSEvents layer too: unlike `notify`, it hands us every event, so a dropped-events or
 # must-scan signal anchored above the pane's folder still reaches it.
 cmdr-fsevent-stream = { path = "../../../crates/fsevent-stream" }
-# Whether the user turned Cmdr's notifications off (`notifications.rs`): the notification plugin
+# Whether the user turned Cmdr's notifications off (`notifications/platform/macos.rs`): the notification plugin
 # posts through `NSUserNotificationCenter`, which can't say, so we ask `UNUserNotificationCenter`.
 # Already in the lockfile through the objc2 family (published 2025-10-04). UserNotifications
 # arrived in macOS 10.14, under the 10.15 floor.

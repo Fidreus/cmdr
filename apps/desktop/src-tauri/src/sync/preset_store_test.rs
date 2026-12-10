@@ -3,9 +3,7 @@
 //! The list ops themselves are `cmdr_sync::presets`', tested there.
 
 use cmdr_sync::model::{CompareBy, CompareOptions, SyncMode};
-use cmdr_sync::presets::{
-    MAX_PRESETS, SyncLocation, SyncPreset, SyncPresetMove, delete_in, move_in, rename_in, save_in,
-};
+use cmdr_sync::presets::{MAX_PRESETS, PresetMove, SyncLocation, SyncPreset, delete_in, move_in, rename_in, save_in};
 
 use super::preset_store::PresetStore;
 
@@ -45,7 +43,7 @@ fn the_order_and_settings_survive_a_restart() {
     save(&writer, &path, preset("b", "Music"));
     let answer = save(&writer, &path, preset("c", "Docs"));
     assert_eq!(names(&answer), ["Photos", "Music", "Docs"], "an edit answers the list");
-    writer.edit_at(Some(&path), "a move", |list| move_in(list, "c", SyncPresetMove::Up));
+    writer.edit_at(Some(&path), "a move", |list| move_in(list, "c", PresetMove::Up));
 
     let reader = PresetStore::new();
     reader.load_at(&path);

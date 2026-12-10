@@ -176,13 +176,21 @@ describe('isDriveRow — index-affordance eligibility', () => {
    * A cloud provider's own mount (pCloud's `pcloudfs`, CloudMounter) reads every
    * entry over a round trip to that provider's daemon, so a drive index would
    * spend hours building a picture the next sync from another device invalidates.
-   * ❗ Its `~/Library/CloudStorage` cousin is an ordinary folder on the data
-   * volume and stays indexable, which is why this keys on the typed flag rather
-   * than on the CLOUD category the two share.
+   * The mount's id is a `path-` one, so the flag is what catches it.
    */
-  it('excludes a cloud provider mount but not a cloud folder on the data volume', () => {
-    expect(isDriveRow(vol({ category: 'cloud_drive', isCloudMount: true }))).toBe(false)
-    expect(isDriveRow(vol({ category: 'cloud_drive', isCloudMount: false }))).toBe(true)
+  it('excludes a cloud provider mount', () => {
+    expect(isDriveRow(vol({ id: 'path-pcloud', category: 'cloud_drive', isCloudMount: true }))).toBe(false)
+  })
+
+  /**
+   * Regression anchor for `ERR-T52CG`: a cloud drive's `~/Library/CloudStorage`
+   * (or iCloud) folder sits on the startup disk, so `root`'s index already holds
+   * it. A badge on its row read "not indexed" and offered "Turn on indexing",
+   * which the backend refuses as `cloud_drive`.
+   */
+  it('excludes a cloud drive folder, which the startup disk index already covers', () => {
+    expect(isDriveRow(vol({ id: 'cloud-dropbox', category: 'cloud_drive' }))).toBe(false)
+    expect(isDriveRow(vol({ id: 'cloud-expandrive', category: 'cloud_drive' }))).toBe(false)
   })
 
   it('still excludes favorites and the synthetic network / search-results rows', () => {

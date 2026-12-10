@@ -1369,7 +1369,7 @@
     "confidence": "high",
     "exceptions": {
       "askCmdr.renameReview.title": "Granska namnbyten: namnbyte already implies files, and the title is the settled one.",
-      "menu.bar.file": "Apple's menu-bar title for File is Arkiv.",
+      "menu.bar.file": "The File menu title is Arkiv in every branch: Apple's title, the Microsoft TBX File menu, Thunar, and KDE kxmlgui6.po.",
       "viewer.error.noPath": "File path is sökväg; a fil- prefix adds nothing.",
       "errors.listing.couldntReadUnknown.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
       "errors.listing.diskReadProblem.suggestion": "the windows branch's only File is the app name File Explorer → Utforskaren",
@@ -2339,7 +2339,7 @@
     "sources": "Finder's wording for an evicted file (per the online-only warning pass); not re-verified in the pile"
   },
   "open": {
-    "accept": ["öppen", "öppet"],
+    "accept": ["öppen", "öppet", "öppning"],
     "chosen": "öppna",
     "confidence": "high",
     "exceptions": {
@@ -2757,7 +2757,7 @@
     "sources": "macOS WorkflowKit, AppStoreKit (Relevans), macOS 26.6.2, 2026-09-06"
   },
   "reload": {
-    "accept": ["läsa in", "läs in"],
+    "accept": ["läsa in", "läs in", "läste in"],
     "chosen": "läs in på nytt",
     "confidence": "high",
     "exceptions": {
@@ -3073,7 +3073,7 @@
     "chosen": "visa",
     "confidence": "high",
     "exceptions": {
-      "menu.bar.view": "Apple's menu-bar title for View is Innehåll (Finder and Safari)."
+      "menu.bar.view": "The macos branch is Apple's Innehåll (Finder and Safari); the windows and other branches say Visa (Microsoft TBX View menu item, Thunar, Dolphin)."
     },
     "forms": "See {count} favorites → Visa {count} favoriter; the F3 command Visa; se is looking at something (Se vad som ändrats, Se varför)",
     "sources": "catalog"
@@ -4096,8 +4096,9 @@
   "theme": {
     "chosen": "tema",
     "confidence": "high",
-    "forms": "macOS theme color → temafärg; Windows and Linux say accentfärg",
-    "sources": "catalog settings.appearance.appColor.opt.system (Systemets temafärg); MS TBX accent color → accentfärg, 2026-11-13"
+    "forms": "macOS theme color → temafärg; Windows and Linux say accentfärg; theme file → temafil; themes folder → temamappen; Reload theme → Läs in temat på nytt; starter theme → temamall",
+    "sources": "catalog settings.appearance.appColor.opt.system (Systemets temafärg); MS TBX accent color → accentfärg, 2026-11-13",
+    "note": "tema is the color theme only; the light/dark/system switch is theme-mode (Ljust eller mörkt läge), never temaläge."
   },
   "language": {
     "chosen": "språk",
@@ -4371,5 +4372,62 @@
     "forms": "upload times → när filerna laddades upp; Finder's sync-status badge Uploading → Skickar (sync ruling)",
     "note": "Microsoft's upload → ladda upp / uppladdning (sv TBX). macOS has no plain verb: its Finder badges say Skickar (NE88.6) and Överför (AXBADGE7), and Överför would clash with the transfer ruling. Unlike download (hämta, never ladda ner), Swedish has no everyday alternative to ladda upp.",
     "sources": "MS terminology sv TBX (upload → ladda upp, uppladdning); macOS Finder LocalizableMerged NE88.6 Skickar, AXBADGE7 Överför"
+  },
+  "developer-mode": {
+    "chosen": "utvecklarläge",
+    "confidence": "high",
+    "sources": "Microsoft terminology SWEDISH.tbx: developer mode → utvecklarläge"
+  },
+  "open-with": {
+    "chosen": "Öppna med",
+    "accept": ["öppna med", "öppnar", "öppnas med", "öppna alltid med", "Öppna i standardappen", "standardappen"],
+    "forms": "the Open With label → Öppna med (ellipsis only where English has one: Öppna med…); Always Open With → Öppna alltid med; open with the default app → Öppna i standardappen (fileExplorer.archiveEnterMenu.open); prose → öppnar … med {app}",
+    "confidence": "confirmed",
+    "sources": "macOS AppKit MenuCommands Open With → Öppna med, Finder N152 / FR18 / N161 (Öppna alltid med); Microsoft SWEDISH.tbx Open with → Öppna med; Nautilus and Thunar Öppna med",
+    "exceptions": {
+      "settings.openRules.announce.saved": "prose: öppnas nu med splits the phrase with the adverb nu; the verb and preposition are the ruled ones"
+    }
+  },
+  "open-rule": {
+    "chosen": "regel",
+    "accept": ["regeln", "regler", "reglerna", "Cmdr-regel"],
+    "forms": "the submenu → Cmdr-regel för .{ext}-filer; Remove the rule → Ta bort regeln; Add a rule… → Lägg till regel…; Edit rules → Redigera regler",
+    "confidence": "high",
+    "sources": "Microsoft SWEDISH.tbx rule (condition-action pair) → regel; git.po ignoreringsregler"
+  },
+  "theme-mode": {
+    "chosen": "ljust eller mörkt läge",
+    "confidence": "high",
+    "forms": "label Ljust eller mörkt läge; options Ljust / Mörkt / System",
+    "avoid": [
+      {
+        "form": "temaläge",
+        "why": "reads as a mode of the color theme (tema), which is a separate setting in the same card"
+      }
+    ],
+    "sources": "MS TBX dark mode → mörkt läge, Light Mode → Ljust läge; catalog settings.theme.mode.opt.light/dark (Ljust, Mörkt); fr/hu use the same light-or-dark shape, 2026-12-10"
+  },
+  "dark-mode": {
+    "chosen": "mörkt läge",
+    "confidence": "high",
+    "accept": ["ljust läge", "mörkt", "ljust"],
+    "forms": "light mode → ljust läge; in light mode → i ljust läge",
+    "sources": "MS TBX dark mode → mörkt läge, Light Mode → Ljust läge, 2026-12-10"
+  },
+  "font": {
+    "chosen": "typsnitt",
+    "confidence": "high",
+    "accept": ["typsnittsnamn", "reservtypsnitt"],
+    "forms": "font names → typsnittsnamn; fallback font → reservtypsnitt",
+    "sources": "macOS AppKit FontManager (Font → Typsnitt); GNOME Nautilus (Typsnitt); catalog aboutThis.kind.font (Typsnitt); MS TBX and KDE say teckensnitt, 2026-12-10",
+    "windows": {
+      "chosen": "teckensnitt",
+      "note": "MS TBX font → teckensnitt. No per-OS key names a font yet; the theme-file messages are plain values and keep the macOS typsnitt (queued as a possible per-OS split)."
+    }
+  },
+  "plain-text": {
+    "chosen": "ren text",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER (Plain Text → Ren text); MS TBX says oformaterad text, 2026-12-10"
   }
 }

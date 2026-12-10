@@ -19,7 +19,7 @@ fn make_entry_in(name: &str, dir: &str, size: Option<u64>) -> FileEntry {
         permissions: 0o644,
         owner: "user".to_string(),
         group: "group".to_string(),
-        ..FileEntry::new(name.to_string(), format!("{}/{}", dir, name), false, false)
+        ..FileEntry::test_row(name, format!("{}/{}", dir, name), false, false)
     }
 }
 
@@ -186,7 +186,7 @@ async fn test_handle_directory_change_refreshes_from_volume() {
     // Insert stale cache with only X
     let listing = TestListing::new()
         .volume(&volume_id)
-        .path(dir_path.as_str())
+        .path(&*dir_path.wire())
         .entries(vec![make_entry_in("x.txt", "/testdir", Some(100))])
         .insert(crate::listing_host::listings(), "watcher-hdc");
 
@@ -226,7 +226,7 @@ async fn test_handle_directory_change_detects_new_entries() {
     // Cache reflects current state (A only)
     let listing = TestListing::new()
         .volume(&volume_id)
-        .path(dir_path.as_str())
+        .path(&*dir_path.wire())
         .entries(vec![make_entry_in("a.txt", "/testdir", Some(100))])
         .insert(crate::listing_host::listings(), "watcher-new-entries");
 
@@ -287,7 +287,7 @@ fn entries_that_went_with_a_replaced_watch_root_leave_the_listing() {
     // whatever else the shared volume registry holds.
     let listing = TestListing::new()
         .volume(&unique_test_id("watch-root-replaced-vol"))
-        .path(crate::test_support::native_app_path(&watched).as_str())
+        .path(&*crate::test_support::native_app_path(&watched).wire())
         .entries(
             list_directory_core(&watched, &crate::listing_host::backends::AppListings).expect("the fresh dir lists"),
         )
@@ -350,7 +350,7 @@ fn a_detached_arm_attaches_the_watch() {
     std::fs::create_dir(&watched).expect("scratch dir is writable");
 
     let listing = TestListing::new()
-        .path(crate::test_support::native_app_path(&watched).as_str())
+        .path(&*crate::test_support::native_app_path(&watched).wire())
         .insert(crate::listing_host::listings(), "detached-arm-attaches");
     assert!(!is_watching(listing.id()), "nothing should be watching before the arm");
 
@@ -431,7 +431,7 @@ fn a_detached_arm_rereads_a_change_that_landed_while_it_was_in_flight() {
     // `list_directory_core` fallback, a real readdir.
     let listing = TestListing::new()
         .volume(&unique_test_id("arm-in-flight-vol"))
-        .path(crate::test_support::native_app_path(&watched).as_str())
+        .path(&*crate::test_support::native_app_path(&watched).wire())
         .entries(
             list_directory_core(&watched, &crate::listing_host::backends::AppListings).expect("the fresh dir lists"),
         )
@@ -547,7 +547,7 @@ fn rewrite_a_dotfile_beside_a_visible_file(
     // An unregistered volume id, so the index enrich and the volume registry stay out of it.
     let listing = TestListing::new()
         .volume(&unique_test_id(&format!("{tag}-vol")))
-        .path(crate::test_support::native_app_path(&scratch).as_str())
+        .path(&*crate::test_support::native_app_path(&scratch).wire())
         .include_hidden(hidden)
         .entries(
             list_directory_core(&scratch, &crate::listing_host::backends::AppListings).expect("the fresh dir lists"),
@@ -590,7 +590,7 @@ fn a_dotfile_write_reaches_a_pane_showing_dotfiles() {
 
     let queued: Vec<_> = pending_changes(listing.engine(), listing.id())
         .into_iter()
-        .map(|c| (c.change_type, c.entry.name))
+        .map(|c| (c.change_type, c.entry.name.wire().into_owned()))
         .collect();
     assert_eq!(queued, vec![(DiffChangeType::Modify, ".zsh_history".to_string())]);
 }

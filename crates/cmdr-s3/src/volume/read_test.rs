@@ -28,10 +28,10 @@ async fn read_all(volume: &S3Volume, path: &AppPath) -> Vec<u8> {
     let mut stream = volume
         .open_read_stream(path)
         .await
-        .unwrap_or_else(|e| panic!("opening {}: {e:?} ({FIXTURE})", path.as_str()));
+        .unwrap_or_else(|e| panic!("opening {}: {e:?} ({FIXTURE})", path.wire()));
     let mut out = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
-        out.extend_from_slice(&chunk.unwrap_or_else(|e| panic!("a chunk of {}: {e:?}", path.as_str())));
+        out.extend_from_slice(&chunk.unwrap_or_else(|e| panic!("a chunk of {}: {e:?}", path.wire())));
     }
     out
 }

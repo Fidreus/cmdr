@@ -8,7 +8,6 @@
 
 use std::sync::Arc;
 
-use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::host::VolumeHost;
 
 use super::storage_path::storage_path;
@@ -88,33 +87,54 @@ fn resolve_device_location_id_is_none_when_no_device_matches() {
 
 #[test]
 fn test_normalize_mtp_path_empty() {
-    assert_eq!(storage_path("").as_deref().map(AppPath::as_str), Some("/"));
+    assert_eq!(
+        storage_path("").as_deref().map(|path| path.wire()).as_deref(),
+        Some("/")
+    );
 }
 
 #[test]
 fn test_normalize_mtp_path_dot() {
-    assert_eq!(storage_path(".").as_deref().map(AppPath::as_str), Some("/"));
+    assert_eq!(
+        storage_path(".").as_deref().map(|path| path.wire()).as_deref(),
+        Some("/")
+    );
 }
 
 #[test]
 fn test_normalize_mtp_path_root() {
-    assert_eq!(storage_path("/").as_deref().map(AppPath::as_str), Some("/"));
+    assert_eq!(
+        storage_path("/").as_deref().map(|path| path.wire()).as_deref(),
+        Some("/")
+    );
 }
 
 #[test]
 fn test_normalize_mtp_path_absolute() {
-    assert_eq!(storage_path("/DCIM").as_deref().map(AppPath::as_str), Some("/DCIM"));
     assert_eq!(
-        storage_path("/DCIM/Camera").as_deref().map(AppPath::as_str),
+        storage_path("/DCIM").as_deref().map(|path| path.wire()).as_deref(),
+        Some("/DCIM")
+    );
+    assert_eq!(
+        storage_path("/DCIM/Camera")
+            .as_deref()
+            .map(|path| path.wire())
+            .as_deref(),
         Some("/DCIM/Camera")
     );
 }
 
 #[test]
 fn test_normalize_mtp_path_relative() {
-    assert_eq!(storage_path("DCIM").as_deref().map(AppPath::as_str), Some("/DCIM"));
     assert_eq!(
-        storage_path("DCIM/Camera").as_deref().map(AppPath::as_str),
+        storage_path("DCIM").as_deref().map(|path| path.wire()).as_deref(),
+        Some("/DCIM")
+    );
+    assert_eq!(
+        storage_path("DCIM/Camera")
+            .as_deref()
+            .map(|path| path.wire())
+            .as_deref(),
         Some("/DCIM/Camera")
     );
 }
@@ -123,11 +143,14 @@ fn test_normalize_mtp_path_relative() {
 fn test_normalize_mtp_path_special_characters() {
     // Test paths with spaces and special characters
     assert_eq!(
-        storage_path("/My Files").as_deref().map(AppPath::as_str),
+        storage_path("/My Files").as_deref().map(|path| path.wire()).as_deref(),
         Some("/My Files")
     );
     assert_eq!(
-        storage_path("Photos & Videos").as_deref().map(AppPath::as_str),
+        storage_path("Photos & Videos")
+            .as_deref()
+            .map(|path| path.wire())
+            .as_deref(),
         Some("/Photos & Videos")
     );
 }

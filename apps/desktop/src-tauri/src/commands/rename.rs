@@ -35,8 +35,11 @@ use cmdr_operations::{
 #[specta::specta]
 pub async fn move_to_trash(path: String, initiator: cmdr_operation_log::types::Initiator) -> Result<(), MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    // Read at the command edge (`wire_path`): a `..` refuses before anything goes.
-    let path_buf = crate::commands::wire_path::checked(&expand_tilde(&path))?;
+    // Read at the command edge (`wire_path`): a `..` refuses before anything goes, and the
+    // path crosses down once; text naming no file here is nothing to trash.
+    let Some(path_buf) = crate::commands::wire_path::local(&expand_tilde(&path))? else {
+        return Err(MutationError::NotFound { path });
+    };
 
     // Defensive registration with the downloads watcher's ignore set; no-ops
     // outside ~/Downloads.
@@ -67,7 +70,10 @@ pub async fn move_to_trash(path: String, initiator: cmdr_operation_log::types::I
 #[tauri::command]
 #[specta::specta]
 pub async fn get_trash_dir(path: String) -> Result<Option<String>, MutationError> {
-    let path_buf = crate::commands::wire_path::checked(&expand_tilde(&path))?;
+    // A path naming no file here has no trash of its own.
+    let Some(path_buf) = crate::commands::wire_path::local(&expand_tilde(&path))? else {
+        return Ok(None);
+    };
 
     match tokio::time::timeout(
         Duration::from_secs(2),
@@ -96,11 +102,11 @@ pub async fn check_rename_permission(path: String, volume_id: Option<String>) ->
     let volume_id_str = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&path));
 
     // Non-local volume paths are volume-relative; never tilde-expand them. Read at the edge
-    // like every engine start's source: a `..` refuses, the rest goes on as sent.
+    // as every engine start's source is: a `..` refuses, the rest goes on typed.
     let path_buf = if volume_id_str == "root" {
-        crate::commands::wire_path::checked(&expand_tilde(&path))?
+        crate::commands::wire_path::start_path(&expand_tilde(&path))?
     } else {
-        crate::commands::wire_path::checked(&path)?
+        crate::commands::wire_path::start_path(&path)?
     };
 
     timeout_detached_typed(
@@ -150,7 +156,8 @@ async fn check_rename_validity_with(
             by_move: None,
         });
     };
-    let expanded_dir = expand_tilde(&dir);
+    // Read at the edge as an app path, like every start's: a `..` refuses.
+    let expanded_dir = crate::commands::wire_path::start_path(&expand_tilde(&dir))?;
     let volume_id_str = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&dir));
 
     // Detached: conflict detection on a non-local volume LISTS the directory, so
@@ -174,7 +181,11 @@ async fn check_rename_validity_with(
     .await
 }
 
-/// Renames a file or directory. When `force` is true, proceeds even if the destination exists.
+/// Renames `from` to what the person made of its shown name in the inline editor
+/// (`edited_name`): the backend builds the target (`RenameTarget::edited_name`, over
+/// `AppNameBuf::from_edit`), so what they left untouched keeps its spelling and an escaped
+/// name never lands as its U+FFFD look-alike. When `force` is true, proceeds even if the
+/// destination exists.
 ///
 /// When `volume_id` is provided and not `"root"`, routes through the Volume trait
 /// (needed for MTP and other non-local volumes). Otherwise uses `std::fs::rename`.
@@ -187,14 +198,14 @@ async fn check_rename_validity_with(
 pub async fn rename_file(
     app: tauri::AppHandle,
     from: String,
-    to: String,
+    edited_name: String,
     force: bool,
     volume_id: Option<String>,
     initiator: cmdr_operation_log::types::Initiator,
 ) -> Result<MutationReply, MutationError> {
     rename_file_replying(
         from,
-        to,
+        edited_name,
         force,
         volume_id,
         initiator,
@@ -206,7 +217,7 @@ pub async fn rename_file(
 /// [`rename_file`] with the settle delivery passed in.
 pub(crate) async fn rename_file_replying(
     from: String,
-    to: String,
+    edited_name: String,
     force: bool,
     volume_id: Option<String>,
     initiator: cmdr_operation_log::types::Initiator,
@@ -215,17 +226,16 @@ pub(crate) async fn rename_file_replying(
     let engine = operations().map_err(refuse_instant_not_installed)?;
     let volume_id_str = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&from));
 
-    let (from, to) = if volume_id_str != "root" {
-        // Non-local volume paths are volume-relative; never tilde-expand them.
-        (from, to)
+    // Non-local volume paths are volume-relative; never tilde-expand them.
+    let from = if volume_id_str != "root" {
+        from
     } else {
-        (expand_tilde(&from), expand_tilde(&to))
+        expand_tilde(&from)
     };
-    // Read at the edge as app paths, like every start's: a `..` refuses. The target goes
-    // through `RenameTarget::read`, which refuses a new name of `.` or `..` in the rules'
-    // own words before the reading could fold it away (#1229).
+    // Read at the edge as an app path, like every start's: a `..` refuses. The target is the
+    // edited name over the source's own (`.` and `..` refused in the rules' own words, #1229).
     let from_path = crate::commands::wire_path::start_path(&from)?;
-    let to_path = cmdr_operations::RenameTarget::read(&to, |text| Ok(crate::commands::wire_path::start_path(text)?))?;
+    let to_path = cmdr_operations::RenameTarget::edited_name(edited_name);
 
     // Detached: the deadline bounds the FE's wait, not the rename. On MTP the
     // rename is a PTP `SetObjectPropValue`, and dropping it mid-transaction
@@ -245,20 +255,22 @@ mod tests {
     use cmdr_fs::app_path;
     use std::fs;
 
+    /// On the system drive: a path with `volume_id = None` reads as the boot volume (`root`)
+    /// only there, and a Windows CI runner keeps `TEMP` on `D:` (#1503).
     fn create_test_dir(name: &str) -> TestDir {
-        TestDir::new(&format!("rename_cmd_test_{}", name))
+        TestDir::on_system_drive(&format!("rename_cmd_test_{}", name))
     }
 
     /// Registers a real local-FS "root" volume so `rename_file` with
     /// `volume_id = None` (→ "root") exercises the managed path's local branch,
     /// the same one production hits. Idempotent via `register_if_absent`.
     fn ensure_root_volume() {
-        crate::test_support::ensure_scratch_root_volume();
+        crate::test_support::ensure_system_drive_root_volume();
     }
 
     /// A fixture path as the wire text a pane sends: its app path.
     fn wire(path: &std::path::Path) -> String {
-        crate::test_support::native_app_path(path).as_str().to_string()
+        crate::test_support::native_app_path(path).wire().into_owned()
     }
 
     // ========================================================================
@@ -270,7 +282,7 @@ mod tests {
         let tmp = create_test_dir("rename_perm_ok");
         let file = tmp.join("test.txt");
         fs::write(&file, "content").unwrap();
-        let result = check_rename_permission(file.to_string_lossy().to_string(), None).await;
+        let result = check_rename_permission(wire(&file), None).await;
         assert!(result.is_ok());
     }
 
@@ -340,7 +352,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_valid_no_conflict() {
         let tmp = create_test_dir("rename_valid_ok");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("old.txt"), "content").unwrap();
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "new.txt".to_string(), None, None).await;
         assert!(result.is_ok());
@@ -354,7 +366,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_empty_name() {
         let tmp = create_test_dir("rename_valid_empty");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "   ".to_string(), None, None).await;
         assert!(result.is_ok());
         let check = result.unwrap();
@@ -365,7 +377,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_slash_in_name() {
         let tmp = create_test_dir("rename_valid_slash");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         let result = check_rename_validity_with(dir, "old.txt".to_string(), "foo/bar".to_string(), None, None).await;
         assert!(result.is_ok());
         let check = result.unwrap();
@@ -375,7 +387,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_conflict_detected() {
         let tmp = create_test_dir("rename_valid_conflict");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("old.txt"), "old content").unwrap();
         fs::write(tmp.join("existing.txt"), "existing content").unwrap();
         let result =
@@ -458,7 +470,7 @@ mod tests {
         let (tx, rx) = tokio::sync::oneshot::channel();
         let reply = rename_file_replying(
             "/docs/old.txt".to_string(),
-            "/docs/new.txt".to_string(),
+            "new.txt".to_string(),
             false,
             Some(volume_id.to_string()),
             cmdr_operation_log::types::Initiator::User,
@@ -501,7 +513,7 @@ mod tests {
     #[tokio::test]
     async fn test_check_rename_validity_case_only_same_inode() {
         let tmp = create_test_dir("rename_valid_case");
-        let dir = tmp.to_string_lossy().to_string();
+        let dir = wire(&tmp);
         fs::write(tmp.join("MyFile.txt"), "content").unwrap();
         // On case-insensitive APFS, "myfile.txt" resolves to the same inode as "MyFile.txt"
         let result =
@@ -530,7 +542,7 @@ mod tests {
         fs::write(&old, "content").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            wire(&new),
+            "new.txt".to_string(),
             false,
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -553,7 +565,7 @@ mod tests {
         fs::write(&new, "new").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            wire(&new),
+            "new.txt".to_string(),
             false,
             None,
             cmdr_operation_log::types::Initiator::User,
@@ -577,7 +589,7 @@ mod tests {
         fs::write(&new, "old content").unwrap();
         let result = rename_file_replying(
             wire(&old),
-            wire(&new),
+            "new.txt".to_string(),
             true,
             None,
             cmdr_operation_log::types::Initiator::User,

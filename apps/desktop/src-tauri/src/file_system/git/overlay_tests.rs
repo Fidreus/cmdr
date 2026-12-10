@@ -8,7 +8,7 @@
 #![cfg(unix)]
 #![cfg(test)]
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 
 use crate::test_support::native_app_path;
 use std::path::{Path, PathBuf};
@@ -41,7 +41,7 @@ async fn a_dot_git_that_is_not_this_repos_gitdir_gets_no_rows() {
     std::fs::create_dir_all(&stray).expect("make the placeholder");
 
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Test", &dir, crate::volume_host::host()));
-    let stray = AppPathBuf::from_native_unicode(&stray).expect("a scratch folder is an app path");
+    let stray = AppPathBuf::from_native(&stray).expect("a scratch folder is an app path");
     let mut entries = volume.list_directory(&stray, None).await.expect("listing it");
     assert_eq!(
         cmdr_listing::testing::decorate(crate::listing_host::listings(), "root", &volume, &stray, &mut entries).await,
@@ -52,7 +52,7 @@ async fn a_dot_git_that_is_not_this_repos_gitdir_gets_no_rows() {
     // The repo's own `.git` still gets them, so the check isn't just refusing
     // everything.
     let real = dir.join(".git");
-    let real = AppPathBuf::from_native_unicode(&real).expect("a scratch folder is an app path");
+    let real = AppPathBuf::from_native(&real).expect("a scratch folder is an app path");
     let mut real_entries = volume.list_directory(&real, None).await.expect("listing .git");
     assert_eq!(
         cmdr_listing::testing::decorate(
@@ -129,27 +129,30 @@ fn the_toggle_refresh_reaches_a_dot_git_pane_with_no_repo_subscription() {
     );
     let at_dot_git = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(&dot_git).as_str())
+        .path(&*native_app_path(&dot_git).wire())
         .insert(crate::listing_host::listings(), "git-toggle-dot-git");
     let inside = TestListing::new()
         .volume("root")
-        .path(native_app_path(dot_git.join("branches")).as_str())
+        .path(&*native_app_path(dot_git.join("branches")).wire())
         .insert(crate::listing_host::listings(), "git-toggle-inside");
     let elsewhere = TestListing::new()
         .volume("root")
-        .path(native_app_path(dir.join("src")).as_str())
+        .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-toggle-elsewhere");
 
     let targeted = super::wiring::listings_inside_a_dot_git();
-    let paths: Vec<&PathBuf> = targeted.iter().map(|(_, path)| path).collect();
+    let paths: Vec<&AppPathBuf> = targeted.iter().map(|(_, path)| path).collect();
 
-    assert!(paths.contains(&&dot_git), "the `.git/` pane itself: {paths:?}");
     assert!(
-        paths.contains(&&dot_git.join("branches")),
+        paths.contains(&&native_app_path(&dot_git)),
+        "the `.git/` pane itself: {paths:?}"
+    );
+    assert!(
+        paths.contains(&&native_app_path(dot_git.join("branches"))),
         "and one inside it: {paths:?}"
     );
     assert!(
-        !paths.iter().any(|p| p.ends_with("src")),
+        !paths.iter().any(|p| p.file_name().is_some_and(|name| name == "src")),
         "a listing outside any `.git` is left alone: {paths:?}"
     );
 
@@ -171,22 +174,22 @@ fn the_refresh_reaches_a_portal_listing_on_a_non_default_volume() {
 
     let on_external = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(dot_git.join("branches")).as_str())
+        .path(&*native_app_path(dot_git.join("branches")).wire())
         .insert(crate::listing_host::listings(), "git-refresh-external");
     let elsewhere = TestListing::new()
         .volume("local-external-1234")
-        .path(native_app_path(dir.join("src")).as_str())
+        .path(&*native_app_path(dir.join("src")).wire())
         .insert(crate::listing_host::listings(), "git-refresh-elsewhere");
 
     let targeted = super::wiring::listings_a_repo_change_re_reads(&root);
-    let paths: Vec<&PathBuf> = targeted.iter().map(|(_, path)| path).collect();
+    let paths: Vec<&AppPathBuf> = targeted.iter().map(|(_, path)| path).collect();
 
     assert!(
-        paths.contains(&&dot_git.join("branches")),
+        paths.contains(&&native_app_path(dot_git.join("branches"))),
         "the portal listing on the external disk is refreshed: {paths:?}"
     );
     assert!(
-        !paths.iter().any(|p| p.ends_with("src")),
+        !paths.iter().any(|p| p.file_name().is_some_and(|name| name == "src")),
         "an unrelated listing is left alone: {paths:?}"
     );
 

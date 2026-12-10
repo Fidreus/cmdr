@@ -2,11 +2,11 @@
 
 use super::*;
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::{AppName, PathArithmetic};
+use cmdr_fs::app_path::{AppName, PathArithmetic, is_escape};
 
 /// The app path a volume call gets for `text`, as text.
 fn typed(text: &str) -> String {
-    on_volume(text).expect("an app path").as_str().to_owned()
+    on_volume(text).expect("an app path").wire().into_owned()
 }
 
 /// A path a listing row carries is canonical already, so it crosses byte for byte, NFD,
@@ -25,7 +25,10 @@ fn a_path_built_from_a_listing_row_is_unchanged() {
         "s3://AKIA@host:443/b/a.txt",
     ] {
         assert_eq!(typed(row), row, "{row}");
-        assert_eq!(checked(row), Ok(PathBuf::from(row)), "{row}");
+        // An OS-only entry point gets the row's own bytes, or nothing where no file here has it.
+        if let Some(native) = local(row).expect("no `..`") {
+            assert_eq!(native, PathBuf::from(row), "{row}");
+        }
     }
 }
 
@@ -55,7 +58,7 @@ fn a_dot_dot_name_is_refused() {
             path: text.to_owned(),
             why: NotAnAppPath::DotName,
         };
-        assert_eq!(checked(text), Err(refusal.clone()), "{text}");
+        assert_eq!(local(text), Err(refusal.clone()), "{text}");
         assert_eq!(on_volume(text), Err(refusal), "{text}");
         assert_eq!(read_on_volume(text), Err(NotAnAppPath::DotName), "{text}");
     }
@@ -67,12 +70,12 @@ fn a_name_holding_dots_is_no_dot_dot() {
     assert_eq!(typed("/x/..y/z.."), "/x/..y/z..");
 }
 
-/// Text that's no app path (no root): an engine start keeps today's answer, its text as
-/// sent; a volume call has no place to ask about, so it's refused.
+/// Text that's no app path (no root) names no file an OS-only entry point could act on, and
+/// a volume call has no place to ask about, so it's refused.
 #[test]
-fn text_with_no_root_is_kept_for_a_start_and_refused_for_a_volume() {
-    assert_eq!(checked("relative/dir/"), Ok(PathBuf::from("relative/dir/")));
-    assert_eq!(checked(""), Ok(PathBuf::new()));
+fn text_with_no_root_names_no_local_file_and_is_refused_for_a_volume() {
+    assert_eq!(local("relative/dir/"), Ok(None));
+    assert_eq!(local(""), Ok(None));
     assert!(matches!(
         on_volume("relative/dir"),
         Err(WirePathRefused {
@@ -82,16 +85,17 @@ fn text_with_no_root_is_kept_for_a_start_and_refused_for_a_volume() {
     ));
 }
 
-/// While escapes aren't live, an escape-range code point in wire text is literal, so the
-/// path names the file whose name holds that code point, byte for byte.
+/// With escapes live, an escape in wire text is the address a row spelled: the path crosses
+/// to the native byte it stands for (here `E9`), ❌ never the escape's own UTF-8.
 #[cfg(unix)] // The native crossing of a POSIX path.
 #[test]
-fn an_escape_range_code_point_crosses_byte_for_byte() {
+fn an_escape_crosses_to_the_native_byte_it_stands_for() {
+    use std::os::unix::ffi::OsStrExt;
     let text = "/x/caf\u{10FEE9}.txt";
     assert!(is_escape('\u{10FEE9}'));
-    assert_eq!(checked(text), Ok(PathBuf::from(text)));
     let native = on_volume(text).expect("an app path").to_native().expect("a local path");
-    assert_eq!(native.to_str(), Some(text));
+    assert_eq!(native.as_os_str().as_bytes(), b"/x/caf\xe9.txt");
+    assert_eq!(local(text), Ok(Some(native.clone())));
     // The write starts take the same value (`cmdr-operations`' `wire_paths.rs` pins its bytes).
     assert_eq!(start_path(text), on_volume(text));
 }
@@ -153,7 +157,7 @@ fn a_volume_relative_destination_lands_on_a_drive_root() {
 }
 
 fn anchored_text(root: &AppPath, text: &str) -> String {
-    anchored(root, text).expect("anchors").as_str().to_owned()
+    anchored(root, text).expect("anchors").wire().into_owned()
 }
 
 /// The OS integrations' door: a row's app path crosses to the native file it names (the
@@ -167,9 +171,9 @@ fn a_row_crosses_to_its_native_file_and_text_with_none_is_refused() {
         .join(AppName::from_app_spelling("a b.txt").expect("a name"))
         .expect("joins");
     let file = row.to_native().expect("a scratch file has a native path");
-    assert_eq!(native(row.as_str()), Ok(file.clone()));
-    assert_eq!(native(&format!("{}/", row.as_str())), Ok(file));
-    assert_eq!(native(&format!("{}/../y", row.as_str())), Err(NoNativePath::Refused));
+    assert_eq!(native(&row.wire()), Ok(file.clone()));
+    assert_eq!(native(&format!("{}/", row.wire())), Ok(file));
+    assert_eq!(native(&format!("{}/../y", row.wire())), Err(NoNativePath::Refused));
     assert_eq!(native("relative/x"), Err(NoNativePath::NotAnAppPath));
     assert_eq!(native(""), Err(NoNativePath::NotAnAppPath));
     assert_eq!(native("sftp://test.local:22/x"), Err(NoNativePath::NotLocal));
@@ -184,29 +188,30 @@ fn only_an_app_path_a_route_serves_routes_over_its_parent() {
         .app_path()
         .join(AppName::from_app_spelling("a.zip").expect("a name"))
         .expect("joins");
-    assert!(routes_over_its_parent(&format!("{}/inner.txt", zip.as_str())));
-    assert!(!routes_over_its_parent(zip.as_str()));
+    assert!(routes_over_its_parent(&format!("{}/inner.txt", zip.wire())));
+    assert!(!routes_over_its_parent(&zip.wire()));
     assert!(!routes_over_its_parent("relative/a.zip/inner.txt"));
 }
 
 /// The production door whole, on this host's flavor: a write start's text through
-/// `start_path`, then the engine's crossing into its bodies (`engine_path`). While escapes
-/// aren't live, a literal escape-range code point the text holds reaches the body as its own
-/// UTF-8, byte for byte, ❌ never the byte `E9` an escape of the same code point names. A
-/// trailing `/` goes, so `x/link/` names the link.
+/// `start_path`, then the engine's crossing into its bodies (`engine_path`): a name's Unicode
+/// form reaches the body byte for byte, and a trailing `/` goes, so `x/link/` names the link.
+/// On Windows the body holds a local path at its plain native spelling (`C:\x\link`), what a
+/// walk, a watcher, and the mount table report.
+/// (An escape decodes to the byte it stands for: `an_escape_crosses_to_the_native_byte_it_stands_for`.)
 #[test]
-fn a_start_paths_literal_escape_range_code_point_reaches_the_engine_byte_for_byte() {
-    if ESCAPES_LIVE {
-        return;
-    }
-    let root = if cfg!(windows) { "C:/" } else { "/" };
+fn a_start_paths_text_reaches_the_engine_byte_for_byte() {
+    let (root, native_root, sep) = if cfg!(windows) {
+        ("C:/", "C:\\", "\\")
+    } else {
+        ("/", "/", "/")
+    };
     for (sent, body) in [
         (
-            format!("{root}x/caf\u{10FEE9}.txt"),
-            format!("{root}x/caf\u{10FEE9}.txt"),
+            format!("{root}x/cafe\u{301}/"),
+            format!("{native_root}x{sep}cafe\u{301}"),
         ),
-        (format!("{root}x/cafe\u{301}/"), format!("{root}x/cafe\u{301}")),
-        (format!("{root}x/link/"), format!("{root}x/link")),
+        (format!("{root}x/link/"), format!("{native_root}x{sep}link")),
     ] {
         let typed = start_path(&sent).expect("a start's path");
         assert_eq!(

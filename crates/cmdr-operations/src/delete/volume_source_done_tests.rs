@@ -6,7 +6,6 @@
 //! deleted and every op still `pending`.
 
 use cmdr_fs::app_path;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -42,7 +41,10 @@ async fn a_volume_delete_reports_each_top_level_source_once_it_is_gone() {
         events.as_ref(),
         "op-volume-source-done",
         &state,
-        &[PathBuf::from("/exports"), PathBuf::from("/old.iso")],
+        &[
+            crate::testing::app_path_of("/exports".as_ref()),
+            crate::testing::app_path_of("/old.iso".as_ref()),
+        ],
         &WriteOperationConfig::default(),
     )
     .await;

@@ -51,14 +51,15 @@ the next section.
   `io::ErrorKind`); `app_paths.rs` (whether an app path sits under a volume root, segment-wise, and rebasing it onto a
   moved root); `remote_paths.rs` (a server tree's `<scheme>://user@host:port` app spelling, and the ONE translation);
   `path_grammar/` (the app-path grammar as TEXT, the frontend twin's: the `/`, `C:/`, and `//server/share/` roots and
-  the string helpers, `..` resolved lexically as they always were; its module doc is canonical); the path pins beside it
-  (`path_arithmetic_pin_test.rs` over the case table's `arithmetic` rows, `path_helper_pin_test.rs`,
-  `path_order_pin_test.rs`, and `list_alloc_ceiling_test.rs`) hold today's macOS and Linux answers for the typed app
-  path conversion (#1225), ❌ never edited to green one; `friendly_error/` (typed, word-free classification);
-  `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the store and its knobs;
-  `in_memory/volume_impl.rs` is its `impl Volume`; `src/volume/in_memory/keys.rs` the store's keys, § "App paths";
-  `src/volume/in_memory/imports.rs` its door for outside bytes, the browser demo's dropped files, stored as real bytes
-  beside the synthetic ones, no clobber, each door with an app-path `_at` twin, plus the `testing`-only
+  the string helpers, `..` resolved lexically as they always were; its module doc is canonical; `host_app_path`, the
+  Windows walker's, index's, and trash's crossing, swaps separators over UTF-16 units, so an unpaired surrogate
+  survives, ❌ never `to_string_lossy`); the path pins beside it (`path_arithmetic_pin_test.rs` over the case table's
+  `arithmetic` rows, `path_helper_pin_test.rs`, `path_order_pin_test.rs`, and `list_alloc_ceiling_test.rs`) hold today's
+  macOS and Linux answers for the typed app path conversion (#1225), ❌ never edited to green one; `friendly_error/`
+  (typed, word-free classification); `usb_speed.rs` (❗ its doc comment reaches `bindings.ts`); `in_memory.rs` (the
+  store and its knobs; `in_memory/volume_impl.rs` is its `impl Volume`; `src/volume/in_memory/keys.rs` the store's keys,
+  § "App paths"; `src/volume/in_memory/imports.rs` its door for outside bytes, the browser demo's dropped files, stored
+  as real bytes beside the synthetic ones, no clobber, each door with an app-path `_at` twin, plus the `testing`-only
   `replace_file_from_outside`, another client changing a file in place); `conformance.rs` (+
   `conformance/directory_creation.rs`, the three `create_directory_all` promises, and
   `conformance/modification_date.rs`, the two date ones, `src/volume/conformance/xattrs.rs`, the xattr one, and
@@ -68,7 +69,16 @@ the next section.
   text), `escape.rs` (the lossless escape), `native.rs` (the pure native conversions), `text.rs` (the text a path is
   stored and sent as, and its door back), `bridge.rs` (the transition bridge), `shape.rs` (root shapes and the compared
   components), `platform/` (the `OsStr` and `PathBuf` crossing per OS). § "App paths".
-- `entry.rs` + `icons/`: `FileEntry` and the classifiers behind `get_icon_id`.
+- `entry.rs` + `icons/`: `FileEntry` and the classifiers behind `get_icon_id`. `src/entry/shown_size.rs`:
+  `ShownSizes::of`, the ONE copy of the "Size display" rule (logical / physical with a content fallback / smart, where a
+  dataless file shows its content size), and `ShownSums`, whose subset-never-passes-the-whole property test pins #1357.
+  `src/entry/wire.rs`: `FileEntry`'s hand-written `Serialize` over a borrowed mirror that adds `shownSize`, derived at
+  serialization so none of the many writers of `size` / `physical_size` / `recursive_*` can leave it stale; `DirStats`
+  (`cmdr-index`) and `SearchResultEntry` (`cmdr-search`) carry the same pattern. The mirrors destructure exhaustively,
+  so a new field won't compile until the wire carries it. The struct's own `shown_size: ShownOnWire` field holds
+  nothing; its `#[specta(type = ShownSizes)]` lets `bindings.ts` come from the struct's derive, field docs included (a
+  `specta(type = Mirror)` on the container dropped every doc), and `ShownOnWire`'s `Deserialize` takes the field present
+  or absent without a `#[serde(default)]`, which would make it optional in the bindings.
 - `sqlite_util.rs`: the ONE process-wide page-cache slab, the connection factories every store opens through, the one
   way a database file is deleted, and freelist reclamation (`run_incremental_vacuum` drains to a cap;
   `run_incremental_vacuum_slice` also stops at a time budget, for a writer that must not hold its queue).
@@ -109,21 +119,22 @@ the next section.
   `Browse snapshots` name and the lexical split of a path at it, here so the listing engine and the write guards ask it
   without linking `rustic_core`; `cmdr-restic` confirms), `benchmark.rs` (the env-gated `[TIMELINE]` stderr events,
   `docs/guides/benchmarking-file-loading.md`), `cloud_provider.rs` (macOS: which cloud provider owns a path, and what it
-  can do; pure path rules, its module docs say why it's a type), `validation.rs` (`NameRules`, which names a
-  destination's filesystem takes and which it warns about, § "Name rules", with `validation/platform/` for how this
-  host's drivers write a Windows-format disk; the name and path-length limits in each filesystem's unit;
-  `ValidationError`, the typed refusal a rename's validity check carries over IPC, and `PortabilityWarning`, the typed
-  warning; and `validate_plain_leaf`, the stricter check for a name somebody else chose for the user: no edge
-  whitespace, control character, or invisible bidi, zero-width, or format character, so the name a review shows is the
-  name that lands; a transfer's per-source names go through it), `firmlinks.rs` (`normalize_path`; the index and the
-  app's watchers have to agree on it), `file_provider.rs` (the cloud-domain marker), `filesystem_kind.rs`,
-  `path_locations.rs` (how many PLACES a set of directories amounts to), `path_hash.rs` (the fixed 64-bit folder-path
-  hash two resident maps key on instead of the path: search's importance weights and the media coverage score cache),
-  `git_meta` (what a git portal row's Size cell states), `restic_meta` (a restic snapshot row's host, tags, and paths),
-  `share_meta` (a share-list row's server-set description, and a SAVED share's place, status, account, and pin as
-  `SavedShareMeta`), `server_meta` (a Servers row's facts: protocol, address, status, account, and the row's own id;
-  also home to `ServerProtocol` and `ShareListAccount`, which the app re-exports), `share_list` (why a share list didn't
-  list: `ShareListError`, which `cmdr-smb` fills and re-exports, and `ShareListRefusal`, the
+  can do; pure path rules, its module docs say why it's a type), `cloud_files.rs` (Windows' Cloud Files placeholder
+  state, off an item's attributes and reparse tag, never by opening it; the rule is pure and pinned on every OS),
+  `validation.rs` (`NameRules`, which names a destination's filesystem takes and which it warns about, § "Name rules",
+  with `validation/platform/` for how this host's drivers write a Windows-format disk; the name and path-length limits
+  in each filesystem's unit; `ValidationError`, the typed refusal a rename's validity check carries over IPC, and
+  `PortabilityWarning`, the typed warning; and `validate_plain_leaf`, the stricter check for a name somebody else chose
+  for the user: no edge whitespace, control character, or invisible bidi, zero-width, or format character, so the name a
+  review shows is the name that lands; a transfer's per-source names go through it), `firmlinks.rs` (`normalize_path`;
+  the index and the app's watchers have to agree on it), `file_provider.rs` (the cloud-domain marker),
+  `filesystem_kind.rs`, `path_locations.rs` (how many PLACES a set of directories amounts to), `path_hash.rs` (the fixed
+  64-bit folder-path hash two resident maps key on instead of the path: search's importance weights and the media
+  coverage score cache), `git_meta` (what a git portal row's Size cell states), `restic_meta` (a restic snapshot row's
+  host, tags, and paths), `share_meta` (a share-list row's server-set description, and a SAVED share's place, status,
+  account, and pin as `SavedShareMeta`), `server_meta` (a Servers row's facts: protocol, address, status, account, and
+  the row's own id; also home to `ServerProtocol` and `ShareListAccount`, which the app re-exports), `share_list` (why a
+  share list didn't list: `ShareListError`, which `cmdr-smb` fills and re-exports, and `ShareListRefusal`, the
   `VolumeError::ShareListRefused` payload), `name_fold.rs` (the ONE "same name, spelled another way" key: NFC +
   lowercase, shared by share IDs, transfer conflict buckets, the SMB spelling resolve, and cursor placement; beside it
   `normalize_for_comparison`, the local filesystem's own key, which the drive index stores and the write engine matches
@@ -132,16 +143,19 @@ the next section.
   marker table and lexer the app's span pass reads too; `LogDetail` for external OS/server/CLI text as one Debug-quoted,
   1 KiB-capped field, and `LoggedText` for our own; `log_error`, the `LogError` a path-carrying error logs through,
   `error_detail`, the message field that keeps its cause typed for it, and `log_json`, a value's JSON with its fields
-  marked; § "Marked log values"), `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path` (`resolve_typed_with`: text a
-  person or an agent typed, turned into an app path with each `..` answered by the volume through `TypedPathHost`; a
-  relative input's leading `..`s go up by text; § "Typed `..`: the volume answers it"), `go_to_path` (the "Go to path"
-  dialog's classification over a `GoToHost`'s stat, shared by the desktop and the browser demo's engine),
-  `volume::dot_dot` (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the link-following body
-  the local POSIX disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person typed on THIS machine;
-  on Windows it answers an app path through the path grammar and takes `~\` too, `expand_tilde_with` tests each flavor
-  everywhere), `twin_path` (a same-named twin's row path: `folder_of` past its pick, and `shown`, the one rule that
-  takes a pick out of anything a person reads; `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"),
-  `byte_size` (`format_size`, the IEC byte count log lines and model-facing answers read), `thread_qos/` (macOS's
+  marked; § "Marked log values"), `native_text` (the crates' named doors for a NATIVE path that arrives as text or an
+  `OsString`: an env var, a tool's output, a hardcoded OS folder, a database's or log's own sibling; ❌ never app text,
+  which crosses typed; the app keeps its own twin for launch text; `app-path-std-bridge`'s text tripwire doesn't match
+  them), `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path` (`resolve_typed_with`: text a person or an agent typed,
+  turned into an app path with each `..` answered by the volume through `TypedPathHost`; a relative input's leading
+  `..`s go up by text; § "Typed `..`: the volume answers it"), `go_to_path` (the "Go to path" dialog's classification
+  over a `GoToHost`'s stat, shared by the desktop and the browser demo's engine), `volume::dot_dot`
+  (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the link-following body the local POSIX
+  disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person typed on THIS machine; on Windows it
+  answers an app path through the path grammar and takes `~\` too, `expand_tilde_with` tests each flavor everywhere),
+  `twin_path` (a same-named twin's row path: `folder_of` past its pick, and `shown`, the one rule that takes a pick out
+  of anything a person reads; `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size`
+  (`format_size`, the IEC byte count log lines and model-facing answers read), `thread_qos/` (macOS's
   `QOS_CLASS_UTILITY`, Windows' below-normal priority under EcoQoS, nothing on Linux; why each, and the rule that no
   thread a UI-facing thread waits on is lowered (Windows has no priority inheritance for user-mode locks), in its module
   docs), `thread_cpu/`, `process_cpu/`, `process_memory`, `open_file_limit/` (the app's first startup step raises the
@@ -199,45 +213,44 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
 - **Two name worlds, one door each** (Decision/Why): `AppName::from_app_spelling(&str)` takes a BACKEND-spelled name (a
   `FileEntry.name`, its escapes live); `AppNameBuf::from_native_os(&OsStr)` (and `from_native_bytes` /
   `from_native_units`) takes a name a native API holds, escaping what isn't valid text and a literal escape code point
-  as literal; `from_typed(text, namer)` takes typed text; `into_string` hands a listing its row name with no copy.
-  `AppName::from_listed_text(&str)` is the walks' door while escapes aren't live (`ESCAPES_LIVE`): a row's name with any
-  escape-range code point read as literal, exactly the spelling the bridge gave the same name inside a joined `Path`
-  (pinned by `bridge_test.rs::a_listed_name_joins_as_the_bridge_spelled_the_path_join`), and `from_app_spelling` once
-  they are. `AppPath::from_listed_row(&str)` is the same door for a row's own PATH (`FileEntry.path`, which a walk
-  descends into: an MTP twin's path isn't its folder joined with its name): for canonical text the bridge's value byte
-  for byte, borrowed when plain, and `from_normalized`'s once escapes are live; any other row (an archive's relative
-  `dir/a.txt`, a Windows archive's native `C:\x\a.zip\dir`, a loose `//x`) is the bridge value it always was, and an
-  empty or `..` row is refused, `\` separating only in a Windows host's native rows (`from_listed_row_as` takes the
-  flavor); an absolute row outside the listed folder passes (#1444) (pinned by
-  `bridge_test.rs::a_listed_row_reads_as_the_bridge_reads_it_and_refuses_a_climb`). `volume::ChildName` (over `&OsStr`)
-  is the `std::path` world's name and has NO app-path join: reading its text as app spelling respells nothing today but
-  would, once escapes exist, turn a live escape into a literal one and land a copy of `caf\xE9.txt` under a different
-  name. The wrong combination has no API.
-- **A listed escape-range name has one spelling both ways while escapes aren't live** (#1310, Decision/Why): a backend's
-  own listing text (a server path, a device's storage path) enters typed only through the listed-text door
-  (`AppName::from_listed_text`, `AppPathBuf::from_listed_text`), which escapes a literal escape-range code point through
-  the host's units, the spelling the bridge (`legacy_unchecked`) and the wire (`from_literal_store`) give the same row
-  text. Every remote and device backend reads app text back through `listed_text`, the exact inverse
-  (`RemoteRoot::to_remote`, SMB's `to_smb_path`, MTP's `device_name`; patch row names through `listed_row_name`), so a
-  name listed as `x\u{10FEFF}` reaches its server as listed. Why: the two spellings used to meet at the volume (the
-  app's escaped, the backend's own joins literal) and the server answered `NotFound`. `listed_text` decodes either
-  alphabet (the operation log escapes a row through the VOLUME's namer) and refuses, `None`, what no door makes: a live
-  escape (sent as its code points' bytes it would create a file literally named with the escape), both alphabets, or
-  non-literal escapes (`caf\u{10FEC3}\u{10FEA9}` decoded is the look-alike `café`). Pinned by
-  `bridge_test.rs::a_listed_path_spells_as_the_bridge_and_the_wire_and_reads_back_as_listed`, `remote_paths_test`'s
-  `a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door`, and a cell per backend. 10f replaces
-  both doors with each backend's own alphabet.
-- **A path written out as TEXT is `to_text`, read back with `from_text`** (#1524, Gotcha/Why): `as_str` is the value's
-  own spelling, and while escapes aren't live every door reading stored or wire text (`from_text`, which is
-  `from_literal_store` until then; the desktop's `app_text::parse`) reads an escape-range code point as LITERAL. So a
-  name holding one (`caf\u{10FEFF}`, which `from_native` and every literal door spell as four byte escapes) written out
-  by `as_str` / `into_string` read back as sixteen escapes, a path naming no file: the AI-suggestions preflight called
-  such a file gone. `to_text` answers the name's literal text, the door's exact inverse, and refuses `NotUnicode` for a
-  name that isn't Unicode text (no literal text names it). One text can't serve both readings: `caf\u{10FEFF}`'s escaped
-  spelling is also the literal text of a name made of those four code points, so the pair, ❌ not a smarter door, is the
-  fix. Once escapes are live both are the value's spelling and every name round-trips. Pinned by
-  `src/app_path/text_test.rs` in both modes (`text_in` / `from_text_in` take the mode), any bytes included. `Serialize`
-  still writes `as_str`.
+  as literal; `from_typed(text, namer)` takes typed text; `into_string` hands a listing its row name with no copy. The
+  way back down for ONE name is `AppName::to_native` (an `OsString`, its host's escapes decoded; the pure
+  `to_native_posix` / `to_native_windows` beside it): a listed row's name joined under a NATIVE folder (a Finder drop's
+  destination, a local walk's cached level, a sidecar probe), ❌ never `OsStr::new(&entry.name)`, which stats a file
+  literally named with a live escape. `AppName::from_listed_text(&str)` is the walks' and patches' door for a row's name
+  held as text (`FileEntry.name`'s `wire()`, a `MutationEvent` name): `from_app_spelling`, plus a refusal of any NUL.
+  `AppPath::from_listed_row(&str)` is the same door for a row's own PATH (`FileEntry.path`, which a walk descends into:
+  an MTP twin's path isn't its folder joined with its name): canonical text is `from_normalized`'s value, borrowed; any
+  other row (an archive's relative `dir/a.txt`, a Windows archive's native `C:\x\a.zip\dir`, a loose `//x`) is the
+  bridge value it always was, and an empty or `..` row is refused, `\` separating only in a Windows host's native rows
+  (`from_listed_row_as` takes the flavor); an absolute row outside the listed folder passes (#1444). `volume::ChildName`
+  (over `&OsStr`) is the `std::path` world's name and has NO app-path join: reading its text as app spelling would turn
+  a live escape into a literal one and land a copy of `caf\xE9.txt` under a different name. The wrong combination has no
+  API.
+- **A remote or device backend spells its names through ITS OWN alphabet** (#1310, Decision/Why): a backend's protocol
+  names things in raw bytes (SFTP, NFS, ADB, WebDAV, S3: `Namer::Bytes`) or UTF-16 units (SMB, MTP: `Namer::Units`),
+  whatever the host's own disks use. A listed name enters through that alphabet's door (`AppNameBuf::from_native_bytes`
+  / `from_native_units`, or `from_native_text(text, namer)` for a protocol handing over Unicode text; a row through
+  `FileEntry::from_native_text` / `native_or_skipped`, a path through `AppPathBuf::from_native_text`), which escapes a
+  literal escape-range code point as literal, and every way back is the exact inverse (`AppName::to_native_bytes` /
+  `to_native_units`, `native_text_in(namer)` on a name or a path): `RemoteRoot::to_app` / `to_remote`, MTP's `url_of` /
+  `to_mtp_path` / `device_name`. SMB's boundary maps smb2's own `String` spelling (an unpaired surrogate as a NUL then
+  U+10E800 + unit) through its units both ways (`cmdr-smb`'s `paths.rs`, `app_spelling_of` / `smb_spelling_of`). A patch
+  names a row by its `wire()` text. So a name listed as `x\u{10FEFF}` reaches its server as listed, on every host. Why
+  the backend's alphabet and not the host's: an SFTP name holding a literal U+10FEE9 would spell as unit escapes on
+  Windows and byte escapes on Linux, two spellings of one server name. A backend answering in text refuses, ❌ never a
+  lossy look-alike, a name with no text in its alphabet (`RemoteRoot::to_remote` is `None` for a raw byte). A remote
+  root holding an escape-range code point (a configured bucket, key id, or server folder) is refused at connect. Pinned
+  by `src/app_path/backend_alphabet_test.rs`, `remote_paths_test`'s
+  `a_listed_escape_range_name_reaches_the_server_as_listed_through_every_door`, and a cell per backend.
+- **A path written out as TEXT is `to_text`, read back with `from_text`** (#1524, Gotcha/Why): with escapes live
+  (`ESCAPES_LIVE`, one-way since 10f) both are the value's own spelling and every name round-trips, any bytes included.
+  The pair stays the named way text leaves and comes back (`as_str` / `into_string` are banned exits): before the flip,
+  every door reading stored or wire text read an escape-range code point as LITERAL, so a name holding one written out
+  by `as_str` read back as a path naming no file (the AI-suggestions preflight called such a file gone). The operation
+  log still reads its pre-flip rows that way (`from_literal_store`, its escape mark). Pinned by
+  `src/app_path/text_test.rs` in both modes (`text_in` / `from_text_in` take the mode). The serde pair is the same pair
+  (Wire, below).
 - **Canonical form**: no empty, `.`, or `..` name, no trailing `/` except the root's own; every root ends in `/` (`/`,
   `C:/`, `//server/share/`, `scheme://authority/`). The drive letter is uppercased; nothing else is folded, and the
   Unicode form is never touched (NFC and NFD `café` are two values). `parse` normalizes into it, `from_normalized` takes
@@ -258,13 +271,24 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   `OsStr::new(p.as_str())`) is the identity only while no name holds an escape; with one, the `Path` carries the
   escape's own UTF-8 bytes and `std::fs` opens a file literally named with it. The sound half is the type's: no app-path
   type converts to `std::path` or to the text one is built from (`AsRef`, `Borrow<str>`, `Deref<Target = str>`, `Into`;
-  compile-asserted in `app_path/tests.rs`), so a typed carrier can't reach a `Path` constructor except through `as_str`
-  / `into_string` / `Display`, which milestone 10f bans by type (`clippy.toml`). `app-path-std-bridge`'s two text
-  budgets (`appTextToPath`, `pathFromBareText`) are a tripwire and a meter, ❌ not a proof (no scan sees a `let`,
-  `.into()`, or an `impl AsRef<Path>` parameter): while either is above zero it refuses a production escape producer in
-  any spelling, and it always refuses OS text (`to_str()`, `to_string_lossy()`) handed to an app-spelling door. Before
-  10f a typed crossing is `from_native_unicode` / `from_native_os_unicode`: no escape, a typed `NotUnicode` for a name
-  that would need one. `docs/specs/app-path-plan.md` § "Keeping it that way" holds the whole design.
+  compile-asserted in `app_path/tests.rs`), so a typed carrier can't reach a `Path` constructor except through `wire()`
+  / `to_text()` (the named doors) or `as_str` / `into_string`, which `clippy.toml` bans by type (the gate's second half;
+  the four types have no `Display`). `app-path-std-bridge`'s two text budgets (`appTextToPath`, `pathFromBareText`) are
+  a tripwire and a meter, ❌ not a proof (no scan sees a `let`, `.into()`, or an `impl AsRef<Path>` parameter): while
+  either is above zero it refuses a production escape producer in any spelling, and it always refuses OS text
+  (`to_str()`, `to_string_lossy()`) handed to an app-spelling door. Since 10f every typed crossing is `from_native` /
+  `from_native_os`, which escapes a name that isn't Unicode text. `docs/specs/app-path-plan.md` § "Keeping it that way"
+  holds the whole design.
+- **An edit keeps what the person left** (Decision/Why, `src/app_path/edit.rs`): the rename editor and the transfer box
+  show a name with every escape as U+FFFD, so the text they hand back isn't an address.
+  `AppNameBuf::from_edit(original, edited, namer)` compares `edited` with `original.shown()` by code point: the longest
+  common prefix and suffix (never overlapping) take the original's OWN code points, escapes included, and the middle
+  reads through the literal door (through the alphabet the original's escapes use), then the result is canonicalized
+  (two kept escapes the edit joined may spell text). `edited_address` does it name by name for the box's `/`-separated
+  text, a leaf equal to a source's shown name taking the source's own; it answers text, since the box holds partial,
+  relative, or `/`-ended text. With no escape in the original, the edit is the literal read of the text, byte-identical
+  for plain text. Rejected: mapping in the frontend, which sent a string mixing real escapes with typed text the backend
+  couldn't tell apart. Pinned by `src/app_path/edit_test.rs`.
 - **One spelling per native name**, so `to_native` is injective over canonical text: a code point of either alphabet a
   name holds as valid text is escaped through its own units, escapes that decode to valid text aren't canonical (the
   bytes of `é` spell `é`), and a name mixing the alphabets is refused. Typed text never carries a live escape
@@ -324,15 +348,15 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
 - **The shared helpers have typed twins; the `std::path` forms stay until their callers move** (every backend calls
   them, so each backend's own conversion switches over and the old form goes with its last caller):
   `RemoteRoot::{app, to_remote, to_app}` beside `app_root`/`to_remote_path`/`to_app_path`; `volume::anchor_at_root`
-  beside `root_anchored`; `scan_walk::{scan_tree_at, scan_one_at, scan_trees_at, scan_conflicts_at, fold_batch_at}`;
+  beside `root_anchored`; `scan_walk::{scan_tree, scan_one, scan_trees, scan_conflicts, fold_batch}`;
   `twin_path::{folder_of_app, own_pick_app, unpicked_app}`; `patching::patch_*_at` with `PatchSource::patch_app_path` (a
   typed core; the `std::path` forms, for ADB, and the trait's default cross once each through a named helper, and the
-  listing host, which files listings by `std::path` until the app's host converts, is `patch_mutation_at`'s one
-  crossing). `mkdir_all` is typed only (`create_directory_all_at`, `MakesDirectories::remote_path_of(&AppPath)`): its
-  four implementors, SFTP, WebDAV, S3, and NFS, speak app paths. The `std::path` forms already run the same arithmetic
-  inside, so they're right on Windows too: `RemoteRoot` and `normalize_remote_path` read a server path as POSIX bytes
-  split on `/` alone (a `\` is a name character, `C:` a name), and `InMemoryVolume::canonicalize` walks its app path's
-  names split on `/` (a name that isn't UTF-8 resolves by its escapes, which key its row, never lossily).
+  listing host takes the app path as is). `mkdir_all` is typed only (`create_directory_all_at`,
+  `MakesDirectories::remote_path_of(&AppPath)`): its four implementors, SFTP, WebDAV, S3, and NFS, speak app paths. The
+  `std::path` forms already run the same arithmetic inside, so they're right on Windows too: `RemoteRoot` and
+  `normalize_remote_path` read a server path as POSIX bytes split on `/` alone (a `\` is a name character, `C:` a name),
+  and `InMemoryVolume::canonicalize` walks its app path's names split on `/` (a name that isn't UTF-8 resolves by its
+  escapes, which key its row, never lossily).
 - **A listed name joins its folder through `app_path::ListedFolder`**, the one rule the scan walk, the listing patcher,
   and `unpicked_app` share: the folder's canonical twin is looked up ONCE (a walk level, not per entry), a folder with
   one joins by the app path's own join, and a bridge folder with none (a relative `src/album` a local engine hands its
@@ -343,18 +367,19 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   folder as whole that isn't. No real server lists such a name (S3, NFS, and ADB drop them at the listing; SFTP, WebDAV,
   git, and restic only from a hostile or broken source). Cost: about 100 ns per entry against `Path::join`'s 50
   (release, 200,000 names, 2026-11-19); the per-entry canonical check it replaced cost 530 ns, 2.4 µs under a top with a
-  trailing `/`. What still bridges here: the old forms' one crossing each, the boundary's `ScanRecorder`/`ScanOutages`
-  (they take `std::path` and live in the engines), the conformance suites (they drive other crates' volumes through
-  their `std::path` fixtures), and `tally_by_listing`, `mkdir_all`, `root_echo`, `routed` (a `FileEntry.path` is still
-  text until escapes go live).
+  trailing `/`. The boundary's `ScanRecorder` and `ScanOutages` take the walk's app paths as they are. What still
+  bridges here: the old forms' one crossing each, and `tally_by_listing`, `mkdir_all`, `root_echo`, `routed` (a
+  `FileEntry.path` is still text the listed doors read).
 - **`InMemoryVolume` keys its store by `AppPathBuf`** (`src/volume/in_memory/keys.rs`): `normalize` takes `&AppPath`
   (empty or `.` is `/`, a rooted or scheme path stays, a relative one goes under `/`; a drive path is rooted only on a
   Windows host, so on macOS and Linux `C:/x` keys as `/C:/x`, as `Path` read it), and parent, name, subtree, and rename
-  re-keying are the app path's own arithmetic, so `/a\b.txt` is one name in `/` on every host and `foo\..` a name. What
-  a test sees stays `Path`'s text: a listing's `name` and `path` and an error's path decode an escaped name and spell it
-  lossily (`keys.rs::lossy`). The `std::path` test helpers (`set_modified_at`, `plant_symlink`, the builders) cross once
-  through `in_memory.rs::app_of`, and `canonicalize` and the scan recorder back through `std_of`. Pinned by
-  `in_memory_test.rs::a_backslash_is_part_of_a_name_on_every_host`.
+  re-keying are the app path's own arithmetic, so `/a\b.txt` is one name in `/` on every host and `foo\..` a name. A
+  listing's `name` and `path` carry the key's `wire()` (`keys.rs::row_text`, escapes live, so a row names its own key);
+  an error's path decodes an escaped name and spells it lossily (`keys.rs::lossy`). The per-entry test helpers
+  (`set_modified_at`, `set_carried_metadata`, the `set_reported_*` and `set_*_failing` hooks) take a `FixturePath`, an
+  app path as is or a `std::path` value, so a typed cell needs no `std::path` value to point at an entry; a `std::path`
+  argument (and `plant_symlink`, the builders) crosses once through `in_memory.rs::app_of`; the scan recorder takes the
+  typed keys as they are. Pinned by `in_memory_test.rs::a_backslash_is_part_of_a_name_on_every_host`.
 - **`ChildName` refuses by the host's flavor** (`is_plain_name`): on Windows also `\` (a separator) and `:` (a stream,
   or a drive-relative path), since a native join would land the item in a subfolder or a stream. Reserved names and
   trailing dots and spaces pass: NTFS holds them, and only the plain form refuses them (`NotPlainSafe`). A walk that
@@ -379,9 +404,58 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
 - **Cost**: `join` is one `String` sized exactly; `parent`, `file_name`, `names`, `starts_with`, `strip_prefix`, the
   comparisons, and the bridge over UTF-8 text allocate nothing (`tests/app_path_allocations.rs`, a counting allocator).
   The listing's row path today, `PathBuf::join` then `to_string_lossy().into_owned()`, is three allocations.
-- **Wire**: `Serialize` and `specta::Type` as a plain `string` (byte-identical for every valid-UTF-8 path, so
-  `bindings.ts` doesn't change); `Deserialize` through `from_wire`, for in-process formats only (persisted DTOs keep
-  `String`).
+- **Wire**: `Serialize` writes `to_text` and `Deserialize` reads `from_text` (#1524 follow-up), so a path crossing to
+  the frontend and back meets the app's literal doors as the same value; `specta::Type` is a plain `string`
+  (byte-identical for every path holding no plane-16 private-use code point, so `bindings.ts` doesn't change). With
+  escapes live `to_text` is the value's own spelling, any name included (`serde_impls.rs`, pinned by
+  `text_test.rs::the_wire_writes_and_reads_the_text_pair`). In-process formats only: persisted DTOs keep `String`.
+  `AppNameBuf` is the same pair for one name (`AppName::to_text`, read back through `from_listed_text`).
+- **`wire()` is the text a value crosses IPC, a store, and a log as** (`src/app_path/wire.rs`, the one named door out;
+  the types have no `Display`): `to_text`, the value's own spelling with escapes live. For every value a listed row's
+  text made (`from_listed_row`, `from_listed_text`) it's that text byte for byte (property-tested in
+  `src/app_path/wire_test.rs`), so a carrier that held a `String` and now holds the typed value hands out the same
+  bytes. The `PartialEq<str>` family compares that wire text exactly, as the `String` did (❌ never a path comparison:
+  `Eq` between two app paths is component-wise), and `LogPrivate` takes the types directly (`log_private::LogText`),
+  logging the wire text. Which site takes which form: `docs/specs/app-path-gate.md`.
+- **The exits are banned by type** (Decision/Why, the gate's second half, #1225): `as_str` and `into_string` (and
+  `RelativeAppPath::as_str`, whose tail leaves through its own `wire()`) are the value's own spelling, which isn't the
+  text a row, the wire, or a store holds for a name holding an escape-range code point (#1524), so `clippy.toml` bans
+  them in every crate (`app-path-text-exit-ban` keeps each crate's copy whole), and `Display` is gone
+  (`bridge_test.rs::no_app_path_type_displays`). Text leaves through `wire()` or `to_text()`. A backend asking an escape
+  question reads the typed views (`holds_escape`, its own alphabet's `native_text_in` / `to_native_bytes` /
+  `to_native_units`, and on a name `native_text` / `native_bytes`, what a `std::path` name's `to_str` / bytes read);
+  this crate's own escape-aware code reads the spelling through the crate-private `spelling()`; a store that writes the
+  own spelling on purpose (the index's `stored_text`, the journal's `literal_text`) carries a reasoned `#[expect]`. A
+  relative tail steps up typed (`RelativeAppPath::parent`), ❌ never by splitting its text.
+- **`PathArithmetic::file_name`, `file_stem`, and `extension` answer `Option<&AppName>`** (Decision/Why, #1225 B4: a
+  bare `&str` was the path's own spelling, an unbanned exit), the type a row's name is: a slice of the path, no
+  allocation. A caller sends it with `wire()`, shows it with `shown()`, asks an escape question through the views above,
+  and checks a known extension with `AppName::eq_ignore_ascii_case` (an escape is never ASCII, so the own spelling
+  answers it). A `&str` keyed lookup takes `&*name.wire()`; a map built from these names keys by `&AppName`. Two splits
+  depart from `Path` (Decision/Why: an `AppName` is never empty, `.`, or `..`, so the invariant beats `Path`'s quirk):
+  `a.` has no extension (`Path`: an empty one), and `..x` / `...` are their own stem with no extension (`Path`: the
+  stems `.` and `..`). A caller that must number or rescue a name exactly as the native namer does splits the lossy text
+  itself (`cmdr-operations`' `unique_name::stem_and_extension`).
+- **`FileEntry.path` is an `AppPathBuf` and `.name` an `AppNameBuf`** (Decision/Why: the last untyped carriers of app
+  text, the gate's first half). A row's text enters through the listed doors (`FileEntry::from_listed_text`, which is
+  `AppName::from_listed_text` plus `AppPath::from_listed_row`; tests take `FileEntry::test_row` / `test_at`), so a loose
+  row (an archive's relative `dir/a.txt`, a remote root's trailing `/`) keeps its bytes, and the wire mirror
+  (`src/entry/wire.rs`) writes `wire()`: `bindings.ts` and every wire byte stay as they were. `Deserialize` reads the
+  path back through the same listed-row door, ❌ never `AppPathBuf`'s own (which normalizes). ❗ Consequences: a row
+  can't carry a name that isn't one plain name (empty, `.`, `..`, a `/`, a NUL) or a path that climbs, so a hostile
+  listed name is refused where its backend makes the row, ❌ not by a walk that meets it later; `==`, `Hash`, and `Ord`
+  between two rows' paths are component-wise (bytewise for text, before), so a sort that must keep its old order
+  compares `wire()`.
+- **`FileEntry.label`: a row whose shown name isn't a file name** (Decision/Why, David 2026-12-08): a git commit
+  (`<sha> <subject>`), a stash, a ref like `feature/foo`, a submodule named `libs/foo`, a device's, share's, or server's
+  row. No `AppNameBuf` can hold such text, and a row must never pretend to be a file it isn't, so `FileEntry::labeled`
+  keeps `name` the path's own last name (a root's: the label when it's one plain name, else a scheme root's authority,
+  so `InMemoryVolume`'s `sftp://host` root row lists with the empty name it always had) and the shown text in `label`,
+  which the wire mirror sends as `name`: `bindings.ts` and the frontend see no change. The name-decided flags (hidden,
+  package, archive, icon) read the label, as they read the `String` name before. `listed_name()` is the text the
+  frontend knows a row by: readers that show, sort, filter, or key rows by it read that, ❌ never `name.wire()`, or two
+  branches `feature/foo` and `fix/foo` collide as `foo`. `Deserialize` leaves `label` unset (nothing reads a row back
+  from the frontend). Pinned in `src/entry/label_test.rs`.
 - **The shared case table**, `src/volume/path_grammar_cases.json`: the grammar rows run against both the text helpers
   and the type (both flavors, every OS); the `escapes` rows run in Rust and in the frontend
   (`apps/desktop/src/lib/path/escape.test.ts`).
@@ -393,6 +467,10 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   in any test binary linking `testing` reads long as well. Why: CI's `TEMP` is `C:\Users\RUNNER~1\…` while a Windows
   volume answers long, so a fixture path built from `TEMP` failed on the spelling alone. `std::env::temp_dir()` keeps
   the OS's spelling, so production code under test still meets a short `TEMP`.
+- **A cell that needs the boot volume** takes `TestDir::on_system_drive` (`testing::system_drive_scratch_root`): the
+  Windows lane keeps `TEMP` on the runner's `D:`, its own volume, so `scratch_root` isn't `root` there. On Windows it's
+  `scratch_root` when that's on `%SystemDrive%`, else `%LOCALAPPDATA%\Temp`; elsewhere `scratch_root`. The choice is the
+  pure `pick_system_drive_scratch`, tested on every OS (#1503).
 
 ### Typed `..`: the volume answers it
 
@@ -409,7 +487,10 @@ before the text becomes an `AppPathBuf` (`typed_path::resolve_typed_with`, behin
   shell's `cd ..` do, clamped at the volume root.
 - **Every other `..`** asks `Volume::parent_for_dot_dot` (`volume::dot_dot`). The default is the lexical parent. The
   POSIX local disk and SFTP override it: when the prefix's last name is a symlink (`lstat`, SFTP `LSTAT`), resolve that
-  ONE link and take the target's parent (`parent_across_links`).
+  ONE link and take the target's parent (`parent_across_links`). A target is read as POSIX bytes on every host (split on
+  `/`, its absolute head handed to `LinkReader::absolute_target` as bytes, each name below through
+  `AppNameBuf::from_native_bytes`), so a target that isn't UTF-8 is followed to the folder its bytes name, ❌ never
+  refused or spelled lossily, and an SFTP target spells through the server's alphabet even on a Windows host.
 - **Windows keeps the lexical default on purpose**: Win32 resolves `..` lexically before the filesystem sees it
   (`GetFullPathNameW`), so lexical IS what Windows means, and the verbatim form `to_native` emits refuses `..` outright
   (`ERROR_INVALID_NAME` on a drive, `ERROR_BAD_PATHNAME` over UNC). (Verified on Windows 10 22H2, the builder, by hand,
@@ -495,10 +576,11 @@ allows:
   desktop OS; the `SIGBUS` half (`recover`, `mmap`) is a Unix-only extra of its `platform/` seam, and Windows recovers
   nothing yet (`platform/windows.rs`).
 - **Platform seams with a Windows arm** (`docs/guides/platform-seams.md`): `metadata/platform/`, `durable/platform/`,
-  `file_identity/platform/`, `os_error/platform/`, `entry/platform/` (owner names), `file_provider/platform/` (the
-  domain marker), `name_fold/platform/` (`normalize_for_comparison`), `private_file/platform/` (the owner-only DACL),
-  and `mapped_file_faults/platform/`. Which Windows arms are still honest stubs, and the task that owns each:
-  `docs/specs/windows-port-plan.md` § "Windows build state".
+  `file_identity/platform/`, `os_error/platform/`, `entry/platform/` (owner names), `cloud_files/platform/` (the
+  placeholder reader), `file_provider/platform/` (the domain marker), `name_fold/platform/`
+  (`normalize_for_comparison`), `private_file/platform/` (the owner-only DACL), and `mapped_file_faults/platform/`.
+  Which Windows arms are still honest stubs, and the task that owns each: `docs/specs/windows-port-plan.md` § "Windows
+  build state".
 - **SQLite builds for the browser too**: `rusqlite` is an ordinary dependency, and on `wasm32-unknown-unknown` it links
   `sqlite-wasm-rs`, which compiles `sqlite3.c` with the pinned conda LLVM clang the wasm build script installs
   (`scripts/build-demo-wasm/toolchain.go`); Apple's clang can't target wasm32. `sqlite_util` is the same code there. A
@@ -665,18 +747,30 @@ answer; the Windows arm opens with `FILE_READ_ATTRIBUTES` only, every share mode
 asks `GetFileInformationByHandleEx(FileIdInfo)`, falling back to `GetFileInformationByHandle`'s 64-bit index only when
 the filesystem refuses that class (its module docs hold the details, the zero-id rule among them). With `Metadata`-only
 ids, every Windows pair read `Unknown`, so an Overwrite onto an existing file skipped silently as "the same file"
-(#1291). Data guards that hold a path ask the path reader: `cmdr-operations`' `may_be_same_file` / `file_sameness` and
+(#1291). Data guards that hold a path ask the path reader: `cmdr-operations`' `lands_on_itself` / `file_sameness` and
 `SourceFingerprint::capture_local` (which takes the id from its own `stat` where that carries one, so Unix reads id and
 content in one call), and `leaf_validation`'s identity read. `FileId::read_at` keeps the failed read's `io::Error`, so a
 guard that must tell "not there" (`NotFound`) from "there, but no id" answers in one read: the copy's per-file guard
-runs on every file, and a re-stat to tell the two apart doubled its syscalls on a fresh copy. The `Metadata` callers
-(walk dedup, the journal's `NodeIdentity`) still answer `None` on Windows; each moves to the path reader as its Windows
-task needs it. A third reader, `FileId::of_open(&file)`, asks an already open handle (Unix: its `fstat`), for a caller
-whose answer must describe the file it holds open, never whatever took the name since: a resumed read's source version
-(`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` / `same_device_at`;
-`cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a same-drive move on
-Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10 22H2 build 19045,
-NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
+runs on every file, and a re-stat to tell the two apart doubled its syscalls on a fresh copy. `NodeIdentity::of_at` (the
+journal's landed node, About's probe) takes the id from the caller's `lstat` on Unix and through a handle on Windows
+(#1445). The write engine's "destination inside a source?" guard walks the destination's ancestors by `FileId::read_at`
+on Windows, since `canonicalize` leaves a loopback or mapped share apart from its drive path (#1639,
+`crates/cmdr-operations/src/transfer/volume/DETAILS.md`). `NodeStat::lstat(path)` is the `lstat` with the id and link
+count read alongside, through the one handle on Windows (metadata, `FileIdInfo`, and `GetFileInformationByHandle`'s
+`nNumberOfLinks`), where `symlink_metadata` plus `FileId::at` would open two; an open that fails falls back to
+`symlink_metadata` with no id or count, so its errors are exactly `symlink_metadata`'s. The drive index reads every
+entry through it (#1466). So does every size walk's hardlink dedup: `first_sighting` takes a `NodeStat` (the copy scan
+walk in `cmdr-operations`' `scan_walker`, `cmdr-local`'s `copy_scan`, and the app's on-demand folder size count). A
+`dir_read::walk` follows its root when that's a link, so its consumers read `WalkEntry::node_stat`, which follows
+exactly where `WalkEntry::metadata` does (`NodeStat::stat` for a followed root, `NodeStat::lstat` below it), ❌ never
+`NodeStat::lstat(entry.path())`: that sized a selected link to a file as the link's own length. Those walks pay one
+handle open per FILE on Windows, since a listing carries no link count (+30% warm, +6% cold on 100,000 small files,
+`ssh mami`, release build, 2026-12-09). A third reader, `FileId::of_open(&file)`, asks an already open handle (Unix: its
+`fstat`), for a caller whose answer must describe the file it holds open, never whatever took the name since: a resumed
+read's source version (`cmdr-local`'s `streams/platform/`). The device has its own path reader, `device_at` /
+`same_device_at`; `cmdr-operations`' `is_same_filesystem` asks it when `Metadata` can't say, which is what lets a
+same-drive move on Windows rename in place. Unix pays one `stat` per read, the same as before. (Verified on Windows 10
+22H2 build 19045, NTFS, `cargo nextest run -p cmdr-fs file_identity`, 2026-11-21.)
 
 **Decision**: on Windows `device_at` names the volume by its mount manager GUID (`GetFinalPathNameByHandleW`,
 `VOLUME_NAME_GUID`), or a file on a share by its server and share; ❌ never the volume serial a `FileId` carries.
@@ -688,10 +782,11 @@ landed; a cloned disk keeps its source's serial too. So a Windows `device_at` co
 
 **Decision**: a two-read comparison answers `Sameness` (`Same`, `Different`, `Unknown`), ❌ never a bare `bool`.
 **Why**: the stubs this replaced answered "don't know" as "not the same file", which on a platform without ids switched
-the copy-onto-itself guard off and let a move delete its only copy. A data guard asks `Sameness::may_be_same()` and
-takes the cautious branch on `Unknown`: `cmdr-operations`' `may_be_same_file` duplicates in place instead of copying
-over, a move leaves the item where it is, and a zip edit refuses. A walk total over-counts instead (`first_sighting`),
-and `same_filesystem` answers "different", so a move copies and deletes rather than renaming across volumes.
+the copy-onto-itself guard off and let a move delete its only copy. A data guard never reads `Unknown` as "different": a
+transfer treats it as a name clash and asks, then refuses the replace the person picks (`CantTellIfSameFile`), the rule
+in the module docs; ❌ nor as "same", which duplicated a different file or left a move undone without a word. A walk
+total over-counts instead (`first_sighting`), and `same_filesystem` answers "different", so a move copies and deletes
+rather than renaming across volumes.
 
 **Decision**: `FileId::node_u64` for the stores that keep a 64-bit inode (the index, the operation log's `NodeIdentity`,
 the viewer's pull record). **Why**: a wide id that doesn't fit reads as `None` (unknown), never as a truncated number
@@ -745,7 +840,9 @@ drift: a new case goes in the JSON and both sides answer it. The frontend reads 
 
 **Out of scope on purpose: OS type lookups.** Icon UTIs (`derive_icon_id`, `fileIconId`), "Open with" defaults, the
 archive Enter policy, and the viewer's content sniffing keep `Path::extension` semantics: there, what macOS calls the
-extension is the truth, and a bogus one only finds no match.
+extension is the truth, and a bogus one only finds no match. For a listed name that's `os_extension`,
+`Path::extension`'s answer for one name by text (pinned against it in `file_extension_test.rs`), so a row's name never
+becomes a `Path`.
 
 ## OS junk files
 
@@ -889,7 +986,11 @@ through a local helper, a fully-qualified call inline in an expression, a `use` 
   - **Linux**: `/proc/self/task/<tid>/stat` for the name (`comm`, cut to 15 bytes; an unnamed thread carries the
     process's name) and the user/system tick counts, `schedstat` for the exact nanosecond runtime, `getrusage` for
     context switches and faults. No wakeups and no syscall counts (`None`, so the census says `null`, never 0).
-  - **Windows**: none yet (`GetThreadTimes` over a Toolhelp thread walk, task 13 of `docs/specs/windows-port-plan.md`).
+  - **Windows**: a `CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD)` walk filtered to this process, then per thread
+    `OpenThread` (`THREAD_QUERY_LIMITED_INFORMATION`), `GetThreadTimes`, and `GetThreadDescription` (what Rust's
+    `Builder::name` sets); `GetProcessTimes` for the total. No wakeups and no task counters (`None`): Windows keeps
+    context switches per thread in the kernel only. Thread IDs are 32-bit and reused at once, so a reused ID inside a
+    window reads as the old thread running on; the census clamps it.
   - **Decision/Why: on Linux the thread total is `schedstat`, split by the tick ratio.** Without `VIRT_CPU_ACCOUNTING`
     the kernel only knows user against system from the timer tick; `stat` scales the ticks to the exact runtime
     (`cputime_adjust`) and then hands them out cut to whole ticks, 10 ms at `CLK_TCK` 100. Summed over ~50 threads that
@@ -1692,11 +1793,13 @@ rooted at a server folder (`sftp://test_user_1@nas:22/srv/data`), a user typing 
 (`/srv/data/photos`) gets `/srv/data/srv/data/photos`. Decision: keep the anchoring and warn, ❌ never strip the prefix
 on our own. Why: the doubled folder can be real (a place rooted at `/home/test_user_5` holding
 `/home/test_user_5/home/test_user_5/folder`, which F5 prefills as `/home/test_user_5/folder`), so a silent strip would
-send that copy somewhere else. `root_echo(root, path)` answers both readings (`resolved`, server-side, and `stripped`,
+send that copy somewhere else. `root_echo(root, typed)` answers both readings (`resolved`, server-side, and `stripped`,
 volume-relative) for the transfer dialog's warning and its "Use shorter path" button. It only fires for a scheme-shaped
 root with a folder below the server's `/`: a mounted root (`/Volumes/testshare`) is matched by `root_anchored`'s
-pass-through arm, and a root at `/` reads the same both ways. Folders match by whole components. `root_echo_at` is the
-same rule over a volume's typed root, read by its text (the browser demo's caller).
+pass-through arm, and a root at `/` reads the same both ways. Folders match by whole components. It takes the volume's
+typed root and the box's text as typed (the app's and the browser demo's callers): the box's text is a person's,
+volume-relative and unnormalized, so it never becomes an app path first; both readings are spelled by the app path's
+POSIX arithmetic, and text holding a `..` has none.
 
 ## Extended attributes
 
@@ -1736,6 +1839,9 @@ The contracts above that are CROSS-BACKEND live as shared assertions rather than
 can't quietly opt out of one. Each takes an already-seeded fixture, because seeding is the one part that can't be shared
 (a local volume needs a temp dir, MTP a backing dir plus a rescan, SMB a share); what the assertion checks is identical
 everywhere, which is the point.
+
+Each takes its fixture as an `&AppPath`, so a caller names its files the way a pane does: through the volume's root and
+the app path's own arithmetic, ❌ never relative text or a `..` (a typed path refuses one before it exists).
 
 - `assert_delete_leaves_a_non_empty_dir_intact` — the refusal that data-safety logic leans on rather than re-checking.
   This is the one MTP broke for years: it claimed the contract by implementing the trait, and nothing looked.
@@ -1903,7 +2009,9 @@ structured payload keeps cumulative progress and its denominator named rather th
 proven contiguous prefix a failed write can be carried on from (`Volume::continues_writes`), kept apart from
 `bytes_written` because a pipelined destination's live count runs ahead of what it has proven (SMB's checkpoints:
 `crates/cmdr-smb/DETAILS.md` § "Carrying an upload on"). Build it with `new` (proves nothing, `0`) or `in_order` (the
-count is the prefix); a backend that proves its prefix separately adds `continuing_from`.
+count is the prefix); a backend that proves its prefix separately adds `continuing_from`. A fourth field, `flushing`
+(set with `as_flushing`), marks a report sent just before the destination waits on its own commit (SMB's checkpoint
+FLUSH), so the engine names the destination as what a stall waits on until the next plain report.
 
 `supports_atomic_replace_rename()` is a separate publication capability. It means `rename(from, to, force = true)`
 replaces `to` in one atomic filesystem operation, not that rename merely accepts a force flag. Local POSIX opts in. SMB
@@ -2065,9 +2173,11 @@ mimalloc again means making it that build's default (the rule in `build.rs`), wh
 
 **`current_footprint` is the one reading every OS answers** (`process_memory/platform/`): macOS's `phys_footprint` from
 `task_info`, Linux's `RssAnon` + `VmSwap` from `/proc/self/status` (anonymous memory in RAM and in swap; file-backed
-pages stay out, as `phys_footprint` leaves them out), and `None` on Windows until `K32GetProcessMemoryInfo`'s
-`PrivateUsage` is wired. The index's memory watchdog keys on it (verified on Linux 6.18, a touched 256 MiB block shows
-in the reading, `the_real_reading_sees_a_touched_allocation`, 2026-11-11). Everything below is macOS detail.
+pages stay out, as `phys_footprint` leaves them out), and Windows' `PrivateUsage` from `K32GetProcessMemoryInfo`
+(committed private memory, Task Manager's "Commit size": it leaves out file-backed and shared pages, and unlike the
+working set it doesn't drop when Windows trims the process). The index's memory watchdog keys on it (verified on Linux
+6.18, a touched 256 MiB block shows in the reading, `the_real_reading_sees_a_touched_allocation`, 2026-11-11).
+Everything below is macOS detail.
 
 Under **mimalloc**, `query_rust_heap` reads `mi_process_info` (committed bytes), and mimalloc is not a registered malloc
 zone, so `query_system_malloc_zones` sees every zone and none of the Rust heap. Under the **system allocator**, the Rust
@@ -2142,13 +2252,12 @@ lines:
 - **`patching.rs`** (`PatchSource`) answers `notify_mutation` and the created / deleted / renamed patches around it. A
   patch is a courtesy and ❌ never fails the mutation that earned it, so every function returns `()`. A rename across
   directories is two changes, ❗ never one `Renamed`.
-- **A `MutationEvent` names a child by its LISTED row text** (`FileEntry.name`, an escape-range code point literal), on
-  every backend and in every variant: `Deleted` / `Renamed.from` match a cached row by it, and `Created` / `Modified` /
-  `Renamed.to` stat the child through the listed-name door (`AppName::from_listed_text`, or `AppNameBuf::from_typed`
-  with the host's namer, the same spelling), which a remote or device backend decodes back to the name it listed
-  (#1310). A producer holding an app name sends `listed_row_name` of it (`patching::parent_and_name`). One spelling for
-  all four, so a caller holding a row's name and one holding an app path can't patch different rows. Pinned on MTP,
-  whose names once read `Created` as app spelling (#1355), by
+- **A `MutationEvent` names a child by its row text** (`FileEntry.name`'s `wire()`, the app spelling its backend's
+  alphabet made), on every backend and in every variant: `Deleted` / `Renamed.from` match a cached row by it, and
+  `Created` / `Modified` / `Renamed.to` stat the child through the listed-name door (`AppName::from_listed_text`), which
+  a remote or device backend decodes back to the name it listed (#1310). A producer holding an app name sends its
+  `wire()` (`patching::parent_and_name`). One spelling for all four, so a caller holding a row's name and one holding an
+  app path can't patch different rows. Pinned on MTP, whose names once read `Created` as app spelling (#1355), by
   `host_seam_test::a_mutation_event_names_a_child_by_its_listed_row_text` (`cmdr-mtp`).
 - **`secret_store.rs`** is the only place a backend reads or writes a stored secret, always on a blocking task: the
   store can put a Keychain prompt in front of a call, and a modal dialog on the async runtime holds every other volume.
@@ -2328,7 +2437,11 @@ would drift apart.
 
 `volume::content_compare::compare_files` answers "do these two files hold the same bytes?" for any two volumes: the
 transfer conflict prompt's "Compare contents" and the transfer's "skip identical" (`crates/cmdr-operations/DETAILS.md` §
-"Comparing a clash's files"). The module doc holds the contract; the decisions:
+"Comparing a clash's files"), and folder sync's content pass (`crates/cmdr-sync/DETAILS.md` § "The content pass"). The
+module doc holds the contract; the decisions:
+
+- **`open_read_stream_with_hint`, ❌ not `_for_scan`**: `_for_scan` belongs inside a scan session, which a comparison
+  isn't, and the hint still buys SMB's one-round-trip compound read for a small file.
 
 - **Every read runs in a detached task on the caller's runtime; the comparison waits only on a channel.** The stall
   limit (120 s per chunk or window) is `rt::time::timeout` around a `recv`, ❌ never around a read, and a stop (a
@@ -2350,10 +2463,6 @@ transfer conflict prompt's "Compare contents" and the transfer's "skip identical
   same window. ❗ Not "either side is serial": a phone facing the Mac's disk shares no pipe, and reading an archive
   (also serial) in windows would decompress it from the start once per window.
 - **It builds for the browser too**: it needs only `rt`'s spawn and clock, so the write engine calls it with no `cfg`.
-
-Lifted from the folder-sync branch's content pass (`feat/sync-folders`, unmerged when this landed, 2026-12-06), with the
-expected size made optional and the turn-taking added. ❗ When that branch lands, `cmdr-sync`'s content pass should call
-`compare_files` per pair instead of keeping its own copy.
 
 ## Mapped-file faults: a dead page reads as zeros
 

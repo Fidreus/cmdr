@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "這可能就是你正在移動的項目",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {這個磁碟機無法說明 {path} 是不是你正在移動的同一個項目，只是從另一條路徑存取到。如果取代或合併，可能會讓你失去原項目，所以 Cmdr 在這裡停止了移動，那個項目維持原樣。} other {這個磁碟機無法說明 {path} 是不是你正在移動的同一個項目，只是從另一條路徑存取到。如果取代或合併，可能會讓你失去原項目，所以 Cmdr 在這裡停止了移動，那個項目維持原樣。}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "如果你確定這是兩個不同的項目，先刪掉目標位置的那個，再重新移動。也可以移到別的資料夾，或用不同的名稱保留兩個項目。",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "這個封存檔可能就是你正在壓縮的其中一個檔案",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {這個磁碟機無法說明封存檔 {path} 是不是你正在壓縮的其中一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉那個檔案，所以 Cmdr 沒有開始壓縮。} other {這個磁碟機無法說明封存檔 {path} 是不是你正在壓縮的其中一個檔案，只是從另一條路徑存取到。如果取代，可能會抹掉那個檔案，所以 Cmdr 沒有開始壓縮。}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "幫封存檔換個名稱，或儲存到別的資料夾。如果你確定它是另一個檔案，先把它刪掉，再重新壓縮。",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "有個已裝載的磁碟機擋著",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {請複製到 APFS 或 Mac OS 擴充格式的磁碟機，或者複製時略過這個連結。} windows {Cmdr 目前還不能在 Windows 上建立連結。你可以在複製時略過這個連結，或者複製它指向的項目。} other {請複製到使用 Linux 檔案系統（例如 ext4）的磁碟機，或者複製時略過這個連結。}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {請複製到 APFS 或 Mac OS 擴充格式的磁碟機，或者複製時略過這個連結。} windows {請複製到 NTFS 格式的磁碟機，或者複製時略過這個連結。} other {請複製到使用 Linux 檔案系統（例如 ext4）的磁碟機，或者複製時略過這個連結。}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "要複製連結，請開啟開發人員模式",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows 只允許 App 在開發人員模式開啟時建立符號連結，所以 Cmdr 沒有把連結放到 {path}。那裡什麼都沒變。",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "請在 Windows 的「設定」中開啟開發人員模式（搜尋「開發人員設定」），然後重新複製。或者複製時略過這個連結。",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "你的新檔案換了個名字",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "這次 Windows 不肯放開這個磁碟機。請再試一次，或在檔案總管中退出它。",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "出了點狀況，Cmdr 也說不上來是什麼。",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows 已經用另一個帳號連線到「{server}」，而且每個伺服器只能用一個帳號。請中斷「{server}」上其他共享資料夾的連線，然後再試一次。",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows 只會透過連接埠 445 開啟共享資料夾，但「{server}」用的是連接埠 {port}。請把伺服器設定成透過連接埠 445 共享，然後再試一次。",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "連線到「{server}」上的「{share}」時出了點狀況。請稍後再試一次。",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "「{server}」無法加密這個連線，而 Cmdr 已啟用「一律要求 SMB 加密」。請檢查伺服器的 SMB 加密設定。",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "「{server}」在 Cmdr 剛開始和它通訊時就關閉了連線。它可能只使用 SMB1，這是一種 Cmdr 不支援的舊檔案共享通訊協定。如果它是較舊的 NAS 或路由器，請在它的設定中開啟 SMB2 或更新版本。",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "向「{server}」取得共享資料夾列表時出了點狀況。請稍後再試一次。",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "一個一個地移動，或者先幫其中一個改名。",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "無法把項目複製到它所在的封存檔上",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "無法把項目移動到它所在的封存檔上",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "{source} 在 {archive} 裡，把它複製到這裡會取代這個封存檔和裡面的其他所有內容。沒有變化。",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "{source} 在 {archive} 裡，把它移動到這裡會取代這個封存檔和裡面的其他所有內容。沒有變化。",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "幫它換一個資料夾，然後再試一次。",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "這些新名稱無法使用",
   "@errors.write.namedLeavesRefused.title": {

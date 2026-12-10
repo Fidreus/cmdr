@@ -254,7 +254,7 @@ impl ListingWire for tauri::AppHandle {
     fn emit_respelled(&self, listing_id: &str, path: &AppPath) {
         let event = ListingRespelledEvent {
             listing_id: listing_id.to_string(),
-            path: path.as_str().to_owned(),
+            path: path.wire().into_owned(),
         };
         if let Err(e) = event.emit(self) {
             // allowed-log-private: Tauri's emit error, which names no path
@@ -328,7 +328,7 @@ impl ListingEndEffects for AppListingEndEffects {
         message: &str,
         error: &ListingError,
     ) {
-        crate::ui_state::listing_errors::record(listing_id, volume_id, path.as_str(), message, Some(error));
+        crate::ui_state::listing_errors::record(listing_id, volume_id, &path.wire(), message, Some(error));
     }
 
     // The TCC-restricted set is the OS's, keyed by native paths: a path with no
@@ -361,7 +361,7 @@ impl ListingEndEffects for AppListingEndEffects {
         at_volume_top: bool,
         share: Option<&ShareParent>,
     ) -> Option<TopFolderParent> {
-        crate::network::top_folder_parent::top_folder_parent_of(volume_id, path.as_str(), at_volume_top, share)
+        crate::network::top_folder_parent::top_folder_parent_of(volume_id, &path.wire(), at_volume_top, share)
     }
 
     fn volume_root(&self, volume_id: &str) -> Option<AppPathBuf> {
@@ -439,8 +439,8 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
             listing_id: listing_id.to_string(),
             total_count: end.total_count,
             hidden_count: end.hidden_count,
-            volume_root: end.volume_root.as_str().to_owned(),
-            stored_path: end.stored_path.map(AppPathBuf::into_string),
+            volume_root: end.volume_root.wire().into_owned(),
+            stored_path: end.stored_path.map(|path| path.wire().into_owned()),
             effective_sort_by: end.effective_sort_by,
             share_parent,
             at_volume_top,

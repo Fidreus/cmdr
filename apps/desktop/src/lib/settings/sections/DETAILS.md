@@ -12,9 +12,11 @@ sections compose).
 
 ## File map
 
-- **`AppearanceSection.svelte`**: `Appearance > Colors and formats`: language, theme mode, app color, size/date
-  palettes, date/time format, striped rows. The language row passes `onPicked` so a hand pick reports `language_changed`
-  (`src-tauri/src/analytics/DETAILS.md`); the onboarding wizard's picker is the other caller
+- **`AppearanceSection.svelte`**: `Appearance > Colors and formats`: language, the theme, theme mode, app color,
+  size/date palettes, date/time format, striped rows. The language row passes `onPicked` so a hand pick reports
+  `language_changed` (`src-tauri/src/analytics/DETAILS.md`); the onboarding wizard's picker is the other caller. The
+  theme's parts: **`ThemeSelect.svelte`** + **`theme-options.ts`** (the dropdown and "Create starter theme") and
+  **`ThemeStatusLine.svelte`** (every problem, line and column). See § "The theme row"
 - **`AppearanceZoomSection.svelte`**: `Appearance > Zoom and density`: text size slider, UI density, and the function
   key bar (it spends a row of the window's height)
 - **`AppearanceSizesSection.svelte`**: `Appearance > File and folder sizes`: size display, size unit (binary/SI drives
@@ -38,6 +40,17 @@ sections compose).
   features (`behavior.doubleClickOnPaneNotificationSeen`, `behavior.textEditorHintSeen`,
   `behavior.openTerminalHereToastSeen`, and the rest) live in Advanced's "Hints and warnings" card, not here. Each card
   frame gated via `anyVisible(shouldShow, ...)` (the card-group pattern).
+- **`OpeningFilesSection.svelte`**: `Behavior > Opening files`, everything that decides what opening a file does. Two
+  cards: "What Enter does" (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` +
+  `SettingToggleGroup`, with `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) under the zip and documents
+  rows naming the live keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"), then
+  `OpenRulesCard`. The format list, the matcher behind each id, and the defaults live in
+  `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries and to this file by the parity
+  tests there. Why one page: § "Open-with rules" below.
+- **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Apps for file types" card on Opening files, Cmdr's own
+  open-with rules. Not registry settings; see § "Open-with rules" below. **`OpenRuleEnterNote.svelte`**: the line under
+  a rule whose types Enter browses inside, naming Open in app's key (`open-rules/DETAILS.md` § "Rules on a type Enter
+  browses").
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows
@@ -49,20 +62,13 @@ sections compose).
   search metadata is `RevealHandlerCard.rows.ts`, which the card gates itself on. When to reach for that pattern, and
   the bound-not-derived switch guardrail: `../DETAILS.md` § OS-backed rows. Mechanism:
   `src-tauri/src/reveal/DETAILS.md`.
-- **`ArchivesSection.svelte`**: `Behavior > Archives`: what pressing Enter does per format (Browse | Open | Ask). Fully
-  registry-driven — one setting per format (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`), each a `SettingRow` +
-  `SettingToggleGroup`, so this file reads, writes, defaults, and validates nothing of its own. Two labeled
-  `SectionCard`s: Archives holds zip AND the zip-based documents and app packages (`.docx`/`.jar`/…), since both are
-  things Cmdr browses into; App bundles holds `.app`/`.bundle`/`.framework`, which are folders rather than files. The
-  format list, the matcher behind each id, and the defaults live in
-  `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries by the parity test there. Cards
-  gated via `anyVisible(shouldShow, ...)` over their own member ids. The Archives card ALSO holds an "Archive format"
-  row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default zip: the format the Compress dialog starts on, which
-  its own format toggle writes back, `file-operations/transfer/DETAILS.md`), then a "Compression level" row: a
-  registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`,
-  hand-rendered here like the rest. It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by
-  id, and it governs every user-driven zip write; the effect on the archive is single-sourced in the backend mutation
-  `DETAILS.md` (via `crates/cmdr-operations/DETAILS.md` § "Archive edits").
+- **`ArchivesSection.svelte`**: `Behavior > Archives`: how Cmdr makes archives. One `SectionCard` ("Archives"): an
+  "Archive format" row (`behavior.archiveCompressFormat`, a zip / 7z toggle, default zip: the format the Compress dialog
+  starts on, which its own format toggle writes back, `file-operations/transfer/DETAILS.md`), then a "Compression level"
+  row: a registry-backed `behavior.archiveCompressionLevel` slider (1–9, default 6) with "Faster"/"Smaller" `endLabels`.
+  It's the SAME setting the Compress dialog's `CompressLevelControl.svelte` binds by id, and it governs every
+  user-driven zip write; the effect on the archive is single-sourced in the backend mutation `DETAILS.md` (via
+  `crates/cmdr-operations/DETAILS.md` § "Archive edits"). What Enter does on an archive lives on Opening files.
 - **`DriveIndexingSection.svelte`**: `Indexing > Drive indexing`: one unlabeled `SectionCard` (the section title already
   reads "Drive indexing") — the `indexing.enabled` toggle + clear-index action, the per-drive first-connect prompt
   toggle (`askForEachDrive`) with its "re-enable notifications" button, and the stale-drive notification toggle
@@ -660,6 +666,76 @@ answer confirms it.
 **Each row renders only where its capability holds** (`textEditorChoice`, `openTerminalHere`; macOS today).
 `NavigationAndFileOpsSection.svelte` gates each card on it, and each setting carries it as `needsCapability`, so a
 search elsewhere can't land on them (`../DETAILS.md` § Searchable rows).
+
+### Open-with rules (`OpenRulesCard.svelte`)
+
+The "Apps for file types" card lists Cmdr's own rules ("these extensions open with this app"), which Enter,
+double-click, Open, and Open in app follow over the OS's pick. Mechanism and helpers:
+`apps/desktop/src/lib/open-rules/CLAUDE.md`.
+
+**Decision / why one "Opening files" page with the archive Enter rows.** What Enter does with a file type was split
+across Archives (browse or open) and Navigation & file ops (which app), and neither mentioned the other (#1778). Two
+axes decide it: browse or launch, and which app launches. The page puts both where a type reads as one decision, while
+the stores stay apart: the Enter choices are registry settings (`section: ['Behavior', 'Opening files']`, which is what
+gives the page its sidebar node), the rules stay in `open-with-rules.json`. A rule row whose types Enter browses says so
+(`OpenRuleEnterNote.svelte`). Deep links follow the page: `openSettingsToOpenRules` lands on the rules card's anchor,
+and the Enter popup's Configure on the page. Archives keeps only how Cmdr makes archives (format, level).
+
+**It's shaped like an OS-backed row without being one.** No registry entry, no `SettingRow`, its own `SectionCard` and
+anchor (`OPEN_RULES_ANCHOR_ID`), gated on its own `SearchableRow` (`OpenRulesCard.rows.ts`) and on
+`hasCapability('openWithRules')`, so Linux (and Windows, until #729's O4) shows nothing and search there can't land on
+it. It reads the list on mount, renders whatever each write answers, and follows `open-rules-changed` for writes from
+anywhere else.
+
+**One inline editor, keyboard-first.** "Add a rule…" opens the editor under the list; Edit swaps the row for it. The
+field takes focus; Enter saves; Escape cancels and stops there (the window's own Escape would close Settings). Closing
+returns focus to the button that opened it, and a removal lands on the next rule's Edit, or on "Add a rule…". A refusal
+shows under the field (`role="alert"`, the field `aria-invalid` and described by it) and keeps what was typed. Saves and
+removals speak through a `LiveAnnouncer`, since the row that said what changed is gone or rewritten. Each row's Edit and
+Remove stay one word, described by the row's own text (app and extensions).
+
+**A save follows the rule it opened on, not its slot.** The backend writes by position, and the context menu can drop a
+rule above the one being edited (its last extension moved to another app), sliding it up a slot. So the editor keeps the
+rule it opened on and saves wherever that rule sits now; when that rule changed or went meanwhile, it refuses with
+`listChanged` and keeps what was typed, rather than writing over another rule or dropping what the menu added.
+
+**Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
+
+### The theme row (`ThemeSelect.svelte`, `ThemeStatusLine.svelte`)
+
+`theme.active` (registry: `definitions/appearance.ts`) picks the house look (`cmdr`), a built-in, or `file:<name>.toml`
+in the themes folder. Rust reads it fresh from `settings.json` and serves the theme to every window
+(`src-tauri/src/themes/CLAUDE.md`); this row only writes the choice and shows what Rust found.
+
+- **The options are the folder's, read live.** `list_themes` on mount, after each write of `theme.active`, after each
+  theme answer (a save can rename a theme), and on window focus (the author may have dropped a file in meanwhile). ❌ No
+  refresh button. Rows come from `theme-options.ts`: the house look ("Cmdr"), the built-ins, each file by its `name`
+  (the file name added where two share one), a selection the folder no longer holds (shown by its file name, so the
+  control isn't blank), then "Open themes folder".
+- **A built-in's row is translated; a file's isn't.** The list carries each built-in's typed id (`builtIn`), and
+  `BUILT_IN_NAME_KEYS` maps it to a catalog key, so a new built-in in Rust is a compile error there until it has a name.
+  Its TOML `name` is English and stays the website's and the file's; a user file's `name` is the author's own words.
+- **"Open themes folder" is the dropdown's last row, an action** (`OPEN_THEMES_FOLDER_VALUE`, never a `theme.active`
+  value): `open_themes_folder` creates the folder and answers its path, and `requestRevealPath` shows it in the main
+  window's focused pane, as "Open memory folder" does (Settings has no panes). The `Select` primitive holds it cleanly,
+  like "Choose an app…" in `AppChoiceSelect`.
+- **"Create starter theme"** writes `my-theme.toml` (or the next free name) at the painting theme's values, opens it
+  through `openFileInEditor` (the user's chosen editor wins), then selects it. A folder refusal (`ThemeFolderError`) is
+  a toast in this window.
+- **Below Safari 16.4 the row turns off** (`hasColorMix`), with a per-OS note naming the update, and the status line
+  hides: nothing would paint.
+- **The status line** (`role="status"`, so a screen reader hears each save's verdict) renders Rust's problems (the
+  host's file-level ones, then the parse's in file order), the frontend's own (`#lib/theme/theme-notes.ts`: fonts,
+  contrast), and the list's (`TooManyFiles`), each through `#lib/theme/ThemeProblemText.svelte`. A clean file says so; a
+  reserved-key note lists but doesn't count as a thing to fix; a one-mode theme says which mode shows the house look.
+  Problems are file text: rendered as text, ❌ never `{@html}` (`ThemeStatusLine.svelte.test.ts` pins an `<img>` key).
+- **Rows a theme locks.** A theme that sets `accent` locks App color (the radios disabled, the theme's swatch shown as
+  "Your theme's color"); a forcing `appearance` locks Light / Dark / System. Both carry "Set by your theme" as the row's
+  disabled note, which the control's `aria-describedby` names. The answers come from `themeAccent()` /
+  `themeForcedAppearance()` (`useThemeAnswers`), which are already `null` under a policy pin, a missing mode, or forced
+  colors; a policy-locked row shows the organization's note instead (`SettingRow`). Decision/Why native `disabled`
+  rather than a focusable `aria-disabled`: it's how a policy lock already renders these rows, and two lock styles on one
+  row would disagree; the note stays readable under the row.
 
 ### "Edit files in": the text editor row
 

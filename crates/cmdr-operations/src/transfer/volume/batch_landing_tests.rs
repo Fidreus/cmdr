@@ -62,10 +62,10 @@ async fn contents_under(volume: &InMemoryVolume, dir: &str) -> Vec<String> {
         };
         for entry in entries {
             if entry.is_directory {
-                folders.push(entry.path.clone());
+                folders.push(entry.path.wire().into_owned());
                 continue;
             }
-            let mut stream = volume.open_read_stream(app(&entry.path)).await.unwrap();
+            let mut stream = volume.open_read_stream(app(&entry.path.wire())).await.unwrap();
             let mut bytes = Vec::new();
             while let Some(Ok(chunk)) = stream.next_chunk().await {
                 bytes.extend_from_slice(&chunk);
@@ -397,11 +397,11 @@ async fn a_same_volume_move_of_two_form_twins_under_overwrite_keeps_both() {
             "op-batch-landing-same",
             &state,
             Arc::clone(&volume) as Arc<dyn Volume>,
-            &[
+            &crate::testing::app_paths_of(&[
                 PathBuf::from(format!("/{CAFE_NFC}")),
                 PathBuf::from(format!("/{CAFE_NFD}")),
-            ],
-            Path::new("/inbox"),
+            ]),
+            &crate::testing::app_path_of(Path::new("/inbox")),
             &config(policy),
         )
         .await
@@ -429,8 +429,8 @@ async fn a_same_volume_move_of_one_name_twice_under_overwrite_keeps_both() {
         "op-batch-landing-same-dup",
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
-        &[PathBuf::from("/a/x.txt"), PathBuf::from("/b/x.txt")],
-        Path::new("/inbox"),
+        &crate::testing::app_paths_of(&[PathBuf::from("/a/x.txt"), PathBuf::from("/b/x.txt")]),
+        &crate::testing::app_path_of(Path::new("/inbox")),
         &config(ConflictResolution::Overwrite),
     )
     .await
@@ -456,11 +456,11 @@ async fn a_same_volume_move_of_twin_folders_under_overwrite_keeps_both_files_ins
         "op-batch-landing-same-folders",
         &state,
         Arc::clone(&volume) as Arc<dyn Volume>,
-        &[
+        &crate::testing::app_paths_of(&[
             PathBuf::from(format!("/{FOTOK_NFC}")),
             PathBuf::from(format!("/{FOTOK_NFD}")),
-        ],
-        Path::new("/inbox"),
+        ]),
+        &crate::testing::app_path_of(Path::new("/inbox")),
         &config(ConflictResolution::Overwrite),
     )
     .await

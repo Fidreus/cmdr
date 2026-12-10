@@ -93,7 +93,9 @@ pub(crate) async fn backed_up_drive(tag: &str, files: &[SourceFile], no_bytes: &
         crate::volume_host::host(),
     ));
     let repo = root.join("repo");
-    fixture.write_into(local.as_ref(), &repo).await;
+    fixture
+        .write_into(local.as_ref(), &cmdr_fs::testing::app_path_of_native(&repo))
+        .await;
 
     let gate = Arc::new(ReadGate::default());
     let volume_id = cmdr_fs::testing::unique_test_id(tag);
@@ -120,7 +122,7 @@ pub(crate) async fn backed_up_drive(tag: &str, files: &[SourceFile], no_bytes: &
 impl BackedUpDrive {
     /// The repo's `Browse snapshots` row, its scratch dir crossed once.
     pub(crate) fn view_path(&self) -> cmdr_fs::app_path::AppPathBuf {
-        cmdr_fs::app_path::AppPathBuf::from_native_unicode(&self.repo.join(VIRTUAL_ENTRY_NAME))
+        cmdr_fs::app_path::AppPathBuf::from_native(&self.repo.join(VIRTUAL_ENTRY_NAME))
             .expect("a scratch dir has a Unicode name")
     }
 

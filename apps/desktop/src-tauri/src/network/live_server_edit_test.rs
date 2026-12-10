@@ -48,7 +48,7 @@ fn leaf(remote: &str) -> String {
 /// A server holding `/srv/data` with `tmp/` and `photos/` folders and a
 /// `notes.txt` file, as a volume rooted at the server-side `root` sees it.
 fn server_at(name: &str, root: &str) -> Arc<dyn Volume> {
-    let dir = |remote: &str| FileEntry::new(leaf(remote), app(remote), true, false);
+    let dir = |remote: &str| FileEntry::test_row(leaf(remote), app(remote), true, false);
     Arc::new(
         InMemoryVolume::with_entries(
             name,
@@ -56,7 +56,7 @@ fn server_at(name: &str, root: &str) -> Arc<dyn Volume> {
                 dir("/srv/data"),
                 dir("/srv/data/tmp"),
                 dir("/srv/data/photos"),
-                FileEntry::new(leaf("/srv/data/notes.txt"), app("/srv/data/notes.txt"), false, false),
+                FileEntry::test_row(leaf("/srv/data/notes.txt"), app("/srv/data/notes.txt"), false, false),
             ],
         )
         .with_root(app(root)),

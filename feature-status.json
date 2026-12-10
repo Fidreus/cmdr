@@ -123,6 +123,13 @@
       "note": "Paste or type any path and jump there, with your recent paths to pick from."
     },
     {
+      "id": "custom-themes",
+      "name": "Custom themes",
+      "status": "alpha",
+      "note": "Recolor the app and pick its fonts with a small TOML file, or start from the built-in Retro blue and Classic gray themes. Each save applies live, and any problem shows with its line number. Built-in themes meet WCAG AA contrast; yours gets a note where a color pair reads too faint.",
+      "issueUrl": "https://github.com/getcmdr/cmdr/issues/1632"
+    },
+    {
       "id": "file-explorer",
       "name": "Dual-pane file explorer",
       "status": "stable",

@@ -234,6 +234,9 @@ export type WriteOperationError =
   // measured, so there are no sizes to show.
   | { type: 'destination_full'; path: string }
   | { type: 'destination_inside_source'; source: string; destination: string }
+  // An item out of an archive would land on that archive itself (`archive` its
+  // path on the same drive). Refused before anything is read or written.
+  | { type: 'lands_on_its_own_archive'; source: string; archive: string }
   | { type: 'duplicate_source_names'; name: string; first: string; second: string }
   // A transfer that named each item (an approved suggestion) can't honour those
   // names: `reason` says which rule, `path` the item, landing path, or destination
@@ -270,6 +273,9 @@ export type WriteOperationError =
   // The destination's file system can't hold a symlink the copy carries. The link
   // is made under a temp name first, so whatever held `path` is untouched.
   | { type: 'links_not_supported'; path: string }
+  // Windows refused a symlink because Cmdr may not make one (no Developer Mode, not
+  // elevated); the drive holds links. Staged like `links_not_supported`.
+  | { type: 'links_need_developer_mode'; path: string }
   | { type: 'cancelled'; message: string }
   // `side` is null for a backend session that dropped (MTP, SMB), which has no
   // mount table behind it: the copy stays the volume-agnostic one.

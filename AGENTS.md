@@ -115,15 +115,16 @@ Writing them:
 - `apps/desktop/`: `src/` (Svelte frontend), `src-tauri/` (Rust backend), `test/` (Vitest, Playwright, Linux Docker E2E,
   SMB fixtures), `scripts/`.
 - `crates/`: `cmdr-fs` (filesystem vocabulary + host primitives), `cmdr-index` (file, media, folder-importance indexes),
-  `cmdr-archive` (zip/tar/7z; the model a new backend crate copies), `cmdr-smb` (SMB and its protocol layer),
-  `cmdr-nfs`, `cmdr-s3`, `cmdr-sftp`, and `cmdr-webdav` (those servers), `cmdr-adb` (Android over ADB), `cmdr-mtp` (USB
-  phones), `cmdr-git` (repos, the `.git` portal), `cmdr-restic` (restic backups), `cmdr-search` (⌘F), `cmdr-recents`
-  (recents), `cmdr-http` (proxy routing), `cmdr-listing` (pane listings), `cmdr-collation` (filename order), `cmdr-sort`
-  (sort vocabulary), `cmdr-brief-columns` (Brief columns), `cmdr-local` (local disk), `cmdr-media-meta` (media tags),
-  `cmdr-menu` (menu bar data), `cmdr-operation-log` (mutation journal, rollback planner), `cmdr-operations` (write
-  engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer`, `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌘S), `cmdr-about`
-  (item facts), `cmdr-update-trust`, `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's engines in a browser), and
-  two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus `fsevent-stream` (our FSEvents fork).
+  `cmdr-archive` (zip/tar/7z; a new backend's model), `cmdr-smb` (SMB and its protocol layer), `cmdr-nfs`, `cmdr-s3`,
+  `cmdr-sftp`, and `cmdr-webdav` (those servers), `cmdr-adb` (Android over ADB), `cmdr-mtp` (USB phones), `cmdr-git`
+  (repos, `.git` portal), `cmdr-restic` (restic backups), `cmdr-search` (⌘F), `cmdr-recents` (recents), `cmdr-presets`
+  (preset lists), `cmdr-http` (proxy routing), `cmdr-listing` (pane listings), `cmdr-collation` (filename order),
+  `cmdr-sort` (sort vocabulary), `cmdr-brief-columns` (Brief columns), `cmdr-local` (local disk), `cmdr-media-meta`
+  (media tags), `cmdr-menu` (menu bar data), `cmdr-operation-log` (mutation journal, rollback planner),
+  `cmdr-operations` (write engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer`, `cmdr-multi-rename` (⌃M),
+  `cmdr-sync` (⌘S), `cmdr-about` (item facts), `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`,
+  `cmdr-demo` (getcmdr.com/demo's engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus
+  `fsevent-stream` (our FSEvents fork).
 - `brand/`: brand and press-kit assets.
 - `docs/`: `docs/architecture.md` (the map), `docs/guides/` (how-tos), `tooling/` (service and workflow references),
   `docs/business/README.md` (pricing, licensing, product facts), `docs/specs/DETAILS.md` (big design docs; open work is
@@ -131,9 +132,9 @@ Writing them:
   `maintenance.md`.
 - `tools/`: dev tooling outside every workspace and check: `tools/intellij-plugin/` and `tools/demo-video/CLAUDE.md`
   (Remotion videos).
-- `vendor/`: third-party crates we patch (`notify`, `rc-zip`, `rfd`, `tauri-plugin-store`), swapped in via
-  `[patch.crates-io]` and identical to upstream apart from the fix its `CMDR-PATCH.md` lists. Tooling skips it;
-  `desktop-rust-vendor-patch-applied` guards the patch.
+- `vendor/`: third-party crates we patch (`notify`, `notify-debouncer-full`, `rc-zip`, `rfd`, `tauri-plugin-store`),
+  swapped in via `[patch.crates-io]` and identical to upstream apart from the fix its `CMDR-PATCH.md` lists. Tooling
+  skips it; `desktop-rust-vendor-patch-applied` guards the patch.
 - `scripts/check/`: the Go check runner. `.github/workflows/`: CI.
 
 ## Dependencies
@@ -148,12 +149,12 @@ Writing them:
 Always use **`pnpm check`** at the repo root (never raw `cargo` or `vitest`); it's cache-aware. **Before each commit:
 `pnpm check --fast && pnpm check svelte-tests-related`**, plus, if you touched Rust, `pnpm check clippy` (plus
 `clippy-windows` for `cfg(windows)`) and the Rust tests you touched (`cargo nextest run <name>`,
-`docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no compilers, typecheckers, test suites, or
-formatters; `svelte-tests-related` runs the vitest files that reach your branch's changes; clippy (~25 s) catches what
-CI would. Scope by name (`pnpm check clippy`), tech (`rust`), or app (`desktop`). Docs: `scripts/check/CLAUDE.md`. Run
-only the checks your change touches, ❌ never a local full `pnpm check`: it takes 8–10 min and slows every session on
-the Mac, and `pnpm land`'s CI is the full run. Add `pnpm check --only-slow`, also backgrounded, only after the last
-milestone of a large effort (5+ non-translator subagents). ❌ Never `--include-slow`.
+`docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no compilers or tests; `svelte-tests-related` runs
+the vitest files your branch reaches. **Before `pnpm land` (any push): `pnpm check pre-land`**, `--fast` plus CI's usual
+catches, scoped to the branch. Scope by name, tech (`rust`), or app (`desktop`). Docs: `scripts/check/CLAUDE.md`. Run
+only the checks your change touches, ❌ never a local full `pnpm check`: it takes 8–10 min, slows every session on the
+Mac, and CI runs it anyway. Add `pnpm check --only-slow`, also backgrounded, only after the last milestone of a large
+effort (5+ non-translator subagents). ❌ Never `--include-slow`.
 
 ## Testing
 

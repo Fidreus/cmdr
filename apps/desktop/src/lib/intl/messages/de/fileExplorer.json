@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Mit Standard-App öffnen",
+  "fileExplorer.archiveEnterMenu.open": "In App öffnen",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Konfigurieren …",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "{server} ist gerade nicht erreichbar, daher bleibt diese Freigabe bei der Systemverbindung.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr konnte {server} anhand des Namens nicht finden, daher bleibt diese Freigabe bei der Systemverbindung.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Etwas auf diesem Mac hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Schalte Cmdr unter {localNetwork} einmal aus und wieder ein oder prüfe deine Firewall-App.} windows {Etwas auf diesem PC hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Prüfe deine Firewall-Einstellungen.} other {Etwas auf diesem Computer hindert Cmdr daran, sich direkt mit {server} zu verbinden, daher bleibt diese Freigabe bei der Systemverbindung. Prüfe deine Firewall-Einstellungen.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Andere Apps können {fileName} nicht über den Pfad öffnen. Der Pfad ist zu lang für Windows-Apps, oder ein Name darin endet auf einen Punkt oder ein Leerzeichen oder ist ein reservierter Name wie CON. Kürze den Pfad oder benenne Datei oder Ordner um, oder sieh dir die Datei in Cmdr an.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem Mac nicht.} windows {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem PC nicht.} other {Cmdr hat {fileName} nicht geöffnet. Laut deinen Regeln öffnet {appName} .{extension}-Dateien, aber die App gibt es auf diesem Computer nicht.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "In {appName} öffnen",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Ohne Regel öffnen",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Regeln bearbeiten",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Ab jetzt öffnet Cmdr .{extension}-Dateien mit {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "Ab jetzt öffnet Cmdr .{extension}-Dateien mit {appName}, wenn du {openKey} drückst. Mit der Eingabetaste lassen sie sich weiterhin durchsehen.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "Ab jetzt öffnet der Befehl „In App öffnen“ .{extension}-Dateien mit {appName}. Mit der Eingabetaste lassen sie sich weiterhin durchsehen.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr öffnet .{extension}-Dateien wieder mit ihrer gewohnten App.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Einstellungen} linuxGnome {Einstellungen} linuxKde {Cmdr einrichten} other {Einstellungen}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Der Finder konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.} windows {Der Datei-Explorer konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder seine Netzwerkfreigabe ist offline.} other {Dein Dateimanager konnte dieses Objekt nicht anzeigen. Vielleicht wurde es bewegt, oder sein Laufwerk oder Server ist offline.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1491,6 +1531,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Immer verfügbar",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Wird hochgeladen",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2276,6 +2320,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} braucht keinen eigenen Index. Die Dateien liegen in einem Ordner auf diesem Computer, und Cmdr indiziert sie schon zusammen mit dem Rest deines Startvolumes.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} linuxGnome {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} linuxKde {Die Laufwerksindizierung ist unter „Cmdr einrichten“ aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.} other {Die Laufwerksindizierung ist in den Einstellungen aus, deshalb wird {name} nicht indiziert. Schalte sie unter „Indizierung > Laufwerksindizierung“ ein.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2303,6 +2351,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr kann nicht lesen, wo mindestens eines der abgelegten Objekte liegt, und hat deshalb alles übersprungen. Versuche es ohne diese Objekte noch einmal.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Ablegen",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Hierher kopieren",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Hierher bewegen",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Abbrechen",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} aus {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

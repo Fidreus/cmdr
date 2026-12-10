@@ -320,8 +320,10 @@ rather than closing it.
   dangling key the gate exists to prevent.
 - **The warning.** The Settings row says "Before you uninstall Cmdr, switch this off" while, and only while, the switch
   is on. Before that it's friction on a decision nobody has made.
-- **The Homebrew cask** removes the key on uninstall: `apps/desktop/packaging/homebrew/cmdr.rb`, and
-  `docs/guides/homebrew-cask.md` § "Why the cask looks the way it does" for what it can and can't cover.
+- **Not the Homebrew cask.** Homebrew declined an `uninstall script` that cleared the key (no cask edits a global
+  preference, and the script would also run on `brew reinstall` and `--greedy` upgrades, switching the setting off for
+  people who want it). So `brew uninstall cmdr` leaves a dangling key when the switch was on; getcmdr/cmdr#1848 tracks
+  what to do about it.
 
 **Decision: no self-heal for a key that's already dangling.** Considered and declined: a Cmdr that notices the key names
 a missing app and clears it would be reaching into machine-wide state on behalf of an app it isn't, for a user who never

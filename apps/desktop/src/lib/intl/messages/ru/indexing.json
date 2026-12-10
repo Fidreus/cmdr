@@ -190,10 +190,6 @@
   "@indexing.rescan.watcherChannelOverflow": {
     "sourceHash": "b7ce086"
   },
-  "indexing.rescan.fallback": "Cmdr заново сканирует диск, чтобы индекс оставался точным.",
-  "@indexing.rescan.fallback": {
-    "sourceHash": "cd99826"
-  },
   "indexing.needsFreshScan.afterDisconnect": "Во время обновления индекса Cmdr диск {name} был отключен. Следующее сканирование начнется заново, чтобы размеры папок снова были точными.",
   "@indexing.needsFreshScan.afterDisconnect": {
     "sourceHash": "a90dbdf"

@@ -24,7 +24,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic as _};
 use std::collections::{HashMap, VecDeque};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
@@ -95,11 +94,11 @@ pub(crate) async fn cover_volume_subtree(
     // 10 TB volume), so the walk says "won't read" instead of "haven't read".
     if root
         .file_name()
-        .is_some_and(|name| !volume_walks_into(volume.as_ref(), &root, name, false))
+        .is_some_and(|name| !volume_walks_into(volume.as_ref(), &root, &name.wire(), false))
     {
         log::debug!(
             "network_scanner: not covering {} (a NAS system dir or a tree the volume keeps out of its walks); marking it as ground we won't read",
-            LogPrivate::dir_path(root.as_str())
+            LogPrivate::dir_path(&root)
         );
         writes.mark_unreadable(root_id);
         writes.finish(root_id)?;
@@ -185,7 +184,7 @@ pub(crate) async fn cover_volume_subtree(
             Err(VolumeScanError::Volume(e)) if is_typed_disconnect(&e) => {
                 log::warn!(
                     "network_scanner: device disconnected covering {}: {e}; keeping what the walk covered",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     e = LogError(&e)
                 );
                 writes.share_went_away();
@@ -221,7 +220,7 @@ pub(crate) async fn cover_volume_subtree(
                 heartbeat.abandoned(1);
                 log::debug!(
                     "network_scanner: skipping unlistable dir {} while covering (consecutive_failures={consecutive_failures}): {err}",
-                    LogPrivate::dir_path(dir_path.as_str()),
+                    LogPrivate::dir_path(&dir_path),
                     err = LogError(&err),
                 );
                 if consecutive_failures >= CONSECUTIVE_FAILURE_ABORT {
@@ -263,7 +262,7 @@ pub(crate) async fn cover_volume_subtree(
         let mut taken = existing_children(&conn, dir_id)?;
 
         for entry in entries {
-            let folded = normalize_for_comparison(&entry.name);
+            let folded = normalize_for_comparison(&crate::indexing::paths::app_text::stored_name(&entry.name));
             match taken.get(&folded).copied() {
                 // A row the index already holds. A directory among them is descended
                 // into with the id it already has, so the ground below it converges
@@ -332,7 +331,7 @@ pub(crate) async fn cover_volume_subtree(
                 EntryRow {
                     id,
                     parent_id: dir_id,
-                    name: entry.name,
+                    name: crate::indexing::paths::app_text::stored_name(&entry.name).into_owned(),
                     is_directory: is_dir,
                     is_symlink,
                     logical_size,
@@ -341,7 +340,7 @@ pub(crate) async fn cover_volume_subtree(
                     inode: space.trust_inode(entry.inode),
                 },
                 CoveredEntry {
-                    path: PathBuf::from(&entry.path),
+                    path: crate::indexing::paths::app_text::carried_path(&entry.path.wire()),
                     is_directory: is_dir,
                     is_symlink,
                     logical_size,
@@ -357,7 +356,7 @@ pub(crate) async fn cover_volume_subtree(
 
     log::debug!(
         "network_scanner: covered {} ({} entries, {} dirs) in {}ms",
-        LogPrivate::dir_path(root.as_str()),
+        LogPrivate::dir_path(&root),
         total_entries,
         total_dirs,
         start.elapsed().as_millis()
@@ -376,10 +375,9 @@ pub(super) fn resolve_root_id(
     space: &IndexPathSpace,
     root: &AppPath,
 ) -> Result<i64, VolumeScanError> {
-    // A cover root came FROM stored text (`app_text::app_path_of`), so its own text is the
-    // index's spelling; ❌ not `stored_text`, which is for a volume's root and would read a
-    // row's literal escape-range code point as an escape.
-    let absolute = space.absolute(root.as_str());
+    // A cover root came FROM stored text (`app_text::app_path_of`, borrowed), so its wire
+    // text is that stored text back, `stored_text`'s own answer.
+    let absolute = space.absolute(&root.wire());
     let index_relative = space
         .index_relative(&absolute)
         .ok_or_else(|| VolumeScanError::OutsideIndex(root.to_owned()))?;

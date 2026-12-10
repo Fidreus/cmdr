@@ -140,6 +140,8 @@ const EJECT_MESSAGE: { [K in EjectError['type']]: (error: Extract<EjectError, { 
   heldBeforeEject: (e) => wordUnmountRefusal(e.holders),
   // Nobody holds the drive: what it needs is rights, ❌ never "close your files".
   needsAdministrator: () => raw('errors.eject.needsAdministrator'),
+  // Windows turned it down for no holder's sake: what's left is another try, or Explorer's own Eject.
+  osDeclined: () => raw('errors.eject.osDeclined'),
   timedOut: () => raw('errors.eject.timedOut'),
   // Nothing was unmounted, so it must NOT share `timedOut`'s "may still eject".
   notResponding: () => raw('errors.eject.notResponding'),
@@ -165,23 +167,33 @@ export function renderEjectError(error: EjectError): string {
 export function ejectRefusalReport(error: unknown): false | undefined {
   const typed = asEjectError(error)
   if (!typed) return undefined
-  switch (typed.type) {
-    case 'busy':
-    case 'volumeNotFound':
-    case 'notEjectable':
-    case 'notAnSmbVolume':
-    case 'remoteNotConnected':
-    case 'needsAdministrator':
-      return false
-    case 'unmountRefused':
-    case 'heldBeforeEject':
-      return holdersExplainIt(typed.holders) ? false : undefined
-    case 'deviceDisconnectRefused':
-    case 'timedOut':
-    case 'notResponding':
-    case 'unexpected':
-      return undefined
+  if (typed.type === 'unmountRefused' || typed.type === 'heldBeforeEject') {
+    return holdersExplainIt(typed.holders) ? false : undefined
   }
+  return REFUSAL_REPORT[typed.type] === 'offer' ? undefined : false
+}
+
+/**
+ * Whether a refusal that names no holders offers a report: `offer` keeps the toast's usual
+ * offer, `none` drops it. (The two holder-bearing variants ask {@link holdersExplainIt}.)
+ *
+ * A record rather than a `switch`, like `EJECT_MESSAGE`: a new variant must pick one to compile.
+ */
+const REFUSAL_REPORT: {
+  [K in Exclude<EjectError['type'], 'unmountRefused' | 'heldBeforeEject'>]: 'none' | 'offer'
+} = {
+  busy: 'none',
+  volumeNotFound: 'none',
+  notEjectable: 'none',
+  notAnSmbVolume: 'none',
+  remoteNotConnected: 'none',
+  needsAdministrator: 'none',
+  deviceDisconnectRefused: 'offer',
+  // Windows said no with no reason a person can act on, which may well be Cmdr asking wrong.
+  osDeclined: 'offer',
+  timedOut: 'offer',
+  notResponding: 'offer',
+  unexpected: 'offer',
 }
 
 /** Whether {@link wordUnmountRefusal}'s sentence says who holds the drive, and isn't Cmdr's own. */
@@ -198,6 +210,7 @@ const DETAIL_BEARING_VARIANTS = new Set<EjectError['type']>([
   'unmountRefused',
   'deviceDisconnectRefused',
   'needsAdministrator',
+  'osDeclined',
   'unexpected',
 ])
 

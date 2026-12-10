@@ -37,12 +37,12 @@ impl InMemoryVolume {
                 modified_at: Some(modified_at.unwrap_or_else(|| self.now_secs())),
                 created_at: Some(self.now_secs()),
                 permissions: 0o755,
-                ..FileEntry::new(super::name_of(&normalized), super::shown(&normalized), true, false)
+                ..super::listed_row(&normalized, true, false)?
             };
             self.touch_parent_of(&mut entries, &normalized);
             entries.insert(normalized.clone(), InMemoryEntry::new(metadata, None));
         }
-        self.patch_created_at(&normalized).await;
+        self.patch_created(&normalized).await;
         Ok(())
     }
 
@@ -75,12 +75,12 @@ impl InMemoryVolume {
                 modified_at: Some(modified_at.unwrap_or_else(|| self.now_secs())),
                 created_at: Some(self.now_secs()),
                 permissions: 0o644,
-                ..FileEntry::new(super::name_of(&normalized), super::shown(&normalized), false, false)
+                ..super::listed_row(&normalized, false, false)?
             };
             self.touch_parent_of(&mut entries, &normalized);
             entries.insert(normalized.clone(), InMemoryEntry::new(metadata, Some(content)));
         }
-        self.patch_created_at(&normalized).await;
+        self.patch_created(&normalized).await;
         Ok(())
     }
 

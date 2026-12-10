@@ -5,7 +5,7 @@
 //! cover which sources survive at all, driven through the same
 //! `retain_bound_sources*` entry points the four starters call.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::{Path, PathBuf};
 
 use super::{
@@ -20,16 +20,28 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 
+/// A scratch file, as the start hands it to its bodies.
 fn write_file(dir: &Path, name: &str, contents: &[u8]) -> PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, contents).expect("write fixture file");
-    path
+    as_started(&path)
+}
+
+/// A test's path as a caller binds it: the app path the start takes.
+fn key(path: &Path) -> AppPathBuf {
+    crate::testing::app_path_of(path)
+}
+
+/// A test's path as a start hands it to its `std::path` bodies: its app path
+/// ([`key`]), crossed as the start crosses it, the spelling the binding's keys meet.
+fn as_started(path: &Path) -> PathBuf {
+    crate::testing::engine_path_of(&key(path))
 }
 
 fn expect_current(paths: &[PathBuf]) -> ExpectedSources {
     ExpectedSources::new(paths.iter().map(|path| {
         (
-            path.clone(),
+            key(path),
             SourceFingerprint::capture_local(path).expect("fixture is stat-able"),
         )
     }))
@@ -131,7 +143,7 @@ fn a_source_rewritten_since_review_is_dropped_and_reported() {
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
 
     assert!(kept.is_none(), "the reviewed bytes are gone, so the source is not ours");
-    assert_eq!(skipped_paths(&sink), vec![file.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
     assert!(
         !sink.source_items_done.lock_ignore_poison()[0].source_removed,
         "it changed, it didn't vanish, so no snapshot may drop its row"
@@ -153,7 +165,7 @@ fn a_source_replaced_by_a_different_file_of_the_same_size_is_dropped() {
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
 
     assert!(kept.is_none(), "a new inode under the old name is a different file");
-    assert_eq!(skipped_paths(&sink), vec![file.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
 }
 
 #[test]
@@ -200,7 +212,7 @@ fn an_operation_the_binding_emptied_completes_rather_than_failing() {
 #[test]
 fn a_directory_whose_children_changed_is_still_the_same_directory() {
     let dir = TestDir::new("binding_dir");
-    let target = dir.join("target");
+    let target = as_started(&dir.join("target"));
     std::fs::create_dir(&target).expect("create dir");
     std::fs::write(target.join("a.o"), b"one").expect("seed child");
     let expected = expect_current(std::slice::from_ref(&target));
@@ -221,7 +233,7 @@ fn a_directory_whose_children_changed_is_still_the_same_directory() {
 #[test]
 fn a_directory_that_became_a_file_is_dropped() {
     let dir = TestDir::new("binding_dir_to_file");
-    let target = dir.join("notes");
+    let target = as_started(&dir.join("notes"));
     std::fs::create_dir(&target).expect("create dir");
     let expected = expect_current(std::slice::from_ref(&target));
 
@@ -248,7 +260,7 @@ fn a_source_the_binding_does_not_name_is_dropped_rather_than_waved_through() {
     let kept = retain(&expected, &sink, &[named.clone(), unnamed.clone()]);
 
     assert_eq!(kept, Some(vec![named]));
-    assert_eq!(skipped_paths(&sink), vec![unnamed.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&unnamed)]);
 }
 
 #[test]
@@ -298,7 +310,7 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
     let path = PathBuf::from("/photos/holiday.jpg");
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
-        path.clone(),
+        key(&path),
         SourceFingerprint::capture_remote(&volume, &path)
             .await
             .expect("capture remote"),
@@ -314,12 +326,12 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
     assert!(kept.is_none());
-    assert_eq!(skipped_paths(&sink), vec![path.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&path)]);
     assert!(
         !sink.source_items_done.lock_ignore_poison()[0].source_removed,
         "it changed on the share; it is still there"
@@ -332,7 +344,7 @@ async fn an_unchanged_remote_source_survives() {
     let path = PathBuf::from("/photos/holiday.jpg");
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
-        path.clone(),
+        key(&path),
         SourceFingerprint::capture_remote(&volume, &path)
             .await
             .expect("capture remote"),
@@ -346,11 +358,11 @@ async fn an_unchanged_remote_source_survives() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
-    assert_eq!(kept, Some(vec![path]));
+    assert_eq!(kept, Some(vec![crate::testing::app_path_of(&path)]));
     assert!(sink.source_items_done.lock_ignore_poison().is_empty());
 }
 
@@ -360,7 +372,7 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
     let path = PathBuf::from("/photos/holiday.jpg");
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
-        path.clone(),
+        key(&path),
         SourceFingerprint::capture_remote(&volume, &path)
             .await
             .expect("capture remote"),
@@ -378,7 +390,7 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
@@ -395,7 +407,7 @@ async fn a_local_expectation_for_a_path_only_the_volume_has_is_dropped() {
     let path = PathBuf::from("/photos/holiday.jpg");
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
-        path.clone(),
+        key(&path),
         SourceFingerprint::Local {
             id: Some(cmdr_fs::file_identity::FileId::from_stored(1, 2)),
             content: LocalContent::File {
@@ -413,7 +425,7 @@ async fn a_local_expectation_for_a_path_only_the_volume_has_is_dropped() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
@@ -514,10 +526,14 @@ async fn a_local_expectation_is_honoured_on_a_volume_route() {
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),
-        vec![file.clone()],
+        vec![crate::testing::app_path_of(&file)],
     )
     .await;
-    assert_eq!(kept, Some(vec![file]), "the local identity still settles it");
+    assert_eq!(
+        kept,
+        Some(vec![crate::testing::app_path_of(&file)]),
+        "the local identity still settles it"
+    );
     assert!(sink.source_items_done.lock_ignore_poison().is_empty());
 }
 
@@ -539,11 +555,11 @@ async fn a_changed_local_source_is_dropped_on_a_volume_route_too() {
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),
-        vec![file.clone()],
+        vec![crate::testing::app_path_of(&file)],
     )
     .await;
     assert!(kept.is_none());
-    assert_eq!(skipped_paths(&sink), vec![file.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
 }
 
 /// The reverse direction fails closed: a `Remote` identity needs the backend that
@@ -554,9 +570,9 @@ fn a_remote_expectation_cannot_be_settled_without_a_volume() {
     let dir = TestDir::new("binding_dispatch_remote_sync");
     let file = write_file(&dir, "report.pdf", b"as reviewed");
     let expected = ExpectedSources::new([(
-        file.clone(),
+        key(&file),
         SourceFingerprint::Remote {
-            normalized_path: normalized_path(&file),
+            normalized_path: normalized_path(&key(&file)),
             content: RemoteContent::File {
                 size: Some(11),
                 modified: None,
@@ -566,5 +582,5 @@ fn a_remote_expectation_cannot_be_settled_without_a_volume() {
     let sink = CollectorEventSink::new();
     let kept = retain(&expected, &sink, std::slice::from_ref(&file));
     assert!(kept.is_none(), "unverifiable is not the same as fine");
-    assert_eq!(skipped_paths(&sink), vec![file.display().to_string()]);
+    assert_eq!(skipped_paths(&sink), vec![crate::wire_paths::path_text(&file)]);
 }

@@ -35,6 +35,8 @@ const unlistenLaunched = vi.fn()
 let emitNotOnThisMac: (payload: OpenWithNotOnThisMac) => void
 const unlistenNotOnThisMac = vi.fn()
 let emitNoPlainPath: (payload: OpenWithNoPlainPath) => void
+let emitPickerRefused: () => void
+const unlistenPickerRefused = vi.fn()
 const retryOpenWith = vi.hoisted(() => vi.fn<(retryId: string) => Promise<{ type: 'expired' } | null>>())
 vi.mock('#lib/tauri-commands/index.js', () => ({
   retryOpenWith,
@@ -53,6 +55,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onOpenWithCopyLaunched: (handler: (payload: OpenWithCopyLaunched) => void) => {
     emitLaunched = handler
     return Promise.resolve(unlistenLaunched)
+  },
+  onNativePickerRefused: (handler: () => void) => {
+    emitPickerRefused = handler
+    return Promise.resolve(unlistenPickerRefused)
   },
 }))
 
@@ -229,6 +235,26 @@ describe('the open-with refusal notice', () => {
     expect(unlisten).toHaveBeenCalled()
     expect(unlistenLaunched).toHaveBeenCalled()
     expect(unlistenNotOnThisMac).toHaveBeenCalled()
+    expect(unlistenPickerRefused).toHaveBeenCalled()
+  })
+})
+
+describe('the open-with picker-refused notice', () => {
+  // Regression anchor for CRASH-466RV: after a silent update replaced the bundle, macOS
+  // returned no panel for "Other…", which read as a cancel, so the picker silently never
+  // appeared. A restart onto the installed update fixes it, so the toast stays until closed.
+  it('says a restart fixes it, in one persistent toast', () => {
+    emitPickerRefused()
+    emitPickerRefused()
+
+    expect(addToast).toHaveBeenCalledTimes(2)
+    const [[, first], [, second]] = addToast.mock.calls as unknown as [
+      [unknown, ToastOptions & { dismissal: string }],
+      [unknown, ToastOptions],
+    ]
+    expect(first.id).toBe('picker-refused')
+    expect(second.id).toBe(first.id)
+    expect(first.dismissal).toBe('persistent')
   })
 })
 

@@ -16,7 +16,7 @@
 
 use super::state::SessionGeneration;
 use super::{MountAnchor, SmbVolumeInner};
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::archive_format::has_supported_archive_extension;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -81,13 +81,29 @@ fn fold_stream_event(action: FileNotifyAction, filename: &str) -> (FileNotifyAct
 /// mount of it), so a mount anchored inside the share hears about changes in the
 /// rest of it too. Those belong to no listing under this mount, and joining them
 /// on anyway would invalidate a path that doesn't exist while leaving the one
-/// that changed stale.
-pub(super) fn to_display_path(anchor: &MountAnchor, relative: &str) -> Option<PathBuf> {
+/// that changed stale. `None` too for a path holding a `..` name: no listing is keyed
+/// under it.
+///
+/// Joined name by name with the app path's own join ([`ListedFolder`]), each name through
+/// SMB's own alphabet (`paths::app_name_of`, #1310) as `paths::app_path_of` does, so a `\` in an SMB name stays in the
+/// name on Windows, where `Path::join` split it. Empty and `.` names drop, as `Path`'s
+/// components dropped them.
+pub(super) fn to_display_path(anchor: &MountAnchor, relative: &str) -> Option<AppPathBuf> {
     let below = super::paths::below_share_root(&anchor.share_root, relative)?;
-    Some(match below.is_empty() {
-        true => anchor.mount_path.clone(),
-        false => anchor.mount_path.join(below),
-    })
+    // The mount path is the OS mount point `MountAnchor` holds, read at the native row door
+    // as the volume's root reads it (`MountRoot`).
+    let mut path = AppPathBuf::from_native_row(&anchor.mount_path).ok()?;
+    if below.is_empty() {
+        return Some(path);
+    }
+    for name in below.split('/') {
+        if name.is_empty() || name == "." {
+            continue;
+        }
+        let name = super::paths::app_name_of(name).ok()?;
+        path = ListedFolder::new(&path).join(&name).ok()?;
+    }
+    Some(path)
 }
 
 /// Drops the spelling corrections remembered in `parent` (share-relative, the
@@ -106,13 +122,8 @@ fn forget_spellings_in(share: &SelfHandle<SmbVolumeInner>, parent: &str) {
 /// Answers `None` once the share is gone or the registry has retired it: a stat
 /// through a share the app no longer routes to would feed the listing cache for
 /// an id that belongs to somebody else.
-async fn stat_via_share(share: &SelfHandle<SmbVolumeInner>, path: &Path) -> Option<FileEntry> {
-    share
-        .live()?
-        .at_active_root()
-        .get_metadata(&AppPath::legacy_unchecked(path))
-        .await
-        .ok()
+async fn stat_via_share(share: &SelfHandle<SmbVolumeInner>, path: &AppPath) -> Option<FileEntry> {
+    share.live()?.at_active_root().get_metadata(path).await.ok()
 }
 
 /// When a changed SMB path is a supported archive, refreshes any open listing
@@ -133,11 +144,10 @@ async fn stat_via_share(share: &SelfHandle<SmbVolumeInner>, path: &Path) -> Opti
 /// `archive_path` must already be the display path the cache lookups use — pass
 /// the `to_display_path` result, the same conversion every other cache-facing
 /// path in this file goes through.
-async fn maybe_refresh_archive_listings(host: &VolumeHost, volume_id: &str, archive_path: &Path) {
+async fn maybe_refresh_archive_listings(host: &VolumeHost, volume_id: &str, archive_path: &AppPath) {
     let is_archive = archive_path
         .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(has_supported_archive_extension);
+        .is_some_and(|name| has_supported_archive_extension(&name.wire()));
     if is_archive {
         host.listings().refresh_archive_listings(volume_id, archive_path).await;
     }
@@ -157,14 +167,14 @@ pub(super) struct StatMisses {
     /// How many stats found nothing.
     pub(super) count: usize,
     /// The first one, as an example worth a look.
-    pub(super) first: Option<PathBuf>,
+    pub(super) first: Option<AppPathBuf>,
 }
 
 impl StatMisses {
-    fn note(&mut self, path: &Path) {
+    fn note(&mut self, path: &AppPath) {
         self.count += 1;
         if self.first.is_none() {
-            self.first = Some(path.to_path_buf());
+            self.first = Some(path.to_owned());
         }
     }
 }
@@ -172,7 +182,7 @@ impl StatMisses {
 /// Processes a batch of collected events per directory into `DirectoryChange` notifications.
 async fn process_event_batch(
     host: &VolumeHost,
-    events_by_dir: HashMap<PathBuf, Vec<(FileNotifyAction, String)>>,
+    events_by_dir: HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>>,
     volume_id: &str,
     share: &SelfHandle<SmbVolumeInner>,
     anchor: &MountAnchor,
@@ -195,13 +205,13 @@ async fn process_event_batch(
 /// the caller's one log line.
 async fn process_event_batch_with<Stat, StatFuture>(
     host: &VolumeHost,
-    events_by_dir: HashMap<PathBuf, Vec<(FileNotifyAction, String)>>,
+    events_by_dir: HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>>,
     volume_id: &str,
     anchor: &MountAnchor,
     stat: Stat,
 ) -> StatMisses
 where
-    Stat: Fn(PathBuf) -> StatFuture,
+    Stat: Fn(AppPathBuf) -> StatFuture,
     StatFuture: Future<Output = Option<FileEntry>>,
 {
     // Every follow-up stat the batch needs, asked together and answered in event
@@ -212,7 +222,7 @@ where
     // emits exactly as before, and a change that needs no stat (a removal) keeps
     // its place. ❗ The queue has to mirror the loop: same map, same iteration
     // order, one entry per `stat_for` call.
-    let stat_targets: Vec<PathBuf> = events_by_dir
+    let stat_targets: Vec<AppPathBuf> = events_by_dir
         .values()
         .filter(|events| events.len() <= WATCHER_BATCH_THRESHOLD)
         .flatten()
@@ -322,7 +332,7 @@ where
 
         // Another client's tag: the stat above can't tell, since a tag moves neither the
         // size nor, on a QNAP, the date.
-        let retagged: Vec<PathBuf> = events
+        let retagged: Vec<AppPathBuf> = events
             .iter()
             .filter(|(action, _)| *action == FileNotifyAction::Modified)
             .filter_map(|(_, filename)| to_display_path(anchor, filename))
@@ -485,8 +495,10 @@ pub(super) async fn run_smb_watcher(
             "smb_watcher(share={:?}): STATUS_NOTIFY_ENUM_DIR, emitting FullRefresh for share root",
             LogPrivate::volume(&share_name)
         );
-        host.listings()
-            .directory_changed(&volume_id, &anchor.mount_path, DirectoryChange::FullRefresh);
+        if let Some(root) = to_display_path(anchor, &anchor.share_root) {
+            host.listings()
+                .directory_changed(&volume_id, &root, DirectoryChange::FullRefresh);
+        }
         // Any directory may have changed unseen, so no remembered spelling
         // correction can be trusted to still name its entry.
         if let Some(inner) = share.live() {
@@ -572,7 +584,7 @@ impl EventFeed<'_> {
         &self,
         events: &[smb2::FileNotifyEvent],
         anchor: &MountAnchor,
-        events_by_dir: &mut HashMap<PathBuf, Vec<(FileNotifyAction, String)>>,
+        events_by_dir: &mut HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>>,
     ) {
         for event in events {
             // smb2 >= 0.18 decodes `FileNotifyEvent::filename` to `/` separators,
@@ -581,12 +593,9 @@ impl EventFeed<'_> {
             // cache lookup misses forever.
             let (action, filename) = fold_stream_event(event.action, &event.filename);
             let share_path = readdress(self.root, filename);
-            let parent = Path::new(&share_path)
-                .parent()
-                .map(|p| p.to_string_lossy().to_string())
-                .unwrap_or_default();
-            forget_spellings_in(self.share, &parent);
-            let Some(parent_display) = to_display_path(anchor, &parent) else {
+            let parent = share_parent(&share_path);
+            forget_spellings_in(self.share, parent);
+            let Some(parent_display) = to_display_path(anchor, parent) else {
                 continue;
             };
             events_by_dir
@@ -595,6 +604,14 @@ impl EventFeed<'_> {
                 .push((action, share_path));
         }
     }
+}
+
+/// The folder of a share path (`dir/sub` for `dir/sub/x`, empty for a top-level name),
+/// split on `/` alone: SMB names are opaque, so a `\` is part of a name, where `Path`
+/// split on it on Windows. On macOS and Linux it's `Path::parent`'s answer for every
+/// path an event makes (relative, no doubled or trailing `/`).
+fn share_parent(share_path: &str) -> &str {
+    share_path.rsplit_once('/').map_or("", |(parent, _)| parent)
 }
 
 /// `name`, an event's path relative to the watched directory, as a share path:
@@ -664,7 +681,7 @@ pub(super) async fn pump_events(
             }
         };
 
-        let mut events_by_dir: HashMap<PathBuf, Vec<(FileNotifyAction, String)>> = HashMap::new();
+        let mut events_by_dir: HashMap<AppPathBuf, Vec<(FileNotifyAction, String)>> = HashMap::new();
         feed.collect(&events, &anchor, &mut events_by_dir);
 
         // Debounce: wait briefly for more events in the same batch. The smb2 0.10
@@ -719,7 +736,17 @@ mod stat_misses_test;
 
 #[cfg(test)]
 mod readdress_test {
-    use super::readdress;
+    use super::{readdress, share_parent};
+
+    /// The folder whose remembered spellings an event drops: `Path::parent`'s answer on
+    /// POSIX, and on every host a `\` stays part of the name.
+    #[test]
+    fn an_events_folder_is_its_share_path_up_to_the_last_slash() {
+        assert_eq!(share_parent("data/sub/b.txt"), "data/sub");
+        assert_eq!(share_parent("b.txt"), "", "a top-level name sits in the share's top");
+        assert_eq!(share_parent(""), "");
+        assert_eq!(share_parent("data/a\\b.txt"), "data", "a backslash is part of the name");
+    }
 
     #[test]
     fn an_event_name_becomes_a_share_path_under_the_watched_root() {

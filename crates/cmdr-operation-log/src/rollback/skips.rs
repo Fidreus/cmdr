@@ -51,7 +51,7 @@ impl SkipTally {
 
     /// [`Self::record`] for a caller holding the item's leaf name already (the journal
     /// planner, whose paths are app paths).
-    pub(crate) fn record_named(&mut self, reason: SkipReason, example_name: String) {
+    pub fn record_named(&mut self, reason: SkipReason, example_name: String) {
         self.count(reason, || example_name);
     }
 

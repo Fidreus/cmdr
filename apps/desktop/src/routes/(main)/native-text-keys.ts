@@ -19,7 +19,8 @@ export interface NativeTextKeys {
   readonly fieldOwned: ReadonlySet<string>
   /**
    * Not native editing, but a command on them would act mid-edit, so they bail in a field too. `Ctrl+I`
-   * (Switch pane off macOS) fires from a rename editor and blurs it.
+   * (Switch pane off macOS) fires from a rename editor and blurs it; New folder (`⌘⇧N`, `Ctrl+Shift+N`)
+   * and `Alt+Enter` (the About card) would open over it.
    */
   readonly bailInField: ReadonlySet<string>
 }
@@ -49,8 +50,13 @@ const MACOS: NativeTextKeys = {
     '⌘⌥Backspace',
     '⌘Delete',
     '⌥Delete',
+    // The field's own text undo (`⌘Z` opens the operation log outside a field). Edit > Undo fires
+    // before the page sees the key, so this mostly documents it, and keeps the bar's row from ever
+    // registering a pushed `⌘Z` elsewhere (`page_owned_keys.tsv`).
+    '⌘Z',
   ]),
-  bailInField: new Set(),
+  // `⌘⇧N` (New folder) would open over a rename editor, the path bar, or a search field.
+  bailInField: new Set(['⌘⇧N']),
 }
 
 const WINDOWS_AND_LINUX: NativeTextKeys = {
@@ -72,6 +78,8 @@ const WINDOWS_AND_LINUX: NativeTextKeys = {
     'Ctrl+End',
     'Ctrl+Shift+Home',
     'Ctrl+Shift+End',
+    // The field's own text undo (`Ctrl+Z` opens the operation log outside a field).
+    'Ctrl+Z',
     // Word delete, and cut (`Shift+Delete`, also Delete permanently outside a field).
     'Ctrl+Backspace',
     'Ctrl+Delete',
@@ -82,7 +90,9 @@ const WINDOWS_AND_LINUX: NativeTextKeys = {
     'Shift+F10',
     'ContextMenu',
   ]),
-  bailInField: new Set(['Ctrl+I']),
+  // `Ctrl+Shift+N` (New folder) and `Alt+Enter` (the About card) would act on the pane from a
+  // rename editor, the path bar, or a search field.
+  bailInField: new Set(['Ctrl+I', 'Ctrl+Shift+N', 'Alt+Enter']),
 }
 
 /** The native text keys of `platform`. */

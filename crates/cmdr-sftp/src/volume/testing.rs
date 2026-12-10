@@ -190,11 +190,9 @@ const FIXTURE_KEYS_DIR_DEFAULT: &str = "/tmp/cmdr-sftp-keys";
 /// `CMDR_SFTP_KEYS_DIR` before bring-up; the fallback is the compose file's own
 /// default, so a bare `start.sh` works too.
 pub fn fixture_key_path(service: &str) -> std::path::PathBuf {
-    let dir = std::env::var("CMDR_SFTP_KEYS_DIR")
-        .ok()
-        .filter(|d| !d.is_empty())
-        .unwrap_or_else(|| FIXTURE_KEYS_DIR_DEFAULT.to_string());
-    std::path::PathBuf::from(dir).join(service).join("id_ed25519")
+    let keys = cmdr_fs::native_text::env_path("CMDR_SFTP_KEYS_DIR")
+        .unwrap_or_else(|| cmdr_fs::native_text::os_path(FIXTURE_KEYS_DIR_DEFAULT).to_path_buf());
+    keys.join(service).join("id_ed25519")
 }
 
 /// A host that remembers approvals and can answer for a secret.
@@ -322,7 +320,7 @@ pub async fn clean_scratch(volume: &SftpVolume, dir: &str) {
     let root = app_at(volume, dir);
     if let Ok(entries) = volume.list_directory(&root, None).await {
         for entry in entries {
-            let _ = volume.delete(&child(&root, &entry.name)).await;
+            let _ = volume.delete(&child(&root, &entry.name.wire())).await;
         }
     }
     let _ = volume.delete(&root).await;
@@ -345,7 +343,7 @@ pub async fn clean_scratch_deep(volume: &SftpVolume, dir: &str) {
         Box::pin(async move {
             if let Ok(entries) = volume.list_directory(path, None).await {
                 for entry in entries {
-                    remove(volume, &child(path, &entry.name)).await;
+                    remove(volume, &child(path, &entry.name.wire())).await;
                 }
             }
             let _ = volume.delete(path).await;

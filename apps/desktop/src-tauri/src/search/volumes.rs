@@ -161,11 +161,10 @@ pub(crate) fn arenas_built_for_test() -> u64 {
 pub(crate) struct LoadedVolume {
     pub(crate) index: Arc<SearchIndex>,
     pub(crate) pool: Arc<ReadPool>,
-    /// The volume's mount root (`/Volumes/testshare`), or `None` for `root` (whose index
-    /// is `/`-rooted, so paths are already absolute). Read from the index DB's
-    /// `volume_path` meta, so it's known even when the volume isn't currently
-    /// mounted (an unscoped all-volumes search over an offline drive still reports
-    /// absolute paths).
+    /// The app path the index is rooted at, which rows hang off and scopes lose: a
+    /// mount root (`/Volumes/testshare`, `D:/`), or [`boot_mount_root`] for `root`. A
+    /// non-root volume's comes from the live registry, else the index DB's
+    /// `volume_path` meta, so an offline drive's rows still read as absolute paths.
     pub(crate) mount_root: Option<String>,
     /// `WRITER_GENERATION` stamped at load. Only the root writer bumps that global
     /// counter, so this drives root's staleness check (which triggers a BACKGROUND
@@ -423,6 +422,12 @@ fn usable_mount_root(root: String) -> Option<String> {
     (root != "/" && !root.is_empty()).then_some(root)
 }
 
+/// `root`'s mount root: the boot volume root its index walks from, `C:/` on Windows
+/// (whose rows read `/Users/…` without it, #1452), `None` where that's `/`.
+pub(crate) fn boot_mount_root() -> Option<String> {
+    usable_mount_root(cmdr_fs::mount_layout::boot_volume_root())
+}
+
 /// Load one volume's index synchronously (call inside `spawn_blocking`). Opens the
 /// read pool (root's from the live registry; a non-root volume's read-only straight
 /// from `index-{volume_id}.db` on disk), loads the arena, reads the mount root, and
@@ -441,7 +446,7 @@ fn load_volume_blocking(volume_id: &str, dirs: &SearchDirs, cancel: &AtomicBool)
         // Root's pool is the live registry's; absent means the root scan hasn't
         // produced a searchable index yet (indexing off / first scan running).
         match index().read_pool(ROOT_VOLUME_ID) {
-            Some(pool) => (pool, None, index().search_generation()),
+            Some(pool) => (pool, boot_mount_root(), index().search_generation()),
             None => return VolumeLoad::NotIndexed,
         }
     } else {

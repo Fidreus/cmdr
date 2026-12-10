@@ -45,6 +45,15 @@ four-area primitive, so it stays a loose top-level leaf rather than being homed 
 dependency). Symlinks get `None` everywhere; files get sizes + inode + nlink; directories get inode but no sizes/nlink.
 The inode is what the live rename pre-pass matches against.
 
+**Decision**: `extract_metadata` takes a `cmdr_fs::file_identity::NodeStat`, ❌ never a bare `std::fs::Metadata`.
+**Why**: on Windows no `Metadata` carries the node id or link count, so a snapshot built from one read
+`inode: None, nlink: None` and the hardlink dedup had nothing to key on: a folder of hard links counted each link's
+bytes, and a reconcile couldn't recognize a link it had already indexed (#1466). `NodeStat::lstat` reads the metadata,
+id, and link count through one handle there (one open per entry, as `symlink_metadata` already paid), and off the `stat`
+on Unix. A link count with no node number reads `nlink: None` (`metadata_from_raw`): without a key, the scanner's dedup
+set would file every such file under one "inode 0" and keep only the first one's bytes. (Verified on Windows 10 22H2,
+NTFS, `ssh mami`, `cargo nextest run -p cmdr-fs -p cmdr-index`, 3,215 passed, 2026-12-09.)
+
 ## Data flow (the cross-area pipeline)
 
 ```
@@ -53,6 +62,11 @@ App startup
   |-- start_indexing(): create IndexManager, open SQLite, spawn writer thread
   |-- resume_or_scan(): completed index + journal? -> replay; completed, no journal -> rescan in place;
   |                     never completed -> COVER IN PHASES (the first index; there is no first full scan)
+  |
+Replay (watch/event_loop/replay.rs), boot disk:
+  |-- no id-gap gate at launch: ids are machine-wide, and a fixed threshold walked fast drives for nothing
+  |-- falls back to a rescan in place on a purged journal, the cost budget, the RAM guard, or the PACE check
+  |     (every 15 s: remaining time by event-id progress vs the mean of the last 1–10 rescans; watch/DETAILS.md)
   |
 Covering in phases (lifecycle/phases/), a volume with no scan_completed_at:
   |-- prepare the DB through writer messages (epoch, volume_path, the exclusion-policy stamp)
@@ -68,6 +82,7 @@ Full scan (start_scan), now only a RESCAN of a completed index or a forced rebui
   |-- DeleteMeta(scan_completed_at) + Truncate entries/dir_stats
   |-- start the watcher (buffers events), guarded parallel walk -> InsertEntriesV2 -> writer -> SQLite
   |-- partial-agg passes every ~5 s (growing sizes) + progress events every 500 ms
+  |     + one INFO "scan pulse" line a minute (lifecycle/DETAILS.md § "The scan pulse")
   |-- on UNcancelled complete: persist meta, replay buffered events, compute all aggregates, go live
   |     (a cancelled scan writes NO meta -> heals on restart)
   |

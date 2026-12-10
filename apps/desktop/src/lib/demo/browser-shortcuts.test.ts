@@ -186,15 +186,17 @@ describe.each(['windows', 'linux'] as const)('the %s arm', (platform) => {
   // A decision, not a gap: the browser keeps every key these have, and no stand-in fits
   // (`Alt+T` / `Alt+W` are the in-page bar's mnemonics, `Ctrl+Alt+T` opens a terminal on Linux and
   // types a character under AltGr on some layouts). The Tab menu and the palette still reach them.
-  it('leaves only the tab commands and Ask Cmdr’s new chat with no key', () => {
+  // Browse inside's one key off macOS is `Ctrl+PageDown`; the palette and an archive's right-click
+  // menu still reach it.
+  it('leaves only the tab commands, Browse inside, and Ask Cmdr’s new chat with no key', () => {
     const keyless = commands
       .filter((c) => defaultShortcuts(c.id, platform).length > 0)
       .filter((c) => expected(c.id).length === 0)
       .map((c) => c.id)
     expect(keyless).toEqual(
       platform === 'linux'
-        ? ['tab.new', 'tab.close', 'tab.reopen', 'tab.next', 'tab.prev', 'askCmdr.newChat']
-        : ['tab.new', 'tab.close', 'tab.reopen', 'askCmdr.newChat'],
+        ? ['tab.new', 'tab.close', 'tab.reopen', 'tab.next', 'tab.prev', 'askCmdr.newChat', 'nav.browseInside']
+        : ['tab.new', 'tab.close', 'tab.reopen', 'askCmdr.newChat', 'nav.browseInside'],
     )
   })
 

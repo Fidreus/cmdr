@@ -37,4 +37,11 @@ disallowed-methods = [
   { path = "std::time::Instant::elapsed", reason = "use `cmdr_fs::rt::since(start)`: `std`'s clock panics in the browser build" },
   { path = "std::time::SystemTime::now", reason = "`std`'s wall clock panics in the browser build; use `cmdr_fs::rt::wall_now()`" },
   { path = "tokio::time::sleep", reason = "tokio's timer panics in the browser build; use `cmdr_fs::rt::time::sleep`" },
+  # The app path types' text exits, as the workspace root's `clippy.toml` bans them (#1225,
+  # `docs/specs/app-path-gate.md` § "Half 2"); `app-path-text-exit-ban` keeps every copy whole.
+  { path = "cmdr_fs::app_path::AppPath::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppName::as_str", reason = "the value's own escaped spelling: text goes out through `wire()`, a person reads `shown()`, the OS takes `to_native` (#1225)" },
+  { path = "cmdr_fs::app_path::AppPathBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
+  { path = "cmdr_fs::app_path::AppNameBuf::into_string", reason = "the value's own escaped spelling: text goes out through `wire().into_owned()` (#1225)" },
+  { path = "cmdr_fs::app_path::RelativeAppPath::as_str", reason = "a relative tail's own escaped spelling: text goes out through `wire()` (#1225)" },
 ]

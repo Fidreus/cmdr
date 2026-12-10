@@ -754,15 +754,16 @@
         getCurrentPath: () => currentPath,
     })
 
-    // Live per-pane disk space, keyed by the volume the pane is on and following it
-    // by any route (`volume-space.svelte.ts`).
+    // Live per-pane disk space, keyed by the disk under the pane's folder and following
+    // it by any route (`volume-space.svelte.ts`).
     const diskSpace = createVolumeSpace({
         paneId,
         getSpaceVolume: () => {
             const volume = paneVolume.volume
             if (!volume) return null
             const isLive = answersNow(volume)
-            return { id: volume.id, path: volume.path, isDiskImage: volume.isDiskImage === true, isLive }
+            const folder = currentPath
+            return { id: volume.id, path: volume.path, folder, isDiskImage: volume.isDiskImage === true, isLive }
         },
     })
 
@@ -1638,7 +1639,7 @@
         return entry.name === '..' && topParent.leadsOutHere ? Promise.resolve() : pointer.handleContextMenu(entry, anchor)
     }
 
-    // Opening an entry (Enter, ⌘↓, double-click, or a popup choice): the redirect
+    // Opening an entry (Enter, double-click, or a popup choice; ⌘↓ and ⇧⏎ are `browseInside` / `openInDefaultApp`): the redirect
     // arm, the archive/bundle Enter policy, the browse-in-place arm, the viewer
     // interim for files inside an archive, and the search-results "leave the
     // snapshot volume first" rule all live in `entry-activation.ts`.
@@ -1663,6 +1664,10 @@
     const handleNavigate = (entry: FileEntry): Promise<void> =>
         (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
             ? Promise.resolve() : activation.handleNavigate(entry)
+    // Browse inside (⌘↓): the same two pane-level doors first, then `entry-activation.ts`.
+    const browseInsideEntry = (entry: FileEntry): Promise<void> =>
+        (entry.name === '..' && topParent.leave()) || shareList.openShare(entry)
+            ? Promise.resolve() : activation.browseInside(entry)
 
     // The breadcrumb's three interactions (ancestor click, right-click menu with
     // its eject item, volume switch).
@@ -1736,6 +1741,22 @@
         return isSearchResultsView ? searchResultsViewRef?.getCursorEntry() : getEntryUnderCursor()
     }
 
+    /** Browse inside the cursor's entry (the palette's Browse inside; the keys go through `keyRouter`). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function browseInsideCursorItem(): Promise<void> {
+        if (!isSearchResultsView && trailing.activateUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await browseInsideEntry(entry)
+    }
+
+    /** Open the cursor's entry in its default app (the palette's Open in app). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function openCursorItemInDefaultApp(): Promise<void> {
+        if (!isSearchResultsView && trailing.isUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await activation.openInDefaultApp(entry)
+    }
+
     /** What opening the cursor's entry would do. */
     export function describeCursorItem(): CursorItemDescription | null {
         const entry = entryForTool()
@@ -1792,6 +1813,8 @@
         handleBriefModeKeys: (e) => { cursorNav.handleBriefModeKeys(e); },
         handleFullModeKeys: (e) => { cursorNav.handleFullModeKeys(e); },
         openEntry: (entry) => void handleNavigate(entry),
+        browseInside: (entry) => void browseInsideEntry(entry),
+        openInDefaultApp: (entry) => void activation.openInDefaultApp(entry),
         navigateToParent: () => void navigateToParent(),
         onCommand: (commandId) => onCommand?.(commandId),
         toggleSelectionAtCursor: () => { countFolderOnSpace(selection.toggleAt(cursorIndex, hasParent)); },
@@ -2001,8 +2024,8 @@
         applyCursorIndex: (index: number) => {
             cursorIndex = index
         },
-        getCurrentPath: () => currentPath,
         getVolumePath: () => volumePath,
+        getVolumeId: () => volumeId,
         getOperationSelectedNames: () => operationSelectedNames,
         setTotalCount: (count: number) => {
             totalCount = count
@@ -2482,12 +2505,13 @@
         /* Pane bg propagation hook. The inline style on `.file-pane`
            overrides this with the tinted color when the user picks a
            tint for the volume's kind; otherwise it falls back to the
-           untinted base. `.content` reads it so the bg actually paints
+           untinted base, `--color-pane-base-bg` (the same token the tint
+           mixes into). `.content` reads it so the bg actually paints
            where downstream views can see it (the file-pane itself sits
            behind .content, so an inline `background-color` here was
            invisible). Striped rows use a translucent overlay, so the
            tint shows through them too. */
-        --color-pane-bg: var(--color-bg-primary);
+        --color-pane-bg: var(--color-pane-base-bg);
     }
 
     .content {
@@ -2506,8 +2530,11 @@
            stays the single base layer. Highlights (selection, cursor) sit
            on top intentionally. `--color-pane-bg` tracks the user's per-volume
            tint (set inline on `.file-pane`); without a tint it resolves
-           to `--color-bg-primary`. */
+           to `--color-pane-base-bg`. Text on that canvas defaults to the
+           pane's own ink, `--color-pane-fg` (file names; cells with their
+           own color keep it). */
         background-color: var(--color-pane-bg);
+        color: var(--color-pane-fg);
     }
 
     .error-message {

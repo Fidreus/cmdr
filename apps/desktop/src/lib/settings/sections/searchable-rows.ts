@@ -23,12 +23,14 @@ import { driveIndexingRows } from './DriveIndexingSection.rows'
 import { keyboardShortcutsRows } from './KeyboardShortcutsSection.rows'
 import { licenseRows } from './LicenseSection.rows'
 import { finderExtensionRows } from './FinderExtensionCard.rows'
+import { openRulesRows } from './OpenRulesCard.rows'
 import { revealHandlerRows } from './RevealHandlerCard.rows'
 import { serversRows } from './ServersSection.rows'
 import { updatesRows } from './UpdatesSection.rows'
 
 /** Every declared row, in section order (search doesn't rank by it; readers do). */
 export const searchableRows: SearchableRow[] = [
+  ...openRulesRows,
   ...revealHandlerRows,
   ...finderExtensionRows,
   ...driveIndexingRows,

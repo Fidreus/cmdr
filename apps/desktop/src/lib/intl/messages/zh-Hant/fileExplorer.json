@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "用預設 App 開啟",
+  "fileExplorer.archiveEnterMenu.open": "用 App 開啟",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "設定⋯",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -142,6 +142,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "現在連不上 {server}，所以這個共享資料夾會繼續使用系統連線。",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr 無法依名稱找到 {server}，所以這個共享資料夾會繼續使用系統連線。",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {這部 Mac 上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。試試在「{localNetwork}」裡把 Cmdr 關掉再開啟，或檢查一下你的防火牆 App。} windows {這台電腦上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。請檢查一下你的防火牆設定。} other {這台電腦上有東西讓 Cmdr 無法直接連上 {server}，所以這個共享資料夾會繼續使用系統連線。請檢查一下你的防火牆設定。}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -342,6 +346,42 @@
   "fileExplorer.open.noPlainPath": "其他 App 無法透過路徑開啟「{fileName}」。路徑超過 Windows App 能處理的長度，或路徑中某個名稱以句點或空格結尾，或是 CON 這類保留名稱。請縮短路徑、將檔案或資料夾重新命名，或在 Cmdr 中檢視。",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 開啟 .{extension} 檔案，但這部 Mac 上沒有這個 App。} windows {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 開啟 .{extension} 檔案，但這台電腦上沒有這個 App。} other {Cmdr 沒有開啟「{fileName}」。你的規則會用 {appName} 開啟 .{extension} 檔案，但這台電腦上沒有這個 App。}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "用 {appName} 開啟",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "不套用規則開啟",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "編輯規則",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "從現在起，Cmdr 會用 {appName} 開啟 .{extension} 檔案。",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "從現在起，你按 {openKey} 時，Cmdr 會用 {appName} 開啟 .{extension} 檔案。按 Enter 鍵仍會進去瀏覽這些檔案。",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "從現在起，你執行「用 App 開啟」時，Cmdr 會用 {appName} 開啟 .{extension} 檔案。按 Enter 鍵仍會進去瀏覽這些檔案。",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr 改回用平常的 App 開啟 .{extension} 檔案了。",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {設定} linuxGnome {偏好設定} linuxKde {設定 Cmdr} other {設定}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder 無法顯示這個項目。它可能已被移動，或所在的磁碟或伺服器已離線。} windows {檔案總管無法顯示這個項目。它可能已被移動，或所在的磁碟機或共享資料夾已離線。} other {你的檔案管理程式無法顯示這個項目。它可能已被移動，或所在的磁碟或伺服器已離線。}}",
   "@fileExplorer.reveal.notShown": {
@@ -1483,6 +1523,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "始終可用",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "正在上傳",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2263,6 +2307,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} 不需要自己的索引。它的檔案存放在這台電腦上的一個資料夾裡，Cmdr 已經連同你啟動磁碟上的其他內容一起為它們建立索引了。",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {磁碟機索引已在設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} linuxGnome {磁碟機索引已在偏好設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} linuxKde {磁碟機索引已在「設定 Cmdr」中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。} other {磁碟機索引已在設定中關閉，所以 {name} 仍然沒有建立索引。可以在「索引 > 磁碟機索引」中開啟。}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2290,6 +2338,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr 無法讀取一個或多個拖放的項目所在位置，所以略過了這次拖放的全部內容。請拿掉這些項目後再試一次。",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "置放",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "複製至此",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "移動至此",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "取消",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "來自 {appName}（{host}）的 {name}",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

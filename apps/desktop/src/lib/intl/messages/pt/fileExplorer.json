@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Abrir no aplicativo padrão",
+  "fileExplorer.archiveEnterMenu.open": "Abrir no app",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Configurar…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "Não foi possível alcançar {server} agora, então este compartilhamento continua na conexão do sistema.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "O Cmdr não conseguiu encontrar {server} pelo nome, então este compartilhamento continua na conexão do sistema.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Algo neste Mac está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Tente desativar e ativar o Cmdr de novo em {localNetwork} ou confira o seu app de firewall.} windows {Algo neste PC está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Confira as configurações do seu firewall.} other {Algo neste computador está impedindo o Cmdr de se conectar diretamente a {server}, então este compartilhamento continua na conexão do sistema. Confira os ajustes do seu firewall.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Outros apps não conseguem abrir o arquivo {fileName} pelo caminho. O caminho é mais longo do que os apps do Windows aceitam, ou um nome nele termina em ponto ou espaço, ou é um nome reservado como CON. Encurte o caminho ou renomeie o arquivo ou a pasta, ou visualize o arquivo no Cmdr.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {O Cmdr não abriu {fileName}. Pelas suas regras, arquivos .{extension} abrem com {appName}, e esse app não está neste Mac.} windows {O Cmdr não abriu {fileName}. Pelas suas regras, arquivos .{extension} abrem com {appName}, e esse app não está neste PC.} other {O Cmdr não abriu {fileName}. Pelas suas regras, arquivos .{extension} abrem com {appName}, e esse app não está neste computador.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Abrir com {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Abrir sem a regra",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Editar regras",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "De agora em diante, o Cmdr abre arquivos .{extension} com {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "De agora em diante, o Cmdr abre arquivos .{extension} com {appName} quando você pressiona {openKey}. O Enter continua navegando dentro deles.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "De agora em diante, o comando “Abrir no app” abre arquivos .{extension} com {appName}. O Enter continua navegando dentro deles.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "O Cmdr volta a abrir arquivos .{extension} no app de sempre.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Configurações} linuxGnome {Preferências} linuxKde {Configurar Cmdr} other {Ajustes}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {O Finder não conseguiu mostrar este item. Ele pode ter sido movido, ou o disco ou servidor dele pode estar offline.} windows {O Explorador de Arquivos não conseguiu mostrar este item. Ele pode ter sido movido, ou a unidade ou o compartilhamento de rede dele pode estar offline.} other {Seu gerenciador de arquivos não conseguiu mostrar este item. Ele pode ter sido movido, ou o disco ou servidor dele pode estar offline.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1492,6 +1532,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Sempre disponível",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Enviando",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2277,6 +2321,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "{name} não precisa de um índice próprio. Os arquivos ficam em uma pasta neste computador, e o Cmdr já indexa esses arquivos junto com o resto do seu disco de inicialização.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {A indexação de unidades está desativada nas Configurações, então {name} continua sem índice. Ative-a em “Indexação > Indexação de unidades”.} linuxGnome {A indexação de disco está desativada nas Preferências, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} linuxKde {A indexação de disco está desativada em Configurar Cmdr, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.} other {A indexação de disco está desativada nos Ajustes, então {name} continua sem índice. Ative-a em “Indexação > Indexação de disco”.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2304,6 +2352,22 @@
   "fileExplorer.drop.uncrossedPaths": "O Cmdr não consegue ler onde estão um ou mais dos itens arrastados, então ignorou tudo o que você soltou. Tente de novo sem esses itens.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Soltar",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Copiar para cá",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Mover para cá",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Cancelar",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} de {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

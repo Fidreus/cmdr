@@ -22,6 +22,7 @@ use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
+use std::path::PathBuf;
 
 fn store() -> Arc<InMemoryVolume> {
     Arc::new(
@@ -78,14 +79,13 @@ async fn run_move(
 ) -> (Result<(), WriteOperationError>, Arc<CollectorEventSink>) {
     let events = Arc::new(CollectorEventSink::new());
     let as_volume: Arc<dyn Volume> = volume.clone();
-    let sources: Vec<PathBuf> = sources.iter().map(PathBuf::from).collect();
     let result = move_within_same_volume_with_progress(
         events.clone(),
         "op-move-by-copy",
         state,
         as_volume,
-        &sources,
-        Path::new(dest),
+        &crate::testing::app_path_bufs(sources),
+        &crate::testing::app_path_buf(dest),
         &VolumeCopyConfig {
             progress_interval_ms: 0,
             ..VolumeCopyConfig::default()

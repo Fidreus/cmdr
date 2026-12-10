@@ -22,7 +22,6 @@
 //!   the `MKDIR` claim work.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::{Path, PathBuf};
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
@@ -32,14 +31,14 @@ use cmdr_fs::metadata::default_folder_mode;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::mkdir_all::{self, LeadsTo, MakesDirectories};
-use cmdr_fs::volume::patching::{PatchSource, patch_created_at, patch_deleted_at, patch_renamed_at};
+use cmdr_fs::volume::patching::{PatchSource, patch_created, patch_deleted, patch_renamed};
 use cmdr_fs::volume::scan_walk::Walking;
 use cmdr_fs::volume::{DirectoryCreation, VolumeError};
 use log::debug;
 
 use super::NfsVolume;
 use super::handles::{Follow, MutationDir};
-use super::paths::child_of;
+use super::paths::{child_of, wire_name};
 use super::reconnect::NfsClient;
 use crate::errors::map_nfs_error;
 use crate::proto::nfs3::{CreateHow, Fattr3, FileType, NfsError, NfsStat3, Sattr3};
@@ -91,7 +90,7 @@ impl NfsVolume {
     ) -> Result<Fattr3, VolumeError> {
         let found = client
             .nfs
-            .lookup(&dir.handle, name.as_bytes())
+            .lookup(&dir.handle, &wire_name(name))
             .await
             .map_err(|err| map_nfs_error(&err, remote))?;
         match found.attributes {
@@ -134,9 +133,9 @@ impl NfsVolume {
             return false;
         }
         let removed = if holds.file_type == FileType::Directory {
-            client.nfs.rmdir(&dir.handle, name.as_bytes()).await
+            client.nfs.rmdir(&dir.handle, &wire_name(name)).await
         } else {
-            client.nfs.remove(&dir.handle, name.as_bytes()).await
+            client.nfs.remove(&dir.handle, &wire_name(name)).await
         };
         match removed {
             Ok(wcc) => {
@@ -162,7 +161,7 @@ impl NfsVolume {
         };
         let made = client
             .nfs
-            .mkdir(&dir.handle, name.as_bytes(), &sattr)
+            .mkdir(&dir.handle, &wire_name(name), &sattr)
             .await
             .map_err(|err| map_nfs_error(&err, remote))?;
         self.inner.handles.note_dir_changed(&dir.real, &made.dir_wcc);
@@ -173,7 +172,7 @@ impl NfsVolume {
     pub(super) async fn create_directory_impl(&self, path: &AppPath) -> Result<(), VolumeError> {
         let remote = self.to_remote_path(path)?;
         self.mkdir(&remote).await?;
-        patch_created_at(self, path).await;
+        patch_created(self, path).await;
         Ok(())
     }
 
@@ -182,7 +181,7 @@ impl NfsVolume {
     pub(super) async fn create_directory_all_impl(&self, path: &AppPath) -> Result<DirectoryCreation, VolumeError> {
         let made = mkdir_all::create_directory_all_at(self, path).await?;
         if let Some(created) = made.shallowest_created {
-            patch_created_at(self, &created).await;
+            patch_created(self, &created).await;
         }
         Ok(made.leaf)
     }
@@ -197,14 +196,14 @@ impl NfsVolume {
         let (dir, name) = self.parent_for_mutation(&client, &remote).await?;
         let attrs = self.lookup_in(&client, &dir, name, &remote).await?;
         let removed = if attrs.file_type == FileType::Directory {
-            client.nfs.rmdir(&dir.handle, name.as_bytes()).await
+            client.nfs.rmdir(&dir.handle, &wire_name(name)).await
         } else {
-            client.nfs.remove(&dir.handle, name.as_bytes()).await
+            client.nfs.remove(&dir.handle, &wire_name(name)).await
         };
         let wcc = removed.map_err(|err| map_nfs_error(&err, &remote))?;
         self.inner.handles.note_dir_changed(&dir.real, &wcc);
         self.inner.handles.forget_subtree(&child_of(&dir.real, name));
-        patch_deleted_at(self, path).await;
+        patch_deleted(self, path).await;
         Ok(())
     }
 
@@ -247,9 +246,9 @@ impl NfsVolume {
             .nfs
             .rename(
                 &from_dir.handle,
-                from_name.as_bytes(),
+                &wire_name(from_name),
                 &to_dir.handle,
-                to_name.as_bytes(),
+                &wire_name(to_name),
             )
             .await;
         match renamed {
@@ -260,7 +259,7 @@ impl NfsVolume {
                 // its NEW place: both spellings go.
                 self.inner.handles.forget_subtree(&child_of(&from_dir.real, from_name));
                 self.inner.handles.forget_subtree(&child_of(&to_dir.real, to_name));
-                patch_renamed_at(self, from, to).await;
+                patch_renamed(self, from, to).await;
                 Ok(())
             }
             Err(err) => {
@@ -292,7 +291,7 @@ impl NfsVolume {
                 mode: Some(CLAIM_FOLDER_MODE),
                 ..Sattr3::default()
             };
-            client.nfs.mkdir(&dir.handle, name.as_bytes(), &sattr).await
+            client.nfs.mkdir(&dir.handle, &wire_name(name), &sattr).await
         } else {
             let sattr = Sattr3 {
                 mode: Some(CLAIM_FILE_MODE),
@@ -300,7 +299,7 @@ impl NfsVolume {
             };
             client
                 .nfs
-                .create(&dir.handle, name.as_bytes(), &CreateHow::Guarded(sattr))
+                .create(&dir.handle, &wire_name(name), &CreateHow::Guarded(sattr))
                 .await
         }
         .map_err(|err| map_nfs_error(&err, remote))?;
@@ -365,10 +364,6 @@ impl PatchSource for NfsVolume {
 
     fn patch_stat<'a>(&'a self, path: &'a AppPath) -> Walking<'a, FileEntry> {
         Box::pin(self.get_metadata_impl(path))
-    }
-
-    fn patch_display_path(&self, path: &Path) -> Option<PathBuf> {
-        self.display_path_for(path)
     }
 
     fn patch_app_path(&self, path: &AppPath) -> Option<AppPathBuf> {

@@ -120,6 +120,14 @@
   "@commands.logOperationLog.description": {
     "sourceHash": "70b7bcd"
   },
+  "commands.editUndo.label": "{platform, select, macos {Herstel} windows {Ongedaan maken} other {Ongedaan maken}}",
+  "@commands.editUndo.label": {
+    "sourceHash": "b917377"
+  },
+  "commands.editUndo.description": "{platform, select, macos {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.} windows {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.} other {Opent het bewerkingenlogboek, zodat je kunt kiezen wat je wilt terugdraaien. In een tekstveld maakt het ongedaan wat je typte.}}",
+  "@commands.editUndo.description": {
+    "sourceHash": "8c4fe95"
+  },
   "commands.askCmdrToggle.label": "Ask Cmdr",
   "@commands.askCmdrToggle.label": {
     "sourceHash": "aafb1ce",
@@ -253,6 +261,22 @@
   "commands.viewToggleMenuBar.label": "Menubalk aan/uit",
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
+  },
+  "commands.viewReloadTheme.label": "Laad thema opnieuw",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Leest je themabestand opnieuw en past het toe",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.} linuxGnome {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Voorkeuren > Weergave > Kleuren en notaties.} linuxKde {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij ‘Cmdr configureren’ > Weergave > Kleuren en notaties.} other {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Je themabestand is opnieuw geladen. Alles klopt.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
   },
   "commands.sortByName.label": "Sorteer op naam",
   "@commands.sortByName.label": {
@@ -437,6 +461,23 @@
   "commands.navOpen.label": "Open bestand of map",
   "@commands.navOpen.label": {
     "sourceHash": "ef8d6a5"
+  },
+  "commands.navBrowseInside.label": "Blader erin",
+  "@commands.navBrowseInside.label": {
+    "sourceHash": "b6bbb73"
+  },
+  "commands.navBrowseInside.description": "Bladert in het archief, document of app-pakket onder de cursor, hoe Enter ook is ingesteld. Opent al het andere net als Enter.",
+  "@commands.navBrowseInside.description": {
+    "sourceHash": "c6bd8ad"
+  },
+  "commands.navOpenInDefaultApp.label": "Open in app",
+  "@commands.navOpenInDefaultApp.label": {
+    "sourceHash": "7100b12",
+    "sameAsSourceJustification": "Valid Dutch: Finder-style stem imperative ‘Open’ (as in ‘Open in standaardapp’, ‘Open met’) plus the ruled term ‘app’ (de app)."
+  },
+  "commands.navOpenInDefaultApp.description": "Opent het onderdeel onder de cursor in de app die je regels ervoor kiezen, anders in de standaardapp, hoe Enter ook is ingesteld.",
+  "@commands.navOpenInDefaultApp.description": {
+    "sourceHash": "550096e"
   },
   "commands.navParent.label": "Ga naar bovenliggende map",
   "@commands.navParent.label": {

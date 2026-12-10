@@ -26,6 +26,7 @@
     import { enterPressesFocusedButton } from '#lib/ui/dialog-keys.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
+    import { withoutEscapes } from '#lib/path/escape.js'
     import Icon from '#lib/ui/Icon.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
     import TransferProgressReadout from '../TransferProgressReadout.svelte'
@@ -35,7 +36,9 @@
     import RollbackConfirmDialog from '../RollbackConfirmDialog.svelte'
     import AlertDialog from '#lib/ui/AlertDialog.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
-    import { formatInteger } from '#lib/intl/number-format.js'
+    import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
+    import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
+    import { crossedMilestone, progressFraction } from '../progress-milestones'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
     import { stallNoticeFor, waitLineFor } from './transfer-stall'
     import TransferStallNotice from './TransferStallNotice.svelte'
@@ -361,7 +364,8 @@
     /** The scan-phase readout, computed by the operation's session so this
      *  dialog and a queue row watching the same walk can't disagree. */
     const scan = $derived(progress.scan)
-    const currentFile = $derived(progress.currentFile)
+    // What a person reads: an escaped name (one that isn't Unicode text) shows its U+FFFD.
+    const currentFile = $derived(progress.currentFile === null ? null : withoutEscapes(progress.currentFile))
     const filesDone = $derived(progress.filesDone)
     const filesTotal = $derived(progress.filesTotal)
     const bytesDone = $derived(progress.bytesDone)
@@ -375,6 +379,28 @@
     /** What to say instead of an ETA while bytes are on their way but none has
      *  landed: the first file still opening, or a response still arriving. */
     const waitLine = $derived(waitLineFor(progress.activity))
+
+    /** Says each quarter of the work once, politely (`../progress-milestones.ts`), while the
+     *  bars are moving forward. A new phase (a move's removal of the originals) starts its
+     *  own count; a pause, a cancel, a reversal, a clash, or the done state says nothing
+     *  here, since the title already says each of those (`announceTitleChanges`). */
+    let milestoneAnnouncer: { announce: (message: string) => void } | undefined = $state()
+    let lastMilestone = 0
+    let milestonePhase: typeof phase = null
+    const workFraction = $derived(progressFraction({ bytesDone, bytesTotal, filesDone, filesTotal }))
+    $effect(() => {
+        if (phase !== milestonePhase) {
+            milestonePhase = phase
+            lastMilestone = 0
+        }
+        if (workFraction === null || phase === null || isScanning || isPaused) return
+        if (isCancelling || isRollingBack || conflictEvent || done !== null) return
+        const milestone = crossedMilestone(lastMilestone, workFraction)
+        if (milestone === null) return
+        lastMilestone = milestone
+        const percentText = getNumberFormatter({ style: 'percent' }).format(milestone / 100)
+        milestoneAnnouncer?.announce(tString('fileOperations.transferProgress.milestoneAnnouncement', { percentText }))
+    })
 
     /** The operation is counting, not yet writing. One flag for the whole scan
      *  phase: the preview the backend waits on and its own foolproof re-scan
@@ -627,6 +653,7 @@
           }}
     onescape={conflictEvent ? undefined : handleEscape}
     ariaDescribedby={showDirection && !conflictEvent ? DIRECTION_ID : undefined}
+    announceTitleChanges
     containerStyle={conflictEvent ? conflictDialogWidthStyle(DIALOG_WIDTH_PX) : DIALOG_WIDTH_STYLE}
     resizable={treeOperationId !== null && !conflictEvent ? true : 'horizontal'}
     restoreHeight={rememberedHeight}
@@ -683,6 +710,9 @@
             {tString('fileOperations.transferProgress.titleActive', { gerund: gerundKind })}
         {/if}
     {/snippet}
+
+    <!-- Inside the dialog: `aria-modal` hides everything outside it from a screen reader. -->
+    <LiveAnnouncer bind:this={milestoneAnnouncer} data-progress-milestones />
 
     {#if !isDeleteOrTrash && conflictEvent}
         <TransferConflictDialog

@@ -24,7 +24,7 @@ use super::conflict::{ResolvedConflict, resolve_volume_conflict};
 use super::copy_concurrent::ConcurrentCopy;
 use super::copy_concurrent_task::CopyTask;
 use super::landing::{DestFolder, Landing, NewName, landing_at};
-use super::listed_name::{TopLevel, label_of, std_of, top_level};
+use super::listed_name::{TopLevel, label_of, top_level};
 use super::merge_ctx::MergeProbe;
 use super::preflight::SourceFileFacts;
 use super::strategy::{Replaces, resolve_source_is_directory};
@@ -80,7 +80,7 @@ impl ConcurrentCopy<'_> {
         // as is the caller's choice where there is one (`TransferLeaves`), so
         // the pre-check and any clash below are at THAT name; otherwise its own,
         // split by the app path (#1457).
-        let chosen = self.config.leaves.chosen_name(&std_of(source_path));
+        let chosen = super::copy::chosen_leaf(&self.config.leaves, source_path);
         // A name the destination folder can't hold: no pre-check and no resolver;
         // the task asks about it, per item, and writes nothing.
         let (mut dest_item_path, dest_name_refused) = match top_level(self.dest_path, source_path, chosen) {
@@ -115,7 +115,7 @@ impl ConcurrentCopy<'_> {
             // ~18 s for 1046 photos on a cold cache.
             log::debug!(
                 "copy_volumes_with_progress: conflict detected at {} (source_is_dir={}, dest_is_dir={})",
-                LogPrivate::path(dest_item_path.as_str()),
+                LogPrivate::path(&dest_item_path),
                 source_is_dir,
                 dest_meta.is_directory,
             );
@@ -132,7 +132,7 @@ impl ConcurrentCopy<'_> {
                 None => {
                     log::debug!(
                         "copy_volumes_with_progress: skipping {} due to conflict resolution",
-                        LogPrivate::path(source_path.as_str())
+                        LogPrivate::path(source_path)
                     );
                     self.account_skipped_file(source_path);
                     return Ok(None);
@@ -152,8 +152,8 @@ impl ConcurrentCopy<'_> {
 
         log::debug!(
             "copy_volumes_with_progress: spawning copy {} -> {}",
-            LogPrivate::path(source_path.as_str()),
-            LogPrivate::path(dest_item_path.as_str())
+            LogPrivate::path(source_path),
+            LogPrivate::path(&dest_item_path)
         );
 
         // Register before the task is pushed, so a task that never gets
@@ -169,8 +169,8 @@ impl ConcurrentCopy<'_> {
                 } else {
                     super::super::transfer_probe::TaskRole::File
                 },
-                &*std_of(source_path),
-                &*std_of(&dest_item_path),
+                source_path,
+                &dest_item_path,
             )
         });
         Ok(Some(CopyTask {
@@ -267,7 +267,7 @@ impl ConcurrentCopy<'_> {
                 // The same label the source's own row renders under, so a
                 // reader can match the driver's step against the table.
                 Some(super::super::transfer_probe::TaskRow::source(source_index)),
-                &std_of(dest_item_path),
+                dest_item_path,
             );
         }
         // A refused name skips the probe and the resolver (`landing.rs::
@@ -314,7 +314,7 @@ impl ConcurrentCopy<'_> {
             probe.set_driver_phase_at(
                 super::super::transfer_probe::DriverPhase::ResolvingConflict,
                 None,
-                &std_of(dest_item_path),
+                dest_item_path,
             );
         }
         let resolved = resolve_volume_conflict(
@@ -350,13 +350,12 @@ impl ConcurrentCopy<'_> {
     fn skipped_whole(&self, source_path: &AppPath) {
         // A file of unknown length in it no longer keeps the copy an estimate.
         self.leaf_ledger.source_ended(source_path);
-        let source_std = std_of(source_path);
         let tree = self.state.transfer_tree.reporter();
-        tree.skip_whole(tree.source(&source_std));
+        tree.skip_whole(tree.source(source_path));
         emit_source_outcome(
             &*self.events,
             self.operation_id,
-            &source_std,
+            source_path,
             SourceItemOutcome::Skipped,
             false,
         );

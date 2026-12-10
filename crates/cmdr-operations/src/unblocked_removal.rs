@@ -12,7 +12,6 @@
 //! delete is also F8's, which must never unlock the user's own files.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::metadata::{ParentOpening, Unblock, open_parent_folder};
@@ -59,31 +58,34 @@ impl From<VolumeError> for RemovalRefused {
 pub(super) async fn delete_clearing_blockers(
     runtime: &Handle,
     volume: &Arc<dyn Volume>,
-    path: &Path,
+    path: &AppPath,
     kind: NodeKind,
 ) -> Result<(), RemovalRefused> {
-    // The volume calls' one crossing, until the callers' paths are typed.
-    let path_app = AppPath::legacy_unchecked(path);
-    let refused = match remove(volume, &path_app, kind).await {
+    let refused = match remove(volume, path, kind).await {
         Err(e @ VolumeError::PermissionDenied { .. }) => e,
         other => return Ok(other?),
     };
-    let refused = match volume.clear_blockers(&path_app).await {
-        Unblock::Cleared(_) => match remove(volume, &path_app, kind).await {
+    let refused = match volume.clear_blockers(path).await {
+        Unblock::Cleared(_) => match remove(volume, path, kind).await {
             Err(e @ VolumeError::PermissionDenied { .. }) => e,
             other => return Ok(other?),
         },
         Unblock::Refused => return Err(RemovalRefused::Locked),
         Unblock::NothingToClear => refused,
     };
-    let Some(root) = volume.local_path() else {
+    // The folder opening is the OS's: the item on the local disk, as the OS spells it. A path
+    // with no place under the root (a `..`) or none the OS spells keeps the first refusal.
+    let Some(local) = volume
+        .local_path()
+        .and_then(|root| cmdr_fs::volume::anchor_at_root(&root, &path.wire()).ok())
+        .and_then(|anchored| anchored.native_if_any())
+    else {
         return Err(refused.into());
     };
-    let local = cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path);
     // A few syscalls, but on a mounted share each one can block: off the runtime.
     match runtime.spawn_blocking(move || open_parent_folder(&local)).await {
         Ok(ParentOpening::Opened(folder)) => {
-            let deleted = remove(volume, &path_app, kind).await;
+            let deleted = remove(volume, path, kind).await;
             // Dropping it closes it too, so even a failed join puts it back.
             if let Ok(report) = runtime.spawn_blocking(move || folder.close()).await
                 && report.any_refused()

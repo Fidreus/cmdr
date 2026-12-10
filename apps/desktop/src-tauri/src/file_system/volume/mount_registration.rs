@@ -88,7 +88,9 @@ fn register_mount_root_as(volume_id: &str, root: &str) {
     let native = crate::volumes::os_mount_path(root);
     let mount = crate::file_system::index_provider::mount_class_at(native);
     // An SMB share behind the encryption gate while "Always require SMB encryption" is on.
-    let volume = crate::network::smb_mount_gate::mount_volume(&name_for_root(native), native, mount);
+    let Some(volume) = crate::network::smb_mount_gate::mount_volume(&name_for_root(native), native, mount) else {
+        return;
+    };
     if get_volume_manager().register_if_absent(volume_id, volume) {
         log::debug!(
             target: "volume",

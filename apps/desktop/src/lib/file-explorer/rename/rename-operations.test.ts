@@ -155,7 +155,7 @@ describe('a rename that copies', () => {
     expect(result).toEqual({ type: 'success', newName: 'renamed' })
     expect(renameFileSpy).toHaveBeenCalledWith(
       '/dir/notes',
-      '/dir/renamed',
+      'renamed',
       false,
       's3-1',
       'user',
@@ -281,5 +281,24 @@ describe('a rename on a slow volume', () => {
         message: renderMutationError({ type: 'parentNotWritable', path: '/dir' }, 'file', 'renamed.txt'),
       })
     }
+  })
+})
+
+describe('a save over an original name holding an escape', () => {
+  // `caf\xe9.txt` from a Linux disk: the 0xE9 byte arrives as the escape U+10FEE9.
+  const ESCAPED: RenameTarget = { ...FILE, path: '/dir/caf\u{10FEE9}.txt', originalName: 'caf\u{10FEE9}.txt' }
+
+  it('is a no-op while the field still holds the shown name', async () => {
+    checkRenameValiditySpy.mockClear()
+    const result = await executeRenameSave(ESCAPED, 'caf\u{FFFD}.txt', 'ask')
+    expect(result).toEqual({ type: 'noop' })
+    expect(checkRenameValiditySpy).not.toHaveBeenCalled()
+  })
+
+  it('asks the backend about the escaped address, not the shown text, once the name changed', async () => {
+    checkRenameValiditySpy.mockClear()
+    checkRenameValiditySpy.mockResolvedValue({ valid: false, error: null })
+    await executeRenameSave(ESCAPED, 'cafe.txt', 'ask')
+    expect(checkRenameValiditySpy).toHaveBeenCalledWith('/dir', 'caf\u{10FEE9}.txt', 'cafe.txt', undefined)
   })
 })

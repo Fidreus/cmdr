@@ -13,10 +13,8 @@ use crate::types::ReadOnlySide;
 /// half that was fine.
 #[test]
 fn ensure_zip_writable_names_the_half_the_caller_was_looking_at() {
-    use std::path::Path;
-
-    let moving_out =
-        ensure_zip_writable(Path::new("/x/ro.tar"), ReadOnlySide::Source).expect_err("a move out of a tar is refused");
+    let moving_out = ensure_zip_writable(cmdr_fs::app_path!("/x/ro.tar"), ReadOnlySide::Source)
+        .expect_err("a move out of a tar is refused");
     assert!(
         matches!(
             moving_out,
@@ -28,7 +26,7 @@ fn ensure_zip_writable_names_the_half_the_caller_was_looking_at() {
         "{moving_out:?}"
     );
 
-    let writing_in = ensure_zip_writable(Path::new("/x/ro.tar"), ReadOnlySide::Destination)
+    let writing_in = ensure_zip_writable(cmdr_fs::app_path!("/x/ro.tar"), ReadOnlySide::Destination)
         .expect_err("a write into a tar is refused");
     assert!(
         matches!(
@@ -48,10 +46,9 @@ fn ensure_zip_writable_names_the_half_the_caller_was_looking_at() {
 /// zip-only mutator. Path-only (extension-based), no I/O.
 #[test]
 fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
-    use std::path::Path;
-    assert!(ensure_zip_writable(Path::new("/x/writable.zip"), ReadOnlySide::Destination).is_ok());
+    assert!(ensure_zip_writable(cmdr_fs::app_path!("/x/writable.zip"), ReadOnlySide::Destination).is_ok());
     // A `.cbz` is a zip its owner assembled from images, so it's as writable as one.
-    assert!(ensure_zip_writable(Path::new("/x/issue_1.cbz"), ReadOnlySide::Destination).is_ok());
+    assert!(ensure_zip_writable(cmdr_fs::app_path!("/x/issue_1.cbz"), ReadOnlySide::Destination).is_ok());
     for name in [
         "ro.tar",
         "ro.tar.gz",
@@ -70,7 +67,7 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
         "issue_1.cbt",
     ] {
         let path = format!("/x/{name}");
-        let err = ensure_zip_writable(Path::new(&path), ReadOnlySide::Destination).expect_err(name);
+        let err = ensure_zip_writable(&crate::testing::app_path_buf(&path), ReadOnlySide::Destination).expect_err(name);
         assert!(
             matches!(err, WriteOperationError::ReadOnlyDevice { .. }),
             "{name}: {err:?}"
@@ -93,11 +90,21 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
 /// direct IPC call just as much as for a keypress.
 #[test]
 fn ensure_zip_writable_refuses_every_document_container() {
-    use std::path::Path;
-    for name in ["report.docx", "sheet.xlsx", "deck.pptx", "lib.jar", "app.apk"] {
+    for name in [
+        "report.docx",
+        "sheet.xlsx",
+        "deck.pptx",
+        "lib.jar",
+        "app.apk",
+        "book.epub",
+        "app.ipa",
+        "addon.xpi",
+        "ext.vsix",
+        "pkg-1.0-py3-none-any.whl",
+    ] {
         let path = format!("/x/{name}");
         for side in [ReadOnlySide::Destination, ReadOnlySide::Source] {
-            let err = ensure_zip_writable(Path::new(&path), side).expect_err(name);
+            let err = ensure_zip_writable(&crate::testing::app_path_buf(&path), side).expect_err(name);
             assert!(
                 matches!(err, WriteOperationError::ReadOnlyDevice { .. }),
                 "{name} ({side:?}): {err:?}"
@@ -106,7 +113,7 @@ fn ensure_zip_writable_refuses_every_document_container() {
     }
     // The control: a real `.zip` next to them stays writable, so this test fails
     // if the guard were "fixed" by refusing everything.
-    assert!(ensure_zip_writable(Path::new("/x/real.zip"), ReadOnlySide::Destination).is_ok());
+    assert!(ensure_zip_writable(cmdr_fs::app_path!("/x/real.zip"), ReadOnlySide::Destination).is_ok());
 }
 
 /// A zip on a server reads its inner path UNDER the archive on every host: on Windows
@@ -134,6 +141,7 @@ async fn a_remote_archive_finds_its_inner_path() {
         Arc::new(inside) as Arc<dyn Volume>,
     );
 
+    let archive = cmdr_fs::app_path!("/share/a.zip");
     assert!(archive_inner_exists(engine.host(), &id, archive, "dir/x.txt").await);
     // The index's spellings of the same entry answer alike.
     for same in ["dir/x.txt/", "dir//x.txt", "./dir/x.txt"] {
@@ -141,4 +149,32 @@ async fn a_remote_archive_finds_its_inner_path() {
     }
     assert!(!archive_inner_exists(engine.host(), &id, archive, "dir/y.txt").await);
     assert!(!archive_inner_exists(engine.host(), &id, archive, "../a.zip").await);
+}
+
+/// An inner path whose name isn't text names no entry, so it answers none, ❌ never the
+/// lossy `caf\u{FFFD}` that can be a real entry (#1832). A literal escape-range character is
+/// text and goes through as itself.
+#[cfg(unix)]
+#[test]
+fn an_inner_path_with_no_text_names_no_entry() {
+    use cmdr_fs::app_path::{AppNameBuf, AppPathBuf, Namer, PathArithmetic, PathFlavor, RelativeAppPath};
+
+    // The names below an archive at `/`, as the inner path the boundary split answers.
+    let inner = |path: &AppPathBuf| {
+        path.strip_prefix(cmdr_fs::app_path!("/"))
+            .expect("under the root")
+            .into_owned()
+    };
+    let raw = inner(&AppPathBuf::from_native_posix(b"/dir/caf\xE9", PathFlavor::Posix).expect("a native path"));
+    assert_eq!(normalize_inner_path(&raw), None);
+    assert_eq!(join_inner_path(&raw, "new.txt"), None);
+    let literal = AppNameBuf::from_native_text("x\u{10FEE9}", Namer::HOST).expect("one name");
+    let literal = inner(&cmdr_fs::app_path!("/dir").join(&literal).expect("joins"));
+    assert_eq!(normalize_inner_path(&literal).as_deref(), Some("dir/x\u{10FEE9}"));
+    assert_eq!(
+        join_inner_path(&literal, "new.txt").as_deref(),
+        Some("dir/x\u{10FEE9}/new.txt")
+    );
+    let empty = RelativeAppPath::new("").expect("the archive's root");
+    assert_eq!(join_inner_path(empty, "new.txt").as_deref(), Some("new.txt"));
 }

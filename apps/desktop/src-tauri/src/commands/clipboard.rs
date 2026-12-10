@@ -303,8 +303,8 @@ mod tests {
     #[test]
     fn the_rows_cross_together_or_not_at_all() {
         let dir = crate::test_support::AppTestDir::new("clipboard_rows");
-        let a = format!("{}/a.txt", dir.app_path().as_str());
-        let b = format!("{}/b.txt", dir.app_path().as_str());
+        let a = format!("{}/a.txt", dir.app_path().wire());
+        let b = format!("{}/b.txt", dir.app_path().wire());
         let crossed = native_rows(&[a.clone(), b.clone()]).expect("both cross");
         assert_eq!(crossed.len(), 2);
         assert!(crossed[0].ends_with("a.txt") && crossed[1].ends_with("b.txt"));
@@ -325,8 +325,8 @@ mod tests {
     #[test]
     fn a_row_with_no_plain_form_refuses_the_set_by_name() {
         let dir = crate::test_support::AppTestDir::new("clipboard_plain");
-        let fine = format!("{}/a.txt", dir.app_path().as_str());
-        let dotted = format!("{}/dup.", dir.app_path().as_str());
+        let fine = format!("{}/a.txt", dir.app_path().wire());
+        let dotted = format!("{}/dup.", dir.app_path().wire());
         assert_eq!(
             native_rows(&[fine, dotted.clone()]),
             Err(ClipboardFilesError::NoPlainPath { path: dotted })
@@ -338,7 +338,7 @@ mod tests {
     #[test]
     fn a_native_clipboard_path_reads_as_its_app_path() {
         let dir = crate::test_support::AppTestDir::new("clipboard_app_text");
-        let app = format!("{}/a.txt", dir.app_path().as_str());
+        let app = format!("{}/a.txt", dir.app_path().wire());
         let native = dir.app_path().to_native().expect("native").join("a.txt");
         assert_eq!(
             app_texts(std::slice::from_ref(&native), crate::clipboard::platform::app_text),

@@ -35,7 +35,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         .await
         .unwrap();
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, Path::new("album"), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &at(&volume, "album"), "keep.txt").await;
 }
 
 /// The batch delete a move's source sweep uses, through the trait's default.
@@ -53,8 +53,8 @@ async fn delete_files_honors_the_shared_batch_contract() {
 
     conformance::assert_delete_files_removes_exactly_what_it_names(
         &volume,
-        [Path::new("level/a.txt"), Path::new("level/b.txt")],
-        Path::new("level/kept.txt"),
+        [&at(&volume, "level/a.txt"), &at(&volume, "level/b.txt")],
+        &at(&volume, "level/kept.txt"),
     )
     .await;
 }
@@ -77,8 +77,8 @@ async fn rename_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_rename_refuses_an_existing_destination(
         &volume,
-        Path::new("source.txt"),
-        Path::new("target.txt"),
+        &at(&volume, "source.txt"),
+        &at(&volume, "target.txt"),
     )
     .await;
 }
@@ -100,7 +100,8 @@ async fn forced_rename_honors_the_shared_non_empty_folder_contract() {
         .unwrap();
 
     for from in ["source.txt", "source-dir"] {
-        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, Path::new(from), Path::new("album")).await;
+        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, &at(&volume, from), &at(&volume, "album"))
+            .await;
     }
 }
 
@@ -117,7 +118,7 @@ async fn create_file_honors_the_shared_no_clobber_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, Path::new("notes.txt"), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &at(&volume, "notes.txt"), b"new").await;
 }
 
 /// The shared `write_from_stream(CreateNew)` no-clobber assertion, earned with
@@ -134,8 +135,8 @@ async fn write_from_stream_create_new_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        Path::new("notes.txt"),
-        Path::new("fresh.txt"),
+        &at(&volume, "notes.txt"),
+        &at(&volume, "fresh.txt"),
         b"new",
     )
     .await;
@@ -151,12 +152,12 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
 
     conformance::assert_write_from_stream_keeps_the_source_date(
         &volume,
-        Path::new("dated.txt"),
+        &at(&volume, "dated.txt"),
         std::time::Duration::ZERO,
     )
     .await;
-    conformance::assert_read_stream_reports_the_listed_date(&volume, Path::new("dated.txt")).await;
-    conformance::assert_landed_time_agrees_with_get_metadata(&volume, Path::new("landed.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &at(&volume, "dated.txt")).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &at(&volume, "landed.txt")).await;
 }
 
 /// Local disk lists no date its `supported_dates` doesn't claim, for a file, a folder, and (on
@@ -176,7 +177,7 @@ async fn listing_dates_honor_the_shared_claim_contract() {
     #[cfg(unix)]
     cmdr_fs::testing::symlink("file.txt", test_dir.native().join("dated/link")).unwrap();
 
-    conformance::assert_listing_dates_are_claimed(&volume, Path::new("dated")).await;
+    conformance::assert_listing_dates_are_claimed(&volume, &at(&volume, "dated")).await;
     let claimed = volume.supported_dates(&at(&volume, "dated")).await;
     #[cfg(target_os = "macos")]
     assert_eq!(
@@ -199,7 +200,7 @@ async fn apply_metadata_honors_the_shared_folder_date_contract() {
     let test_dir = AppTestDir::new("folder_date_conformance_test");
     let volume = volume_at(&test_dir);
 
-    conformance::assert_apply_metadata_dates_a_folder(&volume, Path::new("dated"), std::time::Duration::ZERO).await;
+    conformance::assert_apply_metadata_dates_a_folder(&volume, &at(&volume, "dated"), std::time::Duration::ZERO).await;
 }
 
 /// Local disk keeps and reports what its caps claim, on a file and on a folder: the creation
@@ -209,9 +210,9 @@ async fn local_disk_honors_the_shared_metadata_contract() {
     let test_dir = AppTestDir::new("metadata_conformance_test");
     let volume = volume_at(&test_dir);
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new("born.txt")).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new("born.txt")).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new("born")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &at(&volume, "born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &at(&volume, "born.txt")).await;
+    conformance::assert_apply_metadata_keeps(&volume, &at(&volume, "born")).await;
 }
 
 #[tokio::test]
@@ -262,7 +263,7 @@ async fn create_directory_all_honors_the_shared_honesty_contract() {
 
     volume.create_directory(&at(&volume, "album")).await.unwrap();
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, Path::new("album")).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &at(&volume, "album")).await;
 }
 
 /// The shared file-in-the-way assertion, over the trait's default walk. POSIX answers a
@@ -278,7 +279,7 @@ async fn create_directory_all_honors_the_shared_file_in_the_way_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, Path::new("notes")).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &at(&volume, "notes")).await;
 }
 
 /// The shared through-a-link assertion. ❗ The cell that keeps the refusal above from
@@ -294,8 +295,8 @@ async fn create_directory_all_honors_the_shared_through_a_link_contract() {
 
     conformance::assert_create_directory_all_goes_through_a_link_to_a_folder(
         &volume,
-        Path::new("link"),
-        Path::new("real"),
+        &at(&volume, "link"),
+        &at(&volume, "real"),
     )
     .await;
 }
@@ -316,8 +317,8 @@ async fn delete_of_a_link_to_a_folder_honors_the_shared_contract() {
 
     conformance::assert_delete_of_a_link_to_a_folder_removes_the_link_alone(
         &volume,
-        Path::new("link"),
-        Path::new("real"),
+        &at(&volume, "link"),
+        &at(&volume, "real"),
         "keep.txt",
     )
     .await;
@@ -340,9 +341,9 @@ async fn a_link_to_a_folder_moves_as_the_link_per_the_shared_contract() {
 
     conformance::assert_a_link_to_a_folder_moves_as_the_link(
         &volume,
-        Path::new("link"),
-        Path::new("moved/link"),
-        Path::new("real"),
+        &at(&volume, "link"),
+        &at(&volume, "moved/link"),
+        &at(&volume, "real"),
         "keep.txt",
     )
     .await;
@@ -355,7 +356,7 @@ async fn is_writable_honors_the_shared_declaration_contract() {
     let test_dir = AppTestDir::new("is_writable_declaration_conformance_test");
     let volume = volume_at(&test_dir);
 
-    conformance::assert_writability_matches_the_mutations_offered(&volume, Path::new("scratch")).await;
+    conformance::assert_writability_matches_the_mutations_offered(&volume, &at(&volume, "scratch")).await;
 }
 
 /// The shared export-handshake assertion: a volume that streams its bytes must say
@@ -367,7 +368,7 @@ async fn export_honors_the_shared_handshake_contract() {
     let content = b"the bytes a copy would move";
     volume.create_file(&at(&volume, "exported.txt"), content).await.unwrap();
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, Path::new("exported.txt"), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &at(&volume, "exported.txt"), content).await;
 }
 
 /// The shared server-side-copy handshake: a local disk has no server to copy for it, so it
@@ -384,8 +385,8 @@ async fn copy_within_honors_the_shared_handshake_contract() {
 
     conformance::assert_copy_within_matches_what_is_offered(
         &volume,
-        Path::new("original.txt"),
-        Path::new("duplicate.txt"),
+        &at(&volume, "original.txt"),
+        &at(&volume, "duplicate.txt"),
     )
     .await;
 }
@@ -402,7 +403,7 @@ async fn not_found_honors_the_shared_path_payload_contract() {
     let test_dir = AppTestDir::new("not_found_payload_conformance_test");
     let volume = volume_at(&test_dir);
 
-    conformance::assert_not_found_carries_the_path(&volume, Path::new("no-such-file.txt")).await;
+    conformance::assert_not_found_carries_the_path(&volume, &at(&volume, "no-such-file.txt")).await;
 }
 
 /// The shared conflict-scan assertion. The local volume gets it for free from the per-item
@@ -414,7 +415,8 @@ async fn conflict_scan_honors_the_shared_missing_destination_contract() {
     let test_dir = AppTestDir::new("conflict_scan_missing_destination_conformance_test");
     let volume = volume_at(&test_dir);
 
-    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, Path::new("not-created-yet")).await;
+    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, &at(&volume, "not-created-yet"))
+        .await;
 }
 
 /// On Windows the volume makes the link itself, which takes Developer Mode or an elevated
@@ -426,7 +428,7 @@ async fn a_link_lands_verbatim() {
     }
     let dir = AppTestDir::new("conformance-link-landing");
     let volume = volume_at(&dir);
-    conformance::assert_a_link_lands_verbatim(&volume, Path::new("/")).await;
+    conformance::assert_a_link_lands_verbatim(&volume, volume.root()).await;
 }
 
 /// The contract under `user.*`, a name both macOS and Linux take. The reading of a Finder tag
@@ -440,7 +442,7 @@ async fn xattrs_keep_the_shared_contract() {
     let test_dir = AppTestDir::new("xattrs_contract_test");
     let volume = volume_at(&test_dir);
     volume.create_file(&at(&volume, "plain.txt"), b"x").await.unwrap();
-    conformance::assert_xattrs_keep_their_promises(&volume, Path::new("plain.txt"), Path::new("gone.txt")).await;
+    conformance::assert_xattrs_keep_their_promises(&volume, &at(&volume, "plain.txt"), &at(&volume, "gone.txt")).await;
 }
 
 /// A link to the folder `target` at `link`, both names inside `dir`: a symlink on macOS and

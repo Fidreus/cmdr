@@ -23,7 +23,7 @@ use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::expand_tilde;
 use crate::commands::wire_path;
-use crate::file_system::volume::manager::path_routes_over_its_parent;
+use crate::file_system::volume::manager::app_path_routes_over_its_parent;
 
 /// Picks the source volume for a scan preview.
 ///
@@ -34,7 +34,7 @@ use crate::file_system::volume::manager::path_routes_over_its_parent;
 /// finds 0 files because those paths have no inode, caches a 0-file preview, and
 /// the copy reuses it: the extract-out "cancelled after 0 files" stall, and the
 /// copy-out-of-a-snapshot dialog stuck forever on "Verifying before copy".
-/// `path_routes_over_its_parent` is pure string work, so ordinary local/remote
+/// `app_path_routes_over_its_parent` is pure string work, so ordinary local/remote
 /// scans pay nothing.
 ///
 /// `None` means "scan the local filesystem directly" (the `std::fs` fast path);
@@ -43,13 +43,11 @@ use crate::file_system::volume::manager::path_routes_over_its_parent;
 /// `adb://…` path on the Mac and fails behind a Retry that can't help.
 async fn scan_preview_source_volume(
     volume_id: &str,
-    first_source: Option<&PathBuf>,
+    first_source: Option<&AppPathBuf>,
 ) -> Result<Option<Arc<dyn Volume>>, ScanPreviewRefusal> {
     // The `.zip` file itself is scanned as a plain file (one entry), never its contents, which is why the gate
-    // asks about a path INSIDE a route. The route reads the text's app path (no app path: the parent).
-    let routed_path = first_source
-        .filter(|f| path_routes_over_its_parent(f))
-        .and_then(|f| wire_path::app_path(f.to_str()?).ok()?);
+    // asks about a path INSIDE a route.
+    let routed_path = first_source.filter(|f| app_path_routes_over_its_parent(f)).cloned();
     let routed_source = if let Some(owned_source) = routed_path {
         // Bounded, because confirming a REMOTE archive boundary is real network
         // I/O and this runs BEFORE the preview exists — so the scan watchdog,
@@ -106,7 +104,7 @@ fn reject_if_routed_over_a_parent<'a>(
     side: ReadOnlySide,
 ) -> Result<(), WriteOperationError> {
     for app in paths {
-        let text = || app.as_str().to_owned();
+        let text = || app.wire().into_owned();
         let path = app.to_native().map_err(|why| WriteOperationError::IoError {
             message: cmdr_fs::error_detail::ErrorDetail::path_then(text(), format!(": {why}, no local file")),
             path: text(),
@@ -160,10 +158,10 @@ async fn create_directory_replying(
     on_settled: impl FnOnce(MutationSettled) + Send + 'static,
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    let expanded_parent = expand_parent(volume_id.as_deref(), &parent_path);
+    let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        engine.create_directory_managed(volume_id, expanded_parent, name, initiator),
+        engine.create_directory_managed(volume_id, parent, name, initiator),
         on_settled,
     )
     .await
@@ -198,10 +196,10 @@ async fn create_file_replying(
     on_settled: impl FnOnce(MutationSettled) + Send + 'static,
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
-    let expanded_parent = expand_parent(volume_id.as_deref(), &parent_path);
+    let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        engine.create_file_managed(volume_id, expanded_parent, name, initiator),
+        engine.create_file_managed(volume_id, parent, name, initiator),
         on_settled,
     )
     .await
@@ -369,7 +367,7 @@ async fn delete_files_with(
 /// `home_folder.rs`). Asked before a confirm dialog or the rename editor opens,
 /// so no confirm UI ever shows for one the engine would refuse. Cheap: a path
 /// compare plus a few `stat`s. Before `install` there's no engine, so nothing
-/// to refuse with yet; the start itself refuses then.
+/// to refuse with yet; the start itself refuses then. A `..` row refuses.
 #[tauri::command]
 #[specta::specta]
 pub fn check_home_folder_guard(
@@ -379,8 +377,8 @@ pub fn check_home_folder_guard(
 ) -> Option<WriteOperationError> {
     let engine = operations().ok()?;
     let volume_id = volume_id.unwrap_or_else(|| "root".to_string());
-    let sources = wire_path::pre_check_rows(&sources, volume_id == "root");
-    engine.home_folder_guard(&volume_id, &sources, action)
+    let sources = wire_path::pre_check_paths(&sources, volume_id == "root").map_err(WriteOperationError::from);
+    sources.map_or_else(Some, |sources| engine.home_folder_guard(&volume_id, &sources, action))
 }
 
 /// Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
@@ -470,8 +468,10 @@ pub async fn start_scan_preview(
 ) -> Result<ScanPreviewStartResult, ScanPreviewRefusal> {
     let volume_id = source_volume_id.unwrap_or_else(|| "root".to_string());
     let is_local = volume_id == "root";
-
-    let sources = wire_path::pre_check_rows(&sources, is_local);
+    let sources: Vec<AppPathBuf> = sources // a `..` row (a logged sender bug) has nothing to preview
+        .iter()
+        .filter_map(|row| wire_path::pre_check_path(row, is_local).ok())
+        .collect();
 
     let source_volume = scan_preview_source_volume(&volume_id, sources.first()).await?;
 
@@ -599,7 +599,7 @@ mod tests {
 
         let dir = crate::test_support::AppTestDir::new("scan_preview_route");
         std::fs::write(dir.native().join("bundle.zip"), b"PK\x03\x04rest").expect("write zip magic");
-        let sent = |name: &str| format!("{}/{name}", dir.app_path().as_str()); // a row's text, `C:/…` on Windows
+        let sent = |name: &str| format!("{}/{name}", dir.app_path().wire()); // a row's text, `C:/…` on Windows
 
         // resolve needs the parent drive registered to build the ArchiveVolume.
         // The `.zip` is a real temp file, so the parent is LOCAL (std::fs confirm).
@@ -612,15 +612,15 @@ mod tests {
         // An archive-inner source resolves to the ArchiveVolume (its root() is the
         // `.zip`), so the preview scans INSIDE the zip instead of via `std::fs`
         // (which would find 0 files and stall extract-out).
-        let inner = PathBuf::from(sent("bundle.zip/inner.txt"));
+        let inner = wire_path::start_path(&sent("bundle.zip/inner.txt")).expect("a row's path");
         let source = scan_preview_source_volume("root", Some(&inner))
             .await
             .expect("an archive source is never refused")
             .expect("archive source volume");
-        assert_eq!(source.root().as_str(), sent("bundle.zip"));
+        assert_eq!(source.root().wire(), sent("bundle.zip"));
 
         // A plain local source stays `None` — the `std::fs` fast path.
-        let plain = PathBuf::from(sent("plain.txt"));
+        let plain = wire_path::start_path(&sent("plain.txt")).expect("a row's path");
         assert!(matches!(
             scan_preview_source_volume("root", Some(&plain)).await,
             Ok(None)
@@ -741,7 +741,7 @@ mod tests {
     /// dialog would offer a Retry that never works.
     #[tokio::test]
     async fn scan_preview_refuses_a_source_volume_nothing_answers_for() {
-        let source = PathBuf::from("/sdcard/DCIM/Camera/a.jpg");
+        let source = app_path!("/sdcard/DCIM/Camera/a.jpg").to_owned();
         let refused = scan_preview_source_volume("an-unplugged-phone", Some(&source)).await;
         assert!(
             matches!(&refused, Err(ScanPreviewRefusal::SourceNotConnected { volume_id }) if volume_id == "an-unplugged-phone"),

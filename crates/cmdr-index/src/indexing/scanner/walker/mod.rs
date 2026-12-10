@@ -274,8 +274,8 @@ pub struct WalkConfig {
     /// remaining subtree is pruned unread. `0` disables the budget.
     pub give_up_after: usize,
     /// Where to report each directory read as it starts, so a consumer watching a
-    /// cover walk sees it moving between batches. `None` for the background scans,
-    /// which report through their own [`ScanProgress`](super::ScanProgress).
+    /// cover walk sees it moving between batches. A whole-volume scan passes its
+    /// [`ScanProgress::walk`](super::ScanProgress) for the scan pulse's log line.
     pub heartbeat: Option<super::WalkHeartbeat>,
     /// A pause before each directory read, from `CMDR_E2E_WALK_THROTTLE_MS`. Only
     /// a cover walk ever sets it, and only under an E2E run; see

@@ -169,6 +169,11 @@ const SETTINGS_SECTIONS: { path: string[]; readySelector: string; label: string;
     label: 'settings-behavior-navigation-and-file-ops',
   },
   {
+    path: ['Behavior', 'Opening files'],
+    readySelector: '[data-section-id="behavior-opening-files"]',
+    label: 'settings-behavior-opening-files',
+  },
+  {
     path: ['Behavior', 'Archives'],
     readySelector: '[data-section-id="behavior-archives"]',
     label: 'settings-behavior-archives',

@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use super::escape::{self, EscapeRefusal};
+use super::escape::{self, EscapeRefusal, Namer};
 use super::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, PathKind};
 
 /// Why an app path can't go to an OS API.
@@ -138,10 +138,10 @@ impl AppPath {
             PathKind::Scheme => return Err(NativeRefusal::NotLocal),
             PathKind::Drive | PathKind::Unc => return Err(NativeRefusal::WrongFlavor),
         }
-        if self.as_str().contains('\0') {
+        if self.spelling().contains('\0') {
             return Err(NativeRefusal::ForbiddenCharacter);
         }
-        Ok(escape::unescape_bytes(self.as_str())?)
+        Ok(escape::unescape_bytes(self.spelling())?)
     }
 
     /// The UTF-16 units of the verbatim path Win32 opens: `\\?\C:\x\y`, `\\?\UNC\server\share\x`.
@@ -172,16 +172,16 @@ impl AppPath {
     /// names its own flavor, so `//server/share/x` crosses as UNC to Windows (and is refused
     /// by POSIX) on every host, where [`AppPath::kind`] reads it as this host does.
     fn text_kind(&self) -> PathKind {
-        super::shape::root_of(self.as_str()).0
+        super::shape::root_of(self.spelling()).0
     }
 
     fn check_canonical(&self) -> Result<(), NativeRefusal> {
-        super::parse::validate_canonical_any(self.as_str()).map_err(|_| NativeRefusal::NotCanonical)
+        super::parse::validate_canonical_any(self.spelling()).map_err(|_| NativeRefusal::NotCanonical)
     }
 
     fn windows_units(&self, verbatim: bool) -> Result<Vec<u16>, NativeRefusal> {
         self.check_canonical()?;
-        let text = self.as_str();
+        let text = self.spelling();
         let (prefix, after_prefix) = match self.text_kind() {
             PathKind::Drive => (if verbatim { VERBATIM } else { "" }, text),
             PathKind::Unc => {
@@ -269,40 +269,161 @@ impl AppPathBuf {
     }
 }
 
-#[cfg(cmdr_host)]
 impl AppPathBuf {
-    /// [`Self::from_native`] for a path whose every name is plain Unicode text: the crossing
-    /// that makes NO escape, for milestones 9, 10a, and 10b, which need typed crossings before
-    /// milestone 10f lets escapes exist (docs/specs/app-path-plan.md § "Keeping it that way").
-    /// At 10f each call becomes `from_native`.
+    /// A row path for an OS path, as the local reader spells one it can't spell canonically (a
+    /// transition-bridge value's place: a trailing `/`, a `//`) and as a watcher's native path
+    /// is matched against rows: the OS path's text kept AS SPELLED, each name spelled losslessly through
+    /// this host's alphabet (a name that isn't Unicode text, or holds an escape-range code
+    /// point, escaped), ❌ never lossy. [`AppPath::from_listed_row`]'s reading of that text.
     ///
     /// # Errors
     ///
-    /// [`NotAnAppPath::NotUnicode`] for a name that isn't valid Unicode text or holds an
-    /// escape-range code point: the caller keeps that child native (a `PathBuf`, or a bridge
-    /// value) and counts it, ❌ never drops it. Otherwise as [`Self::from_native`].
-    pub fn from_native_unicode(path: &std::path::Path) -> Result<AppPathBuf, NotAnAppPath> {
-        let app = Self::from_native(path)?;
-        if escape::has_escape(app.as_str()) {
-            return Err(NotAnAppPath::NotUnicode);
+    /// As [`AppPath::from_listed_row`]: an empty path or one holding a `..` name.
+    pub fn from_native_row(path: &std::path::Path) -> Result<AppPathBuf, NotAnAppPath> {
+        let text = super::platform::os_name_to_app(path.as_os_str());
+        AppPath::from_listed_row(&text).map(|row| row.into_owned())
+    }
+}
+
+impl super::AppName {
+    /// The bytes a POSIX OS call takes for this one name: each byte escape decoded.
+    /// Borrowed when there's none.
+    ///
+    /// # Errors
+    ///
+    /// [`NativeRefusal::ForbiddenCharacter`] for a NUL (an MTP pick), `ForeignEscape` for a
+    /// unit escape.
+    pub fn to_native_posix(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
+        if self.spelling().contains('\0') {
+            return Err(NativeRefusal::ForbiddenCharacter);
         }
-        Ok(app)
+        Ok(escape::unescape_bytes(self.spelling())?)
+    }
+
+    /// The UTF-16 units Win32 takes for this one name: each unit escape decoded.
+    ///
+    /// # Errors
+    ///
+    /// [`NativeRefusal::ForbiddenCharacter`] for a character Win32 can't store in a name (❗ a
+    /// `:` would write an alternate data stream of another file), `ForeignEscape` for a byte
+    /// escape.
+    pub fn to_native_windows(&self) -> Result<Vec<u16>, NativeRefusal> {
+        if self.spelling().chars().any(forbidden_on_windows) {
+            return Err(NativeRefusal::ForbiddenCharacter);
+        }
+        Ok(escape::unescape_units(self.spelling())?)
+    }
+}
+
+// ---- A remote or device backend's own alphabet (#1310) ----
+//
+// A backend names things in raw bytes (SFTP, NFS, ADB, WebDAV, S3: `Namer::Bytes`) or UTF-16
+// units (SMB, MTP: `Namer::Units`), whatever the host's own disks use. A listed name enters
+// through that alphabet's door (`AppNameBuf::from_native_bytes` / `from_native_units`, or
+// `from_native_text` for a protocol that hands over Unicode text) and goes back through the
+// exact inverse below, so a name holding a literal escape-range code point spells one way on
+// every host and reaches its server as listed. ❌ Never the host's alphabet for a backend's
+// name: an SFTP name holding U+10FEE9 would spell as unit escapes on Windows and byte escapes
+// on Linux, two spellings of one server name.
+
+impl super::AppName {
+    /// The raw bytes a byte-named backend (SFTP, NFS, ADB, WebDAV, S3) holds for this name:
+    /// each byte escape decoded. The exact inverse of [`super::AppNameBuf::from_native_bytes`].
+    /// Borrowed when there's no escape.
+    ///
+    /// # Errors
+    ///
+    /// [`NativeRefusal::ForbiddenCharacter`] for a NUL (an MTP pick, never a server's name),
+    /// `ForeignEscape` for a unit escape.
+    pub fn to_native_bytes(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
+        if self.spelling().contains('\0') {
+            return Err(NativeRefusal::ForbiddenCharacter);
+        }
+        Ok(escape::unescape_bytes(self.spelling())?)
+    }
+
+    /// The UTF-16 units a unit-named backend (SMB, MTP) holds for this name: each unit escape
+    /// decoded. The exact inverse of [`super::AppNameBuf::from_native_units`].
+    ///
+    /// # Errors
+    ///
+    /// [`NativeRefusal::ForbiddenCharacter`] for a NUL (an MTP pick), `ForeignEscape` for a
+    /// byte escape.
+    pub fn to_native_units(&self) -> Result<Vec<u16>, NativeRefusal> {
+        if self.spelling().contains('\0') {
+            return Err(NativeRefusal::ForbiddenCharacter);
+        }
+        Ok(escape::unescape_units(self.spelling())?)
+    }
+
+    /// The Unicode text a backend naming things in `namer`'s units holds for this name (a
+    /// protocol whose names are text: smb2's `String`, an MTP object's name, a WebDAV `href`,
+    /// an S3 key). `None` for a name that isn't Unicode text in that alphabet (a raw byte, an
+    /// unpaired surrogate) or holds the other alphabet's escapes: the caller refuses it, ❌
+    /// never sends a lossy look-alike. The exact inverse of
+    /// [`super::AppNameBuf::from_native_text`].
+    pub fn native_text_in(&self, namer: Namer) -> Option<Cow<'_, str>> {
+        escape::native_text_in(self.spelling(), namer)
+    }
+}
+
+impl AppPath {
+    /// [`super::AppName::native_text_in`] for a whole path: every name's escapes of `namer`'s
+    /// alphabet decoded, the root and separators as they are (an escape is never a `/`). What
+    /// a backend's own path translation reads an app path through (`RemoteRoot::to_remote`,
+    /// SMB's `to_smb_path`, MTP's `to_mtp_path`). The exact inverse of
+    /// [`AppPathBuf::from_native_text`].
+    pub fn native_text_in(&self, namer: Namer) -> Option<Cow<'_, str>> {
+        escape::native_text_in(self.spelling(), namer)
+    }
+
+    /// The raw bytes a byte-named backend holds for this path: every byte escape decoded.
+    /// Borrowed when there's no escape.
+    ///
+    /// # Errors
+    ///
+    /// `ForeignEscape` for a unit escape.
+    pub fn to_native_bytes(&self) -> Result<Cow<'_, [u8]>, NativeRefusal> {
+        Ok(escape::unescape_bytes(self.spelling())?)
+    }
+
+    /// The UTF-16 units a unit-named backend holds for this path: every unit escape decoded
+    /// (SMB hands these to smb2's `name::from_utf16`, which spells an unpaired surrogate its
+    /// own way).
+    ///
+    /// # Errors
+    ///
+    /// `ForeignEscape` for a byte escape.
+    pub fn to_native_units(&self) -> Result<Vec<u16>, NativeRefusal> {
+        Ok(escape::unescape_units(self.spelling())?)
+    }
+}
+
+impl AppPathBuf {
+    /// The app path for a backend's own path TEXT (a server's `/`-separated path under its
+    /// scheme root, a device's storage path under its URL), read with `flavor`: every name
+    /// spelled through `namer`, the backend's alphabet, so an escape-range code point the
+    /// backend lists is literal. [`AppPath::native_text_in`] gives the text back.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::parse`].
+    pub fn from_native_text(text: &str, namer: Namer, flavor: PathFlavor) -> Result<AppPathBuf, NotAnAppPath> {
+        AppPathBuf::parse(&escape::literal(text, namer), flavor)
     }
 }
 
 impl super::AppNameBuf {
-    /// [`Self::from_native_os`] for a name that is plain Unicode text, the crossing that makes
-    /// no escape ([`AppPathBuf::from_native_unicode`]'s twin).
+    /// The app spelling of a name a backend lists as Unicode `text`, in `namer`'s alphabet:
+    /// [`Self::from_native_bytes`] of its UTF-8 or [`Self::from_native_units`] of its UTF-16,
+    /// without the copy. [`super::AppName::native_text_in`] gives the text back.
     ///
     /// # Errors
     ///
-    /// [`super::NotAChildName`] for a name that needs an escape, and as [`Self::from_native_os`].
-    pub fn from_native_os_unicode(name: &std::ffi::OsStr) -> Result<super::AppNameBuf, super::NotAChildName> {
-        let app = Self::from_native_os(name)?;
-        if escape::has_escape(app.as_str()) {
-            return Err(super::NotAChildName(escape::shown_name(app.as_str()).into_owned()));
-        }
-        Ok(app)
+    /// As [`super::AppName::from_app_spelling`].
+    pub fn from_native_text(text: &str, namer: Namer) -> Result<super::AppNameBuf, super::NotAChildName> {
+        let spelled = escape::literal(text, namer);
+        super::AppName::from_app_spelling(&spelled).map(|name| super::AppNameBuf(name.spelling().to_owned()))
     }
 }
 

@@ -237,7 +237,7 @@ async fn mkdir(volume_id: &str) -> Ran {
     rig.engine
         .create_directory_managed(
             Some(id(volume_id).into()),
-            base.display().to_string(),
+            crate::testing::app_path_of(Path::new(&base.display().to_string())),
             "New folder".into(),
             Initiator::User,
         )
@@ -252,7 +252,7 @@ async fn mkfile(volume_id: &str) -> Ran {
     rig.engine
         .create_file_managed(
             Some(id(volume_id).into()),
-            base.display().to_string(),
+            crate::testing::app_path_of(Path::new(&base.display().to_string())),
             "New file.txt".into(),
             Initiator::User,
         )
@@ -269,7 +269,10 @@ async fn rename_preflight(volume_id: &str) -> Ran {
     let only_in_memory = rig.mem_root.path().join("a.txt");
     match rig
         .engine
-        .check_rename_permission_for_volume(only_in_memory, id(volume_id).into())
+        .check_rename_permission_for_volume(
+            cmdr_fs::app_path::AppPathBuf::from_native(&only_in_memory).expect("a test path is text"),
+            id(volume_id).into(),
+        )
         .await
     {
         Ok(()) => Ran::Volume,

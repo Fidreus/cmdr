@@ -21,6 +21,7 @@ use crate::types::{ConflictResolution, PermissionRefusal, PermissionSide};
 use cmdr_fs::app_path;
 use cmdr_fs::volume::{InMemoryVolume, VolumeError};
 use std::path::Path;
+use std::path::PathBuf;
 
 /// Cross-volume MOVE, file→file Overwrite, streaming write SUCCEEDS but every
 /// rename of the landing FAILS. The swap moves the original aside before the

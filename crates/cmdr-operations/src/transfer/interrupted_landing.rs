@@ -73,7 +73,6 @@
 //! so the file never keeps the server's date silently.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
@@ -195,15 +194,14 @@ pub(super) async fn settle_unanswered_create(
 /// must not wait for it (#577). `Err` when the work stopped first.
 pub(super) async fn holds_the_source(
     source_volume: &Arc<dyn Volume>,
-    source_path: &Path,
+    source_path: &AppPath,
     size: u64,
     dest_volume: &Arc<dyn Volume>,
     final_path: &AppPath,
     stop: &CancellationToken,
 ) -> Result<bool, CompareStopped> {
-    let source_path = AppPath::legacy_unchecked(source_path);
     unless_stopped(stop, async {
-        match same_size_streams(source_volume, &source_path, size, dest_volume, final_path).await {
+        match same_size_streams(source_volume, source_path, size, dest_volume, final_path).await {
             Some((ours, at_the_name)) => same_bytes(ours, at_the_name).await,
             None => false,
         }

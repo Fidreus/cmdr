@@ -269,6 +269,31 @@ dead and a wrong verdict abandons a shard; and `SCAN_COMPLETE_BOUND_MS` (`mtp-co
 because the cold-cache regime it discriminates against stretches under load too. Adding a `*_MS` bound? Ask which it is,
 and write the answer next to it.
 
+## The Windows arm
+
+`smoke.spec.ts` is the suite's Windows coverage today (task 54 of `docs/specs/windows-port-plan.md`): one test per core
+flow, run by `../../scripts/e2e-windows.sh` on `windows-latest` (`docs/tooling/ci.md` § Windows E2E smoke) under its own
+`smoke` shard kind, and in no other lane. Its last test quits the app from the menu bar, on the bare `captureTest`, so
+neither the dead-app breaker nor the leak guard reads the exit as a failure; the script then requires exit code 0.
+
+- **The transport is loopback TCP.** The plugin's server binds a Unix socket only `#[cfg(unix)]`, and on Windows falls
+  to TCP. The launcher picks a free port and exports `CMDR_PLAYWRIGHT_PORT` to both sides: the app passes it to
+  `PluginConfig::tcp_port` (`register_playwright`), and `fixtures.ts` hands it to `createTauriTest` as `mcpTcpPort`, our
+  pnpm patch's option (`../e2e-linux/DETAILS.md` § "No Playwright browser in the image"). `app-death.ts` pings the same
+  port and keeps its marker in the OS temp dir, keyed by it. With no port set, everything stays on the socket.
+- **Paths are `C:/…`.** `../e2e-shared/fixtures.ts` roots the tree in the OS temp dir on Windows, long names resolved
+  and forward slashes, so `CMDR_E2E_START_PATH` is one string the app and the specs share.
+- **`LOCAL_VOLUME_NAME` is read from the machine** on Windows (`<label> (C:)` or `C:`, the system drive's switcher
+  name), since the runner's drive label isn't ours to pin. With a wrong name `ensureAppReady`'s volume reset never sees
+  a clean state and spends its 5 s poll on every test.
+- **A dying app resets its TCP connection** (a Unix socket closes cleanly), and readline re-throws that as an uncaught
+  `read ECONNRESET`; the pnpm patch swallows it, so a dead app reads as an unanswered command as it does elsewhere.
+- **Not wired yet**: native screenshots and the video recorder are stubs off macOS and Linux in the plugin, so a red
+  Windows test carries no picture, only `error-context.md`. Growing the coverage past the smoke wants that first.
+- **Try it from a Mac**: `CMDR_E2E_SHARD_KIND=smoke` with the manual launch above runs every test but the menu bar's two
+  (macOS has no page bar) and the Recycle Bin read; it leaves one `smoke-delete-<ms>.txt` in your Trash (all five green
+  on macOS 27, 2026-12-08).
+
 ## Running on Linux (Docker)
 
 ```bash
@@ -1390,6 +1415,15 @@ a later spec's real click on the button opened "AI suggestions" (`.modal-overlay
 (`suggestion-leak.ts`) lists the pending groups after every test (`suggested_ops_list`), fails the test that left any,
 and rejects them (`suggested_ops_reject`). It runs after the overlay clean, so a leaked review dialog closes first.
 **What a spec owes**: staged a suggestion and didn't approve it? Call `rejectPendingSuggestions` in its own `afterEach`.
+
+## The theme reset
+
+A selected theme repaints every window and outlives the test, and a theme file left in the instance's themes folder
+shows up in the next theme spec's dropdown. So after every test, before the leak guard, `theme-reset.ts` selects the
+house look again (through MCP's `set_setting`, only when a theme is selected or painted) and empties
+`<CMDR_DATA_DIR>/themes`. It resets rather than fails: picking a theme is what a theme spec is for. Order: house look
+FIRST, then the folder, since deleting a still-selected file is a mid-session "file gone" that raises the theme toast.
+`themes.spec.ts` writes its theme files with `themesFolder()` from the same module.
 
 ## Gotchas
 

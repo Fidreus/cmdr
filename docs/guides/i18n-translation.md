@@ -82,7 +82,9 @@ branch takes its own OS's term. The rule and the branch-to-OS map are canonical 
    `en` description when it's wrong. The direct key-match recipe against the shipped Finder bundle, plus the caveat that
    these labels follow the SYSTEM language while our catalog follows the APP language, are in
    `../i18n/translation-learnings.md` § "Quoting a macOS UI label".
-2. **Each branch takes its own OS's term; a plain value takes the macOS one where the OSes split.** Per branch:
+2. **Each branch takes its own OS's term; a plain value takes the macOS one where the OSes split.** Where the pile has
+   OS-specific terminology, align to it per OS (David's rule, 2026-12-09), so a split found under a plain value is a
+   per-OS value waiting to happen (§ Resolving a per-OS split below). Per branch:
    - `macos` mines `<tag>/macOS/`, and the Finder term wins: pt-BR delete = "Apagar" (Finder), German move = "Bewegen"
      (Finder). This branch is already translated almost everywhere: leave it as it is unless it's wrong
      (translator-instructions, Per-OS values).
@@ -404,6 +406,22 @@ stamped only once EVERY branch is in the language; a half-translated key stays o
 it and leaves the stamp, naming the branches still English; a branch English leaves empty on purpose, like `windows {}`,
 counts as done). A collapsed `.mac`/`.other` pair is the same: its survivor key's `macos` branch is the old `.mac`
 translation. The brief's per-key "Per-OS value" note names each branch's OS and pile folders.
+
+### Resolving a per-OS split
+
+A translator who finds the OSes using different words under a plain value logs it in `docs/i18n/source-queue.md`. The
+source side resolves it with the existing block, no new mechanism:
+
+1. Make the `en` value a `{platform, select, macos {…} windows {…} other {…}}` block. Where the English is the same on
+   every OS, the branches repeat it and the `@key` names each repeated branch in `identicalBranches` with the reason
+   (precedent: `menu.edit.undo`, `commands.editUndo.label`). The `@key` description says what each branch names.
+2. Reshape every full locale in the same commit (`apps/desktop/src/lib/intl/DETAILS.md` § "Changing a per-OS string"):
+   the split locales take each OS's word from the pile, matching the per-OS forms their `terms.json` ruling or a sibling
+   block (the menu key) already settled; the rest repeat their text. Fix prose in the same key where the OS word leaks
+   into it (de `commands.editUndo.description`: macOS `widerruft`, Windows and Linux `macht … rückgängig`).
+3. Restamp the locales whose every branch is now right: `node scripts/sync-locale-keys.ts <locales> --restamp <key>` (in
+   `apps/desktop`), never a bare `--restamp`. A locale you couldn't settle from the pile stays stale for its translator.
+4. Clear the source-queue entry.
 
 ### Write placeholder strings to be restructurable
 

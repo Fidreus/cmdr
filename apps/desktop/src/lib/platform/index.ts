@@ -82,6 +82,7 @@ export const NO_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   getInfo: false,
   openTerminalHere: false,
   textEditorChoice: false,
+  openWithRules: false,
   cloudFileActions: false,
   colorTags: false,
   appMenu: false,
@@ -128,8 +129,10 @@ export function hasCapability(capability: Capability): boolean {
 
 /**
  * Writes `data-platform` on `<html>`, `data-look` ({@link getLook}),
- * and `data-overlay-title-bar` where the page draws the title bar, so CSS can follow them
- * (`app.css` § Window chrome). Called once per window, before the first route renders
+ * `data-overlay-title-bar` where the page draws the title bar, and `data-window-material="mica"`
+ * where Windows 11 draws Mica behind a glass child window (`app-window-material.css`), so CSS can
+ * follow them (`app.css` § Window chrome). macOS's material needs no attribute: app.css's own
+ * glass tokens are tuned over it. Called once per window, before the first route renders
  * (`hooks.client.ts`).
  */
 export function applyPlatformAttributes(root: HTMLElement = document.documentElement): void {
@@ -137,4 +140,6 @@ export function applyPlatformAttributes(root: HTMLElement = document.documentEle
   root.dataset.look = getLook()
   if (hasCapability('overlayTitleBar')) root.dataset.overlayTitleBar = ''
   else delete root.dataset.overlayTitleBar
+  if (getPlatform() === 'windows' && hasCapability('windowMaterial')) root.dataset.windowMaterial = 'mica'
+  else delete root.dataset.windowMaterial
 }

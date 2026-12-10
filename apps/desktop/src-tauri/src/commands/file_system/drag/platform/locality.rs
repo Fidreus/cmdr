@@ -1,10 +1,10 @@
 //! Whether a drag out of a pane can hand other apps real files, decided once per session and
-//! shared by every OS arm: macOS picks file URLs or file promises by it, Windows a file data
-//! object or one only Cmdr reads.
+//! shared by every OS arm: macOS picks file URLs or file promises by it, Windows the Shell's file
+//! data object or a virtual-file one (`windows/virtual_files/`).
 
-use std::path::PathBuf;
+use cmdr_fs::app_path::AppPathBuf;
 
-use crate::file_system::volume::manager::path_routes_over_its_parent;
+use crate::file_system::volume::manager::app_path_routes_over_its_parent;
 
 /// What a drag session can offer other apps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +39,46 @@ fn locality_for_volume(volume_id: Option<&str>) -> SessionLocality {
     }
 }
 
-/// The locality of a session dragging `paths` (the rows as sent) from `source_volume_id`.
+/// A drag's rows as the app paths a session carries (`wire_path::start_path`).
+///
+/// A refused row is DROPPED, and the drag goes on with the rest: no listed row is ever refused.
+/// The reader refuses only a `..` name and text that names no place (relative, empty), and a
+/// row's text is its listed `FileEntry.path` in wire form, which is neither. A refusal is a
+/// sender bug, so `start_path` already logs it as one (`log_error!`); this says what it cost the
+/// drag, and a debug build stops on it.
+pub(super) fn drag_rows(rows: &[String]) -> Vec<AppPathBuf> {
+    let items: Vec<AppPathBuf> = rows
+        .iter()
+        .filter_map(|row| crate::commands::wire_path::start_path(row).ok())
+        .collect();
+    let dropped = rows.len() - items.len();
+    if dropped > 0 {
+        log::warn!(target: "drag_out", "a drag left out {dropped} of {} rows no listing makes", rows.len());
+    }
+    debug_assert_eq!(dropped, 0, "a drag was sent rows no listing makes");
+    items
+}
+
+/// A LOCAL session's rows as the native files it hands out (`app_text::native`).
+///
+/// A row with no native form is DROPPED, and the drag goes on with the rest. In a session
+/// judged local that means its locality was misjudged (an `mtp://` row under an absent or
+/// unknown volume id, which defaults to `Local`), so it's logged, and a debug build stops on it.
+pub(super) fn local_rows(rows: &[String]) -> Vec<std::path::PathBuf> {
+    let natives: Vec<std::path::PathBuf> = rows.iter().filter_map(|row| crate::app_text::native(row)).collect();
+    let dropped = rows.len() - natives.len();
+    if dropped > 0 {
+        log::warn!(
+            target: "drag_out",
+            "a local drag left out {dropped} of {} rows with no native file: its locality was misjudged",
+            rows.len()
+        );
+    }
+    debug_assert_eq!(dropped, 0, "a local drag was sent rows with no native file");
+    natives
+}
+
+/// The locality of a session dragging `paths` (the rows as app paths) from `source_volume_id`.
 ///
 /// A path a ROUTE serves isn't a file the OS can open (it lives inside the `.zip`, or inside a
 /// repo's virtual `.git` trees), so it forces a virtual session even though the source volume id
@@ -48,8 +87,8 @@ fn locality_for_volume(volume_id: Option<&str>) -> SessionLocality {
 ///
 /// ❗ One locality for the whole session: a mixed session is impossible by construction (one
 /// pane, one volume).
-pub(super) fn session_locality(paths: &[PathBuf], source_volume_id: Option<&str>) -> SessionLocality {
-    if paths.iter().any(|p| path_routes_over_its_parent(p)) {
+pub(super) fn session_locality(paths: &[AppPathBuf], source_volume_id: Option<&str>) -> SessionLocality {
+    if paths.iter().any(|p| app_path_routes_over_its_parent(p)) {
         return SessionLocality::Virtual;
     }
     locality_for_volume(source_volume_id)
@@ -114,6 +153,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn a_routed_path_forces_a_virtual_session_and_a_real_one_does_not() {
+        use cmdr_fs::testing::app_path_of_native;
         use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
 
         let dir = temp_dir("drag_locality", "snapshot");
@@ -123,12 +163,15 @@ mod tests {
 
         // Inside a repo's history: no inode.
         assert_eq!(
-            session_locality(&[dir.join(".git/branches/main/README.md")], Some("root")),
+            session_locality(
+                &[app_path_of_native(&dir.join(".git/branches/main/README.md"))],
+                Some("root")
+            ),
             SessionLocality::Virtual
         );
         // Inside a `.zip`.
         assert_eq!(
-            session_locality(&[dir.join("bundle.zip/inner.txt")], Some("root")),
+            session_locality(&[app_path_of_native(&dir.join("bundle.zip/inner.txt"))], Some("root")),
             SessionLocality::Virtual
         );
 
@@ -136,7 +179,7 @@ mod tests {
         // under `.git`, and an ordinary file.
         for real in [dir.join("bundle.zip"), dir.join(".git/config"), dir.join("README.md")] {
             assert_eq!(
-                session_locality(std::slice::from_ref(&real), None),
+                session_locality(&[app_path_of_native(&real)], None),
                 SessionLocality::Local,
                 "{} is a real file on disk",
                 real.display()
@@ -146,7 +189,7 @@ mod tests {
         // And with the portal off, a snapshot path is just a missing local path.
         crate::file_system::git::wiring::set_virtual_portal_enabled(false);
         assert_eq!(
-            session_locality(&[dir.join(".git/branches/main/README.md")], None),
+            session_locality(&[app_path_of_native(&dir.join(".git/branches/main/README.md"))], None),
             SessionLocality::Local
         );
         crate::file_system::git::wiring::set_virtual_portal_enabled(true);

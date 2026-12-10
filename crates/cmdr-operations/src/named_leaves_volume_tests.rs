@@ -68,6 +68,61 @@ const ROUTES: [Route; 7] = [
     Route::MoveWithinLocal,
 ];
 
+/// One test cell per route for `check(route)`, in a module named after it
+/// (`check::copy_across`), so nextest runs the routes side by side and each cell's work
+/// fits the per-test cap. A sweep of every route in ONE test built a fresh engine,
+/// journal database, and scratch tree per route and case (14 to 56 of them, 30–60 ms
+/// each on an idle Windows box), which a busy hosted Windows runner stretched past the
+/// 8 s cap.
+macro_rules! route_cells {
+    ($check:ident: $($cell:ident => $route:ident),+ $(,)?) => {
+        mod $check {
+            $(
+                #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+                async fn $cell() {
+                    super::$check(super::Route::$route).await;
+                }
+            )+
+        }
+    };
+}
+
+/// [`route_cells`] over [`ROUTES`], the volume engines' routes.
+macro_rules! on_each_volume_route {
+    ($check:ident) => {
+        route_cells!($check:
+            copy_across => CopyAcross,
+            move_across => MoveAcross,
+            move_within => MoveWithin,
+            move_within_by_copy => MoveWithinByCopy,
+            copy_up => CopyUp,
+            move_up => MoveUp,
+            move_within_local => MoveWithinLocal,
+        );
+    };
+}
+
+/// [`route_cells`] over every route, the both-local ones too: those run on the native
+/// engines, which key each landing on the leaf its source lands as, the way the volume
+/// engines key theirs on the source path.
+macro_rules! on_every_route {
+    ($check:ident) => {
+        route_cells!($check:
+            copy_across => CopyAcross,
+            move_across => MoveAcross,
+            move_within => MoveWithin,
+            move_within_by_copy => MoveWithinByCopy,
+            copy_up => CopyUp,
+            move_up => MoveUp,
+            move_within_local => MoveWithinLocal,
+            copy_across_local => CopyAcrossLocal,
+            move_across_local => MoveAcrossLocal,
+            copy_onto_mounted_local => CopyOntoMountedLocal,
+            move_onto_mounted_local => MoveOntoMountedLocal,
+        );
+    };
+}
+
 impl Route {
     fn moves(self) -> bool {
         !matches!(
@@ -322,7 +377,7 @@ async fn names_on(volume: &Arc<dyn Volume>, dir: &Path) -> Vec<String> {
         .await
         .unwrap_or_else(|e| panic!("list {}: {e:?}", dir.display()))
         .into_iter()
-        .map(|entry| entry.name)
+        .map(|entry| entry.name.wire().into_owned())
         .collect();
     names.sort();
     names
@@ -353,7 +408,11 @@ async fn settled(events: &CollectorEventSink, route: Route) {
 }
 
 fn names(pairs: &[(&Path, &str)]) -> TransferLeaves {
-    TransferLeaves::per_source(pairs.iter().map(|(p, n)| (p.to_path_buf(), (*n).to_string())))
+    TransferLeaves::per_source(
+        pairs
+            .iter()
+            .map(|(p, n)| (crate::testing::app_path_of(p), (*n).to_string())),
+    )
 }
 
 // ============================================================================
@@ -364,56 +423,54 @@ fn names(pairs: &[(&Path, &str)]) -> TransferLeaves {
 /// land as one operation on every volume route; the folder's children and an
 /// empty subfolder land under its new name. Three sources take the concurrent
 /// copy driver; two, the serial one.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn sources_renamed_and_kept_land_named_on_every_volume_route() {
-    for route in ROUTES {
-        for with_kept in [true, false] {
-            let rig = Rig::new(route).await;
-            let invoice = rig.file("Invoice-X.pdf", b"invoice").await;
-            let receipt = rig.file("receipt.pdf", b"receipt").await;
-            let folder = under(&rig.src_dir, "scans");
-            rig.file("scans/page.png", b"page").await;
-            rig.source
-                .create_directory_all(&app(&under(&folder, "empty")))
-                .await
-                .expect("an empty subfolder");
-            let leaves = names(&[
-                (&invoice, "2026-09-27 OpenAI invoice Testco.pdf"),
-                (&folder, "2026-09 scans"),
-            ]);
-            let mut sources = vec![invoice.clone(), folder.clone()];
-            if with_kept {
-                sources.push(receipt.clone());
-            }
-            let ctx = format!("{route:?} with_kept={with_kept}");
-
-            rig.run(sources, leaves).await;
-
-            let mut want = vec!["2026-09 scans", "2026-09-27 OpenAI invoice Testco.pdf"];
-            if with_kept {
-                want.push("receipt.pdf");
-            }
-            assert_eq!(rig.dest_names().await, want, "{ctx}");
-            assert_eq!(
-                rig.read_dest("2026-09-27 OpenAI invoice Testco.pdf").await,
-                b"invoice",
-                "{ctx}"
-            );
-            assert_eq!(rig.read_dest("2026-09 scans/page.png").await, b"page", "{ctx}");
-            assert_eq!(
-                names_on(&rig.dest, &under(&rig.dest_dir, "2026-09 scans")).await,
-                vec!["empty", "page.png"],
-                "{ctx}: the empty subfolder lands named too"
-            );
-            assert_eq!(
-                rig.source.exists(&app(&invoice)).await,
-                !route.moves(),
-                "{ctx}: a move takes the original, a copy keeps it"
-            );
-            assert_eq!(rig.source.exists(&app(&folder)).await, !route.moves(), "{ctx}");
+async fn sources_renamed_and_kept_land_named_on_every_volume_route(route: Route) {
+    for with_kept in [true, false] {
+        let rig = Rig::new(route).await;
+        let invoice = rig.file("Invoice-X.pdf", b"invoice").await;
+        let receipt = rig.file("receipt.pdf", b"receipt").await;
+        let folder = under(&rig.src_dir, "scans");
+        rig.file("scans/page.png", b"page").await;
+        rig.source
+            .create_directory_all(&app(&under(&folder, "empty")))
+            .await
+            .expect("an empty subfolder");
+        let leaves = names(&[
+            (&invoice, "2026-09-27 OpenAI invoice Testco.pdf"),
+            (&folder, "2026-09 scans"),
+        ]);
+        let mut sources = vec![invoice.clone(), folder.clone()];
+        if with_kept {
+            sources.push(receipt.clone());
         }
+        let ctx = format!("{route:?} with_kept={with_kept}");
+
+        rig.run(sources, leaves).await;
+
+        let mut want = vec!["2026-09 scans", "2026-09-27 OpenAI invoice Testco.pdf"];
+        if with_kept {
+            want.push("receipt.pdf");
+        }
+        assert_eq!(rig.dest_names().await, want, "{ctx}");
+        assert_eq!(
+            rig.read_dest("2026-09-27 OpenAI invoice Testco.pdf").await,
+            b"invoice",
+            "{ctx}"
+        );
+        assert_eq!(rig.read_dest("2026-09 scans/page.png").await, b"page", "{ctx}");
+        assert_eq!(
+            names_on(&rig.dest, &under(&rig.dest_dir, "2026-09 scans")).await,
+            vec!["empty", "page.png"],
+            "{ctx}: the empty subfolder lands named too"
+        );
+        assert_eq!(
+            rig.source.exists(&app(&invoice)).await,
+            !route.moves(),
+            "{ctx}: a move takes the original, a copy keeps it"
+        );
+        assert_eq!(rig.source.exists(&app(&folder)).await, !route.moves(), "{ctx}");
     }
 }
+on_each_volume_route!(sources_renamed_and_kept_land_named_on_every_volume_route);
 
 /// #1491: a move within one remote volume names `/dst/a/b.txt` `a\b.txt` in `/dst`.
 /// That's ONE new name beside the folder `a` on every host, so the file moves there; on
@@ -456,94 +513,75 @@ async fn a_name_taken_from_another_source_that_moves_on_lands_each_where_asked()
     }
 }
 
-/// Every route, the both-local ones too: those run on the native engines, which key
-/// each landing on the leaf its source lands as, the way the volume engines key
-/// theirs on the source path.
-const EVERY_ROUTE: [Route; 11] = [
-    Route::CopyAcross,
-    Route::MoveAcross,
-    Route::MoveWithin,
-    Route::MoveWithinByCopy,
-    Route::CopyUp,
-    Route::MoveUp,
-    Route::MoveWithinLocal,
-    Route::CopyAcrossLocal,
-    Route::MoveAcrossLocal,
-    Route::CopyOntoMountedLocal,
-    Route::MoveOntoMountedLocal,
-];
-
 /// Two files and two folders sharing ORIGINAL names, each named apart, land apart
 /// on every route, a folder's children and its empty subfolder under its own new
 /// name, and one undo takes every landing back and every original home (#1380).
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn two_sources_sharing_an_original_name_land_apart_when_named_apart() {
-    for route in EVERY_ROUTE {
-        let rig = Rig::new(route).await;
-        let one = rig.file("one/scan.pdf", b"one").await;
-        let two = rig.file("two/scan.pdf", b"two").await;
-        rig.file("one/scans/page.png", b"page one").await;
-        rig.file("two/scans/page.png", b"page two").await;
-        for side in ["one", "two"] {
-            rig.source
-                .create_directory_all(&app(&under(&rig.src_dir, &format!("{side}/scans/empty"))))
-                .await
-                .expect("an empty subfolder");
-        }
-        let (one_scans, two_scans) = (under(&rig.src_dir, "one/scans"), under(&rig.src_dir, "two/scans"));
-        let sources = vec![one.clone(), two.clone(), one_scans.clone(), two_scans.clone()];
+async fn two_sources_sharing_an_original_name_land_apart_when_named_apart(route: Route) {
+    let rig = Rig::new(route).await;
+    let one = rig.file("one/scan.pdf", b"one").await;
+    let two = rig.file("two/scan.pdf", b"two").await;
+    rig.file("one/scans/page.png", b"page one").await;
+    rig.file("two/scans/page.png", b"page two").await;
+    for side in ["one", "two"] {
+        rig.source
+            .create_directory_all(&app(&under(&rig.src_dir, &format!("{side}/scans/empty"))))
+            .await
+            .expect("an empty subfolder");
+    }
+    let (one_scans, two_scans) = (under(&rig.src_dir, "one/scans"), under(&rig.src_dir, "two/scans"));
+    let sources = vec![one.clone(), two.clone(), one_scans.clone(), two_scans.clone()];
 
-        let op_id = rig
-            .run(
-                sources,
-                names(&[
-                    (&one, "2026-01 scan.pdf"),
-                    (&two, "2026-02 scan.pdf"),
-                    (&one_scans, "2026-01 scans"),
-                    (&two_scans, "2026-02 scans"),
-                ]),
-            )
-            .await;
+    let op_id = rig
+        .run(
+            sources,
+            names(&[
+                (&one, "2026-01 scan.pdf"),
+                (&two, "2026-02 scan.pdf"),
+                (&one_scans, "2026-01 scans"),
+                (&two_scans, "2026-02 scans"),
+            ]),
+        )
+        .await;
 
+    assert_eq!(
+        rig.dest_names().await,
+        vec!["2026-01 scan.pdf", "2026-01 scans", "2026-02 scan.pdf", "2026-02 scans"],
+        "{route:?}"
+    );
+    assert_eq!(rig.read_dest("2026-01 scan.pdf").await, b"one", "{route:?}");
+    assert_eq!(rig.read_dest("2026-02 scan.pdf").await, b"two", "{route:?}");
+    for (folder, page) in [("2026-01 scans", b"page one"), ("2026-02 scans", b"page two")] {
+        assert_eq!(rig.read_dest(&format!("{folder}/page.png")).await, page, "{route:?}");
         assert_eq!(
-            rig.dest_names().await,
-            vec!["2026-01 scan.pdf", "2026-01 scans", "2026-02 scan.pdf", "2026-02 scans"],
-            "{route:?}"
-        );
-        assert_eq!(rig.read_dest("2026-01 scan.pdf").await, b"one", "{route:?}");
-        assert_eq!(rig.read_dest("2026-02 scan.pdf").await, b"two", "{route:?}");
-        for (folder, page) in [("2026-01 scans", b"page one"), ("2026-02 scans", b"page two")] {
-            assert_eq!(rig.read_dest(&format!("{folder}/page.png")).await, page, "{route:?}");
-            assert_eq!(
-                names_on(&rig.dest, &under(&rig.dest_dir, folder)).await,
-                vec!["empty", "page.png"],
-                "{route:?}: {folder}"
-            );
-        }
-
-        // This rig's two "drives" share one filesystem, so its move renames each
-        // folder whole and journals one row naming both volumes, which the undo
-        // refuses for a folder (`cmdr-operation-log`'s `inverse.rs::restore_move`).
-        // Two real drives never share one: that move stages, and journals per file.
-        if route == Route::MoveAcrossLocal {
-            continue;
-        }
-        rig.undo(&op_id).await;
-        assert!(rig.dest_names().await.is_empty(), "{route:?}: every landing is gone");
-        assert_eq!(read_all(&rig.source, &one).await, b"one", "{route:?}");
-        assert_eq!(read_all(&rig.source, &two).await, b"two", "{route:?}");
-        assert_eq!(
-            read_all(&rig.source, &under(&one_scans, "page.png")).await,
-            b"page one",
-            "{route:?}"
-        );
-        assert_eq!(
-            read_all(&rig.source, &under(&two_scans, "page.png")).await,
-            b"page two",
-            "{route:?}"
+            names_on(&rig.dest, &under(&rig.dest_dir, folder)).await,
+            vec!["empty", "page.png"],
+            "{route:?}: {folder}"
         );
     }
+
+    // This rig's two "drives" share one filesystem, so its move renames each
+    // folder whole and journals one row naming both volumes, which the undo
+    // refuses for a folder (`cmdr-operation-log`'s `inverse.rs::restore_move`).
+    // Two real drives never share one: that move stages, and journals per file.
+    if route == Route::MoveAcrossLocal {
+        return;
+    }
+    rig.undo(&op_id).await;
+    assert!(rig.dest_names().await.is_empty(), "{route:?}: every landing is gone");
+    assert_eq!(read_all(&rig.source, &one).await, b"one", "{route:?}");
+    assert_eq!(read_all(&rig.source, &two).await, b"two", "{route:?}");
+    assert_eq!(
+        read_all(&rig.source, &under(&one_scans, "page.png")).await,
+        b"page one",
+        "{route:?}"
+    );
+    assert_eq!(
+        read_all(&rig.source, &under(&two_scans, "page.png")).await,
+        b"page two",
+        "{route:?}"
+    );
 }
+on_every_route!(two_sources_sharing_an_original_name_land_apart_when_named_apart);
 
 /// Two sources sharing an original name that NOTHING names apart still refuse on the
 /// native engines' routes, by name, before anything is written: both want one landing.
@@ -608,8 +646,7 @@ async fn two_sources_landing_under_one_name_refuse_on_the_local_routes() {
 /// beside a bystander under `a.txt`'s ORIGINAL name; the rest keep their names.
 /// Every policy meets the clash at `named.txt`, and nothing touches `a.txt`.
 /// Two sources and three, so a copy meets it on both drivers.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path() {
+async fn a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path(route: Route) {
     // (configured policy, what a Stop prompt is answered with)
     let cases = [
         (ConflictResolution::Stop, ConflictResolution::Overwrite),
@@ -617,65 +654,63 @@ async fn a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path() {
         (ConflictResolution::Skip, ConflictResolution::Skip),
         (ConflictResolution::Overwrite, ConflictResolution::Overwrite),
     ];
-    for route in ROUTES {
-        for (policy, answer) in cases {
-            for count in [2, 3] {
-                let ctx = format!("{route:?} {policy:?}/{answer:?} sources={count}");
-                let rig = Rig::new(route).await;
-                let a = rig.file("a.txt", b"new a").await;
-                let mut sources = vec![a.clone(), rig.file("b.txt", b"b").await];
-                if count == 3 {
-                    sources.push(rig.file("c.txt", b"c").await);
-                }
-                rig.dest_file("named.txt", b"old").await;
-                rig.dest_file("a.txt", b"bystander").await;
-
-                let events = Arc::new(CollectorEventSink::new());
-                let started = rig
-                    .start(events.clone(), sources, names(&[(&a, "named.txt")]), policy)
-                    .await
-                    .unwrap_or_else(|e| panic!("{ctx}: {e:?}"));
-                if policy == ConflictResolution::Stop {
-                    wait_until_async(WAIT, "the clash or the end", || {
-                        !events.conflicts.lock_ignore_poison().is_empty()
-                            || !events.settled.lock_ignore_poison().is_empty()
-                    })
-                    .await;
-                    let prompt = events.conflicts.lock_ignore_poison().first().cloned();
-                    let prompt = prompt.unwrap_or_else(|| panic!("{ctx}: the clash was never asked"));
-                    assert_eq!(
-                        Path::new(&prompt.destination_path),
-                        under(&rig.dest_dir, "named.txt"),
-                        "{ctx}: asked at the renamed path"
-                    );
-                    let outcome = rig.engine.resolve_write_conflict(
-                        &OperationId::from(started.operation_id.clone()),
-                        prompt.conflict_id,
-                        answer,
-                        false,
-                        false,
-                    );
-                    assert_eq!(outcome, ConflictResolutionOutcome::Resolved, "{ctx}");
-                }
-                settled(&events, route).await;
-                let prompts = events.conflicts.lock_ignore_poison().len();
-                let want_prompts = usize::from(policy == ConflictResolution::Stop);
-                assert_eq!(prompts, want_prompts, "{ctx}: one prompt, and only when asked to stop");
-
-                let kept_old = answer == ConflictResolution::Skip;
-                let want: &[u8] = if kept_old { b"old" } else { b"new a" };
-                assert_eq!(rig.read_dest("named.txt").await, want, "{ctx}");
-                assert_eq!(rig.read_dest("a.txt").await, b"bystander", "{ctx}");
-                assert_eq!(rig.read_dest("b.txt").await, b"b", "{ctx}: kept its name");
-                assert_eq!(
-                    rig.source.exists(&app(&a)).await,
-                    !route.moves() || kept_old,
-                    "{ctx}: a skipped move keeps its source"
-                );
+    for (policy, answer) in cases {
+        for count in [2, 3] {
+            let ctx = format!("{route:?} {policy:?}/{answer:?} sources={count}");
+            let rig = Rig::new(route).await;
+            let a = rig.file("a.txt", b"new a").await;
+            let mut sources = vec![a.clone(), rig.file("b.txt", b"b").await];
+            if count == 3 {
+                sources.push(rig.file("c.txt", b"c").await);
             }
+            rig.dest_file("named.txt", b"old").await;
+            rig.dest_file("a.txt", b"bystander").await;
+
+            let events = Arc::new(CollectorEventSink::new());
+            let started = rig
+                .start(events.clone(), sources, names(&[(&a, "named.txt")]), policy)
+                .await
+                .unwrap_or_else(|e| panic!("{ctx}: {e:?}"));
+            if policy == ConflictResolution::Stop {
+                wait_until_async(WAIT, "the clash or the end", || {
+                    !events.conflicts.lock_ignore_poison().is_empty() || !events.settled.lock_ignore_poison().is_empty()
+                })
+                .await;
+                let prompt = events.conflicts.lock_ignore_poison().first().cloned();
+                let prompt = prompt.unwrap_or_else(|| panic!("{ctx}: the clash was never asked"));
+                assert_eq!(
+                    Path::new(&prompt.destination_path),
+                    under(&rig.dest_dir, "named.txt"),
+                    "{ctx}: asked at the renamed path"
+                );
+                let outcome = rig.engine.resolve_write_conflict(
+                    &OperationId::from(started.operation_id.clone()),
+                    prompt.conflict_id,
+                    answer,
+                    false,
+                    false,
+                );
+                assert_eq!(outcome, ConflictResolutionOutcome::Resolved, "{ctx}");
+            }
+            settled(&events, route).await;
+            let prompts = events.conflicts.lock_ignore_poison().len();
+            let want_prompts = usize::from(policy == ConflictResolution::Stop);
+            assert_eq!(prompts, want_prompts, "{ctx}: one prompt, and only when asked to stop");
+
+            let kept_old = answer == ConflictResolution::Skip;
+            let want: &[u8] = if kept_old { b"old" } else { b"new a" };
+            assert_eq!(rig.read_dest("named.txt").await, want, "{ctx}");
+            assert_eq!(rig.read_dest("a.txt").await, b"bystander", "{ctx}");
+            assert_eq!(rig.read_dest("b.txt").await, b"b", "{ctx}: kept its name");
+            assert_eq!(
+                rig.source.exists(&app(&a)).await,
+                !route.moves() || kept_old,
+                "{ctx}: a skipped move keeps its source"
+            );
         }
     }
 }
+on_each_volume_route!(a_clash_at_a_renamed_leaf_meets_the_policy_at_the_renamed_path);
 
 /// A source removed while the operation waited in the queue is pruned after
 /// admission: the rest land named, and its unused name is no error.
@@ -900,53 +935,51 @@ async fn a_name_with_a_bidi_override_or_a_zero_width_joiner_refuses() {
 /// One undo takes back the whole named transfer on every volume route: a copy's
 /// named copies go (and only they: a bystander under an ORIGINAL name stays), a
 /// move's items go home under their original names.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn undoing_a_transfer_naming_each_item_restores_every_original() {
-    for route in ROUTES {
-        for count in [2, 3] {
-            let ctx = format!("{route:?} sources={count}");
-            let rig = Rig::new(route).await;
-            let invoice = rig.file("Invoice-X.pdf", b"invoice").await;
-            let folder = under(&rig.src_dir, "scans");
-            rig.file("scans/page.png", b"page").await;
-            let mut sources = vec![invoice.clone(), folder.clone()];
-            if count == 3 {
-                sources.push(rig.file("receipt.pdf", b"receipt").await);
-            }
-            rig.dest_file("Invoice-X.pdf", b"bystander").await;
-            let leaves = names(&[(&invoice, "2026-09-27 invoice.pdf"), (&folder, "2026-09 scans")]);
+async fn undoing_a_transfer_naming_each_item_restores_every_original(route: Route) {
+    for count in [2, 3] {
+        let ctx = format!("{route:?} sources={count}");
+        let rig = Rig::new(route).await;
+        let invoice = rig.file("Invoice-X.pdf", b"invoice").await;
+        let folder = under(&rig.src_dir, "scans");
+        rig.file("scans/page.png", b"page").await;
+        let mut sources = vec![invoice.clone(), folder.clone()];
+        if count == 3 {
+            sources.push(rig.file("receipt.pdf", b"receipt").await);
+        }
+        rig.dest_file("Invoice-X.pdf", b"bystander").await;
+        let leaves = names(&[(&invoice, "2026-09-27 invoice.pdf"), (&folder, "2026-09 scans")]);
 
-            let op_id = rig.run(sources.clone(), leaves).await;
-            assert_eq!(rig.read_dest("2026-09-27 invoice.pdf").await, b"invoice", "{ctx}");
+        let op_id = rig.run(sources.clone(), leaves).await;
+        assert_eq!(rig.read_dest("2026-09-27 invoice.pdf").await, b"invoice", "{ctx}");
 
-            rig.undo(&op_id).await;
+        rig.undo(&op_id).await;
 
-            assert_eq!(
-                rig.dest_names().await,
-                vec!["Invoice-X.pdf"],
-                "{ctx}: only the bystander stays"
+        assert_eq!(
+            rig.dest_names().await,
+            vec!["Invoice-X.pdf"],
+            "{ctx}: only the bystander stays"
+        );
+        assert_eq!(rig.read_dest("Invoice-X.pdf").await, b"bystander", "{ctx}");
+        assert_eq!(
+            read_all(&rig.source, &invoice).await,
+            b"invoice",
+            "{ctx}: the original name"
+        );
+        assert_eq!(
+            read_all(&rig.source, &under(&folder, "page.png")).await,
+            b"page",
+            "{ctx}: the folder's original name"
+        );
+        for source in &sources {
+            assert!(
+                rig.source.exists(&app(source)).await,
+                "{ctx}: {} is back",
+                source.display()
             );
-            assert_eq!(rig.read_dest("Invoice-X.pdf").await, b"bystander", "{ctx}");
-            assert_eq!(
-                read_all(&rig.source, &invoice).await,
-                b"invoice",
-                "{ctx}: the original name"
-            );
-            assert_eq!(
-                read_all(&rig.source, &under(&folder, "page.png")).await,
-                b"page",
-                "{ctx}: the folder's original name"
-            );
-            for source in &sources {
-                assert!(
-                    rig.source.exists(&app(source)).await,
-                    "{ctx}: {} is back",
-                    source.display()
-                );
-            }
         }
     }
 }
+on_each_volume_route!(undoing_a_transfer_naming_each_item_restores_every_original);
 
 /// A both-local transfer between two volumes runs on the native engines, and each
 /// row names the volume its end is on: the source under `root`, the landing under

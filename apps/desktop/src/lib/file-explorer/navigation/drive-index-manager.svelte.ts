@@ -21,6 +21,7 @@ import {
   onIndexScanAborted,
 } from '#lib/tauri-commands/indexing.js'
 import { isStillConnecting } from '#lib/adb/device-readiness.js'
+import { volumeScheme } from '#lib/volume-scheme.js'
 import type { VolumeInfo } from '../types'
 import { capabilitiesForInfo } from '../pane/volume/volume-capabilities'
 
@@ -31,9 +32,13 @@ import { capabilitiesForInfo } from '../pane/volume/volume-capabilities'
  * gets no index badge (neither the active-volume spot nor its dropdown row), no
  * first-connect "index this drive?" prompt, and no per-volume index-status fetch.
  *
- * Five reasons to drop a row, each a different kind of answer:
+ * Six reasons to drop a row, each a different kind of answer:
  *
  * - **A favorite** is a shortcut into a drive, not a drive.
+ * - **A cloud drive** (a `cloud-` id: iCloud Drive, a `~/Library/CloudStorage`
+ *   provider) is a folder on the startup disk, so `root`'s index already holds
+ *   it and a badge here would claim "not indexed" for indexed files. The backend
+ *   refuses its enable as `cloud_drive` (`Index::start_volume`, `ERR-T52CG`).
  * - **An MTP phone still connecting** has no storage to walk yet; its storages
  *   get rows of their own, which do carry a badge.
  * - **A mounted disk image** could be indexed, and we deliberately don't: a
@@ -42,8 +47,8 @@ import { capabilitiesForInfo } from '../pane/volume/volume-capabilities'
  *   CloudMounter, …) could be too, and we deliberately don't either: every entry
  *   is a round trip to the provider's daemon, so a walk would spend hours asking
  *   their service for a picture another device's sync invalidates. ❗ This is the
- *   MOUNT, not a `~/Library/CloudStorage` folder — those are ordinary directories
- *   on the data volume, and Cmdr has always indexed them at local speed.
+ *   MOUNT (a `path-` id), not a `~/Library/CloudStorage` folder, which is the
+ *   cloud-drive bullet above.
  * - **No drive index can serve it** (`canBeIndexed`, a typed capability): the
  *   synthetic `network` / `search-results` rows, an SFTP, WebDAV, or S3 server
  *   (whose `sftp://…` root no local walker can read, so an enable would leave a
@@ -55,6 +60,7 @@ import { capabilitiesForInfo } from '../pane/volume/volume-capabilities'
  */
 export function isDriveRow(volume: VolumeInfo): boolean {
   if (volume.category === 'favorite') return false
+  if (volumeScheme(volume.id) === 'cloud') return false
   if (isStillConnecting(volume)) return false
   if (volume.isDiskImage) return false
   if (volume.isCloudMount) return false

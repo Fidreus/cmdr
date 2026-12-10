@@ -6,7 +6,7 @@
 // alongside the rest of the settings IPC.
 
 import { events } from '#lib/ipc/bindings.js'
-import { listenEvent } from './ipc-types'
+import { listenEvent, listenVoidEvent } from './ipc-types'
 
 /**
  * The native menu bar was thrown away and rebuilt in a new language, so every
@@ -72,6 +72,12 @@ export const onOpenWithNotOnThisMac = listenEvent(() => events.openWithNotOnThis
  * no app launched. The payload names the file.
  */
 export const onOpenWithNoPlainPath = listenEvent(() => events.openWithNoPlainPath)
+
+/**
+ * "Open with > Other…"'s app picker never appeared: macOS refused its panel, which happens
+ * after a silent update replaced the app bundle (`src-tauri/src/native_picker.rs`).
+ */
+export const onNativePickerRefused = listenVoidEvent(() => events.nativePickerRefused)
 
 /**
  * An "Open with" click on a file inside an archive (or a repo's `.git` snapshot) did

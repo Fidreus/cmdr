@@ -55,7 +55,7 @@ impl Volume for LoopingShare {
         _on_progress: Option<&'a (dyn Fn(ListingProgress) + Sync)>,
     ) -> ListFut<'a, Vec<FileEntry>> {
         self.listings.fetch_add(1, Ordering::Relaxed);
-        let base = path.as_str().trim_end_matches('/').to_string();
+        let base = path.wire().trim_end_matches('/').to_string();
         let shape = self.shape;
         Box::pin(async move {
             let mut link = entry("loop", &format!("{base}/loop"), true, None);

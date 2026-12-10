@@ -182,7 +182,7 @@ async fn a_sequential_extract_carries_the_executable_bit() {
         Some(true),
         SourceFileFacts::default(),
         &dest,
-        &crate::testing::app_path_of(Path::new("out")),
+        &crate::testing::under_root(&*dest, "out"),
         &state,
         &CreatedPaths::default(),
         &LeafProgressLedger::silent_source(Arc::clone(&state)),

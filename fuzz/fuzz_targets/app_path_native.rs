@@ -42,8 +42,8 @@ libfuzzer_sys::fuzz_target!(|data: &[u8]| {
         let plain_name = !last.is_empty() && last != [u16::from(b'.')] && last != [u16::from(b'.'); 2];
         if plain_name && !path.is_root() {
             assert_eq!(
-                path.file_name(),
-                Some(escape_units(last).as_ref()),
+                path.file_name().map(|name| name.wire().into_owned()),
+                Some(escape_units(last)),
                 "from_native_windows respelled its last name: {path:?}"
             );
         }

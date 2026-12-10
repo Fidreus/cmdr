@@ -118,32 +118,33 @@ Reach for a sheet when you have a multi-step flow the user must commit to. Reach
 
 Props:
 
-| Prop                  | Type                          | Notes                                                                 |
-| --------------------- | ----------------------------- | --------------------------------------------------------------------- |
-| `titleId`             | `string`                      | Used for `aria-labelledby`                                            |
-| `title`               | Snippet                       | Rendered as `<h2>` in the title bar (left-aligned)                    |
-| `children`            | Snippet                       | Dialog body                                                           |
-| `footer`              | Snippet?                      | Action buttons, rendered in a right-aligned `.modal-footer`           |
-| `footerLeading`       | Snippet?                      | Content pinned left on the footer row; buttons stay right-aligned     |
-| `footerNote`          | Snippet?                      | One quiet line on its own row under the buttons (a hint)              |
-| `dialogId`            | `SoftDialogId?`               | Auto-calls `notifyDialogOpened`/`notifyDialogClosed` on mount/destroy |
-| `onclose`             | `() => void`?                 | Renders × button; also called on Escape                               |
-| `onescape`            | `() => void`?                 | Escape runs this instead of `onclose` (needs `onclose`; × unchanged)  |
-| `draggable`           | `boolean`                     | Default `true`. Title bar drag moves the dialog.                      |
-| `blur`                | `boolean`                     | `true` → 0.6 opacity + `backdrop-filter: blur(4px)` overlay           |
-| `containerStyle`      | `string`                      | Inline style appended to the dialog element (for sizing, colors)      |
-| `role`                | `'dialog'` \| `'alertdialog'` | Default `'dialog'`                                                    |
-| `growDownward`        | `boolean`                     | Default `false`. Pins the top edge so a growing body extends downward |
-| `align`               | `'center'` \| `'top'`         | Default `'center'`. `'top'` drops the panel 10vh from the overlay top |
-| `fillBody`            | `boolean`                     | Default `false`. Fixed-height frame; the body absorbs the slack       |
-| `resizable`           | `boolean` \| `'horizontal'`   | Default `false`. Drag any edge or corner; `'horizontal'` locks height |
-| `restoreHeight`       | `number \| null`              | A height the caller remembered; taken once vertical resizing is on    |
-| `onResizeEnd`         | `(size: DraggedSize) => void` | A resize drag ended at this size (`null` on an axis it never set)     |
-| `ownsKeyboard`        | `boolean`                     | Default `false`. Forwards EVERY key to `onkeydown`, Escape included   |
-| `overlayClass`        | `string`                      | Extra class on the overlay, for a shared dialog's stable test hook    |
-| `closeOnOverlayClick` | `boolean`                     | Default `false`. Scrim click dismisses (see § "Scrim clicks")         |
-| `topmost`             | `boolean`                     | Default `false`. Renders at `--z-modal-top`, above every other modal  |
-| `keyScope`            | `CommandScope?`               | Its Alt+letter commands keep their letters (§ Platform conventions)   |
+| Prop                   | Type                          | Notes                                                                          |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
+| `titleId`              | `string`                      | Used for `aria-labelledby`                                                     |
+| `title`                | Snippet                       | Rendered as `<h2>` in the title bar (left-aligned)                             |
+| `children`             | Snippet                       | Dialog body                                                                    |
+| `footer`               | Snippet?                      | Action buttons, rendered in a right-aligned `.modal-footer`                    |
+| `footerLeading`        | Snippet?                      | Content pinned left on the footer row; buttons stay right-aligned              |
+| `footerNote`           | Snippet?                      | One quiet line on its own row under the buttons (a hint)                       |
+| `dialogId`             | `SoftDialogId?`               | Auto-calls `notifyDialogOpened`/`notifyDialogClosed` on mount/destroy          |
+| `onclose`              | `() => void`?                 | Renders × button; also called on Escape                                        |
+| `onescape`             | `() => void`?                 | Escape runs this instead of `onclose` (needs `onclose`; × unchanged)           |
+| `draggable`            | `boolean`                     | Default `true`. Title bar drag moves the dialog.                               |
+| `blur`                 | `boolean`                     | `true` → 0.6 opacity + `backdrop-filter: blur(4px)` overlay                    |
+| `containerStyle`       | `string`                      | Inline style appended to the dialog element (for sizing, colors)               |
+| `role`                 | `'dialog'` \| `'alertdialog'` | Default `'dialog'`                                                             |
+| `announceTitleChanges` | `boolean`                     | The `<h2>` becomes a polite live region: a status dialog's NEW titles are said |
+| `growDownward`         | `boolean`                     | Default `false`. Pins the top edge so a growing body extends downward          |
+| `align`                | `'center'` \| `'top'`         | Default `'center'`. `'top'` drops the panel 10vh from the overlay top          |
+| `fillBody`             | `boolean`                     | Default `false`. Fixed-height frame; the body absorbs the slack                |
+| `resizable`            | `boolean` \| `'horizontal'`   | Default `false`. Drag any edge or corner; `'horizontal'` locks height          |
+| `restoreHeight`        | `number \| null`              | A height the caller remembered; taken once vertical resizing is on             |
+| `onResizeEnd`          | `(size: DraggedSize) => void` | A resize drag ended at this size (`null` on an axis it never set)              |
+| `ownsKeyboard`         | `boolean`                     | Default `false`. Forwards EVERY key to `onkeydown`, Escape included            |
+| `overlayClass`         | `string`                      | Extra class on the overlay, for a shared dialog's stable test hook             |
+| `closeOnOverlayClick`  | `boolean`                     | Default `false`. Scrim click dismisses (see § "Scrim clicks")                  |
+| `topmost`              | `boolean`                     | Default `false`. Renders at `--z-modal-top`, above every other modal           |
+| `keyScope`             | `CommandScope?`               | Its Alt+letter commands keep their letters (§ Platform conventions)            |
 
 **The panel surface is `--color-bg-dialog`**, not `--color-bg-secondary`. It's the opaque twin of the settings window's
 backdrop, deliberately one step off `--color-bg-secondary` (the `SectionCard` fill), so a card, a details box, or any
@@ -625,6 +626,15 @@ onboarding wizard, a toast, and the `Menu` consumers' `restoreFocus`) goes throu
 - **`isFocusAdrift()`** (focus on `<body>` or on the home's root) is what the file lists check to re-home focus when
   they mount, unmount, or land a new folder's cursor row (`file-explorer/views/list-focus.svelte.ts`). False in a window
   with no home.
+- **Stranded focus comes home** (`#lib/stranded-focus.ts`, main window): when ANY focused element leaves the page and
+  focus falls to `<body>`, `focusHome()` runs. Gotcha/Why: the corner hourglass is a tab stop inside `{#if visible}`;
+  clicked, then unmounted when indexing ended, it left arrows reaching no pane until `Tab`. It triggers on `focusout`
+  (checked in a task, so a closing overlay's own `restoreFocus` in the same flush wins and the guard finds focus off
+  `<body>`), with a `keydown` fallback for an engine that fires nothing on removal (happy-dom fires nothing; the WebKit
+  behavior is unverified, so the fallback is load-bearing until someone checks). It stays out while a dialog, menu, or
+  command menu is mounted (`[role=dialog]`, `[role=alertdialog]`, `[data-menu]`, `[data-command-menu]`), while the
+  window isn't focused, during Quick Look, and in a window with no home. `focus-watchdog.ts` still warns for what it
+  can't fix.
 
 ## Dialog registry
 
@@ -1024,7 +1034,11 @@ Props:
   out of each `.app` bundle as base64 WebP data URLs. `lang` (a BCP 47 tag) marks a label written in another language
   than the UI's: it lands on the row and, while selected, on the trigger's value text, so a screen reader switches voice
   (WCAG 3.1.2). The Language picker sets it on every endonym, through `EnumOption.lang` and `SettingSelect`.
-- `value: string` — the selected item's `value` (empty string → nothing selected, shows `placeholder`).
+- `value: string` — the selected item's `value` (empty string → nothing selected, shows `placeholder`). Fully
+  controlled: the trigger shows only this prop, so a pick the parent doesn't adopt leaves the real selection showing.
+  That's what makes action rows work ("Open themes folder", "Choose an app…": `onChange` runs the action, the value
+  stays). Ark's root writes each pick into its own `$bindable` value, which would stick as a local override, so `Select`
+  binds through a getter plus a no-op setter (`ignoreArkValueWrite`). Pinned by `Select.svelte.test.ts`.
 - `onChange: (value: string) => void`.
 - `onHighlightChange?: (highlightedValue: string | null) => void` — fires on keyboard / pointer highlight.
   `SettingSelect` uses it to apply on highlight.
@@ -1517,9 +1531,9 @@ switcher's port is what moved them here):
   "Connect directly now selected menu item (2 of 4)", ↓ "Use Cmdr's fast direct connection selected checked menu item (4
   of 4)", ← "… collapsed submenu", Escape twice back to the list's cursor row; ⌥F1 then `Tab` keeps focus on the moved
   chooser. Favorites (⌃D): "Applications collapsed submenu Favorites group (1 of 2)", ↓ "Desktop collapsed submenu".
-  Archive Enter popup: "Browse like a folder menu item menu Open archive or bundle", ↓ "Open with default app menu
-  item". Drive-index badge menu: "Rescan now menu item menu Drive index status", ↓ "Turn off indexing for this drive
-  menu item", Escape back to the badge. A submenu that never takes focus itself stays silent on every ↓. The viewer's
+  Archive Enter popup: "Browse like a folder menu item menu Open archive or bundle", ↓ "Open in app menu item".
+  Drive-index badge menu: "Rescan now menu item menu Drive index status", ↓ "Turn off indexing for this drive menu
+  item", Escape back to the badge. A submenu that never takes focus itself stays silent on every ↓. The viewer's
   right-click menu (native muda, not this primitive) was heard by ear in David's VoiceOver guide run on `main` at
   `8feba4c02` (2026-10-15). Full log: `docs/notes/accessibility-audit-2026-10.md` § VoiceOver listening runs.
 

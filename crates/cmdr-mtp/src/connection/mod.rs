@@ -83,7 +83,6 @@ pub use handle_resolver::ResolvedMtpObject;
 use scheduler::{DevicePriorityGate, ForegroundGuard};
 pub use volume_registrar::MtpVolumeRegistrar;
 
-use cmdr_fs::app_path::AppPath;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::VolumeHost;
 use log::{debug, error, info, warn};
@@ -1246,18 +1245,6 @@ async fn get_storages(device: &MtpDevice, device_supports_write: bool) -> Result
     }
 
     Ok(storages)
-}
-
-/// `path` as the `std::path` value the host seams still take, byte for byte. ❗ The crate's
-/// one crossing, and every `&Path` seam call goes through it: all path arithmetic here is
-/// the app path's own, and only the finished value crosses. It goes when the last of these
-/// takes app paths (issue #1225):
-///
-/// - `ListingHost::directory_changed` and `authoritative_listing`: when the app's listing
-///   host converts.
-/// - `ScanBoundary::dir` and `file`, whose `ScanRecorder` lives in the engines.
-pub(crate) fn std_path_for_host(path: &AppPath) -> std::borrow::Cow<'_, std::path::Path> {
-    path.as_std_legacy()
 }
 
 /// Generates icon ID for MTP files.

@@ -202,7 +202,7 @@ fn install_canned_leaves(names: &[&str]) {
 
 /// The app text a journal row stores for the native `path` (`journal::journal_split`).
 fn app_text(path: &Path) -> String {
-    cmdr_fs::app_path::AppPathBuf::from_native_unicode(path)
+    cmdr_fs::app_path::AppPathBuf::from_native(path)
         .expect("a fixture path is plain Unicode text")
         .into_string()
 }
@@ -457,7 +457,7 @@ async fn a_cross_fs_move_records_the_node_that_ends_up_at_the_final_path() {
         .find(|unit| unit.dest_path.as_ref().map(|p| p.as_str()) == Some(app_text(&landed).as_str()))
         .expect("the file's row names its final path");
     let expected = crate::local_disk::keeps_node_identity(&landed)
-        .then(|| NodeIdentity::of(&std::fs::symlink_metadata(&landed).expect("landed")))
+        .then(|| NodeIdentity::of_at(&std::fs::symlink_metadata(&landed).expect("landed"), &landed))
         .flatten();
     assert_eq!(unit.dest_identity, expected);
 }
@@ -693,8 +693,14 @@ async fn a_move_naming_each_item_reverses_every_item_to_its_original_name() {
         fixture.write("dst/scans", b"bystander");
         let config = WriteOperationConfig {
             leaves: crate::types::TransferLeaves::per_source([
-                (invoice.clone(), "2026-09-27 invoice.pdf".to_string()),
-                (fixture.path("src/scans"), "2026-09 scans".to_string()),
+                (
+                    crate::testing::app_path_of(&invoice),
+                    "2026-09-27 invoice.pdf".to_string(),
+                ),
+                (
+                    crate::testing::app_path_of(&fixture.path("src/scans")),
+                    "2026-09 scans".to_string(),
+                ),
             ]),
             ..Default::default()
         };

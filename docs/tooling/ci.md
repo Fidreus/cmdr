@@ -5,27 +5,29 @@ How the GitHub workflows fit together, and the invariants that keep them honest.
 
 ## Workflow inventory
 
-| Workflow                      | Trigger                                 | What it does                                                                                         |
-| ----------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `ci.yml`                      | PRs, pushes to main, nightly, manual    | Main suite: change detection, one `uses:` job per lane (§ Lane files), the deploy, and `CI OK`       |
-| `<lane>-lane.yml`             | Called by `ci.yml`                      | One lane's steps each: `rust`, `rust-fixtures`, `macos`, `windows`, `svelte`, `e2e-linux`, and so on |
-| `windows-lane.yml`            | Called by `ci.yml`, manual              | Required on PR runs that touch Rust: Windows clippy and the Rust suites (native MSVC). § Windows     |
-| `ci-upkeep.yml`               | CI finished on a `main` push            | Warms `main`'s build caches, then drops superseded ones. § CI upkeep                                 |
-| `slow-checks.yml`             | Nightly (3 AM UTC), manual              | osv-scanner, cargo-deny/udeps, govulncheck, website Docker build, 30-min SMB soak                    |
-| `advisories.yml`              | Daily (4:17 AM UTC), manual             | osv-scanner (every lockfile) and cargo-deny (no compile): new advisories surface in a day            |
-| `deploy-api-server.yml`       | Push to main touching `apps/api-server` | Deploys the Cloudflare Worker.                                                                       |
-| `deploy-dashboard.yml`        | Push to main touching the dashboard     | Builds and deploys the analytics dashboard to Cloudflare Workers.                                    |
-| `release.yml`                 | `v*` tags                               | Only calls `release-pipeline.yml` (so attestations name the reusable workflow as signer).            |
-| `release-pipeline.yml`        | Called by `release.yml`                 | Builds, signs, and publishes the app, and the site's browser demo. `docs/guides/releasing.md`        |
-| `windows-store-package.yml`   | MSIX packaging PRs, weekly, manual      | Builds the Store's MSIX as an artifact, publishes nothing. `docs/guides/releasing.md`                |
-| `scorecard.yml`               | Push to main, weekly, rule edits        | OpenSSF Scorecard: publishes the score (README badge) and SARIF to code scanning. § below            |
-| `codeql.yml`                  | PRs, push to main, weekly, manual       | CodeQL (Actions, JS/TS, Rust); a high or critical finding fails it and blocks releases. § below      |
-| `gradle-wrapper.yml`          | Push to main, wrapper PRs, weekly       | Checks the IntelliJ plugin's `gradle-wrapper.jar` against Gradle's published checksums. § Scorecard  |
-| `sensitive-path-approval.yml` | David approves a PR                     | Reruns `CI OK` where the sensitive-path gate waited for that approval. § Branch protection           |
-| `cla.yml`                     | Fork PRs, PR comments, every 10 min     | Checks and records `CLA.md` signatures. `docs/guides/handling-prs.md` § The CLA                      |
-| `renovate-finisher.yml`       | Renovate's push to `renovate/**`        | Finishes the head Renovate just pushed (push only, so the run stays in that branch's cache).         |
-| `renovate-finisher-sweep.yml` | Daily (6:41 AM UTC), manual             | Ticks rebase/retry on red Renovate PRs, so the fresh push gets finished. Runs no repo code.          |
-| `renovate-finisher-run.yml`   | Called by `renovate-finisher.yml`       | Regenerates the notices, fuzz lock, and formatting; commits them signed. `update-dependencies.md`    |
+| Workflow                      | Trigger                                  | What it does                                                                                         |
+| ----------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `ci.yml`                      | PRs, pushes to main, nightly, manual     | Main suite: change detection, one `uses:` job per lane (§ Lane files), the deploy, and `CI OK`       |
+| `<lane>-lane.yml`             | Called by `ci.yml`                       | One lane's steps each: `rust`, `rust-fixtures`, `macos`, `windows`, `svelte`, `e2e-linux`, and so on |
+| `windows-lane.yml`            | Called by `ci.yml`, manual               | Required on PR runs that touch Rust: Windows clippy and the Rust suites (native MSVC). § Windows     |
+| `e2e-windows-lane.yml`        | Called by `ci.yml`, manual               | Non-blocking Playwright smoke of the real app on `windows-latest`. § Windows E2E smoke               |
+| `ci-upkeep.yml`               | CI finished on a `main` push             | Warms `main`'s build caches, then drops superseded ones. § CI upkeep                                 |
+| `slow-checks.yml`             | Nightly (3 AM UTC), manual               | osv-scanner, cargo-deny/udeps, govulncheck, website Docker build, 30-min SMB soak                    |
+| `advisories.yml`              | Daily (4:17 AM UTC), manual              | osv-scanner (every lockfile) and cargo-deny (no compile): new advisories surface in a day            |
+| `deploy-api-server.yml`       | Push to main touching `apps/api-server`  | Deploys the Cloudflare Worker.                                                                       |
+| `deploy-dashboard.yml`        | Push to main touching the dashboard      | Builds and deploys the analytics dashboard to Cloudflare Workers.                                    |
+| `release.yml`                 | `v*` tags                                | Only calls `release-pipeline.yml` (so attestations name the reusable workflow as signer).            |
+| `release-pipeline.yml`        | Called by `release.yml`                  | Builds, signs, and publishes the app, and the site's browser demo. `docs/guides/releasing.md`        |
+| `windows-store-package.yml`   | MSIX packaging PRs, weekly, manual       | Builds the Store's MSIX as an artifact, publishes nothing. `docs/guides/releasing.md`                |
+| `scorecard.yml`               | Push to main, weekly, rule edits         | OpenSSF Scorecard: publishes the score (README badge) and SARIF to code scanning. § below            |
+| `codeql.yml`                  | PRs, push to main, weekly, manual        | CodeQL (Actions, JS/TS, Rust); a high or critical finding fails it and blocks releases. § below      |
+| `gradle-wrapper.yml`          | Push to main, wrapper PRs, weekly        | Checks the IntelliJ plugin's `gradle-wrapper.jar` against Gradle's published checksums. § Scorecard  |
+| `sensitive-path-approval.yml` | David approves a PR                      | Reruns `CI OK` where the sensitive-path gate waited for that approval. § Branch protection           |
+| `cla.yml`                     | Fork PRs, PR comments, every 10 min      | Checks and records `CLA.md` signatures. `docs/guides/handling-prs.md` § The CLA                      |
+| `renovate-finisher.yml`       | Renovate's push to `renovate/**`         | Finishes the head Renovate just pushed (push only, so the run stays in that branch's cache).         |
+| `renovate-finisher-sweep.yml` | Daily (6:41 AM UTC), manual              | Ticks rebase/retry on red Renovate PRs, so the fresh push gets finished. Runs no repo code.          |
+| `renovate-finisher-run.yml`   | Called by `renovate-finisher.yml`        | Regenerates the notices, fuzz lock, and formatting; commits them signed. `update-dependencies.md`    |
+| `renovate-merge.yml`          | A check or status lands on a Renovate PR | Merges a green Renovate PR at once, as the finisher App. Runs no repo code. `update-dependencies.md` |
 
 `deny.toml`'s `[graph] targets` includes `x86_64-pc-windows-msvc` (since the Store channel's prep, task 53a of the
 Windows port), so `cargo deny` in `advisories.yml`, the nightly `slow-checks.yml`, and a local `pnpm check cargo-deny`
@@ -144,11 +146,10 @@ workflow that still invokes the old name — but only when that workflow next ru
 later). Both happened before this guard existed: a dozen checks ran nowhere, and the `eslint-typecheck` split left
 `slow-checks.yml` invoking a name the tool rejects.
 
-Some checks legitimately can't run in CI; they carry a `NotInCI` reason instead of a workflow step. The clearest example
-is `bindings-fresh`: the committed `bindings.ts` is the macOS command surface (Cmdr ships macOS-only), and
-platform-gated `#[tauri::command]`s mean a Linux runner regenerates a different surface, so the check would always
-report "stale" there. It stays a local macOS pre-commit check. The Playwright E2E suite is similar (needs a macOS window
-server).
+Some checks legitimately can't run in CI; they carry a `NotInCI` reason instead of a workflow step. A check that needs
+macOS goes in the macOS lane rather than out of CI: `bindings-fresh` sat out as "Linux regenerates a different surface"
+after that lane existed, and stale bindings landed unseen (§ macOS lane). The Playwright E2E suite needs a macOS window
+server.
 
 `ci-coverage` (in the light lane and the `--fast` lane) enforces:
 
@@ -601,9 +602,11 @@ Mac last ran `pnpm check`. This job runs on an idle slot of David's M1 when it c
 three questions Linux can't answer for that code: `desktop-rust-clippy`, `desktop-rust-rustdoc`, and
 `desktop-rust-tests`, in that order. Then it runs `desktop-macos-framework-floor` on the test build of the app's
 `[[bin]] Cmdr`, which carries the same load commands as the shipped binary, so a framework newer than the macOS floor
-fails the land instead of the Catalina smoke test (`scripts/check/checks/DETAILS.md` § macOS framework floor). The other
-platform-blind scanners stay in `desktop-rust` alone. Gated on the `rust-macos` filter (the Rust lanes' shared inputs
-plus its own lane file), so it runs in parallel with `desktop-rust`.
+fails the land instead of the Catalina smoke test (`scripts/check/checks/DETAILS.md` § macOS framework floor). Last, it
+runs `desktop-bindings-fresh`: the committed `bindings.ts` is the macOS command surface, which only a Mac regenerates
+byte for byte, so this is the one lane that can hold it (a day of app-path work landed without its regen while the check
+was local-only, 2026-12-08). The other platform-blind scanners stay in `desktop-rust` alone. Gated on the `rust-macos`
+filter (the Rust lanes' shared inputs plus its own lane file), so it runs in parallel with `desktop-rust`.
 
 Its steps live in the reusable `macos-lane.yml`, called by `ci.yml`'s `desktop-rust-macos` (§ Lane files).
 
@@ -716,11 +719,10 @@ The CI failure history that motivated it: `docs/notes/ci-health-2026-10.md`.
 
 `windows-lane.yml`, two jobs on `windows-latest` (`lane`: clippy and the break report; `tests`: the Rust suites) plus a
 marker job, called by `ci.yml`'s `desktop-rust-windows` and in `CI OK`'s `needs`: no land that touches Rust merges
-unless the workspace compiles and passes clippy on Windows. The tests run on every such land too, but don't block it
-(the "tests don't block" bullet below). Cmdr doesn't ship for Windows yet (`docs/specs/windows-port-plan.md`), but the
-port lands on `main` daily, and every other lane builds for Linux or macOS, so `cfg(windows)` code is compiled nowhere
-else. Native (MSVC, the target Cmdr will ship), since a cross-check from Linux stalls on any build script that needs
-MSVC's `cl.exe`.
+unless the workspace compiles, passes clippy, and fails no test beyond its known-failures list on Windows. Cmdr doesn't
+ship for Windows yet (`docs/specs/windows-port-plan.md`), but the port lands on `main` daily, and every other lane
+builds for Linux or macOS, so `cfg(windows)` code is compiled nowhere else. Native (MSVC, the target Cmdr will ship),
+since a cross-check from Linux stalls on any build script that needs MSVC's `cl.exe`.
 
 Why it gates (2026-11-19): while the lane ran only after a land, PR #1270 landed a Windows-only `unused_mut` in a
 `cmdr-operations` test (an error under `-D warnings` on Windows alone), and `main`'s Windows lane stayed red until a
@@ -747,40 +749,33 @@ later PR happened to fix it.
   host, `CMDR_WINDOWS_BREAKS_TARGET=x86_64-pc-windows-gnu pnpm check windows-breaks` gives the same report from a mingw
   cross-check (`apt-get install mingw-w64`, `rustup target add x86_64-pc-windows-gnu`). On a Mac, zig stands in for
   mingw's C compiler and `AWS_LC_SYS_PREBUILT_NASM=1` for NASM; that recipe's in the progress log above.
-- **The tests (`tests`, never the lane's red)**: `cargo nextest run --profile windows-baseline` over what
+- **The tests (`tests`, the lane's other red)**: `cargo nextest run --profile windows-baseline` over what
   `check.exe --print-host-cargo-args` prints (`HostCargoLaneArgs`: every member but `cmdr-fsevent-stream`, with
   `cmdr/virtual-mtp`, the app crate included), then `scripts/windows-test-baseline`'s `ratchet` holds the JUnit report
-  against `scripts/windows-test-baseline/ci-known-failures.tsv` and writes its verdict to the job summary. The ratchet
-  fails on a failure the list doesn't name (a regression), on a `fails` entry that passes now or no longer runs (the
-  list must shrink in the same PR), and on a cell that passed by skipping itself (CI doesn't cover it). Each entry has a
-  status and a reason: `fails`, `flaky` (either outcome is fine; the reason says why it flips), or `builder` (left out
-  of the hosted run through `ratchet -filter`, so the Windows builder covers it; the reason names what the runner
-  lacks).
-- **The tests don't block** (David's call, 2026-12-03: timing cells kept timing out on the busy hosted runner, like the
-  `named_leaves_volume_tests` that failed all three tries in run 47041088806 and passed in 47044225710 that morning, and
-  each one held every Rust land): every step from the nextest install on is `continue-on-error`, so a red build, run, or
-  ratchet leaves the job green, and `CI OK` with it. The last step, `Say the Windows tests are red`, then puts a
-  `::warning` on the run's page and a line atop the job summary, beside the ratchet's own `::error` and verdict, so the
-  red still shows; fix it or list the test (`flaky` for a flip). Step-level on purpose: a job-level `continue-on-error`
-  leaves the job itself red, and `pnpm land` stops waiting at the first red job `CI OK` needs (`failedRequiredJobs`,
-  `scripts/land/state.go`). The setup steps before it (checkout, Go, the toolchain, the check tool) are `lane`'s too, so
-  their red is `lane`'s. Since the job is green, the marker saves on a red ratchet: a land on the same tree skips the
-  lane, and its light run already showed the red. A `tests` job cancelled by its 75 min timeout still turns the lane,
-  and `CI OK`, red.
+  against `scripts/windows-test-baseline/ci-known-failures.tsv` and writes its verdict to the job summary. Red on a
+  failure the list doesn't name (a regression), on a `fails` entry that passes now or no longer runs (the list must
+  shrink in the same PR), and on a cell that passed by skipping itself (CI doesn't cover it). Each entry has a status
+  and a reason: `fails`, `flaky` (either outcome is fine; the reason says why it flips), or `builder` (left out of the
+  hosted run through `ratchet -filter`, so the Windows builder covers it; the reason names what the runner lacks).
 - **Retries and flakes**: nextest runs with `--retries 2`. A test that fails a try and then passes is green, and the
   ratchet names it loudly (a `::warning` per test and a "Passed on a retry" section in the summary) so someone fixes it
   or lists it `flaky`; it never blocks a landing. A `fails` entry that failed any try still counts as failing. Retries
   cost little: the 238 known failures took 67 s of test time in all (run 44941795618), and the slowest passing cells
   (7–8 s against the 8 s cap: the `cmdr-index` disconnect storms) are the ones a busy runner tips over.
-- **Flushes are slow where the tests write**: every `TestDir` and `tempfile` lands under `TEMP`, on the runner's C:, a
-  network-attached disk whose flushes cost 12x or more the local D:'s: a `sync_all` 4 ms against 0.33 ms, a fresh
-  operation-log database 70–190 ms against 6 ms (verified on `windows-latest`, timing cells in diagnostic runs
-  45557993954 and 45562348139, 2026-11-25). Defender's real-time scan is off, so it isn't the cost. A cell that flushes
-  per iteration (a fresh SQLite database, a durable copy, a safe-overwrite save) sits near the 8 s cap there and times
-  out on a busy runner (#1427); the fix is a cheaper fixture (`docs/testing.md` § "Waiting for background work (Rust)"),
-  ❌ never a longer cap. Moving `TEMP` to D: nearly halves the run (the `cmdr-operations` and `cmdr-index` suites: 135 s
-  against 226 s) but fails nine app cells that assume the scratch folder sits on the system drive (`commands::volumes`
-  expecting `root`, `commands::rename`, the recycle-bin trash cells; run 45564041810).
+- **The tests write on D:**: `Run the tests` sets `TMP`/`TEMP` to `runner.temp` (D:), so every `TestDir` and `tempfile`
+  lands on the runner's local disk. C: is network-attached and its flushes cost 12x or more: a `sync_all` 4 ms against
+  0.33 ms, a fresh operation-log database 70–190 ms against 6 ms (verified on `windows-latest`, timing cells in
+  diagnostic runs 45557993954 and 45562348139, 2026-11-25), and the move cut the `cmdr-operations` and `cmdr-index`
+  suites from 226 s to 135 s (run 45564041810). Defender's real-time scan is off, so it isn't the cost. A cell that
+  flushes per iteration (a fresh SQLite database, a durable copy, a safe-overwrite save) still sits near the 8 s cap on
+  a busy runner (#1427); the fix is a cheaper fixture (`docs/testing.md` § "Waiting for background work (Rust)"), or a
+  sweep split into one cell per case so nextest runs them side by side (`named_leaves_volume_tests.rs`'s `route_cells!`,
+  a sweep sharing one journal: `journal_root_shape_tests.rs`), ❌ never a longer cap.
+- **A cell that needs the boot volume asks for it**: `TestDir::on_system_drive`
+  (`cmdr_fs::testing::system_drive_scratch_root`, `%LOCALAPPDATA%\Temp` when `TEMP` is elsewhere) with
+  `test_support::ensure_system_drive_root_volume`, for a cell expecting `root` from the resolver (`commands::volumes`),
+  registering `root` over its folder (`commands::rename`), or reaching it through `\\localhost\C$` (the recycle-bin
+  refusal cells). Every other cell takes `TestDir::new` and whatever drive that is (#1503).
 - **The run must be whole**: nextest exiting with anything but 0 or 100 (some tests failed) turns the step red before
   the ratchet reads anything, since a binary nextest couldn't list or a bad filterset leaves a partial report. A build
   failure stops the job at `cargo test --no-run`, a missing report fails the upload, and a report where nothing ran, a
@@ -788,7 +783,7 @@ later PR happened to fix it.
   fails the ratchet. A crashed test is its own failure, as nextest runs each in its own process. Doc tests don't run
   (nextest doesn't run them), and an `#[ignore]`d test reads as not run, never as a self-skip.
 - **The loop, one round (an agent with a Rust PR)**: push (`pnpm land -no-wait`); the light run carries this lane. When
-  the ratchet is red (the job stays green, so look for its warning on the run page), its error names the counts and the
+  `tests` is red, its error (on the run page, and in what `pnpm land` prints for a red job) names the counts and the
   exact command, `go -C scripts/windows-test-baseline run . ratchet -run <that run's id> -write`: run it, commit the
   rewritten `ci-known-failures.tsv`, then land. It downloads the run's `windows-test-report` artifact, drops every
   `fails` entry that passes now and every entry that no longer runs (a test you turned green, renamed, or deleted on
@@ -815,12 +810,13 @@ later PR happened to fix it.
   Since then (run 44944915665, 2026-11-21, after merging `main` at `ff908871f7`): 14,324 tests, 237 `fails` and one
   `flaky`, as task 36 turned `delete::trash::tests::test_move_to_trash_sync_nonexistent` green. The same day's runs saw
   `cmdr-operations` `scan_pause_tests::an_operations_own_scan_parks_too` pass on a retry (run 44944918371).
-- **Gotcha, the runner's TEMP is an 8.3 short path** (`C:\Users\RUNNER~1\AppData\Local\Temp`; the builder's `Admin` has
-  no short form): a cell that types a path it built from `TEMP` and compares the answer with `AppTestDir::app_path`
-  (long names) can fail here alone. So test scratch space is spelled long (`cmdr_fs::testing::scratch_root`, which
-  `TestDir` and a bare `tempfile::tempdir()` use); `std::env::temp_dir()` keeps the short form. It found a product gap:
-  typed text holding a short name opens under its short spelling (#1337; the five `go_to_path::tests` entries type the
-  TEMP spelling on purpose and point there). Any user whose name passes eight characters has that TEMP.
+- **Gotcha, the runner's own TEMP is an 8.3 short path** (`C:\Users\RUNNER~1\AppData\Local\Temp`, which the tests now
+  meet only through `on_system_drive`, since the lane moves `TEMP` to `D:\a\_temp`; the builder's `Admin` has no short
+  form). The builder, or any user past eight characters, still has one: a cell that types a path it built from `TEMP`
+  and compares the answer with `AppTestDir::app_path` (long names) can fail there alone. So test scratch space is
+  spelled long (`cmdr_fs::testing::scratch_root`, which `TestDir` and a bare `tempfile::tempdir()` use);
+  `std::env::temp_dir()` keeps the short form. Typed text holding a short name is spelled long by Go to path's resolver
+  (`go_to_path/long_names.rs`, #1337).
 - **What stays the builder's**: anything a hosted runner can't hold (a real second drive, folder mounts, a desktop
   session for the GUI, `run-on-desktop.sh`), a `builder` entry once one exists, and every run on Windows 10 22H2 (hosted
   is Windows Server 2025).
@@ -894,6 +890,32 @@ later PR happened to fix it.
     `mami-laptop/setup-builder.ps1`), so `D:\src` and `D:\targets` are covered; on Windows, scanning every fresh `rlib`
     and object is the biggest cost in a Rust build. Real-time protection stays on for everything else (verified
     2026-11-19, `Get-MpPreference`, `Get-MpComputerStatus`). No process exclusions.
+
+## Windows E2E smoke
+
+`e2e-windows-lane.yml`, one `smoke` job on `windows-latest` plus a marker job, called by `ci.yml`'s
+`desktop-e2e-windows` on light and land runs whose change reaches the app (the `desktop-windows` filter: the E2E lanes'
+shared `desktop-inputs` plus its lane file). It builds the E2E app for `x86_64-pc-windows-msvc` and runs
+`apps/desktop/test/e2e-playwright/smoke.spec.ts` against it through `apps/desktop/scripts/e2e-windows.sh`: list a
+folder, enter and leave it, copy, rename, delete to the Recycle Bin (read back through the shell's namespace 10), open
+the in-page menu bar, and Quit from it, after which the script requires the process gone with exit code 0. Task 54 of
+`docs/specs/windows-port-plan.md`.
+
+- **Runtime**: ~28 min cold (setup ~2, the `e2e`-profile build 25–26, the seven tests 11 s; run 48163412088,
+  2026-12-08), before `main` had a warm `desktop-e2e-windows` entry. The `cmdr` crate itself is about half of the build
+  and no dependency cache saves it.
+- **Non-blocking**: outside `CI OK`'s `needs` (`ciOKGateExempt` in `scripts/check/checks/ci-ok-gate.go`), so a red smoke
+  shows on the PR without holding a land. Promote it into the gate once it has a green track record: drop the exemption
+  and add `desktop-e2e-windows` to `ci-ok`'s `needs`.
+- **Over TCP**: Windows has no Unix socket, so the app's Playwright plugin listens on loopback `CMDR_PLAYWRIGHT_PORT`,
+  and the suite dials it (`apps/desktop/test/e2e-playwright/DETAILS.md` § "The Windows arm").
+- **Caching**: restore-only rust-cache entry `desktop-e2e-windows` (the `e2e` profile's dependencies), written by
+  `ci-upkeep.yml`'s `warm-e2e-windows-cache` on `main` and pruned by `prune-after-e2e-windows`. It's one more multi-GB
+  family against the 10 GB ceiling (§ Build caching); drop it first if the repo runs tight, at the cost of cold builds.
+- **By hand**: `gh workflow run e2e-windows-lane.yml --ref <branch>` once the lane file is on `main`; on a Windows
+  desktop session, `./scripts/e2e-windows.sh` from `apps/desktop` (Git Bash).
+- **Evidence on failure**: the `e2e-windows-smoke` artifact (the app's output, its data dir with logs, and Playwright's
+  `test-results/`).
 
 ## OpenSSF Scorecard
 

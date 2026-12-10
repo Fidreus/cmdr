@@ -108,7 +108,9 @@ pub(super) async fn read_listing(
                 continue;
             }
             sidecars.note_name(&raw.name);
-            let mut entry = directory_entry_to_file_entry(raw, display_path);
+            let Some(mut entry) = directory_entry_to_file_entry(raw, display_path) else {
+                continue;
+            };
             entry.node_id = raw.index_number.map(ListedNode::InFolder);
             if entry.is_directory {
                 tally.dirs += 1;
@@ -239,18 +241,14 @@ impl SmbVolume {
         trace!(
             "SmbVolume::get_metadata: share={:?}, input={:?}, smb_path={:?}",
             LogPrivate::volume(&self.inner.share_name),
-            LogPrivate::path(path.as_str()),
+            LogPrivate::path(path),
             LogPrivate::path(&smb_path)
         );
 
         // For root, synthesize a directory entry
         if smb_path.is_empty() {
-            return Ok(FileEntry::new(
-                self.name.clone(),
-                self.mount_path.to_string_lossy().to_string(),
-                true,
-                false,
-            ));
+            return FileEntry::labeled_at_text(self.name.as_str(), &self.mount_path.to_string_lossy(), true, false)
+                .map_err(cmdr_fs::entry::NotARow::into_volume_error);
         }
 
         // A `STATUS_DELETE_PENDING` is waited out briefly before it's reported: a
@@ -294,7 +292,7 @@ impl SmbVolume {
         let display_path = self.to_display_path(&smb_path);
         self.inner.sidecars.note_name(&name);
 
-        Ok(file_info_to_file_entry(&info, name, display_path))
+        file_info_to_file_entry(&info, &name, &display_path).map_err(cmdr_fs::entry::NotARow::into_volume_error)
     }
 
     /// Whether `path` is there, from one bare `stat`. A path off this share is

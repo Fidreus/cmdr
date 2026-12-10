@@ -66,7 +66,13 @@ impl Seeded {
             .await
             .expect(FIXTURE)
             .into_iter()
-            .map(|entry| (entry.name, entry.is_directory, entry.path))
+            .map(|entry| {
+                (
+                    entry.name.wire().into_owned(),
+                    entry.is_directory,
+                    entry.path.wire().into_owned(),
+                )
+            })
             .collect();
         rows.sort();
         rows
@@ -86,7 +92,7 @@ fn row(name: &str, is_folder: bool) -> (String, bool) {
 }
 
 fn path_text(path: &AppPath) -> String {
-    path.as_str().to_owned()
+    path.wire().into_owned()
 }
 
 /// A server-side copy that never stops or pauses.

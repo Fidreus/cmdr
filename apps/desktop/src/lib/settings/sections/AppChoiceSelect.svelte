@@ -22,6 +22,7 @@
     import { onMount } from 'svelte'
     // eslint-disable-next-line no-restricted-imports -- OS-only: an app file (a `.app` bundle, an `.exe`) the OS launches, never an app path a pane or index compares.
     import { open as openAppPicker } from '@tauri-apps/plugin-dialog'
+    import { noticeIfPickerRefused } from '#lib/updates/picker-refused.js'
     import Select from '#lib/ui/Select.svelte'
     import { getSetting, setSetting, onSpecificSettingChange } from '#lib/settings/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
@@ -113,8 +114,11 @@
             log.warn('The app picker did not open: {err}', { err })
             return
         }
-        // The user cancelled, or picked something that isn't one path.
-        if (typeof picked !== 'string') return
+        // The user cancelled, or macOS refused the picker.
+        if (typeof picked !== 'string') {
+            await noticeIfPickerRefused()
+            return
+        }
         let choice = picked
         if (resolvePick !== undefined) {
             try {

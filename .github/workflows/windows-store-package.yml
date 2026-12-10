@@ -107,6 +107,12 @@ jobs:
           sha256: 67a8e1d39421a5ef5309c7017327c6a70ea6215a0e56e47ec22a7e9ec3b914e6
 
       # `msix` verifies the package it packs (identity, version, the unstamped exe, no registry).
+      # The exe's PDB rides along, as a release's does (`windows-build`), so a crash or panic frame
+      # from this package (`Cmdr.exe+0x…`) resolves against it; a missing PDB fails here, which is
+      # the weekly proof that the release step's copy finds it. The unstamped exe rides along too, as
+      # `Cmdr_<version>_x64-portable.exe`: double-click it on any Windows machine with WebView2 (every
+      # Windows 11) for a hands-on look at a branch, where the unsigned MSIX needs Developer Mode. Its
+      # updater stays off (no bundle stamp), so it never replaces itself.
       - name: Make the Store package
         env:
           IDENTITY: ${{ steps.plan.outputs.identity }}
@@ -116,6 +122,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/store"
           ./scripts/windows-package.sh msix -version "$VERSION" -identity "$IDENTITY" \
             -exe target/x86_64-pc-windows-msvc/release/Cmdr.exe -out "$RUNNER_TEMP/store/Cmdr_${VERSION}_x64.msix"
+          cp target/x86_64-pc-windows-msvc/release/Cmdr.pdb "$RUNNER_TEMP/store/Cmdr_${VERSION}_x64.pdb"
+          cp target/x86_64-pc-windows-msvc/release/Cmdr.exe "$RUNNER_TEMP/store/Cmdr_${VERSION}_x64-portable.exe"
           ls -l "$RUNNER_TEMP/store"
 
       - name: Keep the package as an artifact

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Refuses a new worktree while the disk holding the main clone has under MIN_FREE_GIB
+# free. The APFS clone itself costs nothing until files change, but the first Cmdr
+# build in a worktree writes new blocks, and a few of those in parallel have run the
+# disk down by ~20 GiB in minutes (2026-12-07). Contract: ./CLAUDE.md § The contract.
+#
+#   $1  the new worktree's path (not created yet)   $2  the main clone
+#   NEW_WORKTREE_FORCE=yes  (new-worktree.sh --force): warn, then allow
+set -euo pipefail
+
+MIN_FREE_GIB=70
+
+main_clone=${2:?usage: pre-create <worktree> <main clone>}
+# POSIX df: 1024-byte blocks, available in column 4, portable across macOS and Linux.
+free_kib=$(df -Pk "$main_clone" | awk 'NR == 2 { print $4 }')
+free_gib=$((free_kib / 1048576))
+
+[ "$free_gib" -ge "$MIN_FREE_GIB" ] && exit 0
+
+if [ "${NEW_WORKTREE_FORCE:-no}" = yes ]; then
+  echo "pre-create: only ${free_gib} GiB free (under ${MIN_FREE_GIB} GiB), creating the worktree anyway because of --force. The clone is free, but rebuilding Cmdr in it writes new blocks and can run the disk out."
+  exit 0
+fi
+
+echo "pre-create: only ${free_gib} GiB free, and Cmdr wants ${MIN_FREE_GIB} GiB before a new worktree. Set up a file system watcher that pings you once free space is back at ${MIN_FREE_GIB} GiB (a background \`until [ \"\$(df -Pk / | awk 'NR == 2 { print \$4 }')\" -ge $((MIN_FREE_GIB * 1048576)) ]; do sleep 30; done\`), then try again. To create it now anyway, pass --force to new-worktree.sh: rebuilding Cmdr in it can run the disk out."
+exit 1

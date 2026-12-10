@@ -471,7 +471,7 @@ impl VolumeProvider for FakeVolumeProvider {
             .read_ignore_poison()
             .iter()
             .filter(|(_, volume)| path.starts_with(volume.root()))
-            .max_by_key(|(_, volume)| volume.root().as_str().len())
+            .max_by_key(|(_, volume)| volume.root().wire().len())
             .map(|(id, _)| id.clone())
     }
 

@@ -80,22 +80,22 @@ impl CaseFoldingDest {
     /// replaced by the entry that folds onto it, where one exists.
     fn fold<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = AppPathBuf> + Send + 'a>> {
         Box::pin(async move {
-            let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+            let (Some(parent), Some(name)) = (path.parent(), path.file_name().map(AppName::wire)) else {
                 return path.to_owned();
             };
             let parent = self.fold(parent).await;
-            let key = fold_key(name);
+            let key = fold_key(&name);
             let joined = |name: &str| {
                 parent
                     .join(AppName::from_app_spelling(name).expect("a listed name"))
                     .expect("joins")
             };
             if let Ok(entries) = self.inner.list_directory(&parent, None).await
-                && let Some(hit) = entries.into_iter().find(|e| fold_key(&e.name) == key)
+                && let Some(hit) = entries.into_iter().find(|e| fold_key(&e.name.wire()) == key)
             {
-                return joined(&hit.name);
+                return joined(&hit.name.wire());
             }
-            joined(name)
+            joined(&name)
         })
     }
 }

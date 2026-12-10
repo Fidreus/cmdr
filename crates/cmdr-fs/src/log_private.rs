@@ -34,60 +34,60 @@ use std::ops::RangeInclusive;
 #[derive(Clone, Copy)]
 pub struct LogPrivate<'a> {
     kind: LogKind,
-    value: &'a OsStr,
+    value: LogValue<'a>,
 }
 
 impl<'a> LogPrivate<'a> {
     /// `value` marked as `kind`.
-    pub fn new<V: AsRef<OsStr> + ?Sized>(kind: LogKind, value: &'a V) -> Self {
+    pub fn new<V: LogText + ?Sized>(kind: LogKind, value: &'a V) -> Self {
         LogPrivate {
             kind,
-            value: value.as_ref(),
+            value: value.log_value(),
         }
     }
 
     /// A path whose leaf kind the site doesn't know.
-    pub fn path<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn path<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::Path, value)
     }
 
     /// A path to a file: a report keeps its extension.
-    pub fn file_path<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn file_path<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::FilePath, value)
     }
 
     /// A path to a directory: a report never reads a dot in its leaf as an extension.
-    pub fn dir_path<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn dir_path<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::DirPath, value)
     }
 
     /// A file or folder name the site doesn't know the kind of.
-    pub fn name<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn name<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::Name, value)
     }
 
     /// A filename.
-    pub fn file_name<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn file_name<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::FileName, value)
     }
 
     /// A folder name.
-    pub fn dir_name<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn dir_name<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::DirName, value)
     }
 
     /// A volume label or a share name.
-    pub fn volume<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn volume<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::Volume, value)
     }
 
     /// A host: a server, a Bonjour instance, a device on the network.
-    pub fn host<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn host<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::Host, value)
     }
 
     /// An account name.
-    pub fn user<V: AsRef<OsStr> + ?Sized>(value: &'a V) -> Self {
+    pub fn user<V: LogText + ?Sized>(value: &'a V) -> Self {
         Self::new(LogKind::User, value)
     }
 
@@ -96,9 +96,49 @@ impl<'a> LogPrivate<'a> {
         self.kind
     }
 
-    /// The value as text, lossy for a non-UTF-8 one.
+    /// The value as text: lossy for a non-UTF-8 native one, an app path's or name's wire text.
     pub(crate) fn text(&self) -> Cow<'a, str> {
-        self.value.to_string_lossy()
+        match self.value.0 {
+            Value::Native(native) => native.to_string_lossy(),
+            Value::Wire(inner, render) => render(inner),
+        }
+    }
+}
+
+/// What a [`LogPrivate`] can mark: anything `AsRef<OsStr>` (a `str`, a `String`, a `Path`), and
+/// the app-path types, which log their wire text (`AppPath::wire`), the same bytes the `String`
+/// they replaced logged. So `LogPrivate::path(&entry.path)` reads the same whether the field is a
+/// `String` or an `AppPathBuf`. The app-path impls live in `app_path/wire.rs`, so this module never
+/// imports `app_path`: `app_path` reaches here through `volume::child_name` and `log_error`, and an
+/// import back closes a module cycle.
+pub trait LogText {
+    /// The value, borrowed.
+    fn log_value(&self) -> LogValue<'_>;
+}
+
+/// A [`LogText`] value, borrowed: opaque, made only by [`LogText::log_value`].
+#[derive(Clone, Copy)]
+pub struct LogValue<'a>(Value<'a>);
+
+/// Renders a typed value's inner spelling as its wire text (`app_path/wire.rs`).
+pub(crate) type WireRender = for<'b> fn(&'b str) -> Cow<'b, str>;
+
+impl<'a> LogValue<'a> {
+    /// A typed value that logs as its wire text: its inner spelling and how to render it.
+    pub(crate) fn wire(inner: &'a str, render: WireRender) -> Self {
+        LogValue(Value::Wire(inner, render))
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Value<'a> {
+    Native(&'a OsStr),
+    Wire(&'a str, WireRender),
+}
+
+impl<T: AsRef<OsStr> + ?Sized> LogText for T {
+    fn log_value(&self) -> LogValue<'_> {
+        LogValue(Value::Native(self.as_ref()))
     }
 }
 

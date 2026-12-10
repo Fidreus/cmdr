@@ -7,7 +7,6 @@
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -31,6 +30,7 @@ fn a_four_hundred_level_tree_deletes_on_a_workers_stack() {
         dir.to_path_buf(),
         crate::host::testing::pane_order_host(),
     ));
+    let top = crate::testing::under_root(&*volume, "deep");
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .thread_stack_size(2 * 1024 * 1024)
@@ -47,7 +47,7 @@ fn a_four_hundred_level_tree_deletes_on_a_workers_stack() {
                 &CollectorEventSink::new(),
                 "op-deep-delete",
                 &state,
-                &[PathBuf::from("deep")],
+                &[top],
                 &WriteOperationConfig::default(),
             )
             .await

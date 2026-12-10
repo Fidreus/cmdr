@@ -50,9 +50,10 @@ model, nav-state persistence, the five edge flows, and the `..` parent offset. O
 carry live here:
 
 - **`FilePane.svelte`'s `.content` div is the single wrapper every view kind mounts inside** (Full, Brief, Network,
-  search results, error, and SMB panes) and owns the pane's one background layer (`--color-pane-bg`). It does NOT own
-  the side gutter: each list view owns that, because the column header has to keep spanning edge to edge while the rows
-  inset. See `views/DETAILS.md`.
+  search results, error, and SMB panes) and owns the pane's one background layer (`--color-pane-bg`, the volume tint
+  over `--color-pane-base-bg`) and its default text color (`--color-pane-fg`); both are theme hooks
+  (`docs/design-system.md` § Pane surfaces). It does NOT own the side gutter: each list view owns that, because the
+  column header has to keep spanning edge to edge while the rows inset. See `views/DETAILS.md`.
 - **`listing-diff-sync.svelte.ts` runs the `directory-diff` handler at two rates.** Cursor/selection reconciliation
   fires IMMEDIATELY (it has to stay exact; it also follows `move`d rows by identity, see `../DETAILS.md` § Operation
   lifecycle), as does the event's snapshot `totalCount`, while the visible-listing refetch (soft-refresh tick, stats,
@@ -336,20 +337,21 @@ the click alone, a real click on the unfocused pane's empty list space bounced f
 switched (VoiceOver run, 2026-10-15). The id lands a frame after focus and again after the cursor row's node is replaced
 (`../views/list-focus.svelte.ts`). Focus that falls to `<body>` (its element unmounted) comes home when the focused
 pane's list mounts, unmounts, or lands a new folder's cursor row (same file; a Brief/Full toggle, a tab close, Backspace
-on a focused path segment). ❌ Never focus a row: rows unmount under virtualization and focus drops to `<body>`.
-Gotcha/Why: an `$effect` that calls `focusActivePane` must call it `untrack`ed. A `.focus()` runs every focus handler
-synchronously inside the effect, so each `$state` they read (the menu bar's `active` in its `focusin`) becomes the
-effect's dependency. The startup "focus after initialization" effect tracked that way, so the bar taking the keyboard
-re-ran it and pulled focus out of the text field the bar was opened from: the inline rename ended and Edit > Cut cut the
-file, or File > Delete trashed it (#1464, reproduced on the Linux E2E lane at about 9 in 100 runs, pinned by
-`DualPaneExplorer.test.ts` § "focus it does not own"). The Ask Cmdr composer's focus effect had the same shape
-(`AskCmdrComposer.menu-bar-focus.test.ts`). `cmdr/no-tracked-focus-in-effect` (`apps/desktop/eslint-plugins/`) flags the
-class: in a `$effect` body that runs synchronously, any `.focus(` / `.select(` and any call whose name has `focus` or
-`select` as a camelCase word (`focusActivePane`, `refocus`, `selectAll`), unless it's inside `untrack`, deferred
-(`tick().then`, `setTimeout`, `queueMicrotask`, `requestAnimationFrame`), a handler, a stored callback (`set…`, `on…`,
-`register…`), or the cleanup. Readers (`is…`, `get…`) and `register…` names aren't moves. A name heuristic, since the
-original bug went through `focusActivePane`; opt out per line with
-`// eslint-disable-next-line cmdr/no-tracked-focus-in-effect -- <reason>`.
+on a focused path segment). Any OTHER focused element that unmounts (the corner hourglass) is
+`#lib/stranded-focus.ts`'s: `lib/ui/DETAILS.md` § Focus restore. ❌ Never focus a row: rows unmount under virtualization
+and focus drops to `<body>`. Gotcha/Why: an `$effect` that calls `focusActivePane` must call it `untrack`ed. A
+`.focus()` runs every focus handler synchronously inside the effect, so each `$state` they read (the menu bar's `active`
+in its `focusin`) becomes the effect's dependency. The startup "focus after initialization" effect tracked that way, so
+the bar taking the keyboard re-ran it and pulled focus out of the text field the bar was opened from: the inline rename
+ended and Edit > Cut cut the file, or File > Delete trashed it (#1464, reproduced on the Linux E2E lane at about 9 in
+100 runs, pinned by `DualPaneExplorer.test.ts` § "focus it does not own"). The Ask Cmdr composer's focus effect had the
+same shape (`AskCmdrComposer.menu-bar-focus.test.ts`). `cmdr/no-tracked-focus-in-effect`
+(`apps/desktop/eslint-plugins/`) flags the class: in a `$effect` body that runs synchronously, any `.focus(` /
+`.select(` and any call whose name has `focus` or `select` as a camelCase word (`focusActivePane`, `refocus`,
+`selectAll`), unless it's inside `untrack`, deferred (`tick().then`, `setTimeout`, `queueMicrotask`,
+`requestAnimationFrame`), a handler, a stored callback (`set…`, `on…`, `register…`), or the cleanup. Readers (`is…`,
+`get…`) and `register…` names aren't moves. A name heuristic, since the original bug went through `focusActivePane`; opt
+out per line with `// eslint-disable-next-line cmdr/no-tracked-focus-in-effect -- <reason>`.
 
 **Focus nobody at the keyboard asked for** goes through `followFocusedPane` (`active-pane-focus.ts`): a tool's
 `switchPane`, `swapPanes`, and `moveCursor`, and the cancel flow's landing. It moves focus only while it's the
@@ -492,11 +494,13 @@ widening — landmine L9, keep them identical. These two class-of-key matchers a
 rule (`cmdr/no-raw-key-match`, parent `src/CLAUDE.md`): they classify a key, they don't test a combo.
 
 **Open / parent keys are FilePane-local, not registry-dispatched.** `handleOpenOrParentKey` (in `FilePane`, above the
-view-mode split so every view inherits it) handles Enter/`⌘↓` → open and Backspace/`⌘↑` → parent. The `⌘`-variants are
-ALSO bound in the registry (`nav.open` / `nav.parent`) for Settings display and palette/MCP, so the local handler
-`stopPropagation`s them — without that, the document-level dispatcher runs the command a SECOND time (`⌘↑` →
-grandparent, `⌘↓` → double-open). `⌘Backspace` is deliberately excluded from the parent branch so it falls through to
-`file.delete` (`⌘⌫` = move to trash, alongside `F8`).
+view-mode split so every view inherits it) handles Enter → open (`nav.open`), `⌘↓`/`⌃PgDown` → Browse inside
+(`nav.browseInside`), `⇧⏎` → Open in app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is ALSO bound
+in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without that, the
+document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The search-results
+pane hands `⌘↓` and `⇧⏎` to the dispatcher (`search-results-keys.ts`), whose handlers act on its cursor row. Browse
+inside and Open in app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is deliberately
+excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside `F8`).
 
 **Selection moves the cursor on SELECT only.** `FilePane.applyIndices` reveals the first freshly selected row on an
 `add` and leaves the cursor put on a `remove`: there's nothing new to reveal on a deselect, and yanking the cursor onto
@@ -677,6 +681,17 @@ volume-id string. The record has two halves, and which half answers is the whole
   app may still open). Every refusal toast reuses the "Opening…" toast's id and waits for it to land, so the reason
   replaces it rather than the other way round. "Open with" is decided in Rust (`menu/open_with/mod.rs::launch_with` asks
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
+- **Cmdr's own open-with rules apply inside that same `openFile`** (macOS; `#lib/open-rules/CLAUDE.md`). A ruled file
+  opens with the rule's app, and the "Opening…" toast names it, because `default_app_name` answers the rule's app first.
+  When that app is gone, Rust opens NOTHING and answers `ruleAppMissing { extension, appName }`: a silent fallback would
+  open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open in {OS app}", named
+  through `defaultAppName(path, { ignoreRules: true })` ("Open without the rule" when the OS names none), which
+  re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and an "Opening…" toast
+  naming the OS's app), and "Edit rules", the Settings deep link.
+- **"Default app" never names an open that follows the rules.** ⇧⏎ (`nav.openInDefaultApp`, "Open in app") and the Enter
+  popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
+  app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the
+  missing-app toast's button skips the rules, and it names the app it lands in (#1778).
 - **❗ Nothing switches exhaustively over `VolumeKind`.** Every consumer is a positive-list comparison, so a new member
   compiles clean everywhere and silently falls out of each list. The five to walk when you add one:
   `pane/file-operations/clipboard-operations.ts` (the system-clipboard refusal — a missed kind puts an unusable scheme
@@ -1070,8 +1085,9 @@ or doubles a real shortcut. Every handler here therefore resolves through `event
   AND the rows a listing overlay adds beside real files (a repo's `Browse snapshots`, `.git`'s category rows):
   `overlay-rows.ts` finds them by name, then confirms each by its reserved view icon id, one IPC lookup per press.
 - `selection-dialog-keys.ts` — `+` / `-` → `selection.selectFiles` / `deselectFiles`, the same registry match.
-- `handleOpenOrParentKey` — `nav.open` (`Enter` / `⌘↓`) and `nav.parent` (`Backspace` / `⌘↑`). `⌘Backspace` needs no
-  hand-written guard: it's `file.delete`'s combo, not `nav.parent`'s, so it falls through to the dispatcher and deletes.
+- `handleOpenOrParentKey` — `nav.open` (`Enter`), `nav.browseInside` (`⌘↓` / `⌃PgDown`), `nav.openInDefaultApp` (`⇧⏎`),
+  and `nav.parent` (`Backspace` / `⌘↑`). `⌘Backspace` needs no hand-written guard: it's `file.delete`'s combo, not
+  `nav.parent`'s, so it falls through to the dispatcher and deletes.
 - `cursor-nav-keys.ts` — one `isCursorKey` gate in front of the per-view math, covering all ten cursor commands (the
   fixed six plus Home/End/PageUp/PageDown), with `allowShift` for the extend-selection gesture, so no modifier superset
   moves the cursor.
@@ -1497,13 +1513,16 @@ read the path against the row's root and aimed a copy at the wrong folder (`toVo
 `anchor_at_root` hanging a POSIX path off the root). So a `{ goTo }` whose OS path is off its OS-path volume's row goes
 on the listed volume holding it (`volume-holding.ts`: the boot disk reaches the second mount as a folder), and stays as
 asked only when its volume has no row (a share nobody mapped) or no listed root holds it; a server's or a phone's
-mismatched pair is left to the refusals. Two backstops stay: the in-place arm hands an off-root path to the switch arm
-(a no-row volume), and a dropped landing the FilePane is SHOWING on the tab's own volume (`sendBackFromForeignLanding`)
-sends the pane back to its tab's folder. ❌ Never a send-back while the FilePane still shows another volume: in the
-stale-listing-after-volume-switch race its props haven't caught up, and the switch's own load brings it to the tab. ❌
-Both backstops act on an OS-path root only (`onPaneRoot`): a phone keeps two spellings of one folder, and Enter on a
-folder row lands on its inner path (`/Documents` under `mtp://…/65537`), which `isPathOnVolume` calls foreign. A
-send-back there undid every Enter on a phone (`mtp-rename.spec.ts`, Linux E2E on PR #1389).
+mismatched pair is left to the refusals. A row's alias roots (`VolumeInfo.aliasRoots`, the backend's other spellings of
+its root) hold paths too: a path below one goes on that row, rebased onto its root, even when the boot disk's root holds
+it as text, so `/Volumes/testshare-1/x` opens as `/Volumes/testshare/x` on the share's own backend (#1391). Two
+backstops stay: the in-place arm hands an off-root path to the switch arm (a no-row volume), and a dropped landing the
+FilePane is SHOWING on the tab's own volume (`sendBackFromForeignLanding`) sends the pane back to its tab's folder. ❌
+Never a send-back while the FilePane still shows another volume: in the stale-listing-after-volume-switch race its props
+haven't caught up, and the switch's own load brings it to the tab. ❌ Both backstops act on an OS-path root only
+(`onPaneRoot`): a phone keeps two spellings of one folder, and Enter on a folder row lands on its inner path
+(`/Documents` under `mtp://…/65537`), which `isPathOnVolume` calls foreign. A send-back there undid every Enter on a
+phone (`mtp-rename.spec.ts`, Linux E2E on PR #1389).
 
 **Don't add `cd`-style heuristics in `commitPathFromListing`.** Stale `onPathChange` from a slow listing is dropped by
 the drop-foreign-listings policy in `navigate.ts::commitPathFromListing` (`smb://` prefix for `network`,
@@ -1969,7 +1988,9 @@ survive the rebuild on the Rust side, so they aren't in that list.
   live CSS vars via `getComputedStyle` and mixes in sRGB. A reactive `mediaTick` re-fires `$derived` callers when
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps
   wouldn't repaint the tint. The branch is picked once at module load via `hasColorMix` from
-  `#lib/utils/webkit-compat.ts`.
+  `#lib/utils/webkit-compat.ts`. The modern branch mixes into `--color-pane-base-bg` (so a theme's pane background takes
+  the tint); this one reads `--color-bg-primary` directly, since custom themes are off below Safari 16.4 and the hex
+  source doesn't depend on how an old WebKit serializes a `var()` alias.
 - **`DualPaneExplorer.svelte` and `FilePane.svelte` are on the `file-length` allowlist.** Extract before adding. Three
   ways out, each for its own kind of code: cross-cutting state goes into a `*.svelte.ts` factory, pure logic into a
   `*.ts` helper with a colocated test, and a visual part into a child component. `DualPaneExplorer` is mostly its
@@ -2027,14 +2048,15 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   gets the read-only variant (`canWrite: false`, `canBeSource: true` so extract-out still works). ⌘C/⌘X are refused
   separately and route to F5/F6, since archive-inner paths aren't OS-resolvable URLs. ❌ The archive branch never folds
   in the PARENT drive's published capabilities: they answer for the drive, and the pane is inside a file on it.
-- **A DOCUMENT container (`.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk`) browses but is never writable**, and two suffix
-  tables express that here: `SUPPORTED_ARCHIVE_SUFFIXES` (browsable, mirrors the backend's `format_for_name` — a test
-  parses the Rust table and asserts set equality) and `WRITABLE_ARCHIVE_SUFFIXES`, which is `['.zip', '.cbz']` (a `.cbz`
-  is a zip its owner assembled from comic pages) and ❌ must never take a document container. A later RAR part
-  (`x.part2.rar`) is no archive at all: `hasSupportedArchiveExtension` mirrors the backend's continuation rule, and both
-  sides read `crates/cmdr-fs/src/archive_continuation_cases.txt`, so the rule can't drift. These lists are the VISIBLE
-  half only: the backend refuses by TYPE, so an MCP or IPC caller that never sees a dialog is refused too, and read-only
-  holds by construction rather than by hidden buttons. Why the split exists at all is the backend's decision to own:
+- **A DOCUMENT container (`.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` / `.epub` / `.ipa` / `.xpi` / `.vsix` / `.whl`)
+  browses but is never writable**, and two suffix tables express that here: `SUPPORTED_ARCHIVE_SUFFIXES` (browsable,
+  mirrors the backend's `format_for_name` — a test parses the Rust table and asserts set equality) and
+  `WRITABLE_ARCHIVE_SUFFIXES`, which is `['.zip', '.cbz']` (a `.cbz` is a zip its owner assembled from comic pages) and
+  ❌ must never take a document container. A later RAR part (`x.part2.rar`) is no archive at all:
+  `hasSupportedArchiveExtension` mirrors the backend's continuation rule, and both sides read
+  `crates/cmdr-fs/src/archive_continuation_cases.txt`, so the rule can't drift. These lists are the VISIBLE half only:
+  the backend refuses by TYPE, so an MCP or IPC caller that never sees a dialog is refused too, and read-only holds by
+  construction rather than by hidden buttons. Why the split exists at all is the backend's decision to own:
   `crates/cmdr-archive/DETAILS.md` § "Why a document container is its own format".
 - **Why `VolumeInfo.mountIsReadOnly` still matters**: the archive pane's `volumeId` is the parent drive. A writable zip
   runs the real managed archive-edit flow, but a zip that lives on a read-only `VolumeInfo` (a locked disk image) can't
@@ -2256,9 +2278,10 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   `resolveEnterPolicy(entry, behavior) -> 'browse' | 'open' | 'ask' | null`. `null` means the entry is an ordinary
   file/folder (the caller does its normal open/browse). Zip archives default Ask (matched off `entry.isArchive`, so
   tar/7z join automatically when the backend flags them); bundles default Ask (matched by directory extension);
-  Office/app packages (`.docx`/`.xlsx`/`.pptx`/`.jar`/`.apk`) default Open. The actions come in as a per-format map;
-  `enterBehaviorFromSettings(getSetting)` builds it by walking the format list, so the resolver stays a pure leaf and a
-  new format is read for free.
+  Office/app packages and comic books (`.docx`/`.xlsx`/`.pptx`/`.jar`/`.apk`/`.cbz`/`.cbr`/`.cb7`/`.cbt`) default Open
+  (`OOXML_EXTENSIONS`, only extensions the backend flags `isArchive`, or Browse would quietly launch). The actions come
+  in as a per-format map; `enterBehaviorFromSettings(getSetting)` builds it by walking the format list, so the resolver
+  stays a pure leaf and a new format is read for free.
 - **A format IS its setting.** Each descriptor carries a `settingId` (`behavior.archiveEnter.zip` / `.ooxml` /
   `.bundle`), which is the whole answer to "can the user configure this format?" — there is no second `configurable`
   flag to disagree with it. `archive-enter-policy.test.ts` asserts parity both ways: every format names a registry entry
@@ -2276,15 +2299,26 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in the OS archive tool, a `.app` launches); `browse` →
   falls through to `browseIntoEntry`. On the search-results snapshot pane the popup is skipped (opening any real entry
   switches volume first via `goToRealEntry`).
+- **Two commands skip the policy, so a person is never stuck with one answer**: Browse inside (`nav.browseInside`, `⌘↓`
+  / `⌃PgDown`, `Ctrl+PageDown` off macOS) steps into anything `canBrowseInside` (folder, bundle, `isArchive`, redirect),
+  a later RAR part through its first part, and opens anything else as Enter does, so Finder's `⌘↓` keeps opening a plain
+  file. Open in app (`nav.openInDefaultApp`, `⇧⏎`) always launches (never the `..` row). Both live in
+  `entry-activation.ts` (`browseInside` / `openInDefaultApp`), reach the pane from its key router and from the palette
+  (`browseInsideCursorItem` / `openCursorItemInDefaultApp`), and sit under Open in an archive's right-click menu
+  (`cmdr-menu`'s `FileMenuFacts.is_archive`).
 - **`enter-menu.svelte.ts` (`createEnterMenu`) holds the popup state**; `enter-menu.ts` builds the items and computes
   the cursor-row anchor. The menu (`lib/ui/Menu`) is **portaled to `document.body`** so the explorer's `onfocusin` focus
   guard (`key-dispatch.ts`, which only exempts `[role="dialog"]`) doesn't yank focus off the `role="menu"`; on close the
   controller calls `restoreFocus` (`onRequestFocus`), which re-focuses the explorer container so keyboard routing
-  resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Archives'])`.
+  resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Opening files'])`.
 - **Settings** live in `settings/sections/ArchivesSection.svelte`: three registry-driven `SettingRow` +
   `SettingToggleGroup` rows over the three ids, so the section itself reads, writes, defaults, and validates nothing.
-  Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which unpacks
-  the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
+  Each row's description and search `terms` list its format's extensions from `enterFormatExtensions` (the classifier's
+  own list, through the registry's `descriptionParams`), so a search for `cbz` lands on the documents row. Under the zip
+  and documents rows, `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open in
+  default app under Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key nobody
+  bound. Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which
+  unpacks the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
 
 ## Compare directories (⇧F2)
 

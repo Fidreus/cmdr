@@ -14,9 +14,9 @@
 //! `listing_host::directory_changed`, which would also hand virtual git rows to the
 //! file index.
 
-use std::path::PathBuf;
 use std::time::Duration;
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::git_meta::GitEntryMeta;
 use cmdr_fs::volume::DirectoryChange;
@@ -87,7 +87,7 @@ pub fn count_all(id: ListingId) -> CommitCountPass {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum CountAllPlan {
     /// Count these rows: the uncounted ones of a short enough listing.
-    Count(Vec<PathBuf>),
+    Count(Vec<AppPathBuf>),
     /// More rows than `GitPortal::COUNT_ALL_LIMIT`.
     TooMany,
     /// Every row already has its count.
@@ -98,10 +98,10 @@ pub(super) fn plan_count_all(entries: &[FileEntry]) -> CountAllPlan {
     if entries.len() > GitPortal::COUNT_ALL_LIMIT {
         return CountAllPlan::TooMany;
     }
-    let pending: Vec<PathBuf> = entries
+    let pending: Vec<AppPathBuf> = entries
         .iter()
         .filter(|e| matches!(e.git_meta, Some(GitEntryMeta::CountPending { .. })))
-        .map(|e| crate::app_text::as_std_path_text(&e.path))
+        .filter_map(|e| portal_row(&e.path.wire()))
         .collect();
     if pending.is_empty() {
         CountAllPlan::NothingToCount
@@ -112,18 +112,25 @@ pub(super) fn plan_count_all(entries: &[FileEntry]) -> CountAllPlan {
 
 /// Counts the rows at `paths` (the ones a pane shows) and patches them into `id`.
 pub async fn fill(id: ListingId, paths: Vec<String>) {
-    let paths: Vec<PathBuf> = paths
+    let paths: Vec<AppPathBuf> = paths
         .iter()
         .take(MAX_FILL_ROWS)
-        .map(|row| crate::app_text::as_std_path_text(row))
+        .filter_map(|row| portal_row(row))
         .collect();
     let _ = count_and_patch(&id, paths).await;
+}
+
+/// A commit row's path as the portal's count takes it: read as the listed row it is, so the
+/// counted row lands back on the same listing row. A row no app path spells (empty, a `..`)
+/// names no commit.
+fn portal_row(text: &str) -> Option<AppPathBuf> {
+    AppPath::from_listed_row(text).ok().map(std::borrow::Cow::into_owned)
 }
 
 /// Counts `paths` under the shared budget and patches the counted rows into `id`'s
 /// listing. Answers `false` when there's no point going on: the listing is gone, or
 /// the batch overran its deadline.
-async fn count_and_patch(id: &ListingId, paths: Vec<PathBuf>) -> bool {
+async fn count_and_patch(id: &ListingId, paths: Vec<AppPathBuf>) -> bool {
     let listings = crate::listing_host::listings();
     let Some((volume_id, parent)) = listings.location(id) else {
         return false;

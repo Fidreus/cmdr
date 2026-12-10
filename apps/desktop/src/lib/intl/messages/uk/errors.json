@@ -2077,6 +2077,30 @@
   "@errors.write.cantTellIfSameFile.suggestion": {
     "sourceHash": "c5c76a7"
   },
+  "errors.write.cantTellIfMovingOntoItself.title": "Можливо, це той самий елемент, який ви переміщуєте",
+  "@errors.write.cantTellIfMovingOntoItself.title": {
+    "sourceHash": "f6df2de"
+  },
+  "errors.write.cantTellIfMovingOntoItself.message": "{platform, select, windows {Цей диск не повідомляє, чи збігається елемент {path} з тим елементом, який ви переміщуєте, просто доступним іншим шляхом. Заміна або обʼєднання могли позбавити вас оригіналу, тому Cmdr зупинив переміщення на цьому місці й не чіпав цей елемент.} other {Цей диск не повідомляє, чи збігається елемент {path} з тим елементом, який ви переміщуєте, просто доступним іншим шляхом. Заміна або обʼєднання могли позбавити вас оригіналу, тому Cmdr зупинив переміщення на цьому місці й не чіпав цей елемент.}}",
+  "@errors.write.cantTellIfMovingOntoItself.message": {
+    "sourceHash": "139fdc1"
+  },
+  "errors.write.cantTellIfMovingOntoItself.suggestion": "Якщо ви точно знаєте, що це два різні елементи, видаліть той, що в місці призначення, і перемістіть ще раз. Або перемістіть в іншу папку чи залиште обидва елементи під різними назвами.",
+  "@errors.write.cantTellIfMovingOntoItself.suggestion": {
+    "sourceHash": "048de4e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.title": "Можливо, цей архів і є одним із файлів, які ви архівуєте",
+  "@errors.write.cantTellIfArchiveIsASource.title": {
+    "sourceHash": "ffb371e"
+  },
+  "errors.write.cantTellIfArchiveIsASource.message": "{platform, select, windows {Цей диск не повідомляє, чи збігається архів {path} з одним із файлів, які ви архівуєте, просто доступним іншим шляхом. Заміна могла знищити цей файл, тому Cmdr не почав архівування.} other {Цей диск не повідомляє, чи збігається архів {path} з одним із файлів, які ви архівуєте, просто доступним іншим шляхом. Заміна могла знищити цей файл, тому Cmdr не почав архівування.}}",
+  "@errors.write.cantTellIfArchiveIsASource.message": {
+    "sourceHash": "18bc482"
+  },
+  "errors.write.cantTellIfArchiveIsASource.suggestion": "Дайте архіву іншу назву або збережіть його в іншій папці. Якщо ви точно знаєте, що це інший файл, спершу видаліть архів і створіть архів ще раз.",
+  "@errors.write.cantTellIfArchiveIsASource.suggestion": {
+    "sourceHash": "2945bff"
+  },
   "errors.write.mountedVolumeInside.title": "Заважає змонтований диск",
   "@errors.write.mountedVolumeInside.title": {
     "sourceHash": "eedcbbc"
@@ -2201,9 +2225,21 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "7453d01"
   },
-  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопіюйте на диск у форматі APFS чи Mac OS Extended або приберіть посилання з того, що копіюєте.} windows {У Windows Cmdr поки не вміє створювати посилання. Приберіть посилання з того, що копіюєте, або скопіюйте елемент, на який воно вказує.} other {Скопіюйте на диск із файловою системою Linux, як-от ext4, або приберіть посилання з того, що копіюєте.}}",
+  "errors.write.linksNotSupported.suggestion": "{platform, select, macos {Скопіюйте на диск у форматі APFS чи Mac OS Extended або приберіть посилання з того, що копіюєте.} windows {Скопіюйте на диск у форматі NTFS або приберіть посилання з того, що копіюєте.} other {Скопіюйте на диск із файловою системою Linux, як-от ext4, або приберіть посилання з того, що копіюєте.}}",
   "@errors.write.linksNotSupported.suggestion": {
-    "sourceHash": "8e0a0f7"
+    "sourceHash": "1768b06"
+  },
+  "errors.write.linksNeedDeveloperMode.title": "Увімкніть режим розробника, щоб копіювати посилання",
+  "@errors.write.linksNeedDeveloperMode.title": {
+    "sourceHash": "0565e99"
+  },
+  "errors.write.linksNeedDeveloperMode.message": "Windows дозволяє програмам створювати символічні посилання, лише коли ввімкнено режим розробника, тож Cmdr не створив посилання за шляхом {path}. Там нічого не змінилося.",
+  "@errors.write.linksNeedDeveloperMode.message": {
+    "sourceHash": "0896017"
+  },
+  "errors.write.linksNeedDeveloperMode.suggestion": "Увімкніть режим розробника в Налаштуваннях Windows (знайдіть у пошуку «Для розробників»), потім скопіюйте знову. Або приберіть посилання з того, що копіюєте.",
+  "@errors.write.linksNeedDeveloperMode.suggestion": {
+    "sourceHash": "4187707"
   },
   "errors.write.newDataKeptAt.title": "Ваш новий файл має іншу назву",
   "@errors.write.newDataKeptAt.title": {
@@ -2617,6 +2653,10 @@
   "@errors.eject.notResponding": {
     "sourceHash": "a3d9d82"
   },
+  "errors.eject.osDeclined": "Цього разу система Windows не дала вийняти диск. Спробуйте ще раз або вийміть диск у Провіднику.",
+  "@errors.eject.osDeclined": {
+    "sourceHash": "1f00f07"
+  },
   "errors.eject.unexpected": "Щось пішло не так, і Cmdr не вдалося зʼясувати, що саме.",
   "@errors.eject.unexpected": {
     "sourceHash": "2978e2a"
@@ -2673,6 +2713,14 @@
   "@errors.mount.gvfsMissing": {
     "sourceHash": "b67831e"
   },
+  "errors.mount.signedInAsAnother": "Windows уже має зʼєднання з сервером «{server}» під іншим обліковим записом, а до одного сервера можна підʼєднатися лише з одним обліковим записом. Відʼєднайте інші спільні папки сервера «{server}», а тоді спробуйте ще раз.",
+  "@errors.mount.signedInAsAnother": {
+    "sourceHash": "b9f96c9"
+  },
+  "errors.mount.portNotSupported": "Windows відкриває спільні папки лише через порт 445, а сервер «{server}» використовує порт {port}. Налаштуйте на сервері спільний доступ через порт 445, а тоді спробуйте ще раз.",
+  "@errors.mount.portNotSupported": {
+    "sourceHash": "5e66901"
+  },
   "errors.mount.unexpected": "Під час підʼєднання до спільної папки «{share}» на сервері «{server}» щось пішло не так. Спробуйте ще раз за мить.",
   "@errors.mount.unexpected": {
     "sourceHash": "1ab5cca"
@@ -2712,6 +2760,10 @@
   "errors.shareList.encryptionRequired": "Сервер «{server}» не може зашифрувати це підʼєднання, а в Cmdr увімкнено «Завжди вимагати шифрування SMB». Перевірте параметри шифрування SMB на сервері.",
   "@errors.shareList.encryptionRequired": {
     "sourceHash": "4dff9ea"
+  },
+  "errors.shareList.protocolUnsupported": "Сервер «{server}» закрив підʼєднання, щойно Cmdr почав із ним спілкуватися. Можливо, він розуміє лише SMB1 — старий протокол спільного доступу до файлів, який Cmdr не підтримує. Якщо це старіший NAS чи маршрутизатор, увімкніть SMB2 або новішу версію в його параметрах.",
+  "@errors.shareList.protocolUnsupported": {
+    "sourceHash": "fa8f5e1"
   },
   "errors.shareList.protocolError": "Під час запиту списку спільних папок сервера «{server}» щось пішло не так. Спробуйте ще раз за мить.",
   "@errors.shareList.protocolError": {
@@ -2768,6 +2820,26 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Перемістіть їх по одному або спершу перейменуйте один із них.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.landsOnItsOwnArchive.title.copy": "Неможливо скопіювати елемент поверх його власного архіву",
+  "@errors.write.landsOnItsOwnArchive.title.copy": {
+    "sourceHash": "bfa90f7"
+  },
+  "errors.write.landsOnItsOwnArchive.title.move": "Неможливо перемістити елемент поверх його власного архіву",
+  "@errors.write.landsOnItsOwnArchive.title.move": {
+    "sourceHash": "e4423c3"
+  },
+  "errors.write.landsOnItsOwnArchive.message.copy": "Елемент {source} розташований в архіві {archive}, тож копіювання сюди замінило б цей архів і все інше, що в ньому є. Нічого не змінено.",
+  "@errors.write.landsOnItsOwnArchive.message.copy": {
+    "sourceHash": "062c63c"
+  },
+  "errors.write.landsOnItsOwnArchive.message.move": "Елемент {source} розташований в архіві {archive}, тож переміщення сюди замінило б цей архів і все інше, що в ньому є. Нічого не змінено.",
+  "@errors.write.landsOnItsOwnArchive.message.move": {
+    "sourceHash": "67c14ba"
+  },
+  "errors.write.landsOnItsOwnArchive.suggestion": "Виберіть для елемента іншу папку і спробуйте ще раз.",
+  "@errors.write.landsOnItsOwnArchive.suggestion": {
+    "sourceHash": "24c9da1"
   },
   "errors.write.namedLeavesRefused.title": "Ці нові назви використати неможливо",
   "@errors.write.namedLeavesRefused.title": {

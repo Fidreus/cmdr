@@ -8,6 +8,7 @@
 use crate::indexing::paths::app_text::{native_name, native_text};
 use std::path::Path;
 
+use cmdr_fs::file_identity::NodeStat;
 use cmdr_fs::log_private::LogPrivate;
 
 use crate::indexing::IndexPathSpace;
@@ -156,10 +157,10 @@ fn bulk_children(dir_path: &Path, space: &IndexPathSpace, read: scanner::BulkDir
             // read — the same "the stat is the observation" rule the `read_dir`
             // path follows, so a type that changed between the two can't leave the
             // snapshot and the flags describing different things.
-            None => match std::fs::symlink_metadata(dir_path.join(&name)) {
-                Ok(meta) => {
-                    let (is_dir, is_symlink) = (meta.is_dir(), meta.is_symlink());
-                    (is_dir, is_symlink, extract_metadata(&meta, is_dir, is_symlink))
+            None => match NodeStat::lstat(&dir_path.join(&name)) {
+                Ok(stat) => {
+                    let (is_dir, is_symlink) = (stat.metadata().is_dir(), stat.metadata().is_symlink());
+                    (is_dir, is_symlink, extract_metadata(&stat, is_dir, is_symlink))
                 }
                 Err(e) => {
                     // Gone between the bulk read and this stat: genuinely absent, so
@@ -182,8 +183,10 @@ fn bulk_children(dir_path: &Path, space: &IndexPathSpace, read: scanner::BulkDir
     Listing { children, complete }
 }
 
-/// The portable read: `read_dir` plus a `symlink_metadata` per child. The macOS
-/// path uses it only to re-read a directory whose bulk read lost a record.
+/// The portable read: `read_dir` plus one `lstat` per child ([`NodeStat::lstat`], which
+/// on Windows also reads the node id and link count the hardlink dedup keys on, through
+/// the same handle). The macOS path uses it only to re-read a directory whose bulk read
+/// lost a record.
 pub(super) fn read_fs_children_via_read_dir(dir_path: &Path, space: &IndexPathSpace) -> Option<Listing> {
     let read_dir = match cmdr_fs::dir_read::read_dir(dir_path) {
         Ok(rd) => rd,
@@ -209,14 +212,14 @@ pub(super) fn read_fs_children_via_read_dir(dir_path: &Path, space: &IndexPathSp
         if !child_is_indexable(dir_path, &name, space) {
             continue;
         }
-        match std::fs::symlink_metadata(dir_path.join(&name)) {
-            Ok(meta) => {
-                let (is_dir, is_symlink) = (meta.is_dir(), meta.is_symlink());
+        match NodeStat::lstat(&dir_path.join(&name)) {
+            Ok(stat) => {
+                let (is_dir, is_symlink) = (stat.metadata().is_dir(), stat.metadata().is_symlink());
                 children.push(FsChild {
                     name,
                     is_dir,
                     is_symlink,
-                    snap: extract_metadata(&meta, is_dir, is_symlink),
+                    snap: extract_metadata(&stat, is_dir, is_symlink),
                 });
             }
             Err(e) => {

@@ -1198,7 +1198,10 @@
     "accept": ["otevřít v", "otevřít pomocí", "v aplikaci"],
     "forms": "submenu (menu.context.openWith) → Otevřít v aplikaci; {app} (default) → {app} (výchozí)",
     "confidence": "high",
-    "sources": "macOS Finder MenuBar (Open With → Otevřít v aplikaci); Thunar and Dolphin (Otevřít v aplikaci); AppKit standard menu says Otevřít pomocí:"
+    "sources": "macOS Finder MenuBar (Open With → Otevřít v aplikaci); Thunar and Dolphin (Otevřít v aplikaci); AppKit standard menu says Otevřít pomocí:",
+    "exceptions": {
+      "settings.openRules.editor.noApp": "A sentence asking the user to pick the app, not the Open With command: „Vyberte aplikaci, ve které se tyto soubory otevřou“ splits the phrase around a relative clause, which reads naturally where „otevřít v aplikaci“ would not."
+    }
   },
   "operation": {
     "chosen": "operace",
@@ -1452,7 +1455,17 @@
     "forms": "Edit menu (menu.edit.redo) → Opakovat akci",
     "confidence": "high",
     "sources": "macOS Finder MenuBar (Redo → Opakovat akci), Finder (Opakovat kopírování „^1“)",
-    "decision": "Undo, put back, roll back"
+    "decision": "Undo, put back, roll back",
+    "windows": {
+      "chosen": "Znovu",
+      "accept": ["znovu", "opakov"],
+      "note": "Windows' Edit menus say Znovu (Microsoft TBX redo → provést znovu); Opakovat akci is Apple's."
+    },
+    "other": {
+      "chosen": "Znovu",
+      "accept": ["znovu", "opakov"],
+      "note": "Nautilus, Thunar, and KDE (kxmlgui6.po, kconfigwidgets6.po) all say Znovu."
+    }
   },
   "refresh": {
     "chosen": "znovu načíst",
@@ -1857,7 +1870,7 @@
   "theme": {
     "chosen": "motiv",
     "accept": ["motiv"],
-    "forms": "m.: light/dark/system → světlý / tmavý / podle systému",
+    "forms": "m.: the picker and the Settings card → Motiv; theme file → soubor motivu; themes folder → složka s motivy; Reload theme → Znovu načíst motiv; built-in theme → vestavěný motiv; built-in theme names agree with motiv → Retro modrý, Klasický šedý",
     "confidence": "high",
     "sources": "macOS SystemSettings (motiv); MS terminology (theme → motiv, 5 entries)",
     "exceptions": {
@@ -1866,7 +1879,7 @@
       "settings.appearance.appColorHintPrefix": "macOS accent color: Czech macOS labels it Barva zvýraznění in System Settings > Appearance, where the user must find it (MS accent color → barva motivu)",
       "settings.appearance.themeColorSwatchAria": "macOS accent color: Czech macOS labels it Barva zvýraznění in System Settings > Appearance, where the user must find it (MS accent color → barva motivu)"
     },
-    "note": "settings.appearance.appColor.opt.system, appColor.description, appColorHintPrefix, themeColorSwatchAria use barva zvýraznění (macOS label)."
+    "note": "A color theme (file of colors and fonts). The light/dark/system switch is theme-mode (světlý nebo tmavý režim), never motiv. settings.appearance.appColor.opt.system, appColor.description, appColorHintPrefix, themeColorSwatchAria use barva zvýraznění (macOS label)."
   },
   "this-mac": {
     "chosen": "tento Mac",
@@ -4973,5 +4986,43 @@
     "confidence": "tentative",
     "sources": "macOS Finder LocalizableMerged AXBADGE4 / NE88.4 Waiting to upload → Čekání na odeslání; Microsoft TBX upload → odeslání / nahrání",
     "note": "macOS outranks Microsoft's nahrání; nahrání stays accepted for prose."
+  },
+  "developer-mode": {
+    "chosen": "režim vývojáře",
+    "accept": ["režim vývojáře", "režimem vývojáře", "režimu vývojáře"],
+    "confidence": "high",
+    "sources": "Microsoft terminology CZECH.tbx: developer mode → režim vývojáře"
+  },
+  "open-rule": {
+    "chosen": "pravidlo",
+    "accept": ["pravidl", "pravidel"],
+    "confidence": "high",
+    "sources": "Microsoft terminology (rule → pravidlo, condition-action sense); catalog already uses it 22× (Přidat pravidlo…, Upravit pravidla)",
+    "note": "n.: pl. pravidla, gen. pl. pravidel; Open without the rule → Otevřít bez pravidla. The Open in app command (commands.navOpenInDefaultApp.label) is Otevřít v přiřazené aplikaci, kept apart from open-with's Otevřít v aplikaci."
+  },
+  "theme-mode": {
+    "chosen": "světlý nebo tmavý režim",
+    "accept": ["režim"],
+    "forms": "m.: the Settings row (settings.theme.mode.label) → Světlý nebo tmavý režim; options agree with režim → Světlý / Tmavý / Podle systému; in light mode → ve světlém režimu",
+    "confidence": "tentative",
+    "sources": "MS terminology (light mode → světlý režim, dark mode → tmavý režim); Windows 11 Personalizace > Barvy names the switch Režim",
+    "avoid": [
+      {
+        "form": "režim motivu",
+        "why": "motiv is the color theme file now, so režim motivu reads as a mode of that file"
+      },
+      {
+        "form": "vzhled",
+        "why": "Vzhled is the Settings section holding this row (appearance concept); a Vzhled row inside Vzhled reads as a loop"
+      }
+    ],
+    "note": "Names both modes so it reads apart from the Motiv picker in the same card."
+  },
+  "plain-text": {
+    "chosen": "prostý text",
+    "accept": ["prost"],
+    "forms": "m.: isn't plain text → není prostý text",
+    "confidence": "high",
+    "sources": "macOS Finder (Plain Text → Prostý text); MS terminology (plain text → prostý text); Dolphin, Double Commander (Prostý text)"
   }
 }

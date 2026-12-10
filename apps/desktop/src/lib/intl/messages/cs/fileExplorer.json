@@ -7,9 +7,9 @@
   "@fileExplorer.archiveEnterMenu.browse": {
     "sourceHash": "8da5c95"
   },
-  "fileExplorer.archiveEnterMenu.open": "Otevřít ve výchozí aplikaci",
+  "fileExplorer.archiveEnterMenu.open": "Otevřít v přiřazené aplikaci",
   "@fileExplorer.archiveEnterMenu.open": {
-    "sourceHash": "d3d5d6e"
+    "sourceHash": "7100b12"
   },
   "fileExplorer.archiveEnterMenu.configure": "Nastavit…",
   "@fileExplorer.archiveEnterMenu.configure": {
@@ -144,6 +144,10 @@
   "fileExplorer.pane.directConnectionUnreachableToast": "Server „{server}“ je teď nedostupný, takže tato sdílená složka dál používá systémové připojení.",
   "@fileExplorer.pane.directConnectionUnreachableToast": {
     "sourceHash": "4a5ca66"
+  },
+  "fileExplorer.pane.directConnectionHostNotFoundToast": "Cmdr nenašel server „{server}“ podle názvu, takže tato sdílená složka dál používá systémové připojení.",
+  "@fileExplorer.pane.directConnectionHostNotFoundToast": {
+    "sourceHash": "8e0ce95"
   },
   "fileExplorer.pane.directConnectionBlockedByThisMacToast": "{platform, select, macos {Něco na tomto Macu brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkuste Cmdr v části {localNetwork} vypnout a znovu zapnout, nebo zkontrolujte svou aplikaci firewallu.} windows {Něco na tomto počítači brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkontrolujte nastavení brány firewall.} other {Něco na tomto počítači brání Cmdru připojit se k serveru „{server}“ přímo, takže tato sdílená složka dál používá systémové připojení. Zkontrolujte nastavení firewallu.}}",
   "@fileExplorer.pane.directConnectionBlockedByThisMacToast": {
@@ -344,6 +348,42 @@
   "fileExplorer.open.noPlainPath": "Ostatní aplikace nedokážou soubor {fileName} otevřít podle jeho cesty. Cesta je delší, než aplikace pro Windows zvládnou, nebo některý název v ní končí tečkou či mezerou, případně je to vyhrazený název jako CON. Zkraťte cestu nebo přejmenujte soubor či složku, případně si soubor zobrazte v Cmdr.",
   "@fileExplorer.open.noPlainPath": {
     "sourceHash": "f51a142"
+  },
+  "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} otevírají v aplikaci {appName} a tato aplikace na tomto Macu není.} windows {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} otevírají v aplikaci {appName} a tato aplikace na tomto počítači není.} other {Cmdr soubor {fileName} neotevřel. Podle vašich pravidel se soubory .{extension} otevírají v aplikaci {appName} a tato aplikace na tomto počítači není.}}",
+  "@fileExplorer.open.ruleAppMissing.message": {
+    "sourceHash": "3e8c916"
+  },
+  "fileExplorer.open.ruleAppMissing.openInApp": "Otevřít v aplikaci {appName}",
+  "@fileExplorer.open.ruleAppMissing.openInApp": {
+    "sourceHash": "6aa73d7"
+  },
+  "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Otevřít bez pravidla",
+  "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
+    "sourceHash": "0d31797"
+  },
+  "fileExplorer.open.ruleAppMissing.editRules": "Upravit pravidla",
+  "@fileExplorer.open.ruleAppMissing.editRules": {
+    "sourceHash": "ba91f61"
+  },
+  "fileExplorer.open.ruleSet.message": "Od teď bude Cmdr otevírat soubory .{extension} v aplikaci {appName}.",
+  "@fileExplorer.open.ruleSet.message": {
+    "sourceHash": "1eb5bbe"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowses": "Od teď bude Cmdr otevírat soubory .{extension} v aplikaci {appName}, když stisknete {openKey}. Klávesa Enter dál prochází jejich obsah.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowses": {
+    "sourceHash": "3080599"
+  },
+  "fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": "Od teď bude příkaz „Otevřít v přiřazené aplikaci“ otevírat soubory .{extension} v aplikaci {appName}. Klávesa Enter dál prochází jejich obsah.",
+  "@fileExplorer.open.ruleSet.messageEnterBrowsesWithoutKey": {
+    "sourceHash": "147b6a6"
+  },
+  "fileExplorer.open.ruleSet.stopped": "Cmdr zase otevírá soubory .{extension} v obvyklé aplikaci.",
+  "@fileExplorer.open.ruleSet.stopped": {
+    "sourceHash": "552fbfd"
+  },
+  "fileExplorer.open.ruleSet.settings": "{platform, select, windows {Nastavení} linuxGnome {Předvolby} linuxKde {Nastavit Cmdr} other {Nastavení}}",
+  "@fileExplorer.open.ruleSet.settings": {
+    "sourceHash": "6613a01"
   },
   "fileExplorer.reveal.notShown": "{platform, select, macos {Finder tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její disk či server offline.} windows {Průzkumník souborů tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její jednotka či sdílená složka offline.} other {Váš správce souborů tuto položku nedokázal zobrazit. Možná byla přesunuta, nebo je její disk či server offline.}}",
   "@fileExplorer.reveal.notShown": {
@@ -1487,6 +1527,10 @@
   "@fileExplorer.fileIcon.sync.onlineOnly": {
     "sourceHash": "1500a6d"
   },
+  "fileExplorer.fileIcon.sync.alwaysKept": "Vždy k dispozici",
+  "@fileExplorer.fileIcon.sync.alwaysKept": {
+    "sourceHash": "0fda377"
+  },
   "fileExplorer.fileIcon.sync.uploading": "Nahrává se",
   "@fileExplorer.fileIcon.sync.uploading": {
     "sourceHash": "8b898ca"
@@ -2271,6 +2315,10 @@
   "@fileExplorer.navigation.driveIndex.refusedNotIndexable": {
     "sourceHash": "4ef8487"
   },
+  "fileExplorer.navigation.driveIndex.refusedCloudDrive": "Cloudový disk {name} nepotřebuje vlastní index. Jeho soubory jsou ve složce na tomto počítači a Cmdr je už indexuje spolu se zbytkem vašeho startovacího disku.",
+  "@fileExplorer.navigation.driveIndex.refusedCloudDrive": {
+    "sourceHash": "20cfd2f"
+  },
   "fileExplorer.navigation.driveIndex.refusedIndexingOff": "{platform, select, windows {Indexování disků je v Nastavení vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} linuxGnome {Indexování disků je v Předvolbách vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} linuxKde {Indexování disků je v okně Nastavit Cmdr vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.} other {Indexování disků je v Nastavení vypnuté, takže disk {name} zůstává neindexovaný. Zapněte ho v části „Indexování > Indexování disků“.}}",
   "@fileExplorer.navigation.driveIndex.refusedIndexingOff": {
     "sourceHash": "e91977e"
@@ -2298,6 +2346,22 @@
   "fileExplorer.drop.uncrossedPaths": "Cmdr nedokáže přečíst umístění jedné nebo více přetažených položek, a proto přeskočil celé přetažení. Zkuste to znovu bez těchto položek.",
   "@fileExplorer.drop.uncrossedPaths": {
     "sourceHash": "c4daabf"
+  },
+  "fileExplorer.drop.choice.label": "Přetažení",
+  "@fileExplorer.drop.choice.label": {
+    "sourceHash": "c8af9ae"
+  },
+  "fileExplorer.drop.choice.copyHere": "Kopírovat sem",
+  "@fileExplorer.drop.choice.copyHere": {
+    "sourceHash": "62f4d5e"
+  },
+  "fileExplorer.drop.choice.moveHere": "Přesunout sem",
+  "@fileExplorer.drop.choice.moveHere": {
+    "sourceHash": "56f1247"
+  },
+  "fileExplorer.drop.choice.cancel": "Zrušit",
+  "@fileExplorer.drop.choice.cancel": {
+    "sourceHash": "19766ed"
   },
   "fileExplorer.dropIn.sourceNameFromAppAndHost": "{name} z aplikace {appName} ({host})",
   "@fileExplorer.dropIn.sourceNameFromAppAndHost": {

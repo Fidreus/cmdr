@@ -118,6 +118,14 @@ JSON `null` for those. Adopting rc.25 would trade a latent, never-observed hazar
 trigger by passing `null`, plus ~25 sites of null-handling. Renovate is disabled on all three (`renovate.json`);
 re-evaluate on the next rc and bump all three together or not at all.
 
+**Decision: the export runs specta-serde's unified mode (`disable_serde_phases()` in `builder()`).** **Why**: phase
+mode splits every type carrying a serde codec (`deserialize_with`, `with`) into `X_Serialize` / `X_Deserialize` even
+when a `#[specta(type = …)]` makes both identical (`specta-serde` 0.0.11, `field_has_local_difference`), and the split
+spreads to every type that nests it: `FileEntry.path`'s listed-row `deserialize_with` turned `FileEntry`, `DiffChange`,
+and the `directory-diff` payload into unions (#1225, verified on rc.24 by a regen, 2026-12-09). Our wire is one shape
+per type, the one the backend sends; unified mode validates that instead, failing the export when a codec field lacks
+its `#[specta(type = …)]`.
+
 `bindings.ts` is generated: change this behavior at the `builder()` call site and regenerate with
 `pnpm bindings:regen`, never by hand-editing the output.
 

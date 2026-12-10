@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::event_sinks::CollectorEventSink;
-use crate::in_flight_temps::{self, Ledger, RecordHome};
+use crate::in_flight_temps::{self, Ledger, VolumeHome};
 use crate::outage_slot::{CleanupPolicy, OutagePolicy};
 use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
@@ -18,6 +18,8 @@ use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, St
 use cmdr_fs::app_path;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::Path;
+use std::path::PathBuf;
 
 /// A stop's background cleanup at a test's pace: a dial that gives up fast, and
 /// a wait long enough for a cell to bring the share back inside it.
@@ -60,7 +62,11 @@ fn stopped_with_a_temp_on(
             .with_outage_policy(QUICK_OUTAGE)
             .with_cleanup_policy(QUICK_CLEANUP),
     );
-    in_flight_temps::track_temp(&state, Some(RecordHome::volume_space(volume_id)), temp);
+    in_flight_temps::track_temp(
+        &state,
+        Some(VolumeHome::new(volume_id)),
+        &crate::testing::app_path_of(temp),
+    );
     state
 }
 
@@ -351,7 +357,7 @@ async fn a_stopped_volume_reversal_leaves_the_ledger_claiming_what_is_still_ther
         assert!(
             vol.exists(&entry.path).await,
             "{} is still claimed, so it must still be on the volume",
-            entry.path
+            entry.path.wire()
         );
     }
 }
@@ -456,6 +462,38 @@ async fn remove_tree_missing_path_is_ok() {
     assert!(r.is_ok(), "expected Ok, got {r:?}");
 }
 
+/// The volume can't say what sits at the root (an I/O error, a full disk): the
+/// tree is still there, so the sweep fails with that answer, ❌ never reads it
+/// as already gone. Read as gone, a cross-type Overwrite's discard retired the
+/// aside's record while the user's old folder stayed under its scratch name
+/// (the generated-sequences sweep's finding, getcmdr/cmdr#881).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn remove_tree_fails_when_the_volume_cant_say_what_the_root_is() {
+    use super::super::faulty_volume::{FaultyOp, FaultyVolume};
+
+    let inner = Arc::new(InMemoryVolume::new("V"));
+    inner.create_directory(app_path!("/tree")).await.unwrap();
+    inner.create_file(app_path!("/tree/kept.txt"), b"kept").await.unwrap();
+    let faulty = FaultyVolume::wrapping(Arc::clone(&inner))
+        .failing_call(
+            FaultyOp::GetMetadata,
+            1,
+            VolumeError::StorageFull {
+                message: "the volume is full".into(),
+            },
+        )
+        .arc();
+    let volume: Arc<dyn Volume> = Arc::clone(&faulty) as Arc<dyn Volume>;
+
+    let failure = remove_tree(&volume, app_path!("/tree"), TreeRemoval::UserChoseOverwriteAcrossTypes)
+        .await
+        .expect_err("a root nobody could classify wasn't removed");
+
+    assert!(faulty.fault_fired(FaultyOp::GetMetadata));
+    assert!(matches!(failure.error, VolumeError::StorageFull { .. }), "{failure:?}");
+    assert!(inner.exists(app_path!("/tree/kept.txt")).await);
+}
+
 /// A staged partial the destination refuses to remove **comes back from the
 /// sweep**, typed as refused, so the summary the user reads can account for it.
 ///
@@ -470,8 +508,10 @@ async fn a_staged_partial_the_destination_keeps_comes_back_from_the_sweep() {
     let vol = Arc::new(InMemoryVolume::new("Dest").with_delete_failing());
     let volume: Arc<dyn Volume> = vol.clone();
     let state = make_state(&engine);
-    let temp = PathBuf::from("/album/holiday.jpg.cmdr-tmp-4d1f9c");
-    state.in_flight_temps.lock_ignore_poison().push(temp.clone());
+    state
+        .in_flight_volume_temps
+        .lock_ignore_poison()
+        .push(app_path!("/album/holiday.jpg.cmdr-tmp-4d1f9c").to_owned());
 
     let leftovers = clean_abandoned_staged_writes(&volume, &state, None).await;
 
@@ -503,24 +543,19 @@ async fn a_sweep_that_cleared_the_destination_reports_no_leftovers() {
     let engine = TestOperations::new();
     let vol = Arc::new(InMemoryVolume::new("Dest"));
     vol.create_directory(app_path!("/album")).await.unwrap();
-    let present = PathBuf::from("/album/holiday.jpg.cmdr-tmp-4d1f9c");
-    vol.create_file(&AppPath::legacy_unchecked(&present), b"half a photo")
-        .await
-        .unwrap();
+    let present = app_path!("/album/holiday.jpg.cmdr-tmp-4d1f9c");
+    vol.create_file(present, b"half a photo").await.unwrap();
     let volume: Arc<dyn Volume> = vol.clone();
     let state = make_state(&engine);
-    state.in_flight_temps.lock_ignore_poison().extend([
-        present.clone(),
-        PathBuf::from("/album/already-landed.jpg.cmdr-tmp-77aa10"),
+    state.in_flight_volume_temps.lock_ignore_poison().extend([
+        present.to_owned(),
+        app_path!("/album/already-landed.jpg.cmdr-tmp-77aa10").to_owned(),
     ]);
 
     let leftovers = clean_abandoned_staged_writes(&volume, &state, None).await;
 
     assert!(leftovers.is_empty(), "nothing was left, so there is nothing to report");
-    assert!(
-        !vol.exists(&AppPath::legacy_unchecked(&present)).await,
-        "the staged partial itself still goes"
-    );
+    assert!(!vol.exists(present).await, "the staged partial itself still goes");
 }
 
 /// ❗ **A stop never waits on a share that's out** (the lead's decision: a
@@ -739,8 +774,8 @@ async fn a_rollback_removes_a_locked_copy_and_a_locked_folder_it_made() {
     roll_back(
         &engine,
         &volume,
-        &[PathBuf::from("loose.txt"), PathBuf::from("album/photo.jpg")],
-        &[PathBuf::from("album")],
+        &[fixture.join("loose.txt"), fixture.join("album/photo.jpg")],
+        &[fixture.join("album")],
     )
     .await;
 
@@ -760,7 +795,7 @@ async fn a_rollback_removes_a_locked_copy_and_a_locked_folder_it_made() {
 /// the same age is still reaped.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks() {
-    use crate::in_flight_temps::{self, Ledger, RecordHome};
+    use crate::in_flight_temps::{self, Ledger, VolumeHome};
     const VOLUME_ID: &str = "cleanup-test-reap-nas";
     let engine = TestOperations::new();
     let state = Arc::new(
@@ -781,13 +816,21 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
         // A year before the reap runs, the way a source's stamped date reads.
         volume.set_modified_at(temp, Some(1));
     }
-    in_flight_temps::track_temp(&state, Some(RecordHome::volume_space(VOLUME_ID)), &streaming);
-    in_flight_temps::track_temp(&state, Some(RecordHome::volume_space(VOLUME_ID)), &landing);
+    in_flight_temps::track_temp(
+        &state,
+        Some(VolumeHome::new(VOLUME_ID)),
+        &crate::testing::app_path_of(&streaming),
+    );
+    in_flight_temps::track_temp(
+        &state,
+        Some(VolumeHome::new(VOLUME_ID)),
+        &crate::testing::app_path_of(&landing),
+    );
     in_flight_temps::hold_for_landing(
         &state,
-        Some(RecordHome::volume_space(VOLUME_ID)),
-        &landing,
-        Path::new("/landing.mov"),
+        Some(VolumeHome::new(VOLUME_ID)),
+        &crate::testing::app_path_of(&landing),
+        &crate::testing::app_path_of(Path::new("/landing.mov")),
         5,
     )
     .await
@@ -810,9 +853,9 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
         !volume.exists(&AppPath::legacy_unchecked(&orphan)).await,
         "an unrecorded temp that old is still a leftover, and goes"
     );
-    let names: Vec<&str> = listing.iter().map(|entry| entry.name.as_str()).collect();
+    let names: Vec<std::borrow::Cow<'_, str>> = listing.iter().map(|entry| entry.name.wire()).collect();
     assert!(
-        names.contains(&"streaming.mov.cmdr-tmp-1111") && names.contains(&"landing.mov.cmdr-tmp-2222"),
+        names.contains(&"streaming.mov.cmdr-tmp-1111".into()) && names.contains(&"landing.mov.cmdr-tmp-2222".into()),
         "and what the reap kept is still in the listing it hands back: {names:?}"
     );
 }
@@ -837,11 +880,13 @@ impl Volume for HostileTempListing {
         on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> std::pin::Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let mut entries = self.inner.list_directory(path, on_progress).await?;
-            let mut hostile = entries.first().cloned().expect("the seeded temp lists");
-            hostile.name = "photo.jpg.cmdr-tmp-1111/../../victim.txt".to_owned();
-            hostile.path = format!("/album/{}", hostile.name);
-            entries.push(hostile);
+            let entries = self.inner.list_directory(path, on_progress).await?;
+            // Re-pinned at the row door: a typed row can't hold a name that isn't one plain
+            // name, so a backend skips (and counts) this one and the reap never meets it. The
+            // reap's own plain-name check stays as defense in depth.
+            let name = "photo.jpg.cmdr-tmp-1111/../../victim.txt";
+            let refused = FileEntry::from_listed_text(name, &format!("/album/{name}"), false, false);
+            assert!(matches!(refused, Err(cmdr_fs::entry::NotARow::Name(_))), "{refused:?}");
             Ok(entries)
         })
     }

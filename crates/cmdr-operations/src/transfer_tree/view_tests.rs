@@ -1,10 +1,11 @@
 //! Flattening the tree into a window of rows: effective expansion, compact
 //! folders, windowing, and the Follow window.
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
+use cmdr_fs::app_path::{AppName, AppPathBuf, PathArithmetic};
+use cmdr_fs::testing::app_path_of_wire;
 use cmdr_fs::volume::ScanRecorder;
 
 use super::super::model::{NodeKind, TreeModel, TreeRowState};
@@ -17,22 +18,26 @@ use crate::types::{ProgressAxis, WriteOperationError};
 fn grid(folders: usize, files: usize, loose: usize) -> TreeModel {
     let recorder = TreeRecorder::new(&sources(folders, loose), english());
     for folder in 0..folders {
-        let dir = PathBuf::from(format!("/src/folder_{folder}"));
+        let dir = app_path_of_wire(&format!("/src/folder_{folder}"));
         recorder.dir(&dir);
         for file in 0..files {
-            recorder.file(&dir.join(format!("file_{file:05}")), 100);
+            let name = format!("file_{file:05}");
+            let file = dir
+                .join(&AppName::from_listed_text(&name).expect("a plain name"))
+                .expect("a name joins");
+            recorder.file(&file, 100);
         }
     }
     for file in 0..loose {
-        recorder.file(&PathBuf::from(format!("/src/loose_{file:05}")), 10);
+        recorder.file(&app_path_of_wire(&format!("/src/loose_{file:05}")), 10);
     }
     recorder.finish().expect("the tree builds")
 }
 
-fn sources(folders: usize, loose: usize) -> Vec<PathBuf> {
+fn sources(folders: usize, loose: usize) -> Vec<AppPathBuf> {
     (0..folders)
-        .map(|folder| PathBuf::from(format!("/src/folder_{folder}")))
-        .chain((0..loose).map(|file| PathBuf::from(format!("/src/loose_{file:05}"))))
+        .map(|folder| app_path_of_wire(&format!("/src/folder_{folder}")))
+        .chain((0..loose).map(|file| app_path_of_wire(&format!("/src/loose_{file:05}"))))
         .collect()
 }
 
@@ -171,13 +176,19 @@ fn a_hand_collapse_beats_the_work_and_a_hand_expand_adds_to_it() {
 
 #[test]
 fn a_single_child_folder_chain_is_one_row_keyed_by_its_deepest_folder() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/a"), PathBuf::from("/src/z.txt")], english());
+    let recorder = TreeRecorder::new(
+        &[
+            cmdr_fs::app_path!("/src/a").to_owned(),
+            cmdr_fs::app_path!("/src/z.txt").to_owned(),
+        ],
+        english(),
+    );
     for dir in ["/src/a", "/src/a/b", "/src/a/b/c"] {
-        recorder.dir(Path::new(dir));
+        recorder.dir(&app_path_of_wire(dir));
     }
-    recorder.file(Path::new("/src/a/b/c/1"), 1);
-    recorder.file(Path::new("/src/a/b/c/2"), 1);
-    recorder.file(Path::new("/src/z.txt"), 1);
+    recorder.file(cmdr_fs::app_path!("/src/a/b/c/1"), 1);
+    recorder.file(cmdr_fs::app_path!("/src/a/b/c/2"), 1);
+    recorder.file(cmdr_fs::app_path!("/src/z.txt"), 1);
     let mut model = recorder.finish().expect("the tree builds");
     let c = node_at(&model, &["a", "b", "c"]);
 
@@ -203,15 +214,21 @@ fn a_single_child_folder_chain_is_one_row_keyed_by_its_deepest_folder() {
 
 #[test]
 fn a_window_names_the_open_rows_above_its_first_row() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/a"), PathBuf::from("/src/z.txt")], english());
+    let recorder = TreeRecorder::new(
+        &[
+            cmdr_fs::app_path!("/src/a").to_owned(),
+            cmdr_fs::app_path!("/src/z.txt").to_owned(),
+        ],
+        english(),
+    );
     for dir in ["/src/a", "/src/a/b", "/src/a/b/c", "/src/a/b/c/d"] {
-        recorder.dir(Path::new(dir));
+        recorder.dir(&app_path_of_wire(dir));
     }
-    recorder.file(Path::new("/src/a/b/c/1"), 1);
+    recorder.file(cmdr_fs::app_path!("/src/a/b/c/1"), 1);
     for file in 0..20 {
-        recorder.file(&PathBuf::from(format!("/src/a/b/c/d/f_{file:02}")), 1);
+        recorder.file(&app_path_of_wire(&format!("/src/a/b/c/d/f_{file:02}")), 1);
     }
-    recorder.file(Path::new("/src/z.txt"), 1);
+    recorder.file(cmdr_fs::app_path!("/src/z.txt"), 1);
     let model = recorder.finish().expect("the tree builds");
     let c = node_at(&model, &["a", "b", "c"]);
     let d = node_at(&model, &["a", "b", "c", "d"]);
@@ -253,9 +270,9 @@ fn a_window_names_the_open_rows_above_its_first_row() {
 
 #[test]
 fn a_file_never_compacts_into_its_folder() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/a")], english());
-    recorder.dir(Path::new("/src/a"));
-    recorder.file(Path::new("/src/a/only.txt"), 1);
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/a").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/a"));
+    recorder.file(cmdr_fs::app_path!("/src/a/only.txt"), 1);
     let model = recorder.finish().expect("the tree builds");
     let mut open = at(0, 10);
     open.expanded = vec![node_at(&model, &["a"]).get()];
@@ -329,8 +346,8 @@ fn settled_rows_say_how_they_ended() {
 
 #[test]
 fn an_empty_folder_is_done_once_created() {
-    let recorder = TreeRecorder::new(&[PathBuf::from("/src/empty")], english());
-    recorder.dir(Path::new("/src/empty"));
+    let recorder = TreeRecorder::new(&[cmdr_fs::app_path!("/src/empty").to_owned()], english());
+    recorder.dir(cmdr_fs::app_path!("/src/empty"));
     let mut model = recorder.finish().expect("the tree builds");
     let empty = node_at(&model, &["empty"]);
     assert_eq!(flatten(&model, &at(0, 1)).rows[0].state, TreeRowState::Waiting);

@@ -10,20 +10,19 @@
 //! asked about again on its way up.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::Path;
 
 use super::super::super::refused_name::{RefusedItem, RefusedNameAnswer, ask_async, refusal_reason};
 use super::super::super::types::RefusedNameReason;
 use super::merge_ctx::MergeCtx;
-use super::transfer_error::{PathRole, PathedVolumeError, failed_native};
+use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::volume::VolumeError;
 
 /// The item whose name may have been refused, as its owner knows it.
 pub(super) struct RefusalSubject<'a> {
-    pub source: &'a Path,
+    pub source: &'a AppPath,
     /// Where the item was meant to land. A refusal names this path, or it is
     /// someone else's to ask about.
-    pub dest: &'a Path,
+    pub dest: &'a AppPath,
     pub source_size: Option<u64>,
     pub source_is_directory: bool,
 }
@@ -41,8 +40,8 @@ pub(super) async fn skip_if_refused(
     };
     let item = RefusedItem {
         operation_id: ctx.operation_id,
-        source_path: subject.source,
-        dest_path: subject.dest,
+        source_path: failed_path_text(subject.source),
+        dest_path: failed_path_text(subject.dest),
         source_size: subject.source_size,
         source_is_directory: subject.source_is_directory,
         reason,
@@ -60,7 +59,7 @@ pub(super) async fn skip_if_refused(
 
 /// Whether `error` is the destination refusing `subject`'s own name, and why.
 pub(super) fn refused_here(subject: &RefusalSubject<'_>, error: &PathedVolumeError) -> Option<RefusedNameReason> {
-    if error.role != PathRole::Destination || *failed_native(&error.path) != *subject.dest {
+    if error.role != PathRole::Destination || *error.path != *subject.dest {
         return None;
     }
     refusal_reason(&error.clone().into_write_error())

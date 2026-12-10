@@ -110,7 +110,7 @@ A source that cannot be read at preflight simply gets no entry, and the binding 
 
 **Gone and unreadable are two answers.** The capture reads through `SourceFingerprint::read_local` / `read_remote`, which say why a source gave no fingerprint (`SourceUnread`: `Gone` for `ENOENT` or a backend's `NotFound`, else `Unreadable`), and `Preflight` counts each. When the rename batch then has no row (`NothingToRename`), the bridge turns it into `ApprovalRefusal::NothingToRun(NothingLeft)`: `Gone` only when every miss was gone, since one stat that didn't answer makes "gone" a guess. The view words them apart (`sourcesGone`: "aren't where this suggestion expected them"; `nothingToRun`: "couldn't read"). Other verbs start with an empty set and skip, as a clicked one would.
 
-**One spelling per op** (`stored_spellings`): the preflight stat, the binding's keys, the rename rows (their parent too), and the transfer names all read it, so they can't disagree. It's each op's start path, read from the stored text through the door the review's live facts read it through (`wire_path::read_on_volume`), crossed as the engine's starts cross it (`AppPath::as_std_legacy`, the file's one `app-path-std-bridge` call, David's OK): ❌ never the stored text as a `PathBuf`, which keeps a trailing `/` the app path drops (a file's stat refuses it) and, once escapes go live, escapes only the crossing decodes. So approval stats the file the review showed, in either mode (`bridge/tests.rs::preflight_stats_the_path_the_live_facts_stat`).
+**One typed path per op**: the preflight stat, the binding's keys, the rename rows (their parent too), and the transfer names all read the op's start path, read from the stored text through the door the review's live facts read it through (`wire_path::read_on_volume`), so they can't disagree. The engine's binding (`ExpectedSources`) and per-source names (`TransferLeaves::per_source`) key by that app path (`cmdr-operations`' `source_keys.rs`), and the fingerprint read crosses to the OS only for a local volume (`SourceFingerprint::read_on`: `to_native` there, the typed path to any other volume): ❌ never the stored text as a `PathBuf`, which keeps a trailing `/` the app path drops (a file's stat refuses it) and holds escapes only the crossing decodes. So approval stats the file the review showed (`bridge/tests.rs::preflight_stats_the_path_the_live_facts_stat`).
 
 **Decision: the operation log records `Initiator::Agent`, even though behaviour is identical either way.**
 **Why**: the guiding principle is about BEHAVIOUR, not about erasing provenance. An approved op runs exactly as a
@@ -163,7 +163,7 @@ group stays `approved` (the save runs on, detached, through `timeout_detached_ty
 written goes back to `pending`: a second click would write twice.
 
 **There is no "partial" save.** The contact-free SMB add writes the host and then its share row with no failure point it
-reports between them (both stores' file writes log rather than answer), so `ServerSaveNote` has no producer. The spine
+reports between them (a file write that doesn't land reaches the person through the unsaved-list notice, `../../state_recovery/unsaved.rs`, not this answer), so `ServerSaveNote` has no producer. The spine
 still stores one (`mark_server_group_completed`), ready for a core that grows a real partial outcome.
 
 **What each save is, and why it can't contact or move anything:**

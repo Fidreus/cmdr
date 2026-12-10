@@ -2,9 +2,10 @@
 //! its sorted position, apply what the deferred passes read (Finder tags,
 //! packages macOS reports), and carry both across a re-stat.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::app_path::{AppNameBuf, AppPathBuf};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
 use crate::Inner;
@@ -13,6 +14,15 @@ use crate::patch_log::Observed;
 use crate::read_generation::ReadGeneration;
 use crate::sorting::{entry_comparator, sort_key_changed};
 use cmdr_fs::entry::{FileEntry, TagRef};
+
+/// A watcher's native child path as the text a row carries for it: the OS path's text, each
+/// name spelled losslessly (`AppPathBuf::from_native_row`, the local reader's own spelling), so
+/// a name that isn't Unicode text matches its row, ❌ never by a lossy look-alike that names a
+/// sibling's row. A path no row can spell (a `..`) keeps its lossy text, which matches none.
+pub(crate) fn row_text_of(path: &Path) -> String {
+    AppPathBuf::from_native_row(path)
+        .map_or_else(|_| path.to_string_lossy().into_owned(), |row| row.wire().into_owned())
+}
 
 impl Inner {
     /// [`Self::insert_entry_sorted_since`] for a patch: never skipped.
@@ -55,18 +65,18 @@ impl Inner {
         let collator = self.collator();
         let mut cache = self.write_cache();
         let (listing, publish) = cache.get_mut(listing_id)?;
-        if listing.patched_since(&entry.name, since) {
+        if listing.patched_since(&entry.listed_name(), since) {
             return None;
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        listing.note_patch(&entry.name, self.read_generation_now(), || {
+        listing.note_patch(&entry.listed_name(), self.read_generation_now(), || {
             Observed::Present(Box::new(entry.clone()))
         });
 
         // Don't insert if an entry with this path already exists. Asked BEFORE
         // `entries_mut` drops the path map, so the guard rides one when it's there.
-        if listing.index_of_path(&entry.path).is_some() {
+        if listing.index_of_path(&entry.path.wire()).is_some() {
             return None;
         }
 
@@ -107,13 +117,13 @@ impl Inner {
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
 
-        let path_strings: Vec<String> = paths.iter().map(|path| path.to_string_lossy().into_owned()).collect();
+        let path_strings: Vec<String> = paths.iter().map(|path| row_text_of(path)).collect();
         let found = listing.indices_of_paths(path_strings.iter().map(String::as_str));
         // Every path, held or not: a re-read in flight may have seen one this
         // listing never held, and its landing must check it again. A held one goes
-        // by its row's own name and path. An unheld one goes by the watcher's, and
-        // only when that's plain UTF-8: a lossy name would check the wrong item, so
-        // its landing re-reads instead.
+        // by its row's own name and path. An unheld one goes by the watcher's, spelled
+        // as a row spells it (a name that isn't Unicode text by its escape); one no row
+        // can spell (a `..`) has its landing re-read instead.
         if listing.tracks_patches() {
             let noted: Vec<Option<(String, String)>> = paths
                 .iter()
@@ -121,9 +131,13 @@ impl Inner {
                 .map(|(path, index)| match index {
                     Some(index) => {
                         let row = &listing.entries()[*index];
-                        Some((row.name.clone(), row.path.clone()))
+                        Some((row.listed_name().into_owned(), row.path.wire().into_owned()))
                     }
-                    None => Some((path.file_name()?.to_str()?.to_owned(), path.to_str()?.to_owned())),
+                    None => {
+                        let name = AppNameBuf::from_native_os(path.file_name()?).ok()?;
+                        let row = AppPathBuf::from_native_row(path).ok()?;
+                        Some((name.wire().into_owned(), row.wire().into_owned()))
+                    }
                 })
                 .collect();
             let now = self.read_generation_now();
@@ -198,11 +212,14 @@ impl Inner {
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        let found = listing.entries().iter().position(|e| last_name(&e.path) == Some(name));
+        let found = listing
+            .entries()
+            .iter()
+            .position(|e| last_name(&e.path.wire()) == Some(name));
         // A held row is checked through its own path; an unheld name only by
         // trusting this patch, since the notifier's parent may be spelled
         // differently from the listing's (MTP).
-        let row_path = found.map(|idx| listing.entries()[idx].path.clone());
+        let row_path = found.map(|idx| listing.entries()[idx].path.wire().into_owned());
         listing.note_patch(name, self.read_generation_now(), || Observed::Gone { path: row_path });
         let idx = found?;
         let rows = PaneRows {
@@ -245,12 +262,12 @@ impl Inner {
         let collator = self.collator();
         let mut cache = self.write_cache();
         let (listing, publish) = cache.get_mut(listing_id)?;
-        if listing.patched_since(&new_entry.name, since) {
+        if listing.patched_since(&new_entry.listed_name(), since) {
             return None;
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        listing.note_patch(&new_entry.name, self.read_generation_now(), || {
+        listing.note_patch(&new_entry.listed_name(), self.read_generation_now(), || {
             Observed::Present(Box::new(new_entry.clone()))
         });
 
@@ -260,7 +277,7 @@ impl Inner {
         // walk. Still true when the mutation lands, because the cache write
         // lock is held across both, and a modify that finds nothing now leaves both
         // maps standing rather than dropping them for a listing it never touched.
-        let idx = listing.index_of_path(&new_entry.path)?;
+        let idx = listing.index_of_path(&new_entry.path.wire())?;
         let old = &listing.entries()[idx];
         let sort_relevant_changed = sort_key_changed(old, &new_entry, &sort);
 
@@ -323,14 +340,14 @@ impl Inner {
         let Some(listing) = cache.get(listing_id) else {
             return;
         };
-        let Some(index) = listing.index_of_path(&entry.path) else {
+        let Some(index) = listing.index_of_path(&entry.path.wire()) else {
             return;
         };
         let cached = &listing.entries()[index];
         if entry.tags.is_empty() && !cached.tags.is_empty() {
             entry.tags = cached.tags.clone();
         }
-        if cached.is_package && !entry.is_package && cached.name == entry.name {
+        if cached.is_package && !entry.is_package && cached.listed_name() == entry.listed_name() {
             entry.set_package(true);
         }
     }
@@ -358,7 +375,8 @@ impl Inner {
                     continue;
                 };
                 let mut entry = listing.entries()[index].clone();
-                if !cmdr_fs::file_extension::needs_package_lookup(&entry.name) || !entry.set_package(is_package) {
+                let needs_lookup = cmdr_fs::file_extension::needs_package_lookup(&entry.name.wire());
+                if !needs_lookup || !entry.set_package(is_package) {
                     continue;
                 }
                 entry

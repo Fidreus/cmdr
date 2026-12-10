@@ -57,7 +57,7 @@ async fn sibling_names(parent: &dyn Volume, archive_path: &Path) -> Vec<String> 
         .await
         .expect("list parent dir")
         .into_iter()
-        .map(|e| e.name)
+        .map(|e| e.name.wire().into_owned())
         .collect()
 }
 
@@ -73,8 +73,8 @@ async fn compress_onto_a_remote_parent_spools_then_packs_local_files() {
     let start = engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("one.txt"), PathBuf::from("two.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["one.txt", "two.txt"]),
             archive_path.clone(),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -197,8 +197,8 @@ async fn cancel_during_remote_close_does_not_publish_or_complete() {
     let start = engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("one.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["one.txt"]),
             archive_path.clone(),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -257,8 +257,8 @@ async fn compress_onto_a_remote_parent_overwrites_an_existing_zip_with_a_fresh_a
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("new.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["new.txt"]),
             archive_path.clone(),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -307,8 +307,8 @@ async fn a_publication_refusal_recovers_and_names_the_displaced_original() {
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("new.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["new.txt"]),
             archive_path.clone(),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -364,8 +364,8 @@ async fn compress_onto_an_mtp_style_remote_parent_spools_and_packs() {
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("photo.raw")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["photo.raw"]),
             archive_path.clone(),
             parent_id.clone(),
             ConflictResolution::Overwrite,
@@ -529,8 +529,8 @@ async fn compress_to_share(engine: &TestOperations, parent_id: &str, name: &str)
     engine
         .compress_start(
             Arc::clone(&events) as Arc<dyn OperationEventSink>,
-            source_volume,
-            vec![PathBuf::from("new.txt")],
+            Arc::clone(&source_volume),
+            crate::testing::local_sources(&source_volume, &["new.txt"]),
             in_share(name),
             parent_id.to_string(),
             ConflictResolution::Overwrite,

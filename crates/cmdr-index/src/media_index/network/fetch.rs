@@ -29,7 +29,7 @@
 //! OCR worker thread — so a hung transport can never stall OCR of other (local)
 //! volumes.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, NotAnAppPath, PathFlavor};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -240,18 +240,27 @@ async fn read_via_volume(
 /// The mount-absolute path text the enrich layer joined ([`os_join`]: a volume's root
 /// plus an index-relative row path) as the app path the volume reads.
 ///
-/// Every escape-range code point in the text is LITERAL (the index's rows are lossy
-/// text, and no escape exists before they go live), escaped through the host's namer:
-/// the spelling the bridge's `legacy_unchecked` gave the same text, so the volume sees
-/// the bytes it did. Read in the host's grammar first, then as a POSIX path, the
-/// in-memory and test volumes' `/` root, which is a valid value on every host but the
-/// Windows grammar refuses (`WrongFlavor`). Normalized on the way (`//`, `.`, and a
-/// trailing `/` fold away), which only respells a path the join never makes.
+/// The text is app spelling, escapes live: the index keys a row by its `wire()`
+/// (`stored_name`), and a volume root is its app path. A `/`-led text reads as a POSIX
+/// path, the in-memory and test volumes' `/` root, which is a valid value on every host
+/// but the Windows grammar refuses; anything else reads in the host's grammar. Normalized
+/// on the way (`//`, `.`, and a trailing `/` fold away), which only respells a path the
+/// join never makes.
 fn mount_absolute_app_path(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
-    match AppPathBuf::from_external_text(text, PathFlavor::HOST, Namer::HOST) {
-        Err(NotAnAppPath::WrongFlavor) => AppPathBuf::from_external_text(text, PathFlavor::Posix, Namer::HOST),
-        read => read,
-    }
+    mount_absolute_app_path_as(text, PathFlavor::HOST)
+}
+
+/// [`mount_absolute_app_path`] on a `host` of either flavor, so both hosts' answers are pinned
+/// on every OS.
+///
+/// The text's shape picks the grammar, ❌ never a retry on the Windows grammar's refusal: that
+/// grammar refuses any `\` (`Backslash`) before it looks at the root, so a POSIX `/DCIM/a\b.jpg`
+/// never reached the `WrongFlavor` fallback on Windows, where `\` is a name character of the
+/// POSIX path. A single leading `/` is a POSIX path on every host; a `//` (UNC on Windows, `/` on
+/// POSIX), a drive, or a scheme reads in the host's grammar.
+fn mount_absolute_app_path_as(text: &str, host: PathFlavor) -> Result<AppPathBuf, NotAnAppPath> {
+    let posix_shaped = text.starts_with('/') && !text.starts_with("//");
+    AppPathBuf::parse(text, if posix_shaped { PathFlavor::Posix } else { host })
 }
 
 /// Classify a `VolumeError` from the direct read path — TYPED variants only, the

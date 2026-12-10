@@ -2,7 +2,7 @@
 //! the item's OLD name: renamed where it is first, then moved, so the move never
 //! meets a name it would replace. `DETAILS.md` § "A move that also renames".
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
+use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, ListedFolder, Namer, PathArithmetic};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_fs::log_private::LogPrivate;
@@ -29,8 +29,8 @@ impl MtpVolume {
         to_parent: &str,
         to_name: &str,
     ) -> Result<(), VolumeError> {
-        let from_mtp = from_storage.as_str();
-        let from_parent = folder_or_root(from_storage).as_str();
+        let from_mtp = from_storage.wire();
+        let from_parent = folder_or_root(from_storage).wire();
         let source_folder = cmdr_fs::twin_path::unpicked_app(from).parent().map(AppPath::to_owned);
         let new_name_taken_here = match source_folder.as_deref().and_then(|folder| sibling(folder, to_name)) {
             Some(taken) => self.exists(&taken).await,
@@ -43,10 +43,10 @@ impl MtpVolume {
         };
 
         self.manager
-            .rename_object(&self.device_id, self.storage_id, from_mtp, &interim)
+            .rename_object(&self.device_id, self.storage_id, &from_mtp, &interim)
             .await
             .map_err(map_mtp_error)?;
-        let renamed = child_of(from_parent, &interim);
+        let renamed = child_of(&from_parent, &interim);
         if let Err(moving) = self
             .manager
             .move_object(&self.device_id, self.storage_id, &renamed, to_parent)
@@ -59,7 +59,7 @@ impl MtpVolume {
             {
                 log::warn!(
                     "MTP rename_then_move: the move failed and the old name couldn't be put back, so {} stays as {}: {back:?}",
-                    LogPrivate::path(from.as_str()),
+                    LogPrivate::path(from),
                     LogPrivate::name(&interim),
                 );
             }
@@ -82,12 +82,12 @@ impl MtpVolume {
 
 /// `name` (a name the storage path already split off, so one plain name, as the device
 /// spells it) beside the other items in the app folder `folder`, joined as that folder
-/// joins (`ListedFolder`) through the listed-name door, so a name holding an escape-range
-/// code point names what the app holds for it (#1310). `None` only for a name a drive or
+/// joins (`ListedFolder`), spelled through MTP's own alphabet (`Namer::Units`), so a name
+/// holding an escape-range code point names what the app holds for it (#1310). `None` only for a name a drive or
 /// UNC folder can't take, which no MTP path is.
 pub(super) fn sibling(folder: &AppPath, name: &str) -> Option<AppPathBuf> {
     ListedFolder::new(folder)
-        .join(&AppName::from_listed_text(name).ok()?)
+        .join(&AppNameBuf::from_native_text(name, Namer::Units).ok()?)
         .ok()
 }
 

@@ -7,9 +7,13 @@
 
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
+
+use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, PathArithmetic};
+use serde::{Deserialize, Serialize, Serializer};
 
 use crate::state::WriteOperationState;
+use cmdr_fs::ignore_poison::IgnorePoison;
 
 /// Which path space a `+`-line partial lives in, in the shape the builds before
 /// the kinded records wrote it.
@@ -59,6 +63,20 @@ impl Record {
         }
     }
 
+    /// Whether this record's line carries the live tag ([`LIVE_TAG`]): it holds a volume's
+    /// app path in its own spelling, escapes live. A local or mount record holds native paths
+    /// only, which read the same either way, so its line stays byte-identical to what every
+    /// earlier build wrote; a record still holding a pre-flip line's text
+    /// ([`RecordPath::PreFlip`]) goes back untagged, so the next launch reads it as that line
+    /// was read.
+    pub(crate) fn is_tagged_live(&self) -> bool {
+        match self {
+            Self::Legacy(RecordedTemp::OnVolume(_)) => true,
+            Self::Legacy(RecordedTemp::Local(_)) => false,
+            Self::Tracked(item) => matches!(item.home, ItemHome::VolumeSpace { .. }) && !item.holds_pre_flip_text(),
+        }
+    }
+
     /// The record as its own JSON shape. `None` for a path that isn't UTF-8.
     pub(crate) fn encode(&self) -> Option<String> {
         match self {
@@ -80,17 +98,16 @@ impl Record {
     /// Whether this record names `path` on `volume_id`, compared in the
     /// record's own path space: as is for a volume's namespace, relative to
     /// `root` for a mount (the way [`RecordHome::record_path`] stated it).
-    pub(crate) fn names(&self, volume_id: &str, root: &Path, path: &Path) -> bool {
+    pub(crate) fn names(&self, volume_id: &str, root: &AppPath, path: &AppPath) -> bool {
         match self {
             Self::Legacy(RecordedTemp::Local(_)) => false,
-            Self::Legacy(RecordedTemp::OnVolume(temp)) => temp.volume_id == volume_id && temp.path == path,
+            Self::Legacy(RecordedTemp::OnVolume(temp)) => temp.volume_id == volume_id && *temp.path == *path,
             Self::Tracked(item) => match &item.home {
                 ItemHome::Local => false,
-                ItemHome::VolumeSpace { volume_id: id } => {
-                    id == volume_id && RecordHome::volume_space(id).record_path(path) == item.path
-                }
+                ItemHome::VolumeSpace { volume_id: id } => id == volume_id && item.path.may_be_app(path),
                 ItemHome::Mount { volume_id: id } => {
-                    id == volume_id && RecordHome::mount(id, root).record_path(path) == item.path
+                    id == volume_id
+                        && mount_record_path(id, root, path).is_some_and(|stated| item.path.is_native(&stated))
                 }
             },
         }
@@ -98,19 +115,19 @@ impl Record {
 
     /// Whether this record's thing sits directly in `folder` on `volume_id`,
     /// compared in the record's own path space, as [`Self::names`] compares.
-    pub(crate) fn sits_in(&self, volume_id: &str, root: &Path, folder: &Path) -> bool {
+    pub(crate) fn sits_in(&self, volume_id: &str, root: &AppPath, folder: &AppPath) -> bool {
         let Self::Tracked(item) = self else {
             return false;
         };
-        let in_record_space = match &item.home {
-            ItemHome::Local => return false,
-            ItemHome::VolumeSpace { volume_id: id } if id == volume_id => {
-                RecordHome::volume_space(id).record_path(folder)
+        match (&item.home, &item.path) {
+            (ItemHome::VolumeSpace { volume_id: id }, path) if id == volume_id => {
+                path.readings().iter().any(|path| path.parent() == Some(folder))
             }
-            ItemHome::Mount { volume_id: id } if id == volume_id => RecordHome::mount(id, root).record_path(folder),
-            ItemHome::VolumeSpace { .. } | ItemHome::Mount { .. } => return false,
-        };
-        item.path.parent() == Some(in_record_space.as_path())
+            (ItemHome::Mount { volume_id: id }, RecordPath::Native(path)) if id == volume_id => {
+                mount_record_path(id, root, folder).is_some_and(|stated| path.parent() == Some(stated.as_path()))
+            }
+            _ => false,
+        }
     }
 
     /// The path the record names, as the record holds it (relative to its
@@ -121,14 +138,163 @@ impl Record {
     ///
     /// [`Located`]: super::in_flight_sweep
     #[cfg(test)]
-    pub(crate) fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> RecordPath {
         match self {
-            Self::Legacy(RecordedTemp::Local(path)) => path,
-            Self::Legacy(RecordedTemp::OnVolume(temp)) => &temp.path,
-            Self::Tracked(item) => &item.path,
+            Self::Legacy(RecordedTemp::Local(path)) => RecordPath::Native(path.clone()),
+            Self::Legacy(RecordedTemp::OnVolume(temp)) => RecordPath::App(temp.path.clone()),
+            Self::Tracked(item) => item.path.clone(),
         }
     }
 }
+
+/// `path` on a mount whose root is `root`, stated as that mount's records state it
+/// (relative to the root, [`RecordHome::record_path`]), in its native spelling. `None` for
+/// a path this host can't spell, which no mount's record names.
+fn mount_record_path(volume_id: &str, root: &AppPath, path: &AppPath) -> Option<PathBuf> {
+    Some(RecordHome::mount(volume_id, &native(root)?).record_path(&native(path)?))
+}
+
+/// A local path as the native value a mount's records and the local surface speak, at
+/// the native door (`to_native`): the records' one crossing out. Only this machine's own
+/// paths come here (a mount's root, a path on it); a volume's own namespace stays typed
+/// ([`RecordPath::App`]). A bridge value's trailing `/` or `.` drops first, as the
+/// records' `Path::strip_prefix` dropped it. `None` for one this host can't spell (or a
+/// `..`, which no record holds), so no native record names it.
+pub(crate) fn native(path: &AppPath) -> Option<PathBuf> {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        path.to_canonical().ok()?.to_native().ok()
+    }
+    // A page in the browser has no local disk, so no mount record names anything there.
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = path;
+        None
+    }
+}
+
+/// A path as a record holds it, in its home's own space ([`ItemHome`]).
+///
+/// ❗ The variant follows the home, ❌ never the text: a local or mount home's paths are
+/// this machine's own (native, a mount's relative to its root), and a volume's own
+/// namespace holds the app path its producer addressed the volume with. So a POSIX
+/// server's name keeps its exact app spelling in memory on every host: a `std::path`
+/// value read back through the bridge has no spelling for a byte escape on Windows, and
+/// came back as a different name.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum RecordPath {
+    /// This machine's own path: absolute for [`ItemHome::Local`], relative to the mount
+    /// root (or whole, when it wasn't under it) for [`ItemHome::Mount`].
+    Native(PathBuf),
+    /// A path in a volume's own namespace ([`ItemHome::VolumeSpace`]).
+    App(AppPathBuf),
+    /// A volume path from a line written BEFORE escapes went live (an unmarked line,
+    /// [`LineSpelling::PreFlip`]) that holds an escape-range code point, kept as that line's
+    /// text: there every such code point is LITERAL (no escape existed yet), and which escape
+    /// spells it depends on the volume's namer, which only the volume knows
+    /// ([`Self::in_volume`], once it's here). ❌ Never read live: `caf\u{10FEE9}` would name
+    /// the byte `E9`, a different file the sweep would then delete or rename.
+    PreFlip(String),
+}
+
+impl RecordPath {
+    /// The native path, when the record holds one.
+    pub(crate) fn native(&self) -> Option<&Path> {
+        match self {
+            Self::Native(path) => Some(path),
+            Self::App(_) | Self::PreFlip(_) => None,
+        }
+    }
+
+    /// The app path in the volume whose names `namer` spells: the path itself, or a
+    /// [`Self::PreFlip`] text read literally through `namer`. `None` for a native path, or a
+    /// pre-flip text that's no app path.
+    pub(crate) fn in_volume(&self, namer: Namer) -> Option<Cow<'_, AppPath>> {
+        match self {
+            Self::App(path) => Some(Cow::Borrowed(path)),
+            Self::PreFlip(text) => lines::read_literal(text, namer).ok().map(Cow::Owned),
+            Self::Native(_) => None,
+        }
+    }
+
+    /// Every app path this record may name with no volume to ask: its own, or a
+    /// [`Self::PreFlip`] text read through either alphabet. A question that can't wait for
+    /// the volume (is this name recorded? does it sit in this folder?) answers yes when any
+    /// reading does, so a pre-flip record over-protects, ❌ never leaves an aside or a
+    /// landing unrecorded for a by-name reap.
+    fn readings(&self) -> Vec<Cow<'_, AppPath>> {
+        match self {
+            Self::App(path) => vec![Cow::Borrowed(path.as_app_path())],
+            Self::PreFlip(_) => [Namer::Bytes, Namer::Units]
+                .into_iter()
+                .filter_map(|namer| self.in_volume(namer))
+                .collect(),
+            Self::Native(_) => Vec::new(),
+        }
+    }
+
+    /// The path as a `std::path` value, whichever space it's in: a test's way to
+    /// compare it to the spelling a producer held beside it. A volume path crosses as
+    /// the engine holds it (`engine_path`): a share's `/a` is
+    /// no path this host spells on Windows, so `to_native` would refuse it.
+    #[cfg(test)]
+    pub(crate) fn to_path_buf(&self) -> PathBuf {
+        match self {
+            Self::Native(path) => path.clone(),
+            Self::App(path) => crate::wire_paths::engine_path(path),
+            Self::PreFlip(text) => PathBuf::from(text),
+        }
+    }
+
+    /// Whether this may be the volume-space record of `path` ([`Self::readings`]).
+    fn may_be_app(&self, path: &AppPath) -> bool {
+        self.readings().iter().any(|held| **held == *path)
+    }
+
+    /// Whether this is the native record of `path`.
+    fn is_native(&self, path: &Path) -> bool {
+        matches!(self, Self::Native(held) if held == path)
+    }
+}
+
+/// The inner path's own `Debug`, so a log line reads as it did when records held
+/// `PathBuf`s.
+impl std::fmt::Debug for RecordPath {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Native(path) => path.fmt(f),
+            Self::App(path) => path.fmt(f),
+            Self::PreFlip(text) => text.fmt(f),
+        }
+    }
+}
+
+/// The line's text: a native path's own (`PathBuf`'s, which refuses one that isn't UTF-8),
+/// a volume path's literal text ([`AppPath::to_text`], which refuses one that isn't Unicode
+/// text). Either refusal leaves the record off the log (`Record::encode`'s `None`), ❌
+/// never a lossy look-alike.
+impl Serialize for RecordPath {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Native(path) => path.serialize(serializer),
+            Self::App(path) => serialize_app(path, serializer),
+            // The line's own text back, written unmarked ([`Record::spelling`]).
+            Self::PreFlip(text) => serializer.serialize_str(text),
+        }
+    }
+}
+
+/// A volume path's line text ([`RecordPath`]'s `Serialize`).
+fn serialize_app<S: Serializer>(path: &AppPath, serializer: S) -> Result<S::Ok, S::Error> {
+    let text = path
+        .to_text()
+        .map_err(|_| serde::ser::Error::custom("the path isn't Unicode text"))?;
+    serializer.serialize_str(&text)
+}
+
+#[path = "in_flight_record_lines.rs"]
+mod lines;
+pub(crate) use lines::{LIVE_TAG, LineSpelling};
 
 /// One partial as the old lines hold it.
 ///
@@ -136,7 +302,7 @@ impl Record {
 /// apart on disk and keeps a local record byte-identical to what every earlier
 /// build wrote.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, try_from = "lines::StoredTemp")]
 pub(crate) enum RecordedTemp {
     /// A path on the local filesystem.
     ///
@@ -155,29 +321,44 @@ pub(crate) struct VolumeTemp {
     /// The volume ID the path belongs to (`cmdr_fs::volume::ids`).
     pub(crate) volume_id: String,
     /// The path, in that volume's own space.
-    pub(crate) path: PathBuf,
+    #[serde(serialize_with = "serialize_app")]
+    pub(crate) path: AppPathBuf,
 }
 
 /// Something on disk that isn't the user's file under its own name yet, with the
 /// kind that decides what a sweep may do to it.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "lines::StoredItem")]
 pub(crate) struct TrackedItem {
     /// What it is, and whatever that kind needs to decide its fate.
     #[serde(flatten)]
     pub(crate) kind: ItemKind,
     /// Which path space [`path`](Self::path) is in.
     pub(crate) home: ItemHome,
-    /// Where it is: the absolute path for [`ItemHome::Local`], and a path
-    /// relative to the volume's root otherwise, so a drive that comes back at a
-    /// different mount point is still found.
-    pub(crate) path: PathBuf,
+    /// Where it is: the absolute path for [`ItemHome::Local`], a path relative to
+    /// the mount's root for [`ItemHome::Mount`] (so a drive that comes back at a
+    /// different mount point is still found), and the volume's own app path for
+    /// [`ItemHome::VolumeSpace`].
+    pub(crate) path: RecordPath,
+}
+
+impl TrackedItem {
+    /// Whether a path this item holds is still a pre-flip line's text, which only its
+    /// volume's namer reads ([`RecordPath::PreFlip`]).
+    pub(crate) fn holds_pre_flip_text(&self) -> bool {
+        let pre_flip = |path: &RecordPath| matches!(path, RecordPath::PreFlip(_));
+        pre_flip(&self.path) || self.kind.destination().is_some_and(pre_flip)
+    }
 }
 
 /// What a recorded thing IS, which is what decides whether a sweep may remove
 /// it, must put it back, or must leave it exactly where it is.
 ///
 /// ❗ Every `destination` here is stored in the same path space as its item's
-/// own path, because an aside is always a sibling of what it displaced.
+/// own path, because an aside is always a sibling of what it displaced. `P` is
+/// that space's path: a [`RecordPath`] in a record, a native `PathBuf` from the
+/// local engine (`in_flight_temps::track`), an app path from a volume one
+/// (`in_flight_temps::track_in`).
 ///
 /// ❗ **The variant order is the sweep's order** (a volume's records come out of
 /// a `BTreeSet`, and `TrackedItem` orders by kind first): a [`Landing`] settles
@@ -189,7 +370,7 @@ pub(crate) struct TrackedItem {
 /// [`FileAside`]: ItemKind::FileAside
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub(crate) enum ItemKind {
+pub(crate) enum ItemKind<P = RecordPath> {
     /// A staged write: bytes on their way in, which nothing else has. A leftover
     /// is garbage.
     Temp,
@@ -200,7 +381,7 @@ pub(crate) enum ItemKind {
     /// The cross-volume engine re-records its `Temp` as this
     /// (`transfer/staged_write.rs::land`).
     Landing {
-        destination: PathBuf,
+        destination: P,
         /// The temp's size when it was recorded, so the sweep can tell the
         /// bytes we wrote from anything else wearing the name.
         expected_size: u64,
@@ -212,28 +393,28 @@ pub(crate) enum ItemKind {
     /// end up at. The only kind whose destination can be checked against a
     /// number.
     FileAside {
-        destination: PathBuf,
+        destination: P,
         /// The complete replacement's size in bytes, so the sweep can tell a
         /// landing that finished from one that stopped part-way.
         expected_size: u64,
     },
     /// The file `overwrite::displace_with_directory` moved aside so a folder
     /// could be built at its name, leaf by leaf over the rest of the copy.
-    DisplacedFile { destination: PathBuf },
+    DisplacedFile { destination: P },
     /// The entry `overwrite::safe_overwrite_dir` set aside while its closure
     /// materialized the replacement.
-    DirOverwriteAside { destination: PathBuf },
+    DirOverwriteAside { destination: P },
     /// The destination a same-volume Overwrite renamed aside to free the name
     /// for the rename that replaces it
     /// (`transfer/volume/displaced_destination.rs`).
-    VolumeAside { destination: PathBuf },
+    VolumeAside { destination: P },
     /// A cross-filesystem move's `.cmdr-staging-<op>` folder. ❗ The sweep only
     /// ever `remove_dir`s one: a destination that left before Phase 3 leaves a
     /// whole staged tree in here, and it can be the only copy.
     StagingDir,
 }
 
-impl ItemKind {
+impl<P> ItemKind<P> {
     /// Whether this item holds bytes the user is missing from its folder: an
     /// original set aside under a `.cmdr-temp-*` name so a replacement could
     /// take its name, or a complete landing on its way to its name.
@@ -250,7 +431,7 @@ impl ItemKind {
 
     /// Where this item belongs if it has to go back, for the kinds that
     /// displaced something.
-    pub(crate) fn destination(&self) -> Option<&Path> {
+    pub(crate) fn destination(&self) -> Option<&P> {
         match self {
             Self::Temp | Self::StagingDir => None,
             Self::FileAside { destination, .. }
@@ -263,20 +444,33 @@ impl ItemKind {
 
     /// The same kind with its destination stated in another path space, for the
     /// hop from a producer's absolute paths into a record's.
-    pub(crate) fn with_destination(self, moved: PathBuf) -> Self {
+    pub(crate) fn map_destination<Q>(self, moved: impl FnOnce(P) -> Q) -> ItemKind<Q> {
         match self {
-            Self::FileAside { expected_size, .. } => Self::FileAside {
-                destination: moved,
+            Self::FileAside {
+                destination,
+                expected_size,
+            } => ItemKind::FileAside {
+                destination: moved(destination),
                 expected_size,
             },
-            Self::Landing { expected_size, .. } => Self::Landing {
-                destination: moved,
+            Self::Landing {
+                destination,
+                expected_size,
+            } => ItemKind::Landing {
+                destination: moved(destination),
                 expected_size,
             },
-            Self::DisplacedFile { .. } => Self::DisplacedFile { destination: moved },
-            Self::DirOverwriteAside { .. } => Self::DirOverwriteAside { destination: moved },
-            Self::VolumeAside { .. } => Self::VolumeAside { destination: moved },
-            other => other,
+            Self::DisplacedFile { destination } => ItemKind::DisplacedFile {
+                destination: moved(destination),
+            },
+            Self::DirOverwriteAside { destination } => ItemKind::DirOverwriteAside {
+                destination: moved(destination),
+            },
+            Self::VolumeAside { destination } => ItemKind::VolumeAside {
+                destination: moved(destination),
+            },
+            Self::Temp => ItemKind::Temp,
+            Self::StagingDir => ItemKind::StagingDir,
         }
     }
 }
@@ -317,8 +511,9 @@ impl ItemHome {
     }
 }
 
-/// The path space one producer's absolute paths get recorded in, and the root
-/// they're stated relative to.
+/// The path space the local engine's absolute paths get recorded in (the local
+/// disk, or a mount that can leave), and the root they're stated relative to. A
+/// volume's own namespace is a [`VolumeHome`].
 #[derive(Clone)]
 pub(crate) struct RecordHome {
     pub(crate) home: ItemHome,
@@ -331,17 +526,6 @@ impl RecordHome {
     pub(crate) fn local() -> Self {
         Self {
             home: ItemHome::Local,
-            root: None,
-        }
-    }
-
-    /// A volume's own namespace, whose paths are already stated the way that
-    /// volume wants them.
-    pub(crate) fn volume_space(volume_id: &str) -> Self {
-        Self {
-            home: ItemHome::VolumeSpace {
-                volume_id: volume_id.to_string(),
-            },
             root: None,
         }
     }
@@ -369,6 +553,29 @@ impl RecordHome {
     }
 }
 
+/// A volume's own namespace ([`ItemHome::VolumeSpace`]): where a volume engine
+/// records, its paths the app paths it addresses that volume with.
+#[derive(Clone, Debug)]
+pub(crate) struct VolumeHome {
+    volume_id: String,
+}
+
+impl VolumeHome {
+    /// `volume_id`'s own namespace.
+    pub(crate) fn new(volume_id: &str) -> Self {
+        Self {
+            volume_id: volume_id.to_string(),
+        }
+    }
+
+    /// The home a record of it names.
+    pub(crate) fn home(&self) -> ItemHome {
+        ItemHome::VolumeSpace {
+            volume_id: self.volume_id.clone(),
+        }
+    }
+}
+
 /// The path space a cross-volume operation's staged partials live in: the
 /// DESTINATION volume's, since a staged temp is a sibling of the file being
 /// written (`transfer/staged_write.rs`).
@@ -378,8 +585,8 @@ impl RecordHome {
 /// ledger then skips the path rather than guessing at a path space (see
 /// `in_flight_temps::track_temp`); the operation's own in-memory ledger still
 /// carries it, and that one deletes through the volume handle it already holds.
-pub(crate) fn dest_home(state: &WriteOperationState) -> Option<RecordHome> {
-    state.dest_volume_id().map(RecordHome::volume_space)
+pub(crate) fn dest_home(state: &WriteOperationState) -> Option<VolumeHome> {
+    state.dest_volume_id().map(VolumeHome::new)
 }
 
 /// Where a LOCAL-filesystem path this operation writes belongs in the ledger.
@@ -410,17 +617,64 @@ pub(crate) fn home_for(state: &WriteOperationState, path: &Path) -> RecordHome {
 /// data-safety decision with three different answers (`in_flight_temps::retire`,
 /// `in_flight_temps::keep_for_arrival`, or leaving it recorded for the next
 /// launch), and a guard would silently pick one of them on every early return.
+///
+/// `A` is where its producer holds the thing: a native `PathBuf` for the local
+/// engine, the app path a volume engine addresses its volume with
+/// (`AppPathBuf`).
 #[derive(Clone, Debug)]
-pub(crate) struct TrackedRecord {
+pub(crate) struct TrackedRecord<A = PathBuf> {
     pub(crate) record: Record,
-    /// Where the thing is on THIS machine right now, so the producer doesn't
-    /// have to re-derive it from the record's path space.
-    pub(crate) absolute: PathBuf,
+    /// Where the thing is right now, as its producer holds it, so the producer
+    /// doesn't have to re-derive it from the record's path space.
+    pub(crate) absolute: A,
 }
 
 impl TrackedRecord {
     /// Where the thing is on this machine.
     pub(crate) fn absolute(&self) -> &Path {
         &self.absolute
+    }
+}
+
+/// Drops `temp` from the operation's in-memory list of a volume's temps
+/// (`WriteOperationState::in_flight_volume_temps`).
+pub(crate) fn unlist_volume_temp(state: &WriteOperationState, temp: &AppPath) {
+    state
+        .in_flight_volume_temps
+        .lock_ignore_poison()
+        .retain(|listed| **listed != *temp);
+}
+
+/// Where a producer holds what it recorded ([`TrackedRecord`]'s `A`), and the
+/// operation's in-memory temp list that spelling goes on: the local engine's
+/// native paths on `in_flight_temps`, a volume engine's app paths on
+/// `in_flight_volume_temps`.
+pub(crate) trait Listed: Clone + PartialEq {
+    /// Puts this temp on its list.
+    fn list(self, state: &WriteOperationState);
+    /// Takes this temp off its list.
+    fn unlist(&self, state: &WriteOperationState);
+}
+
+impl Listed for PathBuf {
+    fn list(self, state: &WriteOperationState) {
+        state.in_flight_temps.lock_ignore_poison().push(self);
+    }
+
+    fn unlist(&self, state: &WriteOperationState) {
+        state
+            .in_flight_temps
+            .lock_ignore_poison()
+            .retain(|listed| listed != self);
+    }
+}
+
+impl Listed for AppPathBuf {
+    fn list(self, state: &WriteOperationState) {
+        state.in_flight_volume_temps.lock_ignore_poison().push(self);
+    }
+
+    fn unlist(&self, state: &WriteOperationState) {
+        unlist_volume_temp(state, self);
     }
 }

@@ -17,6 +17,8 @@ macos	⌥Backspace	text field
 macos	⌘⌥Backspace	text field
 macos	⌘Delete	text field
 macos	⌥Delete	text field
+macos	⌘Z	text field
+macos	⌘⇧N	text field
 windows	Ctrl+C	text field
 windows	Ctrl+Insert	text field
 windows	Ctrl+←	text field
@@ -31,6 +33,7 @@ windows	Ctrl+Home	text field
 windows	Ctrl+End	text field
 windows	Ctrl+Shift+Home	text field
 windows	Ctrl+Shift+End	text field
+windows	Ctrl+Z	text field
 windows	Ctrl+Backspace	text field
 windows	Ctrl+Delete	text field
 windows	Shift+Delete	text field
@@ -38,6 +41,8 @@ windows	Ctrl+Shift+V	text field
 windows	Shift+F10	text field
 windows	ContextMenu	text field
 windows	Ctrl+I	text field
+windows	Ctrl+Shift+N	text field
+windows	Alt+Enter	text field
 windows	Escape	About window
 windows	↑	Operation queue window
 windows	↓	Operation queue window
@@ -70,6 +75,7 @@ linux	Ctrl+Home	text field
 linux	Ctrl+End	text field
 linux	Ctrl+Shift+Home	text field
 linux	Ctrl+Shift+End	text field
+linux	Ctrl+Z	text field
 linux	Ctrl+Backspace	text field
 linux	Ctrl+Delete	text field
 linux	Shift+Delete	text field
@@ -77,6 +83,8 @@ linux	Ctrl+Shift+V	text field
 linux	Shift+F10	text field
 linux	ContextMenu	text field
 linux	Ctrl+I	text field
+linux	Ctrl+Shift+N	text field
+linux	Alt+Enter	text field
 linux	Escape	About window
 linux	↑	Operation queue window
 linux	↓	Operation queue window

@@ -6,18 +6,16 @@ use super::*;
 use crate::app_path;
 use crate::app_path::{AppName, PathArithmetic as _};
 use crate::entry::FileEntry;
+use crate::testing::app_path_of_wire;
 use std::path::Path;
 
 #[tokio::test]
 async fn test_new_creates_empty_volume() {
     let volume = InMemoryVolume::new("Test");
     assert_eq!(volume.name(), "Test");
-    assert_eq!(volume.root().as_std_legacy(), Path::new("/"));
+    assert_eq!(volume.root(), app_path!("/"));
 
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert!(entries.is_empty());
 }
 
@@ -31,7 +29,7 @@ async fn test_with_entries_populates_volume() {
             permissions: 0o644,
             owner: "testuser".to_string(),
             group: "staff".to_string(),
-            ..FileEntry::new("test.txt".to_string(), "/test.txt".to_string(), false, false)
+            ..FileEntry::test_row("test.txt", "/test.txt", false, false)
         },
         FileEntry {
             modified_at: Some(1_640_000_000),
@@ -39,15 +37,12 @@ async fn test_with_entries_populates_volume() {
             permissions: 0o755,
             owner: "testuser".to_string(),
             group: "staff".to_string(),
-            ..FileEntry::new("folder".to_string(), "/folder".to_string(), true, false)
+            ..FileEntry::test_row("folder", "/folder", true, false)
         },
     ];
 
     let volume = InMemoryVolume::with_entries("Test", entries);
-    let result = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let result = volume.list_directory(app_path!("/"), None).await.unwrap();
 
     assert_eq!(result.len(), 2);
     // Directories should be first (sorted)
@@ -60,23 +55,17 @@ async fn test_with_entries_populates_volume() {
 #[tokio::test]
 async fn test_with_file_count_creates_correct_number() {
     let volume = InMemoryVolume::with_file_count("Test", 100);
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
 
     assert_eq!(entries.len(), 100);
-    assert!(entries[0].name.starts_with("file_"));
+    assert!(entries[0].name.wire().starts_with("file_"));
 }
 
 #[tokio::test]
 async fn test_with_file_count_stress_test() {
     // Verify we can handle large file counts for stress testing
     let volume = InMemoryVolume::with_file_count("Test", 50_000);
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
 
     assert_eq!(entries.len(), 50_000);
 }
@@ -88,13 +77,17 @@ async fn test_exists_returns_true_for_existing() {
         permissions: 0o644,
         owner: "user".to_string(),
         group: "group".to_string(),
-        ..FileEntry::new("test.txt".to_string(), "/test.txt".to_string(), false, false)
+        ..FileEntry::test_row("test.txt", "/test.txt", false, false)
     }];
 
     let volume = InMemoryVolume::with_entries("Test", entries);
 
     assert!(volume.exists(app_path!("/test.txt")).await);
-    assert!(volume.exists(&AppPath::legacy_unchecked(Path::new("test.txt"))).await); // Relative path
+    assert!(
+        volume
+            .exists(&AppPath::from_listed_row("test.txt").expect("a relative row"))
+            .await
+    ); // Relative path
 }
 
 /// Regression anchor: the root has no stored entry, and `exists` once answered
@@ -120,7 +113,7 @@ async fn test_get_metadata_returns_correct_entry() {
         permissions: 0o644,
         owner: "user".to_string(),
         group: "group".to_string(),
-        ..FileEntry::new("test.txt".to_string(), "/test.txt".to_string(), false, false)
+        ..FileEntry::test_row("test.txt", "/test.txt", false, false)
     }];
 
     let volume = InMemoryVolume::with_entries("Test", entries);
@@ -217,7 +210,7 @@ async fn delete_honors_the_shared_non_recursion_contract() {
         .await
         .unwrap();
 
-    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, Path::new("/album"), "keep.txt").await;
+    conformance::assert_delete_leaves_a_non_empty_dir_intact(&volume, &app_path_of_wire("/album"), "keep.txt").await;
 }
 
 /// The batch delete a move's source sweep uses, over the double whose batches
@@ -240,8 +233,8 @@ async fn delete_files_honors_the_shared_batch_contract() {
 
     conformance::assert_delete_files_removes_exactly_what_it_names(
         &volume,
-        [Path::new("/level/a.txt"), Path::new("/level/b.txt")],
-        Path::new("/level/kept.txt"),
+        [&app_path_of_wire("/level/a.txt"), &app_path_of_wire("/level/b.txt")],
+        &app_path_of_wire("/level/kept.txt"),
     )
     .await;
 }
@@ -261,8 +254,8 @@ async fn rename_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_rename_refuses_an_existing_destination(
         &volume,
-        Path::new("/source.txt"),
-        Path::new("/target.txt"),
+        &app_path_of_wire("/source.txt"),
+        &app_path_of_wire("/target.txt"),
     )
     .await;
 }
@@ -312,7 +305,12 @@ async fn forced_rename_honors_the_shared_non_empty_folder_contract() {
         .unwrap();
 
     for from in ["/source.txt", "/source-dir"] {
-        conformance::assert_forced_rename_keeps_a_non_empty_dir(&volume, Path::new(from), Path::new("/album")).await;
+        conformance::assert_forced_rename_keeps_a_non_empty_dir(
+            &volume,
+            &app_path_of_wire(from),
+            &app_path_of_wire("/album"),
+        )
+        .await;
     }
 }
 
@@ -324,7 +322,7 @@ async fn create_file_honors_the_shared_no_clobber_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_file_refuses_to_clobber(&volume, Path::new("/notes.txt"), b"new").await;
+    conformance::assert_create_file_refuses_to_clobber(&volume, &app_path_of_wire("/notes.txt"), b"new").await;
 }
 
 #[tokio::test]
@@ -334,8 +332,8 @@ async fn write_from_stream_create_new_honors_the_shared_no_clobber_contract() {
 
     conformance::assert_write_from_stream_create_new_refuses_to_clobber(
         &volume,
-        Path::new("/notes.txt"),
-        Path::new("/fresh.txt"),
+        &app_path_of_wire("/notes.txt"),
+        &app_path_of_wire("/fresh.txt"),
         b"new",
     )
     .await;
@@ -349,11 +347,11 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
 
     conformance::assert_write_from_stream_keeps_the_source_date(
         &volume,
-        Path::new("/dated.txt"),
+        &app_path_of_wire("/dated.txt"),
         std::time::Duration::ZERO,
     )
     .await;
-    conformance::assert_read_stream_reports_the_listed_date(&volume, Path::new("/dated.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_date(&volume, &app_path_of_wire("/dated.txt")).await;
 }
 
 /// The landed time an undo rechecks agrees with what the operation log records,
@@ -362,12 +360,15 @@ async fn a_copy_keeps_the_source_date_per_the_shared_contract() {
 /// reporting the landed time).
 #[tokio::test]
 async fn the_landed_time_agrees_with_get_metadata_per_the_shared_contract() {
-    conformance::assert_landed_time_agrees_with_get_metadata(&InMemoryVolume::new("Test"), Path::new("/landed.txt"))
-        .await;
+    conformance::assert_landed_time_agrees_with_get_metadata(
+        &InMemoryVolume::new("Test"),
+        &app_path_of_wire("/landed.txt"),
+    )
+    .await;
     let object_store = InMemoryVolume::new("Bucket")
         .with_listing_upload_time(conformance::SOURCE_DATE_SECS + 86_400)
         .with_landed_times_reported();
-    conformance::assert_landed_time_agrees_with_get_metadata(&object_store, Path::new("/landed.txt")).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&object_store, &app_path_of_wire("/landed.txt")).await;
 }
 
 /// The cell catches the backend #651 was: a listing of upload times and a write
@@ -376,7 +377,7 @@ async fn the_landed_time_agrees_with_get_metadata_per_the_shared_contract() {
 #[should_panic(expected = "the listing must agree with get_metadata")]
 async fn the_landed_time_contract_catches_a_listing_that_disagrees_unreported() {
     let volume = InMemoryVolume::new("Bucket").with_listing_upload_time(conformance::SOURCE_DATE_SECS + 86_400);
-    conformance::assert_landed_time_agrees_with_get_metadata(&volume, Path::new("/landed.txt")).await;
+    conformance::assert_landed_time_agrees_with_get_metadata(&volume, &app_path_of_wire("/landed.txt")).await;
 }
 
 /// And dates a folder, so an engine test can see a copied folder keep its date.
@@ -384,7 +385,8 @@ async fn the_landed_time_contract_catches_a_listing_that_disagrees_unreported() 
 async fn apply_metadata_honors_the_shared_folder_date_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_apply_metadata_dates_a_folder(&volume, Path::new("/dated"), std::time::Duration::ZERO).await;
+    conformance::assert_apply_metadata_dates_a_folder(&volume, &app_path_of_wire("/dated"), std::time::Duration::ZERO)
+        .await;
 }
 
 /// The reference keeps every class a listing shows, as a destination, on a file
@@ -393,9 +395,9 @@ async fn apply_metadata_honors_the_shared_folder_date_contract() {
 async fn the_double_honors_the_shared_metadata_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new("/born")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_apply_metadata_keeps(&volume, &app_path_of_wire("/born")).await;
 }
 
 /// The double stands in for a backend's caps exactly: configured to keep and
@@ -412,9 +414,9 @@ async fn a_double_configured_to_a_backends_caps_honors_them() {
         staged_flags: crate::metadata::UserFlags::NONE,
     });
 
-    conformance::assert_write_from_stream_keeps_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_read_stream_reports_the_listed_metadata(&volume, Path::new("/born.txt")).await;
-    conformance::assert_apply_metadata_keeps(&volume, Path::new("/born")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_read_stream_reports_the_listed_metadata(&volume, &app_path_of_wire("/born.txt")).await;
+    conformance::assert_apply_metadata_keeps(&volume, &app_path_of_wire("/born")).await;
     let carried = volume.carried_metadata(Path::new("/born.txt")).expect("landed");
     // The conformance source's mode is `0600`; a double that kept it would list it.
     assert_ne!(carried.mode, Some(0o600), "a class outside `stores` never lands");
@@ -430,7 +432,7 @@ async fn a_backend_claiming_a_class_it_drops_fails_the_contract() {
     let honors_nothing = InMemoryVolume::new("Liar").with_metadata_caps(MetadataCaps::NONE);
     let liar = ClaimsCreationDates(honors_nothing);
 
-    conformance::assert_write_from_stream_keeps_metadata(&liar, Path::new("/born.txt")).await;
+    conformance::assert_write_from_stream_keeps_metadata(&liar, &app_path_of_wire("/born.txt")).await;
 }
 
 /// The flags and xattrs have no listing field, so the reference pins them here:
@@ -487,7 +489,7 @@ async fn unknown_write_honors_the_shared_early_refusal_contract() {
     let original = b"the user's original bytes";
     volume.create_file(app_path!("/notes.txt"), original).await.unwrap();
 
-    conformance::assert_unknown_write_is_refused_before_io(&volume, Path::new("/notes.txt"), original).await;
+    conformance::assert_unknown_write_is_refused_before_io(&volume, &app_path_of_wire("/notes.txt"), original).await;
 }
 
 #[tokio::test]
@@ -495,7 +497,8 @@ async fn create_directory_all_honors_the_shared_honesty_contract() {
     let volume = InMemoryVolume::new("Test");
     volume.create_directory(app_path!("/album")).await.unwrap();
 
-    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, Path::new("/album")).await;
+    conformance::assert_create_directory_all_reports_an_existing_dir_honestly(&volume, &app_path_of_wire("/album"))
+        .await;
 }
 
 /// The shared file-in-the-way assertion. The double runs the trait's default
@@ -510,7 +513,8 @@ async fn create_directory_all_honors_the_shared_file_in_the_way_contract() {
         .await
         .unwrap();
 
-    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, Path::new("/album/notes")).await;
+    conformance::assert_create_directory_all_refuses_a_file_in_the_way(&volume, &app_path_of_wire("/album/notes"))
+        .await;
 }
 
 /// The shared export-handshake assertion, over the double every other suite's
@@ -521,7 +525,7 @@ async fn export_honors_the_shared_handshake_contract() {
     let content = b"the bytes a copy would move";
     volume.create_file(app_path!("/exported.txt"), content).await.unwrap();
 
-    conformance::assert_export_matches_the_bytes_offered(&volume, Path::new("/exported.txt"), content).await;
+    conformance::assert_export_matches_the_bytes_offered(&volume, &app_path_of_wire("/exported.txt"), content).await;
 }
 
 /// The shared server-side-copy handshake: the double copies nothing on a
@@ -533,8 +537,8 @@ async fn copy_within_honors_the_shared_handshake_contract() {
 
     conformance::assert_copy_within_matches_what_is_offered(
         &volume,
-        Path::new("/original.txt"),
-        Path::new("/duplicate.txt"),
+        &app_path_of_wire("/original.txt"),
+        &app_path_of_wire("/duplicate.txt"),
     )
     .await;
 }
@@ -545,7 +549,7 @@ async fn copy_within_honors_the_shared_handshake_contract() {
 async fn not_found_honors_the_shared_path_payload_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_not_found_carries_the_path(&volume, Path::new("/no-such-file.txt")).await;
+    conformance::assert_not_found_carries_the_path(&volume, &app_path_of_wire("/no-such-file.txt")).await;
 }
 
 /// The shared conflict-scan assertion. The double lists a directory that isn't
@@ -556,8 +560,11 @@ async fn not_found_honors_the_shared_path_payload_contract() {
 async fn conflict_scan_honors_the_shared_missing_destination_contract() {
     let volume = InMemoryVolume::new("Test");
 
-    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(&volume, Path::new("/not-created-yet"))
-        .await;
+    conformance::assert_conflict_scan_reads_a_missing_destination_as_empty(
+        &volume,
+        &app_path_of_wire("/not-created-yet"),
+    )
+    .await;
 }
 
 /// The shared stop assertion, over the double every other suite stands on.
@@ -575,7 +582,7 @@ async fn a_batch_scan_stops_when_it_is_told_to() {
         .await
         .unwrap();
 
-    conformance::assert_batch_scan_stops_when_told(&volume, Path::new("/album")).await;
+    conformance::assert_batch_scan_stops_when_told(&volume, &app_path_of_wire("/album")).await;
 }
 
 #[tokio::test]
@@ -595,34 +602,31 @@ async fn test_list_directory_sorts_correctly() {
             permissions: 0o644,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("zebra.txt".to_string(), "/zebra.txt".to_string(), false, false)
+            ..FileEntry::test_row("zebra.txt", "/zebra.txt", false, false)
         },
         FileEntry {
             permissions: 0o755,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("alpha".to_string(), "/alpha".to_string(), true, false)
+            ..FileEntry::test_row("alpha", "/alpha", true, false)
         },
         FileEntry {
             size: Some(50),
             permissions: 0o644,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("apple.txt".to_string(), "/apple.txt".to_string(), false, false)
+            ..FileEntry::test_row("apple.txt", "/apple.txt", false, false)
         },
         FileEntry {
             permissions: 0o755,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("beta".to_string(), "/beta".to_string(), true, false)
+            ..FileEntry::test_row("beta", "/beta", true, false)
         },
     ];
 
     let volume = InMemoryVolume::with_entries("Test", entries);
-    let result = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let result = volume.list_directory(app_path!("/"), None).await.unwrap();
 
     // Expected order: directories first (alpha, beta), then files (apple.txt, zebra.txt)
     assert_eq!(result[0].name, "alpha");
@@ -642,36 +646,28 @@ async fn test_list_subdirectory() {
             permissions: 0o755,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("subdir".to_string(), "/subdir".to_string(), true, false)
+            ..FileEntry::test_row("subdir", "/subdir", true, false)
         },
         FileEntry {
             size: Some(100),
             permissions: 0o644,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new(
-                "file_in_subdir.txt".to_string(),
-                "/subdir/file_in_subdir.txt".to_string(),
-                false,
-                false,
-            )
+            ..FileEntry::test_row("file_in_subdir.txt", "/subdir/file_in_subdir.txt", false, false)
         },
         FileEntry {
             size: Some(50),
             permissions: 0o644,
             owner: "user".to_string(),
             group: "group".to_string(),
-            ..FileEntry::new("root_file.txt".to_string(), "/root_file.txt".to_string(), false, false)
+            ..FileEntry::test_row("root_file.txt", "/root_file.txt", false, false)
         },
     ];
 
     let volume = InMemoryVolume::with_entries("Test", entries);
 
     // List root - should only show subdir and root_file.txt
-    let root_entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let root_entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(root_entries.len(), 2);
 
     // List subdir - should only show file_in_subdir.txt
@@ -768,9 +764,7 @@ async fn test_concurrent_reads() {
         let vol = Arc::clone(&volume);
         handles.push(tokio::spawn(async move {
             for _ in 0..25 {
-                let _ = vol
-                    .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-                    .await;
+                let _ = vol.list_directory(app_path!("/"), None).await;
                 let _ = vol.exists(app_path!("/file_000001.txt")).await;
                 let _ = vol.get_metadata(app_path!("/file_000010.txt")).await;
             }
@@ -782,14 +776,7 @@ async fn test_concurrent_reads() {
     }
 
     // Volume should still be intact
-    assert_eq!(
-        volume
-            .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-            .await
-            .unwrap()
-            .len(),
-        1000
-    );
+    assert_eq!(volume.list_directory(app_path!("/"), None).await.unwrap().len(), 1000);
 }
 
 #[tokio::test]
@@ -805,9 +792,12 @@ async fn test_concurrent_writes() {
         handles.push(tokio::spawn(async move {
             for j in 0..10 {
                 let path = format!("/file_{}_{}.txt", i, j);
-                vol.create_file(&AppPath::legacy_unchecked(Path::new(&path)), b"content")
-                    .await
-                    .unwrap();
+                vol.create_file(
+                    AppPath::from_normalized(&path).expect("a canonical app path"),
+                    b"content",
+                )
+                .await
+                .unwrap();
             }
         }));
     }
@@ -817,10 +807,7 @@ async fn test_concurrent_writes() {
     }
 
     // Should have all 100 files
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(entries.len(), 100);
 }
 
@@ -839,9 +826,7 @@ async fn test_concurrent_create_delete() {
         let vol = Arc::clone(&volume);
         handles.push(tokio::spawn(async move {
             for _ in 0..50 {
-                let _ = vol
-                    .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-                    .await;
+                let _ = vol.list_directory(app_path!("/"), None).await;
                 let _ = vol.exists(app_path!("/permanent.txt")).await;
                 tokio::task::yield_now().await;
             }
@@ -854,10 +839,10 @@ async fn test_concurrent_create_delete() {
         handles.push(tokio::spawn(async move {
             for j in 0..10 {
                 let path = format!("/temp_{}_{}.txt", i, j);
-                let p = Path::new(&path);
-                vol.create_file(&AppPath::legacy_unchecked(p), b"temp").await.unwrap();
+                let p = AppPath::from_normalized(&path).expect("a canonical app path");
+                vol.create_file(p, b"temp").await.unwrap();
                 tokio::task::yield_now().await;
-                let _ = vol.delete(&AppPath::legacy_unchecked(p)).await; // May fail if another task already deleted
+                let _ = vol.delete(p).await; // May fail if another task already deleted
             }
         }));
     }
@@ -929,7 +914,7 @@ impl Volume for ClaimsCreationDates {
 async fn a_link_lands_verbatim_on_a_store_that_holds_links() {
     let volume = InMemoryVolume::new("Links").with_links();
     volume.create_directory(app_path!("/dir")).await.unwrap();
-    conformance::assert_a_link_lands_verbatim(&volume, Path::new("/dir")).await;
+    conformance::assert_a_link_lands_verbatim(&volume, &app_path_of_wire("/dir")).await;
 }
 
 #[tokio::test]
@@ -946,14 +931,19 @@ async fn a_store_with_no_links_refuses_to_make_one() {
 async fn xattrs_keep_the_shared_contract() {
     let volume = InMemoryVolume::new("Test");
     volume.create_file(app_path!("/plain.txt"), b"x").await.unwrap();
-    conformance::assert_xattrs_keep_their_promises(&volume, Path::new("/plain.txt"), Path::new("/gone.txt")).await;
+    conformance::assert_xattrs_keep_their_promises(
+        &volume,
+        &app_path_of_wire("/plain.txt"),
+        &app_path_of_wire("/gone.txt"),
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn held_folders_only_lists_a_missing_folder_or_a_file_the_way_a_disk_does() {
     let entries = vec![
-        FileEntry::new("docs".to_string(), "/docs".to_string(), true, false),
-        FileEntry::new("a.txt".to_string(), "/docs/a.txt".to_string(), false, false),
+        FileEntry::test_row("docs", "/docs", true, false),
+        FileEntry::test_row("a.txt", "/docs/a.txt", false, false),
     ];
     let volume = InMemoryVolume::with_entries("Test", entries).with_held_folders_only();
 
@@ -991,8 +981,8 @@ async fn by_default_a_missing_folder_lists_empty() {
 /// and `None` for a missing path or a loop (the caller keeps the literal then).
 #[test]
 fn canonicalize_resolves_links_like_realpath() {
-    let dir = |path: &str| FileEntry::new(String::new(), path.to_string(), true, false);
-    let link = |path: &str| FileEntry::new(String::new(), path.to_string(), true, true);
+    let dir = |path: &str| FileEntry::test_at(path, true, false);
+    let link = |path: &str| FileEntry::test_at(path, true, true);
     let volume = InMemoryVolume::with_entries(
         "Mem",
         vec![
@@ -1012,13 +1002,13 @@ fn canonicalize_resolves_links_like_realpath() {
     .with_link_target(Path::new("/loop-a"), Path::new("/loop-b"))
     .with_link_target(Path::new("/loop-b"), Path::new("/loop-a"));
 
-    let resolved = |path: &str| volume.canonicalize(Path::new(path));
-    assert_eq!(resolved("/real/inner"), Some(PathBuf::from("/real/inner")));
-    assert_eq!(resolved("/abs/inner"), Some(PathBuf::from("/real/inner")));
-    assert_eq!(resolved("/real/rel"), Some(PathBuf::from("/other")));
-    assert_eq!(resolved("/hop/inner/"), Some(PathBuf::from("/real/inner")));
-    assert_eq!(resolved("/abs/inner/.."), Some(PathBuf::from("/real")));
-    assert_eq!(resolved("/"), Some(PathBuf::from("/")));
+    let resolved = |text: &str| volume.canonicalize(text);
+    assert_eq!(resolved("/real/inner"), Some(app_path!("/real/inner").to_owned()));
+    assert_eq!(resolved("/abs/inner"), Some(app_path!("/real/inner").to_owned()));
+    assert_eq!(resolved("/real/rel"), Some(app_path!("/other").to_owned()));
+    assert_eq!(resolved("/hop/inner/"), Some(app_path!("/real/inner").to_owned()));
+    assert_eq!(resolved("/abs/inner/.."), Some(app_path!("/real").to_owned()));
+    assert_eq!(resolved("/"), Some(app_path!("/").to_owned()));
     assert_eq!(resolved("/abs/missing"), None);
     assert_eq!(resolved("/loop-a"), None);
 
@@ -1033,10 +1023,8 @@ fn canonicalize_resolves_links_like_realpath() {
     ] {
         let typed = AppPath::from_normalized(asked).expect("a canonical test path");
         assert_eq!(
-            volume.canonical_app_path(typed).map(AppPathBuf::into_string),
-            volume
-                .canonicalize(Path::new(asked))
-                .map(|p| p.to_str().expect("UTF-8 text").to_owned()),
+            volume.canonical_app_path(typed),
+            volume.canonicalize(asked),
             "{asked:?}"
         );
     }
@@ -1051,19 +1039,19 @@ fn canonicalize_keeps_a_name_that_is_not_utf8() {
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
 
-    let dir = |path: &str| FileEntry::new(String::new(), path.to_string(), true, false);
+    let dir = |path: &str| FileEntry::test_at(path, true, false);
     let volume = InMemoryVolume::with_entries("Mem", vec![dir("/real"), dir("/real/inner")]);
     let cafe = Path::new(OsStr::from_bytes(b"/caf\xe9"));
     volume.plant_symlink(cafe, Path::new("/real"));
     volume.plant_symlink(Path::new("/to-cafe"), Path::new(OsStr::from_bytes(b"caf\xe9")));
 
     assert_eq!(
-        volume.canonicalize(&cafe.join("inner")),
-        Some(PathBuf::from("/real/inner"))
+        volume.canonical_app_path(&AppPathBuf::from_native(&cafe.join("inner")).expect("an absolute path")),
+        Some(app_path!("/real/inner").to_owned())
     );
     assert_eq!(
-        volume.canonicalize(Path::new("/to-cafe/inner")),
-        Some(PathBuf::from("/real/inner"))
+        volume.canonicalize("/to-cafe/inner"),
+        Some(app_path!("/real/inner").to_owned())
     );
 }
 
@@ -1078,7 +1066,12 @@ async fn a_backslash_is_part_of_a_name_on_every_host() {
     volume.create_file(app_path!("/a\\b.txt"), b"backslash").await.unwrap();
     volume.create_directory(app_path!("/foo\\..")).await.unwrap();
 
-    let rows = |entries: Vec<FileEntry>| entries.into_iter().map(|e| (e.name, e.path)).collect::<Vec<_>>();
+    let rows = |entries: Vec<FileEntry>| {
+        entries
+            .into_iter()
+            .map(|e| (e.name.wire().into_owned(), e.path.wire().into_owned()))
+            .collect::<Vec<_>>()
+    };
     let row = |name: &str, path: &str| (name.to_owned(), path.to_owned());
     assert_eq!(
         rows(volume.list_directory(app_path!("/"), None).await.unwrap()),

@@ -8,7 +8,7 @@
 use crate::indexing::IndexPathSpace;
 use crate::indexing::reconcile::reconciler;
 use crate::indexing::scanner::ScanSummary;
-use crate::indexing::store::{ScanCalibrationKind, StepDurations};
+use crate::indexing::store::{IndexStore, ScanCalibrationKind, StepDurations, WalkHistory};
 use crate::indexing::writer::{IndexWriter, WriteMessage};
 
 /// Stamp the completion marker, restart the shallow-`MustScanSubDirs` sweep window,
@@ -27,6 +27,7 @@ pub(super) fn stamp_a_completed_walk(
     writer: &IndexWriter,
 ) {
     stamp_what_every_completed_walk_records(summary, &space.volume_root_string(), calibration_kind, writer);
+    record_walk_duration(summary.duration_ms, calibration_kind, writer);
     // Any completed full walk restarts the shallow-`MustScanSubDirs`
     // sweep window and clears its coalesced count (the drift those
     // skipped signals stood for has now been repaired). Not only a
@@ -53,6 +54,27 @@ pub(super) fn stamp_a_completed_walk(
     let _ = writer.send(WriteMessage::DeleteMeta(
         crate::indexing::store::RESCAN_IN_PLACE_KEY.to_string(),
     ));
+}
+
+/// Append this walk to its kind's [`WalkHistory`], which the next launch's replay
+/// pace check reads (`watch/DETAILS.md` § "Replay pace"). Local walks only: only a
+/// journaled volume replays.
+///
+/// A read-modify-write, safe because one volume runs one whole-volume walk at a
+/// time (its claim). A history that can't be read is left alone rather than
+/// restarted from this one walk.
+fn record_walk_duration(duration_ms: u64, calibration_kind: ScanCalibrationKind, writer: &IndexWriter) {
+    let history = IndexStore::open_read_connection(&writer.db_path())
+        .and_then(|conn| IndexStore::read_walk_history(&conn, calibration_kind));
+    match history {
+        Ok(history) => {
+            let _ = writer.send(WriteMessage::UpdateMeta {
+                key: calibration_kind.meta_key(WalkHistory::KEY),
+                value: WalkHistory::with_walk(history, duration_ms),
+            });
+        }
+        Err(e) => log::debug!("Scan completion: couldn't read the walk history, so this walk goes unrecorded: {e}"),
+    }
 }
 
 /// Record how long the steps after a completed walk took, in this walk kind's own

@@ -14,6 +14,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::InMemoryVolume;
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -77,14 +78,19 @@ fn a_temp_beside_a_backslash_name_is_its_sibling_on_every_host() {
         let final_path = AppPath::from_normalized_as(&text, PathFlavor::Posix).expect("a canonical path");
         let staged = StagedWrite::begin_unannounced(&state, final_path, WriteStaging::Stage);
         let temp = staged.target_app();
-        assert_eq!(temp.parent().map(AppPath::as_str), Some("/dst"), "{name:?}: {temp}");
-        let temp_name = temp.file_name().expect("a temp has a name");
+        assert_eq!(
+            temp.parent().map(AppPath::as_str),
+            Some("/dst"),
+            "{name:?}: {temp}",
+            temp = temp.wire()
+        );
+        let temp_name = temp.file_name().expect("a temp has a name").wire();
         assert!(
             temp_name.starts_with(&format!("{name}.cmdr-tmp-")),
             "{name:?}: {temp_name:?}"
         );
         assert!(
-            cmdr_fs::staging::is_staging_temp_in_flight(temp_name),
+            cmdr_fs::staging::is_staging_temp_in_flight(&temp_name),
             "{name:?}: the pane hides the temp by its listed name"
         );
     }
@@ -105,7 +111,7 @@ fn staging_writes_to_a_recognizable_temp_sibling() {
         staged.target().display()
     );
     assert_eq!(
-        state.in_flight_temps.lock_ignore_poison().len(),
+        state.in_flight_volume_temps.lock_ignore_poison().len(),
         1,
         "the partial must be findable while it is being written"
     );
@@ -129,10 +135,10 @@ fn a_write_over_an_original_stages_and_is_never_single_shot() {
         assert_eq!(staged.write_mode(), WriteMode::CreateOrReplace);
         assert!(
             state
-                .in_flight_temps
+                .in_flight_volume_temps
                 .lock_ignore_poison()
                 .iter()
-                .any(|path| path == staged.target())
+                .any(|path| **path == *staged.target_app())
         );
     }
 }
@@ -250,7 +256,7 @@ async fn a_swap_moves_the_original_aside_first_and_never_renames_with_force() {
     );
     assert!(!inner.exists(&temp_app).await);
     assert!(!inner.exists(aside).await, "and the aside is gone");
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// ❗ Where the destination's forced rename replaces a file in ONE step (a local
@@ -284,7 +290,7 @@ async fn a_swap_on_an_atomic_replace_backend_lands_in_one_replacing_rename() {
         "the new bytes replaced the original"
     );
     assert!(!inner.exists(&temp_app).await);
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// A replacing rename the destination refused never touched the original (the
@@ -323,7 +329,7 @@ async fn a_refused_replacing_rename_leaves_the_original_and_takes_the_temp_away(
     );
     assert_eq!(size_of(&inner, "/notes.txt").await, Some(3), "the original stays");
     assert!(!inner.exists(&temp_app).await, "the spare temp goes");
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// A single-shot write goes to the final name with no temp and nothing
@@ -342,7 +348,7 @@ async fn a_single_shot_write_targets_the_final_name_and_needs_no_landing() {
         WriteStaging::SingleShot(LandingName::ExpectedFree),
     );
     assert_eq!(staged.target(), Path::new("/notes.txt"));
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 
     // The backend wrote the whole file in one shot; committing is a no-op
     // that must not touch the destination.
@@ -414,7 +420,7 @@ async fn commit_lands_the_bytes_and_stops_tracking_them() {
 
     assert!(inner.exists(app_path!("/notes.txt")).await);
     assert!(!inner.exists(&temp_app).await);
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// Landing onto a name the CALLER claimed, a `Rename` pick's empty
@@ -648,7 +654,7 @@ async fn abandon_removes_the_partial() {
     staged.abandon(&dest).await;
 
     assert!(!inner.exists(&temp_app).await);
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// ❗ On a destination where a cut-off upload may land AFTER the abandon's
@@ -663,13 +669,12 @@ async fn a_cut_off_upload_that_lands_after_the_abandon_is_taken_on_the_recheck()
     let dest: Arc<dyn Volume> = Arc::clone(&inner) as Arc<dyn Volume>;
 
     let staged = StagedWrite::begin_unannounced(&state, app_path!("/notes.txt"), WriteStaging::Stage);
-    let temp = staged.target().to_path_buf();
     let temp_app = staged.target_app().to_owned();
     // Nothing there yet: the server hasn't got to the dropped upload.
     staged.abandon(&dest).await;
     assert_eq!(
-        *state.in_flight_temps.lock_ignore_poison(),
-        vec![temp.clone()],
+        *state.in_flight_volume_temps.lock_ignore_poison(),
+        vec![temp_app.clone()],
         "kept on record until the recheck"
     );
     // The server stores what arrived only now.
@@ -678,7 +683,7 @@ async fn a_cut_off_upload_that_lands_after_the_abandon_is_taken_on_the_recheck()
     engine.leftover_cleanups_settled().await;
 
     assert!(!inner.exists(&temp_app).await, "the recheck takes the late partial");
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// ❗ An abandon whose delete the destination turns down (a share that's out, a
@@ -693,14 +698,13 @@ async fn an_abandon_the_destination_refuses_keeps_the_temp_listed() {
     let dest: Arc<dyn Volume> = Arc::clone(&inner) as Arc<dyn Volume>;
 
     let staged = StagedWrite::begin_unannounced(&state, app_path!("/notes.txt"), WriteStaging::Stage);
-    let temp = staged.target().to_path_buf();
     let temp_app = staged.target_app().to_owned();
     inner.create_file(&temp_app, b"half").await.unwrap();
 
     staged.abandon(&dest).await;
 
     assert!(inner.exists(&temp_app).await, "the fixture refuses the delete");
-    assert_eq!(*state.in_flight_temps.lock_ignore_poison(), vec![temp]);
+    assert_eq!(*state.in_flight_volume_temps.lock_ignore_poison(), vec![temp_app]);
 }
 
 /// A landing refused over a name nobody resolved takes its temp away AND
@@ -735,7 +739,7 @@ async fn a_refused_landing_takes_its_temp_away_and_stops_tracking_it() {
     );
     assert_eq!(size_of(&inner, "/notes.txt").await, Some(15), "the user's file stays");
     assert!(!inner.exists(&temp_app).await, "our temp goes");
-    assert!(state.in_flight_temps.lock_ignore_poison().is_empty());
+    assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
 /// Generated-file replacement first tries to set the old destination aside.
@@ -771,7 +775,7 @@ async fn a_refused_displacement_preserves_the_original_and_cleans_the_generated_
         "the completed but unpublished stage goes"
     );
     assert!(
-        state.in_flight_temps.lock_ignore_poison().is_empty(),
+        state.in_flight_volume_temps.lock_ignore_poison().is_empty(),
         "a stage deleted after displacement refusal must not remain recovery-owned"
     );
 }
@@ -814,7 +818,6 @@ async fn a_landing_dropped_midway_leaves_its_temp_to_the_abandoned_write_sweep()
     });
 
     let staged = StagedWrite::begin_unannounced(&state, app_path!("/notes.txt"), WriteStaging::Stage);
-    let temp = staged.target().to_path_buf();
     let temp_app = staged.target_app().to_owned();
     inner.create_file(&temp_app, b"NEW").await.unwrap();
 
@@ -822,8 +825,8 @@ async fn a_landing_dropped_midway_leaves_its_temp_to_the_abandoned_write_sweep()
 
     assert!(landed.is_err(), "the rename is rigged never to answer");
     assert_eq!(
-        *state.in_flight_temps.lock_ignore_poison(),
-        vec![temp],
+        *state.in_flight_volume_temps.lock_ignore_poison(),
+        vec![temp_app],
         "the abandoned landing's temp must stay findable"
     );
 }
@@ -851,7 +854,7 @@ fn records_landing(records: &[Record], temp: &Path, size: u64) -> bool {
             kind: ItemKind::Landing { destination, expected_size },
             path,
             ..
-        }) if path == temp && destination == Path::new("/notes.txt") && *expected_size == size)
+        }) if path.to_path_buf() == temp && destination.to_path_buf() == Path::new("/notes.txt") && *expected_size == size)
     })
 }
 

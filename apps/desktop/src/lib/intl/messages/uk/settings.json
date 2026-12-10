@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Режим теми",
+  "settings.theme.mode.label": "Світлий або темний режим",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Світлий",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "оформлення, вигляд, темна тема, світла тема, нічний режим, кольори, колірна схема",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Тема",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Розфарбуйте Cmdr вбудованою темою або власним файлом теми.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "колірна схема, кольорова схема, палітра, кольори, власна, оформлення, скін, ретро, вигляд",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept verbatim (BRAND_WORDS); the row names Cmdr's own look."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Ретро синя",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Класична сіра",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholders only; Ukrainian adds a short aside in parentheses the same way (Finder's parenthesis form)."
+  },
+  "settings.theme.option.openFolder": "Відкрити папку тем",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Створити заготовку теми",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Перевірка…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Для тем потрібен Safari 16.4 або новіший. Оновіть macOS, щоб ними користуватися.} other {Для тем потрібен новіший системний вебкомпонент. Оновіть систему, щоб ними користуватися.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Задано вашою темою. Щоб змінити, виберіть іншу тему.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Колір вашої теми",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr не вдалося створити папку тем. Перевірте, чи папка даних програми Cmdr не доступна лише для читання.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Диск відповідав надто довго. Спробуйте ще раз за мить.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "У файлі <code>{fileName}</code> немає проблем. Кожне збереження одразу показується тут.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, =1 {У файлі <code>{fileName}</code> треба виправити одне:} one {У файлі <code>{fileName}</code> треба виправити {countText} річ:} few {У файлі <code>{fileName}</code> треба виправити {countText} речі:} many {У файлі <code>{fileName}</code> треба виправити {countText} речей:} other {У файлі <code>{fileName}</code> треба виправити {countText} речі:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {У цій темі є лише темні кольори, тож у світлому режимі Cmdr показує власне оформлення.} other {У цій темі є лише світлі кольори, тож у темному режимі Cmdr показує власне оформлення.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Рядок {lineText}, стовпець {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, =1 {У файлі <code>{fileName}</code> є проблема} one {У файлі <code>{fileName}</code> {countText} проблема} few {У файлі <code>{fileName}</code> {countText} проблеми} many {У файлі <code>{fileName}</code> {countText} проблем} other {У файлі <code>{fileName}</code> {countText} проблеми}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, =1 {І ще одна.} one {І ще {countText}.} few {І ще {countText}.} many {І ще {countText}.} other {І ще {countText}.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Відкрити файл",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Показати всі проблеми",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Це некоректний TOML. Перевірте, чи не бракує лапок або дужки і чи не повторюється якийсь ключ.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr не знає ключа <code>{key}</code> і пропускає цей рядок.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr не знає ключа <code>{key}</code>. Може, ви мали на увазі <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "Для ключа <code>{key}</code> потрібен колір, як-от <code>#4b8fe0</code>, а <code>{value}</code> не є кольором.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "Для ключа <code>{key}</code> потрібен суцільний колір, бо цей колір також заливає вікно. Приберіть прозорість.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "Ключ <code>{key}</code> приймає список назв шрифтів у лапках, що закінчується загальною родиною, як-от <code>monospace</code>. Значення <code>{value}</code> не відповідає цьому формату.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "Ключ <code>{key}</code> приймає ціле число від {minText} до {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {Ключ <code>{key}</code> приймає текст у лапках.} appearance {Ключ <code>{key}</code> приймає <code>light</code>, <code>dark</code> або <code>system</code> у лапках.} builtInId {Ключ <code>{key}</code> приймає ідентифікатор вбудованої теми в лапках, як-от <code>retro-blue</code>.} color {Ключ <code>{key}</code> приймає колір у лапках, як-от <code>#4b8fe0</code>.} accentColor {Ключ <code>{key}</code> приймає колір, як-от <code>#4b8fe0</code>, або <code>system</code> у лапках.} opaqueColor {Ключ <code>{key}</code> приймає суцільний колір у лапках, як-от <code>#4b8fe0</code>.} fontStack {Ключ <code>{key}</code> приймає список назв шрифтів у лапках, що закінчується загальною родиною, як-от <code>monospace</code>.} integer {Ключ <code>{key}</code> приймає ціле число.} other {Ключ <code>{key}</code> приймає розділ із ключами, а не одне значення.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {Ключ <code>{key}</code> не може стояти в розділі <code>[light]</code>. Перенесіть його на початок файлу, над усіма розділами.} dark {Ключ <code>{key}</code> не може стояти в розділі <code>[dark]</code>. Перенесіть його на початок файлу, над усіма розділами.} other {У Cmdr немає розділу <code>{key}</code>. Перенесіть ці ключі на початок файлу або в розділ <code>[light]</code> чи <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "У Cmdr немає вбудованої теми з назвою <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Ключ <code>{key}</code> зарезервовано для кольорів за типом файлу, які додасть одна з наступних версій. Cmdr перевіряє його, але поки не використовує.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Ще одну проблему не показано. Спершу виправте ці.} one {Ще {countText} проблему не показано. Спершу виправте ці.} few {Ще {countText} проблеми не показано. Спершу виправте ці.} many {Ще {countText} проблем не показано. Спершу виправте ці.} other {Ще {countText} проблеми не показано. Спершу виправте ці.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Файл теми порожній, тож Cmdr залишає вашу останню справну тему.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Файл теми більший за {sizeText}, тож Cmdr залишає вашу останню справну тему.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Файл теми не є простим текстом, тож Cmdr залишає вашу останню справну тему. Збережіть його як текст UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Вибрана тема не є файлом, який Cmdr може прочитати. Виберіть іншу тему.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr зараз не вдається відкрити файл теми, тож залишається ваша остання справна тема. Перевірте, чи вдається вам відкрити його самостійно.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Файлу теми більше немає, тож Cmdr залишає вашу останню справну тему. Поверніть файл на місце або виберіть іншу тему.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Тепер файл теми називається <code>{newName}</code>. Виберіть його знову в списку «Тема», щоб і далі ним користуватися.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Під час запуску Cmdr файлу теми не було. Покладіть його в папку тем або виберіть іншу тему.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Папки тем ще немає. Виберіть «Відкрити папку тем», додайте свій файл, а тоді запустіть команду «Перезавантажити тему».",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "У папці тем більше файлів тем, ніж може показати список, тож він показує лише перші {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "Шрифти з ключа <code>{key}</code> не інстальовано (<code>{stack}</code>), тож Cmdr використовує резервний шрифт.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Контраст назв елементів становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} mutedText {Контраст розмірів і дат становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} cursorText {Контраст елемента під курсором становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} selectionText {Контраст вибраних елементів становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} selectionCursorText {Контраст вибраного елемента під курсором становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} selectionUnfocusedCursorText {Контраст вибраного елемента під курсором іншої панелі становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} errorText {Контраст повідомлень про проблеми становить {ratioText}:1, а для зручного читання треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.} other {Контраст контурів полів і кнопок становить {ratioText}:1, а щоб їх було добре видно, треба {minimumText}:1 або більше. Змініть <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Колір програми",
   "@settings.appearance.appColor.label": {
@@ -590,9 +780,9 @@
   "@settings.archives.card.archives": {
     "sourceHash": "e404aa8"
   },
-  "settings.archives.card.bundles": "Пакети програм",
-  "@settings.archives.card.bundles": {
-    "sourceHash": "4a5e902"
+  "settings.openingFiles.card.enter": "Що робить клавіша Enter",
+  "@settings.openingFiles.card.enter": {
+    "sourceHash": "44afc6a"
   },
   "settings.archives.zip.label": "Zip-архіви",
   "@settings.archives.zip.label": {
@@ -602,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.description": "Що робить натискання Enter на zip-файлі.",
-  "@settings.archives.zip.description": {
-    "sourceHash": "70c3cb1"
+  "settings.archives.zip.enterDescription": "Що робить клавіша Enter на архіві: {extensions}.",
+  "@settings.archives.zip.enterDescription": {
+    "sourceHash": "1d89619"
   },
   "settings.archives.ooxml.label": "Документи й пакети",
   "@settings.archives.ooxml.label": {
@@ -614,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.description": "Що робить натискання Enter на файлі .docx, .xlsx, .pptx, .jar або .apk.",
-  "@settings.archives.ooxml.description": {
-    "sourceHash": "af6bd7d"
+  "settings.archives.ooxml.enterDescription": "Що робить клавіша Enter на документі або пакеті: {extensions}.",
+  "@settings.archives.ooxml.enterDescription": {
+    "sourceHash": "49b687f"
   },
   "settings.archives.bundle.label": "Пакети програм",
   "@settings.archives.bundle.label": {
@@ -626,9 +816,21 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.description": "Що робить натискання Enter на пакеті .app, .bundle або .framework.",
-  "@settings.archives.bundle.description": {
-    "sourceHash": "9d30dcc"
+  "settings.archives.bundle.enterDescription": "Що робить клавіша Enter на пакеті програми: {extensions}.",
+  "@settings.archives.bundle.enterDescription": {
+    "sourceHash": "f09889d"
+  },
+  "settings.archives.hint.openInstead": "Натисніть <openKey></openKey>, щоб натомість відкрити файл відповідною програмою.",
+  "@settings.archives.hint.openInstead": {
+    "sourceHash": "64a89ef"
+  },
+  "settings.archives.hint.browseInstead": "Натисніть <browseKey></browseKey>, щоб натомість переглянути вміст файлу.",
+  "@settings.archives.hint.browseInstead": {
+    "sourceHash": "f3b9bf0"
+  },
+  "settings.archives.hint.both": "Натисніть <openKey></openKey>, щоб завжди відкривати, або <browseKey></browseKey>, щоб завжди переглядати вміст.",
+  "@settings.archives.hint.both": {
+    "sourceHash": "fd2a2a2"
   },
   "settings.archives.opt.browse": "Переглянути",
   "@settings.archives.opt.browse": {
@@ -2027,7 +2229,7 @@
   },
   "settings.sync.maxRemovalPercent.description": "«Синхронізувати папки» не запуститься, якщо мала б видалити з одного боку більшу частку елементів, ніж ця. Так можна вчасно помітити віддзеркалення з порожньої чи не тієї папки, перш ніж воно спустошить іншу. 100 вимикає цю перевірку.",
   "@settings.sync.maxRemovalPercent.description": {
-    "sourceHash": "cc20cb3"
+    "sourceHash": "602e864"
   },
   "settings.sync.maxRemovalPercent.keywords": "синхронізація, дзеркало, видалення, обмеження, захист, безпека, відсоток, запобіжник, максимум",
   "@settings.sync.maxRemovalPercent.keywords": {
@@ -2321,6 +2523,118 @@
   "@settings.behavior.revealHandler.keywords": {
     "sourceHash": "ad680cd"
   },
+  "settings.openRules.card.title": "Програми для типів файлів",
+  "@settings.openRules.card.title": {
+    "sourceHash": "57804ea"
+  },
+  "settings.openRules.intro": "{platform, select, macos {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає macOS.} windows {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає Windows.} other {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає ваша система.}}",
+  "@settings.openRules.intro": {
+    "sourceHash": "06a6707"
+  },
+  "settings.openRules.empty": "Правил ще немає, тож кожен файл відкривається звичною для нього програмою.",
+  "@settings.openRules.empty": {
+    "sourceHash": "6e32936"
+  },
+  "settings.openRules.add": "Додати правило…",
+  "@settings.openRules.add": {
+    "sourceHash": "3278e70"
+  },
+  "settings.openRules.edit": "Змінити",
+  "@settings.openRules.edit": {
+    "sourceHash": "464c4ff"
+  },
+  "settings.openRules.remove": "Вилучити",
+  "@settings.openRules.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.openRules.appMissing": "Програму «{appName}» не інстальовано",
+  "@settings.openRules.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.openRules.enterBrowses": "Клавіша Enter переглядає вміст файлів {extensions}. Натисніть <openKey></openKey>, щоб відкрити їх програмою «{appName}».",
+  "@settings.openRules.enterBrowses": {
+    "sourceHash": "419538e"
+  },
+  "settings.openRules.enterBrowsesWithoutKey": "Клавіша Enter переглядає вміст файлів {extensions}. Скористайтеся командою «Відкрити в програмі», щоб відкрити їх програмою «{appName}».",
+  "@settings.openRules.enterBrowsesWithoutKey": {
+    "sourceHash": "3e108b2"
+  },
+  "settings.openRules.editor.newRuleLabel": "Нове правило",
+  "@settings.openRules.editor.newRuleLabel": {
+    "sourceHash": "99cd24e"
+  },
+  "settings.openRules.editor.editRuleLabel": "Правило для {extensions}",
+  "@settings.openRules.editor.editRuleLabel": {
+    "sourceHash": "c735837"
+  },
+  "settings.openRules.editor.extensionsLabel": "Розширення",
+  "@settings.openRules.editor.extensionsLabel": {
+    "sourceHash": "fe3436a"
+  },
+  "settings.openRules.editor.extensionsHint": "Наприклад: flac, mp3. Розділяйте їх комами або пробілами.",
+  "@settings.openRules.editor.extensionsHint": {
+    "sourceHash": "599078c"
+  },
+  "settings.openRules.editor.appLabel": "Відкрити програмою",
+  "@settings.openRules.editor.appLabel": {
+    "sourceHash": "fe94d58"
+  },
+  "settings.openRules.editor.appPlaceholder": "Вибрати програму",
+  "@settings.openRules.editor.appPlaceholder": {
+    "sourceHash": "8b9b4f5"
+  },
+  "settings.openRules.editor.chooseApp": "Вибрати програму…",
+  "@settings.openRules.editor.chooseApp": {
+    "sourceHash": "26c3b61"
+  },
+  "settings.openRules.editor.save": "Зберегти",
+  "@settings.openRules.editor.save": {
+    "sourceHash": "1509f56"
+  },
+  "settings.openRules.editor.cancel": "Скасувати",
+  "@settings.openRules.editor.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "settings.openRules.editor.noApp": "Виберіть, якою програмою відкриватимуться ці файли.",
+  "@settings.openRules.editor.noApp": {
+    "sourceHash": "30a3997"
+  },
+  "settings.openRules.editor.notSaved": "Cmdr не вдалося зберегти це правило. Спробуйте ще раз за мить.",
+  "@settings.openRules.editor.notSaved": {
+    "sourceHash": "f815e57"
+  },
+  "settings.openRules.refusal.noExtensions": "Введіть хоча б одне розширення, наприклад flac.",
+  "@settings.openRules.refusal.noExtensions": {
+    "sourceHash": "0904634"
+  },
+  "settings.openRules.refusal.badExtension": "Схоже, що «{extension}» — не розширення файлу.",
+  "@settings.openRules.refusal.badExtension": {
+    "sourceHash": "e78a66c"
+  },
+  "settings.openRules.refusal.extensionTaken": "Розширення .{extension} уже є в іншому правилі, яке відкриває файли програмою «{appName}». Спершу вилучіть .{extension} з того правила.",
+  "@settings.openRules.refusal.extensionTaken": {
+    "sourceHash": "5f640e5"
+  },
+  "settings.openRules.refusal.extensionTakenNoApp": "Розширення .{extension} уже є в іншому правилі. Спершу вилучіть .{extension} з того правила.",
+  "@settings.openRules.refusal.extensionTakenNoApp": {
+    "sourceHash": "b5c45dd"
+  },
+  "settings.openRules.refusal.listChanged": "Правила змінилися, поки ви їх редагували. Перевірте список і збережіть ще раз.",
+  "@settings.openRules.refusal.listChanged": {
+    "sourceHash": "71aa2d0"
+  },
+  "settings.openRules.announce.saved": "Збережено. Файли, що закінчуються на {extensions}, тепер відкриваються програмою «{appName}».",
+  "@settings.openRules.announce.saved": {
+    "sourceHash": "6312937"
+  },
+  "settings.openRules.announce.removed": "Правило для {extensions} вилучено.",
+  "@settings.openRules.announce.removed": {
+    "sourceHash": "b47f8ba"
+  },
+  "settings.behavior.openRules.keywords": "відкрити за допомогою, відкривати програмою, завжди відкривати, типова програма, програма за замовчуванням, тип файлу, асоціація файлів, розширення, правило, правила, відкриття файлів, відкривати файли",
+  "@settings.behavior.openRules.keywords": {
+    "sourceHash": "e9c33dd"
+  },
   "settings.revealHandler.description": "Коли інша програма виконує «Показати у Finder», Cmdr відкриває ту папку з файлом під курсором. Скрізь деінде Finder залишається вашим типовим файловим менеджером.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
@@ -2444,6 +2758,10 @@
   "settings.section.archives": "Архіви",
   "@settings.section.archives": {
     "sourceHash": "e404aa8"
+  },
+  "settings.section.openingFiles": "Відкриття файлів",
+  "@settings.section.openingFiles": {
+    "sourceHash": "3988704"
   },
   "settings.behavior.doubleClickPaneNavigatesToParent.label": "Переходити в батьківську папку подвійним клацанням на тлі панелі",
   "@settings.behavior.doubleClickPaneNavigatesToParent.label": {
@@ -2905,9 +3223,13 @@
   "@settings.summary.navigationAndFileOps": {
     "sourceHash": "68e38d0"
   },
-  "settings.summary.archives": "Що робить клавіша Enter на архівах і пакетах програм: переглянути вміст, відкрити чи запитати.",
+  "settings.summary.archives": "Створення архівів zip і 7z: формат і рівень стиснення.",
   "@settings.summary.archives": {
-    "sourceHash": "340a411"
+    "sourceHash": "50a9931"
+  },
+  "settings.summary.openingFiles": "Що робить клавіша Enter на архівах і пакетах програм та яка програма відкриває кожен тип файлів.",
+  "@settings.summary.openingFiles": {
+    "sourceHash": "9439c22"
   },
   "settings.summary.notifications": "Сповіщення про викачане, глобальне скорочення для переходу до останнього викачаного файлу та застереження про брак місця на диску.",
   "@settings.summary.notifications": {

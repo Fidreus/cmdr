@@ -25,6 +25,7 @@
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { displayPath } from '#lib/utils/display-path.js'
+    import { shownName } from '#lib/path/escape.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { pathParam, t, tString } from '#lib/intl/messages.svelte.js'
     import type { ConfirmOptions, ConfirmOrigin, DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
@@ -447,11 +448,11 @@
                         <span class="item-icon" aria-hidden="true">
                             <Icon name={deletesAsFolder(item) ? 'folder' : 'file'} size={14} />
                         </span>
-                        <!-- `sourcePaths` is index-aligned with `sourceItems` at both call
-                             sites, so the row's own full path is what hovering reveals. -->
+                        <!-- `sourcePaths` aligns with `sourceItems`: hovering reveals the row's own path. -->
                         <span
                             class="item-name"
-                            use:tooltip={{ text: sourcePaths[index] ?? item.name, overflowOnly: true }}>{item.name}</span
+                            use:tooltip={{ text: displayPath(sourcePaths[index] ?? item.name), overflowOnly: true }}
+                            >{shownName(item.name)}</span
                         >
                         <span class="item-size">
                             {#if itemSizeBytes(item) != null}{#if itemSizeIsLowerBound(item)}<span
@@ -486,31 +487,42 @@
 
         <!-- Scan stats (live counting). `data-scan-state` is the race-free
              "counting done" marker for E2E; there's no visual completion badge. -->
-        <div class="scan-stats type-small" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
-            <div class="scan-stat">
-                <span class="scan-value"><Size bytes={scan.bytesFound} /></span>
+        {#if scan.countStopped === 'nothingCounted'}
+            <p class="scan-stopped type-small" role="status" data-test="delete-count-stopped">
+                {tString('fileOperations.delete.countStoppedNothing')}
+            </p>
+        {:else}
+            <div class="scan-stats type-small" data-scan-state={scan.scanComplete ? 'done' : 'counting'}>
+                <div class="scan-stat">
+                    <span class="scan-value"><Size bytes={scan.bytesFound} /></span>
+                </div>
+                <span class="scan-divider">/</span>
+                <div class="scan-stat">
+                    <span class="scan-value">{formatNumber(scan.filesFound)}</span>
+                    <span class="scan-label">{t('fileOperations.delete.scanFile', { count: scan.filesFound })}</span>
+                </div>
+                <span class="scan-divider">/</span>
+                <div class="scan-stat">
+                    <span class="scan-value">{formatNumber(scan.dirsFound)}</span>
+                    <span class="scan-label">{t('fileOperations.delete.scanDir', { count: scan.dirsFound })}</span>
+                </div>
+                {#if scan.isScanning}
+                    <span
+                        class="scan-status"
+                        role="img"
+                        aria-label={tString('fileOperations.shared.scanningTooltip')}
+                        use:tooltip={{ text: tString('fileOperations.shared.scanningTooltip') }}
+                    >
+                        <Spinner size="sm" />
+                    </span>
+                {/if}
             </div>
-            <span class="scan-divider">/</span>
-            <div class="scan-stat">
-                <span class="scan-value">{formatNumber(scan.filesFound)}</span>
-                <span class="scan-label">{t('fileOperations.delete.scanFile', { count: scan.filesFound })}</span>
-            </div>
-            <span class="scan-divider">/</span>
-            <div class="scan-stat">
-                <span class="scan-value">{formatNumber(scan.dirsFound)}</span>
-                <span class="scan-label">{t('fileOperations.delete.scanDir', { count: scan.dirsFound })}</span>
-            </div>
-            {#if scan.isScanning}
-                <span
-                    class="scan-status"
-                    role="img"
-                    aria-label={tString('fileOperations.shared.scanningTooltip')}
-                    use:tooltip={{ text: tString('fileOperations.shared.scanningTooltip') }}
-                >
-                    <Spinner size="sm" />
-                </span>
-            {/if}
-        </div>
+        {/if}
+        {#if scan.countStopped === 'partlyCounted'}
+            <p class="scan-stopped type-fine-print" role="status" data-test="delete-count-stopped">
+                {tString('fileOperations.delete.countStoppedPartway')}
+            </p>
+        {/if}
         <S3CostLine request={costRequest} />
 
         <!-- Throughput -->
@@ -744,6 +756,13 @@
     .handed-back {
         margin: 0;
         color: var(--color-warning);
+    }
+
+    /* A walk that stopped short (#1358): said in words, so zeros never read as "nothing here". */
+    .scan-stopped {
+        margin: 0;
+        text-align: end;
+        color: var(--color-text-secondary);
     }
 
     /* Rides inside the confirm button while a cloud folder's walk is still

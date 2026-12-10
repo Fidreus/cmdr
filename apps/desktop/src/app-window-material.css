@@ -1,0 +1,43 @@
+/* Child-window material tokens: what the glass child windows (Settings, the queue, Debug) paint
+   over the material the OS draws behind them (`#lib/child-window-material`). macOS's values are
+   app.css's own (§ Settings-window translucency, § Frosted-glass material); this file holds the
+   queue frame's house default and Windows 11's Mica values. Imported by app.css; not loaded on its
+   own. Why it's shaped like this, and the contrast math: `src/DETAILS.md` § Glass material. */
+
+:root {
+  /* The queue window's frame: the shared glass fill over its UnderWindowBackground material. */
+  --color-bg-queue-window: var(--color-bg-glass);
+}
+
+/* === Windows 11, Mica ===
+   `data-window-material='mica'` is on where Windows 11 draws Mica behind a glass child window
+   (`applyPlatformAttributes()`). Fluent's two layers (Mica, "App layering with Mica",
+   learn.microsoft.com/windows/apps/design/style/mica): the base layer is Mica itself, so the
+   window frame is transparent ("Do set the background to transparent"), and a card on it takes
+   LayerFillColorDefault with CardStrokeColorDefault, no gradient and no shadow. Values are
+   WinUI's ARGB byte for byte (`Common_themeresources_any.xaml`, the commit
+   `docs/notes/windows-port/control-look-tokens.md` pins).
+
+   `:not(.reduce-transparency)`: Transparency effects off or a contrast theme keeps app.css's
+   opaque fallback (§ Reduced transparency). Without it this (0,3,0) block would outrank
+   `html.reduce-transparency` (0,1,1). */
+:root[data-window-material='mica']:not(.reduce-transparency) {
+  --color-bg-settings-primary: transparent;
+  --color-bg-queue-window: transparent;
+  /* LayerFillColorDefault #80FFFFFF */
+  --color-bg-sidebar-from: #ffffff80;
+  --color-bg-sidebar-to: #ffffff80;
+  /* CardStrokeColorDefault #0F000000 */
+  --color-sidebar-border: #0000000f;
+  --shadow-sidebar: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-window-material='mica']:not(.reduce-transparency) {
+    /* LayerFillColorDefault #4C3A3A3A */
+    --color-bg-sidebar-from: #3a3a3a4c;
+    --color-bg-sidebar-to: #3a3a3a4c;
+    /* CardStrokeColorDefault #19000000 */
+    --color-sidebar-border: #00000019;
+  }
+}

@@ -21,11 +21,12 @@ predicates confirm a `.zip` via `std::fs::metadata` + a local magic read, which 
 (create `../create.rs`), which confirm through the parent's OWN `get_metadata` + 512-byte `read_range` for a remote
 parent (`cmdr-archive`'s `confirm_archive_boundary_on_parent`, the same one the registry's `resolve` asks) and keep the
 zero-network `std::fs` fast path for a local one. Copy/move INTO already routed correctly (the dest goes through the
-async `resolve` → `dest_resolved.is_archive`). The `route_*` functions then re-split the confirmed path with the
-pure-string `archive_boundary_candidate` (NOT `confirm_archive_boundary`, whose `std::fs` confirm would wrongly fail for
-a remote zip): confirmation already happened at the seam. Pinned by `crates/cmdr-archive/src/boundary_on_parent_test.rs`
-(the confirm: local, remote, a sniff fault, mislabeled) and the `path_is_inside_archive_*` tests in
-`apps/desktop/src-tauri/src/file_system/volume/manager/archive_routing.rs` (the registry's routing).
+async `resolve` → `dest_resolved.is_archive`). The `route_*` functions then re-split the confirmed app path with the
+pure-text `routing::archive_and_inner` (`archive_boundary_candidate_at`; NOT `confirm_archive_boundary`, whose `std::fs`
+confirm would wrongly fail for a remote zip): confirmation already happened at the seam. Pinned by
+`crates/cmdr-archive/src/boundary_on_parent_test.rs` (the confirm: local, remote, a sniff fault, mislabeled) and the
+`path_is_inside_archive_*` tests in `apps/desktop/src-tauri/src/file_system/volume/manager/archive_routing.rs` (the
+registry's routing).
 
 ## Local vs remote: one closure, one dispatcher (`run_managed_edit`)
 
@@ -216,20 +217,24 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   `ArchiveMutator` unchanged.
 
   Preflight freezes entry names, kinds, sizes, mtimes, and Unix modes; skips symlinks and special files; and rejects
-  local canonical/inode aliases plus destinations inside a source. The walk stats only the SELECTED items: every child's
-  facts come from its parent's listing, the `scan_walk` shape, because a stat per child cost one network round trip per
-  file on SMB and SFTP and a whole parent listing per file on MTP. A symlink is skipped wherever it sits, selected or
-  nested, and never followed: a nested one reads off its listing entry's `is_symlink`, and a selected one off
-  `Volume::entry_kind` (an `lstat`) before its stat, because SFTP's `get_metadata` follows the link and would pack its
-  target. That kind check is the one extra round trip per SELECTED item. Special files (fifo, socket, device) off the
-  file-type bits of `permissions`: local and ADB listings carry the full `st_mode`, SFTP carries the type bits alone
-  (its permission bits stay unset, so copies keep carrying no SFTP mode), and SMB and MTP report none, which never reads
-  as special. Opening a FIFO blocks, and on SFTP it blocks the one `sftp-server` every operation on the volume shares.
-  The walk reports itself as the indeterminate `Scanning` phase (files, directories, and bytes found so far, plus the
-  directory being listed), throttled to the progress interval, with one final unthrottled tally before `Compressing`
-  starts. On one remote volume it applies the same lexical containment rule; unrelated remote volume objects are not
-  rejected merely because they expose no inode API. One matching remote spelling is replaced under its stored name,
-  several matches are ambiguous and refused, and a new name uses the backend's preferred spelling.
+  local canonical/inode aliases plus destinations inside a source (`fresh_plan::validate_aliases`). An existing archive
+  the OS can't tell from a source FILE (no file ids) refuses as `CantTellIfSameFile`: the dialog's overwrite warning was
+  the question, so this is an Overwrite that might replace its own source, refused like a copy's, ❌ never worded
+  "inside the source"; a folder source is never the archive (`fresh_plan_identity_tests.rs`, every OS). The walk stats
+  only the SELECTED items: every child's facts come from its parent's listing, the `scan_walk` shape, because a stat per
+  child cost one network round trip per file on SMB and SFTP and a whole parent listing per file on MTP. A symlink is
+  skipped wherever it sits, selected or nested, and never followed: a nested one reads off its listing entry's
+  `is_symlink`, and a selected one off `Volume::entry_kind` (an `lstat`) before its stat, because SFTP's `get_metadata`
+  follows the link and would pack its target. That kind check is the one extra round trip per SELECTED item. Special
+  files (fifo, socket, device) off the file-type bits of `permissions`: local and ADB listings carry the full `st_mode`,
+  SFTP carries the type bits alone (its permission bits stay unset, so copies keep carrying no SFTP mode), and SMB and
+  MTP report none, which never reads as special. Opening a FIFO blocks, and on SFTP it blocks the one `sftp-server`
+  every operation on the volume shares. The walk reports itself as the indeterminate `Scanning` phase (files,
+  directories, and bytes found so far, plus the directory being listed), throttled to the progress interval, with one
+  final unthrottled tally before `Compressing` starts. On one remote volume it applies the same lexical containment
+  rule; unrelated remote volume objects are not rejected merely because they expose no inode API. One matching remote
+  spelling is replaced under its stored name, several matches are ambiguous and refused, and a new name uses the
+  backend's preferred spelling.
 
   Two selected sources with the same top-level name are a collision inside the fresh plan, not an unconditional
   preflight refusal. Skip retains the first, Rename numbers the later source, Overwrite replaces the first plan, and the
@@ -442,6 +447,20 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   counted as skipped rather than added. On a MOVE, any skip suppresses the source deletion (all-or-nothing — the whole
   transfer degrades to a copy, so a symlink is never removed from the source while absent from the archive). The skip
   count rides in `ArchiveEditRequest.skipped_count` and surfaces as `files_skipped` on the terminal event.
+- **An entry name is the source name's own Unicode text, or the item is refused and counted** (#1832, loud rule 2 of
+  `docs/specs/app-path-plan.md`). Copy-in, compress (zip and 7z), and the inner paths create, rename, delete, and move
+  out target all go through `routing::entry_name_text` (a native `OsStr`) or `routing::app_entry_name_text` (an app
+  spelling, escapes of either alphabet decoded, so a literal U+10FEE9 goes in as itself, ❌ never the escape code points
+  `wire()` holds). A name with no text (a Linux `caf\xE9.txt`, a Windows unpaired surrogate) is a counted skip for an
+  item of a batch (a folder with its subtree, so a move keeps its source) and a typed `SourceNotFound` /
+  `DestinationNotFound` / `MutationError::NotFound` for a path an edit targets. ❌ Never a dropped item reported as done
+  (a top-level one was `continue`d uncounted, so a move deleted it) and never the lossy `caf\u{FFFD}.txt`, which can
+  land on a real entry of that name. Decision/Why not its raw bytes: neither writer takes them (`zip`'s `start_file` and
+  `sevenz-rust2`'s entry name are `str`), and rc-zip reads every zip name without the UTF-8 flag in ONE code page it
+  guesses for the whole archive (CP437 or Shift_JIS), so `caf\xE9.txt` would list as `cafΘ.txt`, extract under that
+  name, and could tip the guess for the archive's other legacy names (verified by reading `vendor/rc-zip`
+  `fsm/archive.rs` and `zip` 9.9.0 `write.rs`, 2026-12-09). Pinned by `entry_names_tests.rs` (the non-UTF-8 cells are
+  Linux-only; the round trip runs on every Unix) and `routing_tests.rs::an_inner_path_with_no_text_names_no_entry`.
 - **Both managed routes end through `engine.rs::emit_archive_terminal`**, which owns the one three-arm match from
   outcome to `write-complete` / `write-cancelled` / `write-error`, with what the edit left behind (`EditLeftovers`: a
   move's newcomers on `write-complete`, the landings a Cancel kept on `write-cancelled`, named on the parent's drive).
@@ -487,6 +506,20 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   a deep skip would report zero skips and the delete would drop its whole subtree (data loss). Progress is two honest
   phases (extract bytes, then rewrite bytes). Pinned by the `move_out_*` tests (incl. the deep-skipped-child,
   partial-converge, durable-prefix-on-error, and rollback pins).
+- **Onto its own archive** (`own_archive.rs`). A copy or move out of a zip whose destination is the archive's own drive
+  (`lane_key`, the parent's) is refused whole at the routed start, before anything is read or written
+  (`WriteOperationError::LandsOnItsOwnArchive`), when a top-level source would land on an archive its read goes through:
+  the archive file itself (the leaf folded, as a clash is found), or, for a folder merged over a folder holding the
+  archive, an entry of its own at the archive's place (a probe that can't say `NotFound` counts as one). Every policy
+  gets it. **Why**: the extract reads the archive until its last entry lands, and the move rewrites it after. Under
+  Overwrite the archive was replaced by its own entry, losing every entry left in it (a copy too); under Skip the clash
+  kept the archive and the move then rewrote it, so a Skip didn't mean "untouched". A per-item redirect (the
+  self-collision's ` (N)`, `../transfer/DETAILS.md` § "Self-collision") would need the conflict scan and the oracle to
+  learn a new landing rule for a corner nobody reaches on purpose, so it refuses like a folder copied into itself. Found
+  by the generated write sequences (#881, slow-checks run 47951762315: a copy of the zip moved into it, then that entry
+  moved back out next to it). Pinned by `own_archive_tests.rs` and
+  `fuzzing/judge_tests.rs::an_archive_entry_headed_onto_its_own_archive_is_refused_before_anything_moves` (Skip, Rename,
+  and Overwrite, as a move and a copy).
 - **Conflicts.** An add whose inner path already exists is resolved against the archive index. BOTH the pre-resolved
   policies and Stop PLAN inside the managed op (`archive_copy_into_start`), against the working copy `run_managed_edit`
   hands the closure — the real archive for a LOCAL parent, the pulled-local copy for a REMOTE one. Planning up front
