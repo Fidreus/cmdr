@@ -5,11 +5,15 @@
 //! here. A source's kind (file or folder) would take a `stat` each, a network
 //! round trip on a share, so it comes from the starter
 //! ([`ItemKinds`]) or not at all.
+//!
+//! A location (`OperationItems::from` / `to`) is app TEXT, the wire spelling every typed
+//! carrier sends (`C:/x` on Windows, an escape kept), and the queue row shows it through
+//! `shownPath` (`QueueRowSummary.svelte`), as the error copy does. A name stays the lossy
+//! text a person reads: it holds no separator.
 
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 
 use super::manager::{OperationItems, OperationSummaryText};
 use super::types::ItemKinds;
@@ -44,81 +48,118 @@ pub(crate) fn path_summary(
     }
 }
 
-/// [`path_summary`] for sources held as app paths (a volume delete's), each read through the
-/// summary's own crossing ([`as_shown_path`]), so the text comes out as `Path::display` made it.
+/// [`path_summary`] for sources held as app paths (a volume delete's): the names as
+/// [`path_summary`] reads them, the location from the typed parent.
 pub(crate) fn path_summary_at(sources: &[AppPathBuf], kinds: Option<ItemKinds>) -> OperationSummaryText {
-    let sources: Vec<PathBuf> = sources
-        .iter()
-        .map(|source| as_shown_path(source).into_owned())
-        .collect();
-    path_summary(&sources, None, kinds)
+    let source = match sources {
+        [] => None,
+        [one] => Some(name_at(one)),
+        many => Some(format!("{} ({} items)", name_at(&many[0]), many.len())),
+    };
+    let from = sources.first().and_then(|first| first.parent()).map(local_location_at);
+    OperationSummaryText {
+        source,
+        destination: None,
+        items: Some(items_named(
+            sources.len(),
+            sources.iter().take(ITEM_NAMES_SHOWN).map(|source| name_at(source)),
+            kinds,
+            from,
+            None,
+        )),
+    }
 }
 
 /// `sources` as the queue row names them, coming `from` one folder and going
-/// `to` another (both already in display form).
+/// `to` another (both already location text).
 pub(crate) fn operation_items(
     sources: &[PathBuf],
     kinds: Option<ItemKinds>,
     from: Option<String>,
     to: Option<String>,
 ) -> OperationItems {
-    let count = u32::try_from(sources.len()).unwrap_or(u32::MAX);
+    items_named(
+        sources.len(),
+        sources.iter().take(ITEM_NAMES_SHOWN).map(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned())
+        }),
+        kinds,
+        from,
+        to,
+    )
+}
+
+/// The items of `count` sources, the first [`ITEM_NAMES_SHOWN`] of them named `names`.
+fn items_named(
+    count: usize,
+    names: impl Iterator<Item = String>,
+    kinds: Option<ItemKinds>,
+    from: Option<String>,
+    to: Option<String>,
+) -> OperationItems {
+    let count = u32::try_from(count).unwrap_or(u32::MAX);
     OperationItems {
         count,
         kinds: kinds.filter(|kinds| u64::from(kinds.files) + u64::from(kinds.folders) == u64::from(count)),
-        names: sources
-            .iter()
-            .take(ITEM_NAMES_SHOWN)
-            .map(|path| {
-                path.file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| path.to_string_lossy().into_owned())
-            })
-            .collect(),
+        names: names.collect(),
         from,
         to,
     }
 }
 
-/// `sources` on `source_volume` as the queue row names them, going to
-/// `destination` on its volume when there is one.
-pub(crate) fn volume_items(
-    source_volume: &dyn cmdr_fs::volume::Volume,
-    sources: &[PathBuf],
-    kinds: Option<ItemKinds>,
-    destination: Option<(&dyn cmdr_fs::volume::Volume, &Path)>,
-) -> OperationItems {
-    let from = sources
-        .first()
-        .and_then(|first| first.parent())
-        .map(|parent| volume_location(source_volume, parent));
-    let to = destination.map(|(volume, path)| volume_location(volume, path));
-    operation_items(sources, kinds, from, to)
+/// A source's name as the row reads it: its last name as the lossy native text a `std::path`
+/// name showed (`label_of`, the app path's own split), else the path's text.
+fn name_at(path: &AppPath) -> String {
+    crate::transfer::volume::label_of(path).unwrap_or_else(|| path.wire().into_owned())
 }
 
-/// A path on this Mac as a person reads it: the home folder as `~`.
+/// A path on this Mac as a person reads it: the home folder as `~`, in app text. A native path
+/// reads at `from_native` (on Windows `C:\x` reads `C:/x`), else as spelled at the row door (a
+/// relative path a test hands the native engines); one neither door takes reads lossily.
 pub(crate) fn local_location(path: &Path) -> String {
-    tildify(path, crate::local_disk::home_dir().as_deref())
+    match app_of_native(path) {
+        Some(app) => local_location_at(&app),
+        None => path.to_string_lossy().into_owned(),
+    }
 }
 
-/// [`volume_items`] for sources and a destination held as app paths: each read through the
-/// summary's own crossing (`as_shown_path`), so the text comes out as `Path::display` made it.
+/// [`local_location`] for an app path.
+fn local_location_at(path: &AppPath) -> String {
+    let home = crate::local_disk::home_dir().and_then(|home| app_of_native(&home));
+    tildify(path, home.as_deref())
+}
+
+/// A native path as the app path its location text is built from: `from_native`, else the
+/// native row door (the text kept as spelled). `None` for one neither takes (empty, a `..`).
+fn app_of_native(path: &Path) -> Option<AppPathBuf> {
+    #[cfg(not(target_family = "wasm"))]
+    if let Ok(native) = AppPathBuf::from_native(path) {
+        return Some(native);
+    }
+    AppPathBuf::from_native_row(path).ok()
+}
+
+/// `sources` on `source_volume` as the queue row names them, going to `destination` on its
+/// volume when there is one.
 pub(crate) fn volume_items_at(
     source_volume: &dyn cmdr_fs::volume::Volume,
     sources: &[AppPathBuf],
     kinds: Option<ItemKinds>,
     destination: Option<(&dyn cmdr_fs::volume::Volume, &AppPath)>,
 ) -> OperationItems {
-    let sources: Vec<PathBuf> = sources
-        .iter()
-        .map(|source| as_shown_path(source).into_owned())
-        .collect();
-    let destination = destination.map(|(volume, path)| (volume, as_shown_path(path)));
-    volume_items(
-        source_volume,
-        &sources,
+    let from = sources
+        .first()
+        .and_then(|first| first.parent())
+        .map(|parent| volume_location(source_volume, parent));
+    let to = destination.map(|(volume, path)| volume_location(volume, path));
+    items_named(
+        sources.len(),
+        sources.iter().take(ITEM_NAMES_SHOWN).map(|source| name_at(source)),
         kinds,
-        destination.as_ref().map(|(volume, path)| (*volume, path.as_ref())),
+        from,
+        to,
     )
 }
 
@@ -126,39 +167,32 @@ pub(crate) fn volume_items_at(
 /// or [`local_location`] on the Mac's own disk, where the volume name
 /// ("Macintosh HD") says nothing a path doesn't. A volume standing in for that
 /// disk (the browser demo's) reads the same, against the home it names.
-pub(crate) fn volume_location(volume: &dyn cmdr_fs::volume::Volume, path: &Path) -> String {
-    if volume
-        .local_path()
-        .is_some_and(|root| *as_shown_path(&root) == *Path::new("/"))
-    {
-        return local_location(path);
+pub(crate) fn volume_location(volume: &dyn cmdr_fs::volume::Volume, path: &AppPath) -> String {
+    if volume.local_path().is_some_and(|root| root.wire() == "/") {
+        return local_location_at(path);
     }
     if let Some(home) = volume.stands_in_for_own_disk() {
-        return tildify(path, Some(&as_shown_path(home)));
+        return tildify(path, Some(home));
     }
-    location_on(volume.name(), &as_shown_path(volume.root()), path)
+    location_on(volume.name(), volume.root(), path)
 }
 
-/// A volume's root or home as the `Path` the location text is built from: the summary's
-/// paths are still `std::path` values, so the roots it measures them against cross here,
-/// losslessly, and the text comes out as `Path::display` always made it.
-fn as_shown_path(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
-}
-
-fn tildify(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
-        Some(rest) => format!("~/{}", rest.to_string_lossy()),
-        None => path.to_string_lossy().into_owned(),
+/// `path` with the home folder as `~`, by whole names.
+fn tildify(path: &AppPath, home: Option<&AppPath>) -> String {
+    match home.and_then(|home| path.strip_prefix(home)) {
+        Some(rest) if rest.is_empty() => "~".to_string(),
+        Some(rest) => format!("~/{}", rest.wire()),
+        None => path.wire().into_owned(),
     }
 }
 
-/// `path` inside the volume named `volume_name`, by whole components: a path
-/// the starter handed over relative to the root reads the same as an absolute one.
-fn location_on(volume_name: &str, root: &Path, path: &Path) -> String {
-    let inside = path.strip_prefix(root).unwrap_or(path);
-    let inside = inside.to_string_lossy();
+/// `path` inside the volume named `volume_name`, by whole names: a path the starter handed
+/// over relative to the root reads the same as an absolute one.
+fn location_on(volume_name: &str, root: &AppPath, path: &AppPath) -> String {
+    let inside = match path.strip_prefix(root) {
+        Some(rest) => rest.wire().into_owned(),
+        None => path.wire().into_owned(),
+    };
     let inside = inside.trim_matches('/');
     if inside.is_empty() {
         volume_name.to_string()

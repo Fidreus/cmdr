@@ -423,9 +423,12 @@ pub(super) async fn a_bulk_rename_skips_a_look_alike(remote: Arc<dyn Volume>, di
         let source = dir.join(source);
         rows.push(BulkRenameRow {
             row_id: rows.len().to_string(),
-            expected_fingerprint: SourceFingerprint::capture_remote(remote.as_ref(), &source)
-                .await
-                .expect("fingerprint"),
+            expected_fingerprint: SourceFingerprint::capture_remote(
+                remote.as_ref(),
+                &cmdr_operations::testing::app_path_of(&source),
+            )
+            .await
+            .expect("fingerprint"),
             source: cmdr_operations::testing::app_path_of(&source),
             destination: cmdr_operations::testing::app_path_of(&dir.join(destination)),
         });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { OperationItems } from '#lib/ipc/bindings.js'
-import { itemsPhrase, itemsTooltip, locationName } from './row-items'
+import { itemsPhrase, itemsTooltip, locationName, shownLocation } from './row-items'
 
 function items(over: Partial<OperationItems> = {}): OperationItems {
   return { count: 3, kinds: null, names: ['a', 'b', 'c'], from: '~/Dropbox', to: 'cmdr-s3-test/target', ...over }
@@ -42,5 +42,17 @@ describe('locationName', () => {
     expect(locationName('~')).toBe('~')
     expect(locationName('/')).toBe('/')
     expect(locationName('cmdr-s3-test')).toBe('cmdr-s3-test')
+  })
+})
+
+describe('shownLocation', () => {
+  it('shows an escaped byte as U+FFFD, the way every other path shows it', () => {
+    expect(shownLocation('~/caf\u{10FEE9}')).toBe('~/caf�')
+    expect(shownLocation(locationName('Phone/DCIM/caf\u{10FEE9}'))).toBe('caf�')
+  })
+
+  it('keeps a location with no escape as it came', () => {
+    expect(shownLocation('cmdr-s3-test/target/folder')).toBe('cmdr-s3-test/target/folder')
+    expect(shownLocation('~')).toBe('~')
   })
 })

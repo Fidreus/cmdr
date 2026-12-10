@@ -9,6 +9,8 @@
 use cmdr_fs::app_path;
 use std::sync::Mutex;
 
+use std::path::Path;
+
 use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::outage_slot::OutagePolicy;

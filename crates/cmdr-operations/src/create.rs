@@ -529,22 +529,16 @@ async fn new_entry_path(
     // `docs\photos` in `/` of a POSIX volume. The name is what a person typed, spelled the
     // way the volume wants new names, then read literally in its alphabet (`typed_child`):
     // a pasted escape-range character lands as itself. ❗ The answer is that typed path,
-    // ❌ never `place_new_entry`'s `std::path` one read back: a bridge round trip reads the
-    // decoded character as a live escape, another byte. The look-alike check takes the
-    // `std::path` spelling: the one crossing, for its verdict only.
+    // ❌ never `place_new_entry`'s place re-read as text: a round trip through the native
+    // text reads the decoded character as a live escape, another byte.
     let asked = crate::wire_paths::typed_child(parent, &volume.spell_new_name(name), volume.namer())
         .map_err(|reason| MutationError::NameNotAllowed { reason })?;
-    match place_new_entry(
-        host.listings(),
-        volume,
-        volume_id,
-        &crate::wire_paths::engine_path(&asked),
-        None,
-    )
-    .await
-    {
-        // The `std::path` value is the typed one crossed once (the name is spelled already).
-        Ok(NewEntry::Free(native)) => Ok(CreatedEntry { native, app: asked }),
+    match place_new_entry(host.listings(), volume, volume_id, &asked, None).await {
+        // The `std::path` value is the placed one crossed once (the name is spelled already).
+        Ok(NewEntry::Free(placed)) => Ok(CreatedEntry {
+            native: crate::wire_paths::engine_path(&placed),
+            app: asked,
+        }),
         Ok(NewEntry::Taken(_) | NewEntry::Ambiguous) => Err(MutationError::AlreadyExists { name: name.to_string() }),
         Err(error) => Err(MutationError::Volume { error }),
     }

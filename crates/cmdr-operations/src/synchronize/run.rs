@@ -132,9 +132,7 @@ impl CopyItem {
     /// Whether its source is still what the plan saw (its fingerprint, in the
     /// namespace the fingerprint names).
     async fn source_holds(&self, volume: &dyn Volume) -> bool {
-        self.fingerprint
-            .still_holds_on(volume, &engine_path(&self.source))
-            .await
+        self.fingerprint.still_holds_on(volume, &self.source).await
     }
 }
 

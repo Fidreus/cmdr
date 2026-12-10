@@ -3,6 +3,8 @@
 //! that the archive gets replaced, so the only question left is whether that archive
 //! might be one of the sources; `hide_identity_of` stands in a filesystem with no ids.
 
+use std::path::Path;
+
 use super::*;
 
 fn local() -> Arc<dyn Volume> {

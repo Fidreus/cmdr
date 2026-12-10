@@ -194,11 +194,9 @@ impl LandedReadBack {
 /// at `landed`, a path that exists on it. `mount_class` answers from what the
 /// volume's registration found, so a share, a server, or a phone is ruled out
 /// with no call to it; only a local disk pays the one `statfs`, on the path the
-/// OS spells (the module's crossing, through the bridge as the root's).
+/// OS spells (`os_key_under` the volume's root, the module's crossing).
 fn volume_keeps_landed_nodes(dest: &dyn Volume, landed: &AppPath) -> bool {
     dest.mount_class() == Some(MountClass::LocalDisk)
-        && crate::local_disk::keeps_node_identity(&cmdr_fs::volume::root_anchored(
-            &dest.root().as_std_legacy(),
-            &landed.as_std_legacy(),
-        ))
+        && crate::wire_paths::os_key_under(dest.root(), landed)
+            .is_some_and(|native| crate::local_disk::keeps_node_identity(&native))
 }

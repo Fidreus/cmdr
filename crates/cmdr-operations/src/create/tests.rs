@@ -500,7 +500,7 @@ async fn create_directory_managed_creates_folder_and_cleans_up_record() {
 /// Windows: a create under a drive folder answers the new row's path spelled exactly as the
 /// listing spells it (`C:/Users/x/new`), since the frontend puts the cursor on that row by
 /// it, `host.announce` keys the listing patch by it, and Rename's target is built the same
-/// way (`wire_paths::seam_child`). `Path::join` answered `C:/Users/x\new`, which matched no
+/// way (`wire_paths::app_child`). `Path::join` answered `C:/Users/x\new`, which matched no
 /// row.
 #[cfg(windows)]
 #[tokio::test]

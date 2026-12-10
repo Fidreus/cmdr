@@ -123,7 +123,7 @@ async fn bulk_rename(volume: Arc<dyn Volume>, rows: Vec<(AppPathBuf, AppPathBuf)
     for (source, destination) in rows {
         bulk_rows.push(BulkRenameRow {
             row_id: bulk_rows.len().to_string(),
-            expected_fingerprint: SourceFingerprint::read_remote_at(volume.as_ref(), &source)
+            expected_fingerprint: SourceFingerprint::read_remote(volume.as_ref(), &source)
                 .await
                 .expect("a twin row fingerprints as its own file"),
             source,

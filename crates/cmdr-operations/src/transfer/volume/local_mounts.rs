@@ -17,6 +17,7 @@ use cmdr_fs::volume::Volume;
 
 use crate::transfer_sides::{TransferSide, TransferSides};
 use crate::types::{TransferRole, WriteOperationError};
+use crate::wire_paths::native_root;
 
 pub(super) struct LocalMounts {
     sides: TransferSides,
@@ -58,14 +59,13 @@ impl LocalMounts {
 fn side(volume: &dyn Volume, id: Option<&String>) -> (TransferSide, bool) {
     let id = id.cloned().unwrap_or_else(|| volume.name().to_string());
     let name = volume.name().to_string();
-    match volume.local_path() {
+    // The mount as the OS spelled it (`native_root`), which the mount table is asked about.
+    match volume.local_path().and_then(|mount| native_root(&mount)) {
         // Watched only if it's a mount the table listed (`TransferSide::at_start`).
-        Some(mount) => (
-            TransferSide::at_start(id, name, mount.as_std_legacy().into_owned()),
-            true,
-        ),
+        Some(mount) => (TransferSide::at_start(id, name, mount), true),
+        // Never asked about: no mount to leave. The root's text stands in for it.
         None => (
-            TransferSide::new(id, name, volume.root().as_std_legacy().to_path_buf()),
+            TransferSide::new(id, name, native_root(volume.root()).unwrap_or_default()),
             false,
         ),
     }

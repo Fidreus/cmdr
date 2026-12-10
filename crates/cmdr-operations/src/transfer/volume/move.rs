@@ -16,7 +16,7 @@
 
 use std::future::Future;
 
-use crate::summary::volume_items;
+use crate::summary::volume_items_at;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -67,14 +67,11 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        // The native shortcut and the queue row's text still take `std::path` values:
-        // the start's crossing, made once. The engines take the app paths.
-        let (source_natives, dest_native) = (engine_paths(&source_paths), engine_path(&dest_path));
-        let items = volume_items(
+        let items = volume_items_at(
             &*source_volume,
-            &source_natives,
+            &source_paths,
             config.source_kinds,
-            Some((&*dest_volume, &dest_native)),
+            Some((&*dest_volume, &dest_path)),
         );
         // Same volume: use native rename/move (instant for MTP), or copy then
         // delete where the volume's renames copy (`move_same.rs`). Its paths as the
@@ -114,6 +111,8 @@ impl crate::Operations {
                 LogPrivate::dir_path(&dest_root)
             );
 
+            // The native engine takes `std::path` values: the start's crossing, made once.
+            let (source_natives, dest_native) = (engine_paths(&source_paths), engine_path(&dest_path));
             let absolute_sources: Vec<PathBuf> = source_natives
                 .iter()
                 .map(|p| super::on_local_root(&src_root, p))

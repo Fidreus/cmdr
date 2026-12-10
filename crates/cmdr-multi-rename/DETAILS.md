@@ -386,8 +386,8 @@ Ported from PR #386 (Jiri Slovacek), where it lived in `presets.rs`.
   budgets and the previews' `BlockingBudget`; a browser host calls the methods inline.
 - **A session holds its folder once, typed**: `folder` is the app path the listing host's `location` names. The rename
   rows join their names onto it typed (`BulkRenameRow::in_folder`, `run.rs::bulk_row`), as do a remote row's fingerprint
-  read (`BulkRenameRow::source_in`, then `SourceFingerprint::read_remote_at`), the preview, the media reads (a listed
-  name joined typed, `FileJob::path`), and the host's `rename_place`, so a POSIX volume's `a\b.txt` stays one name on
+  read (`BulkRenameRow::source_in`, then `SourceFingerprint::read_remote`), the preview, the media reads (a listed name
+  joined typed, `FileJob::path`), and the host's `rename_place`, so a POSIX volume's `a\b.txt` stays one name on
   Windows. The local disk's `capture_local` crosses the folder to the OS once (`to_native`). A name that can't join is
   the worker's `Internal` failure, ❌ never a dropped row. The Results file's path is the host's native `PathBuf`
   (`results_path`), so `names_file.rs` holds no app path and crosses nothing.

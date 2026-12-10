@@ -1,46 +1,49 @@
 use std::path::{Path, PathBuf};
 
+use cmdr_fs::app_path::PathFlavor;
+
 use super::*;
 
 fn paths(raw: &[&str]) -> Vec<PathBuf> {
     raw.iter().map(|text| crate::testing::engine_path_text(text)).collect()
 }
 
+/// A location test's app path: POSIX on every host (a scheme path too), else as a row spells it
+/// (a relative path a starter handed over).
+fn p(text: &str) -> AppPathBuf {
+    AppPathBuf::parse(text, PathFlavor::Posix)
+        .unwrap_or_else(|_| AppPath::from_listed_row(text).expect("a row spelling").into_owned())
+}
+
 #[test]
 fn a_path_under_home_reads_with_a_tilde() {
-    let home = Path::new("/Users/test_user_3");
-    assert_eq!(
-        tildify(Path::new("/Users/test_user_3/Dropbox"), Some(home)),
-        "~/Dropbox"
-    );
-    assert_eq!(tildify(Path::new("/Users/test_user_3"), Some(home)), "~");
+    let home = p("/Users/test_user_3");
+    assert_eq!(tildify(&p("/Users/test_user_3/Dropbox"), Some(&*home)), "~/Dropbox");
+    assert_eq!(tildify(&p("/Users/test_user_3"), Some(&*home)), "~");
     // A sibling whose name only starts with the home folder's isn't inside it.
     assert_eq!(
-        tildify(Path::new("/Users/test_user_3son/x"), Some(home)),
+        tildify(&p("/Users/test_user_3son/x"), Some(&*home)),
         "/Users/test_user_3son/x"
     );
-    assert_eq!(tildify(Path::new("/Volumes/USB"), Some(home)), "/Volumes/USB");
-    assert_eq!(tildify(Path::new("/tmp"), None), "/tmp");
+    assert_eq!(tildify(&p("/Volumes/USB"), Some(&*home)), "/Volumes/USB");
+    assert_eq!(tildify(&p("/tmp"), None), "/tmp");
 }
 
 #[test]
 fn a_path_on_a_volume_reads_as_its_name_then_the_path_inside_it() {
-    let root = Path::new("s3://key@host:9000/cmdr-s3-test");
+    let root = &p("s3://key@host:9000/cmdr-s3-test");
     assert_eq!(
         location_on(
             "cmdr-s3-test",
             root,
-            Path::new("s3://key@host:9000/cmdr-s3-test/target/folder")
+            &p("s3://key@host:9000/cmdr-s3-test/target/folder")
         ),
         "cmdr-s3-test/target/folder"
     );
     assert_eq!(location_on("cmdr-s3-test", root, root), "cmdr-s3-test");
     // A path the starter handed over relative to the volume's root.
-    assert_eq!(
-        location_on("Phone", Path::new("/"), Path::new("DCIM/Camera")),
-        "Phone/DCIM/Camera"
-    );
-    assert_eq!(location_on("Phone", Path::new("/"), Path::new("/DCIM")), "Phone/DCIM");
+    assert_eq!(location_on("Phone", &p("/"), &p("DCIM/Camera")), "Phone/DCIM/Camera");
+    assert_eq!(location_on("Phone", &p("/"), &p("/DCIM")), "Phone/DCIM");
 }
 
 /// The browser demo's one volume is "Macintosh HD" without being backed by a disk;
@@ -49,11 +52,20 @@ fn a_path_on_a_volume_reads_as_its_name_then_the_path_inside_it() {
 fn a_volume_standing_in_for_the_own_disk_reads_like_it() {
     use cmdr_fs::volume::InMemoryVolume;
     let disk = InMemoryVolume::new("Macintosh HD").standing_in_for_own_disk("/Users/you");
-    assert_eq!(volume_location(&disk, Path::new("/Users/you")), "~");
-    assert_eq!(volume_location(&disk, Path::new("/Users/you/Documents")), "~/Documents");
-    assert_eq!(volume_location(&disk, Path::new("/Applications")), "/Applications");
+    assert_eq!(volume_location(&disk, &p("/Users/you")), "~");
+    assert_eq!(volume_location(&disk, &p("/Users/you/Documents")), "~/Documents");
+    assert_eq!(volume_location(&disk, &p("/Applications")), "/Applications");
     let phone = InMemoryVolume::new("Phone");
-    assert_eq!(volume_location(&phone, Path::new("/DCIM")), "Phone/DCIM");
+    assert_eq!(volume_location(&phone, &p("/DCIM")), "Phone/DCIM");
+}
+
+/// A location is app text, the wire spelling every typed carrier sends: on Windows a local
+/// path reads `D:/Data/photos`, which the queue row shows through `shownPath`, ❌ never the
+/// native `D:\Data\photos` its last-folder split can't cut.
+#[test]
+#[cfg(windows)]
+fn a_windows_location_is_the_app_spelling() {
+    assert_eq!(local_location(Path::new(r"D:\Data\photos")), "D:/Data/photos");
 }
 
 #[test]

@@ -14,7 +14,7 @@
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::name_fold::differ_only_in_form;
@@ -27,8 +27,8 @@ use cmdr_fs::volume::host::listings::ListingHost;
 use crate::wire_paths::seam_path;
 
 /// A `std::path` caller's path, as the app path this module works in: its one crossing,
-/// which goes with the callers that still hold `std::path` values (create, rename, the local
-/// conflict, compress's target).
+/// which goes with the callers that still hold `std::path` values (the local conflict,
+/// compress's target).
 fn seam(path: &Path) -> Cow<'_, AppPath> {
     seam_path(path)
 }
@@ -129,7 +129,7 @@ pub async fn held_in_another_spelling(volume: &dyn Volume, path: &AppPath) -> Re
 pub(crate) enum NewEntry {
     /// Nothing holds the name in another spelling: create it here, spelled the
     /// way the volume wants new names (`Volume::spell_new_name`).
-    Free(PathBuf),
+    Free(AppPathBuf),
     /// This entry holds it under another spelling. A plain create or rename is
     /// refused as a taken name; a rename the user confirmed replaces THIS entry.
     Taken(Box<FileEntry>),
@@ -151,8 +151,8 @@ pub(crate) async fn place_new_entry(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
     volume_id: &str,
-    path: &Path,
-    renaming: Option<&Path>,
+    path: &AppPath,
+    renaming: Option<&AppPath>,
 ) -> Result<NewEntry, VolumeError> {
     ListedFolders::with_pane_listings(listings, volume, volume_id)
         .place_new_entry(path, renaming)
@@ -161,7 +161,7 @@ pub(crate) async fn place_new_entry(
 
 /// `path` spelled the way `volume` wants a NEW name (`Volume::spell_new_name`).
 /// Only for a name being created; one that addresses an existing entry keeps its
-/// stored bytes. Split and joined typed ([`folder_and_name`], `seam_child`), so on Windows a
+/// stored bytes. Split and joined typed ([`folder_and_name`], `named_child`), so on Windows a
 /// POSIX volume's `a\b.txt` stays one name in its folder and the folder never gains a `\`;
 /// a spelling with no typed join keeps `path` as it was.
 ///
@@ -170,15 +170,12 @@ pub(crate) async fn place_new_entry(
 /// spelling, a name a person typed with a literal escape-range character (`x\u{10FEE9}`)
 /// became the live escape of another byte (`x\xE9`). A name the volume keeps as is is
 /// `path` itself.
-pub(crate) fn spelled_new_path(volume: &dyn Volume, path: &Path) -> PathBuf {
-    match spelled_new_path_at(volume, &seam(path)) {
-        Some(spelled) => crate::wire_paths::engine_path(&spelled),
-        None => path.to_path_buf(),
-    }
+pub(crate) fn spelled_new_path(volume: &dyn Volume, path: &AppPath) -> AppPathBuf {
+    spelled_new_path_at(volume, path).unwrap_or_else(|| path.to_owned())
 }
 
-/// [`spelled_new_path`] for an app path: the respelled path, or `None` when the volume keeps
-/// the name as is (or a respelled name has no typed join).
+/// [`spelled_new_path`]'s respelled path, or `None` when the volume keeps the name as is (or a
+/// respelled name has no typed join).
 pub(crate) fn spelled_new_path_at(volume: &dyn Volume, path: &AppPath) -> Option<AppPathBuf> {
     let (dir, name) = folder_and_name(path)?;
     let spelled = volume.spell_new_name(&name);
@@ -288,22 +285,20 @@ impl<'v> ListedFolders<'v> {
     /// [`place_new_entry`], answered from the target folder's one listing.
     pub(crate) async fn place_new_entry(
         &mut self,
-        path: &Path,
-        renaming: Option<&Path>,
+        path: &AppPath,
+        renaming: Option<&AppPath>,
     ) -> Result<NewEntry, VolumeError> {
         let spelled_path = spelled_new_path(self.volume, path);
-        let spelled_app = seam(&spelled_path);
-        let Some((dir, spelled)) = folder_and_name(&spelled_app) else {
-            return Ok(NewEntry::Free(spelled_path));
+        let Some((dir, spelled)) = folder_and_name(&spelled_path) else {
+            return Ok(NewEntry::Free(spelled_path.clone()));
         };
-        let renaming = renaming.map(seam);
         let is_renaming = |entry: &FileEntry| {
             crate::wire_paths::app_child(dir, &entry.name.wire())
-                .is_ok_and(|sibling| renaming.as_deref() == Some(sibling.as_app_path()))
+                .is_ok_and(|sibling| renaming == Some(sibling.as_app_path()))
         };
         match self.look_alike_in(dir, &spelled).await? {
-            LookAlike::None => Ok(NewEntry::Free(spelled_path)),
-            LookAlike::One(entry) if is_renaming(&entry) => Ok(NewEntry::Free(spelled_path)),
+            LookAlike::None => Ok(NewEntry::Free(spelled_path.clone())),
+            LookAlike::One(entry) if is_renaming(&entry) => Ok(NewEntry::Free(spelled_path.clone())),
             LookAlike::One(entry) => Ok(NewEntry::Taken(entry)),
             LookAlike::Several => Ok(NewEntry::Ambiguous),
         }

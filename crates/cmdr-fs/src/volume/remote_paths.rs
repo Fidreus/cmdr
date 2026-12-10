@@ -58,9 +58,6 @@ pub struct RemoteRoot {
     /// What the app addresses the root by, `<prefix><remote>`, spelled as a listed row (the
     /// text kept as built, so a server-root `/` stays): what `Volume::root` answers.
     app: AppPathBuf,
-    /// The same text as a `std::path` value, for the callers that still anchor and compare
-    /// `std::path` values ([`Self::app_root_path`]).
-    app_path: PathBuf,
     /// The same as a typed app path ([`Self::app`]), or why the server's root text has none.
     typed: Result<AppPathBuf, NotAnAppPath>,
     /// The server-side directory this volume is rooted at, normalized and
@@ -95,7 +92,6 @@ impl RemoteRoot {
             app: AppPath::from_listed_row(&app_text)
                 .expect("a remote root's text is normalized: never empty, and no `..`")
                 .into_owned(),
-            app_path: PathBuf::from(app_text),
             typed,
             remote_path: path_of_bytes(remote.clone()),
             remote,
@@ -106,12 +102,6 @@ impl RemoteRoot {
     /// canonical twin is [`Self::app`].
     pub fn app_root(&self) -> &AppPath {
         &self.app
-    }
-
-    /// [`Self::app_root`]'s text as a `std::path` value, for a caller still anchoring or
-    /// comparing `std::path` values (`root_anchored`, a saved place's edit check).
-    pub fn app_root_path(&self) -> &Path {
-        &self.app_path
     }
 
     /// The root as a typed app path (`sftp://u@h:22/srv/data`, `sftp://u@h:22/` at the
@@ -219,6 +209,14 @@ impl RemoteRoot {
     /// volume. A caller drops that entry.
     pub fn to_app_path(&self, remote: &str) -> Option<PathBuf> {
         self.app_text_of(remote).map(Into::into)
+    }
+
+    /// [`Self::to_app_path`] as an app path: the same text, held at the listed-row door
+    /// ([`AppPath::from_listed_row`], kept as built, as [`Self::app_root`] is), so it compares
+    /// with the root by whole names. `None` where [`Self::to_app_path`] answers `None`.
+    pub fn to_app_row(&self, remote: &str) -> Option<AppPathBuf> {
+        let text = self.app_text_of(remote)?;
+        AppPath::from_listed_row(&text).ok().map(Cow::into_owned)
     }
 
     /// [`Self::to_app_path`] as a typed app path: the same containment check, the text spelled

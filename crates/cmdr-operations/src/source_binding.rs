@@ -178,7 +178,7 @@ impl SourceFingerprint {
 
     /// Reads a source's identity now by the capture rule [`ExpectedSources::matches_on`]
     /// names: [`Self::read_local_at`] when `volume` has a `local_path()`,
-    /// [`Self::read_remote_at`] when it doesn't. What a caller binding a batch it reviewed
+    /// [`Self::read_remote`] when it doesn't. What a caller binding a batch it reviewed
     /// runs per source.
     ///
     /// # Errors
@@ -188,32 +188,24 @@ impl SourceFingerprint {
         if volume.local_path().is_some() {
             Self::read_local_at(path)
         } else {
-            Self::read_remote_at(volume, path).await
+            Self::read_remote(volume, path).await
         }
     }
 
     /// Reads a remote source's identity now, through the volume that owns it.
     /// `None` when the backend can't stat it.
-    pub async fn capture_remote(volume: &dyn Volume, path: &Path) -> Option<Self> {
+    pub async fn capture_remote(volume: &dyn Volume, path: &AppPath) -> Option<Self> {
         Self::read_remote(volume, path).await.ok()
     }
 
-    /// [`Self::capture_remote`], saying why a source gave no fingerprint.
+    /// [`Self::capture_remote`], saying why a source gave no fingerprint. The source is an app
+    /// path, which its volume takes as is.
     ///
     /// # Errors
     ///
     /// [`SourceUnread::Gone`] for the backend's typed `NotFound`, else
     /// [`SourceUnread::Unreadable`].
-    pub async fn read_remote(volume: &dyn Volume, path: &Path) -> Result<Self, SourceUnread> {
-        Self::read_remote_at(volume, &on_volume(path)).await
-    }
-
-    /// [`Self::read_remote`] for a source held as an app path, which its volume takes as is.
-    ///
-    /// # Errors
-    ///
-    /// As [`Self::read_remote`].
-    pub async fn read_remote_at(volume: &dyn Volume, path: &AppPath) -> Result<Self, SourceUnread> {
+    pub async fn read_remote(volume: &dyn Volume, path: &AppPath) -> Result<Self, SourceUnread> {
         let metadata = volume.get_metadata(path).await.map_err(|e| match e {
             cmdr_fs::volume::VolumeError::NotFound(_) => SourceUnread::Gone,
             _ => SourceUnread::Unreadable,
@@ -236,9 +228,16 @@ impl SourceFingerprint {
     /// `volume` when the fingerprint is a `Remote` one: the per-item check a
     /// synchronize run makes right before it copies the item. The fingerprint
     /// picks the namespace, as [`ExpectedSources::matches_on`] explains.
-    pub(crate) async fn still_holds_on(&self, volume: &dyn Volume, path: &Path) -> bool {
+    pub(crate) async fn still_holds_on(&self, volume: &dyn Volume, path: &AppPath) -> bool {
         match self {
-            Self::Local { .. } => Self::capture_local(path).as_ref() == Some(self),
+            // Read at the plain native spelling the start's crossing gave the capture
+            // (`wire_paths::os_key`), so its `normalized_path` compares.
+            Self::Local { .. } => {
+                crate::wire_paths::os_key(path)
+                    .and_then(|native| Self::capture_local(&native))
+                    .as_ref()
+                    == Some(self)
+            }
             Self::Remote { .. } => Self::capture_remote(volume, path).await.as_ref() == Some(self),
         }
     }
@@ -386,7 +385,7 @@ impl ExpectedSources {
                 SourceFingerprint::read_local_at(path).ok().as_ref() == Some(expected)
             }
             Some(expected @ SourceFingerprint::Remote { .. }) => {
-                SourceFingerprint::read_remote_at(volume, path).await.ok().as_ref() == Some(expected)
+                SourceFingerprint::read_remote(volume, path).await.ok().as_ref() == Some(expected)
             }
             None => false,
         }
@@ -492,7 +491,7 @@ pub(crate) async fn retain_bound_sources_on(
 ) -> Option<Vec<AppPathBuf>> {
     let natives = crate::wire_paths::engine_paths(&sources);
     let Some(expected) = expected else {
-        let kept = kept_after_queue_on(volume, events, operation_id, operation_type, state, &natives).await?;
+        let kept = kept_after_queue_on(volume, events, operation_id, operation_type, state, &sources).await?;
         return Some(select(&sources, &kept));
     };
     let kept = expected
@@ -584,12 +583,6 @@ fn announce_empty_batch(
         "operation {operation_id} has nothing left to do: all {skipped} source(s) were skipped"
     );
     events.emit_complete(WriteCompleteEvent::all_skipped(operation_id, operation_type, skipped));
-}
-
-/// A source the binding holds as a `std::path` value (the routed starts take `PathBuf`s) as
-/// the app path its volume takes, losslessly: the one crossing here.
-fn on_volume(path: &Path) -> std::borrow::Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
 }
 
 #[cfg(test)]

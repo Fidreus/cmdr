@@ -107,8 +107,12 @@ pub(crate) fn native_roots(
 ) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     source_volume
         .local_path()
-        .map(|root| root.as_std_legacy().into_owned())
-        .zip(dest_volume.local_path().map(|root| root.as_std_legacy().into_owned()))
+        .and_then(|root| crate::wire_paths::native_root(&root))
+        .zip(
+            dest_volume
+                .local_path()
+                .and_then(|root| crate::wire_paths::native_root(&root)),
+        )
 }
 
 // Driven directly by the SMB/MTP integration suites and the volume-journal

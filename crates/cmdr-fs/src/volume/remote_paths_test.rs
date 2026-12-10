@@ -28,10 +28,7 @@ fn a_remote_path_normalizes_to_one_absolute_spelling() {
 #[test]
 fn the_app_root_is_the_prefix_plus_the_remote_root() {
     let root = rooted_at("/srv/data");
-    assert_eq!(
-        root.app_root_path(),
-        Path::new("sftp://test_user_1@testnas.local:22/srv/data")
-    );
+    assert_eq!(root.app_root().wire(), "sftp://test_user_1@testnas.local:22/srv/data");
     assert_eq!(root.remote_root(), Path::new("/srv/data"));
 }
 
@@ -40,7 +37,7 @@ fn the_app_root_is_the_prefix_plus_the_remote_root() {
 #[test]
 fn a_volume_at_the_server_root_still_carries_the_prefix() {
     let root = rooted_at("/");
-    assert_eq!(root.app_root_path(), Path::new("sftp://test_user_1@testnas.local:22/"));
+    assert_eq!(root.app_root().wire(), "sftp://test_user_1@testnas.local:22/");
     assert_eq!(root.remote_root(), Path::new("/"));
 }
 
@@ -215,7 +212,8 @@ fn a_volume_at_the_server_root_reaches_everything_through_the_prefix() {
 #[test]
 fn a_path_anchored_by_the_app_still_lands_where_the_pane_says() {
     let root = rooted_at("/srv/data");
-    let anchored = crate::volume::root_anchored(root.app_root_path(), Path::new("photos/trip.jpg"));
+    let app_root = PathBuf::from(&*root.app_root().wire());
+    let anchored = crate::volume::root_anchored(&app_root, Path::new("photos/trip.jpg"));
     assert_eq!(
         anchored,
         Path::new("sftp://test_user_1@testnas.local:22/srv/data/photos/trip.jpg")
@@ -227,7 +225,7 @@ fn a_path_anchored_by_the_app_still_lands_where_the_pane_says() {
 
     let already_full = Path::new("sftp://test_user_1@testnas.local:22/srv/data/photos/trip.jpg");
     assert_eq!(
-        crate::volume::root_anchored(root.app_root_path(), already_full),
+        crate::volume::root_anchored(&app_root, already_full),
         already_full,
         "a path the pane already holds is anchored to itself, never doubled"
     );

@@ -11,7 +11,7 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import type { RollbackConfirmVariant } from '../reversal-wording'
-    import { itemsPhrase, itemsTooltip, locationName } from './row-items'
+    import { itemsPhrase, itemsTooltip, locationName, shownLocation } from './row-items'
 
     interface Props {
         /** The row's `aria-labelledby` points here, with its status. */
@@ -28,7 +28,10 @@
     const items = $derived(snapshot.items)
     const itemsText = $derived(items === null ? '' : itemsPhrase(items))
     const itemsHover = $derived(items === null ? '' : itemsTooltip(items))
-    const fromName = $derived(items?.from == null ? '' : locationName(items.from))
+    // Each location arrives in the app's wire spelling and shows through `shownLocation`.
+    const fromName = $derived(items?.from == null ? '' : shownLocation(locationName(items.from)))
+    const fromShown = $derived(items?.from == null ? '' : shownLocation(items.from))
+    const toShown = $derived(items?.to == null ? '' : shownLocation(items.to))
 
     // Without items: source / destination basenames, the full paths in the tooltip.
     // Delete / trash have no destination.
@@ -65,7 +68,7 @@
     {#if items}
         {#if items.from !== null}
             <!-- A delete has no arrow to say which way, so its folder takes "in". -->
-            <span class="path from" use:tooltip={items.from}
+            <span class="path from" use:tooltip={fromShown}
                 >{items.to === null ? tString('queue.row.itemsInFolder', { folder: fromName }) : fromName}</span
             >
         {/if}
@@ -76,9 +79,9 @@
             <span
                 class="path dest"
                 aria-hidden="true"
-                use:useShortenMiddle={{ text: items.to, preferBreakAt: '/', tooltip: items.to }}
+                use:useShortenMiddle={{ text: toShown, preferBreakAt: toShown.includes('\\') ? '\\' : '/', tooltip: toShown }}
             ></span>
-            <span class="sr-only">{items.to}</span>
+            <span class="sr-only">{toShown}</span>
         {/if}
     {:else}
         {#if snapshot.source}

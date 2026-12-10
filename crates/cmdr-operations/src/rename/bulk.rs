@@ -434,12 +434,11 @@ async fn bulk_rename_remote(
     let ends: Vec<StdEnds> = rows.iter().map(StdEnds::of).collect();
     let mut outcomes = vec![BulkRenameOutcome::Skipped; rows.len()];
     let mut active = Vec::with_capacity(rows.len());
-    for (row, ends) in rows.iter().zip(&ends) {
-        active.push(remote_fingerprint_matches(volume.as_ref(), row, ends).await);
+    for row in rows {
+        active.push(remote_fingerprint_matches(volume.as_ref(), row).await);
     }
     settle_remote_conflicts(
         rows,
-        &ends,
         &mut active,
         &mut outcomes,
         host.listings(),
@@ -638,7 +637,7 @@ fn restore_local_cycle(
 }
 
 /// A row's two ends as the engine's `std::path` seams take them (the local disk's calls,
-/// the fingerprints, the announcements, the look-alike check, the listing notice): crossed
+/// the fingerprints, the announcements, the listing notice): crossed
 /// once per row, while the row itself (and the volume calls, the journal, and the plan)
 /// carries app paths. Goes as those seams take app paths (#1225).
 pub(super) struct StdEnds {
@@ -681,7 +680,7 @@ async fn rename_remote_direct(
     outcome: &mut BulkRenameOutcome,
     recorder: &BulkRenameRecorder,
 ) {
-    if !remote_fingerprint_matches(volume, row, ends).await {
+    if !remote_fingerprint_matches(volume, row).await {
         return;
     }
     recorder.note_write(&ends.source, &ends.destination);
@@ -702,7 +701,7 @@ async fn rename_remote_case_only(
     outcome: &mut BulkRenameOutcome,
     recorder: &BulkRenameRecorder,
 ) {
-    if !remote_fingerprint_matches(volume, row, ends).await {
+    if !remote_fingerprint_matches(volume, row).await {
         return;
     }
     let Some(temporary) = unique_remote_temporary_path(volume, &row.source, &row.row_id).await else {
@@ -742,7 +741,7 @@ async fn rename_remote_cycle(
     recorder: &BulkRenameRecorder,
 ) {
     for index in indices {
-        if !remote_fingerprint_matches(volume, &rows[*index], &ends[*index]).await {
+        if !remote_fingerprint_matches(volume, &rows[*index]).await {
             return;
         }
     }
@@ -832,8 +831,8 @@ async fn unique_remote_temporary_path(volume: &dyn Volume, source: &AppPath, row
 /// Whether the row's source on `volume` is still the file the preflight recorded.
 /// The recorded normalized path is part of the fingerprint, so a row pointing at a
 /// different path than the one it was accepted for can never match.
-async fn remote_fingerprint_matches(volume: &dyn Volume, row: &BulkRenameRow, ends: &StdEnds) -> bool {
-    SourceFingerprint::capture_remote(volume, &ends.source).await.as_ref() == Some(&row.expected_fingerprint)
+async fn remote_fingerprint_matches(volume: &dyn Volume, row: &BulkRenameRow) -> bool {
+    SourceFingerprint::capture_remote(volume, &row.source).await.as_ref() == Some(&row.expected_fingerprint)
 }
 
 fn emit_bulk_rename_progress(

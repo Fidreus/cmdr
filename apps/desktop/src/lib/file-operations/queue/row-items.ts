@@ -8,6 +8,8 @@
 import type { OperationItems } from '#lib/ipc/bindings.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
+import { withoutEscapes } from '#lib/path/escape.js'
+import { shownPath } from '#lib/path/grammar.js'
 
 /** "2 folders and 1 file" where the starter said which is which, else "3 items". */
 export function itemsPhrase(items: OperationItems): string {
@@ -27,6 +29,14 @@ export function itemsTooltip(items: OperationItems): string {
   const more = items.count - items.names.length
   if (more <= 0) return items.names.join('\n')
   return [...items.names, tString('queue.row.itemsMore', { countText: formatInteger(more), count: more })].join('\n')
+}
+
+/**
+ * A location as a person reads it: this OS's separators (`shownPath`: `C:\x` on Windows) and
+ * every escape as U+FFFD. The backend sends each location in the app's wire spelling (`C:/x`).
+ */
+export function shownLocation(location: string): string {
+  return withoutEscapes(shownPath(location))
 }
 
 /** The last folder of a display path (`~/Dropbox` → `Dropbox`), or the whole of

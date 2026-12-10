@@ -311,7 +311,7 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
         key(&path),
-        SourceFingerprint::capture_remote(&volume, &path)
+        SourceFingerprint::capture_remote(&volume, &key(&path))
             .await
             .expect("capture remote"),
     )]);
@@ -345,7 +345,7 @@ async fn an_unchanged_remote_source_survives() {
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
         key(&path),
-        SourceFingerprint::capture_remote(&volume, &path)
+        SourceFingerprint::capture_remote(&volume, &key(&path))
             .await
             .expect("capture remote"),
     )]);
@@ -373,7 +373,7 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
     seed_remote(&volume, &path, b"original").await;
     let expected = ExpectedSources::new([(
         key(&path),
-        SourceFingerprint::capture_remote(&volume, &path)
+        SourceFingerprint::capture_remote(&volume, &key(&path))
             .await
             .expect("capture remote"),
     )]);

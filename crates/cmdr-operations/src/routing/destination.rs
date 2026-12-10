@@ -83,12 +83,13 @@ pub(super) fn resolve_dest_path_as(
     match typed {
         // A root or text the typed anchor has no reading for (a volume rooted at a native
         // `C:\x` on Windows, which no backend but a suite's in-memory one is): the
-        // `std::path` anchor's place, as it always was, through the engine's named crossing.
-        // Goes with the bridge. ❌ Never for a `..` or another volume's path: those refuse.
+        // `std::path` anchor's place, as it always was, under the root as the OS spelled it
+        // (`native_root`). ❌ Never for a `..` or another volume's path: those refuse.
         Err(AnchorRefusal::NotAppPath(why))
             if why != NotAnAppPath::DotName && !expanded.split(['/', std::path::MAIN_SEPARATOR]).any(|n| n == "..") =>
         {
-            let anchored = cmdr_fs::volume::root_anchored(&super::std_root(root), Path::new(expanded.as_ref()));
+            let native_root = crate::wire_paths::native_root(root).ok_or(AnchorRefusal::NotAppPath(why))?;
+            let anchored = cmdr_fs::volume::root_anchored(&native_root, Path::new(expanded.as_ref()));
             Ok(crate::wire_paths::seam_path(&anchored).into_owned())
         }
         typed => typed,

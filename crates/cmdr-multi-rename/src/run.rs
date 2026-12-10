@@ -84,7 +84,7 @@ async fn remote_rows(
                             Ok(source) => source,
                             Err(why) => return Some(Err(not_one_name(&row, why))),
                         };
-                        SourceFingerprint::read_remote_at(volume.as_ref(), &source)
+                        SourceFingerprint::read_remote(volume.as_ref(), &source)
                             .await
                             .ok()
                             .map(|fingerprint| bulk_row(&folder, &row, fingerprint))

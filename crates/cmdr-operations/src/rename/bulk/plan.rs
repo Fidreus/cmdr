@@ -165,7 +165,6 @@ pub(super) fn settle_local_conflicts(rows: &[BulkRenameRow], ends: &[StdEnds], a
 /// a pane shows is read from that pane's listing, the rest once each.
 pub(super) async fn settle_remote_conflicts(
     rows: &[BulkRenameRow],
-    ends: &[StdEnds],
     active: &mut [bool],
     outcomes: &mut [BulkRenameOutcome],
     listings: &dyn ListingHost,
@@ -176,15 +175,11 @@ pub(super) async fn settle_remote_conflicts(
     loop {
         let mut changed = false;
         for index in rows_with_unclaimed_destination(rows, active) {
-            // The look-alike check's ends are `std::path` values (`StdEnds`).
-            let row_ends = &ends[index];
-            let clash = match volume.get_metadata(&rows[index].destination).await {
+            let row = &rows[index];
+            let clash = match volume.get_metadata(&row.destination).await {
                 Ok(_) => Some(BulkRenameOutcome::Skipped),
                 Err(VolumeError::NotFound(_)) => {
-                    match folders
-                        .place_new_entry(&row_ends.destination, Some(&row_ends.source))
-                        .await
-                    {
+                    match folders.place_new_entry(&row.destination, Some(&row.source)).await {
                         Ok(NewEntry::Free(_)) => None,
                         Ok(NewEntry::Taken(_) | NewEntry::Ambiguous) => Some(BulkRenameOutcome::Skipped),
                         // Couldn't list the folder, so couldn't tell: ❌ never "free".

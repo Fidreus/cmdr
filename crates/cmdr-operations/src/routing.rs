@@ -19,7 +19,6 @@
 //! every function takes an `Arc<dyn OperationEventSink>` and the commands are thin
 //! wrappers that build one and pass it in.
 
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -118,13 +117,13 @@ pub(crate) fn transfer_would_land_on_its_source(
     dest_volume: &Arc<dyn Volume>,
     dest_path: &AppPath,
 ) -> bool {
-    match (source_volume.local_path(), dest_volume.local_path()) {
+    match native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
         // Both local: the OS answers by `dev+ino`, on the paths the native engines walk.
-        (Some(source_root), Some(dest_root)) => super::validation::lands_on_itself(
-            &on_local_root(&std_root(&source_root), &engine_path(source_path)),
-            &cmdr_fs::volume::root_anchored(&std_root(&dest_root), &engine_path(dest_path)),
+        Some((source_root, dest_root)) => super::validation::lands_on_itself(
+            &on_local_root(&source_root, &engine_path(source_path)),
+            &cmdr_fs::volume::root_anchored(&dest_root, &engine_path(dest_path)),
         ),
-        _ => super::transfer::volume::is_the_same_item(source_volume, source_path, dest_volume, dest_path),
+        None => super::transfer::volume::is_the_same_item(source_volume, source_path, dest_volume, dest_path),
     }
 }
 
@@ -239,13 +238,6 @@ impl crate::Operations {
             None => Err(source_volume_missing(self.host(), volume_id, sources).await),
         }
     }
-}
-
-/// A volume's root as the `Path` this module's `std::path` arithmetic and the native
-/// checks take: the sources and the destination still arrive as `PathBuf`s, so a root
-/// crosses here to meet them, losslessly. The module's one crossing into `std::path`.
-pub(super) fn std_root(root: &AppPath) -> Cow<'_, Path> {
-    root.as_std_legacy()
 }
 
 /// A volume's root as a refusal names it, as the volume engine names a path (`failed_path_text`).

@@ -188,20 +188,24 @@ fn a_new_name_holding_a_backslash_stays_one_name_in_its_folder() {
     let volume = InMemoryVolume::new("v").with_composed_new_names();
     // Names a POSIX volume holds as ONE name, `\` and all, plus the hostile spellings.
     for path in [
-        Path::new("/dir/sub\\b.txt"),
-        Path::new("/dir/foo\\.."),
-        Path::new("/dir/..\\bar"),
-        Path::new("/dir/a:b"),
-        Path::new("/dir/trail."),
-        Path::new("/dir/trail "),
-        Path::new("/dir/C:\\x"),
+        app_path!("/dir/sub\\b.txt"),
+        app_path!("/dir/foo\\.."),
+        app_path!("/dir/..\\bar"),
+        app_path!("/dir/a:b"),
+        app_path!("/dir/trail."),
+        app_path!("/dir/trail "),
+        app_path!("/dir/C:\\x"),
     ] {
-        assert_eq!(spelled_new_path(&volume, path), path, "{path:?} stays one name in /dir");
+        assert_eq!(
+            spelled_new_path(&volume, path),
+            *path,
+            "{path:?} stays one name in /dir"
+        );
     }
     // And it's still respelled as the volume wants new names, in the same folder.
     assert_eq!(
-        spelled_new_path(&volume, Path::new("/dir/sub\\cafe\u{301}.txt")),
-        Path::new("/dir/sub\\caf\u{e9}.txt"),
+        spelled_new_path(&volume, app_path!("/dir/sub\\cafe\u{301}.txt")),
+        *app_path!("/dir/sub\\caf\u{e9}.txt"),
     );
 }
 
@@ -211,9 +215,9 @@ async fn a_backslash_name_is_placed_in_its_own_folder() {
     volume.create_directory(app_path!("/dir")).await.unwrap();
     // A folder `Path`'s Windows split would have landed the name in.
     volume.create_directory(app_path!("/dir/sub")).await.unwrap();
-    let path = Path::new("/dir/sub\\cafe\u{301}.txt");
+    let path = app_path!("/dir/sub\\cafe\u{301}.txt");
     match ListedFolders::new(&volume).place_new_entry(path, None).await {
-        Ok(NewEntry::Free(placed)) => assert_eq!(placed, Path::new("/dir/sub\\caf\u{e9}.txt")),
+        Ok(NewEntry::Free(placed)) => assert_eq!(placed, *app_path!("/dir/sub\\caf\u{e9}.txt")),
         other => panic!("expected a free name in /dir, got {other:?}"),
     }
 }

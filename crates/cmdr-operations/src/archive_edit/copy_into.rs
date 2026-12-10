@@ -130,7 +130,7 @@ impl crate::Operations {
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // A LOCAL source volume's root — `Some` skips the pull (the changeset walks
         // real paths); `None` (a remote source) triggers the in-op pull-to-scratch.
-        let src_local_root = source_volume.local_path().map(|root| root.as_std_legacy().into_owned());
+        let src_local_root = source_volume.local_path();
 
         // Confirmation already happened at the routing site (`dest_resolved.is_archive`
         // from the async, parent-aware `resolve`), so a pure string split is enough
@@ -258,7 +258,7 @@ impl MaterializedSources {
 async fn materialize_sources(
     source_volume: &Arc<dyn Volume>,
     source_paths: &[AppPathBuf],
-    src_local_root: Option<PathBuf>,
+    src_local_root: Option<AppPathBuf>,
     is_move: bool,
     state: &Arc<WriteOperationState>,
 ) -> Result<MaterializedSources, EditError> {
@@ -283,12 +283,15 @@ async fn materialize_sources(
         }
     }
 
-    if let Some(root) = src_local_root {
-        // The sources at the start's crossing, re-rooted on the volume's native root: the local
-        // engines' crossing, which item 6 of `docs/specs/app-path-close.md` flips.
-        let native = |path: &AppPathBuf| crate::wire_paths::engine_path(path);
-        // allowed-std-join: the source volume's native local root, walked by the native engine
-        let absolute = source_paths.iter().map(|path| root.join(native(path))).collect();
+    // A local source's paths as the native engine walks them (`os_key_under` the volume's root);
+    // a source with no native spelling here is pulled through its volume like a remote one.
+    let local_sources = src_local_root.as_ref().and_then(|root| {
+        source_paths
+            .iter()
+            .map(|path| crate::wire_paths::os_key_under(root, path))
+            .collect::<Option<Vec<_>>>()
+    });
+    if let Some(absolute) = local_sources {
         return Ok(MaterializedSources {
             absolute,
             source_volume: Arc::clone(source_volume),
@@ -400,7 +403,7 @@ impl crate::Operations {
         events: Arc<dyn OperationEventSink>,
         source_volume: Arc<dyn Volume>,
         source_paths: Vec<AppPathBuf>,
-        src_local_root: Option<PathBuf>,
+        src_local_root: Option<AppPathBuf>,
         archive_path: AppPathBuf,
         dest_inner: String,
         parent_volume_id: String,

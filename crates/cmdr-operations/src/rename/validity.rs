@@ -216,8 +216,8 @@ impl crate::Operations {
         if self.host().volumes().local_disk(&volume_id).is_none() {
             // Not the local disk: use Volume trait for conflict detection
             let ends = RenameEnds {
-                old: (&old_app, &old_path),
-                new: (&new_app, &new_path),
+                old: &old_app,
+                new: &new_app,
                 dir: &dir,
             };
             let conflict_info = check_sibling_conflict_via_volume(self.host(), &volume_id, &ends).await;
@@ -328,12 +328,10 @@ fn check_sibling_conflict(old_path: &Path, new_path: &Path) -> (bool, bool, Opti
     (true, is_same_inode, Some(conflict))
 }
 
-/// The two ends a rename's validity check asks about, each as the app path the volume
-/// calls take and the `std::path` value the look-alike check and the local disk's stats
-/// take, and the folder holding both.
+/// The two ends a volume rename's validity check asks about, and the folder holding both.
 struct RenameEnds<'a> {
-    old: (&'a AppPath, &'a Path),
-    new: (&'a AppPath, &'a Path),
+    old: &'a AppPath,
+    new: &'a AppPath,
     dir: &'a AppPath,
 }
 
@@ -356,7 +354,7 @@ async fn check_sibling_conflict_via_volume(
     volume_id: &str,
     ends: &RenameEnds<'_>,
 ) -> (bool, bool, Option<ConflictFileInfo>) {
-    let ((new_app, new_path), old_path) = (ends.new, ends.old.1);
+    let (new_app, old_app) = (ends.new, ends.old);
     // Plain `get`, not `resolve`: renaming INTO an archive is rejected upstream, so
     // the target is always a normal sibling (incl. a `.zip` file), checked on its
     // own volume — routing to the ArchiveVolume would mis-consult the zip's index.
@@ -368,12 +366,12 @@ async fn check_sibling_conflict_via_volume(
     let entry = match volume.get_metadata(new_app).await {
         Ok(e) => e,
         Err(cmdr_fs::volume::VolumeError::NotFound(_)) => {
-            match place_new_entry(host.listings(), volume.as_ref(), volume_id, new_path, Some(old_path)).await {
+            match place_new_entry(host.listings(), volume.as_ref(), volume_id, new_app, Some(old_app)).await {
                 Ok(NewEntry::Taken(look_alike)) => *look_alike,
                 // Respelled onto a name the folder holds exactly, which the rename
                 // itself refuses (or, confirmed, replaces).
-                Ok(NewEntry::Free(spelled)) if spelled != new_path && spelled != old_path => {
-                    match volume.get_metadata(&AppPath::legacy_unchecked(&spelled)).await {
+                Ok(NewEntry::Free(spelled)) if *spelled != *new_app && *spelled != *old_app => {
+                    match volume.get_metadata(&spelled).await {
                         Ok(entry) => entry,
                         Err(_) => return (false, false, None),
                     }
@@ -417,7 +415,7 @@ async fn found_the_source_itself(
     ends: &RenameEnds<'_>,
 ) -> bool {
     // Split by the app path: a POSIX server's `a\b.txt` is one name on every host.
-    let ((old_app, _), (new_app, _), dir) = (ends.old, ends.new, ends.dir);
+    let (old_app, new_app, dir) = (ends.old, ends.new, ends.dir);
     let (Some(old_name), Some(new_name)) = (
         old_app.file_name().and_then(AppName::native_text),
         new_app.file_name().and_then(AppName::native_text),

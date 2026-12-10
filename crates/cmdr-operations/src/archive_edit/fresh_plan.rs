@@ -2,7 +2,7 @@
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -19,6 +19,7 @@ use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_so
 use super::outage_wait::read_through_outages;
 use super::routing::app_entry_name_text;
 use crate::transfer::volume::failed_path_text;
+use crate::wire_paths::os_key_under;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::error_detail::ErrorDetail;
 use cmdr_fs::file_identity::Sameness;
@@ -197,21 +198,17 @@ async fn plan_sources_with_context(
     let (tops, mut skipped) = settle_tops(source, source_paths, conflict, state, conflict_context).await?;
     // Found-so-far tallies for the scan readout only.
     let (mut files, mut dirs) = (0usize, 0usize);
-    // A local source's entries are read through `std::fs`, so its root is the
-    // native path a relative selection (a bridge value) resolves under.
-    let local_root = source
-        .supports_local_fs_access()
-        .then(|| source.local_path())
-        .flatten()
-        .map(|root| root.as_std_legacy().into_owned());
+    // A local source's entries are read through `std::fs`, each at its native spelling under
+    // the volume's root.
+    let local_root = source.supports_local_fs_access().then(|| source.local_path()).flatten();
     let order = TreeOrder::active(state.scope().host());
 
     for (top, top_name, top_meta) in tops {
         let mut stack = vec![(top, top_name, top_meta)];
         while let Some((path, inner, meta)) = stack.pop() {
-            // A local entry's file, as the native engines' crossing spells it (item 6 of
-            // `docs/specs/app-path-close.md` moves it to `to_native`).
-            let path_std = path.as_std_legacy();
+            // A local entry's file, as the native engines spell it (`os_key_under` the volume's
+            // root); one with no such spelling here reads through its volume.
+            let local_file = local_root.as_ref().and_then(|root| os_key_under(root, &path));
             if state.stop_or_park_async().await {
                 return Err(EditError::Cancelled);
             }
@@ -233,10 +230,7 @@ async fn plan_sources_with_context(
                     name: format!("{}/", inner.trim_end_matches('/')),
                     // A local folder is its entry's source only for its xattrs,
                     // which the producer writes as a sidecar; no bytes.
-                    source: local_root.as_ref().map_or_else(
-                        || PlannedSource::Bytes(Vec::new()),
-                        |root| PlannedSource::Local(local_file(root, &path_std)),
-                    ),
+                    source: local_file.map_or_else(|| PlannedSource::Bytes(Vec::new()), PlannedSource::Local),
                     size: 0,
                     is_directory: true,
                     modified,
@@ -282,10 +276,9 @@ async fn plan_sources_with_context(
                     })
                 })?;
                 source_bytes = source_bytes.saturating_add(size);
-                let entry_source = if let Some(root) = &local_root {
-                    PlannedSource::Local(local_file(root, &path_std))
-                } else {
-                    PlannedSource::Remote(path.clone())
+                let entry_source = match local_file {
+                    Some(file) => PlannedSource::Local(file),
+                    None => PlannedSource::Remote(path.clone()),
                 };
                 entries.push(PlannedEntry {
                     name: inner,
@@ -426,17 +419,6 @@ fn child_of(folder: &ListedFolder<'_>, dir: &AppPath, name: &str) -> Result<AppP
     folder.join(&typed).map_err(|_| refused())
 }
 
-/// The local file a planned entry reads: `path` itself, or under the source's
-/// native `root` for a relative selection.
-fn local_file(root: &Path, path: &Path) -> PathBuf {
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        // allowed-std-join: under a volume's native local root
-        root.join(path)
-    }
-}
-
 /// A symlink (never followed: its target may be an ancestor, or elsewhere in the
 /// selection) or a special file (fifo, socket, device) that a ZIP can't hold.
 /// Local and ADB listings carry the full `st_mode` in `permissions`, and SFTP
@@ -570,6 +552,21 @@ fn split_extension(name: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// A both-local compress's sources and archive as the native engines spell them, each
+/// `os_key_under` its volume's root, or `None` when one has no native spelling here.
+fn native_ends(
+    root: &AppPath,
+    sources: &[AppPathBuf],
+    dest_root: &AppPath,
+    archive_path: &AppPath,
+) -> Option<(Vec<PathBuf>, PathBuf)> {
+    let sources = sources
+        .iter()
+        .map(|path| os_key_under(root, path))
+        .collect::<Option<Vec<_>>>()?;
+    Some((sources, os_key_under(dest_root, archive_path)?))
+}
+
 pub(super) async fn validate_aliases(
     runtime: &Handle,
     source: &Arc<dyn Volume>,
@@ -579,27 +576,11 @@ pub(super) async fn validate_aliases(
 ) -> Result<(), WriteOperationError> {
     let source_local = source.supports_local_fs_access().then(|| source.local_path()).flatten();
     let dest_local = dest.supports_local_fs_access().then(|| dest.local_path()).flatten();
-    if let (Some(root), Some(dest_root)) = (source_local, dest_local) {
-        let absolute_sources = source_paths
-            .iter()
-            .map(|path| {
-                // The native engines' crossing (item 6 of `docs/specs/app-path-close.md`).
-                let path = path.as_std_legacy();
-                if path.is_absolute() {
-                    path.into_owned()
-                } else {
-                    // allowed-std-join: under a volume's native local root
-                    root.as_std_legacy().join(path)
-                }
-            })
-            .collect::<Vec<_>>();
-        let archive_std = archive_path.as_std_legacy();
-        let absolute_dest = if archive_std.is_absolute() {
-            archive_std.into_owned()
-        } else {
-            // allowed-std-join: under a volume's native local root
-            dest_root.as_std_legacy().join(archive_std)
-        };
+    // Both local, and every end spelled natively here (`os_key_under` each volume's root): the
+    // OS answers. Anything else asks the typed check below.
+    if let (Some(root), Some(dest_root)) = (source_local, dest_local)
+        && let Some((absolute_sources, absolute_dest)) = native_ends(&root, source_paths, &dest_root, archive_path)
+    {
         return runtime
             .spawn_blocking(move || {
                 super::super::validation::validate_destination_not_inside_source(&absolute_sources, &absolute_dest)?;

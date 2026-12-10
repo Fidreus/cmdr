@@ -118,37 +118,14 @@ pub(crate) fn start_key(path: &AppPath) -> AppPathBuf {
     }
 }
 
-/// The NEW name `name` inside the folder `dir` a body holds as `std::path` (a create's
-/// parent, a rename target's folder), joined the app path's way (`ListedFolder`) and handed
-/// back as the body holds paths. ❌ Never `dir.join(name)`: on Windows that puts a `\`
-/// between a POSIX volume's folder and the name (`/docs\photos`), which the volume reads as
-/// ONE name in `/`. On macOS and Linux it names what `dir.join(name)` named, byte for byte
-/// for a canonical folder (a pane's path always is). ❗ It canonicalizes the folder, so
-/// `/a/./b` gives `/a/b/x` where `Path::join` gave `/a/./b/x`: the same file, the listing's
-/// spelling, and on Windows `C:/Users/x/new`, the row a local listing shows.
+/// The NEW name `name` (a listing's spelling) inside the folder `dir`, joined the app path's
+/// way (`ListedFolder`). ❌ Never a `Path::join`: on Windows that puts a `\` between a POSIX
+/// volume's folder and the name (`/docs\photos`), which the volume reads as ONE name in `/`.
 ///
 /// # Errors
 ///
 /// The validation reason the name breaks when it's no plain name (empty, `.`, `..`, a `/`
 /// or NUL), or holds a `\` under a drive or UNC folder, where Windows would read a subfolder.
-pub(crate) fn seam_child(dir: &Path, name: &str) -> Result<PathBuf, cmdr_fs::validation::ValidationError> {
-    seam_join(
-        dir,
-        &cmdr_fs::app_path::AppName::from_listed_text(name).map_err(|_| name_refusal(name))?,
-    )
-}
-
-/// `name` in the `std::path` folder `dir`, joined typed and handed back as the body holds paths.
-fn seam_join(dir: &Path, name: &cmdr_fs::app_path::AppName) -> Result<PathBuf, cmdr_fs::validation::ValidationError> {
-    Ok(engine_path(&named_child(&seam_path(dir), name)?))
-}
-
-/// [`seam_child`] for a folder the caller holds typed (a create's parent): the NEW name
-/// `name` inside `dir`, joined the app path's way, as an app path.
-///
-/// # Errors
-///
-/// As [`seam_child`].
 pub(crate) fn app_child(dir: &AppPath, name: &str) -> Result<AppPathBuf, cmdr_fs::validation::ValidationError> {
     let app_name = cmdr_fs::app_path::AppName::from_listed_text(name).map_err(|_| name_refusal(name))?;
     named_child(dir, &app_name)
@@ -211,6 +188,22 @@ pub(crate) fn os_key_under(root: &AppPath, path: &AppPath) -> Option<PathBuf> {
 pub(crate) fn os_reported(path: &Path) -> Option<AppPathBuf> {
     let row = AppPathBuf::from_native_row(path).ok()?;
     Some(row.to_canonical().ok()?.into_owned())
+}
+
+/// A local volume's root (`Volume::local_path`) as the OS spelled it, for the native engines to
+/// join and anchor their paths under: [`AppPath::to_native_row`], the row door's exact inverse,
+/// since the registry read the mount point at `from_native_row` (`LocalVolume::try_on_mount`), a
+/// trailing `/` and a POSIX fixture root on Windows kept as given. `None` for a root holding a
+/// NUL or the other alphabet's escape, which no root the OS spelled does, and always in the
+/// browser build.
+pub(crate) fn native_root(root: &AppPath) -> Option<PathBuf> {
+    #[cfg(not(target_family = "wasm"))]
+    return root.to_native_row().ok();
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = root;
+        None
+    }
 }
 
 /// [`os_key`] for a volume's root, at its canonical twin (a `local_folder` root keeps its

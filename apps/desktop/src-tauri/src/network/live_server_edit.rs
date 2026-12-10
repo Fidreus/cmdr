@@ -7,8 +7,8 @@
 //! SFTP and WebDAV, so a fix to them lands once. The whole flow:
 //! `DETAILS.md` § "Editing a connected place".
 
-use cmdr_fs::app_path::AppPath;
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -80,8 +80,8 @@ pub async fn check(
 ) -> Result<AcceptedEdit, SavedServerOutcome> {
     let deadline = tokio::time::Instant::now() + budget;
     let new_root = RemoteRoot::new(place.app_prefix.clone(), Path::new(edit.remote_root));
-    let old_root = place.live.root().as_std_legacy().to_path_buf();
-    let root_moved = *new_root.app_root_path() != old_root;
+    let old_root: AppPathBuf = place.live.root().to_owned();
+    let root_moved = *new_root.app_root() != *old_root;
     let successor =
         (root_moved || edit.label != place.live.name()).then(|| successor_for(edit.label, new_root.remote_root()));
 
@@ -92,26 +92,20 @@ pub async fn check(
     let old_landing = place
         .saved_start_folder
         .as_deref()
-        .and_then(|folder| whole_server.to_app_path(folder))
+        .and_then(|folder| whole_server.to_app_row(folder))
         // A saved start folder the live root doesn't hold can't be where the
         // place landed: the store drifted from the session.
         .filter(|landing| landing.starts_with(&old_root))
         .unwrap_or_else(|| old_root.clone());
     let new_landing = edit
         .start_folder
-        .and_then(|folder| new_root.to_app_path(folder))
-        .unwrap_or_else(|| new_root.app_root_path().to_path_buf());
+        .and_then(|folder| new_root.to_app_row(folder))
+        .unwrap_or_else(|| new_root.app_root().to_owned());
     let landing_moved = new_landing != old_landing;
 
     let asked = successor.as_ref().unwrap_or(&place.live);
     if root_moved {
-        confirm_folder(
-            asked,
-            new_root.app_root_path(),
-            deadline,
-            SavedServerOutcome::RootNotFound,
-        )
-        .await?;
+        confirm_folder(asked, new_root.app_root(), deadline, SavedServerOutcome::RootNotFound).await?;
     }
     if edit.start_folder.is_some() && (root_moved || landing_moved) {
         confirm_folder(asked, &new_landing, deadline, SavedServerOutcome::StartFolderNotFound).await?;
@@ -119,10 +113,10 @@ pub async fn check(
 
     let root_changed = (root_moved || landing_moved).then(|| VolumeRootChanged {
         volume_id: place.volume_id.clone(),
-        old_root: old_root.to_string_lossy().into_owned(),
-        new_root: new_root.app_root_path().to_string_lossy().into_owned(),
-        old_landing: old_landing.to_string_lossy().into_owned(),
-        new_landing: new_landing.to_string_lossy().into_owned(),
+        old_root: old_root.wire().into_owned(),
+        new_root: new_root.app_root().wire().into_owned(),
+        old_landing: old_landing.wire().into_owned(),
+        new_landing: new_landing.wire().into_owned(),
         kind: RootChangeKind::Edited,
     });
     Ok(AcceptedEdit {
@@ -142,13 +136,13 @@ pub async fn check(
 /// (`commands/CLAUDE.md` § timeouts).
 async fn confirm_folder(
     volume: &Arc<dyn Volume>,
-    path: &Path,
+    path: &AppPath,
     deadline: tokio::time::Instant,
     missing: SavedServerOutcome,
 ) -> Result<(), SavedServerOutcome> {
     let volume = Arc::clone(volume);
-    let path: PathBuf = path.to_path_buf();
-    let stat = tokio::spawn(async move { volume.is_directory(&AppPath::legacy_unchecked(&path)).await });
+    let path = path.to_owned();
+    let stat = tokio::spawn(async move { volume.is_directory(&path).await });
     match tokio::time::timeout_at(deadline, stat).await {
         Ok(Ok(Ok(true))) => Ok(()),
         Ok(Ok(Ok(false) | Err(VolumeError::NotFound(_) | VolumeError::PermissionDenied { .. }))) => Err(missing),

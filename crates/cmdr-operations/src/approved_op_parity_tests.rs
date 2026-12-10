@@ -477,7 +477,7 @@ async fn a_bound_cross_volume_copy_skips_the_source_that_changed_while_it_waited
     for path in [&reviewed, &stale] {
         entries.push((
             crate::testing::app_path_of(path),
-            SourceFingerprint::capture_remote(source.as_ref(), path)
+            SourceFingerprint::capture_remote(source.as_ref(), &crate::testing::app_path_of(path))
                 .await
                 .expect("capture"),
         ));

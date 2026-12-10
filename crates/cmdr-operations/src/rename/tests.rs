@@ -561,9 +561,12 @@ async fn a_batch_where_a_rename_copies_runs_as_one_move() {
             row_id: id.to_string(),
             source: crate::testing::app_path_of(Path::new(from)),
             destination: crate::testing::app_path_of(Path::new(to)),
-            expected_fingerprint: crate::SourceFingerprint::capture_remote(volume.as_ref(), Path::new(from))
-                .await
-                .expect("a fingerprint"),
+            expected_fingerprint: crate::SourceFingerprint::capture_remote(
+                volume.as_ref(),
+                &crate::testing::app_path_of(Path::new(from)),
+            )
+            .await
+            .expect("a fingerprint"),
         });
     }
     let events = Arc::new(CollectorEventSink::new());
@@ -614,9 +617,12 @@ async fn a_batch_as_a_move_reports_the_swaps_it_left_out() {
             row_id: id.to_string(),
             source: crate::testing::app_path_of(Path::new(from)),
             destination: crate::testing::app_path_of(Path::new(to)),
-            expected_fingerprint: crate::SourceFingerprint::capture_remote(volume.as_ref(), Path::new(from))
-                .await
-                .expect("a fingerprint"),
+            expected_fingerprint: crate::SourceFingerprint::capture_remote(
+                volume.as_ref(),
+                &crate::testing::app_path_of(Path::new(from)),
+            )
+            .await
+            .expect("a fingerprint"),
         });
     }
 

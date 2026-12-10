@@ -145,10 +145,10 @@ The full top-level inventory is here:
   (`feature = "fuzzing"`, which implies `testing` and tokio's paused clock: the generated write-sequences harness,
   `src/fuzzing/CLAUDE.md`), `write_start.rs` (the same-`root` move, delete, and trash starts, routing to the local disk
   or the volume engine), `wire_paths.rs` (where a typed start's `AppPathBuf`s cross into the `std::path` bodies behind
-  it, `engine_path`, and the way back for a value a body made itself, `seam_path`, both through the bridge;
-  `seam_child`, a new name under a body's folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the
-  one name `docs\photos` in a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the
-  listing's spelling; on Windows `C:/Users/x/new`, the row a local listing shows, pinned by
+  it, `engine_path`, and the way back for a value a body made itself, `seam_path`, both through the bridge; `app_child`,
+  a new name under a folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the one name
+  `docs\photos` in a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's
+  spelling; on Windows `C:/Users/x/new`, the row a local listing shows, pinned by
   `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`); plus the guard a trailing `/`
   or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC delete of one emptied the link's
   target and a move or rename took the target. The public starts take app paths their caller read with `from_wire`
@@ -450,9 +450,10 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `BulkRenameRow`'s two ends are app paths (every producer reads the source as an app path and joins the new name typed;
   Multi-Rename, whose folder is still a `std::path` value, goes through `BulkRenameRow::in_folder`), so the plan, the
   volume calls, the journal (`record_volume_leaf`), and the progress labels (`label_of`) read a POSIX volume's `a\b.txt`
-  as one name on every host. The seams still keyed by `std::path` (the local disk's calls, the fingerprints, the
-  announcements, the look-alike check, the listing notice, the home-folder guard, the source binding, the name-rules
-  probe) take each row's `StdEnds`, crossed once per row through `wire_paths::engine_path`.
+  as one name on every host. The look-alike check and the remote fingerprint read the row's app paths; the seams still
+  keyed by `std::path` (the local disk's calls, the local fingerprint, the announcements, the listing notice, the
+  home-folder guard, the source binding, the name-rules probe) take each row's `StdEnds`, crossed once per row through
+  `wire_paths::engine_path`.
 - **Paste-as-file (`clipboard/paste_file.rs::write_payload_to_dir` over `create_numbered.rs`) runs detached under the
   instant-mutation reply deadline** (`write_payload_replying`, § "A slow instant mutation says it is still running"),
   since the payload can be a large image landing on a slow network volume. ❌ Never a bare timeout around it: that DROPS
@@ -755,8 +756,10 @@ branch.
 
 **App paths meet `std::path` at one named helper per module** (#1225, while the starts and the landed paths still carry
 `PathBuf`s). A module that hands a volume's root or an app path to `std::path` code, a native check, or a
-`Path::display` text does it through one documented helper (`std_root`, `in_ledger`, `shown_root`), never an ad hoc
-bridge call per site. Each goes when its module's inputs become app paths. The volume transfer engine, the volume
+`Path::display` text does it through one documented helper (`in_ledger`, `shown_root`), never an ad hoc bridge call per
+site. A local volume's root reaches the native engines at `wire_paths::native_root` (`AppPath::to_native_row`, the row
+door's exact inverse: the registry read the mount point at `from_native_row`), and a local path under it at
+`wire_paths::os_key_under`. Each goes when its module's inputs become app paths. The volume transfer engine, the volume
 delete, the rollback executor, and the archive edit hold app paths end to end: a text exit reads
 `transfer::volume::failed_path_text`, an OS call `AppPath::native_if_any` (or `to_native`), and a local archive's
 working copy crosses at the start's `wire_paths::engine_path` (a canonical local path at its plain native spelling,
@@ -1283,16 +1286,16 @@ identical-looking twin beside the user's entry.
   live check (`check_rename_validity_impl`) reports the look-alike as the conflict, and so does a typed name whose
   composed spelling the folder holds exactly (the rename itself refuses that one with the backend's `AlreadyExists`).
   Every folder + name join on these paths goes typed or by text, never `Path::join`: a new name (the spelled path, a
-  forced rename's look-alike, the validity check, a create) through `wire_paths::seam_child`, a listed or minted one (a
-  compress landing, the respell compare) through `unique_name::sibling_in`, and a bulk rename's hop temp through
-  `wire_paths::app_child`; on Windows `Path::join` put a `\` into a remote `/share`, which a store keyed by app paths
-  reads as ONE name in `/`. Every split of such a path into folder and name goes by the app path too
-  (`look_alike.rs::folder_and_name`, `twin_path::folder_of_app` for the bulk rows, their names via `label_of`): on
-  Windows `Path` read a POSIX volume's `/share/a\b.txt` as `b.txt` in `/share/a`, so a rename or bulk rename to it
-  landed in that other folder, a bulk row to it was refused as changing folders, and a share that refuses `\` passed it.
-  Local root renames skip all of it. A target that matched the SOURCE in another case (Samba and a QNAP fold case) is
-  settled from the same listing (`ListedFolders::entries_in`): source's name listed, target's not, so it's a case-only
-  rename of one file and F2 asks nothing.
+  forced rename's look-alike, the validity check, a create, a bulk rename's hop temp) through `wire_paths::app_child`, a
+  listed or minted one (a compress landing, the respell compare) through `unique_name::sibling_in`; on Windows
+  `Path::join` put a `\` into a remote `/share`, which a store keyed by app paths reads as ONE name in `/`. Every split
+  of such a path into folder and name goes by the app path too (`look_alike.rs::folder_and_name`,
+  `twin_path::folder_of_app` for the bulk rows, their names via `label_of`): on Windows `Path` read a POSIX volume's
+  `/share/a\b.txt` as `b.txt` in `/share/a`, so a rename or bulk rename to it landed in that other folder, a bulk row to
+  it was refused as changing folders, and a share that refuses `\` passed it. Local root renames skip all of it. A
+  target that matched the SOURCE in another case (Samba and a QNAP fold case) is settled from the same listing
+  (`ListedFolders::entries_in`): source's name listed, target's not, so it's a case-only rename of one file and F2 asks
+  nothing.
 - **❗ A name a person TYPED reads through the literal door** (Decision/Why, #1236): a new folder's or file's name and a
   numbered create's stem go through `wire_paths::typed_child` (`AppNameBuf::from_typed`, in the volume's alphabet,
   `Operations::namer_of_volume`), a rename's through `RenameTarget::edited_name` (resolved in `rename_managed`,
@@ -1800,11 +1803,15 @@ inside the cache lock would close a cycle through data-safety code.
 
 `OperationSummaryText::items` (an `OperationItems`, riding to `OperationSnapshot::items`) is what lets the queue row say
 "Copying 2 folders and 1 file Dropbox → cmdr-s3-test/target/folder": the top-level `count`, its split into files and
-folders (`kinds`), the first 20 names for the row's tooltip, and the `from` / `to` folders in display form. Built once
-at registration by `summary.rs` (`path_summary` for local ops, `volume_items` for volume ones), with no I/O.
+folders (`kinds`), the first 20 names for the row's tooltip, and the `from` / `to` folders as location text. Built once
+at registration by `summary.rs` (`path_summary` for local ops, `volume_items_at` for volume ones), with no I/O.
 
-- **Display form**: a path on the Mac's own disk with the home folder as `~`; a path on any other volume as
-  `<volume name>/<path inside it>`, stripped of the volume's `root()` by whole components (`location_on`).
+- **Location text**: a path on the Mac's own disk with the home folder as `~`; a path on any other volume as
+  `<volume name>/<path inside it>`, stripped of the volume's `root()` by whole names (`location_on`). It's app text, the
+  wire spelling every typed carrier sends (`D:/Data` on Windows, an escape kept), and the row shows it through
+  `shownLocation` (`shownPath`, then U+FFFD for an escape), so its last-folder split (`locationName`) cuts at `/` on
+  every host. A local engine's native path reads at `from_native` first. A name stays the lossy text a person reads (no
+  separator in it).
 - **Decision: the file/folder split rides the start config (`ItemKinds`, `source_kinds` on both configs), it isn't
   stat'ed here.** **Why**: only the starter knows it for free (the pane's listing), and a `stat` per source is a network
   round trip each on a share. A caller that doesn't say (MCP, compress) gets `None`, and the row says "3 items". A split

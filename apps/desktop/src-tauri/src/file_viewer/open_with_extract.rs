@@ -412,13 +412,16 @@ pub(super) fn launch_paths_in(paths: &[PathBuf], dir: &Path, cap: u64) -> Result
 /// One row's read-only copy, or `None` when the row opens as it is.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 fn launch_path(path: &Path, spot: TempSpot<'_>, cap: u64) -> Result<Option<MaterializedFile>, RefusedCopy> {
-    if !cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path)) {
+    let Some(app) = cmdr_fs::app_path::AppPathBuf::from_native(path)
+        .ok()
+        .filter(|app| app_path_routes_over_its_parent(app))
+    else {
         return Ok(None);
-    }
+    };
     // `None`: the route didn't confirm (a real folder named `foo.zip`), so the path is a
     // real file and opens as it is.
     let volume_id = parent_volume_id(path);
-    let copy = extract_routed_into(path, &volume_id, spot, cap).map_err(|RoutedPullFailure { routed, error }| {
+    let copy = extract_routed_into(&app, &volume_id, spot, cap).map_err(|RoutedPullFailure { routed, error }| {
         RefusedCopy {
             path: path.to_path_buf(),
             reason: OpenWithCopyRefusal::from(&error),

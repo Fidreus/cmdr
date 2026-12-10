@@ -194,14 +194,6 @@ fn root_app(root: &Path) -> Result<AppPathBuf, NotAnAppPath> {
     AppPathBuf::from_native(root).or_else(|_| AppPathBuf::from_native_row(root))
 }
 
-/// The app path `app` as the `std::path` the listing host still takes for a folder (until it
-/// goes typed, app-path plan milestone 10c): the one crossing from this crate's Windows code
-/// to that seam, for the mutation patch, the watch coverage, and a watch's event paths
-/// (`reading::listing_spelling_of`).
-pub(crate) fn host_spelling(app: &AppPath) -> PathBuf {
-    app.as_std_legacy().into_owned()
-}
-
 /// Runs `body` on the blocking pool; a `Volume` method runs on its caller's runtime.
 async fn blocking<T: Send + 'static>(what: &'static str, body: impl FnOnce() -> T + Send + 'static) -> T {
     spawn_blocking(body)

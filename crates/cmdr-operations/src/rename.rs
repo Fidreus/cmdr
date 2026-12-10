@@ -18,7 +18,7 @@
 //!   instead (`start_rename_as_move`).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::archive_edit::{self, ArchiveEditRequest};
 use super::host::{self, InstantMutationFact, InstantOp, InstantTarget};
@@ -71,19 +71,17 @@ impl super::Operations {
         let to = to.resolve(&from, self.namer_of_volume(&volume_id))?;
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
         let typed = RenameEnds { from, to };
-        let from = super::wire_paths::engine_path(&typed.from);
-        let to = super::wire_paths::engine_path(&typed.to);
         // Kept for the refusal line below: `rename_managed_inner` consumes both, and a
         // refusal nobody can place is a refusal nobody can diagnose.
-        let attempted = from.clone();
+        let attempted = super::wire_paths::start_key(&typed.from);
         let attempted_volume = volume_id.clone();
 
         // The emit wraps the whole driver rather than sitting at its ends: the archive
         // route is an early return, so a per-branch emit would count the filesystem
         // renames and quietly miss every in-zip one.
-        let (result, target) = rename_managed_inner(self, typed, from, to, force, volume_id, initiator).await;
+        let (result, target) = rename_managed_inner(self, typed, force, volume_id, initiator).await;
         if let Err(error) = &result {
-            log_rename_refusal(RenameStage::Rename, &attempted, &attempted_volume, error);
+            log_rename_refusal(RenameStage::Rename, &*attempted.wire(), &attempted_volume, error);
         }
         let fact = InstantMutationFact::of(InstantOp::Rename, initiator, target, &result);
         self.host().events().instant_mutation_settled(fact);
@@ -157,8 +155,6 @@ struct RenameEnds {
 async fn rename_managed_inner(
     engine: &super::Operations,
     typed: RenameEnds,
-    from: PathBuf,
-    to: PathBuf,
     force: bool,
     volume_id: String,
     initiator: Initiator,
@@ -210,21 +206,25 @@ async fn rename_managed_inner(
     // taken when the folder holds it under another Unicode spelling (a byte-exact
     // share would rename a twin in beside it). Settled before the journal and the
     // descriptor, so both record where the entry really lands.
-    let to = if on_local_disk {
-        to
+    // Both ends at their canonical twin (`x/link/` names the link, ❌ never its target).
+    let from_app = super::wire_paths::start_key(&typed.from);
+    let to_app = super::wire_paths::start_key(&typed.to);
+    let to_app = if on_local_disk {
+        to_app
     } else {
         match manager.get(&volume_id) {
-            Some(volume) => match rename_target(host, volume.as_ref(), &volume_id, &from, to, force).await {
+            Some(volume) => match rename_target(host, volume.as_ref(), &volume_id, &from_app, to_app, force).await {
                 Ok(target) => target,
                 Err(refusal) => return (Err(refusal), InstantTarget::Volume),
             },
             // The closure below refuses an unregistered volume in its own words.
-            None => to,
+            None => to_app,
         }
     };
-    // The volume calls' and the journal's one crossing for each end.
-    let from_app = AppPath::legacy_unchecked(&from).into_owned();
-    let to_app = AppPath::legacy_unchecked(&to).into_owned();
+    // The native bodies' one crossing for each end: the local rename's syscall, its stats,
+    // the announce, and the op's summary.
+    let from = super::wire_paths::engine_path(&from_app);
+    let to = super::wire_paths::engine_path(&to_app);
     // ❗ An entry whose rename isn't one call here (an object store's folder or
     // big file) never reaches `Volume::rename`: it starts a background move,
     // with progress and cancel, and this answers once that has started, the
@@ -473,18 +473,18 @@ async fn rename_target(
     host: &host::EngineHost,
     volume: &dyn Volume,
     volume_id: &str,
-    from: &Path,
-    to: PathBuf,
+    from: &AppPath,
+    to: AppPathBuf,
     force: bool,
-) -> Result<PathBuf, MutationError> {
+) -> Result<AppPathBuf, MutationError> {
     match place_new_entry(host.listings(), volume, volume_id, &to, Some(from)).await {
         Ok(NewEntry::Free(target)) => Ok(target),
         // The look-alike's own name, joined typed; one with no typed join stays taken.
         Ok(NewEntry::Taken(entry)) if force => to
             .parent()
-            .and_then(|dir| crate::wire_paths::seam_child(dir, &entry.name.wire()).ok())
-            .ok_or_else(|| MutationError::AlreadyExists { name: name_of(&to) }),
-        Ok(NewEntry::Taken(_) | NewEntry::Ambiguous) => Err(MutationError::AlreadyExists { name: name_of(&to) }),
+            .and_then(|dir| crate::wire_paths::app_child(dir, &entry.name.wire()).ok())
+            .ok_or_else(|| MutationError::AlreadyExists { name: app_name_of(&to) }),
+        Ok(NewEntry::Taken(_) | NewEntry::Ambiguous) => Err(MutationError::AlreadyExists { name: app_name_of(&to) }),
         Err(error) => Err(MutationError::Volume { error }),
     }
 }
@@ -575,6 +575,13 @@ fn name_of(path: &Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string_lossy().into_owned())
+}
+
+/// [`name_of`] for an app path: its last name as the lossy native text `name_of` showed (the
+/// app path's own split, so a POSIX server's `a\b.txt` is one name on every host), else the
+/// path's text.
+fn app_name_of(path: &AppPath) -> String {
+    crate::transfer::volume::label_of(path).unwrap_or_else(|| crate::transfer::volume::failed_path_text(path))
 }
 
 /// The last `/`-separated component of an inner path (for the queue summary).

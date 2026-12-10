@@ -169,7 +169,7 @@ impl Rig {
         let volume = self.volume(side);
         match volume.local_path() {
             Some(_) => SourceFingerprint::read_local(&native).expect("a local source"),
-            None => SourceFingerprint::read_remote(&**volume, &native)
+            None => SourceFingerprint::read_remote(&**volume, &self.path(side, rel))
                 .await
                 .expect("a remote source"),
         }

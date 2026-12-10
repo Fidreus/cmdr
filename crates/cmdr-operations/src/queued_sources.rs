@@ -28,7 +28,9 @@
 //! (`source_binding::retain_bound_sources*`), for an operation with no binding:
 //! a bound one already drops a changed source on its own terms.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+
+use crate::transfer::volume::failed_path_text;
 use std::path::{Path, PathBuf};
 
 use tokio::sync::oneshot;
@@ -90,12 +92,16 @@ pub(crate) fn kept_after_queue_local(
         return Some(all());
     }
     let gone: Vec<bool> = sources.iter().map(|source| local_source_is_gone(source)).collect();
-    match plan(events, operation_id, operation_type, sources, &gone, state) {
+    let texts: Vec<String> = sources
+        .iter()
+        .map(|source| crate::wire_paths::path_text(source))
+        .collect();
+    match plan(events, operation_id, operation_type, &texts, &gone, state) {
         Plan::Proceed(kept) => Some(kept),
         Plan::Stopped => None,
         Plan::Ask(answer, kept) => {
             let carried_on = answer.blocking_recv().is_ok();
-            settle_answer(events, operation_id, operation_type, sources, &gone, carried_on).then_some(kept)
+            settle_answer(events, operation_id, operation_type, &texts, &gone, carried_on).then_some(kept)
         }
     }
 }
@@ -108,22 +114,23 @@ pub(crate) async fn kept_after_queue_on(
     operation_id: &str,
     operation_type: WriteOperationType,
     state: &WriteOperationState,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
 ) -> Option<Vec<usize>> {
     let all = || (0..sources.len()).collect();
     if !state.waited_in_queue() {
         return Some(all());
     }
+    let texts: Vec<String> = sources.iter().map(|source| failed_path_text(source)).collect();
     let mut gone = Vec::with_capacity(sources.len());
     for source in sources {
         gone.push(volume_source_is_gone(volume, source).await);
     }
-    match plan(events, operation_id, operation_type, sources, &gone, state) {
+    match plan(events, operation_id, operation_type, &texts, &gone, state) {
         Plan::Proceed(kept) => Some(kept),
         Plan::Stopped => None,
         Plan::Ask(answer, kept) => {
             let carried_on = answer.await.is_ok();
-            settle_answer(events, operation_id, operation_type, sources, &gone, carried_on).then_some(kept)
+            settle_answer(events, operation_id, operation_type, &texts, &gone, carried_on).then_some(kept)
         }
     }
 }
@@ -142,7 +149,7 @@ fn plan(
     events: &dyn OperationEventSink,
     operation_id: &str,
     operation_type: WriteOperationType,
-    sources: &[PathBuf],
+    sources: &[String],
     gone: &[bool],
     state: &WriteOperationState,
 ) -> Plan {
@@ -161,7 +168,7 @@ fn plan(
             .zip(gone)
             .filter(|(_, gone)| **gone)
             .take(GONE_SAMPLE_LEN)
-            .map(|(source, _)| crate::wire_paths::path_text(source))
+            .map(|(source, _)| source.clone())
             .collect(),
         next,
     };
@@ -203,7 +210,7 @@ fn settle_answer(
     events: &dyn OperationEventSink,
     operation_id: &str,
     operation_type: WriteOperationType,
-    sources: &[PathBuf],
+    sources: &[String],
     gone: &[bool],
     carried_on: bool,
 ) -> bool {
@@ -223,11 +230,12 @@ fn settle_answer(
 
 /// One `Skipped` per gone source, with `source_removed: true`: the operation
 /// decided nothing about them, and they really are gone from where it looked.
-fn announce_gone(events: &dyn OperationEventSink, operation_id: &str, sources: &[PathBuf], gone: &[bool]) {
+/// `sources` are the sources' texts, as an event carries a path.
+fn announce_gone(events: &dyn OperationEventSink, operation_id: &str, sources: &[String], gone: &[bool]) {
     for (source, _) in sources.iter().zip(gone).filter(|(_, gone)| **gone) {
         events.emit_source_item_done(WriteSourceItemDoneEvent {
             operation_id: operation_id.to_string(),
-            source_path: crate::wire_paths::path_text(source),
+            source_path: source.clone(),
             source_removed: true,
             outcome: SourceItemOutcome::Skipped,
             skip_reason: None,
@@ -247,11 +255,8 @@ pub(super) fn local_source_is_gone(source: &Path) -> bool {
 
 /// [`local_source_is_gone`] asked of a volume. ❌ Not `Volume::exists`, which
 /// answers `false` for an unreachable source too.
-pub(super) async fn volume_source_is_gone(volume: &dyn Volume, source: &Path) -> bool {
-    matches!(
-        volume.get_metadata(&AppPath::legacy_unchecked(source)).await,
-        Err(VolumeError::NotFound(_))
-    )
+pub(super) async fn volume_source_is_gone(volume: &dyn Volume, source: &AppPath) -> bool {
+    matches!(volume.get_metadata(source).await, Err(VolumeError::NotFound(_)))
 }
 
 #[cfg(test)]

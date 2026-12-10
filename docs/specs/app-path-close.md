@@ -396,6 +396,35 @@ C19–C21.
 - Windows: mami's 8 GB can't build the app crate (rustc crashes on `cmdr`'s lib, even at two jobs, with
   `RUST_MIN_STACK`); CI's Windows lane (tests against the known-failures list) was the Windows check for 3g, 3h, and 4a.
 
+## Wave 4b, step 1 (the production remainder): decided, validated
+
+No table: each site took its own decided form (a handful per file), then the test fallout by hand. Classes C22–C25.
+
+- **C22 local-root**: a local volume's root reaches the native engines at `wire_paths::native_root`
+  (`AppPath::to_native_row`, the row door's exact inverse; byte-identical to the bridge on every host, a POSIX fixture
+  root on Windows included): `native_roots`, `local_mounts`, the destination anchor's fallback. A local path under it
+  reads `os_key_under` (`journal_landed`, `fresh_plan`'s local entries and its alias check, `copy_into`'s local
+  sources); one with no native spelling here reads through its volume (`PlannedSource::Remote`, the pull) or asks the
+  typed check. `routing::std_root` went; `transfer_would_land_on_its_source` asks `native_roots`.
+- **C23 seam-typed** (the twin goes): `NewEntry::Free` and `place_new_entry` / `spelled_new_path` speak app paths (the
+  rename's `rename_target`, the validity check, the bulk plan, create); `SourceFingerprint::read_remote` /
+  `capture_remote` / `still_holds_on` take app paths (`read_remote_at` and `source_binding::on_volume` went; a local
+  fingerprint re-reads at `os_key`); the queue check probes typed sources (`kept_after_queue_on`); `RemoteRoot` grows
+  `to_app_row` and loses `app_root_path` (`live_server_edit` compares and confirms typed); open-with's routed pull takes
+  the row's app path (`from_native`); `wire_paths::seam_child` went (`app_child`). The rename crosses both ends once,
+  after the typed target settles (`start_key` then `engine_path`).
+- **C24 location-text**: `summary.rs` builds `OperationItems::from` / `to` from app paths, as wire text (`D:/Data` on
+  Windows, an escape kept), and the queue row shows it through `shownLocation` (`row-items.ts`: `shownPath`, then
+  U+FFFD), so its last-folder split cuts at `/` on every host. `volume_items` (std) went for `volume_items_at`. Names
+  stay lossy.
+- **C25 listing-spelling**: `cmdr-local`'s Windows `host_spelling` went; `app_spelling_of` hands the app text back at
+  `to_native_row`.
+- Behavior on Windows only: a local rename's journal rows and listing patch name `C:/x` (they named the bridge's
+  `C:\x`); the queue row's locations show `C:\x` through `shownPath` with the last folder cut right. macOS and Linux
+  byte-identical (both suites green unchanged).
+- Validated: workspace `cargo check --all-targets` (three features), `pnpm check pre-land --with-fixtures`, `demo-wasm`,
+  `clippy`, `clippy-windows`, `clippy-linux`, nextest over the workspace but the app (11,770) and the app (7,863).
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.

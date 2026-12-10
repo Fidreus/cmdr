@@ -63,7 +63,7 @@ async fn file(volume: &InMemoryVolume, name: &str, bytes: &[u8]) {
 
 async fn row(volume: &InMemoryVolume, source: &str, destination: &str) -> BulkRenameRow {
     let source = PathBuf::from(format!("/dir/{source}"));
-    let expected_fingerprint = SourceFingerprint::capture_remote(volume, &source)
+    let expected_fingerprint = SourceFingerprint::capture_remote(volume, &crate::testing::app_path_of(&source))
         .await
         .expect("fingerprint fixture source");
     BulkRenameRow {

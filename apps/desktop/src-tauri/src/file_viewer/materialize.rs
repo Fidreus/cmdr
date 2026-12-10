@@ -222,14 +222,12 @@ pub(super) struct RoutedPullFailure {
 /// (`open_with_extract.rs`), which has no window to close and no deadline to honor.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 pub(super) fn extract_routed_into(
-    requested: &Path,
+    requested: &AppPath,
     volume_id: &str,
     spot: TempSpot<'_>,
     cap: u64,
 ) -> Result<Option<MaterializedFile>, RoutedPullFailure> {
-    // Open-with still hands a `std::path` value: crossed here once through the bridge, byte for
-    // byte, until it hands an app path (the close's wave 4).
-    let Some(route) = resolve_route(&AppPath::legacy_unchecked(requested), volume_id) else {
+    let Some(route) = resolve_route(requested, volume_id) else {
         return Ok(None);
     };
     let routed = route.kind;

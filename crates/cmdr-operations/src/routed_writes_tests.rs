@@ -66,9 +66,12 @@ async fn row(drive: &InMemoryVolume, from: &str, to: &str) -> BulkRenameRow {
         row_id: "1".to_string(),
         source: crate::testing::app_path_of(Path::new(from)),
         destination: crate::testing::app_path_of(Path::new(to)),
-        expected_fingerprint: crate::SourceFingerprint::capture_remote(drive, Path::new(from))
-            .await
-            .expect("a fingerprint"),
+        expected_fingerprint: crate::SourceFingerprint::capture_remote(
+            drive,
+            &crate::testing::app_path_of(Path::new(from)),
+        )
+        .await
+        .expect("a fingerprint"),
     }
 }
 

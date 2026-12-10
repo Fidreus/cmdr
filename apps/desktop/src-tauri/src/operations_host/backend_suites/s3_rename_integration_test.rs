@@ -268,9 +268,10 @@ pub(super) async fn a_batch_with_a_folder_renames_as_one_move(target: &S3Target)
     let mut rows = Vec::new();
     for (id, from, to) in [("1", "album", "photos"), ("2", "note.txt", "memo.txt")] {
         let source = at(&volume, &format!("{prefix}{from}"));
-        let fingerprint = SourceFingerprint::capture_remote(volume.as_ref(), &source)
-            .await
-            .expect("a fingerprint");
+        let fingerprint =
+            SourceFingerprint::capture_remote(volume.as_ref(), &cmdr_operations::testing::app_path_of(&source))
+                .await
+                .expect("a fingerprint");
         rows.push(BulkRenameRow {
             row_id: id.to_string(),
             destination: cmdr_operations::testing::app_path_of(&source.with_file_name(to)),

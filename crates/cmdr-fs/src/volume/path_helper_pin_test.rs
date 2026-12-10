@@ -137,11 +137,7 @@ fn remote_root_normalizes_its_own_root_once() {
     for given in ["/srv/data/", "/srv/./data", "/srv/x/../data", "srv/data"] {
         let root = rooted_at(given);
         assert_eq!(root.remote_root(), Path::new("/srv/data"), "{given:?}");
-        assert_eq!(
-            root.app_root_path().as_os_str(),
-            &*format!("{PREFIX}/srv/data"),
-            "{given:?}"
-        );
+        assert_eq!(root.app_root().wire(), format!("{PREFIX}/srv/data"), "{given:?}");
     }
 }
 

@@ -315,6 +315,7 @@ async fn on_a_volume_only_a_source_that_is_really_missing_counts_as_gone() {
         PathBuf::from("/missing.txt"),
         PathBuf::from("/unreadable.txt"),
     ];
+    let app_sources = crate::testing::app_paths_of(&sources);
     let op = engine.register("volume-probe");
     op.state().note_waited_in_queue();
     let collector = CollectorEventSink::new();
@@ -326,7 +327,7 @@ async fn on_a_volume_only_a_source_that_is_really_missing_counts_as_gone() {
         op_id.as_str(),
         WriteOperationType::Copy,
         op.state(),
-        &sources,
+        &app_sources,
     );
     let answer = async {
         wait_until_async(WAIT, "the copy to ask", || {

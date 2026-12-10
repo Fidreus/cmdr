@@ -473,7 +473,7 @@ pub(super) fn recovered_sibling_app(orig: &AppPath) -> Option<AppPathBuf> {
 ///
 /// The infallible join for a name the engine already holds as plain (a listed
 /// look-alike, a compress landing, a bulk rename's hop temp); a NEW name the user
-/// typed joins through `wire_paths::seam_child`, which refuses what isn't one name.
+/// typed joins through `wire_paths::app_child`, which refuses what isn't one name.
 /// ❌ Never `Path::join` for either.
 pub(crate) fn sibling_in(parent: &Path, name: &str) -> PathBuf {
     sibling_in_native(parent, name.as_ref())

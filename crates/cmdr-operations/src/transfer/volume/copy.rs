@@ -19,7 +19,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashSet;
 use std::future::Future;
 
-use crate::summary::volume_items;
+use crate::summary::volume_items_at;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -179,9 +179,9 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        // The native shortcut and the summary still take `std::path` values: the
-        // start's crossing, made once. The streaming engine takes the app paths.
-        let (source_natives, dest_native) = (engine_paths(&source_paths), engine_path(&dest_path));
+        // The native shortcut and the log line still take `std::path` values: the start's
+        // crossing, made once. The streaming engine takes the app paths.
+        let dest_native = engine_path(&dest_path);
         // Optimization: If both volumes are local filesystem paths, use the battle-tested
         // copy.rs implementation which has proper cancellation support via macOS copyfile API.
         #[cfg(not(target_family = "wasm"))]
@@ -192,6 +192,7 @@ impl crate::Operations {
                 LogPrivate::dir_path(&dest_root)
             );
 
+            let source_natives = engine_paths(&source_paths);
             // Convert relative paths to absolute paths. The dest is ANCHORED, not
             // joined: the IPC boundary already anchors what the transfer dialog
             // sends, and a raw join would re-root an absolute dest under itself
@@ -300,11 +301,11 @@ impl crate::Operations {
         let summary = manager::OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
-            items: Some(volume_items(
+            items: Some(volume_items_at(
                 &*source_volume,
-                &source_natives,
+                &source_paths,
                 config.source_kinds,
-                Some((&*dest_volume, &dest_native)),
+                Some((&*dest_volume, &dest_path)),
             )),
         };
         let descriptor = manager::OperationDescriptor {
