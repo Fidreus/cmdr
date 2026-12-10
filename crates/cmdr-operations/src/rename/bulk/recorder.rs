@@ -49,7 +49,7 @@ impl BulkRenameRecorder {
     /// holds a COMPLETE user file under a private name, so sweeping it destroys data.
     pub(super) fn record_hop(&self, row: &BulkRenameRow, from: &AppPath, to: &AppPath) {
         let (size, mtime) = row.expected_fingerprint.journal_snapshot();
-        super::super::super::journal::record_volume_leaf_app(
+        super::super::super::journal::record_volume_leaf(
             &self.scope,
             EntryType::File,
             &self.volume_id,
@@ -75,7 +75,7 @@ impl BulkRenameRecorder {
                 BulkRenameOutcome::Failed => ItemOutcome::Failed,
             };
             let (size, mtime) = row.expected_fingerprint.journal_snapshot();
-            super::super::super::journal::record_volume_leaf_app(
+            super::super::super::journal::record_volume_leaf(
                 &self.scope,
                 EntryType::File,
                 &self.volume_id,

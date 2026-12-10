@@ -208,7 +208,7 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
         &CollectorEventSink::new(),
         "op-volume-delete-nested-mount",
         &state(&engine),
-        &[PathBuf::from("folder")],
+        &[crate::testing::app_path_of("folder".as_ref())],
         &WriteOperationConfig::default(),
     )
     .await;

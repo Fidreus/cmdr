@@ -198,7 +198,7 @@ async fn settle_unfinished_aside(displaced: DisplacedDestination, volume: &Arc<d
         Err(VolumeError::NotFound(_)) => displaced.forget(),
         Ok(_) => {
             let state = Arc::clone(&displaced.state);
-            let original = displaced.original.clone();
+            let original = displaced.original_app.clone();
             if let Some(kept) = displaced.restore(volume).await {
                 log::warn!(
                     target: "copy",
@@ -584,7 +584,7 @@ async fn restore_into(
     volume: &Arc<dyn Volume>,
     recovered: &mut Vec<RecoveredOriginal>,
 ) {
-    let original = displaced.original.clone();
+    let original = displaced.original_app.clone();
     if let Some(kept) = displaced.restore(volume).await {
         log::warn!(
             target: "copy",

@@ -7,7 +7,6 @@
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
 use cmdr_local::LocalVolume;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -47,7 +46,7 @@ fn a_four_hundred_level_tree_deletes_on_a_workers_stack() {
                 &CollectorEventSink::new(),
                 "op-deep-delete",
                 &state,
-                &[PathBuf::from("deep")],
+                &[crate::testing::app_path_of("deep".as_ref())],
                 &WriteOperationConfig::default(),
             )
             .await

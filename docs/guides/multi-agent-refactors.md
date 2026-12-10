@@ -58,6 +58,7 @@ Every brief carries these, since each cost a CI round trip when left out:
 - **Long commands run in the foreground** with Bash `timeout` 600000, as `cmd > log 2>&1; echo "EXIT=$?" >> log`. Never
   end the turn while your own command runs. A command that got backgrounded: wait with
   `until grep -q '^EXIT=' log; do sleep 15; done`. A background command never wakes a subagent.
+- **Stop your own background shells and monitors before your final report.**
 - **`pnpm check pre-land` before pushing** (`pnpm land -no-wait`).
 - **An agent with an open PR lands it itself** with `pnpm land`, once the lead says so.
 

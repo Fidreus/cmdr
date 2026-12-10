@@ -206,7 +206,10 @@ pub(super) async fn delete_on(
         &CollectorEventSink::new(),
         label,
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
-        sources,
+        &sources
+            .iter()
+            .map(|source| cmdr_operations::testing::app_path_of(source))
+            .collect::<Vec<_>>(),
         &config,
     )
     .await

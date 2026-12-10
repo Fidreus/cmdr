@@ -28,10 +28,8 @@
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, PathArithmetic};
-use std::borrow::Cow;
 use std::future::Future;
 use std::ops::ControlFlow;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -227,8 +225,11 @@ impl RollbackRunner for ReversalRunner {
                         // record (a no-op elsewhere). Only on a local disk; the browser
                         // build has no OS trash (`delete::trash` is gated off there).
                         #[cfg(not(target_family = "wasm"))]
-                        if from.local_path().is_some() {
-                            crate::delete::trash::forget_restored(&std_seam_path(from_path));
+                        if let Some(in_trash) = from
+                            .local_path()
+                            .and_then(|root| crate::wire_paths::os_key_under(&root, from_path))
+                        {
+                            crate::delete::trash::forget_restored(&in_trash);
                         }
                         Ok(())
                     } else {
@@ -326,14 +327,6 @@ async fn delete_clearing_blockers(
             RemovalRefused::Volume(e) => ActRefusal::Volume(e),
             RemovalRefused::Locked => ActRefusal::Locked,
         })
-}
-
-/// A decided act's path for a callee that still speaks `std::path` (the reversal's blocker
-/// clearing, the staged cross-volume move, and the listings seam): the planner's app path
-/// as the `Path` the journal row held, losslessly. The executor's one crossing; it goes
-/// when those callees take app paths.
-fn std_seam_path(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
 }
 
 impl super::types::OperationSnapshot {

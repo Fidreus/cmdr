@@ -458,7 +458,7 @@ impl Runner {
                     &*sink,
                     &self.id,
                     &part,
-                    std::slice::from_ref(&native),
+                    std::slice::from_ref(&start_key(&item.path)),
                     &config,
                 )
                 .await

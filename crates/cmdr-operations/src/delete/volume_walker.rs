@@ -2,13 +2,13 @@
 //! behind a `Volume`): an oracle-aware recursive listing, then `Volume::delete`
 //! per file or `delete_files` per batch. The local-FS twin is `walker.rs`.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::super::event_sinks::OperationEventSink;
 use super::super::state::WriteOperationState;
+use super::super::transfer::volume::{failed_path_text, label_of};
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::types::{
     CancelRollback, DryRunResult, SourceItemOutcome, WriteCancelledEvent, WriteCompleteEvent, WriteOperationConfig,
@@ -29,17 +29,18 @@ use cmdr_fs::volume::{EntryKind, Volume};
 /// tracks outcomes per source (an approved AI suggestion's ops) read every one
 /// as never reached.
 struct SourceCountdown {
-    remaining: HashMap<PathBuf, usize>,
+    /// Each source still counting down, keyed by its text, with the source itself.
+    remaining: HashMap<String, (AppPathBuf, usize)>,
     /// Sources a folder of which the delete left standing (best effort: a
     /// folder still holding something refuses, and stays).
-    kept: std::collections::HashSet<PathBuf>,
+    kept: std::collections::HashSet<String>,
 }
 
 impl SourceCountdown {
-    fn new(sources: &[PathBuf], entries: &[VolumeDeleteEntry]) -> Self {
+    fn new(sources: &[AppPathBuf], entries: &[VolumeDeleteEntry]) -> Self {
         let mut remaining = HashMap::new();
         for source in sources {
-            remaining.insert(source.clone(), 0);
+            remaining.insert(source.wire().into_owned(), (source.clone(), 0));
         }
         let mut counted = Self {
             remaining,
@@ -47,7 +48,7 @@ impl SourceCountdown {
         };
         for entry in entries {
             if let Some(source) = counted.source_of(&entry.path)
-                && let Some(count) = counted.remaining.get_mut(&source)
+                && let Some((_, count)) = counted.remaining.get_mut(&source)
             {
                 *count += 1;
             }
@@ -57,38 +58,45 @@ impl SourceCountdown {
 
     /// The top-level source `path` sits under (or is): the nearest ancestor
     /// that's a source. Bounded by the path's depth, never by the source count.
-    fn source_of(&self, path: &std::path::Path) -> Option<PathBuf> {
-        path.ancestors()
-            .find(|ancestor| self.remaining.contains_key(*ancestor))
-            .map(std::path::Path::to_path_buf)
+    ///
+    /// ❗ By wire TEXT, cut at each `/`: the walk names every entry by its listing row,
+    /// under its source's own spelling, so an ancestor is a prefix ending at a `/`.
+    /// Hashing an `AppPath` (or asking its `parent`) parses its names, which made
+    /// a 400-level tree's countdown quadratic and timed out
+    /// (`volume_deep_tree_tests.rs`).
+    fn source_of(&self, path: &AppPath) -> Option<String> {
+        let wire = path.wire();
+        std::iter::successors(Some(wire.as_ref()), |text| {
+            text.rfind('/')
+                .map(|cut| &text[..cut])
+                .filter(|parent| !parent.is_empty())
+        })
+        .find(|ancestor| self.remaining.contains_key(*ancestor))
+        .map(str::to_owned)
     }
 
     /// One entry of a source is done (`removed` false: a folder that stayed).
     /// Emits the source's event when that was its last entry.
-    fn entry_done(
-        &mut self,
-        events: &dyn OperationEventSink,
-        operation_id: &str,
-        path: &std::path::Path,
-        removed: bool,
-    ) {
+    fn entry_done(&mut self, events: &dyn OperationEventSink, operation_id: &str, path: &AppPath, removed: bool) {
         let Some(source) = self.source_of(path) else {
             return;
         };
         if !removed {
             self.kept.insert(source.clone());
         }
-        let Some(count) = self.remaining.get_mut(&source) else {
+        let Some((_, count)) = self.remaining.get_mut(&source) else {
             return;
         };
         *count = count.saturating_sub(1);
         if *count > 0 {
             return;
         }
-        self.remaining.remove(&source);
+        let Some((source_path, _)) = self.remaining.remove(&source) else {
+            return;
+        };
         events.emit_source_item_done(WriteSourceItemDoneEvent {
             operation_id: operation_id.to_string(),
-            source_path: source.display().to_string(),
+            source_path: failed_path_text(&source_path),
             // Delete has no Skip: every file under it is unlinked. Only its own
             // folder can have stayed.
             source_removed: !self.kept.contains(&source),
@@ -108,16 +116,9 @@ async fn delete_batch(
     state: &Arc<WriteOperationState>,
     batch: &[&VolumeDeleteEntry],
 ) -> Vec<Result<Removed, EntryStop>> {
-    let paths: Vec<PathBuf> = batch.iter().map(|entry| entry.path.clone()).collect();
+    let paths: Vec<AppPathBuf> = batch.iter().map(|entry| entry.path.clone()).collect();
     let started_on = StartedOn::now(&[volume]);
-    let answers = volume
-        .delete_files(
-            &paths
-                .iter()
-                .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                .collect::<Vec<_>>(),
-        )
-        .await;
+    let answers = volume.delete_files(&paths).await;
     let mut results = Vec::with_capacity(batch.len());
     let mut stopped = false;
     for (entry, answer) in batch.iter().zip(answers) {
@@ -142,23 +143,33 @@ async fn delete_batch(
 }
 
 /// The first file of `batch` wearing a lock the OS would otherwise delete through
-/// (`local_disk::locked_against_removal`), on a volume backed by the local filesystem.
-/// `None` straight away where no lock needs asking (macOS, Linux, a backend's paths).
+/// (`local_disk::locked_against_removal`), on a volume backed by the local filesystem:
+/// each asked at the file the volume removes (`wire_paths::os_key_under`, anchored
+/// under the volume's root). `None` straight away where no lock needs asking (macOS,
+/// Linux, a backend's paths).
 async fn first_locked_file(
     volume: &Arc<dyn Volume>,
     state: &Arc<WriteOperationState>,
     batch: &[&VolumeDeleteEntry],
-) -> Option<PathBuf> {
-    if !crate::local_disk::ASKS_ABOUT_LOCKS || volume.local_path().is_none() {
+) -> Option<AppPathBuf> {
+    if !crate::local_disk::ASKS_ABOUT_LOCKS {
         return None;
     }
-    let paths: Vec<PathBuf> = batch.iter().map(|entry| entry.path.clone()).collect();
+    let root = volume.local_path()?;
+    let paths: Vec<(AppPathBuf, std::path::PathBuf)> = batch
+        .iter()
+        .filter_map(|entry| Some((entry.path.clone(), crate::wire_paths::os_key_under(&root, &entry.path)?)))
+        .collect();
     // On the worker pool: a `stat`, which a dead share can hold for a long time.
     state
         .scope()
         .host()
         .runtime()
-        .spawn_blocking(move || paths.into_iter().find(|p| crate::local_disk::locked_against_removal(p)))
+        .spawn_blocking(move || {
+            paths
+                .into_iter()
+                .find_map(|(path, native)| crate::local_disk::locked_against_removal(&native).then_some(path))
+        })
         .await
         .ok()
         .flatten()
@@ -217,7 +228,7 @@ pub(crate) async fn delete_volume_files_with_progress_inner(
     events: &dyn OperationEventSink,
     operation_id: &str,
     state: &Arc<WriteOperationState>,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
     config: &WriteOperationConfig,
 ) -> Result<(), WriteOperationError> {
     delete_volume_files_with_progress_probed(
@@ -254,9 +265,9 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     events: &dyn OperationEventSink,
     operation_id: &str,
     state: &Arc<WriteOperationState>,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
     config: &WriteOperationConfig,
-    probed: &HashMap<PathBuf, Listed>,
+    probed: &HashMap<AppPathBuf, Listed>,
 ) -> Result<(), WriteOperationError> {
     use std::sync::atomic::Ordering;
 
@@ -271,7 +282,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
     let cached_scan = config
         .preview_id
         .as_deref()
-        .and_then(|preview_id| previews.take_cached_scan_result(preview_id, sources));
+        .and_then(|preview_id| previews.take_cached_scan_result_at(preview_id, sources));
 
     let mut entries: Vec<VolumeDeleteEntry> = Vec::new();
     let mut total_bytes = 0u64;
@@ -294,7 +305,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
 
         // Index cached per-path results by source path so we can look up
         // `top_level_is_directory` and `total_bytes` for each input source.
-        let by_path: HashMap<PathBuf, &cmdr_fs::volume::CopyScanResult> =
+        let by_path: HashMap<AppPathBuf, &cmdr_fs::volume::CopyScanResult> =
             scan.per_path.iter().map(|(p, r)| (p.clone(), r)).collect();
 
         for source in sources {
@@ -324,7 +335,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
                     tracker.bytes_so_far.fetch_add(size, Ordering::Relaxed);
                     total_bytes += size;
                     entries.push(VolumeDeleteEntry {
-                        path: source.to_path_buf(),
+                        path: source.clone(),
                         progress_bytes: size,
                         is_dir: false,
                         listed: Listed {
@@ -413,7 +424,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
                         bytes_done,
                         0,
                     )
-                    .with_scan_meta(Some(source.display().to_string()), dirs_done, None),
+                    .with_scan_meta(Some(failed_path_text(source)), dirs_done, None),
                 );
                 state.scope().status().update(
                     operation_id,
@@ -549,7 +560,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
         // here, as Locked, on every drive the way the local walker stops it on the boot one.
         if let Some(locked) = first_locked_file(&volume, state, batch).await {
             return Err(WriteOperationError::FileLocked {
-                path: locked.display().to_string(),
+                path: failed_path_text(&locked),
             });
         }
 
@@ -619,7 +630,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
         if crate::rt::since(last_progress_time) >= state.progress_interval
             && let Some(entry) = batch.last()
         {
-            let current_file = entry.path.file_name().map(|n| n.to_string_lossy().to_string());
+            let current_file = label_of(&entry.path);
             state.emit_progress_via_sink(
                 events,
                 WriteProgressEvent::new(

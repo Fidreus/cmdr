@@ -4,6 +4,18 @@ Milestone 11 of `docs/specs/app-path-plan.md` (§ 11) as work for many agents, i
 `docs/specs/app-path-gate.md`: Opus decides every site, an applier applies the decisions literally. Issues:
 [#1225](https://github.com/getcmdr/cmdr/issues/1225), [#1236](https://github.com/getcmdr/cmdr/issues/1236).
 
+## Next decider: start here
+
+- **Where we are**: waves 1–3c landed, and 3e (the volume delete and the rollback executor, § "Wave 3e"). Left in wave
+  3: item 6 (the local crossing), (f) (`cmdr-local`'s non-canonical branch), `ArchiveVolume::new`'s test sites, and
+  `cmdr-operations`' test-site tail (about 260 `T3`/`T4` sites, mostly fault-injection wrappers keyed by `std::path`).
+- **Next**: item 6 in § "Handoff: wave 3 and on". Its exits go through ONE named helper (a wrapper call per site would
+  raise `wrapperCalls`, which needs David's OK). Then (f).
+- **How**: decide in your own worktree, cut the table with `cut-decisions.pl` and `classes.pl`, have one Sonnet applier
+  replay it byte for byte, land through `pnpm land`. Before each land: `pnpm check pre-land --with-fixtures`, nextest
+  over the workspace but the app and the whole app suite, and Windows nextest on mami (§ "Gotchas").
+- **Then**: wave 4 (the app), wave 5 (the close).
+
 - **Done** (phase 1): `cmdr_fs::volume::conformance` takes `&AppPath` (its `_at` twins folded in), every backend's
   conformance cells name their files typed, and S3's `dotted` cells and ADB's climb cell pin that a typed path refuses
   `..` before any request.
@@ -232,6 +244,29 @@ same pass cost no throwaway scaffolding (the lead's call, 2026-12-09).
 - Validated: workspace `cargo check --all-targets` (the app's three features), `pnpm check pre-land --with-fixtures`,
   nextest over the workspace but the app (11,670) and the whole app suite (7,787).
 
+## Wave 3e (the volume delete and the rollback executor): decided, validated
+
+`app-path-close/wave3e-decisions.tsv`, cut and replayed byte for byte against `main` (`1be688cbd9`). Classes C14 and T9
+in `classes.pl`.
+
+- **C14 delete-typed**: the volume delete holds `AppPathBuf`s from its start (`start_volume_delete` takes the typed
+  sources at `start_key`; synchronize's permanent delete too): `VolumeDeleteEntry.path`, the scan, the outage loop
+  (`EntryStop` / `ReadStop` name app paths), the already-gone split (`GoneName`: the shown text and the name, per
+  space), the source binding (`retain_bound_sources_on` is the typed form; its `std::path` twin went), the summary
+  (`path_summary_at`), the journal (`record_volume_leaf` takes app paths; its `std::path` twin went), the preview take
+  (`take_cached_scan_result_at`; the native door is a test seam now), and the mount checks (`on_local_disk` went; both
+  delete checks anchor at `on_local_disk_at`). A Windows lock check asks `os_key_under` the volume root. Text exits read
+  `failed_path_text`, the progress name `label_of`. `entry_in_parent_listing` takes the app path (its twin went).
+- **`impl FailedAt for Path` / `PathBuf` went**: the delete was its last feed, besides `KeptAside::of` callers that now
+  pass the original's app path. Rollback's `std_seam_path` went: a Recycle Bin restore's `forget_restored` takes
+  `os_key_under(root, from)`.
+- **`SourceCountdown` keys by wire text** and walks ancestors by cutting at `/`: hashing an `AppPath` parses its names,
+  and a 400-level tree's countdown timed out (`volume_deep_tree_tests.rs`, regression anchor in the doc).
+- Pins: none flipped. `transfer_error_tests::a_failed_path_leaves_with_the_bytes_it_came_in_with` reads its input at the
+  native row door (the crossing it pinned went); its expectations are unchanged.
+- Left: `staged_paths::native_text`, the aside mint's fallback, and `recovered_name`'s rescue (item 6's staged-write
+  part); the `T3`/`T4` test tail.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
@@ -257,13 +292,9 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
 4. **(d) The archive edit**: done (§ "Wave 3c"), but for `cmdr-archive`'s `ArchiveVolume::new(std)` (no production
    caller left; fold into `new_at` with its about 30 test sites in (g)) and `std_view` / `from_std_view`
    (`volume_paths.rs`' non-canonical branch, which only `new` and a relative caller feed: it goes with `new` and (f)).
-5. **(e) The delete walker and rollback** (`delete/volume_scan.rs`, `volume_walker.rs`, `outage.rs`,
-   `rollback.rs::std_seam_path` (two calls left: the trash bookkeeping and the listings seam)).
-   `unblocked_removal::delete_clearing_blockers` is typed already (§ "Wave 3c"). The delete still hands `std::path`
-   failures in (`impl FailedAt for Path`, `failed_native`), and calls the std forms of `entry_in_parent_listing` and the
-   mount checks (`refuse_deleting_a_volume_mount`, `refuse_a_volume_mount_point`); their typed doors exist
-   (`entry_in_parent_listing_at`, `on_local_disk_at`). Also the staged-write layer: `staged_paths::native_text`,
-   `Temp::adopt`, the aside mint's `std::path` fallback, and `recovered_name`'s rescue (`native_spelling`).
+5. **(e) The delete walker and rollback**: done (§ "Wave 3e"). Left for item 6: the staged-write layer
+   (`staged_paths::native_text`, `Temp::adopt`, the aside mint's `std::path` fallback, and `recovered_name`'s rescue,
+   `native_spelling`).
 6. **Step 4 of (b), the local crossing, after (e)**: `engine_path` crosses a path this host spells at `to_native` (else
    the bridge), and `seam_path` reads `from_native` first, so the native engines hold `C:\x` on Windows. Tried and
    reverted (2026-12-09): byte-identical on macOS and Linux (3,100 cells green), but every text exit that `display()`s a

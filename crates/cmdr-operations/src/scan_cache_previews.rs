@@ -354,13 +354,27 @@ impl ScanPreviews {
     /// holds its sources. This door is a native engine's: it holds its sources as the
     /// `std::path` values the start crossed them to, read back once ([`stored_keys`]),
     /// and the answer's `per_path` comes back keyed by those same values, by position. A
-    /// volume engine's pre-flight asks [`Self::take_cached_transfer_scan_at`].
+    /// volume engine's pre-flight asks [`Self::take_cached_transfer_scan_at`], the volume
+    /// delete [`Self::take_cached_scan_result_at`]. Only the native walk's cells (and the
+    /// bench) read a preview back here; the native engines' own doors are the purpose- and
+    /// junk-bound ones below.
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn take_cached_scan_result(
         &self,
         preview_id: &str,
         requested_sources: &[PathBuf],
     ) -> Option<ScanResult> {
         self.take_native(preview_id, requested_sources, None, OsJunkFiles::Include)
+    }
+
+    /// [`Self::take_cached_scan_result`] for a caller holding its sources typed (the
+    /// volume delete walker).
+    pub(crate) fn take_cached_scan_result_at(
+        &self,
+        preview_id: &str,
+        requested_sources: &[AppPathBuf],
+    ) -> Option<ScanResult<AppPathBuf>> {
+        self.take_settled(preview_id, requested_sources, None, OsJunkFiles::Include)
     }
 
     /// [`Self::take_cached_scan_result`] for a caller that DELETES the cached

@@ -658,7 +658,7 @@ async fn scan_preview_reads_a_backslash_name_from_its_own_folder() {
         panes.as_ref(),
         vol.as_ref(),
         &vid,
-        std::path::Path::new("/dcim/sub\\a.jpg"),
+        &crate::testing::app_path_buf("/dcim/sub\\a.jpg"),
     )
     .expect("the listed entry");
     assert_eq!(entry.size, Some(1000), "the entry in /dcim, not the decoy");

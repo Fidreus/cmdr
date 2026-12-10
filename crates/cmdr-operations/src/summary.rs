@@ -44,6 +44,16 @@ pub(crate) fn path_summary(
     }
 }
 
+/// [`path_summary`] for sources held as app paths (a volume delete's), each read through the
+/// summary's own crossing ([`as_shown_path`]), so the text comes out as `Path::display` made it.
+pub(crate) fn path_summary_at(sources: &[AppPathBuf], kinds: Option<ItemKinds>) -> OperationSummaryText {
+    let sources: Vec<PathBuf> = sources
+        .iter()
+        .map(|source| as_shown_path(source).into_owned())
+        .collect();
+    path_summary(&sources, None, kinds)
+}
+
 /// `sources` as the queue row names them, coming `from` one folder and going
 /// `to` another (both already in display form).
 pub(crate) fn operation_items(
@@ -91,10 +101,6 @@ pub(crate) fn local_location(path: &Path) -> String {
     tildify(path, crate::local_disk::home_dir().as_deref())
 }
 
-/// A path on `volume` as a person reads it: `<volume name>/<path inside it>`,
-/// or [`local_location`] on the Mac's own disk, where the volume name
-/// ("Macintosh HD") says nothing a path doesn't. A volume standing in for that
-/// disk (the browser demo's) reads the same, against the home it names.
 /// [`volume_items`] for sources and a destination held as app paths: each read through the
 /// summary's own crossing (`as_shown_path`), so the text comes out as `Path::display` made it.
 pub(crate) fn volume_items_at(
@@ -116,6 +122,10 @@ pub(crate) fn volume_items_at(
     )
 }
 
+/// A path on `volume` as a person reads it: `<volume name>/<path inside it>`,
+/// or [`local_location`] on the Mac's own disk, where the volume name
+/// ("Macintosh HD") says nothing a path doesn't. A volume standing in for that
+/// disk (the browser demo's) reads the same, against the home it names.
 pub(crate) fn volume_location(volume: &dyn cmdr_fs::volume::Volume, path: &Path) -> String {
     if volume
         .local_path()

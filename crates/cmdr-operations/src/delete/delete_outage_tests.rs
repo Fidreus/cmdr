@@ -98,7 +98,7 @@ async fn delete(
         &sink,
         op_id,
         state,
-        &sources,
+        &crate::testing::app_paths_of(&sources),
         &WriteOperationConfig::default(),
     )
     .await;

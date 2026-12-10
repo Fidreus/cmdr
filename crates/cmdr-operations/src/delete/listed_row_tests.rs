@@ -3,7 +3,6 @@
 //! SFTP's, or MTP's one-name `foo\..`) is a plain name on every host's POSIX volume. An
 //! absolute row outside the listed folder still passes, as it always did (#1444).
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -27,7 +26,7 @@ async fn delete(engine: &TestOperations, volume: Arc<dyn Volume>, source: &str) 
         &CollectorEventSink::new(),
         "op-delete-listed-row",
         &make_state(engine),
-        &[PathBuf::from(source)],
+        &[crate::testing::app_path_of(source.as_ref())],
         &WriteOperationConfig::default(),
     )
     .await

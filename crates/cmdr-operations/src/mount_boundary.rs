@@ -107,10 +107,10 @@ pub(crate) fn refuse_deleting_a_mount(sources: &[PathBuf]) -> Result<(), WriteOp
 /// [`refuse_deleting_a_mount`] for a delete on a volume.
 pub(crate) async fn refuse_deleting_a_volume_mount(
     volume: &dyn Volume,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
     state: &Arc<WriteOperationState>,
 ) -> Result<(), WriteOperationError> {
-    let found = on_local_disk(volume, sources, state, |on_disk| {
+    let found = on_local_disk_at(volume, sources, state, |on_disk| {
         mount_at_or_under(on_disk.iter().map(PathBuf::as_path))
     })
     .await?;
@@ -120,10 +120,10 @@ pub(crate) async fn refuse_deleting_a_volume_mount(
 /// [`is_mount_boundary`] for a directory the volume walker is about to descend.
 pub(crate) async fn refuse_a_volume_mount_point(
     volume: &dyn Volume,
-    path: &Path,
+    path: &AppPath,
     state: &Arc<WriteOperationState>,
 ) -> Result<(), WriteOperationError> {
-    let found = on_local_disk(volume, &[path.to_path_buf()], state, |on_disk| {
+    let found = on_local_disk_at(volume, &[path.to_owned()], state, |on_disk| {
         let on_disk = on_disk.into_iter().next()?;
         // A path that can't be stat'd isn't refused here: the listing that
         // follows reports it.
@@ -165,27 +165,11 @@ pub(crate) async fn refuse_moving_a_volume_mount(
 /// volume backed by a local folder (`Volume::local_path`): a drive or share
 /// mounted inside a `LocalVolume` pane's tree is reachable through it.
 /// Other backends have no local path to ask about; what's mounted on a server
-/// is the server's.
-async fn on_local_disk(
-    volume: &dyn Volume,
-    paths: &[PathBuf],
-    state: &Arc<WriteOperationState>,
-    find_mount: fn(Vec<PathBuf>) -> Option<PathBuf>,
-) -> Result<Option<PathBuf>, WriteOperationError> {
-    let (Some(root), Some(first)) = (volume.local_path(), paths.first()) else {
-        return Ok(None);
-    };
-    let on_disk: Vec<PathBuf> = paths
-        .iter()
-        .map(|path| cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path))
-        .collect();
-    find_on_disk(state, on_disk, first.display().to_string(), find_mount).await
-}
-
-/// [`on_local_disk`] for a volume engine's app paths: each anchored under the volume's root by
-/// the app path's rules (`anchor_at_root`: the root's aliases, a path on the volume, else its
-/// names under the root), at its native spelling. A path with no place on the disk (a `..`,
-/// or no native spelling) holds no mount to find; the volume refuses it at its first read.
+/// is the server's. Each path is anchored under the volume's root by the app
+/// path's rules (`anchor_at_root`: the root's aliases, a path on the volume, else
+/// its names under the root), at its native spelling. A path with no place on the
+/// disk (a `..`, or no native spelling) holds no mount to find; the volume
+/// refuses it at its first read.
 async fn on_local_disk_at(
     volume: &dyn Volume,
     paths: &[AppPathBuf],

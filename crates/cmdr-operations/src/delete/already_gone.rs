@@ -23,14 +23,17 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use cmdr_fs::app_path::AppPathBuf;
+
 use super::super::event_sinks::{OperationEventSink, SinkDecorator};
 use super::super::queued_sources::local_source_is_gone;
 use super::super::types::{
     AlreadyGone, SourceItemOutcome, WriteCompleteEvent, WriteOperationType, WriteSourceItemDoneEvent,
 };
-use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::log_private::{LogPrivate, LogText};
 use cmdr_fs::volume::{Volume, VolumeError};
 
+use super::super::transfer::volume::{failed_path_text, label_of};
 use super::outage::Listed;
 use super::volume_scan::top_level_entry;
 
@@ -56,7 +59,11 @@ impl GoneSplit {
 /// Splits a LOCAL batch, announcing each gone source as it goes.
 pub(crate) fn split_local(events: &dyn OperationEventSink, operation_id: &str, sources: &[PathBuf]) -> GoneSplit {
     let gone: Vec<bool> = sources.iter().map(|source| local_source_is_gone(source)).collect();
-    finish_split(events, operation_id, sources, &gone)
+    let named = |source: &PathBuf| GoneName {
+        shown: source.display().to_string(),
+        name: display_name(source),
+    };
+    finish_split(events, operation_id, sources, &gone, named)
 }
 
 /// A volume batch's split, plus what the probe learned of each source still
@@ -64,7 +71,7 @@ pub(crate) fn split_local(events: &dyn OperationEventSink, operation_id: &str, s
 /// (`delete_volume_files_with_progress_probed`).
 pub(super) struct VolumeGoneSplit {
     pub split: GoneSplit,
-    pub probed: HashMap<PathBuf, Listed>,
+    pub probed: HashMap<AppPathBuf, Listed>,
 }
 
 /// [`split_local`] for a batch on a `Volume`.
@@ -76,7 +83,7 @@ pub(super) async fn split_on(
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
     operation_id: &str,
-    sources: &[PathBuf],
+    sources: &[AppPathBuf],
 ) -> VolumeGoneSplit {
     let mut gone = Vec::with_capacity(sources.len());
     let mut probed = HashMap::new();
@@ -89,15 +96,32 @@ pub(super) async fn split_on(
             Err(error) => gone.push(matches!(error, VolumeError::NotFound(_))),
         }
     }
+    let named = |source: &AppPathBuf| GoneName {
+        shown: failed_path_text(source),
+        name: label_of(source).unwrap_or_else(|| failed_path_text(source)),
+    };
     VolumeGoneSplit {
-        split: finish_split(events, operation_id, sources, &gone),
+        split: finish_split(events, operation_id, sources, &gone, named),
         probed,
     }
 }
 
-fn finish_split(events: &dyn OperationEventSink, operation_id: &str, sources: &[PathBuf], gone: &[bool]) -> GoneSplit {
+/// How a gone source reads: its whole path, as the item event carries it, and its
+/// name, as the completion's note shows it.
+struct GoneName {
+    shown: String,
+    name: String,
+}
+
+fn finish_split<P: LogText>(
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    sources: &[P],
+    gone: &[bool],
+    named: impl Fn(&P) -> GoneName,
+) -> GoneSplit {
     let kept: Vec<usize> = (0..sources.len()).filter(|position| !gone[*position]).collect();
-    let gone_sources: Vec<&PathBuf> = sources
+    let gone_sources: Vec<&P> = sources
         .iter()
         .zip(gone)
         .filter(|(_, gone)| **gone)
@@ -114,11 +138,11 @@ fn finish_split(events: &dyn OperationEventSink, operation_id: &str, sources: &[
         log::info!(
             target: "already_gone",
             "op={operation_id}: {} was already gone; counting it as done",
-            LogPrivate::path(source)
+            LogPrivate::path(*source)
         );
         events.emit_source_item_done(WriteSourceItemDoneEvent {
             operation_id: operation_id.to_string(),
-            source_path: source.display().to_string(),
+            source_path: named(source).shown,
             source_removed: true,
             // Skipped, not Done: this operation removed nothing, and a moved-away
             // file still exists somewhere. A per-source consumer (an approved
@@ -128,7 +152,7 @@ fn finish_split(events: &dyn OperationEventSink, operation_id: &str, sources: &[
         });
     }
     let name = match gone_sources.as_slice() {
-        [only] => Some(display_name(only)),
+        [only] => Some(named(only).name),
         _ => None,
     };
     GoneSplit {

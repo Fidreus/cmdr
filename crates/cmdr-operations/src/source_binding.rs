@@ -376,23 +376,11 @@ impl ExpectedSources {
     /// capture rule a single sentence: **fingerprint with `capture_local` when the
     /// source volume has a `local_path()`, and with `capture_remote` when it does
     /// not.**
-    async fn matches_on(&self, volume: &dyn Volume, path: &Path) -> bool {
-        match self.bound_to_native(path) {
-            Some(expected @ SourceFingerprint::Local { .. }) => {
-                SourceFingerprint::capture_local(path).as_ref() == Some(expected)
-            }
-            Some(expected @ SourceFingerprint::Remote { .. }) => {
-                SourceFingerprint::capture_remote(volume, path).await.as_ref() == Some(expected)
-            }
-            None => false,
-        }
-    }
-
-    /// [`Self::matches_on`] for a source a body holds typed: looked up as is, and read
-    /// by the typed reads (crossed at `to_native` for a `Local` expectation, the path
-    /// itself to the volume for a `Remote` one). `path` is already the source's key
-    /// (`source_keys::key`).
-    async fn matches_on_app(&self, volume: &dyn Volume, path: &AppPath) -> bool {
+    ///
+    /// Looked up as is, and read by the typed reads (crossed at `to_native` for a
+    /// `Local` expectation, the path itself to the volume for a `Remote` one). `path` is
+    /// already the source's key (`source_keys::key`).
+    async fn matches_on(&self, volume: &dyn Volume, path: &AppPath) -> bool {
         match self.by_path.get(path) {
             Some(expected @ SourceFingerprint::Local { .. }) => {
                 SourceFingerprint::read_local_at(path).ok().as_ref() == Some(expected)
@@ -404,10 +392,11 @@ impl ExpectedSources {
         }
     }
 
-    /// [`Self::kept_positions_on`] for sources a body holds typed. `natives` are the
-    /// same sources in the start's `std::path` spelling, one per source, which a skip
-    /// is announced in, as every other per-source event of the volume engines is.
-    async fn kept_app_positions_on(
+    /// The counterpart of [`Self::kept_positions_local`] for a route that has a
+    /// volume to ask as well as the local filesystem, its sources held typed. `natives`
+    /// are the same sources in the start's `std::path` spelling, one per source, which a
+    /// skip is announced in, as every other per-source event of the volume engines is.
+    async fn kept_positions_on(
         &self,
         volume: &dyn Volume,
         events: &dyn OperationEventSink,
@@ -419,11 +408,12 @@ impl ExpectedSources {
         for (position, (source, native)) in sources.iter().zip(natives).enumerate() {
             // `x/link/` names the link, as the start's own crossing reads it.
             let source = crate::source_keys::key(source);
-            if self.matches_on_app(volume, &source).await {
+            if self.matches_on(volume, &source).await {
                 kept.push(position);
             } else {
-                // As in `kept_positions_on`: "changed" or "gone" decides whether every
-                // stale search snapshot may drop its row.
+                // One extra round trip, and only for a source that already
+                // mismatched: the difference between "changed" and "gone" is what
+                // decides whether every stale search snapshot may drop its row.
                 let gone = !volume.exists(&source).await;
                 announce_skip(events, operation_id, native, gone);
             }
@@ -451,30 +441,6 @@ impl ExpectedSources {
                 kept.push(position);
             } else {
                 announce_skip(events, operation_id, source, local_source_is_gone(source));
-            }
-        }
-        kept
-    }
-
-    /// The counterpart of [`Self::kept_positions_local`] for a route that has a
-    /// volume to ask as well as the local filesystem.
-    pub(crate) async fn kept_positions_on(
-        &self,
-        volume: &dyn Volume,
-        events: &dyn OperationEventSink,
-        operation_id: &str,
-        sources: &[PathBuf],
-    ) -> Vec<usize> {
-        let mut kept = Vec::with_capacity(sources.len());
-        for (position, source) in sources.iter().enumerate() {
-            if self.matches_on(volume, source).await {
-                kept.push(position);
-            } else {
-                // One extra round trip, and only for a source that already
-                // mismatched: the difference between "changed" and "gone" is what
-                // decides whether every stale search snapshot may drop its row.
-                let gone = !volume.exists(&on_volume(source)).await;
-                announce_skip(events, operation_id, source, gone);
             }
         }
         kept
@@ -507,34 +473,15 @@ pub fn retain_bound_sources(
     finish_or_keep(events, operation_id, operation_type, sources, kept)
 }
 
-/// [`retain_bound_sources`] for a route that runs through a `Volume`.
+/// [`retain_bound_sources`] for a route that runs through a `Volume`, its sources held as
+/// app paths (the cross-volume copy and move, the volume delete).
 ///
 /// It still honours a `Local` expectation, because the expectation picks the
 /// namespace ([`ExpectedSources::matches_on`]); the volume is what makes a
-/// `Remote` one answerable.
+/// `Remote` one answerable. The binding is looked up and read by the typed source, the
+/// queue check (still `std::path`) asked in the start's spelling
+/// (`wire_paths::engine_paths`), and the typed sources kept by position.
 pub(crate) async fn retain_bound_sources_on(
-    volume: &dyn Volume,
-    events: &dyn OperationEventSink,
-    operation_id: &str,
-    operation_type: WriteOperationType,
-    state: &WriteOperationState,
-    expected: Option<&ExpectedSources>,
-    sources: Vec<PathBuf>,
-) -> Option<Vec<PathBuf>> {
-    let Some(expected) = expected else {
-        let kept = kept_after_queue_on(volume, events, operation_id, operation_type, state, &sources).await?;
-        return Some(select(&sources, &kept));
-    };
-    let kept = expected.kept_positions_on(volume, events, operation_id, &sources).await;
-    finish_or_keep(events, operation_id, operation_type, sources, kept)
-}
-
-/// [`retain_bound_sources_on`] for a start that holds its sources as app paths (the
-/// cross-volume copy and move): the binding looked up and read by the typed source
-/// ([`ExpectedSources::matches_on_app`]), the queue check (still `std::path`) asked in
-/// the start's spelling (`wire_paths::engine_paths`), and the typed sources kept by
-/// position.
-pub(crate) async fn retain_bound_app_sources_on(
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
     operation_id: &str,
@@ -549,7 +496,7 @@ pub(crate) async fn retain_bound_app_sources_on(
         return Some(select(&sources, &kept));
     };
     let kept = expected
-        .kept_app_positions_on(volume, events, operation_id, &sources, &natives)
+        .kept_positions_on(volume, events, operation_id, &sources, &natives)
         .await;
     if kept.is_empty() {
         announce_empty_batch(events, operation_id, operation_type, sources.len());

@@ -11,12 +11,12 @@ source at all, and an approved AI suggestion's ops stayed `pending` with their f
 `volume_source_done_tests.rs`.
 
 `delete_volume_files_with_progress_probed` (the walk; tests enter through the `_inner` wrapper, gated
-`any(test, feature = "testing")`) consumes the scan preview via `take_cached_scan_result(preview_id, sources)`. On hit,
-top-level files come straight from `CopyScanResult` with no `is_directory` probe; top-level dirs recurse via the
-oracle-aware walker. On no-preview paths (MCP, programmatic), the parent oracle answers the top-level type when the
-source's parent is watcher-fresh in the listing cache, and otherwise the walker resolves it. Both emit paths use
-`with_scan_meta(current_dir, dirs_done, None)` so the scanning UI shows the dir count and the directory the walker is
-currently in. The per-entry callback is throttled so the FE tally climbs mid-listing on slow MTP roundtrips.
+`any(test, feature = "testing")`) consumes the scan preview via `take_cached_scan_result_at(preview_id, sources)`, its
+sources typed. On hit, top-level files come straight from `CopyScanResult` with no `is_directory` probe; top-level dirs
+recurse via the oracle-aware walker. On no-preview paths (MCP, programmatic), the parent oracle answers the top-level
+type when the source's parent is watcher-fresh in the listing cache, and otherwise the walker resolves it. Both emit
+paths use `with_scan_meta(current_dir, dirs_done, None)` so the scanning UI shows the dir count and the directory the
+walker is currently in. The per-entry callback is throttled so the FE tally climbs mid-listing on slow MTP roundtrips.
 
 **The walk keeps its depth on the heap** (`volume_scan.rs::scan_volume_recursive`): the folders it's inside live on a
 `Vec`, each folder's own entry is pushed once its children are, so the list stays deepest first, ❌ never a future per
@@ -266,7 +266,7 @@ Pinned by `already_gone_tests.rs`.
 `delete_volume_files_with_progress_inner` ignored `config.preview_id` and re-ran `scan_volume_recursive`. On MTP that
 meant a second 17 s parent listing for a 135-photo `/DCIM/Camera` delete after the user already paid that cost in the
 pre-flight dialog, and the second scan emitted no per-top-level-file progress so the UI looked frozen. The fix has three
-parts. (1) `take_cached_scan_result(preview_id, sources)` at the top: on hit, top-level files are recorded from
+parts. (1) `take_cached_scan_result_at(preview_id, sources)` at the top: on hit, top-level files are recorded from
 `CopyScanResult::total_bytes` with no `is_directory` probe and no `list_directory` round-trip, and top-level dirs
 recurse via the oracle-aware `scan_volume_recursive`, their kind re-checked link-aware first (§ "A link is a leaf"). (2)
 The walker's internal `volume.list_directory(path, ...)` is preceded by

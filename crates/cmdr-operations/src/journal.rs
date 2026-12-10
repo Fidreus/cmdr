@@ -237,26 +237,29 @@ pub(super) fn record_trashed(
 /// differ from the source on a cross-volume copy / move). The local helpers bake
 /// in `"root"`; the volume paths must pass the REAL ids so a volume op's rows
 /// never journal under `"root"` (the honesty invariant — a wrong volume id would
-/// corrupt history silently).
+/// corrupt history silently). Each end splits by the app path's own `/`
+/// (`journal_split_app`), so a POSIX server's `a\b.txt` journals as the ONE name the
+/// operation touched on Windows too, ❌ never `a` + `b.txt` under the folder, a different
+/// file an undo would act on (#1381).
 #[allow(clippy::too_many_arguments, reason = "the natural fields of a journal row")]
 pub(super) fn record_volume_leaf(
     scope: &OpScope,
     entry_type: EntryType,
     source_volume_id: &str,
-    source: &Path,
-    dest: Option<(&str, &Path)>,
+    source: &AppPath,
+    dest: Option<(&str, &AppPath)>,
     size: Option<i64>,
     mtime: Option<i64>,
     overwrote: bool,
     outcome: ItemOutcome,
 ) {
-    record_row(
+    record_split_row(
         scope,
         entry_type,
         RowRole::RollbackUnit,
         source_volume_id,
-        source,
-        dest,
+        journal_split_app(source),
+        dest.map(|(vol, d)| (vol, journal_split_app(d))),
         size,
         mtime,
         overwrote,
@@ -363,39 +366,6 @@ pub(super) fn record_volume_transfer_source(
             landed.node(dest_app),
         );
     }
-}
-
-/// [`record_volume_leaf`] for ends a typed body holds as app paths (a same-volume move's
-/// items, a volume rename's two ends, a create): each splits by the app path's own `/`
-/// (`journal_split_app`), so a POSIX server's `a\b.txt` journals as the ONE name the
-/// operation touched on Windows too, ❌ never `a` + `b.txt` under the folder, a different
-/// file an undo would act on (#1381). Byte for byte [`record_volume_leaf`]'s row on macOS
-/// and Linux.
-#[allow(clippy::too_many_arguments, reason = "the natural fields of a journal row")]
-pub(super) fn record_volume_leaf_app(
-    scope: &OpScope,
-    entry_type: EntryType,
-    source_volume_id: &str,
-    source: &AppPath,
-    dest: Option<(&str, &AppPath)>,
-    size: Option<i64>,
-    mtime: Option<i64>,
-    overwrote: bool,
-    outcome: ItemOutcome,
-) {
-    record_split_row(
-        scope,
-        entry_type,
-        RowRole::RollbackUnit,
-        source_volume_id,
-        journal_split_app(source),
-        dest.map(|(vol, d)| (vol, journal_split_app(d))),
-        size,
-        mtime,
-        overwrote,
-        outcome,
-        None,
-    );
 }
 
 /// Record one `search_only` row (a leaf beneath a trashed / same-FS-moved
@@ -560,7 +530,7 @@ pub(super) fn journal_instant_create(
 ) {
     match created {
         Some(path) => {
-            record_volume_leaf_app(
+            record_volume_leaf(
                 scope,
                 entry_type,
                 volume_id,

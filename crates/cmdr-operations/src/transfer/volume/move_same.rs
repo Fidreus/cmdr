@@ -177,7 +177,7 @@ impl crate::Operations {
                 // moment there is: an approved operation can sit queued behind a long
                 // transfer, so the check belongs after admission, not at approval.
                 // `../../source_binding.rs`.
-                let bound = crate::source_binding::retain_bound_app_sources_on(
+                let bound = crate::source_binding::retain_bound_sources_on(
                     volume.as_ref(),
                     &*events,
                     op_id.as_str(),
@@ -289,7 +289,7 @@ fn journal_same_volume_moved_item(
         || overwritten_sources.lock_ignore_poison().contains(source);
     // Split by the app path, so a POSIX server's `a\b.txt` journals as the one name it
     // is on Windows too (#1381).
-    journal::record_volume_leaf_app(
+    journal::record_volume_leaf(
         scope,
         entry_type,
         src_vol,

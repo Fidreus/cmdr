@@ -227,7 +227,7 @@ async fn delete(
         &events,
         "op-delete-link",
         &state,
-        sources,
+        &crate::testing::app_paths_of(sources),
         &config,
     )
     .await;

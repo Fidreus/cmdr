@@ -266,7 +266,7 @@ async fn a_volume_delete_stays_bound_to_its_own_sources() {
         events.as_ref(),
         &unique("vol-op"),
         &state,
-        &[PathBuf::from("/requested.txt")],
+        &[crate::testing::app_path_of("/requested.txt".as_ref())],
         &config,
     )
     .await;

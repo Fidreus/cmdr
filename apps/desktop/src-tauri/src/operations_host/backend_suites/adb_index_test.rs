@@ -205,7 +205,7 @@ async fn a_cmdr_copy_onto_a_phone_and_a_delete_on_it_patch_its_index() {
         &events,
         "adb-index-delete",
         &state,
-        &[phone.dir.join("uploaded.bin")],
+        &[cmdr_operations::testing::app_path_of(&phone.dir.join("uploaded.bin"))],
         &WriteOperationConfig::default(),
     )
     .await

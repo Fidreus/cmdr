@@ -131,7 +131,7 @@ async fn the_delete_walk_deletes_its_folders_as_folders() {
         &CollectorEventSink::new(),
         "folder-kind-delete",
         &state,
-        &[PathBuf::from("/d")],
+        &[crate::testing::app_path_of("/d".as_ref())],
         &WriteOperationConfig::default(),
     )
     .await

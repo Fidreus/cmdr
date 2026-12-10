@@ -246,20 +246,6 @@ pub(crate) trait FailedAt {
     fn failed_at(&self) -> AppPathBuf;
 }
 
-/// ❗ The one crossing a `std::path` failure takes into the error's app path. It goes once
-/// every body that fails holds an app path (the app-path plan's 10f, with [`failed_native`]).
-impl FailedAt for Path {
-    fn failed_at(&self) -> AppPathBuf {
-        AppPath::legacy_unchecked(self).into_owned()
-    }
-}
-
-impl FailedAt for PathBuf {
-    fn failed_at(&self) -> AppPathBuf {
-        self.as_path().failed_at()
-    }
-}
-
 impl FailedAt for AppPath {
     fn failed_at(&self) -> AppPathBuf {
         self.to_owned()

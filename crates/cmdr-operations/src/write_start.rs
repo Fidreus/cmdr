@@ -19,7 +19,7 @@ use super::types::{
     HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{distinct_sources, distinct_sources_with, engine_path, engine_paths};
+use super::wire_paths::{distinct_sources, distinct_sources_with, engine_path, engine_paths, start_key};
 use super::{OperationEventSink, Operations, transfer_sides};
 
 impl Operations {
@@ -161,7 +161,8 @@ impl Operations {
         // Volume-aware delete: its body is async (the `Volume` trait's I/O is), so
         // it owns its own deferred start rather than riding `start_write_operation`.
         // `delete/volume_start.rs`.
-        Ok(self.start_volume_delete(events, sources, config, volume_id_str, initiator, expected_sources))
+        let keyed = typed_sources.iter().map(|source| start_key(source)).collect();
+        Ok(self.start_volume_delete(events, keyed, config, volume_id_str, initiator, expected_sources))
     }
 
     /// Starts a trash operation in the background.

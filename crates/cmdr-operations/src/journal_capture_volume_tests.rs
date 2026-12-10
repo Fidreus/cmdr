@@ -277,8 +277,8 @@ async fn volume_delete_journals_per_leaf_under_the_real_volume_id() {
         op_id,
         &state,
         &[
-            std::path::PathBuf::from("/gone1.txt"),
-            std::path::PathBuf::from("/gone2.txt"),
+            crate::testing::app_path_of("/gone1.txt".as_ref()),
+            crate::testing::app_path_of("/gone2.txt".as_ref()),
         ],
         &WriteOperationConfig::default(),
     )

@@ -31,7 +31,7 @@ use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::host::OperationErrorReport;
 use super::super::super::journal;
 use super::super::super::manager;
-use super::super::super::source_binding::{ExpectedSources, retain_bound_app_sources_on};
+use super::super::super::source_binding::{ExpectedSources, retain_bound_sources_on};
 use super::super::super::state::{OperationIntent, WindDown, WriteOperationState};
 use super::super::super::transfer_tree::{TreeLanding, TreeOrder};
 use super::super::super::types::{
@@ -371,7 +371,7 @@ impl crate::Operations {
                 // moment there is: an approved operation can sit queued behind a long
                 // transfer, so the check belongs after admission, not at approval.
                 // `../../source_binding.rs`.
-                let bound = retain_bound_app_sources_on(
+                let bound = retain_bound_sources_on(
                     source_volume.as_ref(),
                     &*events,
                     op_id.as_str(),

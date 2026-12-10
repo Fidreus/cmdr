@@ -384,7 +384,7 @@ async fn rename_managed_inner(
                 };
                 let entry_type = if is_dir { EntryType::Dir } else { EntryType::File };
                 // Split by the app path, so `a\b.txt` journals as one name on Windows (#1381).
-                super::journal::record_volume_leaf_app(
+                super::journal::record_volume_leaf(
                     &scope,
                     entry_type,
                     &journal_volume_id,

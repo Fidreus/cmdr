@@ -626,7 +626,7 @@ async fn a_delete_on_a_phone_removes_the_file_and_patches_its_pane() {
         &events,
         "adb-delete-on-phone",
         &state,
-        &[phone.sdcard.join("old.txt")],
+        &[cmdr_operations::testing::app_path_of(&phone.sdcard.join("old.txt"))],
         &WriteOperationConfig::default(),
     )
     .await

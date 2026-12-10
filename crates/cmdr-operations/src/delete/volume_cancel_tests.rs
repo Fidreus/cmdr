@@ -273,7 +273,7 @@ async fn mtp_listing_cancels_promptly_when_intent_flips() {
         &sink,
         &op_id,
         &state,
-        &sources,
+        &crate::testing::app_paths_of(&sources),
         &config,
     )
     .await;
@@ -429,7 +429,7 @@ async fn volume_cancel_emits_write_settled_event() {
             &*sink,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;
@@ -502,7 +502,7 @@ async fn volume_complete_emits_write_settled_event() {
             &*inner_collector,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;
@@ -622,7 +622,7 @@ async fn volume_error_emits_write_settled_event() {
             &*inner_collector,
             &op_id,
             &state,
-            &sources,
+            &crate::testing::app_paths_of(&sources),
             &config,
         )
         .await;

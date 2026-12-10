@@ -4,7 +4,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::collections::HashSet;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,7 +22,6 @@ use super::super::types::{
 };
 use super::name_tally::NameTally;
 use super::settle_failed_preview;
-use crate::wire_paths::seam_path;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
@@ -589,27 +587,17 @@ fn kind_in_parent_listing(
     volume_id: &str,
     source: &AppPath,
 ) -> Option<EntryKind> {
-    entry_in_parent_listing_at(listings, volume, volume_id, source).map(|entry| EntryKind::of(&entry))
+    entry_in_parent_listing(listings, volume, volume_id, source).map(|entry| EntryKind::of(&entry))
 }
 
 /// `source`'s whole entry in a pane's watcher-fresh listing of its parent, for
 /// a caller that needs more than its kind (a delete's outage re-check reads its
 /// size). Same `None` as [`kind_in_parent_listing`], and `None` for a folder on
 /// a backend whose listing may call a link one (a Samba share,
-/// `crate::hidden_links`): no listing vouches for that.
+/// `crate::hidden_links`): no listing vouches for that. Split the app path's way: on
+/// Windows `Path` read a POSIX volume's `/share/a\b.txt` as `b.txt` in `/share/a`, and a
+/// listed `/share/x\b.txt` as `b.txt` too.
 pub(crate) fn entry_in_parent_listing(
-    listings: &dyn ListingHost,
-    volume: &dyn Volume,
-    volume_id: &str,
-    source: &Path,
-) -> Option<FileEntry> {
-    entry_in_parent_listing_at(listings, volume, volume_id, &seam_path(source))
-}
-
-/// [`entry_in_parent_listing`] for a source the caller holds as an app path, split the app
-/// path's way: on Windows `Path` read a POSIX volume's `/share/a\b.txt` as `b.txt` in
-/// `/share/a`, and a listed `/share/x\b.txt` as `b.txt` too.
-pub(crate) fn entry_in_parent_listing_at(
     listings: &dyn ListingHost,
     volume: &dyn Volume,
     volume_id: &str,

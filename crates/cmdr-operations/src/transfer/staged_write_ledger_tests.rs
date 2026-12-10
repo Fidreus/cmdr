@@ -227,7 +227,7 @@ async fn assert_refused_with_the_original_in_place(
     );
     // Typed, so the dialog says the original stayed: nothing was cleared, so
     // nothing was rescued, and ❌ no sentence comes from the backend.
-    let reported = crate::transfer::volume::map_finalize_failure(Path::new("/notes.txt"), failure);
+    let reported = crate::transfer::volume::map_finalize_failure(&crate::testing::app_path_buf("/notes.txt"), failure);
     assert!(
         matches!(&reported, WriteOperationError::LandingNotRecorded { path } if path == "/notes.txt"),
         "the refusal is its own variant, named on the file it left alone: {reported:?}"

@@ -326,7 +326,7 @@ async fn a_remote_source_rewritten_since_review_is_dropped_and_reported() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
@@ -358,11 +358,11 @@ async fn an_unchanged_remote_source_survives() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
-    assert_eq!(kept, Some(vec![path]));
+    assert_eq!(kept, Some(vec![crate::testing::app_path_of(&path)]));
     assert!(sink.source_items_done.lock_ignore_poison().is_empty());
 }
 
@@ -390,7 +390,7 @@ async fn a_remote_source_that_vanished_is_reported_as_removed() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path.clone()],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
@@ -425,7 +425,7 @@ async fn a_local_expectation_for_a_path_only_the_volume_has_is_dropped() {
         WriteOperationType::Delete,
         &unqueued(),
         Some(&expected),
-        vec![path],
+        vec![crate::testing::app_path_of(&path)],
     )
     .await;
 
@@ -526,10 +526,14 @@ async fn a_local_expectation_is_honoured_on_a_volume_route() {
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),
-        vec![file.clone()],
+        vec![crate::testing::app_path_of(&file)],
     )
     .await;
-    assert_eq!(kept, Some(vec![file]), "the local identity still settles it");
+    assert_eq!(
+        kept,
+        Some(vec![crate::testing::app_path_of(&file)]),
+        "the local identity still settles it"
+    );
     assert!(sink.source_items_done.lock_ignore_poison().is_empty());
 }
 
@@ -551,7 +555,7 @@ async fn a_changed_local_source_is_dropped_on_a_volume_route_too() {
         WriteOperationType::Copy,
         &unqueued(),
         Some(&expected),
-        vec![file.clone()],
+        vec![crate::testing::app_path_of(&file)],
     )
     .await;
     assert!(kept.is_none());

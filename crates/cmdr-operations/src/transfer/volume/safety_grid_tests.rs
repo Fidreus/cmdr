@@ -590,7 +590,7 @@ async fn run_tier_a_delete(engine: &TestOperations, cache: CacheState, cell: &st
         events.as_ref(),
         guard.as_ref().map_or(op_id.as_str(), |g| g.id().as_str()),
         &state,
-        &[PathBuf::from("/requested")],
+        &[crate::testing::app_path_of("/requested".as_ref())],
         &config,
     )
     .await;

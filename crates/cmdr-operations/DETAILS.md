@@ -449,9 +449,9 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   paths or names from the frontend. On a non-root volume its destinations are new names: § "Look-alike names".
   `BulkRenameRow`'s two ends are app paths (every producer reads the source as an app path and joins the new name typed;
   Multi-Rename, whose folder is still a `std::path` value, goes through `BulkRenameRow::in_folder`), so the plan, the
-  volume calls, the journal (`record_volume_leaf_app`), and the progress labels (`label_of`) read a POSIX volume's
-  `a\b.txt` as one name on every host. The seams still keyed by `std::path` (the local disk's calls, the fingerprints,
-  the announcements, the look-alike check, the listing notice, the home-folder guard, the source binding, the name-rules
+  volume calls, the journal (`record_volume_leaf`), and the progress labels (`label_of`) read a POSIX volume's `a\b.txt`
+  as one name on every host. The seams still keyed by `std::path` (the local disk's calls, the fingerprints, the
+  announcements, the look-alike check, the listing notice, the home-folder guard, the source binding, the name-rules
   probe) take each row's `StdEnds`, crossed once per row through `wire_paths::engine_path`.
 - **Paste-as-file (`clipboard/paste_file.rs::write_payload_to_dir` over `create_numbered.rs`) runs detached under the
   instant-mutation reply deadline** (`write_payload_replying`, § "A slow instant mutation says it is still running"),
@@ -755,13 +755,13 @@ branch.
 
 **App paths meet `std::path` at one named helper per module** (#1225, while the starts and the landed paths still carry
 `PathBuf`s). A module that hands a volume's root or an app path to `std::path` code, a native check, or a
-`Path::display` text does it through one documented helper (`std_root`, `in_ledger`, `shown_root`, `std_seam_path`),
-never an ad hoc bridge call per site. Each goes when its module's inputs become app paths. The volume transfer engine
-and the archive edit hold app paths end to end: a text exit reads `transfer::volume::failed_path_text`, an OS call
-`AppPath::native_if_any` (or `to_native`), and a local archive's working copy crosses at the start's
-`wire_paths::engine_path` until item 6 of `docs/specs/app-path-close.md`. The rollback executor's `InverseAct` carries
-the planner's app paths, so `rollback.rs` crosses only for the callees that still speak `std::path` (the trash
-bookkeeping, the listings seam, which keeps `Path::parent` as its key).
+`Path::display` text does it through one documented helper (`std_root`, `in_ledger`, `shown_root`), never an ad hoc
+bridge call per site. Each goes when its module's inputs become app paths. The volume transfer engine, the volume
+delete, the rollback executor, and the archive edit hold app paths end to end: a text exit reads
+`transfer::volume::failed_path_text`, an OS call `AppPath::native_if_any` (or `to_native`), and a local archive's
+working copy crosses at the start's `wire_paths::engine_path` until item 6 of `docs/specs/app-path-close.md`. The
+rollback executor's `InverseAct` carries the planner's app paths, so `rollback.rs` crosses only for the callees that
+still speak `std::path` (the trash bookkeeping, the listings seam, which keeps `Path::parent` as its key).
 
 **`OperationIntent` state machine.** Replaces the old `cancelled: AtomicBool` + `skip_rollback: AtomicBool` pair with a
 single atomic-backed enum, held in an `IntentCell`: `Running → RollingBack` (user clicks Rollback), `Running → Stopped`

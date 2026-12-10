@@ -72,7 +72,16 @@ async fn delete(
 ) -> Result<(), super::super::types::WriteOperationError> {
     let state: Arc<WriteOperationState> = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let sink = CollectorEventSink::new();
-    delete_volume_files_with_progress_inner(volume, volume_id, &sink, volume_id, &state, sources, &config).await
+    delete_volume_files_with_progress_inner(
+        volume,
+        volume_id,
+        &sink,
+        volume_id,
+        &state,
+        &crate::testing::app_paths_of(sources),
+        &config,
+    )
+    .await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
