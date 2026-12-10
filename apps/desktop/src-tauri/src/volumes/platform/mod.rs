@@ -59,8 +59,6 @@ fn _startup_signatures() {
 }
 
 const _: fn() -> Arc<dyn Volume> = root_volume;
-const _: fn(&str, &Path, MountClass) -> Option<Arc<dyn Volume>> = local_volume_on_mount;
-const _: fn(&dyn Volume) -> bool = is_local_volume;
 const _: &str = NETWORK_FS_TYPE;
 const _: bool = LOCAL_DISK_CASE_SENSITIVE;
 
@@ -73,8 +71,14 @@ pub(crate) use imp::root_volume;
 /// registration found. ❗ An SMB kernel mount goes through `network::smb_mount_gate`, ❌ never
 /// here directly with `MountClass::SmbShare`. `None` for a root that's empty or holds a `..`
 /// (`LocalVolume::try_on_mount` refuses it, [`kept_mount`] logs why): the registry drops that
-/// volume, ❌ never a panic from a mount-table root.
-pub(crate) use imp::local_volume_on_mount;
+/// volume, ❌ never a panic from a mount-table root. One body for every OS: `LocalVolume` is
+/// each one's own volume.
+pub(crate) fn local_volume_on_mount(name: &str, root: &Path, mount: MountClass) -> Option<Arc<dyn Volume>> {
+    kept_mount(
+        cmdr_local::LocalVolume::try_on_mount(name, root, mount, crate::volume_host::host()),
+        root,
+    )
+}
 
 /// The volume `built` for the mount root `root`, or `None` with a warning when the root was
 /// refused (empty, or holding a `..`, which by text can name another place across a link).
@@ -97,7 +101,9 @@ fn kept_mount(
 
 /// Whether `volume` is this host's plain local volume ([`local_volume_on_mount`]'s kind), as
 /// opposed to a gate, a remote backend, or a device.
-pub(crate) use imp::is_local_volume;
+pub(crate) fn is_local_volume(volume: &dyn Volume) -> bool {
+    volume.as_any().is::<cmdr_local::LocalVolume>()
+}
 
 /// Every location the switcher lists, deduplicated: favorites, the main volume, attached and
 /// network mounts, and cloud drives. Blocking: run it off the async thread
