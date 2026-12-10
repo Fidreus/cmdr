@@ -22,9 +22,9 @@
   "@settings.appearance.language.keywords": {
     "description": "Search keywords for the “Language” setting (settings.appearance.language.label) in Settings > Appearance > Colors and formats. What it does: picks the language Cmdr’s menus, dialogs, and settings appear in. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.theme.mode.label": "Theme mode",
+  "settings.theme.mode.label": "Light or dark mode",
   "@settings.theme.mode.label": {
-    "description": "Label for the theme picker in Settings > Appearance > Colors and formats. Lets the user choose light, dark, or follow-the-system appearance.",
+    "description": "Label for the light/dark/system switch on the Theme card in Settings > Appearance > Colors and formats. Its three options (Light, Dark, System) pick always light, always dark, or follow the system. Not the color-theme picker one row above (settings.theme.active.label, “Theme”): the label names the two modes so it reads apart from it. Many languages use the OS’s own word for the light/dark appearance setting, as long as it doesn’t repeat the Appearance section’s name.",
     "screenshot": "settings-appearance.png"
   },
   "settings.theme.mode.opt.light": "Light",
@@ -44,11 +44,11 @@
   },
   "settings.theme.mode.keywords": "theme, dark, light, mode, appearance, color",
   "@settings.theme.mode.keywords": {
-    "description": "Search keywords for the “Theme mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Light or dark mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.theme.active.label": "Theme",
   "@settings.theme.active.label": {
-    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Theme mode”. Short, one word if possible."
+    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Light or dark mode” (settings.theme.mode.label). Short, one word if possible."
   },
   "settings.theme.active.description": "Paint Cmdr with a built-in theme or your own theme file.",
   "@settings.theme.active.description": {
@@ -4533,7 +4533,7 @@
   },
   "settings.appearance.card.theme": "Theme",
   "@settings.appearance.card.theme": {
-    "description": "Heading of the Theme card in Settings > Appearance > Colors and formats. The card holds three rows: the Theme picker (a color theme: a built-in or custom file of colors and fonts, settings.theme.active.label), Theme mode (light, dark, or follow the system, settings.theme.mode.label), and App color. The heading names the color theme, so use the same word as the Theme picker’s label.",
+    "description": "Heading of the Theme card in Settings > Appearance > Colors and formats. The card holds three rows: the Theme picker (a color theme: a built-in or custom file of colors and fonts, settings.theme.active.label), Light or dark mode (light, dark, or follow the system, settings.theme.mode.label), and App color. The heading names the color theme, so use the same word as the Theme picker’s label.",
     "screenshot": "settings-appearance.png"
   },
   "settings.appearance.card.listColoring": "List coloring",

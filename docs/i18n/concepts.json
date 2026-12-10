@@ -1026,6 +1026,8 @@
     "distinct": ["theme", "appearance", "theme-mode"],
     "en": "dark mode",
     "match": ["dark mode", "light mode"],
+    "notMatch": ["light or dark mode"],
+    "note": "“Light or dark mode”, Cmdr's own switch, is the theme-mode concept.",
     "sense": "The macOS light or dark appearance."
   },
   "dashboard": {
@@ -4820,10 +4822,10 @@
     ]
   },
   "theme-mode": {
-    "en": "Theme mode",
-    "match": ["theme mode"],
-    "sense": "Cmdr's light, dark, or follow-the-system appearance setting (Settings > Appearance > Theme mode).",
+    "en": "Light or dark mode",
+    "match": ["light or dark mode", "theme mode"],
+    "sense": "Cmdr's light, dark, or follow-the-system appearance setting (Settings > Appearance > Colors and formats, the Theme card's “Light or dark mode” row).",
     "distinct": ["theme", "appearance", "dark-mode"],
-    "note": "A color theme can carry light colors, dark colors, or both, and Theme mode picks which side shows, so the two must read apart in one card. Many languages use the OS's light/dark appearance word here."
+    "note": "A color theme can carry light colors, dark colors, or both, and this switch picks which side shows, so the two must read apart in one card: name the two modes (fr Mode clair ou sombre) or use the OS's light/dark appearance word (de Erscheinungsbild). Where that OS word equals the Appearance section's name (es Apariencia), name the modes instead, so the row isn't named like its own section."
   }
 }
