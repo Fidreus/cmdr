@@ -90,6 +90,16 @@ var websiteServingProbes = []websiteServingProbe{
 	{path: "/download-fixture/index.html", wantStatus: http.StatusNotFound},
 	// The home page still serves, so the 404s above aren't a container that serves nothing.
 	{path: "/", wantStatus: http.StatusOK},
+	// The theme schema a theme file's `#:schema` line names goes out as a JSON Schema, readable from any origin.
+	{
+		path:       "/theme.schema.json",
+		wantStatus: http.StatusOK,
+		wantHeaders: map[string]string{
+			"Content-Type":                "application/schema+json",
+			"Access-Control-Allow-Origin": "*",
+		},
+	},
+	{path: "/themes/", wantStatus: http.StatusOK},
 	{
 		path:          "/demo/",
 		wantStatus:    http.StatusOK,

@@ -7,6 +7,22 @@
   "@settings.appearance.language.opt.systemWithLanguage": {
     "sourceHash": "6542719"
   },
+  "settings.theme.folderProblem.unwritable": "Cmdr no pudo crear la carpeta de temas. Comprueba que la carpeta de datos de la app no sea de solo lectura.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "271a67c"
+  },
+  "settings.theme.folderProblem.timedOut": "El disco tardó demasiado en responder. Inténtalo de nuevo en un momento.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "463a524"
+  },
+  "settings.theme.problem.fileMissing": "El archivo de tema ya no está, así que Cmdr conserva la última versión de tu tema que funcionaba. Vuelve a ponerlo en su lugar o elige otro tema.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "e135ab3"
+  },
+  "settings.theme.problem.folderMissing": "Todavía no hay carpeta de temas. Elige “Abrir carpeta de temas”, agrega tu archivo y luego ejecuta “Recargar tema”.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "6081029"
+  },
   "settings.appearance.appColor.description": "{platform, select, macos {Para cambiar el color del tema del sistema, ve a Configuración del Sistema > Apariencia.} windows {Para cambiar el color de énfasis del sistema, ve a Configuración > Personalización > Colores.} other {Para cambiar el color de énfasis del sistema, ve a la configuración de apariencia de tu sistema.}}",
   "@settings.appearance.appColor.description": {
     "sourceHash": "76afbf9"

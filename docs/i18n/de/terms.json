@@ -4840,5 +4840,48 @@
     "forms": "the submenu → Cmdr-Regel für .{ext}-Dateien; Remove the rule → Regel entfernen; Add a rule … → Regel hinzufügen …",
     "confidence": "high",
     "sources": "Microsoft TBX rule (condition-action pair) → Regel; catalog mtp.permissionDialog udev-Regeln"
+  },
+  "theme": {
+    "chosen": "Design",
+    "accept": ["Designs", "Designdatei", "Designordner", "Designvorlage"],
+    "forms": "a color theme → Design (n.), compounds close up: Designdatei, Designordner, Designvorlage; Cmdr's own look → sein eigenes Design",
+    "confidence": "high",
+    "sources": "de/microsoft-terminology/GERMAN.tbx (theme, desktop theme → Design); de/kde-desktop/plasma-desktop._json_.po (splash screen theme → Startbildschirm-Design); catalog settings.theme.active.label, settings.appearance.card.theme",
+    "note": "The Theme card (settings.appearance.card.theme) holds the Design picker, so it reads Design too; its Theme mode row is theme-mode (Erscheinungsbild), and the Colors and formats summary (settings.summary.colorsAndFormats) lists the picker as Design.",
+    "exceptions": {
+      "settings.appearance.appColor.opt.system": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.appColorHintPrefix": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.themeColorSwatchAria": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe.",
+      "settings.appearance.appColor.description": "macOS's “theme color” is Apple's accent color label: System-Akzentfarbe."
+    }
+  },
+  "theme-mode": {
+    "chosen": "Erscheinungsbild",
+    "forms": "in light mode → im hellen Erscheinungsbild; in dark mode → im dunklen Erscheinungsbild; the options → Hell / Dunkel / System",
+    "confidence": "high",
+    "sources": "macOS de names the light/dark switch Erscheinungsbild (Systemeinstellungen > Erscheinungsbild: Hell, Dunkel); catalog settings.theme.mode.label",
+    "note": "Design is the color theme (theme); Erscheinungsbild is only the light/dark/system switch, so the two read apart in one card."
+  },
+  "dark-mode": {
+    "chosen": "dunkles Erscheinungsbild",
+    "forms": "in dark mode → im dunklen Erscheinungsbild; in light mode → im hellen Erscheinungsbild",
+    "confidence": "high",
+    "sources": "macOS de Systemeinstellungen > Erscheinungsbild (Hell / Dunkel); de/microsoft-terminology/GERMAN.tbx dark mode → dunkler Modus (Windows); catalog settings.theme.status.oneMode",
+    "note": "Follows theme-mode (Erscheinungsbild) so prose matches the switch's label; Dunkelmodus / Hellmodus stay search keywords only.",
+    "accept": ["dunklen Erscheinungsbild", "hellen Erscheinungsbild", "helles Erscheinungsbild"]
+  },
+  "font": {
+    "chosen": "Schrift",
+    "accept": ["Schriften", "Schriftnamen", "Ersatzschrift", "Schriftart"],
+    "forms": "font names → Schriftnamen; a fallback font → Ersatzschrift",
+    "confidence": "high",
+    "sources": "de/macOS/AppKit/FontManager.json (Font → Schrift, Wähle eine Schrift aus.); catalog aboutThis.kind.font; Microsoft and GNOME say Schriftart"
+  },
+  "plain-text": {
+    "chosen": "reiner Text",
+    "accept": ["Reiner Text", "reiner", "reines"],
+    "forms": "isn't plain text → ist kein reiner Text",
+    "confidence": "high",
+    "sources": "de/macOS/Finder/LocalizableMerged.json (Plain Text → Reiner Text, Plain Text Document → Reines Textdokument); catalog settings.theme.problem.notText"
   }
 }

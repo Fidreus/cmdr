@@ -48,6 +48,9 @@ vi.mock('#lib/managed-policy/managed-policy.svelte.js', () => ({
   getSettingLock: (id: string) => managedLocks.get(id),
   isSettingManaged: (id: string) => managedLocks.has(id),
 }))
+// What the active theme decides right now (its `accent`, a forcing `appearance`).
+const setByTheme = vi.hoisted(() => new Set<string>())
+vi.mock('#lib/theme/theme.js', () => ({ settingSetByTheme: (id: string) => setByTheme.has(id) }))
 vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ warn: vi.fn(), info: vi.fn(), debug: vi.fn(), error: vi.fn() }),
 }))
@@ -87,6 +90,7 @@ async function setOverMcp(settingId: string, value: unknown): Promise<unknown> {
 
 beforeEach(async () => {
   managedLocks.clear()
+  setByTheme.clear()
   handlers.clear()
   emitMock.mockClear()
   setSettingMock.mockClear()
@@ -163,6 +167,14 @@ describe('MCP set_setting', () => {
     expect(setSettingMock).not.toHaveBeenCalled()
     emitMock.mockClear() // the next call reuses the request id
     expect(await setOverMcp('ai.provider', 'local')).toMatchObject({ ok: true })
+  })
+
+  it('says so when the active theme decides the setting, rather than writing a value nothing shows', async () => {
+    setByTheme.add('theme.mode')
+    const response = await setOverMcp('theme.mode', 'light')
+    expect(response).toMatchObject({ ok: false, refusal: 'setByTheme' })
+    expect((response as { error: string }).error).toContain('set by the active color theme')
+    expect(setSettingMock).not.toHaveBeenCalled()
   })
 })
 
@@ -352,6 +364,12 @@ describe("`mcp-describe-setting`, what `set_setting`'s question reads", () => {
   it('says a value the registry refuses is invalid', async () => {
     expect((await describeSetting('theme.mode', 'plaid'))?.invalid).toEqual(expect.any(String))
     expect((await describeSetting('theme.mode', 'dark'))?.invalid).toBeNull()
+  })
+
+  it('says when the active theme decides the setting, so the question is never put', async () => {
+    expect((await describeSetting('appearance.appColor', 'cmdr-gold'))?.setByTheme).toBe(false)
+    setByTheme.add('appearance.appColor')
+    expect((await describeSetting('appearance.appColor', 'cmdr-gold'))?.setByTheme).toBe(true)
   })
 
   it('never sends the real form of a secret', async () => {

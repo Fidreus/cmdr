@@ -1193,7 +1193,7 @@
   "dark-mode": {
     "chosen": "темный режим",
     "accept": ["темн", "светл"],
-    "forms": "Light mode → светлый режим; an option label agrees with its noun (оформление → Темное, тема → Темная)",
+    "forms": "Light mode → светлый режим; an option label agrees with its noun (режим → Темный, оформление → Темное)",
     "confidence": "high",
     "sources": "macOS live sweep (Dark Mode → Темный режим 7×, Light Mode → Светлый режим), Buddy (Dark → Темное); DC (Dark mode → Тёмный режим); MS (dark → темный)"
   },
@@ -5521,16 +5521,20 @@
   "theme": {
     "chosen": "тема",
     "accept": ["тем*"],
-    "forms": "«Тема», «Тема оформления»; «светлая, темная или системная тема»; «цвет системной темы»",
+    "forms": "the color theme picker and the Settings card → «Тема»; theme file → файл темы; themes folder → папка тем; Reload theme → Перезагрузить тему; starter theme → заготовка темы; built-in theme names agree with тема → Ретро-синяя, Классическая серая; «цвет системной темы» (macOS accent label)",
     "avoid": [
       {
         "form": "скин",
-        "why": "slang for a custom look; Cmdr has light, dark, and system"
+        "why": "slang for a custom look"
+      },
+      {
+        "form": "Тема оформления",
+        "why": "тема is the color theme file now, so «Тема оформления» beside the «Тема» picker reads as the same thing; the light/dark/system row is theme-mode (Светлый или темный режим)"
       }
     ],
     "confidence": "high",
     "sources": "Live macOS Books: Theme → Тема, Themes → Темы; Photos: theme → тема; MS: theme → тема / тема рабочего стола",
-    "note": "The `тем*` form must start a word: a bare «тема» substring also matches «система»."
+    "note": "A color theme (file of colors and fonts). The light/dark/system switch is theme-mode, never тема. The `тем*` form must start a word: a bare «тема» substring also matches «система»."
   },
   "thinking": {
     "chosen": "Размышление…",
@@ -6684,5 +6688,23 @@
     "confidence": "high",
     "sources": "Microsoft terminology (rule, condition-action pair → правило); Double Commander (More rules → Добавить правило)",
     "note": "Remove the rule (menu) → Удалить правило; the bare row button Remove → Убрать, per the remove ruling."
+  },
+  "theme-mode": {
+    "chosen": "светлый или темный режим",
+    "accept": ["режим", "светл", "темн"],
+    "forms": "m.: the Settings row (settings.theme.mode.label) → Светлый или темный режим; options agree with режим → Светлый / Темный / Как в системе (the catalog's System option wording); in light mode → в светлом режиме",
+    "avoid": [
+      {
+        "form": "Тема оформления",
+        "why": "тема is the color theme picker in the same card, so it reads as a setting of that theme"
+      },
+      {
+        "form": "Оформление",
+        "why": "already the Settings section that holds this row (appearance concept)"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "macOS live sweep (Dark Mode → Темный режим, Light Mode → Светлый режим); MS (dark mode → темный режим); cs/es/fr/hu name both modes the same way",
+    "note": "Names both modes so it reads apart from the «Тема» picker in the same card."
   }
 }

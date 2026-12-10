@@ -4122,12 +4122,17 @@
       {
         "form": "佈景主題",
         "why": "a Windows-ism: zero in both Apple corpora and 12,418 live zh_TW strings"
+      },
+      {
+        "form": "主題模式",
+        "why": "主題 now names the color theme file (settings.theme.active.label), so 主題模式 reads as a mode of that file; the light/dark/system switch is theme-mode (淺色或深色模式)"
       }
     ],
     "chosen": "主題",
     "confidence": "high",
-    "forms": "the OS light/dark switch is Apple's 外觀",
-    "sources": "AP-TW = AP-HK live (Theme → 主題, Use Theme Color → 使用主題顏色; macOS 26.6.2)"
+    "forms": "Reload theme → 重新載入主題; theme file → 主題檔案; themes folder → 主題資料夾; built-in theme → 內建主題 (MS 內建, the catalog's shortcuts.section.fixedTooltip); starter theme → 起始主題; built-in theme names → 復古藍, 經典灰; the Settings card heading (settings.appearance.card.theme) stays 主題, since it holds the Theme picker, the light/dark switch, and the app color; macOS's 系統主題色 (Apple's accent color label) keeps Apple's wording",
+    "sources": "AP-TW = AP-HK live (Theme → 主題, Use Theme Color → 使用主題顏色; macOS 26.6.2)",
+    "note": "A color theme (file of colors and fonts). The light/dark/system switch is theme-mode, never 主題; the Settings section is appearance (外觀)."
   },
   "this-mac": {
     "accept": ["你的 Mac", "你 Mac"],
@@ -5127,5 +5132,23 @@
     "forms": "classifier 條 (這條規則, 另一條規則); the submenu → Cmdr 的 .{ext} 檔案規則; Remove the rule → 移除規則; Add a rule… → 加入規則⋯; New rule → 新規則",
     "confidence": "high",
     "sources": "Microsoft TBX rule (a set of conditions) → 規則 (HKG, TWN); catalog mtp.permissionDialog udev 規則, multiRename.nameMask 名稱規則"
+  },
+  "theme-mode": {
+    "chosen": "淺色或深色模式",
+    "confidence": "tentative",
+    "accept": ["淺色模式", "深色模式"],
+    "forms": "the Settings row (settings.theme.mode.label) → 淺色或深色模式; options agree → 淺色 / 深色 / 系統; in light mode → 在淺色模式下",
+    "avoid": [
+      {
+        "form": "主題模式",
+        "why": "主題 is the color theme picker in the same card, so 主題模式 reads as a setting of that theme"
+      },
+      {
+        "form": "外觀",
+        "why": "macOS's word for the switch, but it's already the Settings section holding this row (settings.section.appearance)"
+      }
+    ],
+    "sources": "dark-mode ruling 深色模式 / 淺色模式 (MS zh-Hant TBX); mirrors zh 浅色或深色模式 and the fr/es/hu/ru/sv/nl/uk/vi split from theme",
+    "note": "Names both modes so it reads apart from the 主題 picker in the same card."
   }
 }

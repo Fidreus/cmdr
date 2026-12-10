@@ -1,8 +1,18 @@
+import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
+
+// Use absolute paths to avoid issues when IDE runs stylelint from different directories
+const appCss = join(__dirname, 'src/app.css')
+
+// The `--theme-*` inputs the theme module writes inline, from the one key file cmdr-theme
+// generates, so `app-theme.css` can read them and nothing can read a name that isn't one.
+const themeInputs = JSON.parse(readFileSync(join(__dirname, 'src/lib/theme/theme-keys.generated.json'), 'utf8'))
+  .keys.filter((key) => key.type === 'color')
+  .map((key) => [key.input, 'transparent'])
 
 export default {
   extends: ['stylelint-config-standard'],
@@ -24,6 +34,19 @@ export default {
         'function-disallowed-list': null,
       },
     },
+    {
+      // The theme layer: every token there is `var(--theme-<input>, <formula>)`, so the
+      // fallback ban doesn't apply, and it alone reads the `--theme-*` inputs.
+      files: ['**/app-theme.css'],
+      rules: {
+        'declaration-property-value-disallowed-list': null,
+        'custom-property-pattern': '^(color|theme|glass)-.+',
+        'csstools/value-no-unknown-custom-properties': [
+          true,
+          { importFrom: [appCss, { customProperties: Object.fromEntries(themeInputs) }] },
+        ],
+      },
+    },
   ],
   rules: {
     'color-no-hex': true,
@@ -31,8 +54,7 @@ export default {
     'csstools/value-no-unknown-custom-properties': [
       true,
       {
-        // Use absolute path to avoid issues when IDE runs stylelint from different directories
-        importFrom: [join(__dirname, 'src/app.css')],
+        importFrom: [appCss],
       },
     ],
     // Forbid var() with fallback values - all colors should be in app.css
@@ -71,6 +93,8 @@ export default {
         'var(--font-weight-regular)',
         'var(--font-weight-medium)',
         'var(--font-weight-semibold)',
+        // The file pane rows' weight: regular unless a custom theme sets `pane-font-weight`.
+        'var(--font-weight-pane)',
         'inherit',
       ],
       opacity: ['/^(0|0\\.3|0\\.4|0\\.5|0\\.6|0\\.7|0\\.8|1|inherit)$/'],

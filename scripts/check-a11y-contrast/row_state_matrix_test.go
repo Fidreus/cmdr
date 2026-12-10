@@ -42,7 +42,7 @@ func TestAnalyzeRowStatesCatchesQuietTextBelowAPCAFloor(t *testing.T) {
 	a := NewAnalyzer(vars)
 	findings := a.AnalyzeRowStates()
 
-	f := findRowFinding(t, findings, "color-text-quiet", ModeDark, "none", "plain", false)
+	f := findRowFinding(t, findings, "color-pane-text-quiet", ModeDark, "none", "plain", false)
 	if f == nil {
 		t.Fatalf("no unselected-row finding for color-text-quiet in dark mode (tint=none, variant=plain); scenario isn't being evaluated")
 	}
@@ -67,7 +67,7 @@ func TestAnalyzeRowStatesQuietTextClearsAPCAFloor(t *testing.T) {
 	findings := a.AnalyzeRowStates()
 
 	for _, mode := range []Mode{ModeLight, ModeDark} {
-		f := findRowFinding(t, findings, "color-text-quiet", mode, "none", "plain", false)
+		f := findRowFinding(t, findings, "color-pane-text-quiet", mode, "none", "plain", false)
 		if f == nil {
 			t.Fatalf("no unselected-row finding for color-text-quiet in %s mode (tint=none, variant=plain)", mode)
 		}

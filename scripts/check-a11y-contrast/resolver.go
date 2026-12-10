@@ -61,6 +61,12 @@ func (r *Resolver) Resolve(value string) (RGBA, error) {
 		return c, nil
 	}
 
+	// rgb() / rgba() over custom properties, like the glass fill's
+	// `rgb(var(--glass-rgb) / calc(0.45 + 0.47 * var(--glass-tint)))`.
+	if strings.HasPrefix(lower, "rgb(") || strings.HasPrefix(lower, "rgba(") {
+		return r.resolveRGBFunc(value)
+	}
+
 	// var(--name, fallback)
 	if strings.HasPrefix(lower, "var(") {
 		return r.resolveVar(value)
@@ -116,12 +122,132 @@ func (r *Resolver) resolveVar(value string) (RGBA, error) {
 	return RGBA{}, fmt.Errorf("undefined var --%s", name)
 }
 
+// resolveRGBFunc substitutes the `var()`s inside an rgb() / rgba() call with
+// their raw values (a channel triplet, a number), evaluates each `calc()` of
+// plain numbers, and parses the literal that leaves.
+func (r *Resolver) resolveRGBFunc(value string) (RGBA, error) {
+	text, err := r.substituteVars(value)
+	if err != nil {
+		return RGBA{}, err
+	}
+	text, err = evalCalcs(text)
+	if err != nil {
+		return RGBA{}, fmt.Errorf("%s: %w", value, err)
+	}
+	if c, ok := ParseColor(text); ok {
+		return c, nil
+	}
+	return RGBA{}, fmt.Errorf("unsupported value: %q", value)
+}
+
+// substituteVars replaces every `var(--name[, fallback])` in s with the raw
+// value it names (its fallback when undefined), recursively.
+func (r *Resolver) substituteVars(s string) (string, error) {
+	for {
+		idx := strings.Index(s, "var(")
+		if idx < 0 {
+			return s, nil
+		}
+		close := matchParenEnd(s, idx+3)
+		if close < 0 {
+			return "", fmt.Errorf("malformed var(): %q", s)
+		}
+		args := splitTopLevelCommas(s[idx+4 : close])
+		name := strings.TrimPrefix(strings.TrimSpace(args[0]), "--")
+		r.Deps[name] = true
+		raw, ok := r.Vars.Raw(name, r.CurrentMode)
+		switch {
+		case ok && raw != "":
+			if r.seen[name] {
+				return "", fmt.Errorf("recursive var(--%s)", name)
+			}
+			r.seen[name] = true
+			sub, err := r.substituteVars(raw)
+			delete(r.seen, name)
+			if err != nil {
+				return "", err
+			}
+			raw = sub
+		case len(args) >= 2:
+			raw = strings.TrimSpace(strings.Join(args[1:], ","))
+		default:
+			return "", fmt.Errorf("undefined var --%s", name)
+		}
+		s = s[:idx] + raw + s[close+1:]
+	}
+}
+
+// evalCalcs replaces every `calc(…)` in s with its value. Only unitless
+// numbers and `+ - * /` are supported, which is what color alphas use.
+func evalCalcs(s string) (string, error) {
+	for {
+		idx := strings.Index(s, "calc(")
+		if idx < 0 {
+			return s, nil
+		}
+		close := matchParenEnd(s, idx+4)
+		if close < 0 {
+			return "", fmt.Errorf("malformed calc()")
+		}
+		v, err := evalArithmetic(s[idx+5 : close])
+		if err != nil {
+			return "", err
+		}
+		s = s[:idx] + strconv.FormatFloat(v, 'f', -1, 64) + s[close+1:]
+	}
+}
+
+// evalArithmetic evaluates a sum of products of unitless numbers.
+func evalArithmetic(expr string) (float64, error) {
+	fields := strings.Fields(expr)
+	if len(fields) == 0 || len(fields)%2 == 0 {
+		return 0, fmt.Errorf("unsupported calc(%s)", expr)
+	}
+	sum, term := 0.0, 0.0
+	sign := 1.0
+	for i := 0; i < len(fields); i += 2 {
+		v, err := strconv.ParseFloat(fields[i], 64)
+		if err != nil {
+			return 0, fmt.Errorf("unsupported calc(%s)", expr)
+		}
+		op := "+"
+		if i > 0 {
+			op = fields[i-1]
+		}
+		switch op {
+		case "+", "-":
+			sum += sign * term
+			sign = 1
+			if op == "-" {
+				sign = -1
+			}
+			term = v
+		case "*":
+			term *= v
+		case "/":
+			if v == 0 {
+				return 0, fmt.Errorf("calc(%s) divides by zero", expr)
+			}
+			term /= v
+		default:
+			return 0, fmt.Errorf("unsupported calc(%s)", expr)
+		}
+	}
+	return sum + sign*term, nil
+}
+
 func (r *Resolver) resolveColorMix(value string) (RGBA, error) {
 	args, err := parseColorMixArgs(value)
 	if err != nil {
 		return RGBA{}, err
 	}
 
+	if args.a, err = r.evalShareCalc(args.a); err != nil {
+		return RGBA{}, err
+	}
+	if args.b, err = r.evalShareCalc(args.b); err != nil {
+		return RGBA{}, err
+	}
 	aColor, aPct, aErr := parseColorStopWithPercent(strings.TrimSpace(args.a))
 	if aErr != nil {
 		return RGBA{}, fmt.Errorf("color-mix arg A: %w", aErr)
@@ -146,6 +272,36 @@ func (r *Resolver) resolveColorMix(value string) (RGBA, error) {
 	}
 
 	return r.applyMix(args.space, aRGBA, bRGBA, bw)
+}
+
+// evalShareCalc turns a color stop's trailing `calc()` share into a plain
+// percentage (`#fff calc(45% + 47% * var(--glass-tint))` → `#fff 68.5%`):
+// its vars substituted, every term a percentage or a unitless factor.
+func (r *Resolver) evalShareCalc(stop string) (string, error) {
+	stop = strings.TrimSpace(stop)
+	if !strings.HasSuffix(stop, ")") {
+		return stop, nil
+	}
+	fields := splitBySpaceTopLevel(stop)
+	if len(fields) < 2 {
+		return stop, nil
+	}
+	last := fields[len(fields)-1]
+	if !strings.HasPrefix(last, "calc(") {
+		return stop, nil
+	}
+	expr, err := r.substituteVars(last[len("calc(") : len(last)-1])
+	if err != nil {
+		return "", err
+	}
+	if !strings.Contains(expr, "%") {
+		return "", fmt.Errorf("color-mix share %s isn't a percentage", last)
+	}
+	v, err := evalArithmetic(strings.ReplaceAll(expr, "%", ""))
+	if err != nil {
+		return "", fmt.Errorf("color-mix share %s: %w", last, err)
+	}
+	return strings.Join(fields[:len(fields)-1], " ") + " " + strconv.FormatFloat(v, 'f', -1, 64) + "%", nil
 }
 
 type colorMixArgs struct {
@@ -285,7 +441,7 @@ func findTrailingPercentToken(s string) int {
 
 // splitBySpaceTopLevel splits on whitespace while respecting parens.
 func splitBySpaceTopLevel(s string) []string {
-	var out []string
+	out := []string{}
 	depth := 0
 	start := 0
 	flush := func(end int) {
@@ -319,9 +475,10 @@ func splitBySpaceTopLevel(s string) []string {
 	return out
 }
 
-// splitTopLevelCommas splits s on commas that aren't inside parens.
+// splitTopLevelCommas splits s on commas that aren't inside parens. It
+// always returns at least one part (the whole of s when there's no comma).
 func splitTopLevelCommas(s string) []string {
-	var out []string
+	out := []string{}
 	depth := 0
 	start := 0
 	for i := 0; i < len(s); i++ {

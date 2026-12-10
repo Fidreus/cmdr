@@ -2757,7 +2757,7 @@
     "sources": "macOS WorkflowKit, AppStoreKit (Relevans), macOS 26.6.2, 2026-09-06"
   },
   "reload": {
-    "accept": ["läsa in", "läs in"],
+    "accept": ["läsa in", "läs in", "läste in"],
     "chosen": "läs in på nytt",
     "confidence": "high",
     "exceptions": {
@@ -4096,8 +4096,9 @@
   "theme": {
     "chosen": "tema",
     "confidence": "high",
-    "forms": "macOS theme color → temafärg; Windows and Linux say accentfärg",
-    "sources": "catalog settings.appearance.appColor.opt.system (Systemets temafärg); MS TBX accent color → accentfärg, 2026-11-13"
+    "forms": "macOS theme color → temafärg; Windows and Linux say accentfärg; theme file → temafil; themes folder → temamappen; Reload theme → Läs in temat på nytt; starter theme → temamall",
+    "sources": "catalog settings.appearance.appColor.opt.system (Systemets temafärg); MS TBX accent color → accentfärg, 2026-11-13",
+    "note": "tema is the color theme only; the light/dark/system switch is theme-mode (Ljust eller mörkt läge), never temaläge."
   },
   "language": {
     "chosen": "språk",
@@ -4393,5 +4394,40 @@
     "forms": "the submenu → Cmdr-regel för .{ext}-filer; Remove the rule → Ta bort regeln; Add a rule… → Lägg till regel…; Edit rules → Redigera regler",
     "confidence": "high",
     "sources": "Microsoft SWEDISH.tbx rule (condition-action pair) → regel; git.po ignoreringsregler"
+  },
+  "theme-mode": {
+    "chosen": "ljust eller mörkt läge",
+    "confidence": "high",
+    "forms": "label Ljust eller mörkt läge; options Ljust / Mörkt / System",
+    "avoid": [
+      {
+        "form": "temaläge",
+        "why": "reads as a mode of the color theme (tema), which is a separate setting in the same card"
+      }
+    ],
+    "sources": "MS TBX dark mode → mörkt läge, Light Mode → Ljust läge; catalog settings.theme.mode.opt.light/dark (Ljust, Mörkt); fr/hu use the same light-or-dark shape, 2026-12-10"
+  },
+  "dark-mode": {
+    "chosen": "mörkt läge",
+    "confidence": "high",
+    "accept": ["ljust läge", "mörkt", "ljust"],
+    "forms": "light mode → ljust läge; in light mode → i ljust läge",
+    "sources": "MS TBX dark mode → mörkt läge, Light Mode → Ljust läge, 2026-12-10"
+  },
+  "font": {
+    "chosen": "typsnitt",
+    "confidence": "high",
+    "accept": ["typsnittsnamn", "reservtypsnitt"],
+    "forms": "font names → typsnittsnamn; fallback font → reservtypsnitt",
+    "sources": "macOS AppKit FontManager (Font → Typsnitt); GNOME Nautilus (Typsnitt); catalog aboutThis.kind.font (Typsnitt); MS TBX and KDE say teckensnitt, 2026-12-10",
+    "windows": {
+      "chosen": "teckensnitt",
+      "note": "MS TBX font → teckensnitt. No per-OS key names a font yet; the theme-file messages are plain values and keep the macOS typsnitt (queued as a possible per-OS split)."
+    }
+  },
+  "plain-text": {
+    "chosen": "ren text",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER (Plain Text → Ren text); MS TBX says oformaterad text, 2026-12-10"
   }
 }

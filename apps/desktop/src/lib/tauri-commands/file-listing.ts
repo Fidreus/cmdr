@@ -583,6 +583,13 @@ export async function extendFontMetrics(fontId: string, codePoints: number[], wi
  */
 export const hasFontMetrics = forwardIpc(() => commands.hasFontMetrics)
 
+/**
+ * Drops every custom theme font's widths (memory and disk) whose family isn't in
+ * `keepFamilies`; the house family (`system`) always stays. Resolves to how many
+ * files went, and throws when the prune didn't land.
+ */
+export const pruneFontMetrics = unwrapIpc(() => commands.pruneFontMetrics)
+
 // ============================================================================
 // Streaming-listing event helpers
 // ============================================================================

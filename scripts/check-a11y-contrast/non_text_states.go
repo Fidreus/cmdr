@@ -127,7 +127,7 @@ func (a *Analyzer) nonTextFindings(sc nonTextScenario, tier rowContrastTier) []F
 	base := tableFor(a.Vars, tier)
 	var out []Finding
 	for _, surface := range sc.Surfaces {
-		for _, mode := range []Mode{ModeLight, ModeDark} {
+		for _, mode := range a.Modes() {
 			out = append(out, a.worstNonText(base, sc, surface, mode, tier))
 		}
 	}
@@ -144,7 +144,7 @@ func (a *Analyzer) worstNonText(base *VarTable, sc nonTextScenario, surface stri
 		threshold = 3.0
 	}
 	worst := Finding{File: syntheticNonTextPath(), Selector: selector, Mode: mode, Threshold: threshold, Ratio: -1}
-	for _, accent := range AccentVariants {
+	for _, accent := range a.Accents() {
 		vars := base
 		if !accent.IsDefault {
 			vars = withAccentOverride(base, accent)

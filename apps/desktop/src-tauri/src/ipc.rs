@@ -313,6 +313,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_viewer::viewer_reload,
                     // store_font_metrics is generic (<R: tauri::Runtime>): excluded from specta collection
                     crate::commands::font_metrics::has_font_metrics,
+                    crate::commands::font_metrics::prune_font_metrics,
                     crate::commands::icons::get_icons,
                     crate::commands::icons::get_custom_folder_icon_ids,
                     crate::commands::icons::refresh_directory_icons,
@@ -983,6 +984,19 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
+            // Custom themes (`themes/`).
+            cfg(all()) {
+                typed: [
+                    crate::themes::get_active_theme,
+                    crate::themes::list_themes,
+                    crate::themes::reload_theme,
+                    crate::themes::create_starter_theme,
+                    crate::themes::open_themes_folder,
+                    crate::themes::set_theme_support,
+                    crate::themes::set_window_material,
+                ]
+                dispatch_only: []
+            }
             // E2E-only commands.
             cfg(feature = "playwright-e2e") {
                 typed: [
@@ -1408,6 +1422,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             OpenFavorite,
             // The organization's managed policy changed while Cmdr runs (managed_policy/cache.rs).
             ManagedPolicyChanged,
+            // The active theme changed: a new selection, a save, a policy change (themes/).
+            crate::themes::CmdrThemeChanged,
             // A Multi-Rename session's EXIF and tag read moved on (multi_rename/app_host.rs).
             crate::multi_rename::app_host::MultiRenameMediaProgress,
             // A Synchronize folders session's walk and content pass moved on (sync/session.rs).

@@ -260,6 +260,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "重新載入主題",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "重新讀取你的主題檔案並套用",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 > 外觀 > 顏色和格式」選一個。} linuxGnome {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「偏好設定 > 外觀 > 顏色和格式」選一個。} linuxKde {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 Cmdr > 外觀 > 顏色和格式」選一個。} other {目前沒有選擇主題檔案，所以沒有東西可以重新載入。請到「設定 > 外觀 > 顏色和格式」選一個。}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "已重新載入你的主題檔案，檢查過了，一切正常。",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "依名稱排序",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

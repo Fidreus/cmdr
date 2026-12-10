@@ -260,6 +260,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "Design neu laden",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Liest deine Designdatei erneut ein und wendet sie an",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.} linuxGnome {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.} linuxKde {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter „Cmdr einrichten“ > Erscheinungsbild > Farben und Formate eine aus.} other {Es ist keine Designdatei ausgewählt, also gibt es nichts neu zu laden. Wähle unter Einstellungen > Erscheinungsbild > Farben und Formate eine aus.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Designdatei neu geladen und geprüft: alles in Ordnung.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "Nach Name sortieren",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

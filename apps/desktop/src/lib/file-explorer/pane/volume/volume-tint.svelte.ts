@@ -9,9 +9,11 @@
  * user picked "none" for that kind.
  *
  * Two implementations, picked once at module load:
- * - Modern path: returns the `color-mix(in oklch, ...)` string. CSS evaluates
- *   it at paint time, so `--color-bg-primary`'s dark/light swap and the
- *   Increase contrast percentage bump (`html.increase-contrast`) apply automatically.
+ * - Modern path: returns the `color-mix(in oklch, ...)` string over the pane
+ *   base, `--color-pane-base-bg` (the house `--color-bg-primary`, or a custom
+ *   theme's pane background). CSS evaluates it at paint time, so the dark/light
+ *   swap, a theme change, and the Increase contrast percentage bump
+ *   (`html.increase-contrast`) apply automatically.
  * - Old-WebKit path (Safari < 16.2, common on macOS 12 Monterey): `color-mix()`
  *   doesn't parse, so we read the live CSS vars via `getComputedStyle` and mix
  *   in sRGB ourselves, returning a hex string. A reactive `mediaTick` $state
@@ -20,7 +22,7 @@
  *   re-evaluates for us.
  *
  * The light/dark switch on the modern path is handled automatically by
- * `--color-bg-primary` in `app.css`. Mix percentages flow through
+ * `--color-pane-base-bg` in `app.css`. Mix percentages flow through
  * `--pane-tint-fg-pct` / `--pane-tint-bg-pct` so dark mode and
  * Increase contrast can each dial it up (10% light → 15% dark; 15%
  * light-contrast → 25% dark-contrast) without touching the call sites.
@@ -161,6 +163,11 @@ function parsePercent(value: string, fallback: number): number {
  * Old-WebKit JS-side sRGB mix: returns a hex string equivalent to
  * `color-mix(in srgb, --color-bg-primary X%, --color-tint-Y (100-X)%)`.
  *
+ * Reads `--color-bg-primary` rather than the pane base: custom themes are off
+ * below Safari 16.4, so on this path the pane base is always the house
+ * `--color-bg-primary`, and reading the hex source directly doesn't depend on
+ * how an old WebKit serializes a `var()` alias.
+ *
  * The Cmdr-default uses oklch interpolation, but for the gentle tints we
  * apply (10–25%) the sRGB equivalent is visually indistinguishable, and
  * removing the WebKit-version dependency is worth more than the
@@ -195,7 +202,7 @@ export function getPaneTintBg(
   const tint = tintForKind(kind)
   if (tint === 'none') return null
   if (hasColorMix) {
-    return `color-mix(in oklch, var(--color-bg-primary) var(--pane-tint-bg-pct, 90%), var(--color-tint-${tint}) var(--pane-tint-fg-pct, 10%))`
+    return `color-mix(in oklch, var(--color-pane-base-bg) var(--pane-tint-bg-pct, 90%), var(--color-tint-${tint}) var(--pane-tint-fg-pct, 10%))`
   }
   // Touch the reactive trigger so $derived callers recompute on media flips.
   dependOn(mediaTick)

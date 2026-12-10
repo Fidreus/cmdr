@@ -75,6 +75,57 @@ fn write_metrics_file<R: tauri::Runtime>(app: &tauri::AppHandle<R>, font_id: &st
         .map_err(|e| format!("Failed to write metrics file: {e}"))
 }
 
+/// The house look's font family, kept by every prune whatever the caller says.
+const HOUSE_FAMILY: &str = "system";
+
+/// A font ID's family part: `system`, or a custom theme stack's hash (`3fa9c1d2-400-14`).
+fn family_of(font_id: &str) -> &str {
+    font_id.split('-').next().unwrap_or(font_id)
+}
+
+/// Whether a prune keeps `font_id`: the house family always, else only a family in `keep_families`.
+fn keeps(font_id: &str, keep_families: &[String]) -> bool {
+    let family = family_of(font_id);
+    family == HOUSE_FAMILY || keep_families.iter().any(|keep| keep == family)
+}
+
+/// Drops every theme font's widths whose family isn't in `keep_families`, from memory and from
+/// `<data-dir>/font-metrics/`, so the hashed IDs of themes the user moved on from don't pile up.
+/// The house family (`system`) always stays. Returns how many files went.
+pub fn prune<R: tauri::Runtime>(app: &tauri::AppHandle<R>, keep_families: &[String]) -> Result<usize, String> {
+    let dropped = STORE.retain(|font_id| keeps(font_id, keep_families));
+    let metrics_dir = crate::config::resolved_app_data_dir(app)?.join("font-metrics");
+    let removed = prune_dir(&metrics_dir, keep_families)?;
+    log::debug!(target: "font_metrics", "Pruned {dropped} cached and {removed} stored font(s) outside {keep_families:?}");
+    Ok(removed)
+}
+
+/// The disk half of [`prune`]: removes each `{font_id}.bin` in `metrics_dir` that the keep rule
+/// refuses. No folder yet means nothing to prune. Other files are left alone.
+fn prune_dir(metrics_dir: &std::path::Path, keep_families: &[String]) -> Result<usize, String> {
+    let entries = match cmdr_fs::dir_read::read_dir(metrics_dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(format!("Failed to list the metrics dir: {e}")),
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|s| s.to_str()) != Some("bin") {
+            continue;
+        }
+        let Some(font_id) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if keeps(font_id, keep_families) {
+            continue;
+        }
+        fs::remove_file(&path).map_err(|e| format!("Failed to remove {}: {e}", path.display()))?;
+        removed += 1;
+    }
+    Ok(removed)
+}
+
 /// Loads font metrics from disk
 pub fn load_from_disk<R: tauri::Runtime>(app: &tauri::AppHandle<R>, font_id: &str) -> Option<FontMetrics> {
     let data_dir = crate::config::resolved_app_data_dir(app).ok()?;
@@ -150,5 +201,53 @@ mod tests {
         );
         let decoded: FontMetrics = bincode2::deserialize(&bytes).expect("decodes");
         assert_eq!(serialize(&decoded).expect("re-serializes"), bytes);
+    }
+
+    #[test]
+    fn a_prune_keeps_the_house_and_the_named_families_and_removes_the_rest() {
+        let dir = crate::test_support::TestDir::new("font-metrics-prune");
+        let files = [
+            "system-400-13.bin",
+            "system-400-15.6.bin",
+            "3fa9c1d2-400-14.bin",
+            "3fa9c1d2-400-16.8.bin",
+            "0b7e44aa-500-14.bin",
+            "notes.txt",
+        ];
+        for name in files {
+            fs::write(dir.join(name), b"x").expect("writes the fixture");
+        }
+
+        let removed = prune_dir(&dir, &["3fa9c1d2".to_string()]).expect("prunes");
+
+        assert_eq!(removed, 1);
+        let mut left: Vec<String> = cmdr_fs::dir_read::read_dir(&*dir)
+            .expect("lists")
+            .map(|entry| entry.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        assert_eq!(
+            left,
+            [
+                "3fa9c1d2-400-14.bin",
+                "3fa9c1d2-400-16.8.bin",
+                "notes.txt",
+                "system-400-13.bin",
+                "system-400-15.6.bin"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_prune_with_no_folder_yet_removes_nothing() {
+        let dir = crate::test_support::TestDir::new("font-metrics-prune-none");
+        assert_eq!(prune_dir(&dir.join("font-metrics"), &[]), Ok(0));
+    }
+
+    #[test]
+    fn the_house_family_survives_an_empty_keep_list() {
+        assert!(keeps("system-400-13", &[]));
+        assert!(!keeps("3fa9c1d2-400-14", &[]));
+        assert!(keeps("3fa9c1d2-400-14", &["3fa9c1d2".to_string()]));
     }
 }

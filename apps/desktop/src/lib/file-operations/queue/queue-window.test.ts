@@ -7,15 +7,19 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const { getByLabel, once, warn, emitTo, webviewWindow, raiseChildWindow, scheduleShowFallback } = vi.hoisted(() => ({
-  getByLabel: vi.fn<(label: string) => Promise<unknown>>(),
-  scheduleShowFallback: vi.fn<(label: string) => void>(),
-  raiseChildWindow: vi.fn<(label: string) => Promise<void>>(() => Promise.resolve()),
-  once: vi.fn<(event: string, handler: (event: { payload: unknown }) => void) => Promise<() => void>>(),
-  warn: vi.fn(),
-  emitTo: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
-  webviewWindow: vi.fn<(label: string, options: { focus?: boolean; visible?: boolean }) => void>(),
-}))
+const { getByLabel, once, warn, emitTo, webviewWindow, raiseChildWindow, scheduleShowFallback, setWindowMaterial } =
+  vi.hoisted(() => ({
+    getByLabel: vi.fn<(label: string) => Promise<unknown>>(),
+    scheduleShowFallback: vi.fn<(label: string) => void>(),
+    raiseChildWindow: vi.fn<(label: string) => Promise<void>>(() => Promise.resolve()),
+    once: vi.fn<(event: string, handler: (event: { payload: unknown }) => void) => Promise<() => void>>(),
+    warn: vi.fn(),
+    emitTo: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
+    webviewWindow: vi.fn<(label: string, options: { focus?: boolean; visible?: boolean }) => void>(),
+    setWindowMaterial: vi.fn<(label: string, opaque: boolean, fill: string | null) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
+  }))
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   WebviewWindow: Object.assign(
@@ -33,6 +37,7 @@ vi.mock('@tauri-apps/api/window', () => ({ Effect: {}, EffectState: {} }))
 vi.mock('#lib/tauri-commands/index.js', () => ({
   getShouldReduceTransparency: () => Promise.resolve(true),
   raiseChildWindow,
+  setWindowMaterial,
 }))
 vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ warn, info: vi.fn(), debug: vi.fn(), error: vi.fn() }),
@@ -88,6 +93,12 @@ describe('openQueueWindow focus', () => {
     await openQueueWindow()
 
     expect(webviewWindow).toHaveBeenCalledWith('queue', expect.objectContaining({ focus: true }))
+  })
+
+  it('tells Rust it opened opaque (Reduce transparency is on), so Rust owns its fill from here', async () => {
+    await openQueueWindow()
+
+    expect(setWindowMaterial).toHaveBeenCalledWith('queue', true, null)
   })
 
   // Regression anchor (ERR-APXNK): a minimized queue window ignored the old

@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Režim motivu",
+  "settings.theme.mode.label": "Světlý nebo tmavý režim",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Světlý",
   "@settings.theme.mode.opt.light": {
@@ -34,6 +34,196 @@
   "settings.theme.mode.keywords": "motiv, téma, tmavý, světlý, tmavý režim, světlý režim, noční režim, vzhled, barva, barevné schéma",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Motiv",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Obarvěte Cmdr vestavěným motivem nebo vlastním souborem motivu.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "barevné schéma, paleta, barvy, vlastní, vzhled, skin, téma, barevný motiv, retro",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's name, kept verbatim (BRAND_WORDS); the row names Cmdr's own look."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retro modrý",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klasický šedý",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholder-only frame; a parenthesized aside is the usual Czech way to add a file name (Finder cs writes asides in parentheses too)."
+  },
+  "settings.theme.option.openFolder": "Otevřít složku s motivy",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Vytvořit úvodní motiv",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Kontrola…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Motivy potřebují Safari 16.4 nebo novější. Chcete-li je používat, aktualizujte macOS.} other {Motivy potřebují novější webové jádro systému. Chcete-li je používat, aktualizujte systém.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Tohle nastavuje váš motiv. Chcete-li to změnit, vyberte jiný motiv.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Barva vašeho motivu",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr nemohl vytvořit složku s motivy. Zkontrolujte, jestli složka s daty aplikace Cmdr není jen ke čtení.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Disk odpovídal příliš dlouho. Zkuste to za chvíli znovu.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "V souboru <code>{fileName}</code> nejsou žádné problémy. Každé uložení se tu hned projeví.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {Jedna věc k opravě v souboru <code>{fileName}</code>:} few {{countText} věci k opravě v souboru <code>{fileName}</code>:} many {{countText} věci k opravě v souboru <code>{fileName}</code>:} other {{countText} věcí k opravě v souboru <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Tento motiv má jen tmavé barvy, takže ve světlém režimu Cmdr zobrazí svůj vlastní vzhled.} other {Tento motiv má jen světlé barvy, takže v tmavém režimu Cmdr zobrazí svůj vlastní vzhled.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Řádek {lineText}, sloupec {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> obsahuje problém} few {<code>{fileName}</code> obsahuje {countText} problémy} many {<code>{fileName}</code> obsahuje {countText} problému} other {<code>{fileName}</code> obsahuje {countText} problémů}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {A ještě jeden.} few {A ještě {countText} další.} many {A ještě {countText} dalšího.} other {A ještě {countText} dalších.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Otevřít soubor",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Zobrazit všechny problémy",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Tohle není platný TOML. Zkontrolujte, jestli nechybí uvozovka nebo závorka a jestli tam některý klíč není dvakrát.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr nezná klíč <code>{key}</code> a tento řádek přeskočí.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr nezná klíč <code>{key}</code>. Mysleli jste <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "Klíč <code>{key}</code> potřebuje barvu, například <code>#4b8fe0</code>, a hodnota <code>{value}</code> barvou není.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "Klíč <code>{key}</code> potřebuje neprůhlednou barvu, protože vyplňuje i okno. Odstraňte průhlednost.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "Klíč <code>{key}</code> očekává seznam názvů písem v uvozovkách, zakončený obecnou rodinou písem, například <code>monospace</code>. Hodnota <code>{value}</code> tomu neodpovídá.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "Klíč <code>{key}</code> očekává celé číslo od {minText} do {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {Klíč <code>{key}</code> očekává text v uvozovkách.} appearance {Klíč <code>{key}</code> očekává <code>light</code>, <code>dark</code> nebo <code>system</code>, v uvozovkách.} builtInId {Klíč <code>{key}</code> očekává ID vestavěného motivu v uvozovkách, například <code>retro-blue</code>.} color {Klíč <code>{key}</code> očekává barvu v uvozovkách, například <code>#4b8fe0</code>.} accentColor {Klíč <code>{key}</code> očekává barvu, například <code>#4b8fe0</code>, nebo <code>system</code>, v uvozovkách.} opaqueColor {Klíč <code>{key}</code> očekává neprůhlednou barvu v uvozovkách, například <code>#4b8fe0</code>.} fontStack {Klíč <code>{key}</code> očekává seznam názvů písem v uvozovkách, zakončený obecnou rodinou písem, například <code>monospace</code>.} integer {Klíč <code>{key}</code> očekává celé číslo.} other {Klíč <code>{key}</code> očekává sekci klíčů, ne jedinou hodnotu.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {Klíč <code>{key}</code> nemůže být pod <code>[light]</code>. Přesuňte ho na začátek souboru, nad všechny sekce.} dark {Klíč <code>{key}</code> nemůže být pod <code>[dark]</code>. Přesuňte ho na začátek souboru, nad všechny sekce.} other {Cmdr nemá sekci <code>{key}</code>. Přesuňte tyto klíče na začátek souboru nebo pod <code>[light]</code> či <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr nemá žádný vestavěný motiv s názvem <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Klíč <code>{key}</code> je vyhrazený pro barvy podle typu souboru, které přidá novější verze. Cmdr ho kontroluje, ale zatím ho nepoužívá.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Jeden další problém tu není uvedený. Nejdřív opravte ty výše.} few {{countText} další problémy tu nejsou uvedené. Nejdřív opravte ty výše.} many {{countText} dalšího problému tu není uvedeno. Nejdřív opravte ty výše.} other {{countText} dalších problémů tu není uvedeno. Nejdřív opravte ty výše.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Soubor motivu je prázdný, takže Cmdr ponechá váš poslední funkční motiv.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Soubor motivu je větší než {sizeText}, takže Cmdr ponechá váš poslední funkční motiv.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Soubor motivu není prostý text, takže Cmdr ponechá váš poslední funkční motiv. Uložte ho jako text v kódování UTF-8.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Vybraný motiv není soubor, který Cmdr dokáže přečíst. Vyberte jiný motiv.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr teď nemůže soubor motivu otevřít, takže ponechá váš poslední funkční motiv. Zkontrolujte, jestli ho dokážete otevřít sami.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Soubor motivu zmizel, takže Cmdr ponechá váš poslední funkční motiv. Vraťte ho zpět nebo vyberte jiný motiv.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Soubor motivu se teď jmenuje <code>{newName}</code>. Chcete-li ho dál používat, vyberte ho znovu v seznamu „Motiv“.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Soubor motivu při spuštění Cmdru chyběl. Vložte ho do složky s motivy nebo vyberte jiný motiv.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Složka s motivy zatím neexistuje. Zvolte „Otevřít složku s motivy“, přidejte svůj soubor a pak spusťte „Znovu načíst motiv“.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Složka s motivy obsahuje víc souborů motivů, než seznam dokáže zobrazit, takže seznam zobrazuje prvních {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "Klíč <code>{key}</code> uvádí písma, která nejsou nainstalovaná (<code>{stack}</code>), takže Cmdr použije náhradní písmo.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Kontrast názvů položek je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} mutedText {Kontrast velikostí a datumů je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} cursorText {Kontrast položky pod kurzorem je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionText {Kontrast vybraných položek je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionCursorText {Kontrast vybrané položky pod kurzorem je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} selectionUnfocusedCursorText {Kontrast vybrané položky pod kurzorem druhého panelu je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} errorText {Kontrast hlášení o problémech je {ratioText}:1 a pro pohodlné čtení stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.} other {Kontrast obrysů polí a tlačítek je {ratioText}:1 a pro dobrou viditelnost stačí {minimumText}:1 nebo víc. Upravte <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Barva aplikace",
   "@settings.appearance.appColor.label": {

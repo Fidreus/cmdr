@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   HOUSE_FONT_SYSTEM,
   HOUSE_PANE_FONT_SIZE_PX,
+  WINDOWS_FONT_SYSTEM,
+  houseFontSystem,
+  paneCanvasFont,
   paneFontFamily,
+  paneFontWeight,
   paneFontPx,
   parsePaneFontSize,
 } from './pane-font-size'
@@ -61,10 +65,31 @@ describe('parsePaneFontSize', () => {
 describe('paneFontFamily', () => {
   afterEach(() => {
     document.documentElement.style.removeProperty('--font-system')
+    document.documentElement.style.removeProperty('--font-pane')
+    document.documentElement.removeAttribute('data-look')
   })
 
   it('is the house stack when no stylesheet resolves the token', () => {
     expect(paneFontFamily()).toBe(HOUSE_FONT_SYSTEM)
+  })
+
+  it("reads the pane's own token first: a theme's `pane-font`", () => {
+    document.documentElement.style.setProperty('--font-system', 'serif')
+    document.documentElement.style.setProperty('--font-pane', '"Menlo", monospace')
+    expect(paneFontFamily()).toBe('"Menlo", monospace')
+  })
+
+  it('mirrors the Windows look `--font-system`, which `houseFontSystem` answers under it', () => {
+    const css = readFileSync(path.join(import.meta.dirname, '../../app-type-motion-windows.css'), 'utf8')
+    expect(/--font-system:\s*([^;]+);/.exec(css)?.[1].trim()).toBe(WINDOWS_FONT_SYSTEM)
+    expect(houseFontSystem()).toBe(HOUSE_FONT_SYSTEM)
+    document.documentElement.setAttribute('data-look', 'windows')
+    expect(houseFontSystem()).toBe(WINDOWS_FONT_SYSTEM)
+  })
+
+  it('defaults the pane to the UI family, so a theme setting only `font` changes the pane too', () => {
+    const css = readFileSync(path.join(import.meta.dirname, '../../app.css'), 'utf8')
+    expect(/--font-pane:\s*([^;]+);/.exec(css)?.[1].trim()).toBe('var(--font-system)')
   })
 
   it('follows the stack the active look resolves', () => {
@@ -77,6 +102,27 @@ describe('paneFontFamily', () => {
   it('mirrors the house `--font-system` in `app.css`', () => {
     const css = readFileSync(path.join(import.meta.dirname, '../../app.css'), 'utf8')
     expect(/--font-system:\s*([^;]+);/.exec(css)?.[1].trim()).toBe(HOUSE_FONT_SYSTEM)
+  })
+})
+
+describe('paneFontWeight and paneCanvasFont', () => {
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--font-weight-pane')
+    document.documentElement.style.removeProperty('--font-pane')
+  })
+
+  it('is 400 unless the token says otherwise, and ignores a value off the scale', () => {
+    expect(paneFontWeight()).toBe(400)
+    document.documentElement.style.setProperty('--font-weight-pane', '550')
+    expect(paneFontWeight()).toBe(550)
+    document.documentElement.style.setProperty('--font-weight-pane', '1000')
+    expect(paneFontWeight()).toBe(400)
+  })
+
+  it('builds the Canvas shorthand from weight, size, and family, as the rows draw', () => {
+    document.documentElement.style.setProperty('--font-weight-pane', '500')
+    document.documentElement.style.setProperty('--font-pane', '"Menlo", monospace')
+    expect(paneCanvasFont(1.2)).toBe('500 15.6px "Menlo", monospace')
   })
 })
 

@@ -64,7 +64,15 @@
     "distinct": ["create"],
     "en": "add",
     "match": ["add", "adds", "adding", "added"],
-    "notMatch": ["add up", "adds up", "adding up", "added up", "adds a row", "add iso date prefix"],
+    "notMatch": [
+      "add up",
+      "adds up",
+      "adding up",
+      "added up",
+      "adds a row",
+      "add iso date prefix",
+      "a later version adds"
+    ],
     "sense": "Putting something into an existing list or report (a folder, a server, a favorite, a note)."
   },
   "administrator": {
@@ -265,7 +273,7 @@
     "sense": "The macOS Command-Tab app switcher (a reserved system shortcut)."
   },
   "appearance": {
-    "distinct": ["theme"],
+    "distinct": ["theme", "theme-mode"],
     "en": "Appearance",
     "match": ["appearance"],
     "sense": "The Appearance settings section in Cmdr and the macOS Appearance pane."
@@ -693,6 +701,7 @@
     "note": "\"Check for updates\" is the update concept's phrase, not this one.",
     "notMatch": [
       "check out",
+      "checks out",
       "check with",
       "checked out",
       "check the details",
@@ -827,6 +836,12 @@
     "distinct": ["row", "brief-view"],
     "en": "column",
     "match": ["column", "columns", "column width"],
+    "notMatch": [
+      {
+        "key": "settings.theme.status.position",
+        "why": "a character position in a line of a text file, as an editor shows it beside the line number"
+      }
+    ],
     "sense": "A column of the file list (Name, Size, Ext), a table, or Brief view's multi-column layout."
   },
   "coming-soon": {
@@ -1023,9 +1038,11 @@
     "sense": "A file or archive whose contents can't be read correctly."
   },
   "dark-mode": {
-    "distinct": ["theme", "appearance"],
+    "distinct": ["theme", "appearance", "theme-mode"],
     "en": "dark mode",
     "match": ["dark mode", "light mode"],
+    "notMatch": ["light or dark mode"],
+    "note": "“Light or dark mode”, Cmdr's own switch, is the theme-mode concept.",
     "sense": "The macOS light or dark appearance."
   },
   "dashboard": {
@@ -2450,7 +2467,13 @@
     "distinct": ["notification", "note"],
     "en": "message",
     "match": ["message", "messages"],
-    "sense": "A chat message to or from the AI, or a message the user writes."
+    "sense": "A chat message to or from the AI, or a message the user writes.",
+    "notMatch": [
+      {
+        "key": "settings.theme.problem.lowContrast",
+        "why": "problem messages are the app's notices drawn in its danger color, not chat messages"
+      }
+    ]
   },
   "metadata": {
     "distinct": ["attribute", "camera-details"],
@@ -2539,7 +2562,11 @@
       "moves it up",
       "↑↓ to move",
       "moving to a new pc",
-      "moving to a new computer"
+      "moving to a new computer",
+      {
+        "key": "settings.theme.problem.notAllowedInSection",
+        "why": "moving a key to another spot inside a text file, not relocating files"
+      }
     ],
     "sense": "Relocating files to another folder (F6)."
   },
@@ -2568,6 +2595,10 @@
       {
         "key": "aboutThis.download.linkedFrom",
         "why": "the verb: the record names (mentions) a page"
+      },
+      {
+        "key": "settings.theme.problem.fontNotInstalled",
+        "why": "the verb: a theme setting names (lists) fonts"
       }
     ],
     "sense": "A file's name; also the Name column header and a saved server's name field."
@@ -3208,7 +3239,7 @@
     "distinct": ["refresh"],
     "en": "reload",
     "match": ["reload", "reloads", "reloaded"],
-    "sense": "Reading a file again in the viewer."
+    "sense": "Reading a file again: in the viewer, or a theme file (Reload theme)."
   },
   "remote": {
     "en": "remote",
@@ -3619,7 +3650,20 @@
     "distinct": ["deselect", "choose"],
     "en": "select",
     "match": ["select", "selects", "selected", "selecting", "selection", "selections", "select all"],
-    "notMatch": ["and select the", "select a provider", "select “never show this warning again”", "select **"],
+    "notMatch": [
+      "and select the",
+      "select a provider",
+      "select “never show this warning again”",
+      "select **",
+      {
+        "key": "settings.theme.problem.notAFile",
+        "why": "the theme picked in the Theme list (choose), not files marked in a pane"
+      },
+      {
+        "key": "commands.handler.themeReloadNoFile",
+        "why": "no theme file is picked in Settings (choose), not files marked in a pane"
+      }
+    ],
     "sense": "Marking files in a pane for an operation, and the resulting set."
   },
   "send": {
@@ -3707,7 +3751,15 @@
     "distinct": ["see", "open", "hide"],
     "en": "Show",
     "match": ["show", "shows", "showing", "shown", "show all", "show details"],
-    "notMatch": ["is shown in the list", "it shows what", "showing whether", "show up", "shows as", "shows how"],
+    "notMatch": [
+      "is shown in the list",
+      "it shows what",
+      "showing whether",
+      "show up",
+      "shows up",
+      "shows as",
+      "shows how"
+    ],
     "sense": "Making something visible (Show hidden files, Show favorites, Show all)."
   },
   "show-in-finder": {
@@ -3813,7 +3865,13 @@
     "distinct": ["leave-alone", "overwrite"],
     "en": "skip",
     "match": ["skip", "skips", "skipped", "skipping", "skip all"],
-    "notMatch": ["skip confirmation"],
+    "notMatch": [
+      "skip confirmation",
+      {
+        "key": "settings.theme.problem.unknownKey",
+        "why": "ignoring an unknown line in a theme file, not leaving an item out of an operation"
+      }
+    ],
     "sense": "Leaving one item out of an operation (a conflict answer, a per-item outcome)."
   },
   "slideshow": {
@@ -4144,10 +4202,12 @@
     "sense": "The app that opens a file for editing (F4)."
   },
   "theme": {
-    "distinct": ["appearance", "dark-mode"],
+    "distinct": ["appearance", "dark-mode", "theme-mode"],
     "en": "theme",
-    "match": ["theme", "themes", "theme mode"],
-    "sense": "Cmdr's light, dark, or follow-the-system appearance setting."
+    "match": ["theme", "themes"],
+    "sense": "A color theme: a built-in or custom file of colors and fonts that restyles Cmdr, picked in Settings > Appearance > Theme (also its file, folder, and the Reload theme command).",
+    "notMatch": ["theme mode"],
+    "note": "The light, dark, or follow-the-system switch is theme-mode; a language may name the two with different words (de: Design vs Erscheinungsbild). macOS's “system theme color” (Apple's accent color label) also hits this concept: render it as the OS names it."
   },
   "thinking": {
     "en": "Thinking…",
@@ -4783,5 +4843,12 @@
         "why": "an NFS export rule on the server"
       }
     ]
+  },
+  "theme-mode": {
+    "en": "Light or dark mode",
+    "match": ["light or dark mode", "theme mode"],
+    "sense": "Cmdr's light, dark, or follow-the-system appearance setting (Settings > Appearance > Colors and formats, the Theme card's “Light or dark mode” row).",
+    "distinct": ["theme", "appearance", "dark-mode"],
+    "note": "A color theme can carry light colors, dark colors, or both, and this switch picks which side shows, so the two must read apart in one card: name the two modes (fr Mode clair ou sombre) or use the OS's light/dark appearance word (de Erscheinungsbild). Where that OS word equals the Appearance section's name (es Apariencia), name the modes instead, so the row isn't named like its own section."
   }
 }

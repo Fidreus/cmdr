@@ -19,6 +19,10 @@
   "@commands.favoritesAdd.description": {
     "sourceHash": "43043e8"
   },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance > Colours and formats.} linuxGnome {No theme file is selected, so there’s nothing to reload. Pick one in Preferences > Appearance > Colours and formats.} linuxKde {No theme file is selected, so there’s nothing to reload. Pick one in Configure Cmdr > Appearance > Colours and formats.} other {No theme file is selected, so there’s nothing to reload. Pick one in Settings > Appearance > Colours and formats.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
   "commands.navForward.label": "Go forwards",
   "@commands.navForward.label": {
     "sourceHash": "8121136"

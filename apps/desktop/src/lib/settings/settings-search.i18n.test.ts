@@ -150,10 +150,11 @@ describe('keywords from the catalog, terms from TS', () => {
 
   it('indexes an untranslated keyword list once, through the fallback alone', () => {
     // A key the language hasn't translated resolves to English; indexing that as the
-    // language's own keywords too would put every English word in twice.
+    // language's own keywords too would put every English word in twice. "color" is a word only
+    // the keywords hold (the English label, "Light or dark mode", already says "dark").
     _setCatalogForTests('hu', huThemeMode)
     void setLocale('hu')
-    expect(textOf('theme.mode', 'témamód').match(/\bdark\b/g)).toHaveLength(1)
+    expect(textOf('theme.mode', 'témamód').match(/\bcolor\b/g)).toHaveLength(1)
   })
 
   it.each(['en', 'hu', 'zh', 'ru'])('matches language-neutral terms in %s', (locale) => {

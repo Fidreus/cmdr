@@ -15,9 +15,9 @@
   "@settings.appearance.language.keywords": {
     "sourceHash": "c1b9ab9"
   },
-  "settings.theme.mode.label": "Temaläge",
+  "settings.theme.mode.label": "Ljust eller mörkt läge",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Ljust",
   "@settings.theme.mode.opt.light": {
@@ -35,6 +35,196 @@
   "settings.theme.mode.keywords": "tema, mörkt, ljust, mörkt läge, ljust läge, nattläge, läge, utseende, färg",
   "@settings.theme.mode.keywords": {
     "sourceHash": "8a95116"
+  },
+  "settings.theme.active.label": "Tema",
+  "@settings.theme.active.label": {
+    "sourceHash": "efb52e7"
+  },
+  "settings.theme.active.description": "Ge Cmdr nya färger med ett inbyggt tema eller din egen temafil.",
+  "@settings.theme.active.description": {
+    "sourceHash": "7f90923"
+  },
+  "settings.theme.active.keywords": "färgschema, palett, färger, egen, anpassad, skal, stil, retro, mörk, ljus",
+  "@settings.theme.active.keywords": {
+    "sourceHash": "938a067"
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "sourceHash": "40c6a1b",
+    "sameAsSourceJustification": "The app's own name, kept as is (brand)."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retroblå",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "sourceHash": "0d87ce6"
+  },
+  "settings.theme.option.builtIn.classicGray": "Klassisk grå",
+  "@settings.theme.option.builtIn.classicGray": {
+    "sourceHash": "d6bf066"
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "sourceHash": "518faa4",
+    "sameAsSourceJustification": "Placeholders only; Swedish writes a short aside in parentheses too (style.md typography)."
+  },
+  "settings.theme.option.openFolder": "Öppna temamappen",
+  "@settings.theme.option.openFolder": {
+    "sourceHash": "243672f"
+  },
+  "settings.theme.createStarter": "Skapa temamall",
+  "@settings.theme.createStarter": {
+    "sourceHash": "c71eca9"
+  },
+  "settings.theme.checking": "Kontrollerar…",
+  "@settings.theme.checking": {
+    "sourceHash": "ec963ff"
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Teman kräver Safari 16.4 eller senare. Uppdatera macOS för att använda dem.} other {Teman kräver en nyare version av systemets webbvy. Uppdatera systemet för att använda dem.}}",
+  "@settings.theme.unsupported": {
+    "sourceHash": "0f2ceaa"
+  },
+  "settings.theme.setByTheme": "Styrs av ditt tema. Välj ett annat tema för att ändra inställningen.",
+  "@settings.theme.setByTheme": {
+    "sourceHash": "918d5af"
+  },
+  "settings.theme.accentFromTheme": "Ditt temas färg",
+  "@settings.theme.accentFromTheme": {
+    "sourceHash": "5ccdf1f"
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr kunde inte skapa temamappen. Kontrollera att Cmdrs appdatamapp inte är skrivskyddad.",
+  "@settings.theme.folderProblem.unwritable": {
+    "sourceHash": "7e2d5a0"
+  },
+  "settings.theme.folderProblem.timedOut": "Disken tog för lång tid på sig att svara. Försök igen om en stund.",
+  "@settings.theme.folderProblem.timedOut": {
+    "sourceHash": "6cd9469"
+  },
+  "settings.theme.status.clean": "Inga problem i <code>{fileName}</code>. Ändringar syns här varje gång du sparar.",
+  "@settings.theme.status.clean": {
+    "sourceHash": "67b0610"
+  },
+  "settings.theme.status.problemCount": "{count, plural, one {En sak att rätta i <code>{fileName}</code>:} other {{countText} saker att rätta i <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "sourceHash": "4ba9096"
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {Det här temat har bara mörka färger, så i ljust läge visar Cmdr sitt eget utseende.} other {Det här temat har bara ljusa färger, så i mörkt läge visar Cmdr sitt eget utseende.}}",
+  "@settings.theme.status.oneMode": {
+    "sourceHash": "285dead"
+  },
+  "settings.theme.status.position": "Rad {lineText}, kolumn {columnText}:",
+  "@settings.theme.status.position": {
+    "sourceHash": "6290ea4"
+  },
+  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> har ett problem} other {<code>{fileName}</code> har {countText} problem}}",
+  "@settings.theme.toast.title": {
+    "sourceHash": "3ef446e"
+  },
+  "settings.theme.toast.more": "{count, plural, one {Och ett till.} other {Och {countText} till.}}",
+  "@settings.theme.toast.more": {
+    "sourceHash": "16eb9fa"
+  },
+  "settings.theme.toast.openFile": "Öppna filen",
+  "@settings.theme.toast.openFile": {
+    "sourceHash": "4190c0c"
+  },
+  "settings.theme.toast.showAll": "Visa alla problem",
+  "@settings.theme.toast.showAll": {
+    "sourceHash": "15dae01"
+  },
+  "settings.theme.problem.syntaxProblem": "Det här är inte giltig TOML. Kontrollera om det saknas ett citattecken eller en hakparentes, eller om en nyckel står två gånger.",
+  "@settings.theme.problem.syntaxProblem": {
+    "sourceHash": "7f23481"
+  },
+  "settings.theme.problem.unknownKey": "Cmdr känner inte till <code>{key}</code> och hoppar över den raden.",
+  "@settings.theme.problem.unknownKey": {
+    "sourceHash": "98b2bfa"
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr känner inte till <code>{key}</code>. Menade du <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "sourceHash": "ed09fa2"
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> behöver en färg som <code>#4b8fe0</code>, men <code>{value}</code> är ingen färg.",
+  "@settings.theme.problem.badColor": {
+    "sourceHash": "4f7731a"
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> behöver en ogenomskinlig färg eftersom färgen också fyller fönstret. Ta bort genomskinligheten.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "sourceHash": "77d81fd"
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> ska vara en lista med typsnittsnamn inom citattecken som slutar med en allmän familj som <code>monospace</code>. <code>{value}</code> följer inte det formatet.",
+  "@settings.theme.problem.badFontStack": {
+    "sourceHash": "51d1a2e"
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> ska vara ett heltal från {minText} till {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "sourceHash": "694c136"
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> ska vara text inom citattecken.} appearance {<code>{key}</code> ska vara <code>light</code>, <code>dark</code> eller <code>system</code> inom citattecken.} builtInId {<code>{key}</code> ska vara id för ett inbyggt tema inom citattecken, som <code>retro-blue</code>.} color {<code>{key}</code> ska vara en färg inom citattecken, som <code>#4b8fe0</code>.} accentColor {<code>{key}</code> ska vara en färg som <code>#4b8fe0</code>, eller <code>system</code>, inom citattecken.} opaqueColor {<code>{key}</code> ska vara en ogenomskinlig färg inom citattecken, som <code>#4b8fe0</code>.} fontStack {<code>{key}</code> ska vara en lista med typsnittsnamn inom citattecken som slutar med en allmän familj som <code>monospace</code>.} integer {<code>{key}</code> ska vara ett heltal.} other {<code>{key}</code> ska vara en sektion med nycklar, inte ett enskilt värde.}}",
+  "@settings.theme.problem.badValue": {
+    "sourceHash": "0048d42"
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> kan inte stå under <code>[light]</code>. Flytta nyckeln högst upp i filen, ovanför alla sektioner.} dark {<code>{key}</code> kan inte stå under <code>[dark]</code>. Flytta nyckeln högst upp i filen, ovanför alla sektioner.} other {Cmdr har ingen sektion som heter <code>{key}</code>. Flytta nycklarna därifrån högst upp i filen, eller in under <code>[light]</code> eller <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "sourceHash": "d275a65"
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr har inget inbyggt tema som heter <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "sourceHash": "27a7fa6"
+  },
+  "settings.theme.problem.reservedKey": "Nyckeln <code>{key}</code> är reserverad för färger per filtyp, som kommer i en senare version. Cmdr kontrollerar nyckeln men använder den inte än.",
+  "@settings.theme.problem.reservedKey": {
+    "sourceHash": "39cee56"
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, one {Ett problem till visas inte. Rätta de här först.} other {{countText} problem till visas inte. Rätta de här först.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "sourceHash": "13d6dc8"
+  },
+  "settings.theme.problem.emptyFile": "Temafilen är tom, så Cmdr behåller ditt senaste fungerande tema.",
+  "@settings.theme.problem.emptyFile": {
+    "sourceHash": "700d4f3"
+  },
+  "settings.theme.problem.tooLarge": "Temafilen är större än {sizeText}, så Cmdr behåller ditt senaste fungerande tema.",
+  "@settings.theme.problem.tooLarge": {
+    "sourceHash": "a00313c"
+  },
+  "settings.theme.problem.notText": "Temafilen är inte ren text, så Cmdr behåller ditt senaste fungerande tema. Spara filen som UTF-8-text.",
+  "@settings.theme.problem.notText": {
+    "sourceHash": "ca89f96"
+  },
+  "settings.theme.problem.notAFile": "Det valda temat är inte en fil som Cmdr kan läsa. Välj ett annat tema.",
+  "@settings.theme.problem.notAFile": {
+    "sourceHash": "199532c"
+  },
+  "settings.theme.problem.unreadable": "Cmdr kan inte öppna temafilen just nu, så Cmdr behåller ditt senaste fungerande tema. Kontrollera att du själv kan öppna filen.",
+  "@settings.theme.problem.unreadable": {
+    "sourceHash": "f42b0eb"
+  },
+  "settings.theme.problem.fileMissing": "Temafilen finns inte längre, så Cmdr behåller ditt senaste fungerande tema. Lägg tillbaka filen eller välj ett annat tema.",
+  "@settings.theme.problem.fileMissing": {
+    "sourceHash": "9796365"
+  },
+  "settings.theme.problem.fileRenamed": "Temafilen heter nu <code>{newName}</code>. Välj den igen i listan Tema för att fortsätta använda den.",
+  "@settings.theme.problem.fileRenamed": {
+    "sourceHash": "5093aee"
+  },
+  "settings.theme.problem.missingAtStartup": "Temafilen fanns inte när Cmdr startade. Lägg filen i temamappen eller välj ett annat tema.",
+  "@settings.theme.problem.missingAtStartup": {
+    "sourceHash": "a3d3063"
+  },
+  "settings.theme.problem.folderMissing": "Det finns ingen temamapp än. Välj ”Öppna temamappen”, lägg till din fil och kör sedan ”Läs in temat på nytt”.",
+  "@settings.theme.problem.folderMissing": {
+    "sourceHash": "fc5c2f0"
+  },
+  "settings.theme.problem.tooManyFiles": "Temamappen innehåller fler temafiler än listan kan visa, så listan visar de första {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "sourceHash": "73b298f"
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> anger typsnitt som inte är installerade (<code>{stack}</code>), så Cmdr använder ett reservtypsnitt.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "sourceHash": "877f90e"
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Kontrasten för objektnamn är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} mutedText {Kontrasten för storlekar och datum är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} cursorText {Kontrasten för objektet under markören är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionText {Kontrasten för markerade objekt är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionCursorText {Kontrasten för ett markerat objekt under markören är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} selectionUnfocusedCursorText {Kontrasten för ett markerat objekt under den andra panelens markör är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} errorText {Kontrasten för problemmeddelanden är {ratioText}:1. För bekväm läsning behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.} other {Kontrasten för konturerna på fält och knappar är {ratioText}:1. För att de ska synas tydligt behövs {minimumText}:1 eller mer. Justera <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "sourceHash": "49eaa13"
   },
   "settings.appearance.appColor.label": "Appfärg",
   "@settings.appearance.appColor.label": {

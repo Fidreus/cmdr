@@ -74,7 +74,7 @@
         border-radius: var(--radius-sm);
         background: transparent;
         /* The header labels' color, so the glyph keeps their contrast. */
-        color: var(--color-text-secondary);
+        color: var(--color-pane-header-fg);
         transition:
             background-color var(--transition-fast),
             color var(--transition-fast);

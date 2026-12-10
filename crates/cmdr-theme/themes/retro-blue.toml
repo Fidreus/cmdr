@@ -1,0 +1,28 @@
+#:schema https://getcmdr.com/theme.schema.json
+name = "Retro blue"
+description = "Blue panes and cyan text, inspired by Norton Commander."
+appearance = "dark"
+
+background = "#0000aa" # also the viewer and dialogs
+surface = "#000080" # tab bar, title bar, toasts: Norton's cyan bars can't carry the cyan text
+text = "#55ffff" # 10.8:1 on the blue
+text-muted = "#00dcdc"
+border = "#55ffff"
+control-border = "#55ffff" # cyan box edges, as Norton drew them
+accent = "#00aaaa"
+cursor = "#00aaaa" # a solid bar
+cursor-outline = "#55ffff" # lifts the bar off a tinted pane
+cursor-text = "#000000" # 7.3:1 on cyan
+cursor-unfocused = "transparent"
+selection-text = "#ffff55" # 12.4:1 on the blue
+selection-cursor-text = "#000000"
+highlight = "#aa5500"
+pane-header-background = "#0000aa"
+pane-header-text = "#ffff55"
+function-keys-background = "#000000"
+function-keys-text = "#55ffff"
+dialog-background = "#0000aa"
+
+# Monospace faces for macOS first, then Windows and Linux, so every OS gets a real one.
+pane-font = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace"
+pane-font-size = 14
