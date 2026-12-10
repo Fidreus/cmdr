@@ -13,9 +13,6 @@
     "file-explorer/drag/DragOverlay.svelte": {
       "reason": "UI overlay component, state tested in drag-overlay tests"
     },
-    "file-explorer/drag/drag-drop.ts": {
-      "reason": "Needs integration testing with Tauri"
-    },
     "file-explorer/drag/drag-image-renderer.ts": {
       "reason": "Canvas API dependent, pure logic tested separately"
     },
@@ -28,17 +25,11 @@
     "file-explorer/pane/DualPaneExplorer.svelte": {
       "reason": "Tested in integration.test.ts, complex component"
     },
-    "file-explorer/pane/alt-views/ErrorPane.svelte": {
-      "reason": "UI component, logic tested in error-pane-utils.test.ts"
-    },
     "file-explorer/pane/FilePane.svelte": {
       "reason": "Tested in integration.test.ts, complex component"
     },
     "file-explorer/pane/debug-emitters.svelte.ts": {
       "reason": "Dev-only debug-window Tauri emit inside $effect factories; both effects no-op outside import.meta.env.DEV and in test mode"
-    },
-    "file-explorer/quick-look/quick-look-follow.svelte.ts": {
-      "reason": "Reactive $effect factory driving quickLookSetPath IPC on cursor-follow + error-close; depends on FilePane refs and quick-look-state, exercised via DualPaneExplorer integration"
     },
     "file-explorer/tabs/tab-operations.ts": {
       "reason": "Extracted from DualPaneExplorer, depends on Tauri commands and confirmDialog"
@@ -100,29 +91,8 @@
     "shortcuts/shortcuts-window.ts": {
       "reason": "Depends on Tauri WebviewWindow API (same as settings-window.ts / open-viewer.ts)"
     },
-    "tauri-commands/ai.ts": {
-      "reason": "Thin typed-event listener wrappers over events.ai*.listen; exercised via integration (ai-state.svelte.ts, AiLocalSection.svelte)"
-    },
     "tauri-commands/app-state.ts": {
       "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/appearance.ts": {
-      "reason": "Thin typed-event listener wrappers over events.accentColorChanged / systemTextSizeChanged; exercised via integration (accent-color.ts, text-size.svelte.ts)"
-    },
-    "tauri-commands/ask-cmdr.ts": {
-      "reason": "Streaming Channel<T> + raw-invoke IPC wrapper (sendAskCmdrMessage) plus thin commands.* pass-throughs; exercised via ask-cmdr-trigger.svelte.ts (which mocks the wrapper layer) and the ask-cmdr E2E spec"
-    },
-    "tauri-commands/clipboard-files.ts": {
-      "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/crash-reporter.ts": {
-      "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/debug.ts": {
-      "reason": "Thin dev-only IPC pass-through wrapper (benchmarkLog); exercised via benchmark.ts"
-    },
-    "tauri-commands/dialog-events.ts": {
-      "reason": "Thin typed window-management event wrappers (on*/emit) over events.executeCommand / open|focus|close dialog helpers; exercised via integration ((main)/+page.svelte, settings + viewer windows, restricted-settings-bridge.ts)"
     },
     "tauri-commands/directory-watcher.ts": {
       "reason": "Thin typed-event listener wrappers over events.directoryDiff / directoryDeleted; exercised via integration (listing-diff-sync.svelte.ts, new-folder/file dialogs)"
@@ -136,20 +106,8 @@
     "tauri-commands/file-viewer.ts": {
       "reason": "Tauri command wrappers, tested via integration"
     },
-    "tauri-commands/icons.ts": {
-      "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/indexing.ts": {
-      "reason": "Thin typed-event listener wrappers over events.index*.listen; exercised via integration (index-state.svelte.ts, DualPaneExplorer)"
-    },
-    "tauri-commands/licensing.ts": {
-      "reason": "Tauri command wrappers, tested via integration"
-    },
     "tauri-commands/media-index.ts": {
       "reason": "Thin IPC pass-through wrappers (mediaIndexSearchOcr, mediaIndexVolumeState, mediaIndexThumbnailToken, mediaIndexDropThumbnailTokens); exercised via ImageSearchResults.svelte (whose a11y test mocks the wrapper layer) and the media_index Rust tests"
-    },
-    "tauri-commands/menu-events.ts": {
-      "reason": "Thin typed-event listener wrappers over events.viewModeChanged / menuSort; exercised via integration ((main)/+page.svelte)"
     },
     "tauri-commands/mtp.ts": {
       "reason": "Tauri command wrappers, tested via integration"
@@ -160,14 +118,8 @@
     "tauri-commands/operations.ts": {
       "reason": "Tauri command wrappers, tested via integration"
     },
-    "tauri-commands/quick-look.ts": {
-      "reason": "Thin typed-event listener wrappers over events.quickLookKey / quickLookClosed; exercised via integration (quick-look-state.svelte.ts)"
-    },
     "tauri-commands/rename.ts": {
       "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/restricted-paths.ts": {
-      "reason": "Thin typed-event listener wrapper over events.restrictedPathsChanged; exercised via integration (restricted-paths-store.svelte.ts)"
     },
     "tauri-commands/search.ts": {
       "reason": "Tauri command wrappers, tested via integration"
@@ -183,9 +135,6 @@
     },
     "tauri-commands/tab.ts": {
       "reason": "Tauri command wrappers, tested via integration"
-    },
-    "tauri-commands/tags.ts": {
-      "reason": "Thin IPC pass-through wrappers (toggleTags, enrichTags); exercised via pane-commands.ts, tag-sweep.ts, file-list-utils.ts (which mock the wrapper layer)"
     },
     "tauri-commands/updates.ts": {
       "reason": "Thin IPC wrappers (checkForUpdate, updateWriteBlocker, downloadUpdate, installUpdate); exercised via updater.svelte.ts (which mocks the wrapper layer)"
