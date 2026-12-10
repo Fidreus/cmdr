@@ -887,8 +887,11 @@ and a refusal reaches `CredentialsNeeded` instead. Describing a refusal with it 
 flaky server.
 
 Level follows what happens to the user, since that decides whether anything else will mention it: a share that
-silently stays on the kernel mount is a WARN even for a refusal (nobody will be asked anything), while the manual
-"Connect directly" path's refusal is an INFO (the sign-in sheet follows immediately).
+silently stays on the kernel mount is a WARN (nobody will be asked anything), while the manual "Connect directly"
+path's refusal is an INFO (the sign-in sheet follows immediately). One carve-out: a refused GUEST that stays on the
+kernel mount is an INFO. macOS mounts shares with accounts Cmdr has no credentials for, so that guest attempt is refused
+on every launch with nothing to fix; a refused ACCOUNT (stale saved password, or no access to the share) stays a WARN.
+Pinned by `a_refusal_that_stays_on_the_kernel_mount_warns_only_for_an_account`.
 
 The non-refusal line carries the classification by name, the io side (`dial_detail`: the io kind per address, and the
 raw errno when the error still carries one), and `slowest_attempt`, so a report shows `EHOSTUNREACH` at a glance.

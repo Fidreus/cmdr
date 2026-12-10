@@ -423,6 +423,11 @@ pub(crate) enum SecurityRecord {
 /// separates the four refusals: see [`Refusal::advice`]. `reason` is the caller's
 /// [`UpgradeFailure::of_dial`] reading, the same one it acts on, so the log can't
 /// name a different one.
+///
+/// A refusal that stays on the kernel mount logs at the level of who was refused: a guest is INFO
+/// (macOS mounts shares with accounts Cmdr has no credentials for, so it's refused on every launch
+/// with nothing to fix), an account is WARN (a stale password or missing share access, fixable and
+/// silently costing speed).
 pub(crate) fn log_direct_connect_failure(
     server: &str,
     share: &str,
@@ -472,9 +477,14 @@ pub(crate) fn log_direct_connect_failure(
         RefusedAt::Share => "the share",
     };
     let advice = refusal.advice();
+    let stays_level = match refusal.identity {
+        SignInIdentity::Guest => log::Level::Info,
+        SignInIdentity::Account => log::Level::Warn,
+    };
     match outcome {
-        DirectConnectOutcome::StaysOnKernelMount => log::warn!(
+        DirectConnectOutcome::StaysOnKernelMount => log::log!(
             target: "smb_fallback",
+            stays_level,
             // allowed-log-private: `mount` is this OS's fixed word for its mount, not a user value
             "server={server:?}, share={share:?} turned {who} away at {step} ({err}), so it stays on {mount}: slower, and Cmdr can't manage the connection. {advice}",
             server = LogPrivate::host(server),

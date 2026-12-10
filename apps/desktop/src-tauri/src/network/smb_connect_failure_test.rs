@@ -611,3 +611,51 @@ fn the_fallback_log_words_are_this_os_s_own() {
         }
     }
 }
+
+/// A refusal that leaves the share on the kernel mount is WARN only when an account was turned
+/// away (a stale saved password, or an account without access to the share): that's fixable, and
+/// nothing else will tell anyone. A refused guest is INFO: macOS mounts shares with accounts Cmdr
+/// has no credentials for, so a guest attempt is refused on every launch with nothing to fix.
+#[test]
+fn a_refusal_that_stays_on_the_kernel_mount_warns_only_for_an_account() {
+    let cases = [
+        (
+            None,
+            Command::SessionSetup,
+            NtStatus::ACCOUNT_RESTRICTION,
+            log::Level::Info,
+        ),
+        (None, Command::TreeConnect, NtStatus::ACCESS_DENIED, log::Level::Info),
+        (
+            Some("test_user_1"),
+            Command::SessionSetup,
+            NtStatus::LOGON_FAILURE,
+            log::Level::Warn,
+        ),
+        (
+            Some("test_user_1"),
+            Command::TreeConnect,
+            NtStatus::ACCESS_DENIED,
+            log::Level::Warn,
+        ),
+    ];
+    for (username, command, status, expected) in cases {
+        let failed = dial(protocol(status, command), std::time::Duration::from_millis(5));
+        let ((), records) = crate::test_support::capture_logs(|| {
+            log_direct_connect_failure(
+                "testnas.local",
+                "test_share",
+                &failed,
+                UpgradeFailure::Unexpected,
+                DirectConnectOutcome::StaysOnKernelMount,
+                username,
+            );
+        });
+        let levels: Vec<_> = records
+            .iter()
+            .filter(|r| r.target == "smb_fallback")
+            .map(|r| r.level)
+            .collect();
+        assert_eq!(levels, [expected], "{username:?} refused at {command:?}");
+    }
+}
