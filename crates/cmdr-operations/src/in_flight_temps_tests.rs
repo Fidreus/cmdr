@@ -15,7 +15,6 @@ use cmdr_fs::staging::StagingTemp;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
-use std::borrow::Cow;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -158,7 +157,7 @@ fn a_record_whose_volume_isnt_reachable_survives_for_the_next_launch() {
     assert!(
         read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
             volume_id: volume_id.to_string(),
-            path: app(&orphan).into_owned(),
+            path: app(&orphan),
         }))),
         "and it has to still be on disk, or the next launch has nothing to retry"
     );
@@ -291,7 +290,7 @@ async fn a_delete_the_volume_refuses_leaves_the_record_to_retry() {
     assert!(
         read_recorded(&data_dir.join(STORE_FILENAME)).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
             volume_id: volume_id.to_string(),
-            path: app(&orphan).into_owned(),
+            path: app(&orphan),
         }))),
         "and it must still be on disk for the next launch"
     );
@@ -362,10 +361,7 @@ fn a_partial_with_no_named_path_space_is_kept_in_memory_but_not_persisted() {
     track_temp(&state, None, &app(&temp));
 
     assert!(
-        state
-            .in_flight_volume_temps
-            .lock_ignore_poison()
-            .contains(&app(&temp).into_owned()),
+        state.in_flight_volume_temps.lock_ignore_poison().contains(&app(&temp)),
         "the operation's own ledger still has to find it"
     );
     assert!(
@@ -550,7 +546,7 @@ fn compaction_keeps_the_records_waiting_for_a_volume() {
     assert!(
         read_recorded(&log_path).contains(&Record::Legacy(RecordedTemp::OnVolume(VolumeTemp {
             volume_id: volume_id.to_string(),
-            path: app(&waiting).into_owned(),
+            path: app(&waiting),
         }))),
         "a compaction mid-session must not forget the orphan waiting for its volume"
     );
@@ -989,8 +985,8 @@ fn an_aside_is_on_disk_before_track_returns_while_a_temp_only_queues() {
 
 /// A fixture's `std::path` value (a scratch dir, a path the engine's `PathBuf` starts
 /// take) as the app path it names, for the volume calls: the file's one crossing.
-fn app(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
+fn app(path: &Path) -> AppPathBuf {
+    crate::testing::app_path_of(path)
 }
 
 /// A volume that counts every rename and can refuse them all, so a cell can
@@ -1058,7 +1054,7 @@ async fn an_orphaned_aside_on_a_connected_share(
         &state,
         VolumeHome::new(volume_id),
         ItemKind::FileAside {
-            destination: app(Path::new("/device/bundle.zip")).into_owned(),
+            destination: app(Path::new("/device/bundle.zip")),
             expected_size: 4096,
         },
         &app(&aside),
@@ -1151,7 +1147,7 @@ async fn listing_the_folder_finishes_a_waiting_landing_at_its_empty_name() {
         &state,
         VolumeHome::new(volume_id),
         ItemKind::Landing {
-            destination: app(Path::new("/device/bundle.zip")).into_owned(),
+            destination: app(Path::new("/device/bundle.zip")),
             expected_size: 8,
         },
         &app(&temp),

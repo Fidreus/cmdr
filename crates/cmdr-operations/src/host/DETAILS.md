@@ -27,7 +27,7 @@ Each line: the question the seam asks, its trait file, who answers it in Cmdr, a
 - **A sink for an op the engine starts itself**: `OperationSinkFactory` (`mod.rs`). App: the Tauri sink factory in
   `operations_host::app_answers`. Default: none, so an instant op routed into a zip refuses plainly.
 - **"Cmdr is about to write here"**: `OwnWrites` (`own_writes.rs`), reached only through `EngineHost::announce` /
-  `announce_on` (a native path) and `announce_app_on` (an app path, its local twin anchored natively), whose `Announced`
+  `announce` (a native path) and `announce_app_on` (an app path, its local twin anchored natively), whose `Announced`
   the writers require. App: `operations_host/own_writes.rs` → the downloads watcher's ignore set. Default: nothing.
 - **What the drive index knows**: `OperationIndex` (`index.rs`). App: `operations_host/index.rs` over `index_host`.
   Default: no totals, no size, and a `volume_not_live` search downgrade.

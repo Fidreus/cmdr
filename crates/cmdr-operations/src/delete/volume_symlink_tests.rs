@@ -93,9 +93,9 @@ impl Volume for LinkRig {
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         if self.follows_links {
             Box::pin(async move {
-                let path_std = path.as_std_legacy();
+                let path_std = crate::testing::std_view(path);
                 let path: &Path = &path_std;
-                std::fs::metadata(self.inner.root().as_std_legacy().join(path))
+                std::fs::metadata(crate::testing::std_view(self.inner.root()).join(path))
                     .map(|m| m.is_dir())
                     .map_err(|e| VolumeError::from_io_at(&e, path))
             })
@@ -252,7 +252,7 @@ async fn pane_shows(panes: &PaneListings, volume: &LinkRig, volume_id: &str, par
     );
     TestListing::new()
         .volume(volume_id)
-        .path(volume.inner.root().as_std_legacy().join(parent))
+        .path(crate::testing::std_view(volume.inner.root()).join(parent))
         .entries(entries)
         .sequence(1)
         .insert(panes.panes(), "listing")
@@ -394,7 +394,7 @@ async fn pane_shows_hidden_link(
     );
     TestListing::new()
         .volume(volume_id)
-        .path(volume.inner.root().as_std_legacy().join(parent))
+        .path(crate::testing::std_view(volume.inner.root()).join(parent))
         .entries(entries)
         .sequence(1)
         .insert(panes.panes(), "listing")
@@ -460,8 +460,5 @@ async fn a_delete_preview_counts_a_selected_folder_link_as_one_leaf() {
 
 /// `sources` as the app paths a volume's batch scan takes.
 fn app_paths(sources: &[PathBuf]) -> Vec<AppPathBuf> {
-    sources
-        .iter()
-        .map(|p| AppPath::legacy_unchecked(p).into_owned())
-        .collect()
+    sources.iter().map(|p| crate::testing::app_path_of(p)).collect()
 }

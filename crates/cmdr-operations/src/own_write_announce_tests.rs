@@ -506,7 +506,7 @@ async fn a_fresh_compress_announces_its_zip_and_temp_before_they_exist() {
     );
 }
 
-/// The volume engine landing on a local disk (`StagedWrite::begin` over `EngineHost::announce_on`).
+/// The volume engine landing on a local disk (`StagedWrite::begin` over `EngineHost::announce_app_on`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_volume_copy_onto_a_local_disk_announces_its_destination_and_temp() {
     let rig = Rig::new("announce_volume_copy");
@@ -541,7 +541,7 @@ async fn a_volume_copy_onto_a_local_disk_announces_its_destination_and_temp() {
 }
 
 /// The volume engine's same-volume move on a local disk
-/// (`EngineHost::announce_on`).
+/// (`EngineHost::announce_app_on`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_same_volume_move_on_a_local_disk_announces_both_ends() {
     let rig = Rig::new("announce_volume_move");

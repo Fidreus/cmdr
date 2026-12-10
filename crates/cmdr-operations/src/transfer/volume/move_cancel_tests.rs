@@ -95,7 +95,7 @@ async fn cross_volume_move_cancel_mid_batch_keeps_the_held_originals() {
     for name in ["a", "b", "c", "d", "e"] {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{}.txt", name))),
+                &crate::testing::app_path_buf(&format!("/{}.txt", name)),
                 name.as_bytes(),
             )
             .await

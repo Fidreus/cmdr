@@ -425,7 +425,7 @@ impl Volume for StatFailsAfterCleanup {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             let result = self.inner.delete(path_app).await;
             if path == Path::new("/src/keep") {

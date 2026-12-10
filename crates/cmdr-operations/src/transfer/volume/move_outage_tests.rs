@@ -45,7 +45,7 @@ async fn source_share(lane: &str) -> (Arc<InMemoryVolume>, Arc<OutageVolume>) {
     for n in 0..4 {
         inner
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/batch/f{n}.txt"))),
+                &crate::testing::app_path_buf(&format!("/batch/f{n}.txt")),
                 format!("file {n}").as_bytes(),
             )
             .await

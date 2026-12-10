@@ -285,12 +285,12 @@ pub struct WriteOperationState {
     /// Final names of landings left recorded for the destination's next arrival
     /// (`Landing::keep_landing`): complete files, ❌ never removable, that the
     /// stop's summary names.
-    pub(crate) kept_landings: std::sync::Mutex<Vec<PathBuf>>,
+    pub(crate) kept_landings: std::sync::Mutex<Vec<cmdr_fs::app_path::AppPathBuf>>,
     /// The ` (recovered)` names landings gave the new bytes when they couldn't
     /// take their own after the way was cleared (`staged_write_landing.rs`'s
     /// `rescue`): complete files, possibly the only copy, that the stop's
     /// summary or the failure names, ❌ never just a log line.
-    pub(crate) rescued_landings: std::sync::Mutex<Vec<PathBuf>>,
+    pub(crate) rescued_landings: std::sync::Mutex<Vec<cmdr_fs::app_path::AppPathBuf>>,
     /// Originals a replace set aside and couldn't settle before the operation
     /// stopped (`DisplacedDestination::keep_for_arrival`): the user's file is
     /// whole under a `.cmdr-temp-*` name, recorded for the drive's next

@@ -172,7 +172,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
     dest_inner.create_directory(app_path!("/dest")).await.unwrap();
     if site.folder() != "/dest" {
         dest_inner
-            .create_directory(&AppPath::legacy_unchecked(Path::new(site.folder())))
+            .create_directory(&crate::testing::app_path_of(Path::new(site.folder())))
             .await
             .unwrap();
     }
@@ -185,7 +185,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
         .await
         .unwrap();
     dest_inner
-        .create_file(&AppPath::legacy_unchecked(Path::new(site.orig())), OLD)
+        .create_file(&crate::testing::app_path_of(Path::new(site.orig())), OLD)
         .await
         .unwrap();
     let nas = OutageVolume::wrap(Arc::clone(&dest_inner), &op_id);
@@ -227,7 +227,7 @@ async fn run_on(site: Site, cut: Cut, meanwhile: Meanwhile, replace: Replace) ->
             Site::Extract => unreachable!("handled above"),
         };
         inner
-            .create_file(&AppPath::legacy_unchecked(Path::new(site.source_notes())), NEW)
+            .create_file(&crate::testing::app_path_of(Path::new(site.source_notes())), NEW)
             .await
             .unwrap();
         (Arc::clone(&inner) as Arc<dyn Volume>, Some(inner), sources, None)
@@ -336,7 +336,7 @@ fn act_once_it_waits(
             Meanwhile::TempRemovedThenBack => {
                 for temp in temps_in(&dest_inner, site.folder()).await {
                     dest_inner
-                        .delete(&AppPath::legacy_unchecked(&temp))
+                        .delete(&crate::testing::app_path_of(&temp))
                         .await
                         .expect("the temp goes");
                 }
@@ -373,7 +373,7 @@ async fn temps_in(volume: &InMemoryVolume, folder: &str) -> Vec<PathBuf> {
 }
 
 async fn read_all(volume: &dyn Volume, path: &Path) -> Option<Vec<u8>> {
-    let mut stream = volume.open_read_stream(&AppPath::legacy_unchecked(path)).await.ok()?;
+    let mut stream = volume.open_read_stream(&crate::testing::app_path_of(path)).await.ok()?;
     let mut buf = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
         buf.extend_from_slice(&chunk.ok()?);
@@ -397,7 +397,7 @@ impl Ran {
     async fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .dest_inner
-            .list_directory(&AppPath::legacy_unchecked(Path::new(self.site.folder())), None)
+            .list_directory(&crate::testing::app_path_of(Path::new(self.site.folder())), None)
             .await
             .unwrap()
             .into_iter()
@@ -500,7 +500,7 @@ impl Ran {
         })
         .await;
         assert!(
-            !self.dest_inner.exists(&AppPath::legacy_unchecked(aside)).await,
+            !self.dest_inner.exists(&crate::testing::app_path_of(aside)).await,
             "{label}: and the aside is gone"
         );
         assert_eq!(
@@ -719,14 +719,14 @@ async fn a_stale_error_on_a_claimed_names_delete_keeps_the_temp_and_its_resume_l
     let claimed =
         crate::transfer::staged_write::announce_app_on(state.scope().host(), &*dest, cmdr_fs::app_path!("/notes.txt"));
     let staged = StagedWrite::begin(&state, &*dest, claimed, WriteStaging::StageOntoClaimedName);
-    let temp = staged.target().to_path_buf();
-    inner.create_file(&AppPath::legacy_unchecked(&temp), NEW).await.unwrap();
+    let temp = staged.target_app().to_owned();
+    inner.create_file(&temp, NEW).await.unwrap();
 
     let landed = staged.commit(&dest, NEW.len() as u64).await;
 
     assert!(nas.generation() > 0, "the session was replaced under the delete");
     assert_eq!(
-        read_all(&*inner, &temp).await.as_deref(),
+        read_all(&*inner, &crate::testing::std_view(&temp)).await.as_deref(),
         Some(NEW),
         "❗ no discard on a guess made over the fresh session"
     );
@@ -769,8 +769,8 @@ async fn resume_after_someone_saved_at_the_cleared_name(
     let claimed =
         crate::transfer::staged_write::announce_app_on(state.scope().host(), &*dest, cmdr_fs::app_path!("/notes.txt"));
     let staged = StagedWrite::begin(&state, &*dest, claimed, WriteStaging::StageOntoClaimedName);
-    let temp = staged.target().to_path_buf();
-    inner.create_file(&AppPath::legacy_unchecked(&temp), NEW).await.unwrap();
+    let temp = staged.target_app().to_owned();
+    inner.create_file(&temp, NEW).await.unwrap();
 
     let Err(LandingError::CutOff(cut_off)) = staged.commit(&dest, NEW.len() as u64).await else {
         panic!("a drop at the clearing delete cuts the landing off");

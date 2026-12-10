@@ -291,10 +291,7 @@ async fn test_cross_volume_copy_concurrent_emits_intra_file_progress() {
     let payload: Vec<u8> = vec![0u8; 524_288]; // 512 KB × 5 sources = 2.5 MB
     for i in 0..5 {
         source
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/big_{}.bin", i))),
-                &payload,
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/big_{}.bin", i)), &payload)
             .await
             .unwrap();
     }
@@ -420,10 +417,7 @@ async fn test_cross_volume_copy_concurrent_reaches_files_done_n() {
     let payload: Vec<u8> = vec![0u8; 524_288];
     for i in 0..5 {
         source
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/big_{}.bin", i))),
-                &payload,
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/big_{}.bin", i)), &payload)
             .await
             .unwrap();
     }

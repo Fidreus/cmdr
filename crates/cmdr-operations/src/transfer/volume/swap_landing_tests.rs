@@ -18,7 +18,7 @@ use crate::transfer::recovered_name::{FinalizeFailure, LandingAftermath};
 use crate::transfer::staged_write::StagedWrite;
 use crate::types::{ConflictResolution, VolumeCopyConfig, WriteOperationError};
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use std::path::{Path, PathBuf};
@@ -50,7 +50,7 @@ impl Volume for RenameRefusesOne {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let to_app = to;
-        let to_std = to.as_std_legacy();
+        let to_std = crate::testing::std_view(to);
         let to: &Path = &to_std;
         if to != self.fails_onto {
             return self.inner.rename(from, to_app, force);
@@ -78,7 +78,7 @@ async fn swap_over_the_original(
     engine: &TestOperations,
     inner: &InMemoryVolume,
     dest: &Arc<dyn Volume>,
-) -> (PathBuf, Result<(), FinalizeFailure>) {
+) -> (AppPathBuf, Result<(), FinalizeFailure>) {
     swap_over_the_original_on(&Arc::new(unwatched_state(engine)), inner, dest).await
 }
 
@@ -87,22 +87,19 @@ async fn swap_over_the_original_on(
     state: &Arc<WriteOperationState>,
     inner: &InMemoryVolume,
     dest: &Arc<dyn Volume>,
-) -> (PathBuf, Result<(), FinalizeFailure>) {
+) -> (AppPathBuf, Result<(), FinalizeFailure>) {
     let state = Arc::clone(state);
     let original =
         crate::transfer::staged_write::announce_app_on(state.scope().host(), &**dest, cmdr_fs::app_path!("/notes.txt"));
     let staged = StagedWrite::begin(&state, &**dest, original, WriteStaging::StageOverOriginal);
-    let temp = staged.target().to_path_buf();
-    inner
-        .create_file(&AppPath::legacy_unchecked(&temp), b"NEW")
-        .await
-        .unwrap();
+    let temp = staged.target_app().to_owned();
+    inner.create_file(&temp, b"NEW").await.unwrap();
     (temp, staged.commit_without_a_wait(dest, 3).await)
 }
 
 /// What `path` holds right now, or `None` if it isn't there.
 async fn contents(volume: &InMemoryVolume, path: &Path) -> Option<Vec<u8>> {
-    let mut stream = volume.open_read_stream(&AppPath::legacy_unchecked(path)).await.ok()?;
+    let mut stream = volume.open_read_stream(&crate::testing::app_path_of(path)).await.ok()?;
     let mut buf = Vec::new();
     while let Some(Ok(chunk)) = stream.next_chunk().await {
         buf.extend_from_slice(&chunk);
@@ -143,7 +140,9 @@ async fn a_swap_whose_rename_fails_moves_the_new_data_out_of_temp_space() {
 
     assert_eq!(
         failure.aftermath,
-        Some(LandingAftermath::NewDataKeptAt(PathBuf::from("/notes (recovered).txt"))),
+        Some(LandingAftermath::NewDataKeptAt(
+            cmdr_fs::app_path!("/notes (recovered).txt").to_owned()
+        )),
         "the failure has to name where the user's new file actually is"
     );
     assert_eq!(
@@ -204,9 +203,9 @@ async fn a_taken_recovered_name_continues_the_house_series() {
 
     assert_eq!(
         failure.aftermath,
-        Some(LandingAftermath::NewDataKeptAt(PathBuf::from(
-            "/notes (recovered) (1).txt"
-        )))
+        Some(LandingAftermath::NewDataKeptAt(
+            cmdr_fs::app_path!("/notes (recovered) (1).txt").to_owned()
+        ))
     );
     assert_eq!(
         contents(&inner, Path::new("/notes (recovered).txt")).await.as_deref(),
@@ -234,9 +233,16 @@ async fn a_rescue_that_cannot_rename_reports_the_temp_it_left() {
     let failure = landed.expect_err("every rename onto a real name fails here");
 
     assert_eq!(failure.aftermath, Some(LandingAftermath::NewDataKeptAt(temp.clone())));
-    assert_eq!(contents(&inner, &temp).await.as_deref(), Some(&b"NEW"[..]));
+    assert_eq!(
+        contents(&inner, &crate::testing::std_view(&temp)).await.as_deref(),
+        Some(&b"NEW"[..])
+    );
     assert!(
-        !state.in_flight_temps.lock().unwrap().contains(&temp),
+        !state
+            .in_flight_temps
+            .lock()
+            .unwrap()
+            .contains(&crate::testing::std_view(&temp)),
         "❗ the only copy of the new bytes is no temp the abandoned-write sweep may delete"
     );
     let aside = names_in_root(&inner)
@@ -279,7 +285,7 @@ impl Volume for AsideRefused {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let from_app = from;
-            let from_std = from.as_std_legacy();
+            let from_std = crate::testing::std_view(from);
             let from: &Path = &from_std;
             if from != self.refuses {
                 return self.inner.rename(from_app, to, force).await;
@@ -373,7 +379,10 @@ async fn a_refused_move_aside_nobody_can_confirm_keeps_the_temp() {
     let failure = landed.expect_err("the move aside is rigged to be refused");
 
     assert!(matches!(failure.error, VolumeError::PermissionDenied { .. }));
-    assert_eq!(contents(&inner, &temp).await.as_deref(), Some(&b"NEW"[..]));
+    assert_eq!(
+        contents(&inner, &crate::testing::std_view(&temp)).await.as_deref(),
+        Some(&b"NEW"[..])
+    );
 }
 
 /// A refused replace through the whole copy pipeline, on both drivers: the
@@ -383,7 +392,7 @@ async fn copy_over_a_file_the_server_wont_let_go(engine: &TestOperations, names:
     for name in names {
         source
             .create_file(
-                &AppPath::legacy_unchecked(&Path::new("/").join(name)),
+                &crate::testing::app_path_of(&Path::new("/").join(name)),
                 format!("SRC-{name}").as_bytes(),
             )
             .await
@@ -476,7 +485,7 @@ async fn a_swap_that_never_moved_the_original_reports_no_rescue() {
         Some(&b"OLD"[..])
     );
     assert_eq!(
-        contents(&inner, &temp).await.as_deref(),
+        contents(&inner, &crate::testing::std_view(&temp)).await.as_deref(),
         Some(&b"NEW"[..]),
         "a temp the destination won't delete stays, whole, for the sweeps"
     );
@@ -654,7 +663,7 @@ async fn a_refused_landing_nobody_can_settle_keeps_both_for_the_sweep() {
         failure.aftermath
     );
     assert_eq!(
-        contents(&inner, &temp).await.as_deref(),
+        contents(&inner, &crate::testing::std_view(&temp)).await.as_deref(),
         Some(&b"NEW"[..]),
         "the edit stays"
     );

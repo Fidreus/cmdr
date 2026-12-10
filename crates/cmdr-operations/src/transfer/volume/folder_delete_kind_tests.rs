@@ -95,7 +95,7 @@ impl Volume for FolderDeleteSpy {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if self.inner.is_directory(path_app).await.unwrap_or(false) {
                 self.blind.lock().unwrap().push(path.to_path_buf());
@@ -110,7 +110,7 @@ impl Volume for FolderDeleteSpy {
         _cancel: Option<&'a CancellationToken>,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         self.as_folders.lock().unwrap().push(path.to_path_buf());
         self.inner.delete(path_app)

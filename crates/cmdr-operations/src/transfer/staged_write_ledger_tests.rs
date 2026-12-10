@@ -60,7 +60,7 @@ struct ClaimedLanding {
     inner: Arc<InMemoryVolume>,
     dest: Arc<WatchedLanding>,
     staged: StagedWrite,
-    temp: PathBuf,
+    temp: AppPathBuf,
     temp_app: AppPathBuf,
 }
 
@@ -85,7 +85,7 @@ async fn claimed_landing(name: &str, hold_rename_after_delete: bool) -> ClaimedL
         cmdr_fs::app_path!("/notes.txt"),
         WriteStaging::StageOntoClaimedName,
     );
-    let temp = staged.target().to_path_buf();
+    let temp = staged.target_app().to_owned();
     let temp_app = staged.target_app().to_owned();
     inner.create_file(&temp_app, b"THE NEW BYTES").await.unwrap();
     ClaimedLanding {

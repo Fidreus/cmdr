@@ -77,7 +77,7 @@ impl Volume for StatFailingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path == self.unanswerable {
             return Box::pin(async move {
@@ -94,7 +94,7 @@ impl Volume for StatFailingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::EntryKind, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path == self.unanswerable {
             return Box::pin(async move {

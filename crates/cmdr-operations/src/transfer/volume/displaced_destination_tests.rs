@@ -91,7 +91,7 @@ async fn share(lane: &str, meanwhile: Meanwhile) -> Share {
 }
 
 async fn read_all(volume: &dyn Volume, path: &Path) -> Option<Vec<u8>> {
-    let mut stream = volume.open_read_stream(&AppPath::legacy_unchecked(path)).await.ok()?;
+    let mut stream = volume.open_read_stream(&crate::testing::app_path_of(path)).await.ok()?;
     let mut buf = Vec::new();
     while let Some(chunk) = stream.next_chunk().await {
         buf.extend_from_slice(&chunk.ok()?);
@@ -202,7 +202,7 @@ async fn an_original_the_dropped_share_kept_at_its_aside_is_named_as_an_interrup
     assert_eq!(
         kept,
         Some(KeptAside {
-            at: aside.clone(),
+            at: crate::testing::app_path_of(&aside),
             reason: KeptAsideReason::ReplaceInterrupted,
         })
     );
@@ -240,7 +240,7 @@ async fn an_original_whose_name_a_folder_took_is_named_as_folder_took_name() {
     assert_eq!(
         kept,
         Some(KeptAside {
-            at: PathBuf::from("/photos/holiday (recovered).jpg"),
+            at: cmdr_fs::app_path!("/photos/holiday (recovered).jpg").to_owned(),
             reason: KeptAsideReason::FolderTookName,
         })
     );
@@ -363,7 +363,7 @@ async fn a_folder_aside_the_share_cant_classify_keeps_its_record() {
         .await
         .expect("the rename aside works")
         .expect("a folder was there");
-    let aside = displaced.aside_path().to_path_buf();
+    let aside = displaced.aside_app().to_owned();
     let aside_app = displaced.aside_app().to_owned();
     let probing = FaultyVolume::wrapping(Arc::clone(&share.nas))
         .failing_call(
@@ -380,7 +380,7 @@ async fn a_folder_aside_the_share_cant_classify_keeps_its_record() {
     assert!(probing.fault_fired(FaultyOp::GetMetadata));
     assert!(share.inner.exists(&aside_app).await, "the folder is still at its aside");
     assert!(
-        share.records(&aside),
+        share.records(&crate::testing::std_view(&aside)),
         "❗ and its record waits for the share's next sweep"
     );
 }

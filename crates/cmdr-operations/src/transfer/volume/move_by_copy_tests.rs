@@ -22,7 +22,6 @@ use crate::types::WriteOperationError;
 use cmdr_fs::app_path;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
-use std::path::PathBuf;
 
 fn store() -> Arc<InMemoryVolume> {
     Arc::new(
@@ -124,10 +123,7 @@ async fn the_source_sweep_deletes_files_in_batches() {
     volume.create_directory(app_path!("/src/many")).await.unwrap();
     for n in 0..30 {
         volume
-            .create_file(
-                &AppPath::legacy_unchecked(&PathBuf::from(format!("/src/many/f{n:02}.txt"))),
-                b"x",
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/src/many/f{n:02}.txt")), b"x")
             .await
             .unwrap();
     }

@@ -45,11 +45,11 @@ fn landings_kept_earlier(state: &WriteOperationState) {
     state
         .kept_landings
         .lock_ignore_poison()
-        .push(PathBuf::from("/inbox/waiting.txt"));
+        .push(cmdr_fs::app_path!("/inbox/waiting.txt").to_owned());
     state
         .rescued_landings
         .lock_ignore_poison()
-        .push(PathBuf::from("/inbox/notes (recovered).txt"));
+        .push(cmdr_fs::app_path!("/inbox/notes (recovered).txt").to_owned());
 }
 
 fn the_kept_new_files() -> Vec<StagedLeftovers> {
@@ -84,7 +84,7 @@ async fn run(
     for n in 0..count {
         let path = PathBuf::from(format!("/f{n}.txt"));
         source
-            .create_file(&AppPath::legacy_unchecked(&path), b"the user's bytes")
+            .create_file(&crate::testing::app_path_of(&path), b"the user's bytes")
             .await
             .unwrap();
         paths.push(path);

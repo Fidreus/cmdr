@@ -157,7 +157,7 @@ impl Volume for PoisonedReadVolume {
         let inner = Arc::clone(&self.inner);
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if path.to_string_lossy() == name {
                 return Err(VolumeError::IoError {
@@ -332,7 +332,7 @@ async fn test_concurrent_copy_cancellation_mid_batch() {
     let mut total = 0;
     for i in 0..20 {
         if dest
-            .exists(&AppPath::legacy_unchecked(Path::new(&format!("/big_{:02}.bin", i))))
+            .exists(&crate::testing::app_path_buf(&format!("/big_{:02}.bin", i)))
             .await
         {
             total += 1;
@@ -462,7 +462,7 @@ async fn progress_from_parallel_tasks_never_steps_backwards() {
     let paths: Vec<PathBuf> = (0..16).map(|i| PathBuf::from(format!("/par_{i:02}.bin"))).collect();
     for (i, path) in paths.iter().enumerate() {
         source
-            .create_file(&AppPath::legacy_unchecked(path), &vec![i as u8; 256 * 1024])
+            .create_file(&crate::testing::app_path_of(path), &vec![i as u8; 256 * 1024])
             .await
             .unwrap();
     }

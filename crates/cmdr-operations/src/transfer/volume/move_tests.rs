@@ -652,11 +652,11 @@ async fn a_move_into_a_directory_reaps_the_stale_temps_a_crash_left_there() {
     let stale = Path::new("/inbox/holiday.jpg.cmdr-tmp-4d1f9c");
     let fresh = Path::new("/inbox/report.pdf.cmdr-tmp-77aa10");
     dest_vol
-        .create_file(&AppPath::legacy_unchecked(stale), b"an abandoned partial")
+        .create_file(&crate::testing::app_path_of(stale), b"an abandoned partial")
         .await
         .unwrap();
     dest_vol
-        .create_file(&AppPath::legacy_unchecked(fresh), b"someone is writing this")
+        .create_file(&crate::testing::app_path_of(fresh), b"someone is writing this")
         .await
         .unwrap();
     let now = std::time::SystemTime::now()
@@ -685,11 +685,11 @@ async fn a_move_into_a_directory_reaps_the_stale_temps_a_crash_left_there() {
     .expect("the move itself succeeds");
 
     assert!(
-        !dest_vol.exists(&AppPath::legacy_unchecked(stale)).await,
+        !dest_vol.exists(&crate::testing::app_path_of(stale)).await,
         "an hours-old partial in the destination goes when a move starts into it"
     );
     assert!(
-        dest_vol.exists(&AppPath::legacy_unchecked(fresh)).await,
+        dest_vol.exists(&crate::testing::app_path_of(fresh)).await,
         "a minutes-old partial may belong to a transfer running right now, so it stays"
     );
     assert!(

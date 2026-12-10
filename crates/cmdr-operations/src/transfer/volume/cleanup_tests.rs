@@ -52,7 +52,7 @@ fn stopped_with_a_temp_on(
     engine: &TestOperations,
     ledger: &Ledger,
     volume_id: &str,
-    temp: &Path,
+    temp: &AppPath,
 ) -> Arc<WriteOperationState> {
     let state = Arc::new(
         engine
@@ -62,11 +62,7 @@ fn stopped_with_a_temp_on(
             .with_outage_policy(QUICK_OUTAGE)
             .with_cleanup_policy(QUICK_CLEANUP),
     );
-    in_flight_temps::track_temp(
-        &state,
-        Some(VolumeHome::new(volume_id)),
-        &crate::testing::app_path_of(temp),
-    );
+    in_flight_temps::track_temp(&state, Some(VolumeHome::new(volume_id)), temp);
     state
 }
 
@@ -207,7 +203,7 @@ async fn rollback_leaves_a_file_the_backend_now_reports_at_another_size() {
     for name in ["ours.jpg", "theirs.jpg"] {
         let path = PathBuf::from(format!("/album/{name}"));
         let size = volume
-            .get_metadata(&AppPath::legacy_unchecked(&path))
+            .get_metadata(&crate::testing::app_path_of(&path))
             .await
             .unwrap()
             .size
@@ -319,7 +315,7 @@ async fn a_stopped_volume_reversal_leaves_the_ledger_claiming_what_is_still_ther
     let mut ledger = Vec::new();
     for i in 0..4 {
         let path = PathBuf::from(format!("/album/file{i}.bin"));
-        vol.create_file(&AppPath::legacy_unchecked(&path), b"payload")
+        vol.create_file(&crate::testing::app_path_of(&path), b"payload")
             .await
             .unwrap();
         ledger.push(WrittenFile::volume_at(crate::testing::app_path_of(&path), 7));
@@ -567,11 +563,8 @@ async fn a_stop_with_the_destination_out_reports_at_once_and_the_temp_goes_once_
     let engine = TestOperations::new();
     let ledger = Ledger::for_test();
     let (inner, nas, volume) = nas("cleanup-test-out-at-stop");
-    let temp = PathBuf::from("/holiday.jpg.cmdr-tmp-5d2e");
-    inner
-        .create_file(&AppPath::legacy_unchecked(&temp), b"half a photo")
-        .await
-        .unwrap();
+    let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-5d2e").to_owned();
+    inner.create_file(&temp, b"half a photo").await.unwrap();
     let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-out", &temp);
     nas.go_away();
     nas.hang_reconnects();
@@ -595,19 +588,19 @@ async fn a_stop_with_the_destination_out_reports_at_once_and_the_temp_goes_once_
         nas.reconnect_attempts() >= 1
     })
     .await;
-    assert!(
-        inner.exists(&AppPath::legacy_unchecked(&temp)).await,
-        "nothing is deleted while the share is out"
-    );
+    assert!(inner.exists(&temp).await, "nothing is deleted while the share is out");
 
     nas.reconnected_elsewhere();
     engine.leftover_cleanups_settled().await;
 
     assert!(
-        !inner.exists(&AppPath::legacy_unchecked(&temp)).await,
+        !inner.exists(&temp).await,
         "the pass removes the temp once the share is back"
     );
-    assert!(!ledger.live_paths().contains(&temp), "and retires its record");
+    assert!(
+        !ledger.live_paths().contains(&crate::testing::std_view(&temp)),
+        "and retires its record"
+    );
 }
 
 /// A temp the destination keeps refusing (smb2#24's handle, held until the
@@ -619,10 +612,8 @@ async fn a_temp_the_destination_still_refuses_waits_in_the_ledger_for_its_next_r
     let engine = TestOperations::new();
     let ledger = Ledger::for_test();
     let vol = Arc::new(InMemoryVolume::new("Testnas").with_delete_failing());
-    let temp = PathBuf::from("/holiday.jpg.cmdr-tmp-6e3f");
-    vol.create_file(&AppPath::legacy_unchecked(&temp), b"half a photo")
-        .await
-        .unwrap();
+    let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-6e3f").to_owned();
+    vol.create_file(&temp, b"half a photo").await.unwrap();
     let volume: Arc<dyn Volume> = vol.clone();
     let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-refuses", &temp);
 
@@ -637,13 +628,10 @@ async fn a_temp_the_destination_still_refuses_waits_in_the_ledger_for_its_next_r
             "Testnas"
         )]
     );
-    assert!(
-        vol.exists(&AppPath::legacy_unchecked(&temp)).await,
-        "a refused temp stays where it is"
-    );
+    assert!(vol.exists(&temp).await, "a refused temp stays where it is");
     assert_eq!(
         ledger.pending_paths(),
-        vec![temp],
+        vec![crate::testing::std_view(&temp)],
         "and waits in the ledger for the volume's next arrival or reconnect"
     );
 }
@@ -657,11 +645,8 @@ async fn a_temp_refused_once_goes_on_the_background_retry() {
     let engine = TestOperations::new();
     let ledger = Ledger::for_test();
     let inner = Arc::new(InMemoryVolume::new("Testnas"));
-    let temp = PathBuf::from("/holiday.jpg.cmdr-tmp-7f40");
-    inner
-        .create_file(&AppPath::legacy_unchecked(&temp), b"half a photo")
-        .await
-        .unwrap();
+    let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-7f40").to_owned();
+    inner.create_file(&temp, b"half a photo").await.unwrap();
     let faulty = FaultyVolume::wrapping(Arc::clone(&inner))
         .failing_call(
             FaultyOp::Delete,
@@ -680,11 +665,11 @@ async fn a_temp_refused_once_goes_on_the_background_retry() {
 
     assert!(faulty.fault_fired(FaultyOp::Delete), "the first delete was refused");
     assert_eq!(leftovers.len(), 1, "reported as refused at the stop: {leftovers:?}");
+    assert!(!inner.exists(&temp).await, "and gone after the retry");
     assert!(
-        !inner.exists(&AppPath::legacy_unchecked(&temp)).await,
-        "and gone after the retry"
+        !ledger.live_paths().contains(&crate::testing::std_view(&temp)),
+        "its record retired"
     );
-    assert!(!ledger.live_paths().contains(&temp), "its record retired");
 }
 
 /// ❗ Tier 2 (the quit deadline) ends the background pass where it is: nothing
@@ -695,11 +680,8 @@ async fn tier_two_during_the_background_pass_leaves_the_record_for_the_startup_s
     let engine = TestOperations::new();
     let ledger = Ledger::for_test();
     let (inner, nas, volume) = nas("cleanup-test-tier-two");
-    let temp = PathBuf::from("/holiday.jpg.cmdr-tmp-8a51");
-    inner
-        .create_file(&AppPath::legacy_unchecked(&temp), b"half a photo")
-        .await
-        .unwrap();
+    let temp = cmdr_fs::app_path!("/holiday.jpg.cmdr-tmp-8a51").to_owned();
+    inner.create_file(&temp, b"half a photo").await.unwrap();
     let state = stopped_with_a_temp_on(&engine, &ledger, "cleanup-test-nas-tier-two", &temp);
     nas.go_away();
     nas.hang_reconnects();
@@ -712,12 +694,9 @@ async fn tier_two_during_the_background_pass_leaves_the_record_for_the_startup_s
     engine.abort_all_write_operations();
     engine.leftover_cleanups_settled().await;
 
+    assert!(inner.exists(&temp).await, "nothing is deleted after tier 2");
     assert!(
-        inner.exists(&AppPath::legacy_unchecked(&temp)).await,
-        "nothing is deleted after tier 2"
-    );
-    assert!(
-        ledger.live_paths().contains(&temp),
+        ledger.live_paths().contains(&crate::testing::std_view(&temp)),
         "the record stays for the startup sweep"
     );
     assert!(
@@ -738,7 +717,7 @@ async fn a_kept_landing_is_reported_as_a_file_that_lands_once_the_share_is_back(
     state
         .kept_landings
         .lock_ignore_poison()
-        .push(PathBuf::from("/album/holiday.jpg"));
+        .push(cmdr_fs::app_path!("/album/holiday.jpg").to_owned());
 
     let leftovers = clean_abandoned_staged_writes(&volume, &state, None).await;
 
@@ -810,7 +789,7 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
     let orphan = PathBuf::from("/orphan.mov.cmdr-tmp-3333");
     for temp in [&streaming, &landing, &orphan] {
         volume
-            .create_file(&AppPath::legacy_unchecked(temp), b"bytes")
+            .create_file(&crate::testing::app_path_of(temp), b"bytes")
             .await
             .unwrap();
         // A year before the reap runs, the way a source's stamped date reads.
@@ -842,15 +821,15 @@ async fn the_stale_temp_reap_skips_what_the_ledger_records_however_old_it_looks(
         .expect("the listing answers");
 
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(&streaming)).await,
+        volume.exists(&crate::testing::app_path_of(&streaming)).await,
         "a recorded temp is a live write, ❌ never reaped"
     );
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(&landing)).await,
+        volume.exists(&crate::testing::app_path_of(&landing)).await,
         "a recorded landing may be the only copy, ❌ never reaped"
     );
     assert!(
-        !volume.exists(&AppPath::legacy_unchecked(&orphan)).await,
+        !volume.exists(&crate::testing::app_path_of(&orphan)).await,
         "an unrecorded temp that old is still a leftover, and goes"
     );
     let names: Vec<std::borrow::Cow<'_, str>> = listing.iter().map(|entry| entry.name.wire()).collect();

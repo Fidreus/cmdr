@@ -7,7 +7,6 @@
 //! `staged_write_landing_aside.rs`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::Path;
 use std::sync::Arc;
 
 use super::super::super::in_flight_temps::{self, TrackedRecord};
@@ -19,7 +18,7 @@ use super::super::recovered_name::{
     what_a_refused_delete_left,
 };
 use super::super::volume::DisplacedDestination;
-use super::{LandingName, Spelled, Temp, home_of};
+use super::{LandingName, Temp, home_of};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -63,7 +62,7 @@ pub(super) struct Landing {
     /// The temp, kept out of the pane until the landing settles
     /// (`cmdr_fs::staging`).
     temp: Temp,
-    final_path: Spelled,
+    final_path: AppPathBuf,
     name: LandingName,
     /// The byte count the write confirmed: what a whole temp holds.
     size: u64,
@@ -102,7 +101,7 @@ impl Landing {
     pub(super) fn new(
         state: &Arc<WriteOperationState>,
         temp: Temp,
-        final_path: Spelled,
+        final_path: AppPathBuf,
         name: LandingName,
         size: u64,
         home_volume: Option<String>,
@@ -121,13 +120,13 @@ impl Landing {
         }
     }
 
-    fn temp(&self) -> &Path {
-        self.temp.path()
+    fn temp(&self) -> &AppPath {
+        self.temp.app()
     }
 
     /// The final name as the ledgers and the logs spell it.
-    fn final_path(&self) -> &Path {
-        self.final_path.path()
+    fn final_path(&self) -> &AppPath {
+        &self.final_path
     }
 
     fn home(&self) -> Option<in_flight_temps::VolumeHome> {
@@ -150,14 +149,9 @@ impl Landing {
         if !matches!(self.recorded, Recorded::Temp) {
             return true;
         }
-        let held = in_flight_temps::hold_for_landing(
-            &self.state,
-            self.home(),
-            self.temp.app(),
-            self.final_path.app(),
-            self.size,
-        )
-        .await;
+        let held =
+            in_flight_temps::hold_for_landing(&self.state, self.home(), self.temp.app(), &self.final_path, self.size)
+                .await;
         match held {
             Ok(record) => {
                 self.recorded = Recorded::Landing(record);
@@ -176,7 +170,7 @@ impl Landing {
             self.state
                 .kept_landings
                 .lock_ignore_poison()
-                .push(self.final_path().to_path_buf());
+                .push(self.final_path.clone());
         }
     }
 
@@ -431,10 +425,7 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         }
         return swap_through_an_aside(dest_volume, landing).await;
     }
-    let Err(first) = dest_volume
-        .rename(landing.temp.app(), landing.final_path.app(), false)
-        .await
-    else {
+    let Err(first) = dest_volume.rename(landing.temp.app(), &landing.final_path, false).await else {
         landing.settled();
         return Ok(());
     };
@@ -471,10 +462,7 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
 /// and discarding (or reporting a failure) would disown the edit that's now at
 /// the name.
 async fn replace_in_one_step(dest_volume: &Arc<dyn Volume>, mut landing: Landing) -> Result<(), LandingError> {
-    match dest_volume
-        .rename(landing.temp.app(), landing.final_path.app(), true)
-        .await
-    {
+    match dest_volume.rename(landing.temp.app(), &landing.final_path, true).await {
         Ok(()) => {
             landing.original_replaced();
             landing.settled();
@@ -528,7 +516,7 @@ async fn clear_the_way(
     first: VolumeError,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    landing.in_the_way = match dest_volume.get_metadata(landing.final_path.app()).await {
+    landing.in_the_way = match dest_volume.get_metadata(&landing.final_path).await {
         Ok(entry) if NameHeld::of(&entry).is_an_empty_file() => Some(NameHeld::of(&entry)),
         // Gone already: nothing to clear, and nothing a resume could match, so
         // a resume never clears the name again.
@@ -558,7 +546,7 @@ async fn clear_the_way(
         landing.discard(dest_volume).await;
         return Err(LandingError::Failed(landing_not_recorded()));
     }
-    match dest_volume.delete(landing.final_path.app()).await {
+    match dest_volume.delete(&landing.final_path).await {
         Ok(()) | Err(VolumeError::NotFound(_)) => {}
         Err(error) if patience == Patience::Waits && error.transport_fault().is_some() => {
             return Err(cut_off(landing, CutOffAt::ClearingDelete(first), error));
@@ -623,10 +611,7 @@ async fn rename_onto_cleared(
     mut landing: Landing,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match dest_volume
-        .rename(landing.temp.app(), landing.final_path.app(), false)
-        .await
-    {
+    match dest_volume.rename(landing.temp.app(), &landing.final_path, false).await {
         Ok(()) => {
             landing.settled();
             Ok(())
@@ -646,7 +631,7 @@ async fn rename_onto_cleared(
 /// recorded.
 async fn rescue(dest_volume: &Arc<dyn Volume>, mut landing: Landing, error: VolumeError) -> FinalizeFailure {
     let new_data_at = rescue_out_of_temp_space(dest_volume.as_ref(), landing.temp(), landing.final_path()).await;
-    if new_data_at == landing.temp() {
+    if *new_data_at == *landing.temp() {
         // ❗ All that holds the new bytes now. A swap's temp is still recorded
         // as a temp (its original went aside, never cleared), and a temp is
         // what the abandoned-write sweep deletes on sight: it becomes a

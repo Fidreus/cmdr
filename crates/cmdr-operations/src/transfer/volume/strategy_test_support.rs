@@ -341,7 +341,7 @@ impl Volume for FlakyDest {
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
         let dest_app = dest;
-        let dest_std = dest.as_std_legacy();
+        let dest_std = crate::testing::std_view(dest);
         let dest: &Path = &dest_std;
         let Some(size) = length.known() else {
             return Box::pin(async { Err(VolumeError::NotSupported) });
@@ -490,7 +490,7 @@ impl Volume for UndeletableSource {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if path
                 .file_name()
@@ -728,8 +728,8 @@ impl TierOneWitnessDest {
     /// at the write path chunk by chunk (`InMemoryVolume::create_file` refuses to
     /// overwrite an existing entry).
     async fn publish(&self, path: &Path, data: &[u8]) -> Result<(), VolumeError> {
-        let _ = self.inner.delete(&AppPath::legacy_unchecked(path)).await;
-        self.inner.create_file(&AppPath::legacy_unchecked(path), data).await
+        let _ = self.inner.delete(&crate::testing::app_path_of(path)).await;
+        self.inner.create_file(&crate::testing::app_path_of(path), data).await
     }
 }
 
@@ -771,7 +771,7 @@ impl Volume for TierOneWitnessDest {
         };
         Box::pin(async move {
             let dest_app = dest;
-            let dest_std = dest.as_std_legacy();
+            let dest_std = crate::testing::std_view(dest);
             let dest: &Path = &dest_std;
             let mut data: Vec<u8> = Vec::new();
             self.publish(dest, &data).await?;

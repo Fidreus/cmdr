@@ -58,9 +58,7 @@ pub(super) async fn swap_through_an_aside(
     dest_volume: &Arc<dyn Volume>,
     mut landing: Landing,
 ) -> Result<(), LandingError> {
-    match DisplacedDestination::hold_for_swap(&landing.state, landing.home(), landing.final_path.app(), landing.size)
-        .await
-    {
+    match DisplacedDestination::hold_for_swap(&landing.state, landing.home(), &landing.final_path, landing.size).await {
         Ok(aside) => landing.aside = Some(aside),
         Err(in_flight_temps::NotOnDisk) => {
             log::warn!(
@@ -84,7 +82,7 @@ async fn set_aside(
     let Some(aside) = landing.aside_app() else {
         return rename_onto_aside(dest_volume, landing, patience).await;
     };
-    match dest_volume.rename(landing.final_path.app(), &aside, false).await {
+    match dest_volume.rename(&landing.final_path, &aside, false).await {
         Ok(()) => rename_onto_aside(dest_volume, landing, patience).await,
         // Nothing at the name after all: no original to keep.
         Err(VolumeError::NotFound(_)) => {
@@ -113,7 +111,7 @@ pub(super) async fn after_a_refused_aside(
     refused: VolumeError,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    let left = match dest_volume.get_metadata(landing.final_path.app()).await {
+    let left = match dest_volume.get_metadata(&landing.final_path).await {
         Ok(_) => AfterARefusedDelete::StillThere,
         Err(VolumeError::NotFound(_)) => AfterARefusedDelete::Gone,
         Err(stat) if patience == Patience::Waits && stat.transport_fault().is_some() => {
@@ -161,10 +159,7 @@ pub(super) async fn rename_onto_aside(
     mut landing: Landing,
     patience: Patience,
 ) -> Result<(), LandingError> {
-    match dest_volume
-        .rename(landing.temp.app(), landing.final_path.app(), false)
-        .await
-    {
+    match dest_volume.rename(landing.temp.app(), &landing.final_path, false).await {
         Ok(()) => {
             landing.original_replaced();
             landing.settled();
@@ -239,7 +234,7 @@ async fn what_a_refused_landing_left(dest_volume: &Arc<dyn Volume>, landing: &La
     if landing.discard_asked {
         return AfterARefusedLanding::Unknown;
     }
-    match dest_volume.get_metadata(landing.final_path.app()).await {
+    match dest_volume.get_metadata(&landing.final_path).await {
         Ok(entry) if !entry.is_directory && !entry.is_symlink && entry.size == Some(landing.size) => {
             AfterARefusedLanding::Landed
         }
@@ -272,7 +267,7 @@ async fn put_the_original_back(
                 target: "copy",
                 "landing: {} couldn't take its name or give it back, so the original stays at {} for the volume's next sweep",
                 LogPrivate::file_path(landing.final_path()),
-                LogPrivate::file_path(aside.aside_path()),
+                LogPrivate::file_path(aside.aside_app()),
             );
             aside.keep_for_arrival();
             rescue(dest_volume, landing, refused).await
@@ -320,7 +315,7 @@ pub(super) async fn give_up_onto_aside(
         // Our temp is gone from a name that was empty: the rename happened,
         // when the name holds exactly what we wrote.
         Err(VolumeError::NotFound(_))
-            if !landing.discard_asked && holds_our_size(dest_volume, landing.final_path.app(), landing.size).await =>
+            if !landing.discard_asked && holds_our_size(dest_volume, &landing.final_path, landing.size).await =>
         {
             landing.settled();
             landing.discard_aside(dest_volume).await;
@@ -349,7 +344,7 @@ pub(super) async fn run_again_with_the_original_home(
                         target: "copy",
                         "landing: the original of {} couldn't go back to its name, so it stays at {} for the volume's next sweep",
                         LogPrivate::file_path(landing.final_path()),
-                        LogPrivate::file_path(aside.aside_path()),
+                        LogPrivate::file_path(aside.aside_app()),
                     );
                     aside.keep_for_arrival();
                     return Resumed::Failed(error.into());

@@ -339,6 +339,30 @@ were rewritten by script (`root.join("x")` where a native root is in scope), the
   `a_relative_inner_path_names_no_entry` (`NotFound`); `copy_extract_out_tests`' relative-zip cell moves its zip to the
   server root (`/bundle.zip`, sources `/bundle.zip/docs`), its expectations unchanged.
 
+## Wave 3h (the staged-write layer and the test tail): decided, validated
+
+`app-path-close/wave3h-decisions.tsv`, cut and replayed byte for byte against wave 3g's commit. Classes C18, T10, T11.
+
+- **C18 staged-typed**: the staged write holds its final name as an `AppPathBuf` and its temp as `Temp` (app path plus a
+  `StagingClaim`, the new name-only registration in `cmdr_fs::staging`; `StagingTemp::adopt_named` went). `Temp::mint`
+  and the aside mint (`staged_paths::aside_sibling`) split at the canonical twin, escapes included (a non-UTF-8 name's
+  temp keeps its exact bytes where the bridge's mint spelled it lossily); a path with no typed split takes the suffix on
+  its own text. `Spelled`, `Temp::adopt`, `native_text` / `native_spelling`, `StagedWrite::target`,
+  `DisplacedDestination::aside_path`, and `EngineHost::announce_on` (with its `root_anchored` bridge) go;
+  `kept_landings`, `rescued_landings`, `LandingAftermath::NewDataKeptAt`, `KeptAside::at`, and
+  `rescue_out_of_temp_space` speak app paths (`RecoveredOriginal::at` for the typed pair).
+- **`failed_path_text` is `wire()`** (item 6's text-exit decision): `failed_native` goes.
+- **T10 double-view**: a fault-injection double keys its faults by `testing::std_view` (`os_key`, else the wire text),
+  ❌ never the bridge. **T11**: test inputs typed (`app_path!`, `app_path_buf`, `app_path_of`, the row door for a
+  non-canonical pin), scripted, then compile-error driven.
+- **Re-pinned by design**: `transfer_error_tests::a_failed_path_leaves_with_the_bytes_it_came_in_with` expects the wire
+  text; `in_flight_records_format_tests`' climb line pins the row door's refusal.
+- **Left in `cmdr-operations`** (production, not this wave's): `rename.rs`, `real_image.rs`, `local_mounts.rs`,
+  `transfer/volume/mod.rs`, `archive_edit/{copy_into,fresh_plan}.rs`, `source_binding.rs`, `journal_landed.rs`,
+  `rename/validity.rs`, `queued_sources.rs`, `routing.rs`, `summary.rs` (item 6's local crossings and the summary's
+  location text), plus `wire_paths`' `engine_path` / `seam_path` and their wrapper callers, and `testing::app_path_of`'s
+  relative fallback.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.

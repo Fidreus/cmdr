@@ -106,6 +106,8 @@ the next section.
   and `std`'s (Windows, the browser). § "Reading a folder whose drive can leave".
 - `staging.rs`: `StagingTemp`, the ONLY way to name a scratch file. `src/staging/names.rs` is the one name builder
   behind it (and behind `temp_sibling_name` / `_path` / `_prefix` for the backends that name their own upload temps).
+  `StagingClaim` is its in-flight registration alone, by name: the volume engine names its temps and asides as app paths
+  (`cmdr-operations`' `staged_paths.rs`) and holds no `std::path` value for them.
 - Leaves: `apple_double.rs` (whether a listed `._name` is the AppleDouble sidecar the kernel serves as `name`'s xattrs
   on a volume with none of its own, so a copy walk leaves it out), `os_junk_files.rs` (`OsJunkFiles`: whether a transfer
   leaves OS junk FILES out, one merged set on every OS, the person's per-operation choice; every copy-scan walk asks it

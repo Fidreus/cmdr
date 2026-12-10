@@ -66,7 +66,7 @@ pub fn deleting_sibling_name(folder_name: &str) -> String {
 /// [`StagingTemp::mint_with_uuid`](super::StagingTemp::mint_with_uuid) gives a
 /// temp beside a file called `file_name`, for a caller that joins it under the
 /// folder itself (an app path's typed join) and registers it with
-/// [`StagingTemp::adopt_named`](super::StagingTemp::adopt_named).
+/// [`StagingClaim::new`](super::StagingClaim::new).
 pub fn temp_sibling_name_with_uuid(file_name: &str, uuid: uuid::Uuid) -> String {
     scratch_name(file_name, STAGING_TEMP_MARKER, uuid)
 }

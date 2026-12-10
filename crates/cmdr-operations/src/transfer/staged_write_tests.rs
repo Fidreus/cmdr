@@ -12,9 +12,10 @@ use crate::testing::TestOperations;
 use crate::transfer::volume::forward_volume_methods;
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{Namer, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::InMemoryVolume;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -38,16 +39,13 @@ fn state(engine: &TestOperations) -> Arc<WriteOperationState> {
 /// once, as `StagedWrite::commit_without_a_wait` does).
 async fn land_unrecorded(
     dest: &Arc<dyn Volume>,
-    temp: &Path,
-    final_path: &Path,
+    temp: &AppPath,
+    final_path: &AppPath,
     landing: LandingName,
 ) -> Result<(), FinalizeFailure> {
     let engine = TestOperations::new();
     let state = state(&engine);
-    let temp = Temp::adopt(cmdr_fs::staging::StagingTemp::adopt(
-        temp.to_path_buf(),
-        state.liveness_token(),
-    ));
+    let temp = Temp::claiming(temp.to_owned(), state.liveness_token());
     let size = dest
         .get_metadata(temp.app())
         .await
@@ -55,7 +53,7 @@ async fn land_unrecorded(
         .and_then(|entry| entry.size)
         .unwrap_or(0);
     let home_volume = state.dest_volume_id().map(str::to_owned);
-    let final_path = Spelled::new(&crate::testing::app_path_of(final_path));
+    let final_path = final_path.to_owned();
     match land(dest, Landing::new(&state, temp, final_path, landing, size, home_volume)).await {
         Ok(()) => Ok(()),
         Err(LandingError::Failed(failure)) => Err(failure),
@@ -103,12 +101,12 @@ fn staging_writes_to_a_recognizable_temp_sibling() {
     let engine = TestOperations::new();
     let state = state(&engine);
     let staged = StagedWrite::begin_unannounced(&state, app_path!("/dir/notes.txt"), WriteStaging::Stage);
-    assert_ne!(staged.target(), Path::new("/dir/notes.txt"));
-    assert_eq!(staged.target().parent(), Some(Path::new("/dir")));
+    assert_ne!(staged.target_app(), app_path!("/dir/notes.txt"));
+    assert_eq!(staged.target_app().parent(), Some(app_path!("/dir")));
     assert!(
-        staged.target().to_string_lossy().contains(".cmdr-tmp-"),
+        staged.target_app().wire().contains(".cmdr-tmp-"),
         "got {}",
-        staged.target().display()
+        staged.target_app().wire()
     );
     assert_eq!(
         state.in_flight_volume_temps.lock_ignore_poison().len(),
@@ -129,9 +127,9 @@ fn a_write_over_an_original_stages_and_is_never_single_shot() {
         let staging = resolve_staging(WriteStaging::StageOverOriginal, single_shot);
         assert_eq!(staging, WriteStaging::StageOverOriginal, "single-shot: {single_shot}");
         let staged = StagedWrite::begin_unannounced(&state, app_path!("/dir/notes.txt"), staging);
-        assert_ne!(staged.target(), Path::new("/dir/notes.txt"));
-        assert_eq!(staged.target().parent(), Some(Path::new("/dir")));
-        assert!(staged.target().to_string_lossy().contains(".cmdr-tmp-"));
+        assert_ne!(staged.target_app(), app_path!("/dir/notes.txt"));
+        assert_eq!(staged.target_app().parent(), Some(app_path!("/dir")));
+        assert!(staged.target_app().wire().contains(".cmdr-tmp-"));
         assert_eq!(staged.write_mode(), WriteMode::CreateOrReplace);
         assert!(
             state
@@ -347,7 +345,7 @@ async fn a_single_shot_write_targets_the_final_name_and_needs_no_landing() {
         app_path!("/notes.txt"),
         WriteStaging::SingleShot(LandingName::ExpectedFree),
     );
-    assert_eq!(staged.target(), Path::new("/notes.txt"));
+    assert_eq!(staged.target_app(), app_path!("/notes.txt"));
     assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 
     // The backend wrote the whole file in one shot; committing is a no-op
@@ -435,8 +433,8 @@ async fn landing_clears_a_claimed_name_that_is_genuinely_in_the_way() {
 
     land_unrecorded(
         &dest,
-        Path::new("/temp"),
-        Path::new("/notes.txt"),
+        cmdr_fs::app_path!("/temp"),
+        cmdr_fs::app_path!("/notes.txt"),
         LandingName::ClaimedByTheCaller,
     )
     .await
@@ -465,8 +463,8 @@ async fn landing_onto_a_name_believed_free_leaves_it_alone() {
 
     let outcome = land_unrecorded(
         &dest,
-        Path::new("/temp"),
-        Path::new("/notes.txt"),
+        cmdr_fs::app_path!("/temp"),
+        cmdr_fs::app_path!("/notes.txt"),
         LandingName::ExpectedFree,
     )
     .await;
@@ -587,8 +585,8 @@ async fn land_with_a_rename_that_fails(failure: VolumeError) -> (Arc<InMemoryVol
     // about who owns the name.
     let outcome = land_unrecorded(
         &dest,
-        Path::new("/temp"),
-        Path::new("/notes.txt"),
+        cmdr_fs::app_path!("/temp"),
+        cmdr_fs::app_path!("/notes.txt"),
         LandingName::ClaimedByTheCaller,
     )
     .await;
@@ -616,8 +614,8 @@ async fn a_landing_that_cleared_the_way_and_then_could_not_rename_rescues_the_ne
 
     let failure = land_unrecorded(
         &dest,
-        Path::new("/notes.txt.cmdr-tmp-abc"),
-        Path::new("/notes.txt"),
+        cmdr_fs::app_path!("/notes.txt.cmdr-tmp-abc"),
+        cmdr_fs::app_path!("/notes.txt"),
         LandingName::ClaimedByTheCaller,
     )
     .await
@@ -629,7 +627,9 @@ async fn a_landing_that_cleared_the_way_and_then_could_not_rename_rescues_the_ne
     );
     assert_eq!(
         failure.aftermath,
-        Some(LandingAftermath::NewDataKeptAt(PathBuf::from("/notes (recovered).txt"))),
+        Some(LandingAftermath::NewDataKeptAt(
+            cmdr_fs::app_path!("/notes (recovered).txt").to_owned()
+        )),
         "and the failure has to name where the only copy of the new file is"
     );
     assert_eq!(
@@ -848,13 +848,13 @@ fn state_recording_into(engine: &TestOperations, ledger: &Ledger) -> Arc<WriteOp
 
 /// Whether `records` hold `temp` as a landing on its way to `/notes.txt` at
 /// `size` bytes.
-fn records_landing(records: &[Record], temp: &Path, size: u64) -> bool {
+fn records_landing(records: &[Record], temp: &AppPath, size: u64) -> bool {
     records.iter().any(|record| {
         matches!(record, Record::Tracked(TrackedItem {
             kind: ItemKind::Landing { destination, expected_size },
             path,
             ..
-        }) if path.to_path_buf() == temp && destination.to_path_buf() == Path::new("/notes.txt") && *expected_size == size)
+        }) if path.in_volume(Namer::Bytes).as_deref() == Some(temp) && destination.in_volume(Namer::Bytes).as_deref() == Some(app_path!("/notes.txt")) && *expected_size == size)
     })
 }
 

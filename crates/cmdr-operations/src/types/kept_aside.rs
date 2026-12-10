@@ -27,6 +27,20 @@ impl RecoveredOriginal {
             reason,
         }
     }
+
+    /// [`Self::new`] for a volume engine's app paths, each spelled as every text exit
+    /// spells one (its wire text).
+    pub(crate) fn at(
+        path: &cmdr_fs::app_path::AppPath,
+        kept_at: &cmdr_fs::app_path::AppPath,
+        reason: KeptAsideReason,
+    ) -> Self {
+        Self {
+            path: path.wire().into_owned(),
+            kept_at: kept_at.wire().into_owned(),
+            reason,
+        }
+    }
 }
 
 /// Why a [`RecoveredOriginal`] isn't at its own name.

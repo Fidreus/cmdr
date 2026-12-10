@@ -29,7 +29,7 @@ impl OwnWrites for NoOwnWrites {
 /// A path the host heard about before the engine writes there.
 ///
 /// Only [`EngineHost::announce`](super::EngineHost::announce) and
-/// [`EngineHost::announce_on`](super::EngineHost::announce_on) make one, and the
+/// [`EngineHost::announce_app_on`](super::EngineHost::announce_app_on) make one, and the
 /// writers that create or rename onto a path take that destination as an
 /// `Announced`: `overwrite::stage_and_land_file` (and the copy strategies above
 /// it), the local move's `rename_onto_free_name` and `move_resolved_into_place`,

@@ -186,7 +186,7 @@ impl Volume for GatedSource {
         let opened = Arc::clone(&self.opened);
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             // An empty source file streams nothing and its copy lands at once;
             // anything else streams `file_size` gated bytes.
@@ -277,8 +277,8 @@ impl IncrementalDest {
     /// at the write path chunk by chunk (`InMemoryVolume::create_file` refuses to
     /// overwrite).
     async fn publish(&self, path: &Path, data: &[u8]) -> Result<(), VolumeError> {
-        let _ = self.inner.delete(&AppPath::legacy_unchecked(path)).await;
-        self.inner.create_file(&AppPath::legacy_unchecked(path), data).await
+        let _ = self.inner.delete(&crate::testing::app_path_of(path)).await;
+        self.inner.create_file(&crate::testing::app_path_of(path), data).await
     }
 }
 
@@ -403,7 +403,7 @@ impl Volume for IncrementalDest {
         };
         Box::pin(async move {
             let dest_app = dest;
-            let dest_std = dest.as_std_legacy();
+            let dest_std = crate::testing::std_view(dest);
             let dest: &Path = &dest_std;
             let mut data: Vec<u8> = Vec::new();
             // Publish an empty file up front, like a `File::create` / SMB CREATE

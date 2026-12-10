@@ -222,7 +222,7 @@ impl Volume for OutageVolume {
     ) -> Fut<'a, Result<Vec<FileEntry>, VolumeError>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             self.listings.lock_ignore_poison().push(path.to_path_buf());
             let armed_here = {
@@ -246,7 +246,7 @@ impl Volume for OutageVolume {
     fn get_metadata<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<FileEntry, VolumeError>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             let armed_here = {
                 let mut armed = self.drop_at_stat_of.lock_ignore_poison();
@@ -302,7 +302,7 @@ impl Volume for OutageVolume {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             let refused_here = self.up.load(Ordering::SeqCst) && {
                 let mut armed = self.refuse_deletes_of.lock_ignore_poison();
@@ -332,10 +332,10 @@ impl Volume for OutageVolume {
     fn rename<'a>(&'a self, from: &'a AppPath, to: &'a AppPath, force: bool) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
             let to_app = to;
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             let from_app = from;
-            let from_std = from.as_std_legacy();
+            let from_std = crate::testing::std_view(from);
             let from: &Path = &from_std;
             let n = self.renames.fetch_add(1, Ordering::SeqCst);
             let armed = *self.drop_at_rename.lock_ignore_poison();
@@ -396,7 +396,7 @@ impl Volume for OutageVolume {
         on_progress: &'a (dyn Fn(u64, u64) -> std::ops::ControlFlow<()> + Sync),
     ) -> Fut<'a, Result<u64, VolumeError>> {
         Box::pin(async move {
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             self.gate()?;
             self.server_copies.fetch_add(1, Ordering::SeqCst);
@@ -404,7 +404,7 @@ impl Volume for OutageVolume {
             let size = stream.total_size().known().expect("stored files have a known length");
             self.inner
                 .write_from_stream(
-                    &AppPath::legacy_unchecked(to),
+                    &crate::testing::app_path_of(to),
                     WriteMode::CreateOrReplace,
                     StreamLength::Known(size),
                     stream,
@@ -483,7 +483,7 @@ impl Volume for OutageVolume {
     ) -> Fut<'a, Result<StreamWritten, VolumeError>> {
         Box::pin(async move {
             let dest_app = dest;
-            let dest_std = dest.as_std_legacy();
+            let dest_std = crate::testing::std_view(dest);
             let dest: &Path = &dest_std;
             let n = self.writes.fetch_add(1, Ordering::SeqCst);
             self.written.lock_ignore_poison().push(dest.to_path_buf());
@@ -519,7 +519,7 @@ impl Volume for OutageVolume {
     ) -> Fut<'a, MetadataReport> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             let armed_here = {
                 let mut armed = self.drop_at_apply_metadata_of.lock_ignore_poison();

@@ -193,7 +193,7 @@ async fn a_copy_inside_one_volume_lets_the_server_do_it() {
     volume
         .inner
         .create_file(
-            &AppPath::legacy_unchecked(Path::new("holiday.mov")),
+            &crate::testing::app_path_of(Path::new("holiday.mov")),
             b"a whole lot of bytes",
         )
         .await
@@ -215,7 +215,7 @@ async fn a_copy_inside_one_volume_lets_the_server_do_it() {
     assert!(
         volume
             .inner
-            .exists(&AppPath::legacy_unchecked(Path::new("holiday copy.mov")))
+            .exists(&crate::testing::app_path_of(Path::new("holiday copy.mov")))
             .await
     );
 }
@@ -232,7 +232,7 @@ async fn a_copy_between_two_volumes_never_asks_for_a_server_side_one() {
     let dest = ServerCopyVolume::new("nas-b", true);
     source
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("report.pdf")), b"pages")
+        .create_file(&crate::testing::app_path_of(Path::new("report.pdf")), b"pages")
         .await
         .unwrap();
     let source_volume: Arc<dyn Volume> = source.clone();
@@ -248,7 +248,7 @@ async fn a_copy_between_two_volumes_never_asks_for_a_server_side_one() {
     assert_eq!(dest.streamed(), 1, "the bytes went the ordinary way");
     assert!(
         dest.inner
-            .exists(&AppPath::legacy_unchecked(Path::new("report.pdf")))
+            .exists(&crate::testing::app_path_of(Path::new("report.pdf")))
             .await
     );
 }
@@ -264,7 +264,7 @@ async fn a_server_that_cannot_copy_for_itself_falls_back_to_streaming() {
     let volume = ServerCopyVolume::new("old-nas", false);
     volume
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("notes.txt")), b"kept")
+        .create_file(&crate::testing::app_path_of(Path::new("notes.txt")), b"kept")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = volume.clone();
@@ -280,7 +280,7 @@ async fn a_server_that_cannot_copy_for_itself_falls_back_to_streaming() {
     assert!(
         volume
             .inner
-            .exists(&AppPath::legacy_unchecked(Path::new("notes copy.txt")))
+            .exists(&crate::testing::app_path_of(Path::new("notes copy.txt")))
             .await
     );
 }
@@ -297,7 +297,7 @@ async fn a_server_side_copy_lands_on_a_temp_and_leaves_none_behind() {
     let volume = ServerCopyVolume::new("nas", true);
     volume
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.txt")), b"fresh")
+        .create_file(&crate::testing::app_path_of(Path::new("a.txt")), b"fresh")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = volume.clone();
@@ -307,7 +307,7 @@ async fn a_server_side_copy_lands_on_a_temp_and_leaves_none_behind() {
 
     let entries = volume
         .inner
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
+        .list_directory(&crate::testing::app_path_of(Path::new("")), None)
         .await
         .unwrap();
     let leftovers: Vec<&FileEntry> = entries
@@ -329,7 +329,7 @@ async fn a_cancelled_server_side_copy_leaves_no_destination_behind() {
     let volume = ServerCopyVolume::new("nas", true);
     volume
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("big.bin")), b"0123456789")
+        .create_file(&crate::testing::app_path_of(Path::new("big.bin")), b"0123456789")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = volume.clone();
@@ -361,7 +361,7 @@ async fn a_cancelled_server_side_copy_leaves_no_destination_behind() {
     assert!(
         !volume
             .inner
-            .exists(&AppPath::legacy_unchecked(Path::new("big copy.bin")))
+            .exists(&crate::testing::app_path_of(Path::new("big copy.bin")))
             .await,
         "and nothing wearing the user's chosen name survives it"
     );
@@ -472,7 +472,7 @@ impl Volume for StorePlace {
             self.copies
                 .lock()
                 .expect("test lock")
-                .push((to.as_std_legacy().into_owned(), mode));
+                .push((crate::testing::std_view(to), mode));
             if progress.checkpoint().await.is_break() {
                 return Err(VolumeError::Cancelled(to.as_str().to_owned().into()));
             }
@@ -498,7 +498,7 @@ async fn a_copy_between_two_places_of_one_account_lets_the_server_do_it() {
     let dest = StorePlace::new("archive", "acct-1");
     source
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.jpg")), b"jpeg bytes")
+        .create_file(&crate::testing::app_path_of(Path::new("a.jpg")), b"jpeg bytes")
         .await
         .unwrap();
     let source_volume: Arc<dyn Volume> = source.clone();
@@ -512,7 +512,11 @@ async fn a_copy_between_two_places_of_one_account_lets_the_server_do_it() {
     assert_eq!(bytes, 10);
     assert_eq!(dest.copies().len(), 1, "the server was asked");
     assert_eq!(dest.streamed.load(Ordering::SeqCst), 0, "and nothing streamed");
-    assert!(dest.inner.exists(&AppPath::legacy_unchecked(Path::new("a.jpg"))).await);
+    assert!(
+        dest.inner
+            .exists(&crate::testing::app_path_of(Path::new("a.jpg")))
+            .await
+    );
 }
 
 /// Another account's place is another server's namespace: streamed.
@@ -523,7 +527,7 @@ async fn a_copy_from_another_account_streams() {
     let dest = StorePlace::new("ours", "acct-2");
     source
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.jpg")), b"jpeg")
+        .create_file(&crate::testing::app_path_of(Path::new("a.jpg")), b"jpeg")
         .await
         .unwrap();
     let source_volume: Arc<dyn Volume> = source.clone();
@@ -547,7 +551,7 @@ async fn a_whole_publishing_destination_copies_straight_to_the_final_name() {
     let place = StorePlace::new("bucket", "acct-1");
     place
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.txt")), b"fresh")
+        .create_file(&crate::testing::app_path_of(Path::new("a.txt")), b"fresh")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = place.clone();
@@ -570,7 +574,7 @@ async fn a_paused_server_side_copy_parks_at_its_checkpoint() {
     let place = StorePlace::new("bucket", "acct-1");
     place
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.bin")), b"0123")
+        .create_file(&crate::testing::app_path_of(Path::new("a.bin")), b"0123")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = place.clone();
@@ -593,7 +597,12 @@ async fn a_paused_server_side_copy_parks_at_its_checkpoint() {
 
     state.pause_gate.resume();
     task.await.unwrap().unwrap();
-    assert!(place.inner.exists(&AppPath::legacy_unchecked(Path::new("b.bin"))).await);
+    assert!(
+        place
+            .inner
+            .exists(&crate::testing::app_path_of(Path::new("b.bin")))
+            .await
+    );
 }
 
 /// An ordinary destination (a local disk, an SMB share) that counts every
@@ -682,7 +691,7 @@ async fn a_destination_that_cannot_copy_from_the_source_stages_nothing_for_it() 
     let engine = TestOperations::new();
     let source = Arc::new(InMemoryVolume::new("nas"));
     source
-        .create_file(&AppPath::legacy_unchecked(Path::new("scan.pdf")), b"pages")
+        .create_file(&crate::testing::app_path_of(Path::new("scan.pdf")), b"pages")
         .await
         .unwrap();
     let dest = PlainDest::new("mac");
@@ -703,7 +712,7 @@ async fn a_destination_that_cannot_copy_from_the_source_stages_nothing_for_it() 
     );
     assert!(
         dest.inner
-            .exists(&AppPath::legacy_unchecked(Path::new("scan.pdf")))
+            .exists(&crate::testing::app_path_of(Path::new("scan.pdf")))
             .await
     );
 }
@@ -719,7 +728,7 @@ async fn a_server_side_copy_names_its_own_phase_in_the_probe() {
     let place = StorePlace::new("bucket", "acct-1");
     place
         .inner
-        .create_file(&AppPath::legacy_unchecked(Path::new("a.bin")), b"0123")
+        .create_file(&crate::testing::app_path_of(Path::new("a.bin")), b"0123")
         .await
         .unwrap();
     let as_volume: Arc<dyn Volume> = place.clone();
@@ -848,7 +857,7 @@ async fn a_folder_copied_on_the_server_counts_and_shows_every_file() {
         volume
             .inner
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/Photos/Lisbon trip/{n}.jpg"))),
+                &crate::testing::app_path_buf(&format!("/Photos/Lisbon trip/{n}.jpg")),
                 &[0xAB; 100],
             )
             .await

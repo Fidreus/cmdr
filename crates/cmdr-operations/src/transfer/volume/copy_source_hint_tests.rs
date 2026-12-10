@@ -113,7 +113,7 @@ impl Volume for PoisonedChildVolume {
         let inner = Arc::clone(&self.inner);
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if path.to_string_lossy() == name {
                 return Err(VolumeError::IoError {

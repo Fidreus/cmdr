@@ -452,7 +452,7 @@ async fn a_top_level_dir_link_is_not_merged_when_a_preview_scanned_it_as_a_folde
         .scan_for_copy_batch(
             &sources
                 .iter()
-                .map(|p| AppPath::legacy_unchecked(p).into_owned())
+                .map(|p| crate::testing::app_path_of(p))
                 .collect::<Vec<_>>(),
         )
         .await

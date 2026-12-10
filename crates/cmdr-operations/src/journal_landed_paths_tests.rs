@@ -118,7 +118,7 @@ async fn a_one_pass_extract_out_of_a_compressed_tar_records_each_landed_node() {
     std::fs::create_dir_all(&out).expect("mk out");
     let source = archive_at(&archive, ArchiveFormat::Tar(TarCodec::Gzip));
     assert!(
-        source.extraction_is_sequential(&AppPath::legacy_unchecked(&archive.join("docs"))),
+        source.extraction_is_sequential(&crate::testing::app_path_of(&archive.join("docs"))),
         "the cell walks the one-pass body"
     );
 
@@ -336,7 +336,7 @@ impl Volume for NodeReadFails {
         path: &'a AppPath,
     ) -> std::pin::Pin<Box<dyn Future<Output = Result<Option<NodeIdentity>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             Err(VolumeError::NotFound(path.display().to_string()))
         })

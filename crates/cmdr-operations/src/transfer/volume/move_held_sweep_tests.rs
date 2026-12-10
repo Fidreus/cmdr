@@ -34,7 +34,7 @@ async fn loose_files(source: &InMemoryVolume, count: usize) -> Vec<PathBuf> {
     for i in 0..count {
         let path = PathBuf::from(format!("/f{i:02}.txt"));
         source
-            .create_file(&AppPath::legacy_unchecked(&path), b"loose")
+            .create_file(&crate::testing::app_path_of(&path), b"loose")
             .await
             .unwrap();
         paths.push(path);
@@ -112,12 +112,12 @@ async fn n_loose_files_share_one_barrier_within_an_interval() {
     assert_eq!(dest.calls_to(FaultyOp::FlushWrites), 1, "one barrier, not one per file");
     for path in &sources {
         assert!(
-            dest_inner.exists(&AppPath::legacy_unchecked(path)).await,
+            dest_inner.exists(&crate::testing::app_path_of(path)).await,
             "{} landed",
             path.display()
         );
         assert!(
-            !source.exists(&AppPath::legacy_unchecked(path)).await,
+            !source.exists(&crate::testing::app_path_of(path)).await,
             "{} moved",
             path.display()
         );
@@ -250,12 +250,12 @@ async fn a_refused_closing_barrier_keeps_the_whole_batch() {
     );
     for path in &sources {
         assert!(
-            source.exists(&AppPath::legacy_unchecked(path)).await,
+            source.exists(&crate::testing::app_path_of(path)).await,
             "{}: unproven, so kept",
             path.display()
         );
         assert!(
-            dest_inner.exists(&AppPath::legacy_unchecked(path)).await,
+            dest_inner.exists(&crate::testing::app_path_of(path)).await,
             "{}: its copy landed",
             path.display()
         );
@@ -307,7 +307,7 @@ async fn a_sync_the_drive_refuses_keeps_the_whole_batch() {
     );
     for path in &sources {
         assert!(
-            source.exists(&AppPath::legacy_unchecked(path)).await,
+            source.exists(&crate::testing::app_path_of(path)).await,
             "{}: unproven, so kept",
             path.display()
         );

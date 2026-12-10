@@ -525,13 +525,13 @@ async fn tier_a_delete_volume() -> Arc<InMemoryVolume> {
     // has work left to refuse; a two-file tree would be gone either way.
     for i in 0..8 {
         vol.create_file(
-            &AppPath::legacy_unchecked(&PathBuf::from(format!("/requested/a{i}.bin"))),
+            &crate::testing::app_path_buf(&format!("/requested/a{i}.bin")),
             &vec![0xD1; 1024],
         )
         .await
         .unwrap();
         vol.create_file(
-            &AppPath::legacy_unchecked(&PathBuf::from(format!("/requested/nested/b{i}.bin"))),
+            &crate::testing::app_path_buf(&format!("/requested/nested/b{i}.bin")),
             &vec![0xD2; 1024],
         )
         .await

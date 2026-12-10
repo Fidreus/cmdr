@@ -23,8 +23,7 @@
 //! volume halves), and the archive edits' `settle_volume` choice (it picks which
 //! volume to notify after an in-zip edit, not an engine).
 
-use cmdr_fs::app_path::AppPath;
-use std::borrow::Cow;
+use cmdr_fs::app_path::AppPathBuf;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -270,7 +269,7 @@ async fn rename_preflight(volume_id: &str) -> Ran {
     match rig
         .engine
         .check_rename_permission_for_volume(
-            cmdr_fs::app_path::AppPathBuf::from_native(&only_in_memory).expect("a test path is text"),
+            AppPathBuf::from_native(&only_in_memory).expect("a test path is text"),
             id(volume_id).into(),
         )
         .await
@@ -418,6 +417,6 @@ async fn trash_with_no_local_disk_refuses_like_a_volume_without_one() {
 
 /// A fixture's `std::path` value (a scratch dir, a path the engine's `PathBuf` starts
 /// take) as the app path it names, for the volume calls: the file's one crossing.
-fn app(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
+fn app(path: &Path) -> AppPathBuf {
+    crate::testing::app_path_of(path)
 }

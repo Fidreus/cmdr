@@ -1435,8 +1435,9 @@ rename-from-ignored-source branch) and the destination path (so the rename-arriv
 `commands/rename.rs::rename_file` and `transfer/move_op/` for the pattern.
 
 **Cross-volume writes that land on a local FS** (MTP→Local, SMB→Local) announce via
-`EngineHost::announce_on(volume, path)`, which anchors the path on `volume.local_path()` and skips when the destination
-isn't a local-FS-backed volume (MTP/SMB/InMemory) — those paths can't trigger the watcher anyway.
+`EngineHost::announce_app_on(volume, path)`, which anchors the path on `volume.local_path()`
+(`wire_paths::os_key_under`) and skips when the destination isn't a local-FS-backed volume (MTP/SMB/InMemory) — those
+paths can't trigger the watcher anyway.
 
 Example placement:
 

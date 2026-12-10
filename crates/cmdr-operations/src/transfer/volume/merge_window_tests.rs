@@ -172,7 +172,7 @@ impl Volume for PoisonedLeafSource {
     {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if path.to_string_lossy() == self.poisoned {
                 return Err(VolumeError::IoError {
@@ -333,15 +333,12 @@ async fn a_cap_of_one_keeps_a_subtree_strictly_one_operation_at_a_time() {
     source.create_directory(app_path!("/album/sub")).await.unwrap();
     for index in 0..3 {
         source
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/f-{index}.bin"))),
-                b"top",
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/album/f-{index}.bin")), b"top")
             .await
             .unwrap();
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/sub/g-{index}.bin"))),
+                &crate::testing::app_path_buf(&format!("/album/sub/g-{index}.bin")),
                 b"deep",
             )
             .await
@@ -391,7 +388,7 @@ async fn deep_prompts_keep_listing_order_while_the_copies_overlap() {
     for index in 0..8 {
         dest_volume
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/out/album/f-{index:02}.bin"))),
+                &crate::testing::app_path_buf(&format!("/out/album/f-{index:02}.bin")),
                 b"old",
             )
             .await
@@ -551,7 +548,7 @@ async fn a_rolled_back_wide_window_copy_leaves_no_directory_it_created() {
         for index in 0..8 {
             source
                 .create_file(
-                    &AppPath::legacy_unchecked(Path::new(&format!("{dir}/f-{index:02}.bin"))),
+                    &crate::testing::app_path_of(Path::new(&format!("{dir}/f-{index:02}.bin"))),
                     &vec![index as u8; 8_192],
                 )
                 .await
@@ -616,7 +613,7 @@ async fn a_failing_leaf_names_itself_and_its_landed_siblings_stay_recorded() {
     for index in 0..8 {
         inner_source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/f-{index:02}.bin"))),
+                &crate::testing::app_path_buf(&format!("/album/f-{index:02}.bin")),
                 &vec![7u8; 4_096],
             )
             .await

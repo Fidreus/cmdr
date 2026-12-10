@@ -88,7 +88,7 @@ impl Volume for TakenAtLanding {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let to_app = to;
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             if to.file_name().is_some_and(|n| n == self.taken) && !self.inner.exists(to_app).await {
                 self.inner.create_file(to_app, THEIRS).await?;
@@ -366,7 +366,7 @@ impl Volume for SavedOverOurClearedName {
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             self.inner.delete(path_app).await?;
             if path == self.taken && !self.saved.swap(true, Ordering::SeqCst) {
@@ -635,7 +635,7 @@ impl Volume for WrittenIntoOurPlaceholder {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let to_app = to;
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             if to.file_name().is_some_and(|n| n == self.taken) {
                 std::fs::write(self.root.join(self.taken), THEIRS).unwrap();

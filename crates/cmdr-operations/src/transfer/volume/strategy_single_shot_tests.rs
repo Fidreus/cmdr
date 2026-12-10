@@ -102,7 +102,7 @@ impl Volume for SingleShotDest {
     /// finds nothing to remove.
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             Err(VolumeError::NotFound(path.display().to_string()))
         })
@@ -113,9 +113,9 @@ impl Volume for SingleShotDest {
         to: &'a AppPath,
         _force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
-        let from_std = from.as_std_legacy();
+        let from_std = crate::testing::std_view(from);
         let from: &Path = &from_std;
-        let to_std = to.as_std_legacy();
+        let to_std = crate::testing::std_view(to);
         let to: &Path = &to_std;
         let renames = Arc::clone(&self.renames);
         let pair = (from.to_path_buf(), to.to_path_buf());
@@ -141,7 +141,7 @@ impl Volume for SingleShotDest {
         mut stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
-        let dest_std = dest.as_std_legacy();
+        let dest_std = crate::testing::std_view(dest);
         let dest: &Path = &dest_std;
         let Some(size) = length.known() else {
             return Box::pin(async { Err(VolumeError::NotSupported) });

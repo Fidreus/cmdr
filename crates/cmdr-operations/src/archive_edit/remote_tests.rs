@@ -55,7 +55,7 @@ fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
 /// fails loudly here).
 async fn read_remote_zip(parent: &dyn Volume, path: &Path) -> HashMap<String, Vec<u8>> {
     let mut stream = parent
-        .open_read_stream(&AppPath::legacy_unchecked(path))
+        .open_read_stream(&crate::testing::app_path_of(path))
         .await
         .expect("open remote archive");
     let mut bytes = Vec::new();
@@ -80,7 +80,7 @@ async fn read_remote_zip(parent: &dyn Volume, path: &Path) -> HashMap<String, Ve
 async fn sibling_names(parent: &dyn Volume, archive_path: &Path) -> Vec<String> {
     let dir = archive_path.parent().expect("archive has a parent dir");
     parent
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(&crate::testing::app_path_of(dir), None)
         .await
         .expect("list parent dir")
         .into_iter()
@@ -102,12 +102,12 @@ async fn remote_parent_with_zip(archive_path: &Path, zip_bytes: &[u8]) -> Arc<In
     let parent = InMemoryVolume::new("Remote");
     if let Some(dir) = archive_path.parent() {
         parent
-            .create_directory(&AppPath::legacy_unchecked(dir))
+            .create_directory(&crate::testing::app_path_of(dir))
             .await
             .expect("seed parent dir");
     }
     parent
-        .create_file(&AppPath::legacy_unchecked(archive_path), zip_bytes)
+        .create_file(&crate::testing::app_path_of(archive_path), zip_bytes)
         .await
         .expect("seed remote zip");
     Arc::new(parent)
@@ -131,7 +131,7 @@ fn now_secs() -> u64 {
 /// The bytes don't matter — the reaper only lists names and mtimes, then deletes.
 async fn seed_temp(parent: &InMemoryVolume, temp_path: &Path, modified_at_secs: u64) {
     parent
-        .create_file(&AppPath::legacy_unchecked(temp_path), b"partial upload")
+        .create_file(&crate::testing::app_path_of(temp_path), b"partial upload")
         .await
         .expect("seed temp");
     parent.set_modified_at(temp_path, Some(modified_at_secs));

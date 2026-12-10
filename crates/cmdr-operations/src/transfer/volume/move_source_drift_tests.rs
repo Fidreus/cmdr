@@ -90,7 +90,7 @@ impl Volume for EditSourceAtLanding {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let to_app = to;
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             self.inner.rename(from, to_app, force).await?;
             let edit = to

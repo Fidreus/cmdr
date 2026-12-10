@@ -109,7 +109,7 @@ fn a_cancelled_edit_names_the_landing_its_stop_kept() {
     state
         .kept_landings
         .lock_ignore_poison()
-        .push(PathBuf::from("/share/bundle.zip"));
+        .push(cmdr_fs::app_path!("/share/bundle.zip").to_owned());
     let events = CollectorEventSink::new();
 
     emit_archive_terminal(
@@ -152,7 +152,7 @@ fn a_failed_edit_names_the_new_archive_its_stop_kept_beside_its_cause() {
     state
         .rescued_landings
         .lock_ignore_poison()
-        .push(PathBuf::from("/share/bundle (recovered).zip"));
+        .push(cmdr_fs::app_path!("/share/bundle (recovered).zip").to_owned());
     let events = CollectorEventSink::new();
     let cause = WriteOperationError::IoError {
         path: "/share/other.zip".to_owned(),

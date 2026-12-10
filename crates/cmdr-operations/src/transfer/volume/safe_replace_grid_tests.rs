@@ -190,7 +190,7 @@ async fn run(site: Site, arm: Arm) -> Ran {
         dest_inner.create_file(app_path!("/dest/keep.txt"), KEEP).await.unwrap();
     }
     dest_inner
-        .create_file(&AppPath::legacy_unchecked(Path::new(site.orig())), OLD)
+        .create_file(&crate::testing::app_path_of(Path::new(site.orig())), OLD)
         .await
         .unwrap();
     if let Arm::OrigTakesNothing = arm {
@@ -241,7 +241,7 @@ async fn run(site: Site, arm: Arm) -> Ran {
             Site::Extract => unreachable!("handled above"),
         };
         inner
-            .create_file(&AppPath::legacy_unchecked(Path::new(site.source_notes())), NEW)
+            .create_file(&crate::testing::app_path_of(Path::new(site.source_notes())), NEW)
             .await
             .unwrap();
         inner.set_carried_metadata(
@@ -679,7 +679,7 @@ async fn a_name_that_takes_nothing_rescues_the_new_bytes_and_keeps_the_original_
         let dir = Path::new(site.orig()).parent().expect("a parent");
         let asides: Vec<AppPathBuf> = ran
             .dest_inner
-            .list_directory(&AppPath::legacy_unchecked(dir), None)
+            .list_directory(&crate::testing::app_path_of(dir), None)
             .await
             .unwrap()
             .into_iter()
@@ -733,14 +733,14 @@ impl Volume for HoldsTheSwapRename {
         force: bool,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let to_app = to;
-        let to_std = to.as_std_legacy();
+        let to_std = crate::testing::std_view(to);
         let to: &Path = &to_std;
         if to != self.held_onto {
             return self.inner.rename(from, to_app, force);
         }
         Box::pin(async move {
             let held = read_all(&*self.inner, from).await;
-            let from_std = from.as_std_legacy();
+            let from_std = crate::testing::std_view(from);
             let from: &Path = &from_std;
             *self.held_temp.lock_ignore_poison() = Some((from.to_path_buf(), held));
             self.reached.notify_one();
@@ -771,7 +771,7 @@ impl Volume for FailsOnceTheSwapIsHeld {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path != self.fails {
             return self.inner.open_read_stream(path_app);

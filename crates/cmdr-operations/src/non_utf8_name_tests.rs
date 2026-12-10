@@ -16,7 +16,6 @@
 #![cfg(target_os = "linux")] // Only Linux makes a non-UTF-8 name (APFS refuses it, NTFS names are UTF-16)
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -148,7 +147,7 @@ fn engine_with_a_pane_on(d: &Path) -> (TestOperations, TestListingGuard) {
         .block_on(
             BenchEngine::new()
                 .local_volume("/")
-                .list_directory(&AppPath::legacy_unchecked(d), None),
+                .list_directory(&crate::testing::app_path_of(d), None),
         )
         .expect("the pane's listing");
     let guard = TestListing::new()

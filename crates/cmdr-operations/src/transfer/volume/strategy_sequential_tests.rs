@@ -248,9 +248,7 @@ async fn sequential_extract_materializes_a_nested_subtree() {
     assert_eq!(read_dest(&dest, "/out/sub/b.txt").await.unwrap(), b"bravo");
     assert_eq!(read_dest(&dest, "/out/sub/deep/c.bin").await.unwrap(), big);
     assert!(
-        !dest
-            .exists(&AppPath::legacy_unchecked(Path::new("/out/../other/x.txt")))
-            .await,
+        !dest.exists(cmdr_fs::app_path!("/other/x.txt")).await,
         "files outside the subtree are never extracted"
     );
 }
@@ -272,7 +270,7 @@ async fn sequential_extract_keeps_the_folders_dates() {
     let state = make_state(&engine);
     // The top-level folder's date arrives the way a copy's does: from the scan.
     let scan = source
-        .scan_for_copy(&AppPath::legacy_unchecked(&fixture.inner("docs")))
+        .scan_for_copy(&crate::testing::app_path_of(&fixture.inner("docs")))
         .await
         .expect("scan");
 
@@ -321,7 +319,7 @@ async fn compressed_tar_is_sequential_but_zip_is_random() {
     assert!(
         targz
             .volume()
-            .extraction_is_sequential(&AppPath::legacy_unchecked(&targz.inner("d"))),
+            .extraction_is_sequential(&crate::testing::app_path_of(&targz.inner("d"))),
         "a .tar.gz must take the one-pass path"
     );
 

@@ -225,12 +225,12 @@ pub(super) async fn remote_zip(
     let parent = InMemoryVolume::new("Remote").with_lane_key(id.clone());
     if let Some(dir) = archive_path.parent() {
         parent
-            .create_directory(&AppPath::legacy_unchecked(dir))
+            .create_directory(&crate::testing::app_path_of(dir))
             .await
             .expect("seed parent dir");
     }
     parent
-        .create_file(&AppPath::legacy_unchecked(archive_path), &zip_bytes(entries))
+        .create_file(&crate::testing::app_path_of(archive_path), &zip_bytes(entries))
         .await
         .expect("seed remote zip");
     (id, Arc::new(parent))
@@ -274,7 +274,7 @@ pub(super) async fn assert_upload_reported_honestly(
     archive_path: &Path,
 ) {
     let uploaded_size = parent
-        .get_metadata(&AppPath::legacy_unchecked(archive_path))
+        .get_metadata(&crate::testing::app_path_of(archive_path))
         .await
         .expect("stat the published archive")
         .size
@@ -303,7 +303,7 @@ pub(super) async fn assert_upload_reported_honestly(
 /// Streams the archive back out of a (remote) parent and returns one entry's bytes.
 pub(super) async fn read_remote_entry(parent: &dyn Volume, archive_path: &Path, name: &str) -> Option<Vec<u8>> {
     let mut stream = parent
-        .open_read_stream(&AppPath::legacy_unchecked(archive_path))
+        .open_read_stream(&crate::testing::app_path_of(archive_path))
         .await
         .ok()?;
     let mut bytes = Vec::new();

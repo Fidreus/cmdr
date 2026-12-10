@@ -6,8 +6,7 @@
 //! in its own module so both `volume::copy` and `volume::r#move` depend on it
 //! rather than on each other.
 
-use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
@@ -196,7 +195,7 @@ impl From<PathedVolumeError> for WriteFailure {
             (None, None) if too_long => WriteOperationError::NameTooLong { path },
             (Some(LandingAftermath::NewDataKeptAt(kept_at)), _) => WriteOperationError::NewDataKeptAt {
                 path,
-                kept_at: crate::wire_paths::path_text(&kept_at),
+                kept_at: failed_path_text(&kept_at),
                 message: ErrorDetail::of(e.error),
             },
             (Some(LandingAftermath::NotRecorded), _) => WriteOperationError::LandingNotRecorded { path },
@@ -258,19 +257,11 @@ impl FailedAt for AppPathBuf {
     }
 }
 
-/// ❗ A failure's one exit back to `std::path`: the exact bytes the error held when its path
-/// was a `std::path` (the bridge's round trip is lossless, a Linux name that isn't UTF-8
-/// included), read only by [`failed_path_text`]. ❌ Never `as_str()` or `shown()` for that text:
-/// an escaped name would read as its escape text, or with another count of U+FFFD. It goes at
-/// milestone 11 of the app-path plan, with the bridge (item 6 of `docs/specs/app-path-close.md`
-/// decides the exits' spelling).
-fn failed_native(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
-}
-
-/// The path the person reads in the error, spelled exactly as `Path::display()` spelled it.
+/// The path a failure names, as its error carries it: the app's wire spelling, escapes and
+/// all, as every text exit spells a path (`wire_paths::path_text`). A frontend sink shows an
+/// escape as U+FFFD (`withoutEscapes`, `pathHtml`); the technical details keep it raw.
 pub(crate) fn failed_path_text(path: &AppPath) -> String {
-    failed_native(path).display().to_string()
+    path.wire().into_owned()
 }
 
 /// The ways a `PathedVolumeError` comes to be, besides [`AtPath`].

@@ -100,7 +100,7 @@ async fn test_multi_file_copy_cancel_mid_flight() {
     for i in 1..=5 {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{}.bin", i))),
+                &crate::testing::app_path_buf(&format!("/{}.bin", i)),
                 &vec![0; 2_000_000],
             )
             .await
@@ -147,10 +147,7 @@ async fn test_multi_file_copy_cancel_mid_flight() {
     // assert on the COUNT, not on specific names.
     let mut total = 0;
     for i in 1..=5 {
-        if dest
-            .exists(&AppPath::legacy_unchecked(Path::new(&format!("/{}.bin", i))))
-            .await
-        {
+        if dest.exists(&crate::testing::app_path_buf(&format!("/{}.bin", i))).await {
             total += 1;
         }
     }

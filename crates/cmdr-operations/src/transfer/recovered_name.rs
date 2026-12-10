@@ -23,14 +23,12 @@
 //! cross-type aside's put-back (`volume/displaced_destination.rs`), and a
 //! remote zip edit's swap (`archive_edit::remote::swap_into_place`).
 
-use cmdr_fs::app_path::AppPath;
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
 use super::super::state::WriteOperationState;
 use super::super::types::{RecoveredOriginal, StagedLeftoverFate, StagedLeftovers, WriteOperationError};
 use super::super::unique_name::{AppNameCandidates, RESCUE_NAME_ATTEMPTS, recovered_sibling_app};
-use super::staged_paths::native_spelling;
-use super::staged_paths::{Spelled, Temp};
+use super::staged_paths::Temp;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -60,7 +58,7 @@ pub(crate) enum LandingAftermath {
     /// only complete copy of them is here now: the ` (recovered)` name, or the
     /// `.cmdr-tmp-*` temp when even that rename couldn't happen
     /// (`WriteOperationError::NewDataKeptAt`).
-    NewDataKeptAt(PathBuf),
+    NewDataKeptAt(AppPathBuf),
     /// Cmdr refused to clear the way: the landing record couldn't be confirmed
     /// on disk, so whatever held the name is still there and the temp is gone
     /// (`WriteOperationError::LandingNotRecorded`). `error` is a diagnostic only.
@@ -95,15 +93,14 @@ impl From<VolumeError> for FinalizeFailure {
 /// would fail identically under every candidate: walking eight of them would add
 /// eight timeouts to an error path the user is waiting on. A name that is merely
 /// TAKEN is the one answer a different name fixes.
-pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Path, orig: &Path) -> PathBuf {
-    let temp_app = AppPath::legacy_unchecked(temp);
+pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &AppPath, orig: &AppPath) -> AppPathBuf {
     // Split and joined by the app path: on Windows `Path` put a POSIX server's
     // `a\b.txt` rescue into `a/b (recovered).txt`, another folder.
-    let Some(recovered) = recovered_sibling_app(&AppPath::legacy_unchecked(orig)) else {
+    let Some(recovered) = recovered_sibling_app(orig) else {
         return keeps_its_temp_name(temp);
     };
-    match dest_volume.rename(&temp_app, &recovered, false).await {
-        Ok(()) => return native_spelling(&recovered).into_owned(),
+    match dest_volume.rename(temp, &recovered, false).await {
+        Ok(()) => return recovered,
         Err(VolumeError::AlreadyExists(_)) => {}
         Err(_) => return keeps_its_temp_name(temp),
     }
@@ -114,8 +111,8 @@ pub(crate) async fn rescue_out_of_temp_space(dest_volume: &dyn Volume, temp: &Pa
         let Some(candidate) = candidates.current() else {
             break;
         };
-        match dest_volume.rename(&temp_app, &candidate, false).await {
-            Ok(()) => return native_spelling(&candidate).into_owned(),
+        match dest_volume.rename(temp, &candidate, false).await {
+            Ok(()) => return candidate,
             Err(VolumeError::AlreadyExists(_)) => candidates.advance(),
             Err(_) => return keeps_its_temp_name(temp),
         }
@@ -144,15 +141,15 @@ pub(crate) enum AfterARefusedDelete {
     Unknown,
 }
 
-pub(super) async fn what_a_refused_delete_left(dest_volume: &dyn Volume, path: &Spelled) -> AfterARefusedDelete {
-    match dest_volume.get_metadata(path.app()).await {
+pub(super) async fn what_a_refused_delete_left(dest_volume: &dyn Volume, path: &AppPath) -> AfterARefusedDelete {
+    match dest_volume.get_metadata(path).await {
         Ok(_) => AfterARefusedDelete::StillThere,
         Err(VolumeError::NotFound(_)) => AfterARefusedDelete::Gone,
         Err(e) => {
             log::warn!(
                 target: "copy",
                 "landing: couldn't tell whether {} survived a refused delete ({e}), so the temp stays",
-                LogPrivate::path(path.path()), e = LogError(&e)
+                LogPrivate::path(path), e = LogError(&e)
             );
             AfterARefusedDelete::Unknown
         }
@@ -180,7 +177,7 @@ pub(super) async fn discard_unplaced_temp(dest_volume: &dyn Volume, temp: &Temp)
             log::warn!(
                 target: "copy",
                 "landing: couldn't remove the unplaced temp {} ({e}); the stale-temp sweep will",
-                LogPrivate::file_path(temp.path()), e = LogError(&e)
+                LogPrivate::file_path(temp.app()), e = LogError(&e)
             );
             false
         }
@@ -193,8 +190,8 @@ pub(super) async fn discard_unplaced_temp(dest_volume: &dyn Volume, temp: &Temp)
 /// ` (recovered)` name (by that name).
 #[derive(Debug)]
 pub(crate) struct KeptNewData {
-    pub(crate) landings: Vec<PathBuf>,
-    pub(crate) rescued: Vec<PathBuf>,
+    pub(crate) landings: Vec<AppPathBuf>,
+    pub(crate) rescued: Vec<AppPathBuf>,
 }
 
 impl KeptNewData {
@@ -214,11 +211,10 @@ impl KeptNewData {
     #[must_use]
     pub(crate) fn beside(mut self, failure: &WriteOperationError) -> Self {
         if let WriteOperationError::NewDataKeptAt { path, kept_at, .. } = failure {
-            // The error spells each path as `display()` spelled the engine's own value
-            // (`transfer_error.rs`), so it's that value's text: compared as text, a name that
-            // isn't UTF-8 (lossy in the error) matching none, as its `Path` never did.
-            self.landings.retain(|landing| landing.to_str() != Some(path.as_str()));
-            self.rescued.retain(|rescue| rescue.to_str() != Some(kept_at.as_str()));
+            // The error spells each path as `failed_path_text` spells it (`transfer_error.rs`),
+            // so it's compared as that text: the wire spelling.
+            self.landings.retain(|landing| landing.wire() != path.as_str());
+            self.rescued.retain(|rescue| rescue.wire() != kept_at.as_str());
         }
         self
     }
@@ -270,10 +266,10 @@ pub(crate) fn with_originals_kept(failure: WriteOperationError, kept: Vec<Recove
 /// data still wears a name `cleanup.rs::reap_stale_transfer_temps` matches
 /// (spared only while a ledger record holds it, as `staged_write::land` keeps
 /// its landing's).
-fn keeps_its_temp_name(temp: &Path) -> PathBuf {
+fn keeps_its_temp_name(temp: &AppPath) -> AppPathBuf {
     log::warn!(
         "rescue_out_of_temp_space: couldn't move {} to a real filename, so the new data stays under its temp name",
         LogPrivate::file_path(temp)
     );
-    temp.to_path_buf()
+    temp.to_owned()
 }

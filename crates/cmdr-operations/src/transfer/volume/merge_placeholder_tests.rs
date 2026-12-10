@@ -50,7 +50,7 @@ impl Volume for FailReadForPath {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path == self.fail_for {
             return Box::pin(async move {

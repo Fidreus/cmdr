@@ -100,31 +100,33 @@ async fn cross_volume_move_folder_merge_keeps_the_source_of_a_skipped_deep_child
 /// Builds the SOURCE half of the merge fixture under `root`.
 async fn build_merge_source_tree(vol: &Arc<dyn Volume>, root: &str) {
     let p = |rest: &str| PathBuf::from(format!("{root}{rest}"));
-    vol.create_directory(&AppPath::legacy_unchecked(&p(""))).await.unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/fresh.txt")), b"SRC-fresh")
+    vol.create_directory(&crate::testing::app_path_of(&p("")))
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/clash.txt")), b"SRC-c")
+    vol.create_file(&crate::testing::app_path_of(&p("/fresh.txt")), b"SRC-fresh")
         .await
         .unwrap();
-    vol.create_directory(&AppPath::legacy_unchecked(&p("/sub")))
+    vol.create_file(&crate::testing::app_path_of(&p("/clash.txt")), b"SRC-c")
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/sub/fresh2.txt")), b"SRC-fresh2")
+    vol.create_directory(&crate::testing::app_path_of(&p("/sub")))
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/sub/clash2.txt")), b"SRC-c2")
+    vol.create_file(&crate::testing::app_path_of(&p("/sub/fresh2.txt")), b"SRC-fresh2")
+        .await
+        .unwrap();
+    vol.create_file(&crate::testing::app_path_of(&p("/sub/clash2.txt")), b"SRC-c2")
         .await
         .unwrap();
     // Cross-type clash A: source FILE onto a dest DIRECTORY.
-    vol.create_file(&AppPath::legacy_unchecked(&p("/swap")), b"SRC-swap-file")
+    vol.create_file(&crate::testing::app_path_of(&p("/swap")), b"SRC-swap-file")
         .await
         .unwrap();
     // Cross-type clash B: source DIRECTORY onto a dest FILE.
-    vol.create_directory(&AppPath::legacy_unchecked(&p("/swap2")))
+    vol.create_directory(&crate::testing::app_path_of(&p("/swap2")))
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/swap2/inner.txt")), b"SRC-swap2-inner")
+    vol.create_file(&crate::testing::app_path_of(&p("/swap2/inner.txt")), b"SRC-swap2-inner")
         .await
         .unwrap();
 }
@@ -134,33 +136,35 @@ async fn build_merge_source_tree(vol: &Arc<dyn Volume>, root: &str) {
 /// is deliberately LARGER (so `OverwriteSmaller` reduces to Skip) and newer.
 async fn build_merge_dest_tree(vol: &Arc<dyn Volume>, root: &str) {
     let p = |rest: &str| PathBuf::from(format!("{root}{rest}"));
-    vol.create_directory(&AppPath::legacy_unchecked(&p(""))).await.unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/keep.txt")), b"DEST-keep")
+    vol.create_directory(&crate::testing::app_path_of(&p("")))
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/clash.txt")), b"DEST-clash-is-bigger")
+    vol.create_file(&crate::testing::app_path_of(&p("/keep.txt")), b"DEST-keep")
         .await
         .unwrap();
-    vol.create_directory(&AppPath::legacy_unchecked(&p("/sub")))
+    vol.create_file(&crate::testing::app_path_of(&p("/clash.txt")), b"DEST-clash-is-bigger")
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/sub/keep2.txt")), b"DEST-keep2")
+    vol.create_directory(&crate::testing::app_path_of(&p("/sub")))
+        .await
+        .unwrap();
+    vol.create_file(&crate::testing::app_path_of(&p("/sub/keep2.txt")), b"DEST-keep2")
         .await
         .unwrap();
     vol.create_file(
-        &AppPath::legacy_unchecked(&p("/sub/clash2.txt")),
+        &crate::testing::app_path_of(&p("/sub/clash2.txt")),
         b"DEST-clash2-is-bigger",
     )
     .await
     .unwrap();
     // The other half of the two cross-type clashes.
-    vol.create_directory(&AppPath::legacy_unchecked(&p("/swap")))
+    vol.create_directory(&crate::testing::app_path_of(&p("/swap")))
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/swap/inner.txt")), b"DEST-swap-inner")
+    vol.create_file(&crate::testing::app_path_of(&p("/swap/inner.txt")), b"DEST-swap-inner")
         .await
         .unwrap();
-    vol.create_file(&AppPath::legacy_unchecked(&p("/swap2")), b"DEST-swap2-file")
+    vol.create_file(&crate::testing::app_path_of(&p("/swap2")), b"DEST-swap2-file")
         .await
         .unwrap();
 }

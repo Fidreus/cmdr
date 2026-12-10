@@ -84,7 +84,7 @@ impl Volume for HeldReadSource {
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             if let Some(held) = self.held.iter().find(|held| held.path == path) {
                 let release = Arc::clone(&held.release);
@@ -191,31 +191,28 @@ async fn concurrent_merge_with_two_deep_clashes_serializes_prompts() {
     // a plain fresh file so the batch is unambiguously concurrent.
     for d in ["one", "two"] {
         source
-            .create_directory(&AppPath::legacy_unchecked(Path::new(&format!("/{d}"))))
+            .create_directory(&crate::testing::app_path_buf(&format!("/{d}")))
             .await
             .unwrap();
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{d}/clash.bin"))),
+                &crate::testing::app_path_buf(&format!("/{d}/clash.bin")),
                 &vec![1u8; 50_000],
             )
             .await
             .unwrap();
-        dest.create_directory(&AppPath::legacy_unchecked(Path::new(&format!("/{d}"))))
+        dest.create_directory(&crate::testing::app_path_buf(&format!("/{d}")))
             .await
             .unwrap();
         dest.create_file(
-            &AppPath::legacy_unchecked(Path::new(&format!("/{d}/clash.bin"))),
+            &crate::testing::app_path_buf(&format!("/{d}/clash.bin")),
             &vec![9u8; 50_000],
         )
         .await
         .unwrap();
-        dest.create_file(
-            &AppPath::legacy_unchecked(Path::new(&format!("/{d}/keep.txt"))),
-            b"KEEP",
-        )
-        .await
-        .unwrap();
+        dest.create_file(&crate::testing::app_path_buf(&format!("/{d}/keep.txt")), b"KEEP")
+            .await
+            .unwrap();
     }
     source.create_file(app_path!("/three.txt"), b"THREE").await.unwrap();
 
@@ -330,21 +327,21 @@ async fn cancel_while_queued_unblocks_both_no_hang() {
     // the dispatch mutex behind the other.
     for d in ["one", "two"] {
         source
-            .create_directory(&AppPath::legacy_unchecked(Path::new(&format!("/{d}"))))
+            .create_directory(&crate::testing::app_path_buf(&format!("/{d}")))
             .await
             .unwrap();
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{d}/clash.bin"))),
+                &crate::testing::app_path_buf(&format!("/{d}/clash.bin")),
                 &vec![1u8; 50_000],
             )
             .await
             .unwrap();
-        dest.create_directory(&AppPath::legacy_unchecked(Path::new(&format!("/{d}"))))
+        dest.create_directory(&crate::testing::app_path_buf(&format!("/{d}")))
             .await
             .unwrap();
         dest.create_file(
-            &AppPath::legacy_unchecked(Path::new(&format!("/{d}/clash.bin"))),
+            &crate::testing::app_path_buf(&format!("/{d}/clash.bin")),
             &vec![9u8; 50_000],
         )
         .await

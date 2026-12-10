@@ -7,7 +7,7 @@ The app answers each in `apps/desktop/src-tauri/src/operations_host/`.
 ## Module map
 
 One file per seam, its value types beside it; `mod.rs` holds `EngineHost` (every seam, as one value an `OpScope` shares)
-and `announce` / `announce_on`; `testing.rs` holds the fakes (`RecordingEngineEvents`, `FakeVolumes`,
+and `announce` / `announce_app_on`; `testing.rs` holds the fakes (`RecordingEngineEvents`, `FakeVolumes`,
 `RecordingOwnWrites`, `SettablePacing`, `pane_order_host`, `PaneListings`).
 
 ## Must-knows

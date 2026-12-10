@@ -6,8 +6,7 @@
 //! where, a clash at a renamed leaf, every refusal, a source pruned after
 //! admission, and undo. The native engines' half is `named_leaves_tests.rs`.
 
-use cmdr_fs::app_path::AppPath;
-use std::borrow::Cow;
+use cmdr_fs::app_path::AppPathBuf;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -1068,6 +1067,6 @@ fn under(dir: &Path, rel: &str) -> PathBuf {
 
 /// A fixture's `std::path` value (a scratch dir, a path the engine's `PathBuf` starts
 /// take) as the app path it names, for the volume calls: the file's one crossing.
-fn app(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
+fn app(path: &Path) -> AppPathBuf {
+    crate::testing::app_path_of(path)
 }

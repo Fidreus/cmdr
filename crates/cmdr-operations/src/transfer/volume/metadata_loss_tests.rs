@@ -12,7 +12,6 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -98,7 +97,7 @@ fn tag() -> Xattr {
 async fn seed(source: &InMemoryVolume, caps: MetadataCaps) {
     let file = Path::new("/file.bin");
     source
-        .create_file(&AppPath::legacy_unchecked(file), b"bytes")
+        .create_file(&crate::testing::app_path_of(file), b"bytes")
         .await
         .unwrap();
     source.set_modified_at(file, Some(MODIFIED));
@@ -113,7 +112,7 @@ async fn seed(source: &InMemoryVolume, caps: MetadataCaps) {
     );
     let album = Path::new("/album");
     source
-        .create_directory(&AppPath::legacy_unchecked(album))
+        .create_directory(&crate::testing::app_path_of(album))
         .await
         .unwrap();
     source.set_modified_at(album, Some(MODIFIED));
@@ -259,7 +258,7 @@ async fn a_plain_file_reports_nothing_anywhere() {
         let source = Arc::new(InMemoryVolume::new("Source"));
         let plain = Path::new("/plain.txt");
         source
-            .create_file(&AppPath::legacy_unchecked(plain), b"plain")
+            .create_file(&crate::testing::app_path_of(plain), b"plain")
             .await
             .unwrap();
         source.set_modified_at(plain, Some(MODIFIED));
@@ -335,7 +334,7 @@ async fn a_folder_with_only_a_quarantine_reports_nothing() {
     let source = Arc::new(InMemoryVolume::new("Source"));
     let folder = Path::new("/downloaded");
     source
-        .create_directory(&AppPath::legacy_unchecked(folder))
+        .create_directory(&crate::testing::app_path_of(folder))
         .await
         .unwrap();
     source.set_carried_metadata(
@@ -431,7 +430,7 @@ async fn a_runtime_refusal_of_nothing_worth_keeping_is_not_on_the_note() {
     let source = Arc::new(InMemoryVolume::new("Source"));
     let plain = Path::new("/plain.txt");
     source
-        .create_file(&AppPath::legacy_unchecked(plain), b"plain")
+        .create_file(&crate::testing::app_path_of(plain), b"plain")
         .await
         .unwrap();
     source.set_modified_at(plain, Some(MODIFIED));

@@ -146,13 +146,13 @@ async fn same_volume_move_pre_known_conflicts_bulk_skip() {
     // Sources in /src/, dests under /dst/. a, c are pre-known conflicts; b is fresh.
     for name in ["a.txt", "b.txt", "c.txt"] {
         volume
-            .create_file(&AppPath::legacy_unchecked(Path::new(&format!("/src/{}", name))), b"new")
+            .create_file(&crate::testing::app_path_buf(&format!("/src/{}", name)), b"new")
             .await
             .unwrap();
     }
     for name in ["a.txt", "c.txt"] {
         volume
-            .create_file(&AppPath::legacy_unchecked(Path::new(&format!("/dst/{}", name))), b"old")
+            .create_file(&crate::testing::app_path_buf(&format!("/dst/{}", name)), b"old")
             .await
             .unwrap();
     }
@@ -186,13 +186,13 @@ async fn same_volume_move_pre_known_conflicts_bulk_skip() {
     // Bulk-skipped: dest still "old", source still in /src/.
     for name in ["a.txt", "c.txt"] {
         let mut s = volume
-            .open_read_stream(&AppPath::legacy_unchecked(Path::new(&format!("/dst/{}", name))))
+            .open_read_stream(&crate::testing::app_path_buf(&format!("/dst/{}", name)))
             .await
             .unwrap();
         assert_eq!(s.next_chunk().await.unwrap().unwrap(), b"old");
         assert!(
             volume
-                .exists(&AppPath::legacy_unchecked(Path::new(&format!("/src/{}", name))))
+                .exists(&crate::testing::app_path_buf(&format!("/src/{}", name)))
                 .await
         );
     }

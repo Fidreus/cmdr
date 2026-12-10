@@ -19,7 +19,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use std::future::Future;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -117,7 +117,7 @@ impl Volume for LandingBlips {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let to_app = to;
-            let to_std = to.as_std_legacy();
+            let to_std = crate::testing::std_view(to);
             let to: &Path = &to_std;
             // Elsewhere, or onto a name that's taken (which answers as it
             // would), the rename goes through untouched and uncounted.
@@ -270,7 +270,9 @@ async fn a_cleared_name_that_never_takes_the_rename_rescues_the_bytes_after_the_
     assert_eq!(dest.renames_onto_the_name(), retry::MAX_ATTEMPTS as usize);
     assert_eq!(
         failed.aftermath.map(|aftermath| *aftermath),
-        Some(LandingAftermath::NewDataKeptAt(PathBuf::from("/a (recovered).txt")))
+        Some(LandingAftermath::NewDataKeptAt(
+            cmdr_fs::app_path!("/a (recovered).txt").to_owned()
+        ))
     );
     assert_eq!(dest.read("/a (recovered).txt").await.as_deref(), Some(PAYLOAD));
 }

@@ -90,7 +90,7 @@ pub(super) async fn try_server_side_copy(
         "try_server_side_copy: asking {} to copy {} on the server, into {}",
         LogPrivate::volume(dest_volume.name()),
         LogPrivate::file_path(source_path),
-        LogPrivate::file_path(staged.target()),
+        LogPrivate::file_path(staged.target_app()),
     );
     let progress = EngineCopyProgress {
         state,

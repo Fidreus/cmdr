@@ -105,7 +105,7 @@ impl Volume for BoundaryWalkingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             Err(VolumeError::NotFound(path.display().to_string()))
         })

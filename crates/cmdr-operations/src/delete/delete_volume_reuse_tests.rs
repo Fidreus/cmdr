@@ -412,7 +412,7 @@ async fn delete_mid_scan_listing_close() {
     // probe, the already-gone check (`outage::Removed::AlreadyGone`).
     for folder in ["/root", "/root/sub"] {
         vol.inner
-            .create_directory(&AppPath::legacy_unchecked(Path::new(folder)))
+            .create_directory(&crate::testing::app_path_of(Path::new(folder)))
             .await
             .unwrap();
     }

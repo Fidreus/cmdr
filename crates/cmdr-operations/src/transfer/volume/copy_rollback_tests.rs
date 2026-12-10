@@ -340,7 +340,7 @@ async fn make_merge_scenario(n: usize) -> (Arc<dyn Volume>, Arc<dyn Volume>) {
     for i in 0..n {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/new{}.bin", i))),
+                &crate::testing::app_path_buf(&format!("/album/new{}.bin", i)),
                 &vec![0u8; 200_000],
             )
             .await
@@ -461,7 +461,7 @@ async fn cancel_mid_merge_stream_concurrent_preserves_preexisting_dest_file() {
     for i in 0..3 {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/new{}.bin", i))),
+                &crate::testing::app_path_buf(&format!("/album/new{}.bin", i)),
                 &vec![0u8; 200_000],
             )
             .await
@@ -658,7 +658,7 @@ async fn rollback_of_a_concurrently_merged_directory_preserves_preexisting_dest_
     for i in 0..3 {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/new{i}.bin"))),
+                &crate::testing::app_path_buf(&format!("/album/new{i}.bin")),
                 &vec![0u8; 20_000],
             )
             .await

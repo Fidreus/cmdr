@@ -72,7 +72,7 @@ impl Volume for ReversedListingSource {
     {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             self.opened.lock_ignore_poison().push(path.display().to_string());
             self.inner.open_read_stream(path_app).await

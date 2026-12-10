@@ -4,9 +4,9 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::AppPathBuf;
 #[cfg(target_os = "macos")]
 use cmdr_fs::app_path::{AppName, PathArithmetic};
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -300,6 +300,6 @@ async fn a_delete_under_dot_git_refuses() {
 
 /// A fixture's `std::path` value (a scratch dir, a path the engine's `PathBuf` starts
 /// take) as the app path it names, for the volume calls: the file's one crossing.
-fn app(path: &Path) -> Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(path)
+fn app(path: &Path) -> AppPathBuf {
+    crate::testing::app_path_of(path)
 }

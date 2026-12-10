@@ -845,7 +845,7 @@ fn the_expected_index_names_what_the_reader_synthesizes() {
 async fn validation_rejects_byte_count_drift_before_parsing() {
     let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("stage"));
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("archive.zip")), b"not a ZIP")
+        .create_file(&crate::testing::app_path_of(Path::new("archive.zip")), b"not a ZIP")
         .await
         .expect("create stage");
 
@@ -868,7 +868,7 @@ async fn validation_rejects_corrupt_zip_bytes_even_when_counts_agree() {
     let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("stage"));
     let corrupt = b"PK\x03\x04truncated";
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new("archive.zip")), corrupt)
+        .create_file(&crate::testing::app_path_of(Path::new("archive.zip")), corrupt)
         .await
         .expect("create stage");
 

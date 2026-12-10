@@ -63,7 +63,7 @@ impl Volume for CountingVolume {
         on_progress: Option<&'a (dyn Fn(cmdr_fs::volume::ListingProgress) + Sync)>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         self.listed.lock().unwrap().push(path.to_path_buf());
         self.inner.list_directory(path_app, on_progress)

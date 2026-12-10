@@ -191,10 +191,7 @@ async fn test_scan_for_copy_batch_with_progress_fires_callback() {
     let boundary = cmdr_fs::volume::ScanBoundary::new(Some(&on_progress));
     let result = vol
         .scan_for_copy_batch_with_boundary(
-            &paths
-                .iter()
-                .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                .collect::<Vec<_>>(),
+            &paths.iter().map(|p| crate::testing::app_path_of(p)).collect::<Vec<_>>(),
             &boundary,
         )
         .await

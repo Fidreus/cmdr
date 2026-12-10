@@ -338,7 +338,7 @@ impl Volume for ProbeCountingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         self.count(path);
         self.inner.get_metadata(path_app)
@@ -351,7 +351,7 @@ impl Volume for ProbeCountingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         self.count(path);
         self.inner.is_directory(path_app)
@@ -361,7 +361,7 @@ impl Volume for ProbeCountingVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<EntryKind, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         self.count(path);
         self.inner.entry_kind(path_app)
@@ -601,15 +601,15 @@ impl Volume for RacingVolume {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let path_app = path;
-            let path_std = path.as_std_legacy();
+            let path_std = crate::testing::std_view(path);
             let path: &Path = &path_std;
             let listing = self.inner.list_directory(path_app, on_progress).await;
             if let Some(vanishes) = &self.vanishes_after_listing
                 && vanishes.parent() == Some(path)
-                && self.inner.exists(&AppPath::legacy_unchecked(vanishes)).await
+                && self.inner.exists(&crate::testing::app_path_of(vanishes)).await
             {
                 self.inner
-                    .delete(&AppPath::legacy_unchecked(vanishes))
+                    .delete(&crate::testing::app_path_of(vanishes))
                     .await
                     .expect("another app takes it");
             }
@@ -639,11 +639,11 @@ impl Volume for RacingVolume {
     }
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if self.delete_answers_not_found.as_deref() == Some(path) {
             return Box::pin(async move {
-                let path_std = path_app.as_std_legacy();
+                let path_std = crate::testing::std_view(path_app);
                 let path: &Path = &path_std;
                 Err(VolumeError::NotFound(path.display().to_string()))
             });

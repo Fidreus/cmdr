@@ -188,7 +188,7 @@ impl<V: Volume + 'static> FaultyVolume<V> {
             ArmedFault {
                 nth,
                 error,
-                at: Some(AppPath::legacy_unchecked(&at.into()).into_owned()),
+                at: Some(crate::testing::app_path_of(&at.into())),
             },
         );
         self

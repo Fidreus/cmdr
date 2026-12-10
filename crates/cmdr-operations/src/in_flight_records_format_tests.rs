@@ -15,11 +15,10 @@ fn volume_path(text: &str) -> AppPathBuf {
     AppPathBuf::parse(text, PathFlavor::Posix).expect("a POSIX volume path")
 }
 
-/// `text` as the unnormalized value a caller's bridge made of it (a trailing `/`, a `//`,
-/// a `.` or `..` kept), so the matching pins below ask exactly what they asked when
-/// `names` took `std::path` values.
+/// `text` as the unnormalized value a row door keeps (a trailing `/`, a `//`, a `.`), so
+/// the matching pins below ask exactly what they asked when `names` took `std::path` values.
 fn bridged(text: &str) -> std::borrow::Cow<'_, AppPath> {
-    AppPath::legacy_unchecked(Path::new(text))
+    AppPath::from_listed_row(text).expect("a spelling the row door keeps")
 }
 
 /// A record of `kind` at `path` in `home`, every path in the space that home keeps.
@@ -277,5 +276,6 @@ fn a_volume_space_record_matches_by_components() {
     assert!(record.names("smb-testnas", unused_root, &bridged("/srv/a/b")));
     assert!(record.names("smb-testnas", unused_root, &bridged("/srv/a/b/")));
     assert!(record.names("smb-testnas", unused_root, &bridged("/srv//a/./b")));
-    assert!(!record.names("smb-testnas", unused_root, &bridged("/srv/a/../a/b")));
+    // A climb names nothing a record can match: no app path holds one (the row door refuses it).
+    assert!(AppPath::from_listed_row("/srv/a/../a/b").is_err());
 }

@@ -15,21 +15,20 @@
 //! `crates/cmdr-operations/src/overwrite.rs::DisplacedEntry`.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::super::super::in_flight_temps::{self, ItemKind, NotOnDisk, TrackedRecord, VolumeHome};
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::{KeptAsideReason, RecoveredOriginal};
 use super::super::recovered_name::{rescue_out_of_temp_space, take_kept_originals};
-use super::super::staged_paths::{native_spelling, typed_aside};
+use super::super::staged_paths::aside_sibling;
 use super::super::volume_outage::{OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
 use super::cleanup::{TreeRemoval, remove_tree};
 use super::transfer_error::{FailedAt, PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::staging::StagingTemp;
+use cmdr_fs::staging::StagingClaim;
 use cmdr_fs::volume::{Volume, VolumeError};
 
 /// The destination an Overwrite is about to replace, renamed out of the way
@@ -52,8 +51,7 @@ use cmdr_fs::volume::{Volume, VolumeError};
 /// only), so an aside nothing could put back survives for the user to find.
 #[must_use = "an aside nobody settles stays under its scratch name until the next launch's sweep"]
 pub(crate) struct DisplacedDestination {
-    aside: StagingTemp,
-    original: PathBuf,
+    _aside: StagingClaim,
     /// The two paths in the volume's own spelling, made once ([`Self::new`]): every
     /// volume call here addresses one of them.
     aside_app: AppPathBuf,
@@ -74,8 +72,8 @@ pub(crate) struct DisplacedDestination {
 impl std::fmt::Debug for DisplacedDestination {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DisplacedDestination")
-            .field("aside", &self.aside.path())
-            .field("original", &self.original)
+            .field("aside", &self.aside_app)
+            .field("original", &self.original_app)
             .field("is_directory", &self.is_directory)
             .finish()
     }
@@ -220,20 +218,13 @@ fn retire(state: &Arc<WriteOperationState>, record: Option<&TrackedRecord<AppPat
     }
 }
 
-/// The `.cmdr-temp-*` aside beside `original` and its app spelling: minted by the
-/// app path's own split and join (a POSIX server's `a\b.txt` sets aside BESIDE
-/// itself on Windows too, where `Path` minted it inside a folder `a`), else, for a
-/// path the typed mint leaves alone (a bridge value, an escape-range name), through
-/// `std::path` as it always was.
-fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingTemp, AppPathBuf) {
-    let uuid = cmdr_fs::staging::scratch_uuid();
-    if let Some((app, name)) = typed_aside(original, uuid) {
-        let path = native_spelling(&app).into_owned();
-        return (StagingTemp::adopt_named(path, name, state.liveness_token()), app);
-    }
-    let aside = StagingTemp::mint_aside(&native_spelling(original), uuid, state.liveness_token());
-    let app = AppPath::legacy_unchecked(aside.path()).into_owned();
-    (aside, app)
+/// The `.cmdr-temp-*` aside beside `original`, claimed as in flight: minted by the
+/// app path's own split and join (`staged_paths::aside_sibling`), so a POSIX server's
+/// `a\b.txt` sets aside BESIDE itself on Windows too, where `Path` minted it inside a
+/// folder `a`.
+fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingClaim, AppPathBuf) {
+    let (app, name) = aside_sibling(original, cmdr_fs::staging::scratch_uuid());
+    (StagingClaim::new(name, state.liveness_token()), app)
 }
 
 /// Where [`DisplacedDestination::restore`] left an original that couldn't go
@@ -241,7 +232,7 @@ fn mint_aside(original: &AppPath, state: &Arc<WriteOperationState>) -> (StagingT
 /// path to the [`RecoveredOriginal`] the person reads.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct KeptAside {
-    pub(crate) at: PathBuf,
+    pub(crate) at: AppPathBuf,
     pub(crate) reason: KeptAsideReason,
 }
 
@@ -251,7 +242,7 @@ impl KeptAside {
     pub(crate) fn of(&self, path: &(impl FailedAt + ?Sized)) -> RecoveredOriginal {
         RecoveredOriginal {
             path: failed_path_text(&path.failed_at()),
-            kept_at: crate::wire_paths::path_text(&self.at),
+            kept_at: failed_path_text(&self.at),
             reason: self.reason,
         }
     }
@@ -260,7 +251,7 @@ impl KeptAside {
 impl DisplacedDestination {
     /// Holds `aside` as the place `original_app` goes, both spelled for the volume.
     fn new(
-        aside: StagingTemp,
+        aside: StagingClaim,
         aside_app: AppPathBuf,
         original_app: &AppPath,
         is_directory: bool,
@@ -270,8 +261,7 @@ impl DisplacedDestination {
         Self {
             aside_app,
             original_app: original_app.to_owned(),
-            aside,
-            original: native_spelling(original_app).into_owned(),
+            _aside: aside,
             is_directory,
             record,
             state: Arc::clone(state),
@@ -300,12 +290,7 @@ impl DisplacedDestination {
         Ok(Self::new(aside, aside_app, original_app, false, record, state))
     }
 
-    /// Where the original goes (or went).
-    pub(crate) fn aside_path(&self) -> &Path {
-        self.aside.path()
-    }
-
-    /// [`aside_path`](Self::aside_path) as the volume addresses it.
+    /// Where the original goes (or went), as the volume addresses it.
     pub(crate) fn aside_app(&self) -> &AppPath {
         &self.aside_app
     }
@@ -322,8 +307,7 @@ impl DisplacedDestination {
     /// as where the original is (`WriteOperationState::kept_originals`), so the
     /// person whose file's name is empty knows where it went.
     pub(crate) fn keep_for_arrival(self) {
-        let kept_at = self.aside.path().to_path_buf();
-        self.report_kept_at(&kept_at);
+        self.report_kept_at(&self.aside_app);
         self.keep_record_for_arrival();
     }
 
@@ -337,12 +321,12 @@ impl DisplacedDestination {
 
     /// Notes that the original sits at `kept_at`, for the operation's terminal
     /// event to name.
-    fn report_kept_at(&self, kept_at: &Path) {
+    fn report_kept_at(&self, kept_at: &AppPath) {
         self.state
             .kept_originals
             .lock_ignore_poison()
-            .push(RecoveredOriginal::new(
-                &self.original,
+            .push(RecoveredOriginal::at(
+                &self.original_app,
                 kept_at,
                 KeptAsideReason::ReplaceInterrupted,
             ));
@@ -368,7 +352,7 @@ impl DisplacedDestination {
                 log::warn!(
                     target: "copy",
                     "couldn't remove the displaced destination at {}: {e}. It keeps its record.",
-                    LogPrivate::path(self.aside.path()), e = LogError(&e)
+                    LogPrivate::path(&self.aside_app), e = LogError(&e)
                 );
                 if let Some(record) = self.record {
                     in_flight_temps::keep_for_arrival(&self.state, record);
@@ -397,8 +381,8 @@ impl DisplacedDestination {
                 log::warn!(
                     target: "copy",
                     "couldn't put {} back at {}: {e}",
-                    LogPrivate::path(self.aside.path()),
-                    LogPrivate::path(&self.original), e = LogError(&e)
+                    LogPrivate::path(&self.aside_app),
+                    LogPrivate::path(&self.original_app), e = LogError(&e)
                 );
                 false
             }
@@ -437,7 +421,7 @@ impl DisplacedDestination {
                 Err(VolumeError::NotFound(_)) => result = Ok(()),
                 Ok(_) => result = volume.rename(&self.aside_app, &self.original_app, false).await,
                 Err(_) => {
-                    let at = self.aside.path().to_path_buf();
+                    let at = self.aside_app.clone();
                     self.keep_record_for_arrival();
                     return Some(KeptAside {
                         at,
@@ -455,14 +439,14 @@ impl DisplacedDestination {
                 log::warn!(
                     target: "copy",
                     "couldn't put {} back at {}: {e}",
-                    LogPrivate::path(self.aside.path()),
-                    LogPrivate::path(&self.original), e = LogError(&e)
+                    LogPrivate::path(&self.aside_app),
+                    LogPrivate::path(&self.original_app), e = LogError(&e)
                 );
-                let kept_at = rescue_out_of_temp_space(volume.as_ref(), self.aside.path(), &self.original).await;
+                let kept_at = rescue_out_of_temp_space(volume.as_ref(), &self.aside_app, &self.original_app).await;
                 // The rescue either gave the bytes a real name or left them on
                 // the aside. Still on the aside means the sweep is the next one
                 // to try, so the record stays.
-                if kept_at == self.aside.path() {
+                if kept_at == self.aside_app {
                     if let Some(record) = self.record {
                         in_flight_temps::keep_for_arrival(&self.state, record);
                     }

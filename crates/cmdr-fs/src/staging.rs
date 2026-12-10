@@ -253,9 +253,51 @@ static ACTIVE_TEMPS: LazyLock<Mutex<HashMap<String, Vec<StagingOwner>>>> = LazyL
 #[derive(Debug)]
 pub struct StagingTemp {
     path: PathBuf,
-    /// The registry key, kept so `Drop` doesn't have to re-derive it from
-    /// `path`. `None` when the path had no filename and nothing was registered.
+    /// The registration, kept so `Drop` doesn't have to re-derive it from `path`.
+    _claim: StagingClaim,
+}
+
+/// A scratch file NAME counted as in flight for as long as this guard lives: the
+/// registration behind [`StagingTemp`], for a volume engine that addresses its temp as
+/// an app path and names it by the app path's own split
+/// (`temp_sibling_name_with_uuid`), so no `std::path` value is involved. A POSIX
+/// server's `a\b.cmdr-tmp-<uuid>` is ONE name on Windows too, and the listing names it so.
+#[derive(Debug)]
+pub struct StagingClaim {
+    /// The registry key. `None` when nothing was registered (a path with no filename).
     name: Option<String>,
+}
+
+impl StagingClaim {
+    /// Registers `name` as in flight for `owner`.
+    pub fn new(name: String, owner: StagingOwner) -> Self {
+        Self::register(Some(name), owner)
+    }
+
+    fn register(name: Option<String>, owner: StagingOwner) -> Self {
+        if let Some(name) = &name {
+            ACTIVE_TEMPS
+                .lock_ignore_poison()
+                .entry(name.clone())
+                .or_default()
+                .push(owner);
+        }
+        Self { name }
+    }
+}
+
+impl Drop for StagingClaim {
+    fn drop(&mut self) {
+        let Some(name) = self.name.take() else { return };
+        let mut active = ACTIVE_TEMPS.lock_ignore_poison();
+        let Some(owners) = active.get_mut(&name) else { return };
+        // Which claim goes is irrelevant: every claim on one name comes from the
+        // same operation, so they're interchangeable for liveness.
+        owners.pop();
+        if owners.is_empty() {
+            active.remove(&name);
+        }
+    }
 }
 
 impl StagingTemp {
@@ -296,46 +338,15 @@ impl StagingTemp {
     /// to the writer).
     pub fn adopt(path: PathBuf, owner: StagingOwner) -> Self {
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
-        Self::register(path, name, owner)
-    }
-
-    /// Takes ownership of the scratch file at `path`, registered under `name`,
-    /// its last name as the caller split it: for a temp a volume engine names
-    /// with an app path's own join (`temp_sibling_name_with_uuid`), whose last
-    /// name `Path::file_name` would split on Windows (a POSIX server's
-    /// `a\b.cmdr-tmp-<uuid>` is ONE name there, and the listing names it so).
-    pub fn adopt_named(path: PathBuf, name: String, owner: StagingOwner) -> Self {
-        Self::register(path, Some(name), owner)
-    }
-
-    fn register(path: PathBuf, name: Option<String>, owner: StagingOwner) -> Self {
-        if let Some(name) = &name {
-            ACTIVE_TEMPS
-                .lock_ignore_poison()
-                .entry(name.clone())
-                .or_default()
-                .push(owner);
+        Self {
+            path,
+            _claim: StagingClaim::register(name, owner),
         }
-        Self { path, name }
     }
 
     /// Where the bytes go.
     pub fn path(&self) -> &Path {
         &self.path
-    }
-}
-
-impl Drop for StagingTemp {
-    fn drop(&mut self) {
-        let Some(name) = self.name.take() else { return };
-        let mut active = ACTIVE_TEMPS.lock_ignore_poison();
-        let Some(owners) = active.get_mut(&name) else { return };
-        // Which claim goes is irrelevant: every claim on one name comes from the
-        // same operation, so they're interchangeable for liveness.
-        owners.pop();
-        if owners.is_empty() {
-            active.remove(&name);
-        }
     }
 }
 

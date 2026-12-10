@@ -75,7 +75,7 @@ impl Volume for FailReadForPathVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path == self.fail_for {
             return Box::pin(async move {
@@ -115,7 +115,7 @@ impl Volume for RefuseIsDirectoryForPathVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path == self.fail_for {
             return Box::pin(async move {
@@ -300,7 +300,7 @@ async fn merge_batch(n: usize) -> (Arc<InMemoryVolume>, Arc<dyn Volume>, Vec<Pat
     for i in 0..n {
         source
             .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/album/new{i}.bin"))),
+                &crate::testing::app_path_buf(&format!("/album/new{i}.bin")),
                 &vec![0u8; 20_000],
             )
             .await
@@ -628,13 +628,13 @@ async fn a_directory_source_takes_no_slot_from_the_file_window() {
     let source = Arc::new(InMemoryVolume::new("Source").with_space_info(10_000_000, 10_000_000));
     for dir in ["d1", "d2"] {
         source
-            .create_directory(&AppPath::legacy_unchecked(Path::new(&format!("/{dir}"))))
+            .create_directory(&crate::testing::app_path_buf(&format!("/{dir}")))
             .await
             .unwrap();
         for i in 0..3 {
             source
                 .create_file(
-                    &AppPath::legacy_unchecked(Path::new(&format!("/{dir}/leaf{i}.bin"))),
+                    &crate::testing::app_path_buf(&format!("/{dir}/leaf{i}.bin")),
                     &vec![7u8; 10_000],
                 )
                 .await
@@ -697,10 +697,7 @@ async fn a_conflict_resolution_failure_comes_back_in_the_outcome() {
     let source_inner = Arc::new(InMemoryVolume::new("Source").with_space_info(10_000_000, 10_000_000));
     for name in ["a.txt", "b.txt", "c.txt"] {
         source_inner
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{name}"))),
-                &vec![7u8; 20_000],
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/{name}")), &vec![7u8; 20_000])
             .await
             .unwrap();
     }
@@ -762,7 +759,7 @@ impl Volume for MisbehaveOnOpenVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if self.misbehave_for.as_deref().is_some_and(|p| p != path) {
             return self.inner.open_read_stream(path_app);
@@ -770,7 +767,7 @@ impl Volume for MisbehaveOnOpenVolume {
         let panics = self.panics;
         let parked = Arc::clone(&self.parked);
         Box::pin(async move {
-            let path_std = path_app.as_std_legacy();
+            let path_std = crate::testing::std_view(path_app);
             let path: &Path = &path_std;
             assert!(!panics, "simulated bug while opening {}", path.display());
             std::future::pending::<()>().await;
@@ -786,10 +783,7 @@ async fn misbehaving_batch(misbehave_for: Option<&str>, panics: bool) -> (Arc<Mi
     let inner = Arc::new(InMemoryVolume::new("Source").with_space_info(10_000_000, 10_000_000));
     for name in ["a.txt", "b.txt", "c.txt"] {
         inner
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/{name}"))),
-                &vec![7u8; 20_000],
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/{name}")), &vec![7u8; 20_000])
             .await
             .unwrap();
     }
@@ -827,7 +821,7 @@ async fn a_task_that_panics_comes_back_as_the_operations_failure() {
     }
     for landed in run.copied_paths() {
         assert!(
-            dest.exists(&AppPath::legacy_unchecked(&landed)).await,
+            dest.exists(&crate::testing::app_path_of(&landed)).await,
             "the rollback ledger names only what landed: {}",
             landed.display()
         );
@@ -893,7 +887,7 @@ impl Volume for FailReadOnCueVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<Box<dyn VolumeReadStream>, VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         if path != self.fail_for {
             return self.inner.open_read_stream(path_app);

@@ -100,7 +100,7 @@ impl Volume for VanishedVolume {
 
 /// The refusal a missing `path` gets, naming it as `Path::display` did.
 fn not_found(path: &AppPath) -> VolumeError {
-    VolumeError::NotFound(path.as_std_legacy().display().to_string())
+    VolumeError::NotFound(crate::testing::std_view(path).display().to_string())
 }
 
 fn fresh_state() -> Arc<ScanPreviewState> {

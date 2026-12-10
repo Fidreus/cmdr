@@ -8,6 +8,13 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 3h, the staged-write layer and the test tail.
+        [qr/StagingClaim|scratch_sibling|aside_sibling|Temp::claiming|target_app|kept_landings|rescued_landings|NewDataKeptAt|rescue_out_of_temp_space|keeps_its_temp_name|KeptAside|RecoveredOriginal::at|announce_app_on|announce_on|final_path|aside_app|_aside|failed_path_text|failed_native|landing\.wire|rescue\.wire/,
+            'C18-staged-typed', 'the staged-write layer holds its temp, its final name, its aside, and what it kept as app paths end to end; a text exit reads `failed_path_text`, the wire spelling'],
+        [qr/testing::std_view/,
+            'T10-double-view', 'a fault-injection double keys its faults by `testing::std_view` (the plain native spelling, else the wire text), ❌ never the bridge'],
+        [qr/app_path_of|app_path_buf|app_path!|from_listed_row/,
+            'T11-typed-test-input', 'a cell names its path typed: `app_path!` for a literal, `app_path_buf` for built text, `app_path_of` for a native value, the row door for a non-canonical pin'],
         # Wave 3g, the archive volume's one constructor.
         [qr/ArchiveVolume::new_at|std_view|EntryPath|into_app\(\)|inner_path\(archive|a_relative_inner_path_names_no_entry|in_archive\(|bundle\.zip/,
             'C17-archive-new-typed', '`ArchiveVolume::new_at` is the one constructor: a cell hands it a typed archive path (`app_path_of` for a native one, `app_path!` for a literal, `under_root` for a suite\'s relative one) and names inner paths under its root'],

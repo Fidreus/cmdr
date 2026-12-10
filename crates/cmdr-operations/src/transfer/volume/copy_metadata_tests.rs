@@ -8,7 +8,6 @@
 //! pass. The contract: `DETAILS.md` § "Copies keep the source's metadata".
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
-use cmdr_fs::app_path::AppPath;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -70,7 +69,7 @@ async fn a_routed_mode_lands_folded_with_no_source_stat() {
     for (name, mode) in [("run.sh", 0o755), ("private.txt", 0o600), ("modeless.txt", 0)] {
         let path = PathBuf::from("/").join(name);
         source
-            .create_file(&AppPath::legacy_unchecked(&path), b"#!/bin/sh\n")
+            .create_file(&crate::testing::app_path_of(&path), b"#!/bin/sh\n")
             .await
             .unwrap();
         let carried = CarriedMetadata {
@@ -116,7 +115,7 @@ async fn a_routed_mode_lands_folded_with_no_source_stat() {
 #[cfg(target_os = "macos")]
 mod birth {
     use cmdr_fs::app_path;
-    use cmdr_fs::app_path::AppPath;
+
     use std::time::UNIX_EPOCH;
 
     use super::*;
@@ -148,19 +147,19 @@ mod birth {
         let album = PathBuf::from("/album");
         let inner = album.join("inner");
         source
-            .create_directory(&AppPath::legacy_unchecked(&album))
+            .create_directory(&crate::testing::app_path_of(&album))
             .await
             .unwrap();
         source
-            .create_directory(&AppPath::legacy_unchecked(&inner))
+            .create_directory(&crate::testing::app_path_of(&inner))
             .await
             .unwrap();
         source
-            .create_file(&AppPath::legacy_unchecked(&album.join("photo.bin")), b"photo")
+            .create_file(&crate::testing::app_path_of(&album.join("photo.bin")), b"photo")
             .await
             .unwrap();
         source
-            .create_file(&AppPath::legacy_unchecked(&inner.join("deep.bin")), b"deep")
+            .create_file(&crate::testing::app_path_of(&inner.join("deep.bin")), b"deep")
             .await
             .unwrap();
         source.set_carried_metadata(&album.join("photo.bin"), born(PHOTO_BORN));

@@ -16,6 +16,7 @@
 use super::*;
 use crate::types::PermissionRefusal;
 use cmdr_fs::volume::LockedContainer;
+use std::path::Path;
 
 #[test]
 fn test_map_volume_error_not_found() {
@@ -619,9 +620,9 @@ fn where_the_new_data_is_outranks_a_lost_connection() {
         volume_name: "Testnas".to_string(),
         gave_up_after: None,
     }));
-    error.aftermath = Some(Box::new(LandingAftermath::NewDataKeptAt(PathBuf::from(
-        "/smb/share/a (recovered).jpg",
-    ))));
+    error.aftermath = Some(Box::new(LandingAftermath::NewDataKeptAt(
+        cmdr_fs::app_path!("/smb/share/a (recovered).jpg").to_owned(),
+    )));
 
     assert!(
         matches!(&WriteFailure::from(error).error, WriteOperationError::NewDataKeptAt { kept_at, .. } if kept_at == "/smb/share/a (recovered).jpg"),
@@ -783,9 +784,10 @@ fn a_destination_refusing_a_name_over_every_limit_says_too_long() {
 }
 
 /// A failure at a path the OS spelled (read at the native row door) leaves with its exact bytes,
-/// and the person reads what `Path::display()` read: a Linux name that isn't UTF-8, a real
-/// name holding a LITERAL escape-range code point (the row door escapes it on the way in, so an
-/// `as_str()` exit would name a different file), and a trailing `/` (`Path ==` ignores it).
+/// and its text is the path's wire spelling, escapes and all, as every text exit spells one (a
+/// frontend sink shows an escape as U+FFFD): a Linux name that isn't UTF-8, a real name holding
+/// a LITERAL escape-range code point (the row door escapes it on the way in, so an `as_str()`
+/// exit would name a different file), and a trailing `/` (`Path ==` ignores it).
 #[test]
 fn a_failed_path_leaves_with_the_bytes_it_came_in_with() {
     use std::ffi::OsStr;
@@ -802,11 +804,11 @@ fn a_failed_path_leaves_with_the_bytes_it_came_in_with() {
             VolumeError::FileInUse("held".into()),
         );
         assert_eq!(
-            failed_native(&error.path).as_os_str().as_bytes(),
+            error.path.to_native_bytes().expect("a POSIX host spells it").as_ref(),
             bytes,
             "bytes of {native:?}"
         );
-        let shown = native.display().to_string();
+        let shown = error.path.wire().into_owned();
         assert!(
             matches!(&WriteFailure::from(error).error, WriteOperationError::FileInUse { path } if *path == shown),
             "the person reads {shown:?}"

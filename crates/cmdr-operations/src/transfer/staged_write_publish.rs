@@ -20,7 +20,8 @@ use super::super::super::state::WriteOperationState;
 use super::super::super::types::RecoveredOriginal;
 use super::super::volume::{DisplacedDestination, displace_destination};
 use super::landing::holds_our_size;
-use super::{Spelled, StagedWrite, Temp, home_of};
+use super::{StagedWrite, Temp, home_of};
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -62,7 +63,7 @@ enum Replacing {
 struct Publish {
     state: Arc<WriteOperationState>,
     temp: Temp,
-    final_path: Spelled,
+    final_path: AppPathBuf,
     /// The byte count the write confirmed: what a whole temp holds.
     size: u64,
     /// The staged write's ledger home.
@@ -110,7 +111,7 @@ impl StagedWrite {
                 recovered: None,
             }));
         };
-        match displace_destination(&self.state, dest_volume, self.final_path.app(), false).await {
+        match displace_destination(&self.state, dest_volume, &self.final_path, false).await {
             Ok(displaced) => {
                 self.publish(temp, size, Replacing::SetAside(displaced.map(Box::new)))
                     .rename(dest_volume)
@@ -141,7 +142,7 @@ impl Publish {
     /// The rename that publishes the bytes.
     async fn rename(self, dest_volume: &Arc<dyn Volume>) -> Result<(), PublishError> {
         let force = matches!(self.replacing, Replacing::Atomically);
-        match dest_volume.rename(self.temp.app(), self.final_path.app(), force).await {
+        match dest_volume.rename(self.temp.app(), &self.final_path, force).await {
             Ok(()) => {
                 self.published(dest_volume).await;
                 Ok(())
@@ -150,7 +151,7 @@ impl Publish {
                 log::info!(
                     target: "copy",
                     "publish: {} was cut off on the transport ({error}); settling it once the destination is back",
-                    LogPrivate::file_path(self.final_path.path()), error = LogError(&error),
+                    LogPrivate::file_path(&self.final_path), error = LogError(&error),
                 );
                 Err(PublishError::CutOff(Box::new(CutOffPublish { publish: self, error })))
             }
@@ -179,7 +180,7 @@ impl Publish {
             Replacing::SetAside(Some(displaced)) => displaced
                 .restore(dest_volume)
                 .await
-                .map(|kept| kept.of(self.final_path.app())),
+                .map(|kept| kept.of(&self.final_path)),
             Replacing::SetAside(None) | Replacing::Atomically => None,
         };
         match dest_volume.delete(self.temp.app()).await {
@@ -191,7 +192,7 @@ impl Publish {
             Err(e) => log::debug!(
                 target: "copy",
                 "publish: couldn't remove the unpublished temp {}, leaving it listed: {e}",
-                LogPrivate::file_path(self.temp.path()), e = LogError(&e),
+                LogPrivate::file_path(self.temp.app()), e = LogError(&e),
             ),
         }
         PublishFailure { error, recovered }
@@ -208,8 +209,8 @@ pub(crate) struct CutOffPublish {
 impl std::fmt::Debug for CutOffPublish {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CutOffPublish")
-            .field("temp", &self.publish.temp.path())
-            .field("final_path", &self.publish.final_path.path())
+            .field("temp", &self.publish.temp.app())
+            .field("final_path", &self.publish.final_path)
             .field("error", &self.error)
             .finish()
     }
@@ -262,13 +263,11 @@ impl CutOffPublish {
             Ok(entry) if !entry.is_directory && !entry.is_symlink && entry.size == Some(publish.size) => {
                 publish.rename(dest_volume).await.into()
             }
-            Err(VolumeError::NotFound(_))
-                if holds_our_size(dest_volume, publish.final_path.app(), publish.size).await =>
-            {
+            Err(VolumeError::NotFound(_)) if holds_our_size(dest_volume, &publish.final_path, publish.size).await => {
                 log::info!(
                     target: "copy",
                     "publish: {} was published before the drop swallowed the reply; counting it done",
-                    LogPrivate::file_path(publish.final_path.path()),
+                    LogPrivate::file_path(&publish.final_path),
                 );
                 publish.published(dest_volume).await;
                 Republished::Published

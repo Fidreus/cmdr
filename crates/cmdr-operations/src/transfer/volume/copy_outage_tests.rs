@@ -378,10 +378,7 @@ async fn a_deep_clash_that_outlasts_its_outage_says_it_lost_the_connection() {
     inner.create_directory(app_path!("/batch")).await.unwrap();
     for n in 0..2 {
         inner
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/batch/f{n}.txt"))),
-                b"old",
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/batch/f{n}.txt")), b"old")
             .await
             .unwrap();
     }

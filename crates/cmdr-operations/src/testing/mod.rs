@@ -60,6 +60,15 @@ pub fn app_path_of(path: &std::path::Path) -> cmdr_fs::app_path::AppPathBuf {
     }
 }
 
+/// A test double's `std::path` view of `path`, for a fault-injection wrapper that keys its
+/// faults and its `std::fs` peeks by `std::path` values a cell built: the plain native
+/// spelling where this host has one (`wire_paths::os_key`: a scratch dir's exact bytes, `C:\…`
+/// on Windows), else the wire text (a share's or phone's POSIX `/x` on Windows, a relative
+/// spelling), as the cell's own literals spell it.
+pub fn std_view(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
+    crate::wire_paths::os_key(path).unwrap_or_else(|| PathBuf::from(&*path.wire()))
+}
+
 /// The `std::path` value a start hands its bodies for `path` (`wire_paths::engine_path`, the
 /// production crossing), for a cell that pins a host's whole door: its edge reading, then this.
 pub fn engine_path_of(path: &cmdr_fs::app_path::AppPath) -> PathBuf {

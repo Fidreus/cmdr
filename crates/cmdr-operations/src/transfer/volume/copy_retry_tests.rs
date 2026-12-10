@@ -123,7 +123,7 @@ impl Volume for FlakyMergeDest {
         path: &'a AppPath,
     ) -> StdPin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         let path_app = path;
-        let path_std = path.as_std_legacy();
+        let path_std = crate::testing::std_view(path);
         let path: &Path = &path_std;
         let is_temp = path
             .file_name()
@@ -179,7 +179,7 @@ impl Volume for FlakyMergeDest {
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
     ) -> StdPin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
         let dest_app = dest;
-        let dest_std = dest.as_std_legacy();
+        let dest_std = crate::testing::std_view(dest);
         let dest: &Path = &dest_std;
         let Some(size) = length.known() else {
             return Box::pin(async { Err(VolumeError::NotSupported) });

@@ -143,10 +143,7 @@ async fn cross_volume_move_emits_scan_phase_tallies_during_walk() {
     let payload = vec![0u8; 4096];
     for i in 0..4 {
         source
-            .create_file(
-                &AppPath::legacy_unchecked(Path::new(&format!("/a_{}.bin", i))),
-                &payload,
-            )
+            .create_file(&crate::testing::app_path_buf(&format!("/a_{}.bin", i)), &payload)
             .await
             .unwrap();
     }

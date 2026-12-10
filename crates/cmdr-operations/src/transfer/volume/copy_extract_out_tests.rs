@@ -561,7 +561,7 @@ mod quarantine {
 
         let source = local_archive_volume(&archive, cmdr_archive::ArchiveFormat::Tar(cmdr_archive::TarCodec::Gzip));
         assert!(
-            source.extraction_is_sequential(&AppPath::legacy_unchecked(&archive.join("docs"))),
+            source.extraction_is_sequential(&crate::testing::app_path_of(&archive.join("docs"))),
             "the fixture must take the one-pass path"
         );
         let sources = [archive.join("top.txt"), archive.join("docs")];

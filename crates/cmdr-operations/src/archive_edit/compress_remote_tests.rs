@@ -53,7 +53,7 @@ fn local_source_with(files: &[(&str, &[u8])]) -> (tempfile::TempDir, Arc<dyn Vol
 async fn sibling_names(parent: &dyn Volume, archive_path: &Path) -> Vec<String> {
     let dir = archive_path.parent().expect("archive has a parent dir");
     parent
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(&crate::testing::app_path_of(dir), None)
         .await
         .expect("list parent dir")
         .into_iter()

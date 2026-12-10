@@ -103,13 +103,13 @@ impl Volume for LinkFollowingVolume {
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move {
             let from_app = from;
-            let from_std = from.as_std_legacy();
+            let from_std = crate::testing::std_view(from);
             let from: &Path = &from_std;
             self.inner.rename(from_app, to, force).await?;
             if let Some((name, target)) = &self.link_takes_freed_name
                 && from == name
             {
-                cmdr_fs::testing::symlink(target, self.inner.root().as_std_legacy().join(name))
+                cmdr_fs::testing::symlink(target, crate::testing::std_view(self.inner.root()).join(name))
                     .expect("racing symlink");
             }
             Ok(())

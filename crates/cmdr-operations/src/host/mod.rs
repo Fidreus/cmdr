@@ -244,25 +244,12 @@ impl EngineHost {
         Announced::new(path)
     }
 
-    /// [`Self::announce`] for `path` on `volume`: the host hears its local twin
-    /// when the volume is local-FS-backed, and nothing otherwise (MTP, SMB, and
-    /// in-memory paths never reach a local watcher, and a made-up local path
-    /// would only churn the ignore set). Either way the answer vouches for
-    /// `path`.
-    pub(crate) fn announce_on<'a>(&self, volume: &dyn Volume, path: &'a Path) -> Announced<'a> {
-        if let Some(root) = volume.local_path() {
-            // The same anchoring `LocalPosixVolume::resolve` applies, so the
-            // path announced is the one the write hits.
-            self.own_writes
-                .announce(&cmdr_fs::volume::root_anchored(&root.as_std_legacy(), path));
-        }
-        Announced::new(path)
-    }
-
-    /// [`Self::announce_on`] for `path` as `volume` addresses it: the host hears its local
-    /// twin, the path anchored under the volume's root as the local volume resolves one
-    /// (`wire_paths::os_key_under`), and the answer vouches for the app path
-    /// the volume engine's writers take. A path or root with no native spelling has no local
+    /// [`Self::announce`] for `path` as `volume` addresses it: the host hears its local
+    /// twin when the volume is local-FS-backed, the path anchored under the volume's root as
+    /// the local volume resolves one (`wire_paths::os_key_under`), and nothing otherwise
+    /// (MTP, SMB, and in-memory paths never reach a local watcher, and a made-up local path
+    /// would only churn the ignore set). Either way the answer vouches for the app path the
+    /// volume engine's writers take. A path or root with no native spelling has no local
     /// twin to hear.
     pub(crate) fn announce_app_on<'a>(&self, volume: &dyn Volume, path: &'a AppPath) -> AnnouncedOnVolume<'a> {
         if let Some(native) = volume

@@ -56,7 +56,7 @@ async fn seeded_dest(names: &[&str]) -> Arc<InMemoryVolume> {
     dest.create_directory(app_path!("/inbox")).await.unwrap();
     for name in names {
         dest.create_file(
-            &AppPath::legacy_unchecked(&PathBuf::from(format!("/inbox/{name}"))),
+            &crate::testing::app_path_buf(&format!("/inbox/{name}")),
             THE_USERS_BYTES,
         )
         .await
@@ -71,7 +71,7 @@ async fn seeded_source(names: &[&str]) -> (Arc<InMemoryVolume>, Vec<PathBuf>) {
     for name in names {
         let path = PathBuf::from(format!("/{name}"));
         source
-            .create_file(&AppPath::legacy_unchecked(&path), b"the incoming bytes")
+            .create_file(&crate::testing::app_path_of(&path), b"the incoming bytes")
             .await
             .unwrap();
         paths.push(path);
