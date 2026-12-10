@@ -201,6 +201,7 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
         crate::host::testing::pane_order_host(),
     ));
     engine.volumes().register("vol-nested-mount", Arc::clone(&volume));
+    let folder = crate::testing::under_root(&*volume, "folder");
 
     let result = delete_volume_files_with_progress_inner(
         volume,
@@ -208,7 +209,7 @@ async fn a_volume_delete_of_a_folder_holding_a_mounted_drive_refuses_and_deletes
         &CollectorEventSink::new(),
         "op-volume-delete-nested-mount",
         &state(&engine),
-        &[crate::testing::app_path_of("folder".as_ref())],
+        &[folder],
         &WriteOperationConfig::default(),
     )
     .await;
