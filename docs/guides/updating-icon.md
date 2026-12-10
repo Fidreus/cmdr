@@ -72,9 +72,10 @@ apps/website/scripts/update-visual-baselines.sh   # the header and footer carry 
   icon.
 - **Don't hand-edit anything `pnpm icons` writes.** `pnpm tauri icon` overwrites the whole `icons/` directory, and the
   minified copies are generated. Edit `brand/logos/cmdr.svg`, rerun.
-- **SVGO settings live in `brand/logos/svgo.config.mjs`.** `removeViewBox` and `removeTitle` are off: the viewBox is
-  what lets CSS size the logo, and the title is its accessible name when inlined. The rest of `preset-default` is
-  pixel-identical to the source (verified at 1024 against both librsvg and resvg, 2026-09-07).
+- **SVGO settings live in `brand/logos/svgo.config.mjs`.** It runs `preset-default`, which in SVGO 4 keeps the viewBox
+  (what lets CSS size the logo) and `<title>` (its accessible name when inlined); never add `removeViewBox` or
+  `removeTitle`. The rest of `preset-default` is pixel-identical to the source (verified at 1024 against both librsvg
+  and resvg, 2026-09-07).
 - **Check it at 16px.** The haze collapses to a colored strip there, which is fine, but a change that only reads at 512
   is a change that doesn't reach the Dock or a browser tab.
 - **Load `logo.svg` through `<img src>`, never inlined into a page.** SVGO shortens its gradient and filter ids to
