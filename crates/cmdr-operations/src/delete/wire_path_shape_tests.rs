@@ -1,14 +1,10 @@
 //! What a delete does TODAY with a source path shaped in ways a listing row never
 //! is: a trailing `/` on a symlink to a folder, and a `..` that crosses a symlink.
-//! The starts take app paths, and no typed door makes these shapes (the app's
-//! command edge reads wire text with `from_wire`, which drops a trailing `/` and
-//! refuses a `..`), so the cells hand each one over as a bridge value, its text as
-//! sent: what the engine does with such a value, through both engines (the local
-//! one for the boot disk, the volume one for any other volume id).
-//!
-//! The app-path type changes both on purpose (a trailing `/` gets dropped, so the
-//! path names the link; a `..` gets resolved by the volume, or refused at the
-//! wire), and these cells make that a visible flip of a pinned answer. #1225.
+//! The starts take app paths, and the app's command edge reads wire text with `from_wire`,
+//! which drops a trailing `/` and refuses a `..`; the cells hand each shape over at the
+//! native row door instead, its text as sent, through both engines (the local one for the
+//! boot disk, the volume one for any other volume id). A trailing `/` names the link; a
+//! `..` has no typed spelling at all, so no engine ever sees one.
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` resolution through one.
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -57,10 +53,13 @@ impl LinkTree {
         Self { dir }
     }
 
-    /// The wire spelling of `rel` under the tree, byte for byte, as a bridge value.
+    /// The spelling of `rel` under the tree, byte for byte, at the native row door.
     fn wire(&self, rel: &str) -> AppPathBuf {
-        let text = PathBuf::from(format!("{}/{rel}", self.dir.to_string_lossy()));
-        crate::wire_paths::seam_path(&text).into_owned()
+        AppPathBuf::from_native_row(&self.text(rel)).expect("a row spelling")
+    }
+
+    fn text(&self, rel: &str) -> PathBuf {
+        PathBuf::from(format!("{}/{rel}", self.dir.to_string_lossy()))
     }
 
     fn left(&self, errors: usize) -> Left {
@@ -156,27 +155,26 @@ async fn a_delete_of_a_folder_link_with_a_trailing_slash_removes_only_the_link()
     }
 }
 
-/// The OS reads `link/..` as the target's parent, so on the boot disk's engine
-/// `x/link/../y` deletes `real/y`, ❌ not the `x/y` its text suggests. Today's answer; the
-/// volume-aware `..` resolver keeps it for a POSIX disk on purpose, and `from_wire` refuses
-/// a `..` that reaches it unresolved. Through a local volume the same text is refused typed
-/// (`NativeRefusal::NotCanonical`: a `..` has no canonical twin) and nothing is deleted:
-/// re-pinned by design (#1225, wave 3 (f)), where it deleted `real/y` too.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_delete_through_a_dot_dot_across_a_folder_link_lands_beside_the_target_today() {
-    for through_a_volume in [false, true] {
-        let tree = LinkTree::new(&format!("wire_shape_delete_dot_dot_{through_a_volume}"));
-        assert_eq!(
-            tree.delete("x/link/../y", through_a_volume).await,
-            Left {
-                link: true,
-                target_folder: true,
-                target_child: true,
-                lexical_y: true,
-                physical_y: through_a_volume,
-                errors: usize::from(through_a_volume),
-            },
-            "through a volume: {through_a_volume}"
-        );
-    }
+/// The OS reads `link/..` as the target's parent, so `x/link/../y` names `real/y`, ❌ not the `x/y`
+/// its text suggests. No typed door spells a `..` (the row door refuses it, as `from_wire`
+/// does), so neither engine can be handed one, and nothing is deleted: re-pinned by design
+/// when the transition bridge went, where the boot disk's engine deleted `real/y`.
+#[test]
+fn a_delete_through_a_dot_dot_across_a_folder_link_has_no_typed_path() {
+    let tree = LinkTree::new("wire_shape_delete_dot_dot");
+    assert_eq!(
+        AppPathBuf::from_native_row(&tree.text("x/link/../y")),
+        Err(cmdr_fs::app_path::NotAnAppPath::DotName)
+    );
+    assert_eq!(
+        tree.left(0),
+        Left {
+            link: true,
+            target_folder: true,
+            target_child: true,
+            lexical_y: true,
+            physical_y: true,
+            errors: 0,
+        }
+    );
 }

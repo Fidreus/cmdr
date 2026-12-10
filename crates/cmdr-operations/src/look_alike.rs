@@ -24,15 +24,6 @@ use cmdr_fs::volume::{Volume, VolumeError};
 
 use cmdr_fs::volume::host::listings::ListingHost;
 
-use crate::wire_paths::seam_path;
-
-/// A `std::path` caller's path, as the app path this module works in: its one crossing,
-/// which goes with the callers that still hold `std::path` values (the local conflict,
-/// compress's target).
-fn seam(path: &Path) -> Cow<'_, AppPath> {
-    seam_path(path)
-}
-
 /// What a folder holds under another spelling of one name.
 #[derive(Debug)]
 pub(crate) enum LookAlike {
@@ -79,7 +70,15 @@ pub(crate) fn among<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, name: 
 /// here keeps it one rule for every engine rather than a flag threaded through
 /// each of them.
 pub(crate) fn is_look_alike_clash(source: &Path, destination: &Path) -> bool {
-    is_look_alike_clash_at(&seam(source), &seam(destination))
+    // The native engines' leaves, read back as the app paths this module works in
+    // (`wire_paths::engine_app`); a leaf with no app reading is no look-alike.
+    match (
+        crate::wire_paths::engine_app(source),
+        crate::wire_paths::engine_app(destination),
+    ) {
+        (Ok(source), Ok(destination)) => is_look_alike_clash_at(&source, &destination),
+        _ => false,
+    }
 }
 
 /// [`is_look_alike_clash`] for the two leaves as app paths (the volume engine's).

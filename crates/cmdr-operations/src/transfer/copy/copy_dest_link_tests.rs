@@ -203,13 +203,13 @@ fn an_answered_overwrite_replaces_a_deep_dest_link_never_its_target() {
         );
         assert_eq!(
             prompts[0].source_path,
-            crate::wire_paths::path_text(&album.join("link"))
+            crate::wire_paths::engine_text(&album.join("link"))
         );
         // Joined name by name: the prompt names the native path, and on Windows
         // `join("album/link")` keeps the `/` in its text.
         assert_eq!(
             prompts[0].destination_path,
-            crate::wire_paths::path_text(&dst.join("album").join("link"))
+            crate::wire_paths::engine_text(&dst.join("album").join("link"))
         );
     }
     assert_target_untouched(&target, "answered Overwrite");

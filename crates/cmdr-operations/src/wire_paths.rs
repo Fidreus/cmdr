@@ -6,16 +6,20 @@
 //! along. Rows never carry one (they're built by `join`), but a raw IPC call or a
 //! backend caller can, and the engine must be safe whatever it's sent. Lexical
 //! only, ❌ never a `..` fold (the OS reads `link/..` as the target's parent, and
-//! a lexical fold would retarget the op). The typed app path's `from_wire` takes
-//! this over (#1225, `apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
+//! a lexical fold would retarget the op). A start's typed path crosses at its canonical
+//! twin ([`start_native`]), and the app's command edge drops it at `from_wire`
+//! (`apps/desktop/src-tauri/src/commands/DETAILS.md` § "Sent paths").
 //!
-//! Also where a start's source list loses its repeats ([`distinct_sources`]), keyed by
+//! Also where a local start's typed paths cross into the native engines ([`start_native`]) and
+//! back ([`engine_app`], [`engine_text`]), and where a start's source list loses its repeats ([`distinct_sources`]), keyed by
 //! [`start_key`], the canonical twin a trailing `/` doesn't survive.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, NotAnAppPath};
+
+use crate::types::WriteOperationError;
 
 /// `path` with its trailing `/` and `/.` runs dropped. Unchanged when nothing
 /// trails, or when dropping would leave a root: `/`, `mtp://`, or a scheme
@@ -43,78 +47,119 @@ pub(crate) fn without_trailing_separators(path: &Path) -> Cow<'_, Path> {
     }
 }
 
-/// [`without_trailing_separators`] for one owned path.
-#[must_use]
-pub(crate) fn owned_without_trailing_separators(path: PathBuf) -> PathBuf {
-    match without_trailing_separators(&path) {
-        Cow::Borrowed(_) => path,
-        Cow::Owned(trimmed) => trimmed,
-    }
-}
-
-/// A start's typed path as the engine's `std::path` bodies take it. The public starts take
-/// app paths (`AppPathBuf`, read at the caller's edge) and ask their route gates
-/// (`OperationVolumes`) with them; this is where each one hands its paths on to the bodies
-/// behind it, which still do `std::path` arithmetic.
+/// A start's typed path as the native engines' `std::path` bodies take it, for a start on the
+/// local disk. The public starts take app paths (`AppPathBuf`, read at the caller's edge) and
+/// ask their route gates (`OperationVolumes`) with them; this is where a local start hands
+/// its paths on to the native bodies (the local copy, move, delete, trash, and rename).
 ///
-/// A path this host spells (a canonical path on the local disk) crosses at its plain native
+/// The path's canonical twin (`x/link/` names the link, ❌ never its target: POSIX resolves
+/// `x/link/` THROUGH the link, so a delete would empty the target) at its plain native
 /// spelling ([`os_key`]: on Windows `C:\x`, what a walk, a watcher, and the mount table
-/// report; on macOS and Linux the same bytes the bridge gave). Anything else (a remote
-/// volume's path no drive holds, a relative or non-canonical spelling) goes through the
-/// bridge, byte for byte, then trimmed as [`without_trailing_separators`] trims. Its text
-/// leaves through [`path_text`], ❌ never `display()`, or Windows would show `\` where the
-/// app spells `/`. Goes as those bodies take app paths (#1225).
-#[must_use]
-pub(crate) fn engine_path(path: &AppPath) -> PathBuf {
-    match os_key(path) {
-        Some(native) => native,
-        None => owned_without_trailing_separators(path.as_std_legacy().into_owned()),
+/// report; on macOS and Linux its exact bytes, each escape decoded). Its text leaves through
+/// [`engine_text`], ❌ never `display()`, or Windows would show `\` where the app spells `/`.
+///
+/// # Errors
+///
+/// A path this host has no native spelling for (relative or holding a `..`, so no canonical
+/// twin; a remote volume's path; a NUL; the other alphabet's escape) is refused typed, as the
+/// local volume refuses it (`cmdr-local`'s `located`), ❌ never handed to the OS as its text.
+pub(crate) fn start_native(path: &AppPath) -> Result<PathBuf, WriteOperationError> {
+    start_native_io(path)
+        .map_err(|refusal| crate::error_classification::classify_io_error(&refusal, path.wire().into_owned()))
+}
+
+/// [`start_native`] with its refusal as the I/O error a local call would answer, for a caller
+/// that words it in its own vocabulary (a rename's `VolumeError`): `InvalidFilename` for a
+/// name the OS can't hold, `InvalidInput` for the rest, as the local volume refuses it.
+///
+/// # Errors
+///
+/// As [`start_native`].
+pub(crate) fn start_native_io(path: &AppPath) -> Result<PathBuf, std::io::Error> {
+    let canonical = path
+        .to_canonical()
+        .map_err(|_| native_refusal(NativeRefusal::NotCanonical))?;
+    #[cfg(not(target_family = "wasm"))]
+    return canonical.to_native_plain().map_err(native_refusal);
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = canonical;
+        Err(native_refusal(NativeRefusal::NotLocal))
     }
 }
 
-/// A `std::path` value the engine holds, as its host's route questions take it
-/// (`OperationVolumes::resolve` and friends): a path this host reported reads at
-/// `from_native` (on Windows `C:\x` reads as `C:/x`, the listing's spelling), anything else
-/// through the bridge, byte for byte. The way back from [`engine_path`] for the values a
-/// body made itself (a ledger row, a create's parent, a destination it anchored), so every
-/// such crossing is this one call. Goes with [`engine_path`] (#1225).
-#[must_use]
-pub(crate) fn seam_path(path: &Path) -> Cow<'_, AppPath> {
+/// [`start_native`] over a start's sources, refusing at the first that has no native spelling.
+///
+/// # Errors
+///
+/// As [`start_native`].
+pub(crate) fn start_natives(paths: &[AppPathBuf]) -> Result<Vec<PathBuf>, WriteOperationError> {
+    paths.iter().map(|path| start_native(path)).collect()
+}
+
+/// A path the OS can't open, refused as the local volume refuses it (`cmdr-local`'s
+/// `native_refusal`).
+fn native_refusal(why: NativeRefusal) -> std::io::Error {
+    let kind = match why {
+        NativeRefusal::ForbiddenCharacter | NativeRefusal::TooLong | NativeRefusal::ForeignEscape => {
+            std::io::ErrorKind::InvalidFilename
+        }
+        _ => std::io::ErrorKind::InvalidInput,
+    };
+    std::io::Error::new(kind, why)
+}
+
+/// A `std::path` value a native body holds (a ledger row, a create's parent, a walk's entry, a
+/// destination it anchored), as the app path its host's route questions and the typed stores
+/// take: a path this host reported reads at `from_native` (on Windows `C:\x` reads as `C:/x`,
+/// the listing's spelling; a name that isn't Unicode text keeps its escape); anything else (a
+/// relative or non-canonical spelling a test hands) at the native row door, as spelled. The
+/// way back from [`start_native`].
+///
+/// # Errors
+///
+/// The row door's refusal: an empty path, or one holding a `..`, which no native body holds
+/// (the start crosses canonical paths, and a walk joins the names the OS listed).
+pub(crate) fn engine_app(path: &Path) -> Result<AppPathBuf, NotAnAppPath> {
     #[cfg(not(target_family = "wasm"))]
     if let Ok(native) = AppPathBuf::from_native(path) {
-        return Cow::Owned(native);
+        return Ok(native);
     }
-    AppPath::legacy_unchecked(path)
+    AppPathBuf::from_native_row(path)
 }
 
 /// A native body's path as the TEXT an error or an event carries: its app path's wire
-/// spelling ([`seam_path`], then `wire()`), escapes and all, as every typed carrier spells a
+/// spelling ([`engine_app`], then `wire()`), escapes and all, as every typed carrier spells a
 /// path. On Windows the native engines hold `C:\x`, and this reads `C:/x`, the spelling the
 /// listing shows; on macOS and Linux it's the `display()` text, but for a name that isn't
 /// UTF-8, which keeps its escape (the frontend renders it as U+FFFD, `withoutEscapes`).
-/// ❌ Never `display()` for such a text. The ONE wrapper crossing every native text exit
-/// takes (a budgeted `wrapperCalls` entry, the lead's OK for David, 2026-12-10); it goes with
-/// [`seam_path`] at step 11's close.
+/// ❌ Never `display()` for such a text: every native text exit takes this one call.
+///
+/// A path [`engine_app`] refuses (empty, a `..`) has no app spelling; no native body holds
+/// one, and its text is shown as the OS's lossy display, ❌ never read back as a path.
 #[must_use]
-pub(crate) fn path_text(path: &Path) -> String {
-    seam_path(path).wire().into_owned()
+pub(crate) fn engine_text(path: &Path) -> String {
+    match engine_app(path) {
+        Ok(app) => app.wire().into_owned(),
+        Err(_) => path.to_string_lossy().into_owned(),
+    }
 }
 
 /// A start's path as the typed value the drivers carry and the key a start files
 /// per-source data under: its canonical twin, so `x/link/` names the link (`x/link`), and
 /// `x/` and `x` are one source. Typed end to end, so a name holding the other alphabet's
-/// escape (an SMB source on a POSIX host) keys as itself, where the bridge's round trip
-/// re-escaped its code point as literal text. A canonical value is its own twin, and a body
-/// that reads its source back through [`seam_path`] finds it.
+/// escape (an SMB source on a POSIX host) keys as itself. A canonical value is its own twin,
+/// and a native body that reads its source back through [`engine_app`] finds it.
 ///
-/// A bridge value with no canonical twin (a relative top, a `..`: only a test hands one)
-/// keys as [`engine_path`] trims it, through the bridge; that arm goes with `cmdr-local`'s
-/// non-canonical branch (`docs/specs/app-path-close.md`, wave 3 (f)).
+/// A row-door value with no canonical twin (a relative top, which only a test hands) keys as
+/// its text with the trailing `/` and `/.` runs dropped ([`text_without_trailing_separators`]),
+/// read back at the row door.
 #[must_use]
 pub(crate) fn start_key(path: &AppPath) -> AppPathBuf {
     match path.to_canonical() {
         Ok(canonical) => canonical.into_owned(),
-        Err(_) => seam_path(&engine_path(path)).into_owned(),
+        Err(_) => AppPath::from_listed_row(&text_without_trailing_separators(path.wire().into_owned()))
+            .map_or_else(|_| path.to_owned(), Cow::into_owned),
     }
 }
 
@@ -236,12 +281,6 @@ fn disallowed(character: &str) -> cmdr_fs::validation::ValidationError {
     cmdr_fs::validation::ValidationError::DisallowedCharacter {
         character: character.to_owned(),
     }
-}
-
-/// [`engine_path`] over a start's sources.
-#[must_use]
-pub(crate) fn engine_paths(paths: &[AppPathBuf]) -> Vec<PathBuf> {
-    paths.iter().map(|path| engine_path(path)).collect()
 }
 
 /// The positions of each source's first appearance, in order: a source a list names
@@ -407,35 +446,55 @@ mod tests {
         assert_eq!(trimmed("/x/cafe\u{301}/."), "/x/cafe\u{301}");
     }
 
-    /// A start's typed path reaches the body as the bytes its caller's text held: a trailing
-    /// `/` dropped, an NFD name in its form, and a literal escape-range code point read
-    /// through `from_literal_store` as its own UTF-8, ❌ never an escape's. The `/x` cases are a POSIX volume's paths (a
-    /// share's, the in-memory volume's), so they read POSIX on every host: `from_literal_store`
-    /// reads only this host's flavor and refuses them on Windows. `from_external_text` in POSIX
-    /// flavor spells them the same way (every escape-range code point literal).
+    /// A start's typed path reaches the native body as the bytes its caller's text held: a
+    /// trailing `/` dropped, an NFD name in its form, and a literal escape-range code point
+    /// read through `from_external_text` as its own UTF-8, ❌ never an escape's.
     #[test]
+    #[cfg(unix)]
     fn a_typed_start_path_crosses_byte_for_byte() {
         use cmdr_fs::app_path::{Namer, PathFlavor};
         for (text, body) in [
             ("/x/link", "/x/link"),
             ("/x/cafe\u{301}.txt", "/x/cafe\u{301}.txt"),
             ("/x/caf\u{10FEE9}.txt", "/x/caf\u{10FEE9}.txt"),
-            ("smb://nas/share/a.txt", "smb://nas/share/a.txt"),
         ] {
             let typed =
                 AppPathBuf::from_external_text(text, PathFlavor::Posix, Namer::HOST).expect("literal store text");
             assert_eq!(
-                engine_path(&typed).as_os_str().as_encoded_bytes(),
+                start_native(&typed)
+                    .expect("a local path")
+                    .as_os_str()
+                    .as_encoded_bytes(),
                 body.as_bytes(),
                 "{text}"
+            );
+        }
+        let slashed = AppPath::from_listed_row("/x/link/").expect("a row spelling");
+        assert_eq!(
+            start_native(&slashed).expect("its canonical twin"),
+            Path::new("/x/link")
+        );
+    }
+
+    /// A path this host has no native spelling for (a remote volume's, a relative one) is
+    /// refused typed before any native body sees it, ❌ never handed to the OS as its text.
+    #[test]
+    fn a_start_path_with_no_native_spelling_is_refused() {
+        use cmdr_fs::app_path::PathFlavor;
+        let remote = AppPathBuf::parse("smb://nas/share/a.txt", PathFlavor::Posix).expect("a scheme path");
+        let relative = AppPath::from_listed_row("rel/x").expect("a row spelling");
+        for path in [&*remote, &*relative] {
+            assert!(
+                matches!(start_native(path), Err(WriteOperationError::IoError { .. })),
+                "{}",
+                path.wire()
             );
         }
     }
 
     /// A start keys a source as its canonical twin: a trailing `/` goes, and a canonical
     /// value keys as itself, a name holding the other alphabet's escape too (an SMB name's
-    /// lone surrogate on a POSIX host), which the bridge's round trip re-escaped as literal
-    /// text. A value with no twin keys as the bridge trims it.
+    /// lone surrogate on a POSIX host). A value with no twin keys as its text trimmed.
     #[test]
     fn a_start_keys_a_source_as_its_canonical_twin() {
         use cmdr_fs::app_path::{AppNameBuf, PathFlavor};
@@ -446,12 +505,12 @@ mod tests {
         .join(&lone_surrogate)
         .expect("joins");
         assert_eq!(start_key(&foreign), foreign);
-        let slashed = AppPath::from_listed_row("/x/link/").expect("a bridge spelling");
+        let slashed = AppPath::from_listed_row("/x/link/").expect("a row spelling");
         assert_eq!(
             start_key(&slashed),
             AppPathBuf::parse("/x/link", PathFlavor::Posix).unwrap()
         );
-        let relative = AppPath::from_listed_row("rel/x/").expect("a bridge spelling");
+        let relative = AppPath::from_listed_row("rel/x/").expect("a row spelling");
         assert_eq!(start_key(&relative).wire(), "rel/x");
     }
 

@@ -41,7 +41,7 @@ use shell::Recycled;
 pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
     if fs::symlink_metadata(path).is_err() {
         return Err(MutationError::NotFound {
-            path: crate::wire_paths::path_text(path),
+            path: crate::wire_paths::engine_text(path),
         });
     }
     // The Shell parses a plain path, ❌ never the verbatim `\\?\` form the file APIs take.

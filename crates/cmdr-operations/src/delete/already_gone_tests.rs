@@ -310,7 +310,7 @@ impl ProbeCountingVolume {
     fn probes_of(&self, path: &str) -> usize {
         self.probes
             .lock_ignore_poison()
-            .get(&crate::testing::engine_path_text(path))
+            .get(&crate::testing::start_native_text(path))
             .copied()
             .unwrap_or(0)
     }
@@ -655,8 +655,8 @@ impl Volume for RacingVolume {
 async fn racing_folder(vanishes: Option<&str>, answers_not_found: Option<&str>) -> Arc<RacingVolume> {
     let volume = Arc::new(RacingVolume {
         inner: InMemoryVolume::new("testshare"),
-        vanishes_after_listing: vanishes.map(crate::testing::engine_path_text),
-        delete_answers_not_found: answers_not_found.map(crate::testing::engine_path_text),
+        vanishes_after_listing: vanishes.map(crate::testing::start_native_text),
+        delete_answers_not_found: answers_not_found.map(crate::testing::start_native_text),
     });
     volume
         .inner

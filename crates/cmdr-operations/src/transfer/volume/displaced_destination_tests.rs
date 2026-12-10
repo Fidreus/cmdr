@@ -126,7 +126,7 @@ impl Share {
             .unwrap()
             .into_iter()
             .filter(|entry| entry.name.wire().contains(cmdr_fs::staging::STAGING_ASIDE_MARKER))
-            .map(|entry| crate::testing::engine_path_of(entry.path.as_app_path()))
+            .map(|entry| crate::testing::start_native_of(entry.path.as_app_path()))
             .collect()
     }
 

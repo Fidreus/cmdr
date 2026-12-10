@@ -33,7 +33,6 @@ use super::validation::{
     ensure_destination_dir, validate_destination_not_inside_source, validate_destination_writable,
     validate_landings_are_distinct, validate_sources,
 };
-use super::wire_paths::seam_path;
 use super::{OperationEventSink, Operations, journal, path_summary, scan_bridge, transfer_sides};
 
 // ============================================================================
@@ -539,7 +538,7 @@ pub(crate) fn one_local_side(volumes: &dyn OperationVolumes, source: &Path) -> O
         return None;
     }
     source.ancestors().find_map(|ancestor| {
-        let (id, _) = volumes.find_by_root(&seam_path(ancestor))?;
+        let (id, _) = volumes.find_by_root(&crate::wire_paths::engine_app(ancestor).ok()?)?;
         (id != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| (id, ancestor.to_path_buf()))
     })
 }

@@ -19,7 +19,7 @@
 //! every function takes an `Arc<dyn OperationEventSink>` and the commands are thin
 //! wrappers that build one and pass it in.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::archive_edit::refuse_landing_on_its_own_archive;
@@ -34,7 +34,7 @@ use super::types::{
     CompressEncryption, CompressSettings, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{distinct_sources, engine_path, engine_paths, start_key, text_without_trailing_separators};
+use super::wire_paths::{distinct_sources, start_key, start_native, start_natives, text_without_trailing_separators};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::RoutedKind;
 use cmdr_fs::volume::Volume;
@@ -65,8 +65,8 @@ fn landing_parent(
 /// (`leaf_validation::validate_transfer_leaves`), in the frame the engine that runs
 /// will walk. A both-local transfer runs on the native engines over re-rooted
 /// paths (`transfer::volume::on_local_root`), so its leaves are re-keyed the
-/// same way and checked by `dev+ino` as well as by name, in `native`, the native engines'
-/// `std::path` values the start crossed its sources and destination to; anything else (a zip's inner path, a remote
+/// same way and checked by `dev+ino` as well as by name, in the native engines' `std::path` values
+/// (`wire_paths::start_native`, crossed here, where only a both-local route needs them); anything else (a zip's inner path, a remote
 /// volume) is checked by name in the typed paths as given
 /// (`leaf_validation::validate_transfer_leaves_at`).
 fn validate_leaves_for_route(
@@ -75,19 +75,18 @@ fn validate_leaves_for_route(
     source_paths: &[AppPathBuf],
     dest_volume: &Arc<dyn Volume>,
     dest_path: &AppPath,
-    native: (&[PathBuf], &Path),
     into_zip: bool,
 ) -> Result<(), WriteOperationError> {
     let local_roots = native_roots(source_volume.as_ref(), dest_volume.as_ref());
     let (Some((src_root, dest_root)), false) = (local_roots, into_zip) else {
         return validate_transfer_leaves_at(leaves, source_paths, dest_path);
     };
-    let (native_sources, native_dest) = native;
+    let (native_sources, native_dest) = (start_natives(source_paths)?, start_native(dest_path)?);
     let sources: Vec<PathBuf> = native_sources.iter().map(|p| on_local_root(&src_root, p)).collect();
     validate_transfer_leaves(
         &leaves.clone().rebased(|p| on_local_root(&src_root, p)),
         &sources,
-        &cmdr_fs::volume::root_anchored(&dest_root, native_dest),
+        &cmdr_fs::volume::root_anchored(&dest_root, &native_dest),
     )
 }
 
@@ -119,10 +118,15 @@ pub(crate) fn transfer_would_land_on_its_source(
 ) -> bool {
     match native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
         // Both local: the OS answers by `dev+ino`, on the paths the native engines walk.
-        Some((source_root, dest_root)) => super::validation::lands_on_itself(
-            &on_local_root(&source_root, &engine_path(source_path)),
-            &cmdr_fs::volume::root_anchored(&dest_root, &engine_path(dest_path)),
-        ),
+        Some((source_root, dest_root)) => match (start_native(source_path), start_native(dest_path)) {
+            (Ok(source), Ok(dest)) => super::validation::lands_on_itself(
+                &on_local_root(&source_root, &source),
+                &cmdr_fs::volume::root_anchored(&dest_root, &dest),
+            ),
+            // A path with no native spelling never reaches the native engines: their start
+            // refuses it (`wire_paths::start_native`), so nothing lands anywhere.
+            _ => false,
+        },
         None => super::transfer::volume::is_the_same_item(source_volume, source_path, dest_volume, dest_path),
     }
 }
@@ -342,8 +346,6 @@ impl crate::Operations {
         // through the cross-volume engine.
         let (source_volume, source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;
         let typed_sources = source_paths;
-        // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
-        let source_paths = engine_paths(&typed_sources);
 
         // A `.zip`-crossing dest routes the whole copy to the managed archive-edit
         // driver (one `{ add }` changeset).
@@ -358,7 +360,6 @@ impl crate::Operations {
             return Err(route_cannot_hold_a_binding("copy into a zip"));
         }
         let dest_app = landing_parent(&dest_volume, &dest_path, into_zip)?;
-        let dest_path = engine_path(&dest_app);
         if into_zip {
             refuse_per_source_leaves_here(&config.leaves, &dest_app)?;
         }
@@ -368,7 +369,6 @@ impl crate::Operations {
             &typed_sources,
             &dest_volume,
             &dest_app,
-            (&source_paths, &dest_path),
             into_zip,
         )?;
         refuse_landing_on_its_own_archive(
@@ -434,8 +434,6 @@ impl crate::Operations {
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let typed_sources = source_paths;
-        // `x/link/` names the link, ❌ never its target (`wire_paths.rs`).
-        let source_paths = engine_paths(&typed_sources);
         // Never the person's own home folder, nor a folder holding it: a move onto
         // another volume is copy-then-delete (`home_folder.rs`).
         if let Some(refusal) = self.home_folder_guard(&source_volume_id, &typed_sources, HomeFolderAction::Move) {
@@ -475,7 +473,6 @@ impl crate::Operations {
             return Err(route_cannot_hold_a_binding("move into a zip"));
         }
         let dest_app = landing_parent(&dest_volume, &dest_path, into_zip)?;
-        let dest_path = engine_path(&dest_app);
         if out_of_zip || into_zip {
             refuse_per_source_leaves_here(&config.leaves, &dest_app)?;
         }
@@ -485,7 +482,6 @@ impl crate::Operations {
             &typed_sources,
             &dest_volume,
             &dest_app,
-            (&source_paths, &dest_path),
             into_zip,
         )?;
 

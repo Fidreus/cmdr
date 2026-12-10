@@ -66,7 +66,7 @@ impl WriteFailure {
 impl From<(VolumeError, PathBuf)> for WriteFailure {
     fn from(ctx: (VolumeError, PathBuf)) -> Self {
         let (volume_error, path) = ctx;
-        let error = map_volume_error(&crate::wire_paths::path_text(&path), PathRole::Source, volume_error);
+        let error = map_volume_error(&crate::wire_paths::engine_text(&path), PathRole::Source, volume_error);
         Self { error }
     }
 }
@@ -258,7 +258,7 @@ impl FailedAt for AppPathBuf {
 }
 
 /// The path a failure names, as its error carries it: the app's wire spelling, escapes and
-/// all, as every text exit spells a path (`wire_paths::path_text`). A frontend sink shows an
+/// all, as every text exit spells a path (`wire_paths::engine_text`). A frontend sink shows an
 /// escape as U+FFFD (`withoutEscapes`, `pathHtml`); the technical details keep it raw.
 pub(crate) fn failed_path_text(path: &AppPath) -> String {
     path.wire().into_owned()

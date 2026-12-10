@@ -47,7 +47,7 @@ fn typed(path: &std::path::Path) -> AppPathBuf {
 fn as_started(paths: &[AppPathBuf]) -> Vec<std::path::PathBuf> {
     paths
         .iter()
-        .map(|path| cmdr_operations::testing::engine_path_of(path))
+        .map(|path| cmdr_operations::testing::start_native_of(path))
         .collect()
 }
 

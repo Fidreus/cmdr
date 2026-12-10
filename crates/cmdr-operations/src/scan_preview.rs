@@ -119,9 +119,6 @@ impl Operations {
                 relation: hit.relation,
             });
         }
-        // The local walk and the watchdog still speak `std::path`: the sources cross once,
-        // as every start's do. A volume walk takes them typed.
-        let engine_sources = crate::wire_paths::engine_paths(&sources);
         let preview_id = Uuid::new_v4().to_string();
         let preview_id_clone = preview_id.clone();
         // `None` means "walk the local disk". A host with no local disk (the browser
@@ -151,7 +148,7 @@ impl Operations {
         let watchdog = ScanWatchdog::start(
             self,
             preview_id.clone(),
-            ScanTarget::of(&engine_sources, &source_volume_id),
+            ScanTarget::of_app(&sources, &source_volume_id),
             SCAN_INACTIVITY_LIMIT,
             Arc::clone(&state),
             Arc::clone(&events),
@@ -181,31 +178,48 @@ impl Operations {
             {
                 // No local disk here and no volume under the id: nothing to walk.
                 if watchdog.claim_outcome() {
-                    let path = engine_sources
-                        .first()
-                        .map(|p| crate::wire_paths::path_text(&p))
-                        .unwrap_or_default();
+                    let path = sources.first().map(|p| p.wire().into_owned()).unwrap_or_default();
                     let error = WriteOperationError::SourceNoLongerConnected { path };
                     settle_failed_preview(self.stores().previews(), &*events, &watchdog, preview_id.clone(), error);
                 }
             }
             #[cfg(not(target_family = "wasm"))]
-            // The same panic a bare `thread::spawn` raises when the OS refuses a
-            // thread; the name is what's new.
-            std::thread::Builder::new()
-                .name("cmdr-scan-preview".to_string())
-                .spawn(move || {
-                    run_scan_preview(
-                        &engine,
-                        events,
-                        preview_id_clone,
-                        engine_sources,
-                        state,
-                        purpose,
-                        watchdog,
-                    );
-                })
-                .expect("the OS starts the scan preview's thread");
+            {
+                // The local walk speaks `std::path`: the sources cross once, as every local
+                // start's do (`wire_paths::start_native`), and one with no native spelling
+                // settles the preview failed, as the start would refuse it.
+                let engine_sources = match crate::wire_paths::start_natives(&sources) {
+                    Ok(engine_sources) => engine_sources,
+                    Err(error) => {
+                        if watchdog.claim_outcome() {
+                            settle_failed_preview(
+                                self.stores().previews(),
+                                &*events,
+                                &watchdog,
+                                preview_id.clone(),
+                                error,
+                            );
+                        }
+                        return Ok(ScanPreviewStartResult { preview_id });
+                    }
+                };
+                // The same panic a bare `thread::spawn` raises when the OS refuses a
+                // thread; the name is what's new.
+                std::thread::Builder::new()
+                    .name("cmdr-scan-preview".to_string())
+                    .spawn(move || {
+                        run_scan_preview(
+                            &engine,
+                            events,
+                            preview_id_clone,
+                            engine_sources,
+                            state,
+                            purpose,
+                            watchdog,
+                        );
+                    })
+                    .expect("the OS starts the scan preview's thread");
+            }
         }
 
         Ok(ScanPreviewStartResult { preview_id })

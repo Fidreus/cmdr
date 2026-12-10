@@ -588,10 +588,15 @@ pub fn over_every_name_limit(name: &str) -> bool {
 /// Validates that a full path fits the destination's [`NameRules::path_limit`],
 /// inclusive, in its unit. No limit means the backend answers for itself.
 pub fn validate_path_length(path: &std::path::Path, rules: NameRules) -> Result<(), ValidationError> {
+    validate_path_length_text(&path.to_string_lossy(), rules)
+}
+
+/// [`validate_path_length`] for a path held as text: a volume's app path, by its wire spelling.
+pub fn validate_path_length_text(path: &str, rules: NameRules) -> Result<(), ValidationError> {
     let Some(limit) = rules.path_limit else {
         return Ok(());
     };
-    match limit.exceeded_by(&path.to_string_lossy()) {
+    match limit.exceeded_by(path) {
         None => Ok(()),
         Some(length) => Err(ValidationError::PathTooLong {
             length,

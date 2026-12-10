@@ -24,7 +24,6 @@ use super::journal_landed::LandedReadBack;
 use super::ledger::WrittenFile;
 use super::scope::OpScope;
 use super::types::{WriteOperationError, WriteOperationType};
-use super::wire_paths::engine_path;
 use cmdr_operation_log::types::{SearchCoverage, SearchCoverageReason};
 
 /// Record item rows for the scope's operation (buffered and batched by the journal).
@@ -316,20 +315,15 @@ pub(super) fn record_volume_transfer_source(
                 Some(source_ends) => (source_ends, journal_split_app(&leaf.path)),
                 None => {
                     // A leaf outside the root is its own source, as `Path::join`
-                    // of an absolute tail answered. Only a test's volume-relative
-                    // root reaches here (every start anchors its roots typed), so
-                    // the source rebases as it always did; the destination end is
-                    // the leaf the walk joined, split as one (a `\` in it is a
-                    // name character even on Windows).
-                    let (source_root, dest_root) = (engine_path(source_app), engine_path(dest_app));
-                    let leaf_std = engine_path(&leaf.path);
-                    let rel = leaf_std.strip_prefix(&dest_root).unwrap_or(&leaf_std);
-                    let source_leaf = if rel.as_os_str().is_empty() {
-                        source_root.to_path_buf()
-                    } else {
-                        source_root.join(rel)
-                    };
-                    (journal_split(&source_leaf), journal_split_app(&leaf.path))
+                    // of an absolute tail answered. Only a test's row-spelled root
+                    // reaches here (every start anchors its roots typed), so the tail
+                    // rebases by text (`rebased_by_text`); the destination end is the
+                    // leaf the walk joined, split as one (a `\` in it is a name
+                    // character even on Windows).
+                    (
+                        rebased_by_text(source_app, dest_app, &leaf.path),
+                        journal_split_app(&leaf.path),
+                    )
                 }
             };
             record_split_row(
@@ -453,6 +447,23 @@ fn record_row(
         outcome,
         dest_identity,
     );
+}
+
+/// The source end of `leaf`, a leaf the walk joined under `dest_root`, rebased onto
+/// `source_root` by text, for roots with no typed place (a row spelling): the tail after the
+/// destination root's text, joined under the source root's with a `/`, as POSIX's `Path::join`
+/// joined it. A leaf outside the root is its own source.
+fn rebased_by_text(source_root: &AppPath, dest_root: &AppPath, leaf: &AppPath) -> (String, String) {
+    let (source_text, dest_text, leaf_text) = (source_root.wire(), dest_root.wire(), leaf.wire());
+    let source = match leaf_text.strip_prefix(dest_text.trim_end_matches('/')) {
+        Some("") => source_text.into_owned(),
+        Some(tail) if tail.starts_with('/') => format!("{}{tail}", source_text.trim_end_matches('/')),
+        _ => return journal_split_app(leaf),
+    };
+    match AppPath::from_listed_row(&source) {
+        Ok(source) => journal_split_app(&source),
+        Err(_) => journal_split_app(leaf),
+    }
 }
 
 /// [`record_row`] with each end already split into its (folder text, name).

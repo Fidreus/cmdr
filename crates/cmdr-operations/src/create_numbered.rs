@@ -10,7 +10,6 @@
 //! volume (local or network).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::path::PathBuf;
 
 use cmdr_fs::volume::VolumeError;
 use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
@@ -96,13 +95,12 @@ impl super::Operations {
                 // The volume call's and the journal's app path, made once.
                 let path_app = crate::wire_paths::typed_child(dir, &name, namer)
                     .map_err(|reason| MutationError::NameNotAllowed { reason })?;
-                // The `std::path` value the downloads watcher and the pane patch take.
-                let path = crate::wire_paths::engine_path(&path_app);
                 // Register the destination with the downloads watcher's ignore set
-                // before the syscall (no-op outside ~/Downloads).
-                self.host().announce(&path);
+                // before the syscall (no-op outside ~/Downloads, and for a volume with no
+                // local twin).
+                let _announced = self.host().announce_app_on(volume.as_ref(), &path_app);
                 match volume.create_file(&path_app, bytes).await {
-                    Ok(()) => break Ok::<(PathBuf, AppPathBuf, String), MutationError>((path, path_app, name)),
+                    Ok(()) => break Ok::<(AppPathBuf, String), MutationError>((path_app, name)),
                     Err(VolumeError::AlreadyExists(_)) => {
                         counter = counter
                             .checked_add(1)
@@ -121,14 +119,16 @@ impl super::Operations {
             OpKind::CreateFile,
             EntryType::File,
             &volume_id_str,
-            result.as_ref().ok().map(|(_, path_app, _)| &**path_app),
+            result.as_ref().ok().map(|(path_app, _)| &**path_app),
         );
-        let (new_path, _, final_name) = result?;
+        let (new_path_app, final_name) = result?;
 
         // Synthetic listing diff so the new file appears and the FE cursor-lands
         // (mirrors create_file). Local-FS volumes only.
         // Under its own folder, as `create`'s `CreatedEntry` files it.
+        // A local-FS volume's entry patches at the native spelling its stat takes.
         if super::create::should_emit_synthetic_diff(self.host(), volume_id.as_deref())
+            && let Ok(new_path) = crate::wire_paths::start_native(&new_path_app)
             && let Some(parent) = new_path.parent()
         {
             super::create::patch_listings_after_create(self.host(), volume_id.as_deref(), &new_path, parent);

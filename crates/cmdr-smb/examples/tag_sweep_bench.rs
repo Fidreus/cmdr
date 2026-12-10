@@ -9,12 +9,11 @@
 //! `seed` makes the folder and N files, 5% of them tagged. `sweep` runs the same 500-path
 //! chunks `pane/file-operations/tag-sweep.ts` sends. `clean` removes the folder. It touches nothing else.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{Volume, XattrReadMode};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, connect_smb_volume};
 use futures_util::StreamExt;
-use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 const TAGS: &str = "com.apple.metadata:_kMDItemUserTags";
@@ -28,6 +27,18 @@ const MOUNT_ROOT: &str = "/Volumes/tag-sweep-bench";
 
 fn usage() -> ! {
     panic!("usage: <host> <share> <user> <scratch dir> <seed N | sweep [mount path] | clean>");
+}
+
+/// A share-relative row path for `text`.
+fn row(text: &str) -> AppPathBuf {
+    AppPath::from_listed_row(text)
+        .expect("a share-relative path")
+        .into_owned()
+}
+
+/// `name` in the scratch folder, as a share-relative row path.
+fn child(scratch: &str, name: &str) -> AppPathBuf {
+    row(&format!("{}/{name}", scratch.trim_end_matches('/')))
 }
 
 /// Files a second, and the slowest chunk, for one run of the sweep.
@@ -50,28 +61,22 @@ async fn main() {
     let volume = connect_smb_volume(share, anchor, &id, params, VolumeHost::detached())
         .await
         .expect("connect");
-    let scratch = Path::new(scratch);
+    let scratch_row = row(scratch);
 
     match command.as_str() {
         "seed" => {
             let count: usize = rest.first().unwrap_or_else(|| usage()).parse().expect("a count");
             volume
-                .create_directory(&AppPath::legacy_unchecked(scratch))
+                .create_directory(&scratch_row)
                 .await
                 .expect("the scratch folder is new");
             let volume = &volume;
             futures_util::stream::iter(0..count)
                 .map(|i| async move {
-                    let file = scratch.join(format!("file-{i:05}.txt"));
-                    volume
-                        .create_file(&AppPath::legacy_unchecked(&file), b"x")
-                        .await
-                        .expect("create");
+                    let file = child(scratch, &format!("file-{i:05}.txt"));
+                    volume.create_file(&file, b"x").await.expect("create");
                     if i % 20 == 0 {
-                        volume
-                            .write_xattr(&AppPath::legacy_unchecked(&file), TAGS, RED)
-                            .await
-                            .expect("tag");
+                        volume.write_xattr(&file, TAGS, RED).await.expect("tag");
                     }
                 })
                 .buffer_unordered(16)
@@ -79,11 +84,8 @@ async fn main() {
                 .await;
         }
         "sweep" => {
-            let entries = volume
-                .list_directory(&AppPath::legacy_unchecked(scratch), None)
-                .await
-                .expect("list");
-            let paths: Vec<PathBuf> = entries.iter().map(|entry| scratch.join(&*entry.name.wire())).collect();
+            let entries = volume.list_directory(&scratch_row, None).await.expect("list");
+            let paths: Vec<AppPathBuf> = entries.iter().map(|entry| child(scratch, &entry.name.wire())).collect();
             for run in 0..RUNS {
                 for (label, mode) in [
                     ("smb2, Verified", XattrReadMode::Verified),
@@ -94,16 +96,7 @@ async fn main() {
                     let mut tagged = 0;
                     for chunk in paths.chunks(SWEEP_CHUNK) {
                         let chunk_started = Instant::now();
-                        let answers = volume
-                            .read_xattr_many(
-                                &chunk
-                                    .iter()
-                                    .map(|p| AppPath::legacy_unchecked(p).into_owned())
-                                    .collect::<Vec<_>>(),
-                                TAGS,
-                                mode,
-                            )
-                            .await;
+                        let answers = volume.read_xattr_many(chunk, TAGS, mode).await;
                         slowest = slowest.max(chunk_started.elapsed());
                         tagged += answers.iter().filter(|answer| matches!(answer, Ok(Some(_)))).count();
                         assert!(answers.iter().all(Result::is_ok), "a read failed");
@@ -119,7 +112,10 @@ async fn main() {
                     for chunk in paths.chunks(SWEEP_CHUNK) {
                         let chunk_started = Instant::now();
                         for path in chunk {
-                            let _ = xattr::get(Path::new(mount).join(path), TAGS);
+                            let _ = xattr::get(
+                                std::path::Path::new(mount).join(path.to_native_row().expect("a row the OS spells")),
+                                TAGS,
+                            );
                         }
                         slowest = slowest.max(chunk_started.elapsed());
                     }
@@ -133,25 +129,19 @@ async fn main() {
             }
         }
         "clean" => {
-            let entries = volume
-                .list_directory(&AppPath::legacy_unchecked(scratch), None)
-                .await
-                .expect("list");
+            let entries = volume.list_directory(&scratch_row, None).await.expect("list");
             let volume = &volume;
             futures_util::stream::iter(entries)
                 .map(|entry| async move {
                     volume
-                        .delete(&AppPath::legacy_unchecked(&scratch.join(&*entry.name.wire())))
+                        .delete(&child(scratch, &entry.name.wire()))
                         .await
                         .expect("delete")
                 })
                 .buffer_unordered(16)
                 .collect::<Vec<_>>()
                 .await;
-            volume
-                .delete(&AppPath::legacy_unchecked(scratch))
-                .await
-                .expect("the scratch folder is empty");
+            volume.delete(&scratch_row).await.expect("the scratch folder is empty");
         }
         _ => usage(),
     }

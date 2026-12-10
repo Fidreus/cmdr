@@ -44,9 +44,10 @@ pub use super::state::{IntentCell, OperationIntent, WriteOperationState};
 /// under one) crosses as the OS spells it, so `/tmp/x` on macOS and Linux and `C:/…/x` on
 /// Windows, the spelling the app's command edge sends; app text a test held in a `PathBuf`
 /// (a scheme path, a share's or phone's POSIX `/x`) reads as the wire reads it. A
-/// VOLUME-RELATIVE path (a suite's `cmdr-test-…/a.txt` on a share, which the volume anchors
-/// on its own root) has no app path without that root, so it goes on as a bridge value, its
-/// bytes as held: the one crossing a suite's relative spelling takes (#1225).
+/// VOLUME-RELATIVE path (a suite's `cmdr-test-…/a.txt` on a share, which the volume anchors on
+/// its own root) reads at the native row door, its text as held (`AppPathBuf::from_native_row`):
+/// only a volume that anchors such text takes it, and the native engines refuse it. A new cell
+/// names it with [`under_root`]. Panics on an empty path or a `..`, which no door reads.
 #[track_caller]
 pub fn app_path_of(path: &std::path::Path) -> cmdr_fs::app_path::AppPathBuf {
     use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
@@ -56,7 +57,9 @@ pub fn app_path_of(path: &std::path::Path) -> cmdr_fs::app_path::AppPathBuf {
     let text = path.to_str();
     match text.map(|text| AppPathBuf::from_wire(text).or_else(|_| AppPathBuf::parse(text, PathFlavor::Posix))) {
         Some(Ok(app)) => app,
-        _ => crate::wire_paths::seam_path(path).into_owned(),
+        _ => {
+            AppPathBuf::from_native_row(path).unwrap_or_else(|why| panic!("{} is no test path: {why}", path.display()))
+        }
     }
 }
 
@@ -69,10 +72,13 @@ pub fn std_view(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
     crate::wire_paths::os_key(path).unwrap_or_else(|| PathBuf::from(&*path.wire()))
 }
 
-/// The `std::path` value a start hands its bodies for `path` (`wire_paths::engine_path`, the
-/// production crossing), for a cell that pins a host's whole door: its edge reading, then this.
-pub fn engine_path_of(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
-    crate::wire_paths::engine_path(path)
+/// The `std::path` value a start hands the native engines' bodies for `path`
+/// (`wire_paths::start_native`, the production crossing), for a cell that pins a host's whole
+/// door (its edge reading, then this) or builds a value a native body holds. A path this host
+/// has no native spelling for (an in-memory volume's POSIX `/x` on Windows), which the start
+/// refuses, reads at [`std_view`], as a double keyed by it holds it.
+pub fn start_native_of(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
+    crate::wire_paths::start_native(path).unwrap_or_else(|_| std_view(path))
 }
 
 /// A typed path as a rename's destination, through the one door that builds one
@@ -120,7 +126,7 @@ pub fn under_root(volume: &dyn Volume, rel: &str) -> cmdr_fs::app_path::AppPathB
 #[track_caller]
 pub fn local_sources(volume: &Arc<dyn Volume>, rels: &[&str]) -> Vec<PathBuf> {
     rels.iter()
-        .map(|rel| engine_path_of(&under_root(&**volume, rel)))
+        .map(|rel| start_native_of(&under_root(&**volume, rel)))
         .collect()
 }
 
@@ -144,12 +150,12 @@ pub fn app_path_bufs<S: AsRef<str>>(texts: impl IntoIterator<Item = S>) -> Vec<c
     paths
 }
 
-/// A test's app path text as the engine's `std::path` value ([`engine_path_of`] of
+/// A test's app path text as the engine's `std::path` value ([`start_native_of`] of
 /// [`app_path_buf`]), for a cell building a value a body holds (a scan's `FileInfo`, a
 /// tree's paths) the way a start builds it.
 #[track_caller]
-pub fn engine_path_text(text: &str) -> PathBuf {
-    engine_path_of(&app_path_buf(text))
+pub fn start_native_text(text: &str) -> PathBuf {
+    start_native_of(&app_path_buf(text))
 }
 
 /// A fresh state on `engine`, unregistered: what a cell outside the engine drives

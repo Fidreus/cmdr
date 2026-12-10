@@ -75,7 +75,7 @@ fn an_overwrite_that_cant_tell_whether_the_two_are_one_file_refuses() {
     );
 
     assert!(
-        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::path_text(&existing)),
+        matches!(result, Err(WriteOperationError::CantTellIfSameFile { ref path }) if *path == crate::wire_paths::engine_text(&existing)),
         "got {result:?}"
     );
     assert_eq!(fs::read_to_string(&existing).unwrap(), "OLD", "nothing was overwritten");

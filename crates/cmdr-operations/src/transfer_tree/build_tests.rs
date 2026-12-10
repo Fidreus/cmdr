@@ -12,7 +12,7 @@ use super::{TreeRecorder, from_archive_plan, from_local_scan, sort_sources};
 
 /// The local engine's native paths.
 fn paths(raw: &[&str]) -> Vec<PathBuf> {
-    raw.iter().map(|text| crate::testing::engine_path_text(text)).collect()
+    raw.iter().map(|text| crate::testing::start_native_text(text)).collect()
 }
 
 /// A volume scan's app paths.

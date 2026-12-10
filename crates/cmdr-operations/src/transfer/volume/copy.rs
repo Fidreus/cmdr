@@ -38,7 +38,7 @@ use super::super::super::types::{
     CancelRollback, SpaceShortfall, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteOperationConfig,
     WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteProgressEvent,
 };
-use super::super::super::wire_paths::{engine_path, engine_paths};
+use super::super::super::wire_paths::{start_native, start_natives};
 use super::super::dest_name_index::DestNameIndex;
 use super::super::transfer_driver::{LeafProgressLedger, build_pre_skip_set};
 use super::super::volume_outage::through_outages;
@@ -179,9 +179,6 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
-        // The native shortcut and the log line still take `std::path` values: the start's
-        // crossing, made once. The streaming engine takes the app paths.
-        let dest_native = engine_path(&dest_path);
         // Optimization: If both volumes are local filesystem paths, use the battle-tested
         // copy.rs implementation which has proper cancellation support via macOS copyfile API.
         #[cfg(not(target_family = "wasm"))]
@@ -192,7 +189,9 @@ impl crate::Operations {
                 LogPrivate::dir_path(&dest_root)
             );
 
-            let source_natives = engine_paths(&source_paths);
+            // The native engine takes `std::path` values: the start's crossing, made once
+            // (`wire_paths::start_native`). The streaming engine takes the app paths.
+            let (source_natives, dest_native) = (start_natives(&source_paths)?, start_native(&dest_path)?);
             // Convert relative paths to absolute paths. The dest is ANCHORED, not
             // joined: the IPC boundary already anchors what the transfer dialog
             // sends, and a raw join would re-root an absolute dest under itself
@@ -277,7 +276,7 @@ impl crate::Operations {
             source_volume_id,
             dest_volume_id,
             source_paths.len(),
-            LogPrivate::dir_path(&dest_native)
+            LogPrivate::dir_path(&dest_path)
         );
 
         // The per-leaf record points inside `copy_volumes_with_progress` journal under

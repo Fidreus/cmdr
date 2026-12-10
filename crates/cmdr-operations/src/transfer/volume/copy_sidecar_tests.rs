@@ -60,7 +60,7 @@ async fn a_copy_out_of_a_fat_folder_leaves_paired_sidecars_behind() {
         Arc::clone(&source) as Arc<dyn Volume>,
         &[crate::testing::under_root(&*source, "folder")],
         Arc::clone(&dest) as Arc<dyn Volume>,
-        &crate::testing::app_path_of(Path::new("")),
+        &crate::testing::under_root(&*dest, ""),
         &VolumeCopyConfig::default(),
     )
     .await

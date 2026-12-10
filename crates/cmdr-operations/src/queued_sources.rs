@@ -94,7 +94,7 @@ pub(crate) fn kept_after_queue_local(
     let gone: Vec<bool> = sources.iter().map(|source| local_source_is_gone(source)).collect();
     let texts: Vec<String> = sources
         .iter()
-        .map(|source| crate::wire_paths::path_text(source))
+        .map(|source| crate::wire_paths::engine_text(source))
         .collect();
     match plan(events, operation_id, operation_type, &texts, &gone, state) {
         Plan::Proceed(kept) => Some(kept),

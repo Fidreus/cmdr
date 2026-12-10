@@ -30,7 +30,7 @@ use super::super::super::target_names::TargetNames;
 use super::super::super::types::{
     VolumeCopyConfig, WriteOperationConfig, WriteOperationError, WriteOperationStartResult, WriteOperationType,
 };
-use super::super::super::wire_paths::{engine_path, engine_paths, start_key};
+use super::super::super::wire_paths::{start_key, start_native, start_natives};
 use cmdr_fs::app_path::AppPathBuf;
 // The same-volume rename path lives in `volume::move_same`; the dispatcher below
 // routes to its entry point.
@@ -111,8 +111,9 @@ impl crate::Operations {
                 LogPrivate::dir_path(&dest_root)
             );
 
-            // The native engine takes `std::path` values: the start's crossing, made once.
-            let (source_natives, dest_native) = (engine_paths(&source_paths), engine_path(&dest_path));
+            // The native engine takes `std::path` values: the start's crossing, made once
+            // (`wire_paths::start_native`).
+            let (source_natives, dest_native) = (start_natives(&source_paths)?, start_native(&dest_path)?);
             let absolute_sources: Vec<PathBuf> = source_natives
                 .iter()
                 .map(|p| super::on_local_root(&src_root, p))

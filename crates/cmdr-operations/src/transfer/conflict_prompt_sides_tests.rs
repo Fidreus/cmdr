@@ -101,12 +101,12 @@ fn a_copied_folder_meeting_a_file_is_described_as_the_folder() {
     assert!(!prompt.destination_is_directory, "a file is in the way: {prompt:#?}");
     assert_eq!(
         prompt.source_path,
-        crate::wire_paths::path_text(&src_root.join("thing")),
+        crate::wire_paths::engine_text(&src_root.join("thing")),
         "the incoming side is the source folder, not the file in the way"
     );
     assert_eq!(
         prompt.destination_path,
-        crate::wire_paths::path_text(&dst_root.join("thing"))
+        crate::wire_paths::engine_text(&dst_root.join("thing"))
     );
     assert_eq!(
         prompt.destination_size,
@@ -136,11 +136,11 @@ fn a_nested_copied_folder_meeting_a_file_is_described_as_that_folder() {
     assert!(!prompt.destination_is_directory, "a file is in the way: {prompt:#?}");
     assert_eq!(
         prompt.source_path,
-        crate::wire_paths::path_text(&src_root.join("album/raw"))
+        crate::wire_paths::engine_text(&src_root.join("album/raw"))
     );
     assert_eq!(
         prompt.destination_path,
-        crate::wire_paths::path_text(&dst_root.join("album/raw"))
+        crate::wire_paths::engine_text(&dst_root.join("album/raw"))
     );
 }
 
@@ -156,7 +156,7 @@ fn a_moved_folder_meeting_a_file_is_described_as_the_folder() {
     assert!(!prompt.destination_is_directory, "{prompt:#?}");
     assert_eq!(
         prompt.source_path,
-        crate::wire_paths::path_text(&src_root.join("thing"))
+        crate::wire_paths::engine_text(&src_root.join("thing"))
     );
 }
 
@@ -186,7 +186,7 @@ fn a_copied_file_meeting_a_folder_is_described_as_a_file() {
     assert!(prompt.destination_is_directory, "{prompt:#?}");
     assert_eq!(
         prompt.source_path,
-        crate::wire_paths::path_text(&src_root.join("notes"))
+        crate::wire_paths::engine_text(&src_root.join("notes"))
     );
     assert_eq!(
         prompt.source_size,

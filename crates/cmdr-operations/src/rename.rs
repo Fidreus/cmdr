@@ -221,10 +221,16 @@ async fn rename_managed_inner(
             None => to_app,
         }
     };
-    // The native bodies' one crossing for each end: the local rename's syscall, its stats,
-    // the announce, and the op's summary.
-    let from = super::wire_paths::engine_path(&from_app);
-    let to = super::wire_paths::engine_path(&to_app);
+    // The local rename's one crossing for each end (`wire_paths::start_native`): its syscall,
+    // its stat, and the announce. Every other volume renames through its own calls.
+    let natives = if on_local_disk {
+        match (local_end(&from_app), local_end(&to_app)) {
+            (Ok(from), Ok(to)) => Some((from, to)),
+            (Err(refusal), _) | (_, Err(refusal)) => return (Err(refusal), InstantTarget::Volume),
+        }
+    } else {
+        None
+    };
     // ❗ An entry whose rename isn't one call here (an object store's folder or
     // big file) never reaches `Volume::rename`: it starts a background move,
     // with progress and cancel, and this answers once that has started, the
@@ -234,7 +240,7 @@ async fn rename_managed_inner(
             Ok(RenameWork::OneCall) => {}
             Ok(RenameWork::CopyThenDelete) => {
                 return (
-                    start_rename_as_move(engine, &from_app, &to, force, &volume_id, initiator).await,
+                    start_rename_as_move(engine, &from_app, &to_app, force, &volume_id, initiator).await,
                     InstantTarget::Volume,
                 );
             }
@@ -243,7 +249,7 @@ async fn rename_managed_inner(
             }
         }
     }
-    let descriptor = rename_descriptor(&from, &to, &volume_id, on_local_disk);
+    let descriptor = rename_descriptor(&from_app, &to_app, &volume_id, on_local_disk);
     // Journal the rename as a single-item op under the REAL volume id. Snapshot the
     // source BEFORE the closure moves `from`/`to` and the rename fires: local reads
     // size + mtime from `symlink_metadata`; a volume asks `get_metadata` once (the
@@ -253,11 +259,9 @@ async fn rename_managed_inner(
     let op_id = descriptor.operation_id.clone();
     // Cloned: the closure takes `volume_id`, and the record after the op needs it.
     let journal_volume_id = volume_id.clone();
-    let local_meta = if on_local_disk {
-        std::fs::symlink_metadata(&from).ok()
-    } else {
-        None
-    };
+    let local_meta = natives
+        .as_ref()
+        .and_then(|(from, _)| std::fs::symlink_metadata(from).ok());
     let volume_snapshot = if on_local_disk {
         None
     } else {
@@ -291,11 +295,17 @@ async fn rename_managed_inner(
         .manager()
         .run_instant(descriptor, async move {
             // Register both halves of the rename with the downloads watcher's
-            // ignore set BEFORE the syscall (no-ops outside ~/Downloads).
-            host.announce(&from);
-            host.announce(&to);
+            // ignore set BEFORE the syscall (no-ops outside ~/Downloads, and for a
+            // volume with no local twin).
+            if let Some((from, to)) = &natives {
+                host.announce(from);
+                host.announce(to);
+            } else if let Some(volume) = host.volumes().get(&volume_id) {
+                let _from = host.announce_app_on(volume.as_ref(), &from_app);
+                let _to = host.announce_app_on(volume.as_ref(), &to_app);
+            }
 
-            if !on_local_disk {
+            let Some((from, to)) = natives else {
                 // Volume-aware rename (MTP, SMB, and other non-local volumes).
                 // The volume's `rename` calls `notify_mutation` internally, so
                 // the listing cache updates automatically.
@@ -306,23 +316,23 @@ async fn rename_managed_inner(
                     return Err(super::mutation_error::unregistered_volume_refusal(
                         host.volumes(),
                         volume_id.clone(),
-                        crate::wire_paths::path_text(&from),
+                        from_app.wire().into_owned(),
                     )
                     .await);
                 };
                 // A taken name is reported by the NAME, matching the local branch and
                 // the live validation the user just saw; everything else rides as the
                 // volume's own typed answer.
-                volume.rename(&from_app, &to_app, force).await.map_err(|e| match e {
-                    cmdr_fs::volume::VolumeError::AlreadyExists(_) => {
-                        MutationError::AlreadyExists { name: name_of(&to) }
-                    }
+                return volume.rename(&from_app, &to_app, force).await.map_err(|e| match e {
+                    cmdr_fs::volume::VolumeError::AlreadyExists(_) => MutationError::AlreadyExists {
+                        name: app_name_of(&to_app),
+                    },
                     other => MutationError::Volume { error: other },
-                })
-            } else {
+                });
+            };
+            {
                 // Local filesystem rename on the blocking pool.
-                let from_syscall = from.clone();
-                let to_syscall = to.clone();
+                let (from_syscall, to_syscall) = (from, to);
                 host.runtime()
                     .spawn_blocking(move || {
                         // The kernel decides whether the name is free, in the same
@@ -419,7 +429,7 @@ struct VolumeSnapshot {
 async fn start_rename_as_move(
     engine: &super::Operations,
     from: &AppPath,
-    to: &Path,
+    to: &AppPath,
     force: bool,
     volume_id: &str,
     initiator: Initiator,
@@ -443,8 +453,8 @@ async fn start_rename_as_move(
         .start_rename_by_move(
             events,
             volume_id.to_string(),
-            vec![(from.to_owned(), name_of(to))],
-            crate::wire_paths::path_text(parent),
+            vec![(from.to_owned(), app_name_of(to))],
+            parent.wire().into_owned(),
             config,
             initiator,
             None,
@@ -584,6 +594,14 @@ fn app_name_of(path: &AppPath) -> String {
     crate::transfer::volume::label_of(path).unwrap_or_else(|| crate::transfer::volume::failed_path_text(path))
 }
 
+/// A local rename's end as the OS takes it (`wire_paths::start_native`), refused as the local
+/// volume refuses a path it can't open.
+fn local_end(path: &AppPath) -> Result<std::path::PathBuf, MutationError> {
+    crate::wire_paths::start_native_io(path).map_err(|refusal| MutationError::Volume {
+        error: cmdr_fs::volume::VolumeError::from_io_at(&refusal, &*path.wire()),
+    })
+}
+
 /// The last `/`-separated component of an inner path (for the queue summary).
 fn leaf(inner_path: &str) -> String {
     inner_path.rsplit('/').next().unwrap_or(inner_path).to_string()
@@ -593,12 +611,8 @@ fn leaf(inner_path: &str) -> String {
 /// basename summary, and the volume marked busy for its duration unless it's the
 /// local disk, which is never ejectable, so it marks nothing busy (no eject-menu
 /// churn for local renames).
-fn rename_descriptor(from: &Path, to: &Path, volume_id: &str, on_local_disk: bool) -> OperationDescriptor {
-    fn name(p: &Path) -> String {
-        p.file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| p.to_string_lossy().into_owned())
-    }
+fn rename_descriptor(from: &AppPath, to: &AppPath, volume_id: &str, on_local_disk: bool) -> OperationDescriptor {
+    let name = app_name_of;
     let volume_ids = if on_local_disk {
         vec![]
     } else {

@@ -47,7 +47,7 @@ use super::super::types::{
     WriteErrorEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationType,
     WriteSourceItemDoneEvent,
 };
-use super::super::wire_paths::{engine_path, start_key};
+use super::super::wire_paths::{start_key, start_native};
 use super::part_sink::{PartSink, Rebase};
 use super::parts::{PartKind, PartVolumes, Parts, policy};
 use super::{SyncRun, SyncSide};
@@ -435,9 +435,10 @@ impl Runner {
         }
 
         let kind = item.part_kind();
-        // The delete, trash, and move drivers take the item as a `std::path` value.
-        let native = engine_path(&item.path);
-        let part = self.open_part(kind, Some(&native));
+        // The trash takes the item as a `std::path` value (`wire_paths::start_native`); an item
+        // with no native spelling (a remote volume's) has no OS trash to go to.
+        let native = start_native(&item.path);
+        let part = self.open_part(kind, native.as_deref().ok());
         let sink = Arc::new(PartSink::new(
             Arc::clone(&self.events),
             Arc::clone(&self.state),
@@ -461,7 +462,10 @@ impl Runner {
                 )
                 .await
             }
-            DeleteVia::Trash => trash_one(&part, Arc::clone(&sink), &self.id, native.clone()).await,
+            DeleteVia::Trash => match &native {
+                Ok(native) => trash_one(&part, Arc::clone(&sink), &self.id, native.clone()).await,
+                Err(refusal) => Err(refusal.clone()),
+            },
             DeleteVia::Aside { into } => self.set_aside(&volume, &part, &sink, &item.path, into).await,
         };
         self.rebase.lock_ignore_poison().end();
@@ -723,7 +727,7 @@ async fn trash_one(
     let runtime = part.scope().host().runtime();
     let state = Arc::clone(part);
     let operation_id = operation_id.to_string();
-    let shown = crate::wire_paths::path_text(&path);
+    let shown = crate::wire_paths::engine_text(&path);
     runtime
         .spawn_blocking(move || {
             crate::delete::trash::trash_files_with_progress(&*sink, &operation_id, &state, &[path], None)
@@ -746,6 +750,6 @@ async fn trash_one(
     path: std::path::PathBuf,
 ) -> Result<(), WriteOperationError> {
     Err(WriteOperationError::TrashNotSupported {
-        path: crate::wire_paths::path_text(&path),
+        path: crate::wire_paths::engine_text(&path),
     })
 }

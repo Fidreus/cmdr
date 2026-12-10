@@ -347,7 +347,7 @@ impl ExpectedSources {
     /// The fingerprint bound to a source a body holds in the start's `std::path`
     /// spelling (`source_keys::native_key`).
     fn bound_to_native(&self, path: &Path) -> Option<&SourceFingerprint> {
-        self.by_path.get(&*crate::source_keys::native_key(path))
+        self.by_path.get(&crate::source_keys::native_key(path)?)
     }
 
     /// Whether `path` still is what the caller was promised, with only the local
@@ -392,19 +392,18 @@ impl ExpectedSources {
     }
 
     /// The counterpart of [`Self::kept_positions_local`] for a route that has a
-    /// volume to ask as well as the local filesystem, its sources held typed. `natives`
-    /// are the same sources in the start's `std::path` spelling, one per source, which a
-    /// skip is announced in, as every other per-source event of the volume engines is.
+    /// volume to ask as well as the local filesystem, its sources held typed. A
+    /// skip is announced by the source's wire text, as every other per-source event of the volume
+    /// engines is.
     async fn kept_positions_on(
         &self,
         volume: &dyn Volume,
         events: &dyn OperationEventSink,
         operation_id: &str,
         sources: &[AppPathBuf],
-        natives: &[PathBuf],
     ) -> Vec<usize> {
         let mut kept = Vec::with_capacity(sources.len());
-        for (position, (source, native)) in sources.iter().zip(natives).enumerate() {
+        for (position, source) in sources.iter().enumerate() {
             // `x/link/` names the link, as the start's own crossing reads it.
             let source = crate::source_keys::key(source);
             if self.matches_on(volume, &source).await {
@@ -414,7 +413,7 @@ impl ExpectedSources {
                 // mismatched: the difference between "changed" and "gone" is what
                 // decides whether every stale search snapshot may drop its row.
                 let gone = !volume.exists(&source).await;
-                announce_skip(events, operation_id, native, gone);
+                announce_skip_named(events, operation_id, &source, gone);
             }
         }
         kept
@@ -478,8 +477,7 @@ pub fn retain_bound_sources(
 /// It still honours a `Local` expectation, because the expectation picks the
 /// namespace ([`ExpectedSources::matches_on`]); the volume is what makes a
 /// `Remote` one answerable. The binding is looked up and read by the typed source, the
-/// queue check (still `std::path`) asked in the start's spelling
-/// (`wire_paths::engine_paths`), and the typed sources kept by position.
+/// queue check asked typed, and the typed sources kept by position.
 pub(crate) async fn retain_bound_sources_on(
     volume: &dyn Volume,
     events: &dyn OperationEventSink,
@@ -489,14 +487,11 @@ pub(crate) async fn retain_bound_sources_on(
     expected: Option<&ExpectedSources>,
     sources: Vec<AppPathBuf>,
 ) -> Option<Vec<AppPathBuf>> {
-    let natives = crate::wire_paths::engine_paths(&sources);
     let Some(expected) = expected else {
         let kept = kept_after_queue_on(volume, events, operation_id, operation_type, state, &sources).await?;
         return Some(select(&sources, &kept));
     };
-    let kept = expected
-        .kept_positions_on(volume, events, operation_id, &sources, &natives)
-        .await;
+    let kept = expected.kept_positions_on(volume, events, operation_id, &sources).await;
     if kept.is_empty() {
         announce_empty_batch(events, operation_id, operation_type, sources.len());
         return None;
@@ -555,9 +550,28 @@ fn announce_skip(events: &dyn OperationEventSink, operation_id: &str, source: &P
         "skipping {}: it is no longer the file this operation was approved against",
         LogPrivate::path(source)
     );
+    emit_skipped(
+        events,
+        operation_id,
+        crate::wire_paths::engine_text(source),
+        source_removed,
+    );
+}
+
+/// [`announce_skip`] for a source the body holds typed, named by its wire text.
+fn announce_skip_named(events: &dyn OperationEventSink, operation_id: &str, source: &AppPath, source_removed: bool) {
+    log::info!(
+        target: "source_binding",
+        "skipping {}: it is no longer the file this operation was approved against",
+        LogPrivate::path(source)
+    );
+    emit_skipped(events, operation_id, source.wire().into_owned(), source_removed);
+}
+
+fn emit_skipped(events: &dyn OperationEventSink, operation_id: &str, source_path: String, source_removed: bool) {
     events.emit_source_item_done(WriteSourceItemDoneEvent {
         operation_id: operation_id.to_string(),
-        source_path: crate::wire_paths::path_text(source),
+        source_path,
         source_removed,
         outcome: SourceItemOutcome::Skipped,
         // Changed or gone, it's no longer what was reviewed; `source_removed` says which.

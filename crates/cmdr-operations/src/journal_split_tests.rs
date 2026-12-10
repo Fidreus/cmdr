@@ -6,7 +6,7 @@ use std::path::Path;
 
 use cmdr_fs::app_path::{AppPath, PathFlavor};
 
-use super::{bridge_split, journal_split, journal_split_app_as};
+use super::{bridge_split, journal_split, journal_split_app_as, text_split};
 
 /// What the store keeps of a split: the folder's names (it interns by `/`, empty
 /// names dropped, `store/dirs.rs`), whether it hangs off `/`, and the leaf name.
@@ -191,5 +191,28 @@ fn a_typed_end_keeps_a_backslash_name_whole() {
                 "{text:?}"
             );
         }
+    }
+}
+
+/// A typed end with no native split (a remote volume's `scheme://` path, a row spelling) splits
+/// by text exactly as its POSIX `std::path` value split: the rows it journaled keep every byte.
+#[test]
+#[cfg(unix)]
+fn a_text_split_is_the_posix_path_split() {
+    for text in [
+        "sftp://test_user_1@testnas.local:22/share/a.txt",
+        "sftp://testnas.local",
+        "sftp://testnas.local/",
+        "smb://testnas.local/share/a.txt",
+        "mtp://12345678/65537/DCIM/a.jpg",
+        "/a.txt",
+        "/",
+        "//leading/double",
+        "/inner//double/a.txt",
+        "relative/a.txt",
+        "a.txt",
+        r"/x/a\b.txt",
+    ] {
+        assert_eq!(text_split(text), bridge_split(Path::new(text)), "{text:?}");
     }
 }

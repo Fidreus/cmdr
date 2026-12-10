@@ -182,7 +182,7 @@ async fn a_volume_walk_that_finds_its_source_gone_names_it() {
     let watchdog = start_watchdog(
         &engine,
         &preview_id,
-        &[crate::testing::engine_path_of(missing)],
+        &[crate::testing::start_native_of(missing)],
         Duration::from_secs(600),
     );
 
@@ -221,7 +221,7 @@ async fn a_walk_that_stops_answering_names_what_it_was_walking() {
     let watchdog = ScanWatchdog::start(
         &engine,
         preview_id.clone(),
-        ScanTarget::of(&[crate::testing::engine_path_of(source)], "wedged"),
+        ScanTarget::of(&[crate::testing::start_native_of(source)], "wedged"),
         Duration::from_millis(200),
         Arc::clone(&state),
         Arc::clone(&sink),

@@ -40,7 +40,7 @@ fn seed_preview_without_per_path(
         preview_id.to_string(),
         sources
             .iter()
-            .map(|text| crate::testing::engine_path_text(text))
+            .map(|text| crate::testing::start_native_text(text))
             .collect(),
         file_count,
         total_bytes,

@@ -307,7 +307,7 @@ async fn a_server_side_copy_lands_on_a_temp_and_leaves_none_behind() {
 
     let entries = volume
         .inner
-        .list_directory(&crate::testing::app_path_of(Path::new("")), None)
+        .list_directory(&crate::testing::under_root(&*volume.inner, ""), None)
         .await
         .unwrap();
     let leftovers: Vec<&FileEntry> = entries

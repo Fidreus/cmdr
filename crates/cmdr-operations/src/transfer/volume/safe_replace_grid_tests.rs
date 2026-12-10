@@ -691,7 +691,7 @@ async fn a_name_that_takes_nothing_rescues_the_new_bytes_and_keeps_the_original_
         };
         assert_eq!(read_all(&*ran.dest_inner, aside).await.as_deref(), Some(OLD), "{label}");
         assert_eq!(
-            crate::testing::engine_path_of(aside),
+            crate::testing::start_native_of(aside),
             named_aside,
             "{label}: the failure names that aside"
         );
@@ -900,7 +900,7 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
     };
     assert_eq!(read_all(&*dest_inner, aside).await.as_deref(), Some(OLD));
     assert_eq!(
-        crate::testing::engine_path_of(aside),
+        crate::testing::start_native_of(aside),
         named_aside,
         "the failure names that aside"
     );
@@ -909,7 +909,7 @@ async fn a_concurrent_task_dropped_mid_swap_keeps_the_original_for_the_sweep_to_
             kind: ItemKind::FileAside { destination, expected_size },
             path,
             ..
-        }) if path.to_path_buf() == crate::testing::engine_path_of(aside) && destination.to_path_buf() == Path::new("/dest/notes.txt") && *expected_size == NEW.len() as u64)
+        }) if path.to_path_buf() == crate::testing::start_native_of(aside) && destination.to_path_buf() == Path::new("/dest/notes.txt") && *expected_size == NEW.len() as u64)
     });
     assert!(
         aside_recorded,

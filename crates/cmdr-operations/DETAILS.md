@@ -144,25 +144,26 @@ The full top-level inventory is here:
   wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `fuzzing/`
   (`feature = "fuzzing"`, which implies `testing` and tokio's paused clock: the generated write-sequences harness,
   `src/fuzzing/CLAUDE.md`), `write_start.rs` (the same-`root` move, delete, and trash starts, routing to the local disk
-  or the volume engine), `wire_paths.rs` (where a typed start's `AppPathBuf`s cross into the `std::path` bodies behind
-  it, `engine_path`, and the way back for a value a body made itself, `seam_path`, both through the bridge; `app_child`,
-  a new name under a folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the one name
-  `docs\photos` in a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's
-  spelling; on Windows `C:/Users/x/new`, the row a local listing shows, pinned by
+  or the volume engine), `wire_paths.rs` (where a local start's `AppPathBuf`s cross into the native `std::path` bodies
+  behind it, `start_native`, refusing typed a path with no native spelling, and the way back for a value a body made
+  itself, `engine_app` (`from_native`, else the native row door), with its text exit `engine_text`; `app_child`, a new
+  name under a folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the one name `docs\photos` in
+  a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's spelling; on
+  Windows `C:/Users/x/new`, the row a local listing shows, pinned by
   `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`); plus the guard a trailing `/`
   or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC delete of one emptied the link's
   target and a move or rename took the target. The public starts take app paths their caller read with `from_wire`
-  (which drops it), and `engine_path` trims a bridge value too; pinned per op by `trailing_separator_tests.rs`),
-  `local_start.rs` (the local copy, move, delete, and trash starters and the `start_write_operation` lifecycle they
-  share), `local_disk/` (the host's own disk as the shared code needs it: errnos, a file's device and mode, the
-  no-replace rename, mount and filesystem questions, a volume over a local folder; natively forwards to `cmdr_local` /
-  `libc` / `std::os::unix`, in the browser build the answers of a host with none), `rt.rs` (the clocks, timers, and
-  yields, over `cmdr_fs::rt`; `host/DETAILS.md`), `handle.rs` (building an `Operations` and reaching its parts),
-  `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the engine needs from the app:
-  the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's host"), `manager.rs`
-  (registry + lane admission; what the queue window asks in `manager/queue_api.rs`, its request answers in
-  `manager/wire.rs`, reordering the line in `manager/reorder.rs`, and a retained failure's way to start again in
-  `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the
+  (which drops it), and `start_native` crosses a row spelling at its canonical twin; pinned per op by
+  `trailing_separator_tests.rs`), `local_start.rs` (the local copy, move, delete, and trash starters and the
+  `start_write_operation` lifecycle they share), `local_disk/` (the host's own disk as the shared code needs it: errnos,
+  a file's device and mode, the no-replace rename, mount and filesystem questions, a volume over a local folder;
+  natively forwards to `cmdr_local` / `libc` / `std::os::unix`, in the browser build the answers of a host with none),
+  `rt.rs` (the clocks, timers, and yields, over `cmdr_fs::rt`; `host/DETAILS.md`), `handle.rs` (building an `Operations`
+  and reaching its parts), `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the
+  engine needs from the app: the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's
+  host"), `manager.rs` (registry + lane admission; what the queue window asks in `manager/queue_api.rs`, its request
+  answers in `manager/wire.rs`, reordering the line in `manager/reorder.rs`, and a retained failure's way to start again
+  in `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the
   settle guard, `state/registry.rs`: `WriteOperationRegistry` and its walks, and `state/controls.rs`: the by-id cancel /
   abort / pause / resume / conflict-answer entry points, re-exported through `state`, and `state/activity.rs`: the one
   wait classifier, § "Naming a wait"), `outage_slot.rs` (which volume the operation waits on to come back, and how
@@ -451,9 +452,9 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   Multi-Rename, whose folder is still a `std::path` value, goes through `BulkRenameRow::in_folder`), so the plan, the
   volume calls, the journal (`record_volume_leaf`), and the progress labels (`label_of`) read a POSIX volume's `a\b.txt`
   as one name on every host. The look-alike check and the remote fingerprint read the row's app paths; the seams still
-  keyed by `std::path` (the local disk's calls, the local fingerprint, the announcements, the listing notice, the
-  home-folder guard, the source binding, the name-rules probe) take each row's `StdEnds`, crossed once per row through
-  `wire_paths::engine_path`.
+  keyed by `std::path` (the local disk's calls, the local fingerprint, the announcements) take each local row's
+  `StdEnds`, crossed once per row through `wire_paths::start_native`; a remote batch announces typed
+  (`announce_app_on`), and the name-rules probe reads the folder typed (`name_rules_in`).
 - **Paste-as-file (`clipboard/paste_file.rs::write_payload_to_dir` over `create_numbered.rs`) runs detached under the
   instant-mutation reply deadline** (`write_payload_replying`, § "A slow instant mutation says it is still running"),
   since the payload can be a large image landing on a slow network volume. ❌ Never a bare timeout around it: that DROPS
@@ -762,8 +763,8 @@ door's exact inverse: the registry read the mount point at `from_native_row`), a
 `wire_paths::os_key_under`. Each goes when its module's inputs become app paths. The volume transfer engine, the volume
 delete, the rollback executor, and the archive edit hold app paths end to end: a text exit reads
 `transfer::volume::failed_path_text`, an OS call `AppPath::native_if_any` (or `to_native`), and a local archive's
-working copy crosses at the start's `wire_paths::engine_path` (a canonical local path at its plain native spelling,
-`os_key`: `C:\x` on Windows). A native body's text exit reads `wire_paths::path_text` (the app's wire spelling, `C:/x`
+working copy crosses at the start's `wire_paths::start_native` (a canonical local path at its plain native spelling,
+`os_key`: `C:\x` on Windows). A native body's text exit reads `wire_paths::engine_text` (the app's wire spelling, `C:/x`
 on Windows; the frontend's error copy shows it through `pathHtml`, so a person reads `C:\x`), ❌ never `display()`. The
 rollback executor's `InverseAct` carries the planner's app paths, so `rollback.rs` crosses only for the callees that
 still speak `std::path` (the trash bookkeeping, the listings seam, which keeps `Path::parent` as its key).

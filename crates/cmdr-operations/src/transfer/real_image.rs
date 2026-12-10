@@ -750,7 +750,7 @@ async fn undoing_a_move_onto_another_drive_puts_every_item_back() {
                 crate::testing::app_path_of(&folder),
             ],
             "vol-image".to_string(),
-            crate::wire_paths::path_text(&dest),
+            crate::wire_paths::engine_text(&dest),
             VolumeCopyConfig::default(),
             Initiator::User,
             None,

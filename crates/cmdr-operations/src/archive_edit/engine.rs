@@ -107,10 +107,9 @@ where
 
     if !is_remote {
         // LOCAL: run plan+apply on the real archive file (mutator temp+rename), at the
-        // start's crossing (`wire_paths::engine_path`), whose text the mutator's errors
-        // carry: the local engines' crossing, which item 6 of `docs/specs/app-path-close.md`
-        // moves to `to_native` once their text exits read the app's spelling.
-        let path = crate::wire_paths::engine_path(&archive_path);
+        // native engines' crossing (`wire_paths::start_native`), whose text the mutator's
+        // errors carry through `wire_paths::engine_text`.
+        let path = crate::wire_paths::start_native(&archive_path).map_err(EditError::Op)?;
         let applying = state
             .scope()
             .host()
@@ -140,7 +139,7 @@ where
 /// Maps a mutator failure onto the typed `WriteOperationError` the FE renders.
 /// `Cancelled` never reaches here (it's handled as a `write-cancelled`).
 pub(super) fn to_write_error(archive_path: &Path, err: MutationError) -> WriteOperationError {
-    let path = crate::wire_paths::path_text(archive_path);
+    let path = crate::wire_paths::engine_text(archive_path);
     match err {
         MutationError::Cancelled => WriteOperationError::Cancelled {
             message: "the archive edit was cancelled".into(),

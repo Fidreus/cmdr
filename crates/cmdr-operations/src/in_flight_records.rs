@@ -234,14 +234,14 @@ impl RecordPath {
     }
 
     /// The path as a `std::path` value, whichever space it's in: a test's way to
-    /// compare it to the spelling a producer held beside it. A volume path crosses as
-    /// the engine holds it (`engine_path`): a share's `/a` is
+    /// compare it to the spelling a producer held beside it. A volume path reads at
+    /// `testing::std_view` (its plain native spelling, else its wire text): a share's `/a` is
     /// no path this host spells on Windows, so `to_native` would refuse it.
     #[cfg(test)]
     pub(crate) fn to_path_buf(&self) -> PathBuf {
         match self {
             Self::Native(path) => path.clone(),
-            Self::App(path) => crate::wire_paths::engine_path(path),
+            Self::App(path) => crate::testing::std_view(path),
             Self::PreFlip(text) => PathBuf::from(text),
         }
     }
