@@ -93,6 +93,9 @@ function raiseNotice(payload: SmbFellBackToOsMount): void {
       blockedServer: blocked ? payload.displayName : undefined,
       // ...and right after an update, names the update as the cause (#1019).
       ...(blocked && payload.afterUpdate ? { blockedAfterUpdate: true } : {}),
+      // The server turned the dial away, so an account is the fix: the notice says
+      // which kind and offers a sign-in. Only where a button is offered at all.
+      ...(retryable && payload.signIn !== null ? { signIn: payload.signIn } : {}),
     },
   })
 }

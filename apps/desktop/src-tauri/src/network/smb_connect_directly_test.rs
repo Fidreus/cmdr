@@ -144,6 +144,50 @@ fn each_refusal_tells_the_sheet_what_to_ask_for() {
     }
 }
 
+/// What the kernel-mount notice learns from an auto upgrade's failed dial: a refusal
+/// says the share needs an account (and whether a saved one was turned away), while a
+/// server that wasn't reached says nothing about accounts at all. Before, a guest
+/// refused at sign-in reached the notice as a bare `Unexpected`, worded "try again".
+#[test]
+fn a_refused_dial_says_which_sign_in_the_share_needs() {
+    use smb2::types::Command;
+    use smb2::types::status::NtStatus;
+
+    let logon_failure = || smb2::Error::Protocol {
+        status: NtStatus::LOGON_FAILURE,
+        command: Command::SessionSetup,
+    };
+    let denied_at_share = || smb2::Error::Protocol {
+        status: NtStatus::ACCESS_DENIED,
+        command: Command::TreeConnect,
+    };
+    let unreachable = || smb2::Error::Io(std::io::Error::from(std::io::ErrorKind::HostUnreachable));
+
+    let table: [(smb2::Error, Option<&str>, Option<CredentialsNeededReason>); 6] = [
+        (logon_failure(), None, Some(CredentialsNeededReason::NoCredential)),
+        (denied_at_share(), None, Some(CredentialsNeededReason::NoCredential)),
+        (
+            logon_failure(),
+            Some("test_user_1"),
+            Some(CredentialsNeededReason::CredentialRejected),
+        ),
+        (
+            denied_at_share(),
+            Some("test_user_1"),
+            Some(CredentialsNeededReason::AccountNotPermitted),
+        ),
+        (unreachable(), None, None),
+        (unreachable(), Some("test_user_1"), None),
+    ];
+    for (error, username, expected) in table {
+        assert_eq!(
+            CredentialsNeededReason::of_refused_dial(&error, username),
+            expected,
+            "{error:?} as {username:?}"
+        );
+    }
+}
+
 /// The wire shape the frontend switches on: a camelCase tag, and no English
 /// sentence beside it.
 #[test]

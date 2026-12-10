@@ -58,8 +58,9 @@ pub enum UpgradeResult {
         port: u16,
         /// Friendly display name for the server (mDNS hostname or IP).
         display_name: String,
-        /// Username hint: the account a refused attempt went out as, else the OS
-        /// mount's.
+        /// Username hint: the account a refused attempt went out as, else (on
+        /// `NoCredential`) the username macOS mounted the share with, which the sheet
+        /// pre-fills only when Cmdr remembers no account for the share or server.
         username_hint: Option<String>,
         /// Why a credential is needed, which decides what the sign-in sheet says
         /// first.
@@ -87,8 +88,10 @@ pub enum UpgradeResult {
 /// Why "Connect directly" needs a credential.
 ///
 /// Word-free, like `UpgradeFailure`: the frontend maps it to a `ConnectRefusalKind`
-/// and the catalog words it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, specta::Type)]
+/// and the catalog words it. The kernel-mount notice carries it too
+/// (`SmbFellBackToOsMount::sign_in`), so it says "sign in" where an auto upgrade's
+/// dial was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum CredentialsNeededReason {
     /// Nothing was offered: no credential is saved for the share, or the attempt
@@ -111,6 +114,16 @@ impl From<Refusal> for CredentialsNeededReason {
             (SignInIdentity::Account, RefusedAt::SignIn) => Self::CredentialRejected,
             (SignInIdentity::Account, RefusedAt::Share) => Self::AccountNotPermitted,
         }
+    }
+}
+
+impl CredentialsNeededReason {
+    /// The sign-in a dial that went out as `username` (`None` is a guest) needs, or
+    /// `None` when `error` is no refusal (the server wasn't reached, or answered
+    /// something else). Read by status and step through [`Refusal::of`], ❌ never the
+    /// message.
+    pub(crate) fn of_refused_dial(error: &smb2::Error, username: Option<&str>) -> Option<Self> {
+        Refusal::of(error, SignInIdentity::from_username(username)).map(Self::from)
     }
 }
 

@@ -471,7 +471,8 @@ step refused it (`src-tauri/src/network/DETAILS.md` § "An auth rejection says w
 collapse the last two: an account the share turns away SIGNED IN, and answering "wrong password" kept the sheet asking
 for a password that worked (ERR-SHUSC). A refusal opens the sheet on the account it turned away (`usernameHint` as
 `initialUsername`), because the sentence names that account; with nothing offered, the remembered username pre-fills
-instead.
+instead, and failing that the account macOS mounted the share with (`usernameHint` on `noCredential`, passed as
+`fallbackUsername`, so `smb-sign-in.ts`'s order holds: Cmdr's own hints first, the mount's last).
 
 ## The OS-mount fallback notice
 
@@ -482,8 +483,9 @@ transfer. The manual "Connect directly" path is deliberately NOT a source here: 
 the person who clicked it. Nor is the startup pass over mounts macOS already made: nobody asked, and a notice at launch
 reads as something breaking.
 
-**The flow.** The backend emits `smb-fell-back-to-os-mount { volumeId, share, reason, displayName }` at most once per
-SERVER per app run, and only for a caller that says someone is watching (who speaks, the ledger, and the rationale:
+**The flow.** The backend emits
+`smb-fell-back-to-os-mount { volumeId, share, reason, displayName, afterUpdate, signIn }` at most once per SERVER per
+app run, and only for a caller that says someone is watching (who speaks, the ledger, and the rationale:
 `src-tauri/src/network/DETAILS.md` § "Telling the user about a kernel-mount fallback"). `os-mount-notice-bridge.ts`,
 mounted from `routes/(main)/+page.svelte` beside the other event bridges, turns it into a persistent INFO toast
 rendering `SmbOsMountFallbackToastContent.svelte`, dedup id `smb-os-mount:<volumeId>`.
@@ -497,6 +499,20 @@ Don't pass the raw `reason` to the toast: the component's questions are "is ther
 "which sentence", and every retryable variant answers them the same way. Which reasons are which, and the two
 look-alikes that never arrive as this one: `src-tauri/src/network/DETAILS.md` § "Telling the user about a kernel-mount
 fallback".
+
+**A share that needs an account says so.** When the server turned the dial away, the event's `signIn` names which
+`CredentialsNeededReason` (the same tag "Connect directly" answers with; who sets it: `src-tauri/src/network/DETAILS.md`
+§ "Telling the user about a kernel-mount fallback"), and the bridge passes it as the `signIn` prop on a retryable
+notice. The sentence becomes `osMountFallback.signInNeeded` (a guest, no account yet), `savedPasswordRejected`, or
+`accountNotPermitted`, and the button reads `osMountFallback.signIn`. It still runs `connectDirectly`, whose
+`credentialsNeeded` arm probes Finder's saved password and then opens the sheet. `reason` arrives as `unexpected` beside
+it, so the toast reads `signIn` before `osMountFallback.message`.
+
+**"Don't show again for this share".** Every notice with a button also offers `osMountFallback.dontShowAgain`, the
+dismissive first button. It calls `setSmbDirectConnectionEnabled(volumeId, false)`, the command the switcher's row uses,
+so the choice lives in the one per-share store and no auto path dials (or announces) that share again. The backend's
+withdrawal (below) takes the notice down; the toast also dismisses itself on any saved answer, and stays up on
+`mountNotResponding`, which saved nothing. ❌ No parallel "muted shares" store: the switch IS the mute.
 
 **This Mac blocked the connection.** For `blockedByThisMac` (the backend's evidence rule and the ERR-XGS9X incident:
 `src-tauri/src/network/DETAILS.md` § "This Mac refusing the route") the bridge also passes `blockedServer` (the event's

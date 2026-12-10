@@ -122,6 +122,7 @@ async fn switching_off_withdraws_the_shares_slow_connection_notice() {
         &volume.0,
         share,
         UpgradeFailure::Unreachable,
+        None,
         FallbackNotice::Announce,
     );
 

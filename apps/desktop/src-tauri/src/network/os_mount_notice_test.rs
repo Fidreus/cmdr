@@ -233,6 +233,7 @@ fn announcing_quietly_leaves_the_run_wide_ledger_untouched() {
         volume_id,
         "share",
         UpgradeFailure::Unreachable,
+        None,
         FallbackNotice::StayQuiet,
     );
 
@@ -258,6 +259,7 @@ fn withdrawing_a_notice_lets_its_server_speak_again() {
         volume_id,
         "share",
         UpgradeFailure::Unreachable,
+        None,
         FallbackNotice::Announce,
     );
     assert!(server_is_told(server));
@@ -278,6 +280,7 @@ fn withdrawing_another_share_leaves_the_notice_standing() {
         named,
         "named",
         UpgradeFailure::Unreachable,
+        None,
         FallbackNotice::Announce,
     );
 

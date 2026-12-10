@@ -10838,7 +10838,9 @@ export type CredentialSource =
  *  Why "Connect directly" needs a credential.
  *
  *  Word-free, like `UpgradeFailure`: the frontend maps it to a `ConnectRefusalKind`
- *  and the catalog words it.
+ *  and the catalog words it. The kernel-mount notice carries it too
+ *  (`SmbFellBackToOsMount::sign_in`), so it says "sign in" where an auto upgrade's
+ *  dial was refused.
  */
 export type CredentialsNeededReason =
   /**
@@ -24671,6 +24673,16 @@ export type SmbFellBackToOsMount = {
    *  for every other reason, and always on an OS without that permission.
    */
   afterUpdate: boolean
+  /**
+   *  Set when the server turned the dial away (`Refusal`), so an account is what
+   *  gets the direct connection: `NoCredential` when it went out as a guest (no
+   *  account yet), `CredentialRejected` / `AccountNotPermitted` when a saved one was
+   *  refused. `reason` keeps its own reading beside it (a refusal reads as
+   *  `Unexpected` there, since `UpgradeFailure` has no refusal variant: the manual
+   *  flow answers refusals as `CredentialsNeeded`), so the frontend reads this first.
+   *  `None` for every dial the server gave no verdict on.
+   */
+  signIn: CredentialsNeededReason | null
 }
 
 /**

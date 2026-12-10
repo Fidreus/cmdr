@@ -698,6 +698,45 @@
     "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it.",
     "visibility": "tooltip"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {<shareName>{share}</shareName> needs an account for Cmdr’s direct connection, so it’s running through macOS’s native SMB network connection, which is a lot slower. Sign in to connect directly.} windows {<shareName>{share}</shareName> needs an account for Cmdr’s direct connection, so it’s running through Windows’ own SMB connection, which is often slower. Sign in to connect directly.} other {<shareName>{share}</shareName> needs an account for Cmdr’s direct connection, so it’s running through your system’s SMB connection (GVFS), which is often a lot slower. Sign in to connect directly.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "description": "Body of the same notification as \"osMountFallback.message\", for a share whose server only lets people with an account in, while Cmdr had no account saved for it (it tried as a guest and the server said no). The share still works through the system’s own, slower connection. The \"osMountFallback.signIn\" button below it opens the sign-in form. <shareName> wraps the share’s name and renders it bold; keep the tag around the name wherever your grammar puts it. \"macOS\", \"Windows\", \"SMB\", and \"Cmdr\" are names; keep them. So is \"GVFS\", the Linux one. The screenshot shows the macOS wording.",
+    "placeholders": {
+      "share": "the name of the network share, for example archive or Photos"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {The saved password for <shareName>{share}</shareName> didn’t work, so it’s running through macOS’s native SMB network connection, which is a lot slower. Sign in again to connect directly.} windows {The saved password for <shareName>{share}</shareName> didn’t work, so it’s running through Windows’ own SMB connection, which is often slower. Sign in again to connect directly.} other {The saved password for <shareName>{share}</shareName> didn’t work, so it’s running through your system’s SMB connection (GVFS), which is often a lot slower. Sign in again to connect directly.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "description": "Body of the same notification as \"osMountFallback.message\", for a share where the server turned down the password Cmdr had saved for it (most likely changed on the server since). The share still works through the system’s own, slower connection. The \"osMountFallback.signIn\" button below it opens the sign-in form. <shareName> wraps the share’s name and renders it bold; keep the tag around the name wherever your grammar puts it. \"macOS\", \"Windows\", \"SMB\", and \"Cmdr\" are names; keep them. So is \"GVFS\", the Linux one. The screenshot shows the macOS wording.",
+    "placeholders": {
+      "share": "the name of the network share, for example archive or Photos"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {The account Cmdr saved for <shareName>{share}</shareName> isn’t allowed to open it, so it’s running through macOS’s native SMB network connection, which is a lot slower. Sign in with another account to connect directly.} windows {The account Cmdr saved for <shareName>{share}</shareName> isn’t allowed to open it, so it’s running through Windows’ own SMB connection, which is often slower. Sign in with another account to connect directly.} other {The account Cmdr saved for <shareName>{share}</shareName> isn’t allowed to open it, so it’s running through your system’s SMB connection (GVFS), which is often a lot slower. Sign in with another account to connect directly.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "description": "Body of the same notification as \"osMountFallback.message\", for a share where the account Cmdr had saved signed in fine, but the server doesn’t let that account open this share. The password is right; a different account is the fix. The share still works through the system’s own, slower connection. The \"osMountFallback.signIn\" button below it opens the sign-in form. <shareName> wraps the share’s name and renders it bold; keep the tag around the name wherever your grammar puts it. \"macOS\", \"Windows\", \"SMB\", and \"Cmdr\" are names; keep them. So is \"GVFS\", the Linux one. The screenshot shows the macOS wording.",
+    "placeholders": {
+      "share": "the name of the network share, for example archive or Photos"
+    },
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Sign in",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "description": "Button inside that notification when the share needs an account (the \"signInNeeded\", \"savedPasswordRejected\", and \"accountNotPermitted\" sentences). Pressing it opens the sign-in form for the share, and Cmdr connects directly once it works.",
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Don’t show again for this share",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "description": "Secondary button inside that notification. Pressing it closes the notification and switches this one share to always use the system’s own connection, so Cmdr stops trying (and stops showing this notification) for it. It’s the same per-share choice as \"Use Cmdr’s fast direct connection\" in the volume menu, switched off.",
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Can’t remove discovered hosts",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "description": "Warning toast when the user tries to remove a host that was auto-discovered (only manually-added hosts can be removed).",

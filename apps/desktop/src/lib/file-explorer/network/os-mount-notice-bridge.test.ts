@@ -83,6 +83,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     expect(addToast).toHaveBeenCalledTimes(1)
@@ -102,6 +103,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'shareNotOnServer',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     const [, options] = addToast.mock.calls[0]
@@ -118,7 +120,14 @@ describe('the OS-mount fallback notice', () => {
       'otherServerNotAllowed',
     ] as const) {
       addToast.mockClear()
-      emitFallback({ volumeId: `smb-${reason}`, share: 'archive', reason, displayName: 'Testnas', afterUpdate: false })
+      emitFallback({
+        volumeId: `smb-${reason}`,
+        share: 'archive',
+        reason,
+        displayName: 'Testnas',
+        afterUpdate: false,
+        signIn: null,
+      })
 
       const [, options] = addToast.mock.calls[0]
       expect(options.props, reason).toEqual({
@@ -135,10 +144,37 @@ describe('the OS-mount fallback notice', () => {
   it('keeps the retry for every reason that can change on its own', () => {
     for (const reason of ['unreachable', 'tooSlow', 'unexpected'] as const) {
       addToast.mockClear()
-      emitFallback({ volumeId: `smb-${reason}`, share: 'archive', reason, displayName: 'Testnas', afterUpdate: false })
+      emitFallback({
+        volumeId: `smb-${reason}`,
+        share: 'archive',
+        reason,
+        displayName: 'Testnas',
+        afterUpdate: false,
+        signIn: null,
+      })
 
       const [, options] = addToast.mock.calls[0]
       expect(options.props, reason).toMatchObject({ retryable: true })
+    }
+  })
+
+  // A server that turned the dial away (a guest it doesn't let in, or a saved account it
+  // refused) reached the notice as a bare `unexpected` and read "try again". The typed
+  // `signIn` rides along so the notice offers a sign-in instead, still with its button.
+  it('offers a sign-in when the server turned the dial away, saying which kind', () => {
+    for (const signIn of ['noCredential', 'credentialRejected', 'accountNotPermitted'] as const) {
+      addToast.mockClear()
+      emitFallback({
+        volumeId: `smb-${signIn}`,
+        share: 'archive',
+        reason: 'unexpected',
+        displayName: 'Testnas',
+        afterUpdate: false,
+        signIn,
+      })
+
+      const [, options] = addToast.mock.calls[0]
+      expect(options.props, signIn).toEqual({ volumeId: `smb-${signIn}`, share: 'archive', retryable: true, signIn })
     }
   })
 
@@ -152,6 +188,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'blockedByThisMac',
       displayName: 'Mars',
       afterUpdate: false,
+      signIn: null,
     })
 
     const [, options] = addToast.mock.calls[0]
@@ -172,6 +209,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'blockedByThisMac',
       displayName: 'Mars',
       afterUpdate: true,
+      signIn: null,
     })
 
     const [, options] = addToast.mock.calls[0]
@@ -191,6 +229,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     const [, options] = addToast.mock.calls[0]
@@ -205,6 +244,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     const [, options] = addToast.mock.calls[0]
@@ -218,6 +258,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({ data: [volume('smb-archive', 'direct')], timedOut: false })
@@ -232,6 +273,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({ data: [volume('smb-archive', 'os_mount')], timedOut: false })
@@ -246,6 +288,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
     emitFallback({
       volumeId: 'smb-photos',
@@ -253,6 +296,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({
@@ -272,6 +316,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
     emitFallback({
       volumeId: 'smb-photos',
@@ -279,6 +324,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({ data: [volume('smb-photos', 'os_mount')], timedOut: false })
@@ -293,6 +339,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({ data: [], timedOut: true })
@@ -309,6 +356,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitVolumes({ data: [], timedOut: false, discoveryPending: true })
@@ -334,6 +382,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
     emitFallback({
       volumeId: 'smb-photos',
@@ -341,6 +390,7 @@ describe('the OS-mount fallback notice', () => {
       reason: 'unexpected',
       displayName: 'Testnas',
       afterUpdate: false,
+      signIn: null,
     })
 
     emitWithdrawn({ volumeId: 'smb-archive' })

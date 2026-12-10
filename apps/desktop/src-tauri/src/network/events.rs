@@ -12,6 +12,7 @@
 use serde::{Deserialize, Serialize};
 use tauri_specta::Event;
 
+use super::smb_connect_directly;
 use super::smb_connect_failure;
 use super::{DiscoveryState, NetworkHost};
 
@@ -155,6 +156,14 @@ pub struct SmbFellBackToOsMount {
     /// binary (#1019), so the notice names the update and the switch. `false`
     /// for every other reason, and always on an OS without that permission.
     pub after_update: bool,
+    /// Set when the server turned the dial away (`Refusal`), so an account is what
+    /// gets the direct connection: `NoCredential` when it went out as a guest (no
+    /// account yet), `CredentialRejected` / `AccountNotPermitted` when a saved one was
+    /// refused. `reason` keeps its own reading beside it (a refusal reads as
+    /// `Unexpected` there, since `UpgradeFailure` has no refusal variant: the manual
+    /// flow answers refusals as `CredentialsNeeded`), so the frontend reads this first.
+    /// `None` for every dial the server gave no verdict on.
+    pub sign_in: Option<smb_connect_directly::CredentialsNeededReason>,
 }
 
 /// Typed `smb-os-mount-notice-withdrawn` Tauri event: the notice a

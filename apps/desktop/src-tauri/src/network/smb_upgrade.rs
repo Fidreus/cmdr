@@ -15,6 +15,7 @@
 
 use crate::ignore_poison::IgnorePoison;
 use crate::network::os_mount_notice::FallbackNotice;
+use crate::network::smb_connect_directly::CredentialsNeededReason;
 use crate::network::smb_connect_failure::{
     DirectConnectOutcome, FailedDial, MountEvidence, SecurityRecord, UpgradeError, UpgradeFailure, dial_detail,
     log_direct_connect_failure, record_security_refusal,
@@ -430,7 +431,7 @@ pub(crate) async fn register_smb_volume(
             server = LogPrivate::host(&resolved_server),
         );
         let reason = UpgradeFailure::Unreachable;
-        crate::network::os_mount_notice::announce_os_mount_fallback(server, &volume_id, share, reason, notice);
+        crate::network::os_mount_notice::announce_os_mount_fallback(server, &volume_id, share, reason, None, notice);
         return;
     };
 
@@ -478,6 +479,8 @@ pub(crate) async fn register_smb_volume(
         Err(dial) => {
             let security = record_security_refusal(&volume_id, &dial);
             let reason = UpgradeFailure::of_dial(&dial, mount);
+            // A refusal says the share needs an account, which the notice offers to sign in with.
+            let sign_in = CredentialsNeededReason::of_refused_dial(&dial.error, username);
             // The raw error belongs in the log, where it's the diagnostic. The volume
             // stays on the OS mount, which still works, at a fraction of the speed.
             log_direct_connect_failure(
@@ -515,7 +518,9 @@ pub(crate) async fn register_smb_volume(
                     LogPrivate::volume(share)
                 );
             } else {
-                crate::network::os_mount_notice::announce_os_mount_fallback(server, &volume_id, share, reason, notice);
+                crate::network::os_mount_notice::announce_os_mount_fallback(
+                    server, &volume_id, share, reason, sign_in, notice,
+                );
             }
         }
     }

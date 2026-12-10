@@ -1073,9 +1073,18 @@ an `authenticated` one on BOTH rows lets one id answer for the other.
 ## Telling the user about a kernel-mount fallback
 
 The log above answers "why is this share slow" for whoever reads logs. `os_mount_notice.rs` answers it for the person
-using the app: `announce_os_mount_fallback` emits `SmbFellBackToOsMount { volume_id, share, reason, display_name, after_update }`, and the frontend
+using the app: `announce_os_mount_fallback` emits `SmbFellBackToOsMount { volume_id, share, reason, display_name, after_update, sign_in }`, and the frontend
 raises a notice with a "Try connecting directly" button (`src/lib/file-explorer/network/DETAILS.md` § "The OS-mount
 fallback notice").
+
+**A refused dial says the share needs an account (`sign_in`).** `register_smb_volume` reads the failed dial through
+`CredentialsNeededReason::of_refused_dial` (`Refusal::of`, status AND step): a guest turned away is `NoCredential`, a
+saved account's password refused at sign-in is `CredentialRejected`, and a saved account the share won't open is
+`AccountNotPermitted`. The notice then offers "Sign in". Decision: a separate field, ❌ not a new `UpgradeFailure`
+variant, because `UpgradeFailure` is also the manual flow's `NetworkError` contract, which answers a refusal as
+`CredentialsNeeded` and so would carry a variant it can never send. `reason` keeps its own reading beside it (a refusal
+is `Unexpected` there), so the frontend reads `sign_in` first. Pinned by
+`smb_connect_directly_test.rs::a_refused_dial_says_which_sign_in_the_share_needs`.
 
 **A namespace on another server nobody allowed is `UpgradeFailure::OtherServerNotAllowed`**, which also drops the button,
 with its own sentence: repeating can't help, and nothing on this path can ask (`crates/cmdr-smb/DETAILS.md` § "Signing in

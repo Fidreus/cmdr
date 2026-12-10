@@ -32,6 +32,7 @@
 use crate::ignore_poison::IgnorePoison;
 use crate::network::NetworkHost;
 use crate::network::server_identity::same_machine;
+use crate::network::smb_connect_directly::CredentialsNeededReason;
 use crate::network::smb_connect_failure::UpgradeFailure;
 use crate::network::smb_server_address::CredentialLookup;
 use cmdr_fs::log_private::LogPrivate;
@@ -56,7 +57,14 @@ fn app_handle() -> Option<AppHandle> {
 
 /// Tells the frontend a share is staying on the macOS kernel mount, so it can
 /// offer a retry instead of leaving someone on the slow path with no explanation.
-fn emit_fell_back_to_os_mount(server: &str, volume_id: &str, share: &str, reason: UpgradeFailure, after_update: bool) {
+fn emit_fell_back_to_os_mount(
+    server: &str,
+    volume_id: &str,
+    share: &str,
+    reason: UpgradeFailure,
+    sign_in: Option<CredentialsNeededReason>,
+    after_update: bool,
+) {
     use tauri_specta::Event;
     if let Some(app) = app_handle()
         && let Err(e) = (crate::network::SmbFellBackToOsMount {
@@ -65,6 +73,7 @@ fn emit_fell_back_to_os_mount(server: &str, volume_id: &str, share: &str, reason
             reason,
             display_name: crate::network::smb_server_address::friendly_server_name(server),
             after_update,
+            sign_in,
         })
         .emit(&app)
     {
@@ -190,11 +199,16 @@ static OS_MOUNT_NOTICES: LazyLock<Mutex<OsMountNotices>> = LazyLock::new(Mutex::
 /// Only the auto-upgrade paths call this. The manual "Connect directly" flow
 /// surfaces its own failure to the person who clicked it, so a notice there would
 /// say the same thing twice.
+///
+/// `sign_in` is set when the server refused the dial
+/// ([`CredentialsNeededReason::of_refused_dial`]), so the notice offers a sign-in
+/// rather than a bare retry.
 pub(crate) fn announce_os_mount_fallback(
     server: &str,
     volume_id: &str,
     share: &str,
     reason: UpgradeFailure,
+    sign_in: Option<CredentialsNeededReason>,
     notice: FallbackNotice,
 ) {
     let after_update = update_explains_a_block(
@@ -222,7 +236,7 @@ pub(crate) fn announce_os_mount_fallback(
         share = LogPrivate::volume(share),
     );
     let blocked_after_update = reason == UpgradeFailure::BlockedByThisMac && after_update;
-    emit_fell_back_to_os_mount(server, volume_id, share, reason, blocked_after_update);
+    emit_fell_back_to_os_mount(server, volume_id, share, reason, sign_in, blocked_after_update);
 }
 
 /// Forgets `server` once a direct session lands on it.

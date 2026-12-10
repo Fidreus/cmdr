@@ -16,6 +16,17 @@
      * with the button to it; the retry stays beside it, because the switch works at
      * once (ERR-XGS9X). Other OSes have no such permission: the sentence names the
      * firewall and the retry is the one button.
+     *
+     * When the server turned the dial away (`signIn`), the share needs an account, so
+     * the sentence says so (a guest with no account yet, a saved password that didn't
+     * work, or a saved account the share won't let in) and the button reads "Sign in".
+     * It's still `connectDirectly`, which probes Finder's saved password and then
+     * opens the sign-in sheet.
+     *
+     * Every notice with a button also offers "Don't show again for this share": it
+     * switches the share's direct connection off through the same command the
+     * switcher's row uses, and the backend's `smb-os-mount-notice-withdrawn` takes
+     * the notice down (the bridge's job; dismissing here too is harmless).
      */
     import type { Snippet } from 'svelte'
     import Button from '#lib/ui/Button.svelte'
@@ -24,7 +35,8 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { hasCapability } from '#lib/platform/index.js'
     import { dismissToast } from '#lib/ui/toast/index.js'
-    import { openLocalNetworkSettings } from '#lib/tauri-commands/index.js'
+    import { getAppLogger } from '#lib/logging/logger.js'
+    import { openLocalNetworkSettings, setSmbDirectConnectionEnabled } from '#lib/tauri-commands/index.js'
     import { connectDirectly } from './direct-connect'
     import {
         blockedAfterUpdateMessage,
@@ -33,6 +45,9 @@
         type StuckReason,
     } from './upgrade-messages'
     import type { MessageKey } from '#lib/intl/keys.gen.js'
+    import type { CredentialsNeededReason } from '#lib/ipc/bindings.js'
+
+    const log = getAppLogger('fileExplorer')
 
     interface Props {
         /** Dedup id of this toast; lets the notice retire itself once it's moot. */
@@ -66,9 +81,22 @@
          * the old binary (#1019): the sentence names the update as the cause.
          */
         blockedAfterUpdate?: boolean
+        /**
+         * Set when the server turned the dial away, so an account is what gets the
+         * direct connection: which sentence (no account yet, a saved password that
+         * didn't work, or a saved account the share won't let in), and a "Sign in" button.
+         */
+        signIn?: CredentialsNeededReason
     }
 
-    const { toastId, volumeId, share, retryable, stuckReason, blockedServer, blockedAfterUpdate }: Props = $props()
+    const { toastId, volumeId, share, retryable, stuckReason, blockedServer, blockedAfterUpdate, signIn }: Props =
+        $props()
+
+    const SIGN_IN_MESSAGE: Record<CredentialsNeededReason, MessageKey> = {
+        noCredential: 'fileExplorer.network.osMountFallback.signInNeeded',
+        credentialRejected: 'fileExplorer.network.osMountFallback.savedPasswordRejected',
+        accountNotPermitted: 'fileExplorer.network.osMountFallback.accountNotPermitted',
+    }
 
     const STUCK_MESSAGE: Record<StuckReason, MessageKey> = {
         otherServerNotAllowed: 'fileExplorer.network.osMountFallback.otherServerNotAllowed',
@@ -84,6 +112,33 @@
     )
 
     let connecting = $state(false)
+    let stopping = $state(false)
+
+    /**
+     * Switches the share off Cmdr's direct connection, which is what "don't show again"
+     * means: with the switch off, no auto path dials the share, so nothing falls back
+     * and nothing announces. A share already gone has nothing to switch, so the notice
+     * goes; a mount that didn't answer saved nothing, so it stays for another press.
+     */
+    async function stopOffering(): Promise<void> {
+        if (stopping) return
+        stopping = true
+        try {
+            const answer = await setSmbDirectConnectionEnabled(volumeId, false)
+            if (answer === 'mountNotResponding') {
+                log.info("The share's mount didn't answer, so its direct connection is still on: {share}", { share })
+                return
+            }
+            dismissToast(toastId)
+        } catch (e) {
+            log.warn('Switching the direct connection off for {volumeId} broke down: {error}', {
+                volumeId,
+                error: e,
+            })
+        } finally {
+            stopping = false
+        }
+    }
 
     async function retry(): Promise<void> {
         if (connecting) return
@@ -107,6 +162,8 @@
             {blockedAfterUpdateMessage(blockedServer)}
         {:else if blockedServer !== undefined}
             {directConnectionUnavailableMessage('blockedByThisMac', blockedServer)}
+        {:else if retryable && signIn !== undefined}
+            <Trans key={SIGN_IN_MESSAGE[signIn]} snippets={{ shareName }} params={{ share }} />
         {:else if retryable}
             <Trans key="fileExplorer.network.osMountFallback.message" snippets={{ shareName }} params={{ share }} />
         {:else if stuckReason !== undefined}
@@ -121,6 +178,9 @@
     </span>
     {#if retryable}
         <ToastActions>
+            <Button variant="secondary" size="mini" disabled={stopping} onclick={() => void stopOffering()}>
+                {tString('fileExplorer.network.osMountFallback.dontShowAgain')}
+            </Button>
             {#if offersLocalNetworkSettings}
                 <Button variant="primary" size="mini" onclick={() => void openLocalNetworkSettings()}>
                     {openLocalNetworkSettingsLabel()}
@@ -132,7 +192,11 @@
                 disabled={connecting}
                 onclick={() => void retry()}
             >
-                {tString('fileExplorer.network.osMountFallback.retry')}
+                {tString(
+                    signIn !== undefined
+                        ? 'fileExplorer.network.osMountFallback.signIn'
+                        : 'fileExplorer.network.osMountFallback.retry',
+                )}
             </Button>
         </ToastActions>
     {/if}
