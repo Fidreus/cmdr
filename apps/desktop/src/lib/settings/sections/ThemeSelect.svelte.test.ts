@@ -285,6 +285,7 @@ describe('ThemeSelect picking', () => {
 
     expect(ipc.requestRevealPath).toHaveBeenCalledWith('/test/app-data/themes')
     expect(setSetting).not.toHaveBeenCalled()
+    expect(trigger(target).textContent).toContain('Cmdr')
   })
 
   it.each([
