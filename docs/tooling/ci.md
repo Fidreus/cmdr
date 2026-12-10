@@ -880,6 +880,15 @@ later PR happened to fix it.
     empty.
   - **`CARGO_BUILD_JOBS=2`** for every build: 2 cores, 8 GB of RAM, and more jobs run out of page file
     (`os error 1455`).
+  - **`CARGO_BUILD_JOBS=1` for anything that compiles the app crate's tests** (`cargo nextest run -p cmdr`, even
+    `--no-run`): at `-j2`, `cmdr_lib` (lib) and `cmdr_lib --test` compile side by side, and together they pass the
+    commit limit, so one `rustc` dies with `0xc0000409 STATUS_STACK_BUFFER_OVERRUN` (Rust's abort on a failed
+    allocation, so it's memory, not the stack: `RUST_MIN_STACK` doesn't help) and the other with `os error 1453`. Peaks
+    (private bytes): `cmdr_lib --test` 9.3 GB, `cmdr_lib` 6.6 GB, the bin's test 3 GB, on top of about 7 GB the idle box
+    already commits. `-j1` builds it in 24 min with the dependencies warm; `CARGO_INCREMENTAL=0` and
+    `CARGO_PROFILE_{DEV,TEST}_DEBUG=0` (over the default `line-tables-only`) each save under 5%, too little for `-j2`.
+    (Verified on rustc 1.100.1, `D:\targets\memdiag\` logs, 2026-12-10.) Machine-side causes and the RAM math:
+    `~/projects-git/vdavid/infra/mami-laptop/CLAUDE.md` § "Memory".
   - **Keep one warm pair, delete the rest**: one checkout `D:\src\cmdr-<slug>` with one `D:\targets\<slug>`, the most
     recent. When you're done, delete your checkout and target dir unless you're the newest pair, and check first that
     the checkout has nothing unlanded (`git status`, and its `HEAD` is on `origin/main` from the Mac, since the box

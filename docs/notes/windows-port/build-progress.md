@@ -7,7 +7,8 @@ a Mac with zig as the C compiler and `AWS_LC_SYS_PREBUILT_NASM=1`: `CC_x86_64_pc
 cc-rs's `--target` flag and runs `zig cc -target x86_64-windows-gnu`, and `AR_x86_64_pc_windows_gnu` runs `zig ar`. Two
 things it can't judge: the app's build script (no `windres`) and `numkong`'s AVX-512 kernels, which zig's clang refuses.
 
-Builder hygiene (one agent at a time, `CARGO_BUILD_JOBS=2`, one warm pair): `docs/tooling/ci.md` § Windows lane.
+Builder hygiene (one agent at a time, `CARGO_BUILD_JOBS=2`, but `1` for `-p cmdr`'s tests, one warm pair):
+`docs/tooling/ci.md` § Windows lane.
 
 ## Milestones
 
