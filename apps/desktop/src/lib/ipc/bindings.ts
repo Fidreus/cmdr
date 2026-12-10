@@ -27994,8 +27994,9 @@ export type UpgradeResult =
       // Friendly display name for the server (mDNS hostname or IP).
       displayName: string
       /**
-       *  Username hint: the account a refused attempt went out as, else the OS
-       *  mount's.
+       *  Username hint: the account a refused attempt went out as, else (on
+       *  `NoCredential`) the username macOS mounted the share with, which the sheet
+       *  pre-fills only when Cmdr remembers no account for the share or server.
        */
       usernameHint: string | null
       /**
