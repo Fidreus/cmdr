@@ -851,12 +851,10 @@ tagged. Beyond the version/CHANGELOG checks and `oxfmt --ci`, five are worth kno
   `### Security` line in `[Unreleased]` that lacks an upstream advisory ID or a CVSS v4.0 score, a severity, or the
   affected Cmdr versions. Fix the line per § Writing the CHANGELOG (or move hardening to Changed), then re-run.
 - **The pre-release lane must be green.** Right after that, before any version bump, the script runs
-  `pnpm check --pre-release --ci`: clippy with mimalloc on macOS (`clippy-mimalloc`) and the desktop bundle-size gate
-  (`desktop-bundle-size`, which fails when the frontend grew more than 10% past its baseline). A few minutes, mostly the
-  mimalloc clippy build. Fix a bundle-size failure by shrinking the growth or, if it's intended, refreshing the baseline
-  (delete `scripts/check/checks/desktop-bundle-size-baseline.json`, run `pnpm check desktop-bundle-size`, land it; no
-  need to ask). The same lane runs nightly in `slow-checks.yml`. What's in it and why: `scripts/check/DETAILS.md` §
-  Pre-release lane.
+  `pnpm check --pre-release --ci`: clippy with mimalloc on macOS (`clippy-mimalloc`). A few minutes, mostly its cold
+  clippy build. The desktop bundle size isn't in it: `desktop-bundle-size` is a warn-only gauge, so a bigger bundle
+  never stops a release. The same lane runs nightly in `slow-checks.yml`. What's in it and why:
+  `scripts/check/DETAILS.md` § Pre-release lane.
 - **Visual baselines are auto-refreshed (Docker required).** After the CHANGELOG/roadmap/version are finalized, the
   script runs `apps/website/scripts/update-visual-baselines.sh`, which re-shoots any stale website baseline in a pinned
   Playwright container and folds the result into the release commit. Docker must be running; a stopped Docker aborts the

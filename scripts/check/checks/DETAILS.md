@@ -967,9 +967,9 @@ compares the built website's `dist/` total against `website-bundle-size-baseline
 it downward when `dist/` shrinks past the 10% band; raising it is a deliberate act but needs no approval — delete the
 baseline file and run `pnpm check bundle-size` against a fresh build. A missing baseline is created on the spot locally
 and reported as a warning in CI. The same exemption covers `desktop-bundle-size`; the reasoning is in § "Allowlist
-consent". The desktop lane differs in one way (`failOnGrowth`): it's a pre-release gate, so growth past the band and a
-missing baseline in CI FAIL rather than warn, and a release that ships a bigger bundle has refreshed the baseline on
-purpose.
+consent". `desktop-bundle-size` shares the machinery (`bundle-size-baseline.go`) and is warn-only too: no bundle-size
+lane gates anything, since a raw total that's mostly locale catalogs can't tell a regression from a new language
+(`scripts/check/DETAILS.md` § Pre-release lane).
 
 ## Website CSP connect-src
 
@@ -2691,9 +2691,9 @@ doubles as production code.
   translator GUIDES rather than the catalogs: the per-locale guides and termbase files justify a term by citing a
   message key as evidence, and a citation orphaned by a rename hands the next translator false authority, so every
   backticked dotted token whose first segment is a real catalog namespace must name part of a real English key. § "The
-  doc-citation check" for the namespace gate, the matcher, and the two allowlist sections), bundle-size (pre-release
-  lane, fails on growth past 10%; builds a production-shaped frontend into a private dir and compares its total against
-  a committed baseline, since the app embeds this output so every byte ships in each silent update and is parsed before
+  doc-citation check" for the namespace gate, the matcher, and the two allowlist sections), bundle-size (warn-only,
+  warns on growth past 10%; builds a production-shaped frontend into a private dir and compares its total against a
+  committed baseline, since the app embeds this output so every byte ships in each silent update and is parsed before
   first paint), vite-build-target (ERROR; `apps/desktop/vite.config.js` must pin `build.target` to a `safari<major>`,
   because Vite's default is a MOVING "widely available" baseline: leave it unset and a routine Vite major bump raises
   the browser floor above the `minimumSystemVersion` the bundle claims, silently, with a green build. It parses the

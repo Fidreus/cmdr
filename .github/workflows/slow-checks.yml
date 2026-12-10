@@ -440,8 +440,8 @@ jobs:
   # ===========================================
   # Pre-release gates
   # ===========================================
-  # The checks `release.sh` runs before every tag (`IsPreRelease`: clippy with mimalloc on
-  # macOS, the desktop bundle-size gate). They also run here so a regression surfaces within
+  # The checks `release.sh` runs before every tag (`IsPreRelease`: today, clippy with mimalloc
+  # on macOS). They also run here so a regression surfaces within
   # a day instead of on release morning. macOS because `clippy-mimalloc` lints macOS-only
   # code (it skips anywhere else). Lane and decision: `scripts/check/DETAILS.md` § Pre-release lane.
   pre-release:

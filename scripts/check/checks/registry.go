@@ -1512,11 +1512,13 @@ var AllChecks = []CheckDefinition{
 		Tech:        "🎨 Svelte",
 		// Runs its own ~6s production-shaped `vite build` into a private dir rather
 		// than depending on another lane, so the number is what a release ships and
-		// not an E2E build carrying the dialog gallery. A pre-release gate: growth
-		// past the budget fails, so a release ships a bigger bundle on purpose.
-		IsPreRelease: true,
-		Inputs:       inputs(svelteInputs, runnerDataInputs("desktop-bundle-size-baseline.json")),
-		Run:          RunDesktopBundleSize,
+		// not an E2E build carrying the dialog gallery. A warn-only gauge, out of the
+		// pre-release lane: the raw total is mostly locale catalogs, so it's no
+		// reason to stop a release (`scripts/check/DETAILS.md` § Pre-release lane).
+		IsFast:  false,
+		NotInCI: "warn-only metric; it can never fail, so a CI step would be noise",
+		Inputs:  inputs(svelteInputs, runnerDataInputs("desktop-bundle-size-baseline.json")),
+		Run:     RunDesktopBundleSize,
 	},
 	{
 		ID:          "website-bundle-size",

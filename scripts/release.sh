@@ -164,7 +164,7 @@ prepare_release() {
   pnpm check changelog-security -m
 
   # The pre-release lane: gates that guard what a release ships but are too slow or too steady to
-  # earn a seat on every run (clippy with mimalloc on macOS, the bundle-size gate). `--ci` so it
+  # earn a seat on every run (today, clippy with mimalloc on macOS). `--ci` so it
   # writes nothing into the still-clean tree; with `set -e` a failure stops the release before any
   # version bump. `scripts/check/DETAILS.md` § Pre-release lane.
   pnpm check --pre-release --ci

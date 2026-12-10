@@ -374,19 +374,26 @@ svelte-check. Mutually exclusive with `--include-slow` / `--only-slow` — combi
 intentionally separate.
 
 **Pre-release lane:** `IsPreRelease: true` marks the gates that guard what a release ships but move too slowly to earn a
-seat on every run: today `clippy-mimalloc` and `desktop-bundle-size`. `pnpm check --pre-release` runs exactly these;
-every other run (default, `--fast`, `--include-slow`, `--only-slow`, `--ci`) leaves them out (`FilterPreReleaseChecks`,
-second in `applyLaneFilters`). Naming one still runs it. `--pre-release` doesn't combine with `--fast` /
-`--include-slow` / `--only-slow`. Two places run it: `scripts/release.sh` (`--pre-release --ci`, before any version
-bump, so a red gate stops the release untagged) and `slow-checks.yml`'s macOS `pre-release` job nightly (macOS because
-`clippy-mimalloc` lints macOS-only code and skips elsewhere). `ci-coverage` counts a workflow line running
+seat on every run: today only `clippy-mimalloc`. `pnpm check --pre-release` runs exactly these; every other run
+(default, `--fast`, `--include-slow`, `--only-slow`, `--ci`) leaves them out (`FilterPreReleaseChecks`, second in
+`applyLaneFilters`). Naming one still runs it. `--pre-release` doesn't combine with `--fast` / `--include-slow` /
+`--only-slow`. Two places run it: `scripts/release.sh` (`--pre-release --ci`, before any version bump, so a red gate
+stops the release untagged) and `slow-checks.yml`'s macOS `pre-release` job nightly (macOS because `clippy-mimalloc`
+lints macOS-only code and skips elsewhere). `ci-coverage` counts a workflow line running
 `scripts/check ... --pre-release` as a reference to every pre-release check, so they carry no `NotInCI` reason.
 
 **Decision**: a pre-release lane that FAILS. **Why**: `clippy-mimalloc` (~120 s, weight 8) never failed in the check log
-from 2026-07-19 to 2026-10-29, and `desktop-bundle-size` did a full frontend build to print a warning nobody read,
-because a warning logs as a pass. Gating the release (plus a nightly CI run, so a break surfaces before release morning)
-keeps both meaningful at a fraction of the cost. `module-cycles` stays where it is: it already fails, and `ci.yml`'s
-macOS lane (`macos-lane.yml`) runs it on every push, which a nightly cadence would weaken.
+from 2026-07-19 to 2026-10-29, yet sat in `--include-slow`, which nobody ran. Gating the release (plus a nightly CI run,
+so a break surfaces before release morning) keeps it meaningful at a fraction of the cost. `module-cycles` stays where
+it is: it already fails, and `ci.yml`'s macOS lane (`macos-lane.yml`) runs it on every push, which a nightly cadence
+would weaken.
+
+**Decision**: `desktop-bundle-size` is a warn-only gauge again, outside the lane (like `website-bundle-size`), after a
+stint as a failing pre-release gate. **Why**: the raw byte total isn't worth blocking a release on. Before 0.64.0 the
+breakdown showed 74% of the bundle is locale catalogs, which the app embeds brotli-compressed (about 1% of the binary)
+and loads per window, so the total mostly tracks translation volume, not what a user pays at startup. A gate there only
+ever asked for a baseline refresh (David's call, 2026-12-10). It still runs in a default `pnpm check` and by name, and
+warns past the 10% band.
 
 **CI-only checks:** `CIOnly: true` marks checks that run only in `--ci` mode (currently `cargo-udeps`, `jscpd-rust`, and
 the four real-API `<provider>-smoke` lanes). They're silently dropped from local runs (no SKIPPED line) and are not

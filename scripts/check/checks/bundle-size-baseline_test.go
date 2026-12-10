@@ -48,41 +48,28 @@ func TestScanBundleDir(t *testing.T) {
 	}
 }
 
-// A gating lane (the desktop's, run before every release) fails on growth past the budget, so
-// shipping a bigger bundle is a conscious baseline refresh; a gauge lane only warns.
-func TestRunBundleSizeCheckGrowthFailsOnlyAGatingLane(t *testing.T) {
-	for _, failOnGrowth := range []bool{false, true} {
-		rootDir, distDir := makeBundleRoot(t)
-		writeDistFile(t, distDir, "index.html", 1200)
-		writeTestBundleBaseline(t, rootDir, bundleBaseline{TotalBytes: 1000})
-		spec := bundleSizeSpec{
-			label:        "dist/",
-			distDir:      distDir,
-			baselineRel:  websiteBundleBaselineRel,
-			refreshCmd:   "pnpm check x",
-			failOnGrowth: failOnGrowth,
-		}
+// Both lanes are gauges: growth past the budget warns and never fails, since a raw byte total
+// can't tell a regression from a new locale catalog.
+func TestRunBundleSizeCheckGrowthOnlyWarns(t *testing.T) {
+	rootDir, distDir := makeBundleRoot(t)
+	writeDistFile(t, distDir, "index.html", 1200)
+	writeTestBundleBaseline(t, rootDir, bundleBaseline{TotalBytes: 1000})
+	spec := bundleSizeSpec{label: "dist/", distDir: distDir, baselineRel: websiteBundleBaselineRel, refreshCmd: "pnpm check x"}
 
-		result, err := runBundleSizeCheck(&CheckContext{RootDir: rootDir, CI: true}, spec)
-		if failOnGrowth {
-			if err == nil {
-				t.Errorf("failOnGrowth: 20%% growth should fail, got %+v", result)
-			}
-			continue
-		}
-		if err != nil || result.Code != ResultWarning {
-			t.Errorf("gauge lane: 20%% growth should warn, got %+v, %v", result, err)
-		}
+	result, err := runBundleSizeCheck(&CheckContext{RootDir: rootDir, CI: true}, spec)
+	if err != nil || result.Code != ResultWarning {
+		t.Errorf("20%% growth should warn, got %+v, %v", result, err)
 	}
 }
 
-// A gating lane can't pass without a baseline to gate against.
-func TestRunBundleSizeCheckGatingLaneFailsWithoutBaselineInCI(t *testing.T) {
+// A missing baseline in CI warns too: there's nothing to compare against, and nothing to gate.
+func TestRunBundleSizeCheckWarnsWithoutBaselineInCI(t *testing.T) {
 	rootDir, distDir := makeBundleRoot(t)
 	writeDistFile(t, distDir, "index.html", 1200)
-	spec := bundleSizeSpec{label: "dist/", distDir: distDir, baselineRel: websiteBundleBaselineRel, failOnGrowth: true}
-	if result, err := runBundleSizeCheck(&CheckContext{RootDir: rootDir, CI: true}, spec); err == nil {
-		t.Errorf("want a failure without a committed baseline, got %+v", result)
+	spec := bundleSizeSpec{label: "dist/", distDir: distDir, baselineRel: websiteBundleBaselineRel}
+	result, err := runBundleSizeCheck(&CheckContext{RootDir: rootDir, CI: true}, spec)
+	if err != nil || result.Code != ResultWarning {
+		t.Errorf("want a warning without a committed baseline, got %+v, %v", result, err)
 	}
 }
 

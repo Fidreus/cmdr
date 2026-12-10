@@ -77,7 +77,7 @@ reaches a user's machine. Why it must stay build-time: a JSON default export can
 discards bytes that already shipped, were parsed, and were materialized. Stripping at build time took the frontend
 bundle from 8.3 MB to 5.6 MB (measured 2026-08-21, `pnpm build` with the strip toggled, pseudolocale absent as in a
 release); with 14 catalogs the messages went 8.64 MB raw / 1,935 KB gzipped → 4.53 MB / 1,144 KB (2026-10-02, the same
-way). `desktop-bundle-size` holds that line.
+way). `desktop-bundle-size` watches that line (warn-only, so a regression shows as a warning, not a red run).
 
 The shape:
 
