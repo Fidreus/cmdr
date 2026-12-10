@@ -29,7 +29,7 @@
       "id": "archives",
       "name": "Archives",
       "status": "stable",
-      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, and .app, .xlsx, .docx, and .pptx files."
+      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, plus .app, .xlsx, .docx, .pptx, e-book, iOS app, and Python wheel files."
     },
     {
       "id": "operation-log",
@@ -125,7 +125,7 @@
     {
       "id": "custom-themes",
       "name": "Custom themes",
-      "status": "alpha",
+      "status": "stable",
       "note": "Recolor the app and pick its fonts with a small TOML file, or start from the built-in Retro blue and Classic gray themes. Each save applies live, and any problem shows with its line number. Built-in themes meet WCAG AA contrast; yours gets a note where a color pair reads too faint.",
       "issueUrl": "https://github.com/getcmdr/cmdr/issues/1632"
     },
@@ -140,6 +140,19 @@
       "name": "File operations",
       "status": "stable",
       "note": "Copy, move, delete, rename, and new folders with a live file tree of progress, conflict handling, rollback, a background queue that works with mouse+keyboard, and parallel processing when possible. A drive pulled mid-transfer keeps every original, a NAS that drops off gets waited for (copies, moves, deletes, and zip edits alike), and copies keep dates, tags, and permissions wherever the destination can store them. The most-tested code in the app."
+    },
+    {
+      "id": "synchronize-folders",
+      "name": "Synchronize folders",
+      "status": "alpha",
+      "note": "Compare two folder trees on any two drives, servers, phones, or archives by date, size, or content, adjust any row, review the plan, and run it as one undoable operation. Profiles save your setups.",
+      "issueUrl": "https://github.com/getcmdr/cmdr/issues/871"
+    },
+    {
+      "id": "compare-by-content",
+      "name": "Compare by content",
+      "status": "alpha",
+      "note": "A side-by-side diff of two text files with changed characters marked, or a byte compare for anything else, from any drive or server. Opens a million-line file in under a second."
     },
     {
       "id": "file-viewer",

@@ -5,6 +5,86 @@ This file holds all notable changes to Cmdr over time.
 The format is based on [keep a changelog](https://keepachangelog.com/en/1.1.0/), and we use
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [0.64.0] - 2026-12-10
+
+~15 fixes and a few improvements, including these three really cool things:
+
+1. **Sync folders** (`⌥⇧F5`): compare two folder trees on any two drives, servers, or phones, review what differs, and
+   run it as one (undoable) operation. Built by [Fredrik](https://fidreus.se)—thanks a lot! (alpha)
+2. **Compare by content** (`⇧F3`): a side-by-side diff for text and binary files. This was _also_ built by
+   [Fredrik](https://fidreus.se)!
+3. **Custom themes**: if you've long wanted custom colors and fonts in Cmdr, this is your day! Three presets and
+   unlimited custom ones, with live preview and contrast checking.
+
+Details below. Have fun!
+
+### Added
+
+- Add Synchronize folders (alpha, ⌥⇧F5): compare two folder trees on any two volumes by date, size, or content, adjust
+  any row, review, and run the sync as one undoable operation, with saved profiles (c0fce1cec, 04a4a386c, 5de7d330c,
+  161adb9ca, 0cc74fae4, 1b8ab0f2f, cbe754b98, 19bca6d24, d6cc9aec9, 8b7c98d90, 1f0bfb36e, 6df6d50c8)
+- Add Compare by content (⇧F3): a side-by-side text diff with changed characters marked, or a byte compare for binary
+  files, from any volume (8c8302577, 7ee7ad154, 2ac257284, 5df562df9, cb47256e1, a860f42af, 0bf52fe44, 8f668055a,
+  9b4f6446f, e18127565, cbe2243c7, 5b01d1992, 1b67d1553, 098e8eaa4, 3e67d7a6b, 3cf278380)
+- Add custom themes: pick a theme in Settings > Appearance or write your own colors and fonts in a small TOML file, with
+  every save applied live and any problem shown with its line (ddf9ecc18, 26b9c919d, 5afa5769f, 5d43851b1, daba78bb7,
+  55751b4ee, e667b1486, 90d3ed7cb, 997789cc4, 09644105d)
+- Add your own "open .flac with this app" rules, set in one click from the Open with menu, ahead of the macOS default
+  (154e95337, 911984b9f, e755c435c, caa0f20e4, 47161d39c, d15565cc2, c5586be90, 4df018fdb)
+- Add an "Opening files" page in Settings for what Enter does on archives and which app opens each file type (686766688,
+  a075b2fc1)
+- Browse inside e-books, iOS apps, Firefox add-ons, VS Code extensions, and Python wheels, read-only (fbd690386)
+- Ask you to sign in when an OS-mounted SMB share needs an account, with your macOS account name filled in (f3d4d529d,
+  7ba23b286, fdc221d8c)
+- Make a new folder with ⌘⇧N, like in Finder (d015dafbd)
+- Read out copy, move, and delete progress to screen readers: each phase, then 25%, 50%, and 75% (5ba395d38)
+- Let Ask Cmdr compare two folders and propose a sync for you to review (1b8ab0f2f)
+
+### Changed
+
+- Make ⌘Z open the operation log, where you pick what to undo (in text fields it still undoes typing) (cddb5443b)
+- Open comic book archives in your comic reader on Enter, and browse inside with ⌘↓ (6bc6c62fa, 7a7616b06)
+- Install with a plain `brew install --cask cmdr`, now that Cmdr is in Homebrew's main catalog (7a0a93e5d, d427f74d5)
+- Stop idle file watches on Downloads, `.git` folders, and the viewer from waking the CPU (ffa5b7df3)
+- Catch up faster after a long sleep by rescanning when replaying missed file changes would take longer (84a00674c,
+  f7d9519c3, e463ce784, 5d280d7eb)
+- Free the main thread 170 ms sooner at launch (07eeda321)
+- Say when a copy stalls because the destination NAS is slow to save (133e7bba9)
+
+### Fixed
+
+- Fix copying a file out of a zip onto that same zip replacing the whole archive on Overwrite (7b1d3979e)
+- Fix files whose names aren't valid text going missing from NFS folders, or getting renamed or copied under a garbled
+  name (a5c2ae996, 3a12e5f88, 36a398c75, 35a5b13c0, d7be7137b, 648fda31e)
+- Fix SMB servers that only speak SMB1 failing with "couldn't reach" instead of using the macOS fallback (9cd679055)
+- Fix an SMB server saved by its Bonjour name not listing its shares (701814f05)
+- Fix a server name that doesn't resolve saying "Something went wrong" (c91546ed3)
+- Fix Cmdr crashing, or a file picker silently not showing, after a silent update (4ceb0ed21, 1354b5841, 8def13f4e)
+- Fix free space showing the wrong disk below a folder mount or a share's second mount (aa3e00888, facef33b9)
+- Fix a folder deleted by another app leaving the pane on "Path not found" instead of its parent (61aceb51c)
+- Fix saved servers, favorites, or presets silently not saving, now with "Try again" (c0fe97345)
+- Fix the delete dialog showing "0 bytes / 0 files" when it couldn't count the items (48b75aee6, 153876a68)
+- Fix the status bar's selection size exceeding its folder's total (fa3972df8)
+- Fix arrow keys stopping working when the indexing hourglass disappeared (c56d5d0b7)
+- Fix Desktop, Documents, and other special folder icons going blank after an App color switch (cbc8272af, 42f5b0019)
+- Fix cloud drives offering "Turn on indexing", then saying the drive isn't connected (735636366)
+
+### Security
+
+- Update `serde_json` to close a JSON validation gap, a stack overflow on crafted input, and a bad error message:
+  RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659 (unrated), Cmdr 0.3.0–0.63.0 (94c7e61f1)
+
+### Non-app
+
+- Make Cmdr's Windows port much more complete (not released yet): mapped drives, Explorer integration, Mica, links,
+  OneDrive placeholders, Windows-native shortcuts and menus, and a Playwright smoke test on real Windows (1d2ba2837,
+  c95f46b3f, 323e72bfc, 31b78d72f, 29a327c4e, 0a3851f13, 1cab0db7e, 80c3760aa, 8c1158c07)
+- Make every path in the app a typed path that keeps a file's exact name bytes from listing to the OS call (90ebcc6f6,
+  8494ec367, 29dfca603)
+- Publish a theme schema and a reference of every theme key on getcmdr.com (929a91389)
+- Ask outside contributors to sign a CLA before their code lands (bbcec5fb8, 422fc16cd)
+- Merge green Renovate PRs automatically, and have the M1 fixer repair red ones (89f548342, 1ea4e1a12)
+
 ## [0.63.0] - 2026-12-04
 
 RAR support! 7z compression and password-protected zips (contributed by [Fredrik Idréus](https://fidreus.se) 🙏❤️)! 70+

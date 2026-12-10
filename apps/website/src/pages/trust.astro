@@ -593,12 +593,16 @@ const toc = [
         </li>
         <li>
             Temporary copies of files the user opens from inside an archive or on a phone or server, so the viewer,
-            Quick Look (up to 50 MB by default), or another app through "Open with" can show them. Viewer and Quick
-            Look copies go when the preview closes, or at the next launch after a crash. "Open with" copies stay
+            the compare window, Quick Look (up to 50 MB by default), or another app through "Open with" can show them.
+            Viewer, compare, and Quick Look copies go when their window or preview closes, or at the next launch after
+            a crash. "Open with" copies stay
             while the other app may still use them, and Cmdr clears them once they're old or take too much space, or
             at the next launch; one the other app changed goes to the Trash instead.
         </li>
-        <li>Server addresses and usernames for saved network connections, and settings.</li>
+        <li>
+            Server addresses and usernames for saved network connections, Synchronize folders presets (each a pair of
+            folder paths), which app opens each file type, and settings, including custom themes.
+        </li>
         <li>
             Logs with full paths, up to 200 MB by default. Paths are cleaned only when a report is sent, not in the
             local file.
@@ -969,7 +973,9 @@ const toc = [
         <li>
             <strong>License</strong>: <a href="https://github.com/getcmdr/cmdr/blob/main/LICENSE">Business Source
             License 1.1</a>. Free for personal use; commercial use needs a paid license. Each version converts to
-            AGPL-3.0-or-later three years after its release, on the Change Date in its LICENSE file.
+            AGPL-3.0-or-later three years after its release, on the Change Date in its LICENSE file. Outside
+            contributors sign a <a href="https://github.com/getcmdr/cmdr/blob/main/CLA.md">contributor license
+            agreement</a> before their code lands.
         </li>
         <li>
             <strong>If the company stops</strong>: the full source is public today, and each version becomes open source
@@ -1057,7 +1063,7 @@ const toc = [
         </li>
         <li>
             <strong>What it's for</strong>: browsing, searching, previewing, and managing files from the keyboard.
-            That's copying, moving, renaming, deleting, comparing, and organizing files and folders on the Mac's own
+            That's copying, moving, renaming, deleting, comparing, syncing, and organizing files and folders on the Mac's own
             drives, and on servers, phones, and archives the user connects. It's for individuals and businesses, and it
             runs as the logged-in macOS user. It isn't made to serve files to other machines or to be built into
             another product. Its main security properties are in the <a href="#summary">summary</a> and under

@@ -86,7 +86,9 @@
         "apps/website/src/layouts/Layout.astro",
         "apps/website/public/scripts/posthog-init.js",
         "apps/website/nginx-*security-headers*.conf",
-        "apps/desktop/src/lib/demo/**"
+        "apps/desktop/src/lib/demo/**",
+        "crates/cmdr-theme/src/font.rs",
+        "crates/cmdr-theme/src/color.rs"
       ]
     },
     {
@@ -235,7 +237,11 @@
         "crates/cmdr-restic/src/passwords.rs",
         "apps/desktop/src-tauri/src/file_viewer/materialize.rs",
         "apps/desktop/src-tauri/src/file_viewer/open_with_copies.rs",
-        "apps/desktop/src-tauri/src/quick_look/**"
+        "apps/desktop/src-tauri/src/quick_look/**",
+        "apps/desktop/src-tauri/src/commands/file_compare.rs",
+        "apps/desktop/src-tauri/src/sync/preset_store.rs",
+        "apps/desktop/src-tauri/src/file_system/open_rules/store.rs",
+        "apps/desktop/src-tauri/src/themes/**"
       ]
     },
     {
@@ -338,7 +344,9 @@
         "apps/api-server/src/email/**",
         "apps/desktop/src-tauri/src/licensing/**",
         "docs/open-source-policy.md",
-        "SECURITY.md"
+        "SECURITY.md",
+        "CLA.md",
+        ".github/workflows/cla.yml"
       ]
     },
     {
@@ -414,7 +422,9 @@
         ".github/workflows/codeql.yml",
         ".github/codeql/**",
         ".gitguardian.yaml",
-        "scripts/check/CLAUDE.md"
+        "scripts/check/CLAUDE.md",
+        "scripts/check/checks/desktop-rust-app-path-std-bridge.go",
+        "scripts/check/checks/desktop-rust-app-path-native-crossing.go"
       ]
     },
     {
@@ -431,7 +441,12 @@
         "AGENTS.md",
         ".github/actions/red-run-issue/**",
         ".github/workflows/renovate-finisher.yml",
-        "renovate.json"
+        "renovate.json",
+        ".github/workflows/renovate-merge.yml",
+        ".github/workflows/renovate-finisher-run.yml",
+        "CLA.md",
+        ".github/workflows/cla.yml",
+        "docs/guides/handling-prs.md"
       ]
     },
     {
@@ -453,7 +468,10 @@
         "scripts/soak-smb.sh",
         ".github/workflows/windows-lane.yml",
         "scripts/windows-test-baseline/**",
-        "crates/cmdr-operations/src/fuzzing/**"
+        "crates/cmdr-operations/src/fuzzing/**",
+        ".github/workflows/e2e-linux-lane.yml",
+        ".github/workflows/e2e-windows-lane.yml",
+        "scripts/check/checks/ci-ok-gate.go"
       ]
     },
     {
@@ -471,7 +489,9 @@
         "apps/desktop/scripts/download-llama-server.go",
         ".mise.toml",
         ".cargo/config.toml",
-        "scripts/check/checks/desktop-rust-vendor-patch-applied.go"
+        "scripts/check/checks/desktop-rust-vendor-patch-applied.go",
+        ".github/workflows/renovate-merge.yml",
+        "scripts/slow-checks-fixer/renovate.sh"
       ]
     },
     {
@@ -588,7 +608,9 @@
         "apps/desktop/src/lib/file-operations/**",
         "apps/desktop/src/lib/file-explorer/rename/**",
         "apps/desktop/src-tauri/src/favorites/**",
-        "crates/cmdr-menu/**"
+        "crates/cmdr-menu/**",
+        "apps/desktop/src/routes/compare/compare-keyboard.ts",
+        "apps/desktop/src/lib/sync/sync-keys.ts"
       ]
     },
     {
@@ -598,7 +620,11 @@
         "apps/desktop/src/lib/file-explorer/**",
         "apps/desktop/src/lib/ui/**",
         "apps/desktop/src/lib/settings/components/SettingRow.svelte",
-        "apps/desktop/src/lib/tooltip/**"
+        "apps/desktop/src/lib/tooltip/**",
+        "apps/desktop/src/lib/file-operations/progress-milestones.ts",
+        "apps/desktop/src/lib/file-operations/transfer/TransferProgressDialog.svelte",
+        "apps/desktop/src/routes/compare/**",
+        "apps/desktop/src/lib/sync/**"
       ]
     },
     {
@@ -608,7 +634,11 @@
         "apps/desktop/src/lib/settings/definitions/appearance.ts",
         "apps/desktop/src/lib/display-accessibility.ts",
         "apps/desktop/src-tauri/src/system_look/platform/macos/display_accessibility.rs",
-        "apps/desktop/src/app.css"
+        "apps/desktop/src/app.css",
+        "apps/desktop/src/lib/intl/messages/en/settings.json",
+        "apps/desktop/src/lib/theme/**",
+        "crates/cmdr-theme/**",
+        "scripts/check-a11y-contrast/**"
       ]
     },
     {
@@ -623,7 +653,11 @@
     {
       "page": "/trust/accessibility-guide",
       "anchor": "notifications",
-      "paths": ["apps/desktop/src/lib/ui/toast/**", "apps/desktop/src/lib/settings/definitions/behavior.ts"]
+      "paths": [
+        "apps/desktop/src/lib/ui/toast/**",
+        "apps/desktop/src/lib/settings/definitions/behavior.ts",
+        "apps/desktop/src/lib/intl/messages/en/settings.json"
+      ]
     },
     {
       "page": "/trust/accessibility-guide",

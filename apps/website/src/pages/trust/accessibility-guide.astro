@@ -26,7 +26,7 @@ const toc = [
 <LegalLayout
     title="Accessibility guide"
     description="Cmdr's accessibility features and how to turn them on: keyboard-only use, VoiceOver, text size and zoom, light and dark mode, Increase contrast, Differentiate without color, Show borders, Reduce motion, and Reduce transparency. Plus the known gaps, and how to get help."
-    lastUpdated="2026-12-04"
+    lastUpdated="2026-12-10"
 >
     <DevTodo>
         Draft copy, written by an agent: review all of it. Also decide whether to promise a reply time in "Get help".
@@ -57,8 +57,8 @@ const toc = [
             <strong>Every command works from the keyboard</strong>: most have a shortcut, the rest are in the command
             palette, and Help &gt; Keyboard shortcuts lists them all in one window. You can add or change the
             shortcut of almost any command in Settings &gt; Keyboard shortcuts. Keys that belong to one dialog or window
-            stay fixed, and Settings marks them "Fixed": the arrow keys, the keys of the Search dialog, the Operation
-            log, and the queue window, and ⌘F for finding in Ask Cmdr and the file viewer. In the main window, a
+            stay fixed, and Settings marks them "Fixed": the arrow keys, the keys of the Search dialog, the Synchronize
+            folders dialog, the Operation log, and the queue window, and ⌘F for finding in Ask Cmdr and the file viewer. In the main window, a
             shortcut needs a modifier key other than Shift alone, since plain letters and digits, and Shift with a
             letter, type into the file list.
         </li>
@@ -73,8 +73,19 @@ const toc = [
             viewer.
         </li>
         <li>
-            <strong>Operation log</strong>: ⌘⌥L opens it. → or Enter moves to an operation's items, Space checks an
-            item, ⌘A and ⇧⌘A check and uncheck all, and ⌘Enter rolls back.
+            <strong>Operation log</strong>: ⌘Z or ⌘⌥L opens it, and ⌘Z never undoes a file operation by itself (in a
+            text field, it undoes your typing). → or Enter moves to an operation's items, Space checks an item, ⌘A and
+            ⇧⌘A check and uncheck all, and ⌘Enter rolls back.
+        </li>
+        <li>
+            <strong>Compare by content</strong>: ⇧F3 opens two files side by side. ⌥↓ and ⌥↑ (Option-arrow) go to the
+            next and previous change, ← and → scroll the text sideways, and you can change these keys in Settings
+            &gt; Keyboard shortcuts.
+        </li>
+        <li>
+            <strong>Synchronize folders</strong>: ⌥⇧F5 (Option-Shift-F5) opens it, and every action in it has a key:
+            ⌘→ and ⌘← pick the copy direction for a row, Space skips it, ⌘Enter reviews the plan, and Enter starts
+            it. Help &gt; Keyboard shortcuts lists the rest.
         </li>
         <li>
             <strong>Command palette</strong>: press ⌘⇧P (Command-Shift-P) and type to find any command by name.
@@ -157,6 +168,15 @@ const toc = [
             as you arrow through them, submenus included.
         </li>
         <li>
+            <strong>Copy, move, and delete progress</strong>: while one runs, screen readers hear each new step once,
+            like "Copying…", then "25% done", "50% done", and "75% done", without moving your focus.
+        </li>
+        <li>
+            <strong>Compare by content and Synchronize folders</strong>: every changed line and every row has words
+            for screen readers, so color is never the only cue. In Compare by content, jumping to a change says which
+            lines it spans.
+        </li>
+        <li>
             <strong>Tested with VoiceOver</strong>: a hands-on test heard the file list, switching panes, marking
             files, the in-app menus, the copy progress dialog, renaming, Search, Settings, the delete confirmation,
             notifications, and the file viewer read as described here. The
@@ -174,11 +194,17 @@ const toc = [
         </li>
         <li><strong>macOS Zoom</strong> works with Cmdr like with any other app.</li>
         <li>
-            <strong>Light and dark mode</strong>: Settings &gt; Appearance &gt; Theme mode. Pick Light, Dark, or
-            System to follow macOS.
+            <strong>Light and dark mode</strong>: Settings &gt; Appearance &gt; Light or dark mode. Pick Light, Dark,
+            or System to follow macOS.
         </li>
         <li>
-            <strong>System font and accent color</strong>: Cmdr uses the macOS system font and your accent color.
+            <strong>Themes</strong>: pick Retro blue or Classic gray, or your own theme file, in Settings &gt;
+            Appearance &gt; Theme. Both built-in themes meet WCAG AA contrast. With your own theme, Settings lists any
+            text or outline that's too faint to read comfortably, and the theme key to adjust.
+        </li>
+        <li>
+            <strong>System font and accent color</strong>: Cmdr uses the macOS system font and your accent color,
+            unless you pick a theme that sets its own.
         </li>
         <li>
             <strong>Contrast</strong>: text contrast is checked automatically in light and dark mode, with every macOS

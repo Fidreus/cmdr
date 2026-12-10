@@ -34,6 +34,7 @@ const chapterCards: Record<ChapterId, CardSpec[]> = {
   'file-ops': [
     { id: 'file-operations', icon: 'copy' },
     { id: 'operation-log', icon: 'history' },
+    { id: 'synchronize-folders', icon: 'folder-sync' },
     { id: 'drag-and-drop', icon: 'pointer' },
   ],
   browse: [
@@ -61,6 +62,7 @@ const chapterCards: Record<ChapterId, CardSpec[]> = {
   'rename-and-view': [
     { id: 'multi-rename', icon: 'replace-all' },
     { id: 'file-viewer', icon: 'eye' },
+    { id: 'compare-by-content', icon: 'file-diff' },
   ],
   find: [
     { id: 'full-disk-index', icon: 'database' },

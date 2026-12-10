@@ -155,6 +155,10 @@ const toc = [
                 </li>
                 <li>The code that writes files may not reference the AI assistant's code.</li>
                 <li>
+                    File paths have their own type, and a path reaches the operating system only through one checked
+                    conversion, so a filename that isn't valid text can't quietly turn into another file's name.
+                </li>
+                <li>
                     Every GitHub Actions step from a third party is pinned to an exact commit, every workflow's
                     default token is read-only, and the risky <code>pull_request_target</code> trigger and
                     workflow-wide <code>id-token: write</code> are banned.
@@ -196,6 +200,8 @@ const toc = [
         <li>
             One unattended AI agent may land a fix by itself: when the nightly check run fails, it reruns a network blip
             or fixes the cause, and when CodeQL finds a high or critical issue on the main branch, it fixes the code.
+            It also proposes fixes for dependency updates that fail the checks, and those always wait for the
+            maintainer's approval.
             Marking a CodeQL finding as a false positive always needs the maintainer's approval. It runs as a restricted user on a separate Mac with no access to the maintainer's
             accounts or keys, its commits are signed, and it needs the same green checks as any change. It can't push a
             release tag. A change of its that touches the build and release pipeline, the checks themselves,
@@ -211,6 +217,10 @@ const toc = [
         <li>
             The project's written engineering rules, which are public:
             <a href={`${repo}/blob/main/AGENTS.md`}>AGENTS.md</a> and a short guide next to each part of the code.
+        </li>
+        <li>
+            Code from outside contributors lands only through the maintainer, after the same checks, and only once
+            every author has signed the <a href={`${repo}/blob/main/CLA.md`}>contributor license agreement</a>.
         </li>
         <li>The source code is public, so anyone can review any change after it lands.</li>
     </ul>
@@ -271,8 +281,9 @@ const toc = [
             of the Finder extension for both chip types, against
             the oldest macOS version Cmdr supports, when it changed. Rust changes also have to build and pass the Rust
             lints on Windows. The Rust tests run on Windows too, against a list of known Windows failures that can only
-            shrink, but a red result there shows as a warning and doesn't block the change. Nobody can skip the
-            rest, the maintainer included.
+            shrink, and a new failure there blocks the change as well. Nobody can skip the rest, the maintainer
+            included. When a change reaches the app, a short end-to-end test also drives the real Windows app, but it
+            doesn't block the change yet.
             The macOS checks of the maintainer's own changes run on his Mac, registered as a GitHub Actions runner,
             when it's free. Changes from outside contributors and bots, and the full run before a release, use GitHub's
             own macOS machines.
@@ -307,8 +318,8 @@ const toc = [
         repository setting that names one exact release tag, which only the maintainer can set.
     </p>
     <p>
-        Not in place: end-to-end tests of the macOS app on GitHub. The end-to-end suite on GitHub runs on Linux; the
-        macOS one runs on the maintainer's Mac.
+        Not in place: end-to-end tests of the macOS app on GitHub. The end-to-end suite on GitHub runs on Linux, with
+        a short smoke test on Windows; the macOS one runs on the maintainer's Mac.
     </p>
     <DevTodo>
         Numbers only you see. In the {window.days} days to {measuredOn}, {ciOnMain.failed} of {ciOnMain.runs} CI runs
@@ -354,7 +365,9 @@ const toc = [
         <li>
             <strong>How updates happen</strong>: Renovate proposes minor updates every Monday, major ones monthly, and
             a weekly refresh of the locked versions of indirect dependencies. Each one merges by itself once every
-            check passes; one that breaks something waits for the maintainer's weekly manual pass. Two kinds always
+            check passes. For one that breaks something, the fixer agent (see <a href="#review">Review</a>) proposes a
+            fix that waits for the maintainer's approval; if it can't, the update waits for the maintainer's weekly
+            manual pass. Two kinds always
             wait for the maintainer's approval, because a broken updater can't be fixed by a later release: every
             update to Tauri (the app framework, which ships the updater), and major updates to the code that checks
             and installs updates. Security fixes skip the schedule: GitHub's Dependabot alerts tell Renovate about a vulnerable dependency, and

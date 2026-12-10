@@ -776,8 +776,7 @@ export const roadmapSections: RoadmapSection[] = [
           {
             date: '(Nov 5)',
             title: 'Live demo',
-            description:
-              'The real Cmdr at <a href="/">getcmdr.com</a> and <a href="/demo">/demo</a>, how cool is that.',
+            description: 'The real Cmdr at <a href="/">getcmdr.com</a> and <a href="/demo">/demo</a>—how cool is that!',
             done: true,
           },
           {
@@ -827,6 +826,24 @@ export const roadmapSections: RoadmapSection[] = [
             description: 'Copy between two shares of the same NAS without downloading stuff.',
             done: true,
           },
+          {
+            date: '(Dec 6)',
+            title: 'Compare by content',
+            description: 'Side-by-side diff for text and binary files.',
+            done: true,
+          },
+          {
+            date: '(Dec 7)',
+            title: 'Sync folders',
+            description: 'One-way and two-way sync for any two drives/servers/phones. (alpha)',
+            done: true,
+          },
+          {
+            date: '(Dec 9)',
+            title: 'Custom themes',
+            description: 'Custom colors and fonts and three pre-defined themes.',
+            done: true,
+          },
         ],
       },
     ],
@@ -838,8 +855,14 @@ export const roadmapSections: RoadmapSection[] = [
       {
         milestones: [
           {
+            date: '(almost done)',
+            title: 'Windows support',
+            description: 'Bring Cmdr to more platforms.',
+            done: false,
+          },
+          {
             date: '(working on it)',
-            title: 'Add Windows and true Linux support',
+            title: 'Linux support',
             description: 'Bring Cmdr to more platforms.',
             done: false,
           },
@@ -853,12 +876,6 @@ export const roadmapSections: RoadmapSection[] = [
     groups: [
       {
         milestones: [
-          {
-            date: '(soon)',
-            title: 'Folder sync',
-            description: 'Compare/sync two folders.',
-            done: false,
-          },
           {
             date: '(this winter)',
             title: 'Support more file systems',
