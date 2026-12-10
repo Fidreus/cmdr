@@ -5,8 +5,9 @@ queue, and the "Note about your changes" field at the bottom speeds that up.
 
 Status: the 2026-09-18 v0.46.0 edit is live (checked 2026-09-24: description, tags, and the single $59 price all match
 this file). The v0.53.0 edit (submitted 2026-10-15) went live by 2026-11-14. The fields below are the v0.64.0 edit (see
-below), not yet submitted. Edit the fields here first when refreshing, then paste. Refresh cadence and what to update
-per release: `docs/guides/releasing.md` § "Refreshing the app-directory listings".
+below), submitted 2026-12-10; check the live page in a week or two. Edit the fields here first when refreshing, then
+paste. Refresh cadence and what to update per release: `docs/guides/releasing.md` § "Refreshing the app-directory
+listings".
 
 v0.47.0 changed nothing here (checked 2026-09-24): AlternativeTo shows no version or changelog, and nothing in the
 description, tags, or features became false. Its new features (the viewer's long lines, favorite letter shortcuts, the
@@ -27,7 +28,9 @@ certificate, and the data-safety sweep add to what's there without contradicting
 the cap, adding any of them means cutting something else. The Features box "Command line interface" stays unchecked: the
 new `cmdr <path>` command only opens a folder in the app, which isn't what that box promises.
 
-**v0.64.0 edit prepared 2026-12-10, not yet submitted** (the fields below carry it):
+**v0.64.0 edit submitted 2026-12-10, awaiting admin approval** (the fields below carry it). On top of what was prepared,
+David ticked **FTP Client** as a fourth application type and set the **Homebrew cask** field to `cmdr` (see Application
+type and More info):
 
 - **Two Features boxes the releases made false**: "Support for themes" gets ticked (custom themes shipped stable in
   v0.64.0, user-authored TOML), and so does "AES-256 encryption" (v0.63.0 started creating AES-256 password-protected
@@ -44,9 +47,9 @@ new `cmdr <path>` command only opens a folder in the app, which isn't what that 
 v0.62.0 release) replaced the 0.61.0 set, captioned "… Cmdr 0.62.0 (…)". Nothing else changed. The form showed the
 v0.61.0 edit live (Source available + BUSL-1.1, 0.61.0 captions).
 
-**Not yet submitted**: the SMB line's speed claim (2026-12-03) now matches the measured note
-`docs/notes/smb-vs-macos-bench-2026-12-03.md` (its stock-config run) and the site's `apps/website/src/lib/smb-speed.ts`,
-2,979 of 3,000 characters after it; the live page still says "4–200x". Change the number only together with that note.
+**Submitted with v0.64.0 (2026-12-10)**: the SMB line's speed claim (2026-12-03) matches the measured note
+`docs/notes/smb-vs-macos-bench-2026-12-03.md` (its stock-config run) and the site's `apps/website/src/lib/smb-speed.ts`;
+the live page says "4–200x" until the edit goes in. Change the number only together with that note.
 
 The v0.61.0 edit (submitted 2026-11-14) went live by 2026-11-28. On top of the description and languages below, it
 switched the license to "Source available" + BUSL-1.1, moved the Source URL to `getcmdr/cmdr`, and replaced all seven
@@ -132,6 +135,7 @@ AI features (optional, off by default, can stay 100% local with a built-in LLM):
   `https://github.com/getcmdr/cmdr`. (The form had only an "Is Opensource?" checkbox until late 2026; the three-way
   Proprietary / Open source / Source available choice appeared by 2026-11-14, and the Source URL stays visible with
   "Source available".)
+- **Homebrew cask**: `cmdr` (Cmdr is in Homebrew's main catalog). **Homebrew formula**: empty, since none exists.
 
 ## Tags
 
@@ -144,12 +148,13 @@ Current tags: `total-commander`, `ai`, `finder-alternative`, `built-in-file-mana
 
 ## Application type
 
-Check **File Manager**, **File Search Utility** (the full-disk index and instant search), and **File Archiver** (zip,
-tar, and 7z browsing and extraction, zip writing). They ask for two to three per app, so those three fill it.
+Check **File Manager**, **File Search Utility** (the full-disk index and instant search), **File Archiver** (zip, tar,
+and 7z browsing and extraction, zip and 7z writing), and, since the v0.64.0 edit, **FTP Client** (Cmdr connects to SFTP,
+WebDAV, S3, SMB, and NFS servers, the way ForkLift, Commander One, Mountain Duck, and Cyberduck tick it; it does no
+plain FTP, and the admin note said so).
 
-Leave unchecked: File Compressor, File Sync Tool, FTP Client (Cmdr speaks SFTP but no plain FTP, and the three above
-describe it better). File Sync Tool stays off while Synchronize folders is alpha; once it graduates, weigh it against
-File Archiver for the third slot.
+Leave unchecked: File Compressor, File Sync Tool. File Sync Tool stays off while Synchronize folders is alpha; once it
+graduates, weigh it as a fifth.
 
 ## Features
 
@@ -199,10 +204,10 @@ Leave unchecked, deliberately:
 
 ## Note about your changes
 
-Their optional box for the reviewing admin. The note for the v0.64.0 edit (draft, not yet sent):
+Their optional box for the reviewing admin. The note that went with the v0.64.0 edit (2026-12-10):
 
 ```
-Hi! A small refresh for v0.64.0: Cmdr can now sync folders and compare files (both alpha), and it has custom themes, so I've added a line for those and ticked "Support for themes". It also creates AES-256 password-protected zip and 7z archives now, so I've ticked "AES-256 encryption" too. Thanks!
+Hi! A small refresh for v0.64.0: Cmdr can now sync folders and compare files (both alpha), and it has custom themes, so I've added a line for those and ticked "Support for themes". It also creates AES-256 password-protected zip and 7z archives now, so I've ticked "AES-256 encryption" too. I've also ticked "FTP Client": Cmdr connects to SFTP, WebDAV, S3, SMB, and NFS servers (no plain FTP, though), like ForkLift and Commander One. And Cmdr is now in Homebrew's main catalog, so I've added the cask (cmdr). Thanks!
 ```
 
 The note that went with the screenshots-only edit (2026-11-28):
@@ -251,6 +256,10 @@ So they don't get re-litigated at the next edit pass:
   alpha, no claim broke, and the description names no prices), so that release changed nothing here, per
   `docs/guides/releasing.md` § "Refreshing the app-directory listings".
 
+- **Four application types, FTP Client included** (David, 2026-12-10). Four is fine even though the form hints two to
+  three, and FTP Client fits the way peers use it (ForkLift, Commander One, Mountain Duck, and Cyberduck tick it) for an
+  app that connects to SFTP, WebDAV, S3, SMB, and NFS, plain FTP or not.
+- **Homebrew cask `cmdr`, formula empty**: Cmdr ships as a cask only.
 - **Source code is "Source available" + BUSL-1.1**, which keeps the Source URL field. The description's third paragraph
   still states the BSL license too.
 - **Keep the `portable` tag and the Portable feature.** True in the only sense the tag can mean on macOS: a `.app` runs

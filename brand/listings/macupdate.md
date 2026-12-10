@@ -4,12 +4,13 @@ Live: https://cmdr.macupdate.com/ (accepted from the 2026-09-18 v0.46.0 submissi
 through). Submission form: https://member.macupdate.com/content/submit (needs a MacUpdate member account). The same form
 creates and modifies a listing: type `Cmdr` into "Modify an existing listing?" at the top to load this one.
 
-Status: **v0.64.0 update prepared 2026-12-10, not yet submitted.** The fields below carry it: version `0.64.0`, Version
-changes for v0.64.0 plus highlights from v0.62.0–v0.63.0 (neither got a submission), and four Description edits for what
-shipped since the v0.61.0 text: a "Sync and compare" bullet (Synchronize folders and Compare by content, both alpha), an
-"Archives" bullet (0.63.0's formats, 7z and password-protected compression, and 0.64.0's e-books, iOS apps, and Python
-wheels), and custom themes in the Design bullet. The screenshots are the 2026-11-28 masters again (no reshoot since), so
-re-uploading them is optional. The SMB speed edit below rides along.
+Status: **v0.64.0 update submitted 2026-12-10, exactly as the fields below have it (no new screenshots), and David
+pinged the reviewer the same day.** Check the live page in a week or two. The fields below carry it: version `0.64.0`,
+Version changes for v0.64.0 plus highlights from v0.62.0–v0.63.0 (neither got a submission), and four Description edits
+for what shipped since the v0.61.0 text: a "Sync and compare" bullet (Synchronize folders and Compare by content, both
+alpha), an "Archives" bullet (0.63.0's formats, 7z and password-protected compression, and 0.64.0's e-books, iOS apps,
+and Python wheels), and custom themes in the Design bullet. The screenshots stayed the 2026-11-28 set already on the
+listing (no reshoot since, so none were re-uploaded). The SMB speed edit below rode along.
 
 The previous submission, a **screenshots-only update on 2026-11-28**, after the v0.62.0 release: the five PNGs converted
 from the 2026-11-28 reshoot, the Download URL reset to the dynamic link (the form had loaded the pinned v0.53.0 URL
@@ -18,9 +19,9 @@ changes. Loading the listing left "Version changes" and "System requirements" em
 file before submitting; check them every time, or a submit may blank them. The form also loads Price as `59.00`, which
 went in as loaded (the live page shows "$59.00").
 
-**Not yet submitted**: the SMB bullet's speed claim (2026-12-03) now matches the measured note
+**Submitted with v0.64.0 (2026-12-10)**: the SMB bullet's speed claim (2026-12-03) matches the measured note
 `docs/notes/smb-vs-macos-bench-2026-12-03.md` (its stock-config run) and the site's `apps/website/src/lib/smb-speed.ts`;
-the live page still says "up to 100x". Change the number only together with that note.
+the live page says "up to 100x" until the update goes in. Change the number only together with that note.
 
 v0.61.0 went live (checked 2026-11-28): submitted 2026-11-14, reviewer pinged the same day (the fields below are what
 went in), with the screenshots converted from the 2026-10-26 masters. Before it, v0.53.0 was submitted 2026-10-15 with
