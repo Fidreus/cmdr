@@ -438,11 +438,14 @@ async fn mount_id_for_path_names_the_parent_not_the_view() {
 /// and none of the repo's real files.
 #[test]
 fn the_cheap_gate_covers_the_view_and_nothing_real() {
-    use super::super::path_routes_over_its_parent;
-    assert!(path_routes_over_its_parent(Path::new(VIEW)));
-    assert!(path_routes_over_its_parent(&Path::new(VIEW).join("latest/a.txt")));
-    assert!(!path_routes_over_its_parent(Path::new(REPO)));
-    assert!(!path_routes_over_its_parent(&Path::new(REPO).join("config")));
+    use super::super::app_path_routes_over_its_parent;
+    let at = |path: &Path| cmdr_operations::testing::app_path_of(path);
+    assert!(app_path_routes_over_its_parent(&at(Path::new(VIEW))));
+    assert!(app_path_routes_over_its_parent(&at(
+        &Path::new(VIEW).join("latest/a.txt")
+    )));
+    assert!(!app_path_routes_over_its_parent(&at(Path::new(REPO))));
+    assert!(!app_path_routes_over_its_parent(&at(&Path::new(REPO).join("config"))));
 }
 
 /// End to end: a real repo on the parent, entered through the route, lists its

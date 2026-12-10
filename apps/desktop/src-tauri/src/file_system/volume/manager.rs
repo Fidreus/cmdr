@@ -42,8 +42,6 @@ pub use root_replace::RootReplacement;
 use roots::Registration;
 pub use roots::{RootRemoval, StaleRootOutcome, is_stale_mount};
 pub use routing::app_path_routes_over_its_parent;
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-pub use routing::path_routes_over_its_parent;
 
 #[cfg(test)]
 pub(crate) mod test_support;

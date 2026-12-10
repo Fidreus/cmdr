@@ -49,7 +49,7 @@ use super::open_with_copies::{left_by_an_earlier_run, reap_launch_folders};
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use crate::file_system::volume::RoutedKind;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
-use crate::file_system::volume::manager::{get_volume_manager, path_routes_over_its_parent};
+use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 use cmdr_fs::log_private::LogPrivate;
@@ -173,7 +173,9 @@ pub(super) fn is_open_with_temp_name(name: &str) -> bool {
 /// the menu handler can keep an ordinary launch on its synchronous path.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn any_needs_extraction(paths: &[PathBuf]) -> bool {
-    paths.iter().any(|path| path_routes_over_its_parent(path))
+    paths.iter().any(|path| {
+        cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path))
+    })
 }
 
 /// `open-with-copy-refused`: an "Open with" click on a file only a route serves
@@ -410,7 +412,7 @@ pub(super) fn launch_paths_in(paths: &[PathBuf], dir: &Path, cap: u64) -> Result
 /// One row's read-only copy, or `None` when the row opens as it is.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 fn launch_path(path: &Path, spot: TempSpot<'_>, cap: u64) -> Result<Option<MaterializedFile>, RefusedCopy> {
-    if !path_routes_over_its_parent(path) {
+    if !cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path)) {
         return Ok(None);
     }
     // `None`: the route didn't confirm (a real folder named `foo.zip`), so the path is a
@@ -472,7 +474,7 @@ pub(crate) fn listing_path(path: &Path) -> PathBuf {
 /// `listing_path` in an explicit dir, for tests.
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 pub(super) fn listing_path_in(path: &Path, dir: &Path) -> PathBuf {
-    if !path_routes_over_its_parent(path) {
+    if !cmdr_fs::app_path::AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path)) {
         return path.to_path_buf();
     }
     let stand_ins = dir.join(STAND_IN_DIRNAME);

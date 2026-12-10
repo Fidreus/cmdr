@@ -374,7 +374,7 @@ C19–C21.
   `repo_a_listing_shows`, `repo_a_listing_watches`, `about::through::snapshot_of` take app paths; the boundaries count
   the app path's names (the archive's at `archive_boundary_candidate_at`). A worktree root crosses `to_native` where gix
   or a canonicalize opens it, `to_native_plain` for the arming key. The native gate `path_routes_over_its_parent(&Path)`
-  reads its path at `from_native` and asks the typed one.
+  goes: open-with's native rows read at `from_native` and ask the typed one (no platform cfg outside a seam).
 - **C20 multi-rename-typed**: a session holds its folder once (`folder`; `dir` and `session_dir` go), the preview, the
   media reads (`FileJob::path`, a listed name joined typed), `media_over`, and `MultiRenameHost::rename_place` take app
   paths; `cmdr_media_meta::VolumeByteSource` reads an `AppPathBuf`; the local fingerprint crosses `to_native`.

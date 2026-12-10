@@ -40,10 +40,14 @@ use std::collections::VecDeque;
 /// keeps it out of the mount lookup). This one is about a path, and is asked
 /// before any volume has been resolved. Keeping them apart is what lets this one
 /// stay lexical.
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
-pub fn path_routes_over_its_parent(path: &std::path::Path) -> bool {
-    // A native path the OS reported reads at its native door; one with no app path routes nowhere.
-    AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path))
+pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
+    let inside_an_archive =
+        cmdr_fs::archive_format::archive_boundary_candidate_at(path).is_some_and(|(_zip, inner)| !inner.is_empty());
+    inside_an_archive
+        || crate::file_system::git::wiring::portal_serves(path)
+        || path
+            .names()
+            .any(|name| name == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
 }
 
 /// What a path naming an archive inside a restic snapshot ITSELF (no inner
@@ -65,19 +69,6 @@ enum Boundary {
     Restic(AppPathBuf),
     /// The first archive-named component.
     Archive,
-}
-
-/// Whether `path` routes over its parent volume: inside an archive (a name past the
-/// archive's own), served by the git portal, or at or below a restic repo's
-/// `Browse snapshots` row. Lexical, by the app path's names.
-pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
-    let inside_an_archive =
-        cmdr_fs::archive_format::archive_boundary_candidate_at(path).is_some_and(|(_zip, inner)| !inner.is_empty());
-    inside_an_archive
-        || crate::file_system::git::wiring::portal_serves(path)
-        || path
-            .names()
-            .any(|name| name == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
 }
 
 /// Every route boundary in `path`, leftmost first: the order
