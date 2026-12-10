@@ -663,10 +663,7 @@
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
-    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)",
-    "exceptions": {
-      "commands.handler.themeReloaded": "“Everything checks out” is an idiom for “all is fine” (Minden rendben van), not the act of checking."
-    }
+    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)"
   },
   "checklist": {
     "chosen": "ellenőrzőlista",

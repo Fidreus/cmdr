@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Chế độ sáng hoặc tối",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Sáng",
   "@settings.theme.mode.opt.light": {
@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, other {Cần sửa {countText} chỗ trong <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Chủ đề này chỉ có màu tối, nên ở chế độ sáng Cmdr hiển thị diện mạo riêng của mình.} other {Chủ đề này chỉ có màu sáng, nên ở chế độ tối Cmdr hiển thị diện mạo riêng của mình.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, other {<code>{fileName}</code> có {countText} vấn đề}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, other {Và {countText} vấn đề nữa.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Mở tệp",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, other {Còn {countText} vấn đề nữa chưa được liệt kê. Hãy sửa những vấn đề này trước.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Tệp chủ đề đang trống, nên Cmdr giữ lại chủ đề dùng được gần nhất của bạn.",
   "@settings.theme.problem.emptyFile": {

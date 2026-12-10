@@ -20,7 +20,7 @@ window, restricted ones included, gets it over IPC. Design: `docs/specs/custom-t
   whole last good theme, persisted in `themes-last-good.json` for the current selection only. It's cache, not truth:
   stored as a theme file and re-parsed on load, so a key-table change drops what no longer passes.
 - **A `file:` selection is a bare name inside the folder**, checked on canonical paths (`dunce`); only a symlink the
-  user placed there may point out. Reads: regular file, ≤256 KB, UTF-8, one retry when it looks mid-save.
+  user placed there may point out. Reads: regular file, ≤256 kB, UTF-8, one retry when it looks mid-save.
 - **❌ Never call a getter that waits on the main thread (`Window::theme`) while holding the host's lock**, and never
   take the lock on the main thread: read first, plan under the lock, paint after. Window-event hooks spawn.
 - **No fill until the main window's first `set_theme_support`**, never on a glass window, and none in a mode the theme

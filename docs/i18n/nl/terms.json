@@ -553,10 +553,7 @@
     "confidence": "high",
     "decision": "Schijfindex",
     "forms": "progress Controleren; Checking for changes → Controleren op wijzigingen; Re-check → Controleer opnieuw; noun controle (de volgende volledige controle)",
-    "sources": "Double Commander (Controleer …), Nautilus (controleren op), Mail/SoftwareUpdate (Check Again → Controleer opnieuw)",
-    "exceptions": {
-      "commands.handler.themeReloaded": "“Everything checks out” is the idiom for ‘all is fine’, not an act of checking; Dutch says Alles klopt."
-    }
+    "sources": "Double Commander (Controleer …), Nautilus (controleren op), Mail/SoftwareUpdate (Check Again → Controleer opnieuw)"
   },
   "checklist": {
     "avoid": [

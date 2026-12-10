@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Світлий або темний режим",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Світлий",
   "@settings.theme.mode.opt.light": {
@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, =1 {У файлі <code>{fileName}</code> треба виправити одне:} one {У файлі <code>{fileName}</code> треба виправити {countText} річ:} few {У файлі <code>{fileName}</code> треба виправити {countText} речі:} many {У файлі <code>{fileName}</code> треба виправити {countText} речей:} other {У файлі <code>{fileName}</code> треба виправити {countText} речі:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {У цій темі є лише темні кольори, тож у світлому режимі Cmdr показує власне оформлення.} other {У цій темі є лише світлі кольори, тож у темному режимі Cmdr показує власне оформлення.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, =1 {У файлі <code>{fileName}</code> є проблема} one {У файлі <code>{fileName}</code> {countText} проблема} few {У файлі <code>{fileName}</code> {countText} проблеми} many {У файлі <code>{fileName}</code> {countText} проблем} other {У файлі <code>{fileName}</code> {countText} проблеми}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, =1 {І ще одна.} one {І ще {countText}.} few {І ще {countText}.} many {І ще {countText}.} other {І ще {countText}.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Відкрити файл",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Ще одну проблему не показано. Спершу виправте ці.} one {Ще {countText} проблему не показано. Спершу виправте ці.} few {Ще {countText} проблеми не показано. Спершу виправте ці.} many {Ще {countText} проблем не показано. Спершу виправте ці.} other {Ще {countText} проблеми не показано. Спершу виправте ці.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Файл теми порожній, тож Cmdr залишає вашу останню справну тему.",
   "@settings.theme.problem.emptyFile": {

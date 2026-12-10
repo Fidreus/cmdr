@@ -52,10 +52,7 @@
     "accept": ["adiciona", "adicione", "adicioná", "adicionou", "adição"],
     "forms": "button Adicionar; description Adiciona; imperative Adicione; ao relatório / aos favoritos / à fila; the date label Data da adição (Finder's Data da Adição, sentence-cased)",
     "confidence": "high",
-    "sources": "KDE Dolphin, Total Commander, Double Commander pt-BR (Adicionar ao/à …); macOS Finder pt_BR LocalizableMerged N169.38 / N230 (Data da Adição)",
-    "exceptions": {
-      "settings.theme.problem.reservedKey": "“a later version adds” means a future release brings the feature (uma versão futura vai trazer), not adding to a list"
-    }
+    "sources": "KDE Dolphin, Total Commander, Double Commander pt-BR (Adicionar ao/à …); macOS Finder pt_BR LocalizableMerged N169.38 / N230 (Data da Adição)"
   },
   "administrator": {
     "chosen": "administrador",
@@ -553,10 +550,7 @@
     ],
     "forms": "Cmdr checking on its own → verificar / Verificando; the user checking → conferir (Confira, Já conferi); Checking for changes → Verificação de mudanças; the AI tool status line → Conferindo / Conferiu; ticking a checkbox → marcar / desmarcar (Marcar todos os itens, Desmarcar tudo; Finder Get Info: desmarque Bloqueado)",
     "confidence": "high",
-    "sources": "macOS Finder pt-BR (Verificando os conteúdos…); SoftwareUpdate (Check Again → Verificar Novamente)",
-    "exceptions": {
-      "commands.handler.themeReloaded": "“Everything checks out” is an idiom for “all is fine” (Está tudo certo), not a check anyone runs"
-    }
+    "sources": "macOS Finder pt-BR (Verificando os conteúdos…); SoftwareUpdate (Check Again → Verificar Novamente)"
   },
   "checklist": {
     "chosen": "lista de verificação",

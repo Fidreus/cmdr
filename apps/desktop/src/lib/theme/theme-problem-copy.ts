@@ -11,7 +11,7 @@ import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type { TranslationParams } from '#lib/intl/messages.svelte.js'
 import { formatInteger, getNumberFormatter } from '#lib/intl/number-format.js'
 import { formatConjunctionList } from '#lib/intl/list-format.js'
-import { formatByteSize } from '#lib/units/index.js'
+import { formatRoundSize } from '#lib/units/byte-size.js'
 import type { TextPosition } from '#lib/ipc/bindings.js'
 import type { AnyThemeProblem } from './theme-problems'
 
@@ -66,7 +66,8 @@ export function problemMessage(problem: AnyThemeProblem): ProblemMessage {
     case 'emptyFile':
       return { key: 'settings.theme.problem.emptyFile', params: {} }
     case 'tooLarge':
-      return { key: 'settings.theme.problem.tooLarge', params: { sizeText: formatByteSize(kind.maxBytes) } }
+      // Rust's cap is a decimal amount (256,000 bytes), so it names its own base whatever the size setting.
+      return { key: 'settings.theme.problem.tooLarge', params: { sizeText: formatRoundSize(kind.maxBytes, 'si') } }
     case 'notText':
       return { key: 'settings.theme.problem.notText', params: {} }
     case 'notAFile':

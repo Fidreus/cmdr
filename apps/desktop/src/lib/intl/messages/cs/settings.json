@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Světlý nebo tmavý režim",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Světlý",
   "@settings.theme.mode.opt.light": {
@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {Jedna věc k opravě v souboru <code>{fileName}</code>:} few {{countText} věci k opravě v souboru <code>{fileName}</code>:} many {{countText} věci k opravě v souboru <code>{fileName}</code>:} other {{countText} věcí k opravě v souboru <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Tento motiv má jen tmavé barvy, takže ve světlém režimu Cmdr zobrazí svůj vlastní vzhled.} other {Tento motiv má jen světlé barvy, takže v tmavém režimu Cmdr zobrazí svůj vlastní vzhled.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> obsahuje problém} few {<code>{fileName}</code> obsahuje {countText} problémy} many {<code>{fileName}</code> obsahuje {countText} problému} other {<code>{fileName}</code> obsahuje {countText} problémů}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {A ještě jeden.} few {A ještě {countText} další.} many {A ještě {countText} dalšího.} other {A ještě {countText} dalších.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Otevřít soubor",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Jeden další problém tu není uvedený. Nejdřív opravte ty výše.} few {{countText} další problémy tu nejsou uvedené. Nejdřív opravte ty výše.} many {{countText} dalšího problému tu není uvedeno. Nejdřív opravte ty výše.} other {{countText} dalších problémů tu není uvedeno. Nejdřív opravte ty výše.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Soubor motivu je prázdný, takže Cmdr ponechá váš poslední funkční motiv.",
   "@settings.theme.problem.emptyFile": {

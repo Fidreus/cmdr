@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Ljust eller mörkt läge",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Ljust",
   "@settings.theme.mode.opt.light": {
@@ -104,7 +104,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {En sak att rätta i <code>{fileName}</code>:} other {{countText} saker att rätta i <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Det här temat har bara mörka färger, så i ljust läge visar Cmdr sitt eget utseende.} other {Det här temat har bara ljusa färger, så i mörkt läge visar Cmdr sitt eget utseende.}}",
   "@settings.theme.status.oneMode": {
@@ -116,11 +116,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> har ett problem} other {<code>{fileName}</code> har {countText} problem}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {Och ett till.} other {Och {countText} till.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Öppna filen",
   "@settings.theme.toast.openFile": {
@@ -176,7 +176,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Ett problem till visas inte. Rätta de här först.} other {{countText} problem till visas inte. Rätta de här först.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Temafilen är tom, så Cmdr behåller ditt senaste fungerande tema.",
   "@settings.theme.problem.emptyFile": {

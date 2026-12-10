@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Mode clair ou sombre",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Clair",
   "@settings.theme.mode.opt.light": {
@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, =1 {Un point à corriger dans <code>{fileName}</code> :} one {{countText} point à corriger dans <code>{fileName}</code> :} many {{countText} points à corriger dans <code>{fileName}</code> :} other {{countText} points à corriger dans <code>{fileName}</code> :}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Ce thème n’a que des couleurs sombres, donc en mode clair, Cmdr affiche son propre style.} other {Ce thème n’a que des couleurs claires, donc en mode sombre, Cmdr affiche son propre style.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> contient un problème} one {<code>{fileName}</code> contient {countText} problème} many {<code>{fileName}</code> contient {countText} problèmes} other {<code>{fileName}</code> contient {countText} problèmes}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, =1 {Et un autre.} one {Et {countText} autre.} many {Et {countText} autres.} other {Et {countText} autres.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Ouvrir le fichier",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Un autre problème ne figure pas dans la liste. Corrigez d’abord ceux-ci.} one {{countText} autre problème ne figure pas dans la liste. Corrigez d’abord ceux-ci.} many {{countText} autres problèmes ne figurent pas dans la liste. Corrigez d’abord ceux-ci.} other {{countText} autres problèmes ne figurent pas dans la liste. Corrigez d’abord ceux-ci.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Le fichier de thème est vide, Cmdr conserve donc votre dernier thème valide.",
   "@settings.theme.problem.emptyFile": {

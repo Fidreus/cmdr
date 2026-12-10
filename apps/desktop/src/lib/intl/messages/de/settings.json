@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Erscheinungsbild",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Hell",
   "@settings.theme.mode.opt.light": {
@@ -104,7 +104,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {In <code>{fileName}</code> gibt es eine Sache zu beheben:} other {In <code>{fileName}</code> gibt es {countText} Dinge zu beheben:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Dieses Design hat nur dunkle Farben, daher zeigt Cmdr im hellen Erscheinungsbild sein eigenes Design.} other {Dieses Design hat nur helle Farben, daher zeigt Cmdr im dunklen Erscheinungsbild sein eigenes Design.}}",
   "@settings.theme.status.oneMode": {
@@ -116,11 +116,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> hat ein Problem} other {<code>{fileName}</code> hat {countText} Probleme}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {Und ein weiteres.} other {Und {countText} weitere.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Datei öffnen",
   "@settings.theme.toast.openFile": {
@@ -176,7 +176,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Ein weiteres Problem ist nicht aufgeführt. Behebe zuerst diese.} other {{countText} weitere Probleme sind nicht aufgeführt. Behebe zuerst diese.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Die Designdatei ist leer, deshalb behält Cmdr dein zuletzt funktionierendes Design.",
   "@settings.theme.problem.emptyFile": {

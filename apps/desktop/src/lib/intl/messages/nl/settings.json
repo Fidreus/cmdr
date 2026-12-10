@@ -17,7 +17,7 @@
   },
   "settings.theme.mode.label": "Lichte of donkere modus",
   "@settings.theme.mode.label": {
-    "sourceHash": "0f79f19"
+    "sourceHash": "0c97f31"
   },
   "settings.theme.mode.opt.light": "Licht",
   "@settings.theme.mode.opt.light": {
@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {Eén ding om op te lossen in <code>{fileName}</code>:} other {{countText} dingen om op te lossen in <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Dit thema heeft alleen donkere kleuren, dus in de lichte modus toont Cmdr zijn eigen uiterlijk.} other {Dit thema heeft alleen lichte kleuren, dus in de donkere modus toont Cmdr zijn eigen uiterlijk.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> bevat een probleem} other {<code>{fileName}</code> bevat {countText} problemen}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {En nog één.} other {En nog {countText}.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Open bestand",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Nog één probleem staat niet in de lijst. Los eerst deze op.} other {Nog {countText} problemen staan niet in de lijst. Los eerst deze op.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Het themabestand is leeg, dus Cmdr houdt je laatste goede thema aan.",
   "@settings.theme.problem.emptyFile": {

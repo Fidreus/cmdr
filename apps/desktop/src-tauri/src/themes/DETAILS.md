@@ -32,7 +32,9 @@ and E2E):
 
 ## Reading it
 
-`read::read_source`: open once, check the handle's metadata (a regular file, ≤256 KB, `TooLarge` past it), read at most
+`read::read_source`: open once, check the handle's metadata (a regular file, ≤256,000 bytes, `TooLarge` past it; decimal on purpose, so the problem reads "256 kB": the
+frontend names the cap with `formatRoundSize(…, 'si')` whatever the size setting, where `formatByteSize` gave "262.14
+kB" for 256 KiB), read at most
 the cap plus one byte, drop a UTF-8 byte order mark (Windows editors write one; TOML refuses it), refuse blank text
 (`EmptyFile`) and non-UTF-8 (`NotText`). Permission and other open failures are `Unreadable`.
 
