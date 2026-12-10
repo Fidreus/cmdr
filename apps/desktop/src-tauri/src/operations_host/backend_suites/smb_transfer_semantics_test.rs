@@ -203,7 +203,10 @@ async fn smb_integration_move_into_a_subfolder_addressed_the_way_the_dialog_addr
         "test-op-smb-dialog-dest",
         &state,
         Arc::clone(&source_vol),
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("clip.mp4")]),
+        &[super::network_transfer_test_support::start_path_on(
+            source_vol.as_ref(),
+            Path::new("clip.mp4"),
+        )],
         Arc::clone(&dest_vol),
         &cmdr_operations::testing::app_path_of(&dest_path),
         &VolumeCopyConfig::default(),

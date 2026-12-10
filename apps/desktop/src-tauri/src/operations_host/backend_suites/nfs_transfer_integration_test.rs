@@ -11,7 +11,6 @@
 //! every server backend; the cells stay here because the integration lane
 //! selects them by the `nfs_integration_` name prefix.
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -96,7 +95,10 @@ async fn nfs_integration_copying_onto_an_export_lands_every_byte() {
     let local_dir = TestDir::new("nfs_copy_onto_export");
     let local = local_volume(&local_dir);
     local
-        .create_file(&AppPath::legacy_unchecked(Path::new("uploaded.bin")), &content)
+        .create_file(
+            &super::network_transfer_test_support::place_on(local.as_ref(), Path::new("uploaded.bin")),
+            &content,
+        )
         .await
         .expect("seed the local file");
 

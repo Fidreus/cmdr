@@ -12,7 +12,7 @@
 #![cfg(unix)]
 #![cfg(test)]
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::AppPathBuf;
 use std::path::{Path, PathBuf};
 
 use crate::file_system::volume::{StreamLength, Volume, WriteMode};
@@ -46,7 +46,7 @@ async fn a_volume_listing_of_dot_git_carries_no_virtual_category() {
     let volume = LocalVolume::local_folder("Test", &dir, crate::volume_host::host());
 
     let names: Vec<String> = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(".git")), None)
+        .list_directory(&app(&dir.join(".git")), None)
         .await
         .expect("listing .git succeeds")
         .into_iter()
@@ -136,10 +136,7 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
     let volume = LocalVolume::local_folder("Test", &dir, crate::volume_host::host());
 
     // What `delete_volume_files_with_progress_inner` does per directory.
-    let children = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new(".git")), None)
-        .await
-        .unwrap();
+    let children = volume.list_directory(&app(&dir.join(".git")), None).await.unwrap();
     let virtual_children: Vec<String> = children
         .iter()
         .filter(|e| CATEGORIES.contains(&&*e.name.wire()))
@@ -149,11 +146,11 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
 
     // And the whole `.git/` really comes off, which is the operation the six
     // phantom rows used to stop half-way through.
-    let mut stack = vec![PathBuf::from(".git")];
+    let mut stack = vec![dir.join(".git")];
     let mut directories = Vec::new();
     while let Some(next) = stack.pop() {
         for child in volume
-            .list_directory(&AppPath::legacy_unchecked(&next), None)
+            .list_directory(&app(&next), None)
             .await
             .expect("listing a real dir")
         {
@@ -162,7 +159,7 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
                 stack.push(relative);
             } else {
                 volume
-                    .delete(&AppPath::legacy_unchecked(&relative))
+                    .delete(&app(&relative))
                     .await
                     .expect("a real file under .git deletes");
             }
@@ -171,7 +168,7 @@ async fn the_volume_delete_walker_never_meets_a_virtual_folder() {
     }
     for directory in directories.into_iter().rev() {
         volume
-            .delete(&AppPath::legacy_unchecked(&directory))
+            .delete(&app(&directory))
             .await
             .expect("a real dir under .git deletes");
     }
@@ -192,7 +189,7 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
     // Reading `.git/config`'s real bytes and streaming them back out to a copy
     // beside it: the two stream methods that used to be claimed by the portal.
     let source = volume
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new(".git/config")))
+        .open_read_stream(&app(&dir.join(".git/config")))
         .await
         .expect("`.git/config` streams as an ordinary file");
     let size = std::fs::metadata(dir.join(".git/config"))
@@ -200,7 +197,7 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
         .len();
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(Path::new(".git/config.bak")),
+            &app(&dir.join(".git/config.bak")),
             WriteMode::CreateOrReplace,
             StreamLength::Known(size),
             source,
@@ -217,23 +214,19 @@ async fn real_files_under_dot_git_stay_fully_mutable() {
 
     // Creating, renaming, and removing beside it.
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(".git/scratch")), b"x")
+        .create_file(&app(&dir.join(".git/scratch")), b"x")
         .await
         .expect("creating under .git");
     volume
-        .rename(
-            &AppPath::legacy_unchecked(Path::new(".git/scratch")),
-            &AppPath::legacy_unchecked(Path::new(".git/scratch2")),
-            false,
-        )
+        .rename(&app(&dir.join(".git/scratch")), &app(&dir.join(".git/scratch2")), false)
         .await
         .expect("renaming under .git");
     volume
-        .delete(&AppPath::legacy_unchecked(Path::new(".git/scratch2")))
+        .delete(&app(&dir.join(".git/scratch2")))
         .await
         .expect("deleting under .git");
     volume
-        .delete(&AppPath::legacy_unchecked(Path::new(".git/HEAD")))
+        .delete(&app(&dir.join(".git/HEAD")))
         .await
         .expect("removing HEAD");
     assert!(!dir.join(".git/HEAD").exists());

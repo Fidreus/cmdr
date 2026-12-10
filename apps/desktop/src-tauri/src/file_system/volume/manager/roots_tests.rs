@@ -66,13 +66,13 @@ fn a_dot_dot_root_is_refused_before_the_tie() {
 /// logs why) instead of panicking, so a registration sweep or a mount event goes on without it.
 #[test]
 fn the_registry_survives_a_dot_dot_mount_root() {
-    for root in ["/Volumes/..", "/Volumes/../X", ""] {
+    for root in [Path::new("/Volumes/.."), Path::new("/Volumes/../X"), Path::new("")] {
         assert!(
-            crate::network::smb_mount_gate::mount_volume("share", Path::new(root), MountClass::LocalDisk).is_none(),
+            crate::network::smb_mount_gate::mount_volume("share", root, MountClass::LocalDisk).is_none(),
             "{root:?}"
         );
         assert!(
-            crate::network::smb_mount_gate::mount_volume("share", Path::new(root), MountClass::SmbShare).is_none(),
+            crate::network::smb_mount_gate::mount_volume("share", root, MountClass::SmbShare).is_none(),
             "{root:?}"
         );
     }

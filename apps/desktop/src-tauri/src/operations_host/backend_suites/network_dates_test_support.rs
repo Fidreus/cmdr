@@ -24,7 +24,7 @@ use cmdr_local::LocalVolume;
 /// What `path` lists as its modification date, which the scenarios insist on.
 async fn listed_date(volume: &dyn Volume, path: &Path, what: &str) -> u64 {
     volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(&super::network_transfer_test_support::place_on(volume, path))
         .await
         .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.display()))
         .modified_at
@@ -301,7 +301,7 @@ pub(super) async fn a_copy_off_the_server_keeps_the_date_it_lists(remote: Arc<dy
 #[cfg(target_os = "macos")]
 async fn listed_creation_date(volume: &dyn Volume, path: &Path, what: &str) -> u64 {
     volume
-        .get_metadata(&AppPath::legacy_unchecked(path))
+        .get_metadata(&super::network_transfer_test_support::place_on(volume, path))
         .await
         .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.display()))
         .created_at

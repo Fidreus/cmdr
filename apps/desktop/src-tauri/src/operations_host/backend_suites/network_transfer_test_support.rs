@@ -94,11 +94,34 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
     hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// A local volume's place for a cell's relative spelling (`tree`, `one.bin`): under its
+/// root, as a local volume refuses relative text (`NativeRefusal::NotCanonical`). `None`
+/// for any other path, or a volume no OS path reaches, which reads the spelling itself.
+fn under_local_root(volume: &dyn Volume, path: &Path) -> Option<AppPathBuf> {
+    let relative = path
+        .to_str()
+        .filter(|_| path.is_relative() && volume.paths_are_os_visible())?;
+    Some(cmdr_operations::testing::under_root(volume, relative))
+}
+
+/// A start's `path` on `volume`: a local volume's relative spelling under its root
+/// ([`under_local_root`]), anything else through the test door
+/// (`cmdr_operations::testing::app_path_of`).
+pub(super) fn start_path_on(volume: &dyn Volume, path: &Path) -> AppPathBuf {
+    under_local_root(volume, path).unwrap_or_else(|| cmdr_operations::testing::app_path_of(path))
+}
+
+/// `path` as `volume` takes it: a local volume's relative spelling under its root
+/// ([`under_local_root`]), anything else through the bridge as spelled.
+pub(super) fn place_on(volume: &dyn Volume, path: &Path) -> AppPathBuf {
+    under_local_root(volume, path).unwrap_or_else(|| AppPath::legacy_unchecked(path).into_owned())
+}
+
 /// Every byte at `path`, read back through the volume's own streaming path
 /// (which is what a copy uses), so the check covers the same machinery.
 pub(super) async fn read_all(volume: &dyn Volume, path: &Path) -> Vec<u8> {
     let mut stream = volume
-        .open_read_stream(&AppPath::legacy_unchecked(path))
+        .open_read_stream(&place_on(volume, path))
         .await
         .unwrap_or_else(|e| panic!("reading {} back: {e:?}", path.display()));
     let mut out = Vec::new();
@@ -137,7 +160,7 @@ fn collect_fingerprint<'a>(
 ) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
     Box::pin(async move {
         let entries = volume
-            .list_directory(&AppPath::legacy_unchecked(dir), None)
+            .list_directory(&place_on(volume, dir), None)
             .await
             .unwrap_or_else(|e| panic!("listing {}: {e:?}", dir.display()));
         for entry in entries {
@@ -159,12 +182,12 @@ fn collect_fingerprint<'a>(
 /// shared export as it found it.
 pub(super) fn clean_deep<'a>(volume: &'a dyn Volume, dir: &'a Path) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
     Box::pin(async move {
-        if let Ok(entries) = volume.list_directory(&AppPath::legacy_unchecked(dir), None).await {
+        if let Ok(entries) = volume.list_directory(&place_on(volume, dir), None).await {
             for entry in entries {
                 clean_deep(volume, &dir.join(&*entry.name.wire())).await;
             }
         }
-        let _ = volume.delete(&AppPath::legacy_unchecked(dir)).await;
+        let _ = volume.delete(&place_on(volume, dir)).await;
     })
 }
 
@@ -181,7 +204,7 @@ fn staging_leftovers(entries: &[cmdr_fs::entry::FileEntry]) -> Vec<String> {
 /// Asserts nothing of Cmdr's own scratch survives at `dir`.
 pub(super) async fn assert_no_staging_litter(volume: &dyn Volume, dir: &Path, what: &str) {
     let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(&place_on(volume, dir), None)
         .await
         .unwrap_or_else(|e| panic!("listing {} after {what}: {e:?}", dir.display()));
     let litter = staging_leftovers(&entries);
@@ -274,19 +297,20 @@ impl RunningCopy {
 /// fixture folder's relative spelling), which crosses through the test door
 /// (`cmdr_operations::testing::app_path_of`).
 pub(super) trait CopySource {
-    /// The source as the typed start takes it.
-    fn into_app_path(self) -> AppPathBuf;
+    /// The source as the typed start takes it, on `volume` (a local volume's relative
+    /// spelling under its root, [`under_local_root`]).
+    fn into_app_path(self, volume: &dyn Volume) -> AppPathBuf;
 }
 
 impl CopySource for AppPathBuf {
-    fn into_app_path(self) -> AppPathBuf {
+    fn into_app_path(self, _volume: &dyn Volume) -> AppPathBuf {
         self
     }
 }
 
 impl CopySource for PathBuf {
-    fn into_app_path(self) -> AppPathBuf {
-        cmdr_operations::testing::app_path_of(&self)
+    fn into_app_path(self, volume: &dyn Volume) -> AppPathBuf {
+        start_path_on(volume, &self)
     }
 }
 
@@ -315,16 +339,21 @@ pub(super) async fn start_copy_on<S: CopySource>(
 ) -> RunningCopy {
     let collector = Arc::new(CollectorEventSink::new());
     let events: Arc<dyn OperationEventSink> = collector.clone();
+    let sources = source_paths
+        .into_iter()
+        .map(|path| path.into_app_path(&*source))
+        .collect();
+    let dest_app = start_path_on(&*dest, &dest_path);
 
     let started = cmdr_operations::testing::copy_between_volumes(
         engine,
         events,
         format!("{label}-source"),
         source,
-        source_paths.into_iter().map(CopySource::into_app_path).collect(),
+        sources,
         format!("{label}-dest"),
         dest,
-        cmdr_operations::testing::app_path_of(&dest_path),
+        dest_app,
         config,
         Initiator::User,
         None,
@@ -444,12 +473,12 @@ async fn seed_remote_tree(volume: &dyn Volume, root: &Path) {
         let path = root.join(relative);
         if let Some(parent) = path.parent() {
             volume
-                .create_directory_all(&AppPath::legacy_unchecked(parent))
+                .create_directory_all(&place_on(volume, parent))
                 .await
                 .unwrap_or_else(|e| panic!("making {} on the server: {e:?}", parent.display()));
         }
         volume
-            .create_file(&AppPath::legacy_unchecked(&path), &self_describing_bytes(len, relative))
+            .create_file(&place_on(volume, &path), &self_describing_bytes(len, relative))
             .await
             .unwrap_or_else(|e| panic!("seeding {} on the server: {e:?}", path.display()));
     }

@@ -239,8 +239,11 @@ async fn copy_through_a_cut(conflict_resolution: ConflictResolution) {
             sink,
             op_id.as_str(),
             &copy_state,
-            source,
-            &cmdr_operations::testing::app_paths_of(&[PathBuf::from("batch")]),
+            Arc::clone(&source),
+            &[super::network_transfer_test_support::start_path_on(
+                source.as_ref(),
+                Path::new("batch"),
+            )],
             through_proxy,
             &cmdr_operations::testing::app_path_of(&dest_path),
             &VolumeCopyConfig {
@@ -402,8 +405,11 @@ async fn smb_integration_a_cancel_while_the_share_is_out_reports_at_once_and_rem
             sink,
             op_id.as_str(),
             &copy_state,
-            source,
-            &cmdr_operations::testing::app_paths_of(&[PathBuf::from("big.bin")]),
+            Arc::clone(&source),
+            &[super::network_transfer_test_support::start_path_on(
+                source.as_ref(),
+                Path::new("big.bin"),
+            )],
             dest,
             &cmdr_operations::testing::app_path_of(&dest_path),
             &VolumeCopyConfig {
@@ -815,8 +821,11 @@ async fn smb_integration_an_overwrite_copy_rides_out_a_share_that_keeps_going_aw
             sink,
             op_id.as_str(),
             &copy_state,
-            source,
-            &cmdr_operations::testing::app_paths_of(&[PathBuf::from("batch")]),
+            Arc::clone(&source),
+            &[super::network_transfer_test_support::start_path_on(
+                source.as_ref(),
+                Path::new("batch"),
+            )],
             dest,
             &cmdr_operations::testing::app_path_of(&dest_path),
             &VolumeCopyConfig {
@@ -1001,8 +1010,8 @@ async fn smb_integration_a_download_carries_on_after_a_long_outage_instead_of_st
             &copy_state,
             share,
             &cmdr_operations::testing::app_paths_of(&[source]),
-            disk,
-            &cmdr_operations::testing::app_path_of(Path::new("")),
+            Arc::clone(&disk),
+            &super::network_transfer_test_support::start_path_on(disk.as_ref(), Path::new("")),
             &VolumeCopyConfig {
                 progress_interval_ms: 0,
                 ..VolumeCopyConfig::default()
@@ -1110,8 +1119,11 @@ async fn smb_integration_an_upload_carries_on_after_a_long_outage_instead_of_sta
             sink,
             op_id.as_str(),
             &copy_state,
-            disk,
-            &cmdr_operations::testing::app_paths_of(&[PathBuf::from("big.bin")]),
+            Arc::clone(&disk),
+            &[super::network_transfer_test_support::start_path_on(
+                disk.as_ref(),
+                Path::new("big.bin"),
+            )],
             share,
             &cmdr_operations::testing::app_path_of(&dest),
             &VolumeCopyConfig {

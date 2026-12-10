@@ -206,7 +206,7 @@ async fn put(volume: &dyn Volume, path: &Path, bytes: &[u8]) {
     std::fs::write(staged.join("bytes"), bytes).expect("the fixture's bytes");
     let local = LocalVolume::local_folder("Staged", &*staged, crate::volume_host::host());
     let stream = local
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new("bytes")))
+        .open_read_stream(&cmdr_operations::testing::under_root(&local, "bytes"))
         .await
         .expect("the fixture's stream");
     volume
@@ -247,8 +247,8 @@ pub(super) async fn local_items_land_named_on_the_server_and_undo_restores_them(
     put(remote.as_ref(), &dest.join("Invoice-X.pdf"), b"bystander").await;
     let ids = (rig.register("local", &local), rig.register("remote", &remote));
 
-    let invoice = PathBuf::from("downloads/Invoice-X.pdf");
-    let scans = PathBuf::from("downloads/scans");
+    let invoice = local_dir.join("downloads/Invoice-X.pdf");
+    let scans = local_dir.join("downloads/scans");
     let leaves = TransferLeaves::per_source([
         (
             cmdr_operations::testing::app_path_of(&invoice),
@@ -259,7 +259,7 @@ pub(super) async fn local_items_land_named_on_the_server_and_undo_restores_them(
             "2026-09 scans".to_string(),
         ),
     ]);
-    let sources = vec![invoice, PathBuf::from("downloads/receipt.pdf"), scans];
+    let sources = vec![invoice, local_dir.join("downloads/receipt.pdf"), scans];
     let op_id = rig.run(verb, (&ids.0, &ids.1), sources, &dest, leaves).await;
 
     assert_eq!(

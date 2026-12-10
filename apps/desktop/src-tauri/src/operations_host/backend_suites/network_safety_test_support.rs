@@ -111,7 +111,10 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
         "failed-merge-copy",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("album")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("album"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,
@@ -123,7 +126,10 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
     for (relative, _) in ARRIVING_ALBUM {
         assert!(
             local
-                .exists(&AppPath::legacy_unchecked(&Path::new("album").join(relative)))
+                .exists(&super::network_transfer_test_support::place_on(
+                    local.as_ref(),
+                    &Path::new("album").join(relative)
+                ))
                 .await,
             "a failed copy never takes a source file, yet album/{relative} is gone"
         );
@@ -146,7 +152,10 @@ pub(super) async fn a_failed_folder_move_onto_a_users_folder_loses_no_byte(remot
         "failed-merge-move",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &cmdr_operations::testing::app_paths_of(&[PathBuf::from("album")]),
+        &[super::network_transfer_test_support::start_path_on(
+            local.as_ref(),
+            Path::new("album"),
+        )],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,

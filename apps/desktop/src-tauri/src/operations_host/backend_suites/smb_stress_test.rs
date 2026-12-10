@@ -392,7 +392,9 @@ async fn run_concurrent_write_pass(
         crate::volume_host::host(),
     ));
     let dst_vol: Arc<dyn Volume> = vol.clone() as Arc<dyn Volume>;
-    let source_rel_paths: Vec<PathBuf> = (0..n_files).map(|i| PathBuf::from(format!("f_{i:04}.bin"))).collect();
+    let source_rel_paths: Vec<PathBuf> = (0..n_files)
+        .map(|i| local_dir.path().join(format!("f_{i:04}.bin")))
+        .collect();
 
     let state = Arc::new(new_operation_state(app_engine(), Duration::from_millis(200)));
     let events = Arc::new(CollectorEventSink::new());

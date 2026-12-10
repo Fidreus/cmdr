@@ -275,8 +275,8 @@ async fn a_selected_link_moved_off_a_phone_lands_its_target_and_spares_it() {
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(200))),
         Arc::clone(&phone.volume),
         &cmdr_operations::testing::app_paths_of(std::slice::from_ref(&link)),
-        local_volume,
-        &cmdr_operations::testing::app_path_of(Path::new("")),
+        Arc::clone(&local_volume),
+        &cmdr_operations::testing::under_root(&*local_volume, ""),
         &VolumeCopyConfig::default(),
     )
     .await;

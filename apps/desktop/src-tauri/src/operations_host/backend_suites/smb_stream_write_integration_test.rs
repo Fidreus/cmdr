@@ -46,7 +46,10 @@ async fn smb_integration_write_from_stream_local_source_large_file() {
     let last_bytes = AtomicU64::new(0);
 
     let stream = local_vol
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new("import-large.bin")))
+        .open_read_stream(&super::network_transfer_test_support::place_on(
+            &local_vol,
+            Path::new("import-large.bin"),
+        ))
         .await
         .unwrap();
     assert_eq!(stream.total_size(), StreamLength::Known(size as u64));
@@ -134,7 +137,10 @@ async fn smb_integration_staged_write_of_a_name_at_the_byte_limit_lands() {
         let temp = temp_beside(&final_path);
 
         let stream = local_vol
-            .open_read_stream(&AppPath::legacy_unchecked(Path::new("book.epub")))
+            .open_read_stream(&super::network_transfer_test_support::place_on(
+                &local_vol,
+                Path::new("book.epub"),
+            ))
             .await
             .unwrap();
         vol.write_from_stream(
@@ -195,7 +201,10 @@ async fn smb_integration_staged_write_of_a_name_past_the_byte_limit_is_an_invali
     let final_path = app_at(vol.root(), &format!("{dir}/{}.epub", "αβγδε".repeat(30)));
     let temp = temp_beside(&final_path);
     let stream = local_vol
-        .open_read_stream(&AppPath::legacy_unchecked(Path::new("book.epub")))
+        .open_read_stream(&super::network_transfer_test_support::place_on(
+            &local_vol,
+            Path::new("book.epub"),
+        ))
         .await
         .unwrap();
     vol.write_from_stream(
