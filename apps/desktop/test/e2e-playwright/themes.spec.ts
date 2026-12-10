@@ -19,7 +19,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import type { TauriPage } from '@srsholmes/tauri-playwright'
+import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
 import { test, expect } from './fixtures.js'
 import {
   closeScopedWindow,
@@ -36,8 +36,11 @@ import { waitBudget } from './wait-budget.js'
 /** Retro blue's `background` (`crates/cmdr-theme`'s `retro-blue.toml`). */
 const RETRO_BLUE_BACKGROUND = 'rgb(0, 0, 170)'
 
+/** Page-only helpers take either page; the multi-window flow (viewer, Settings) needs a `TauriPage`. */
+type PageLike = TauriPage | BrowserPageAdapter
+
 /** What `--color-bg-primary` resolves to in this window, as `rgb(…)`. */
-function bgPrimary(page: TauriPage): Promise<string> {
+function bgPrimary(page: PageLike): Promise<string> {
   return page.evaluate<string>(`(function () {
       var probe = document.createElement('div');
       probe.style.backgroundColor = 'var(--color-bg-primary)';
@@ -49,7 +52,7 @@ function bgPrimary(page: TauriPage): Promise<string> {
 }
 
 /** The visible text of every toast in the main window, whitespace collapsed. */
-function toastTexts(page: TauriPage): Promise<string[]> {
+function toastTexts(page: PageLike): Promise<string[]> {
   return page.evaluate<string[]>(`Array.prototype.map.call(document.querySelectorAll('.toast'), function (t) {
       return (t.textContent || '').replace(/\\s+/g, ' ').trim();
   })`)
@@ -59,7 +62,7 @@ function toastTexts(page: TauriPage): Promise<string[]> {
  * The contrast probe's list for `selection` (`lib/theme/theme-notes.ts`'s shared copy), or `null`
  * until the probe has published for it.
  */
-function contrastNotes(page: TauriPage, selection: string): Promise<unknown[] | null> {
+function contrastNotes(page: PageLike, selection: string): Promise<unknown[] | null> {
   return page.evaluate<unknown[] | null>(`(function () {
       var stored = JSON.parse(localStorage.getItem('cmdr.themeNotes.v1') || 'null');
       if (!stored || stored.selection !== ${JSON.stringify(selection)}) return null;
@@ -67,7 +70,7 @@ function contrastNotes(page: TauriPage, selection: string): Promise<unknown[] | 
   })()`)
 }
 
-async function selectTheme(page: TauriPage, value: string): Promise<void> {
+async function selectTheme(page: PageLike, value: string): Promise<void> {
   await ensureMcpClient(page)
   await mcpCall('set_setting', { id: 'theme.active', value })
 }
@@ -90,21 +93,22 @@ test.describe('Custom themes', () => {
   })
 
   test('a built-in theme paints the main window and a viewer opened after it', async ({ tauriPage }) => {
+    const main = tauriPage as TauriPage
     const houseBackground = await bgPrimary(tauriPage)
     await selectTheme(tauriPage, 'retro-blue')
 
     await expect.poll(() => bgPrimary(tauriPage), { timeout: waitBudget(5000) }).toBe(RETRO_BLUE_BACKGROUND)
     expect(houseBackground).not.toBe(RETRO_BLUE_BACKGROUND)
 
-    const viewer = await openViewerWindow(tauriPage, path.join(getFixtureRoot(), 'left', 'file-a.txt'))
+    const viewer = await openViewerWindow(main, path.join(getFixtureRoot(), 'left', 'file-a.txt'))
     try {
       await expect.poll(() => bgPrimary(viewer), { timeout: waitBudget(5000) }).toBe(RETRO_BLUE_BACKGROUND)
     } finally {
-      await closeScopedWindow(tauriPage, viewer, viewer.targetWindow ?? '')
+      await closeScopedWindow(main, viewer, viewer.targetWindow ?? '')
     }
 
     // Settings' Theme row names the theme the setting holds.
-    const settings = await openSettingsWindowViaProd(tauriPage)
+    const settings = await openSettingsWindowViaProd(main)
     try {
       await expect
         .poll(
@@ -116,7 +120,7 @@ test.describe('Custom themes', () => {
         )
         .toContain('Retro blue')
     } finally {
-      await closeScopedWindow(tauriPage, settings, 'settings')
+      await closeScopedWindow(main, settings, 'settings')
     }
   })
 
@@ -156,6 +160,7 @@ test.describe('Custom themes', () => {
   test('a low-contrast theme lists its faint pair on the status line, and a built-in lists none', async ({
     tauriPage,
   }) => {
+    const main = tauriPage as TauriPage
     // A built-in passes AA in CI, so the probe on the real cascade must agree: an empty list.
     await selectTheme(tauriPage, 'retro-blue')
     await expect.poll(() => contrastNotes(tauriPage, 'retro-blue'), { timeout: waitBudget(10000) }).toEqual([])
@@ -163,7 +168,7 @@ test.describe('Custom themes', () => {
     // Sizes and dates in a pale gray on white: well under 4.5:1, set on line 3.
     saveTheme('e2e-faint.toml', 'name = "E2E faint"\nbackground = "#ffffff"\ntext-muted = "#dddddd"\n')
     await selectTheme(tauriPage, 'file:e2e-faint.toml')
-    const settings = await openSettingsWindowViaProd(tauriPage)
+    const settings = await openSettingsWindowViaProd(main)
     try {
       await expect
         .poll(
@@ -175,7 +180,7 @@ test.describe('Custom themes', () => {
         )
         .toContain('Line 3, column 1: Sizes and dates reach a contrast of 1.3:1')
     } finally {
-      await closeScopedWindow(tauriPage, settings, 'settings')
+      await closeScopedWindow(main, settings, 'settings')
     }
   })
 

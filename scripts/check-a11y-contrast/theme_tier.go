@@ -152,7 +152,11 @@ func staleHouseAnchors(anchors *HouseAnchors, houseInputs ThemeInputs) []string 
 	for _, mode := range snapshotModes {
 		inputs := houseInputs[mode]
 		for _, name := range slices.Sorted(maps.Keys(anchors.Anchors)) {
-			if half := *anchors.Anchors[name].half(mode); half != nil && inputs[name] != half.Value {
+			a := anchors.Anchors[name]
+			if a == nil {
+				continue
+			}
+			if half := *a.half(mode); half != nil && inputs[name] != half.Value {
 				out = append(out, fmt.Sprintf("--theme-%s in %s", name, mode))
 			}
 		}
