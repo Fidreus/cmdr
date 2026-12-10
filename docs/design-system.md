@@ -287,8 +287,9 @@ icon fills with. The contrast checker's house snapshot pins each alias equal to 
 
 ### The theme layer
 
-A custom theme ([#1632](https://github.com/getcmdr/cmdr/issues/1632)) recolors the app through three pieces; the house
-look in `app.css` never moves.
+A custom theme ([#1632](https://github.com/getcmdr/cmdr/issues/1632)) recolors the app through the pieces below; the
+house look in `app.css` never moves. Why this shape, and the other design decisions: `crates/cmdr-theme/DETAILS.md` §
+Design decisions.
 
 - **Inputs**: one `--theme-<key>` per theme key, written inline on `<html>` by the theme module with `data-theme`, plus
   completion's derived inputs (contrast picks like `--theme-danger-text`) and house anchors (`--theme-house-*`). Names

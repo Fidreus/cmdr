@@ -1,7 +1,54 @@
 # cmdr-theme details
 
-The pure half of custom themes (#1632). The design, its 12 decisions, and the milestone plan:
-`docs/specs/custom-themes-design.md` and `docs/specs/custom-themes-plan.md`.
+Read this before any non-trivial work on custom themes: it's the pure half (#1632) and the home of the feature's design
+decisions (§ Design decisions). The host: `apps/desktop/src-tauri/src/themes/DETAILS.md`. The frontend:
+`apps/desktop/src/lib/theme/DETAILS.md`. The CSS layer: `docs/design-system.md` § The theme layer.
+
+## Design decisions
+
+The feature-wide choices and their why, decided by David (2026-12-09). Mechanisms live in the docs named above; this is
+the why, so the next agent doesn't re-argue them.
+
+- **Where derivations live**: theme inputs as `--theme-*`, a static `app-theme.css` of `color-mix()` formulas, and the
+  house `app.css` untouched; Rust completes only the contrast picks CSS can't make (§ Completion). Why: the house look
+  can't drift, the formulas stay readable CSS next to the house values, the live OS accent keeps flowing without a round
+  trip, and the contrast checker already resolves `color-mix()` chains. Rejected: Rust resolving all ~150 tokens to hex
+  (it would duplicate every variant block), and rewriting `app.css` as formulas (moves hand-tuned values for no user
+  gain).
+- **The core set**: 17 colors, plus the advanced and pane chrome keys, each overriding one derived default. Why
+  `text-muted` is a core input rather than a mix: the house steps are deliberately asymmetric (34 L* down in light, 13
+  in dark), which no one mix reproduces. Why `pane-background` / `pane-text` exist: both retro built-ins paint the panes
+  apart from dialogs and windows (Norton-style blue panes, dark panes in a light chrome). The pane chrome keys exist
+  because Norton's yellow column titles sit on the blue pane and its key bar is black.
+- **Key naming**: friendly kebab-case keys (CSS's naming, Cargo's TOML style), flat so Taplo completes every key, mapped
+  to today's CSS token names by `THEME_KEYS`. Why: renaming ~150 CSS tokens is churn with no user effect.
+- **Shared colors**: top-level colors apply to both modes, and `[light]` / `[dark]` override them. A theme with only one
+  section shows the house look in the other mode, and Settings says so. Why: a one-mode palette (Retro blue) is then
+  flat keys.
+- **`extends`**: built-in ids only, no chains of user files. Why: "Retro blue, but green selection" becomes a three-line
+  file, and the built-ins are what users copy from.
+- **Fonts**: top level only, never per mode. Why: a font that changes with dark mode is surprising, and per-mode fonts
+  would double the font metric caches. No UI size key (the Text size slider owns it) and no UI weight key (weights are
+  semantic steps).
+- **Accent precedence**: a theme's `accent` wins while it's active, and App color is locked with "Set by your theme";
+  `accent = "system"` follows the OS accent whatever the setting says; no `accent` leaves the App color setting in
+  charge. A managed policy pin beats the theme. Why: a palette is designed around its accent (Norton's cyan cursor and
+  focus), so the system blue would clash, and silently overriding the user's pick would confuse. Known limit: macOS
+  paints native folder icons with the system accent, which no theme reaches.
+- **No per-dialog or per-control colors**: buttons, checkboxes, switches, and focus rings follow `accent`, which is how
+  a theme gets green buttons; `dialog-background` covers dialogs. Why: native controls follow the app's light or dark
+  scheme, so a dialog with its own text scheme would break them. That's also why Retro blue can't have Norton's gray
+  dialogs with black text. Shapes (Norton's double-line box borders) are out of scope.
+- **Built-ins at strict AA, user themes only warn**: the built-ins are gated in CI even where it costs authenticity (§
+  Built-ins); a user theme always applies, and the frontend's contrast probe lists its faint pairs. Why: AA is a house
+  principle, but a user's theme is the user's call.
+- **Old WebKit**: themes are off below Safari 16.4 (`color-mix(in oklch)`), with a note in Settings. In practice that's
+  Catalina only (its newest Safari is 15.6; Big Sur updates past 16.4), where the house look stays through the existing
+  old-WebKit fallbacks. Why: a Rust fallback resolver would be a second formula source. If Catalina users ask: generate
+  both `app-theme.css` and a Rust concrete-hex resolver from one formula table.
+- **Not in v1**: an unfocused-pane look (`pane-background-unfocused`, dimming the inactive pane) is
+  [#1861](https://github.com/getcmdr/cmdr/issues/1861); per-type row colors are
+  [#1857](https://github.com/getcmdr/cmdr/issues/1857), whose `file-type-*` keys are reserved now (§ Parsing).
 
 ## Why its own crate
 
@@ -18,7 +65,7 @@ drift test can reach it cheaply. Font availability is the frontend's (a canvas p
   sit at the top level (both modes) or in `[light]` / `[dark]`.
 - **`theme_input()`** is `--theme-<key>` for color keys, the inline input the frontend writes. Font keys write their CSS
   token directly (`--font-pane`, …) and metadata writes nothing, so both return `None`.
-- **CSS tokens that don't exist yet** (named here first, added to `app.css` as house-valued aliases):
+- **Tokens that exist for themes**, house-valued aliases in `app.css` (`docs/design-system.md` § Pane surfaces):
   `--color-pane-base-bg` (`pane-background`, the pane base the volume tint mixes into), `--color-pane-fg` (`pane-text`),
   `--color-cursor-fg` (`cursor-text`, unset in the house look), `--color-info` (`info`), the six pane chrome tokens
   (`--color-pane-header-bg` / `-fg`, `--color-pane-footer-bg` / `-fg`, `--color-function-keys-bg` / `-fg`), and the
@@ -86,10 +133,9 @@ apply its good keys over the last good theme.
 `{"at":{"line":12,"column":5},"kind":{"type":"unknownKey","key":"text-mute","suggestion":"text-muted"}}`. The parser
 emits the parse-level variants; the host emits the file-level ones (`EmptyFile`, `TooLarge`, `NotText`, `NotAFile`,
 `Unreadable`, `FileMissing`, `FileRenamed`, `MissingAtStartup`, `FolderMissing`, `TooManyFiles`) with `at: None`. The
-set is closed so the bindings don't churn: `NotAFile` and `Unreadable` are there for safe reads (regular files only,
-permission and lock failures), and `BadValue` / `BadFontStack` / `TooManyProblems` for shapes the first sketch didn't
-name. Multi-word fields carry an explicit `#[serde(rename)]` (`newName`, `maxBytes`, `maxFiles`), so `bindings.ts`
-doesn't hang on specta honoring serde's `rename_all_fields`.
+set is closed so the bindings don't churn: `NotAFile` and `Unreadable` cover safe reads (regular files only, permission
+and lock failures). Multi-word fields carry an explicit `#[serde(rename)]` (`newName`, `maxBytes`, `maxFiles`), so
+`bindings.ts` doesn't hang on specta honoring serde's `rename_all_fields`.
 
 ## The merge
 
@@ -100,7 +146,7 @@ built-in's, else `System`; `name`, `description`, and `author` are never inherit
 
 A mode is present when the file colors it (top-level colors, or its section, even an empty one), when the file has no
 mode sections at all (one palette, or fonts only), or when the extended built-in has it. A file with only `[light]` has
-no dark payload, and the host and frontend treat that mode as "no theme" (spec decision 5).
+no dark payload, and the host and frontend treat that mode as "no theme" (§ Design decisions, shared colors).
 
 `extends` takes built-in ids only, and a built-in never extends (tested), so the recursion is one level at most.
 
@@ -118,13 +164,23 @@ today's table and grammars (`apps/desktop/src-tauri/src/themes/DETAILS.md` § Th
 
 `themes/retro-blue.toml` and `themes/classic-gray.toml`, embedded with `include_str!` and parsed by the same parser
 (tested clean). Ids `retro-blue` and `classic-gray`. Retro blue's `pane-font` lists `Consolas`, `'Cascadia Mono'`, and
-`'DejaVu Sans Mono'` before `monospace`, beyond the spec's sketch, so Windows and Linux get a real monospace face too.
-Names say "inspired by" only, in the description (trademarks, spec decision 11). Both pass WCAG AA in every pass the
-contrast checker's theme tier runs (`scripts/check-a11y-contrast/README.md` § Theme tier), which cost some authenticity:
-Retro blue's chrome is navy (Norton's cyan bars can't carry cyan text) and its box edges and cursor outline cyan;
-Classic gray's light unfocused cursor is a pale `#e4e4e4` (the marked red must read on it), its light marked red a
-deeper `#b00000` (the viewer lays it on the navy accent's tint), and its dark muted text `#b8b8b8` (its faint step reads
-on the raised surface); Retro blue's muted cyan is `#00dcdc` (it reads on a striped, lime-tinted pane).
+`'DejaVu Sans Mono'` before `monospace`, so Windows and Linux get a real monospace face too.
+
+- **Names**: "Retro blue" (Norton Commander style, CGA palette) and "Classic gray" (Total Commander style), with
+  "inspired by …" in the description only: no logos, no claim of affiliation, and no bundled DOS font. Why: Norton
+  Commander is Gen Digital's trademark and Total Commander is Christian Ghisler's registered mark; "Midnight …" is
+  avoided because GNU Midnight Commander is a third product. Not legal advice: worth a check before marketing pushes
+  them harder.
+- **What a built-in must cover**: the panes, chrome, dialogs, and every derived group, in under 25 keys. That was the
+  test the key set had to pass.
+
+Both pass WCAG AA in every pass the contrast checker's theme tier runs (`scripts/check-a11y-contrast/README.md` § Theme
+tier), which cost some authenticity: Retro blue's marked file under the cursor is black on cyan (Norton's yellow on cyan
+was 2.7:1; the mark bar and faux bold still say "selected"), its chrome is navy (Norton's cyan bars can't carry cyan
+text) and its box edges and cursor outline cyan; Classic gray's light unfocused cursor is a pale `#e4e4e4` (the marked
+red must read on it), its light marked red a deeper `#b00000` (the viewer lays it on the navy accent's tint), and its
+dark muted text `#b8b8b8` (its faint step reads on the raised surface); Retro blue's muted cyan is `#00dcdc` (it reads
+on a striped, lime-tinted pane).
 
 ## Dependencies
 

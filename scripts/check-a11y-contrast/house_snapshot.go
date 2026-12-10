@@ -25,8 +25,8 @@ var themeableSheets = map[string]bool{
 	"app-window-material.css": true,
 }
 
-// notThemeable is the design spec's not-themeable list among the house
-// tokens: Finder tag dots, the volume tint swatches (`tint-hover` is a hover
+// notThemeable is the not-themeable list (docs/design-system.md § The theme
+// layer) among the house tokens: Finder tag dots, the volume tint swatches (`tint-hover` is a hover
 // overlay, so it stays), the reference accents, the image checkerboard, and
 // the scrims.
 func notThemeable(name string) bool {

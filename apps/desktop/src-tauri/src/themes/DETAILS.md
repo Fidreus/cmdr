@@ -1,7 +1,7 @@
 # Themes (Rust host): details
 
-The app side of custom themes (#1632). The pure half, and the payload's shape: `crates/cmdr-theme/DETAILS.md`. The
-design and the milestone plan: `docs/specs/custom-themes-design.md`, `docs/specs/custom-themes-plan.md`.
+Read this before any non-trivial work here. The app side of custom themes (#1632). The pure half, the payload's shape,
+and the feature's design decisions: `crates/cmdr-theme/DETAILS.md`.
 
 ## The selection
 
@@ -17,8 +17,7 @@ Rust reads the value from `settings.json` through `managed_policy::overlay` (`se
 (`init`, off the main thread) and whenever `settings::store_watch` says `theme.active` moved
 (`FreshKeyMove::ActiveTheme`, routed in `lib.rs`), and again on every policy change. All three read on
 `spawn_blocking`, never on the caller's thread (the settings watcher's would stall every later settings move behind a
-slow theme read). Each read publishes: it stores the
-theme for `get_active_theme`'s timeout fallback and emits `cmdr-theme-changed` to every window.
+slow theme read). Each read publishes: it stores the theme for `get_active_theme`'s timeout fallback and emits `cmdr-theme-changed` to every window.
 
 ## Finding the file
 
@@ -34,10 +33,9 @@ and E2E):
 
 ## Reading it
 
-`read::read_source`: open once, check the handle's metadata (a regular file, ≤256,000 bytes, `TooLarge` past it; decimal on purpose, so the problem reads "256 kB": the
-frontend names the cap with `formatRoundSize(…, 'si')` whatever the size setting, where `formatByteSize` gave "262.14
-kB" for 256 KiB), read at most
-the cap plus one byte, drop a UTF-8 byte order mark (Windows editors write one; TOML refuses it), refuse blank text
+`read::read_source`: open once, check the handle's metadata (a regular file, ≤256,000 bytes, `TooLarge` past it;
+decimal on purpose, so the problem reads "256 kB": the frontend names the cap with `formatRoundSize(…, 'si')` whatever
+the size setting, where `formatByteSize` gave "262.14 kB" for 256 KiB), read at most the cap plus one byte, drop a UTF-8 byte order mark (Windows editors write one; TOML refuses it), refuse blank text
 (`EmptyFile`) and non-UTF-8 (`NotText`). Permission and other open failures are `Unreadable`.
 
 **The one retry** (`read_with_retry`): a read that looks caught mid-save gets one more try after 150 ms (the watcher's
@@ -73,7 +71,9 @@ is the startup read; a later missing file is `FileMissing`.
 
 - `ActiveTheme` (`get_active_theme`, `reload_theme`, the event): `selection`, `payload` (`None` = the house look),
   `problems` (the host's: file-level), `accentOverridden`, `appearanceOverridden`. The payload's own `statuses` and
-  `problems` are the latest parse's.
+  `problems` are the latest parse's. Decision/Why the event is `cmdr-theme-changed` (`CmdrThemeChanged`): a theme
+  carries fonts too, so not "color"; `-changed` matches the repo's events; and the `cmdr-` prefix keeps it apart from
+  Tauri's own `tauri://theme-changed` (the OS appearance).
 - `ThemeList` (`list_themes`): the house look, the built-ins, then up to 200 `*.toml` files sorted by name ignoring case
   (dotfiles skipped), each with its TOML `name`, its file name, `showFileName` when another entry shares the name (a
   built-in included), a built-in's typed id (`builtIn`, so the frontend names it in the user's language), and `clean`
@@ -110,13 +110,14 @@ would be a new kind. The marks are there so one needs no theme work.
   house fill); Rust records that as reported, never its own current fill, and repaints at once (`refill`), then every
   later change. Decision/Why: the opener reads its fill from the frontend, which can trail Rust by a theme change
   between the read and the report; recording Rust's fill would mark a stale window as current and leave it wrong until
-  the next change. A malformed hex counts as the house fill. Rust never touches a window that never showed a theme fill (the house look
-  moves nothing); a themed window going back to the house look gets the house `background` (`#ffffff` / `#1e1e1e`).
+  the next change. A malformed hex counts as the house fill. Rust never touches a window that never showed a theme fill
+  (the house look moves nothing); a themed window going back to the house look gets the house `background` (`#ffffff` / `#1e1e1e`).
 - No fills until the main window's first `set_theme_support`; while forced colors are on or `color-mix()` is missing,
   the target is the house look. A theme with no payload for the current mode is the house look there.
 - The mode: the theme's forced `appearance` (unless a policy pin overrides it), else the main window's
-  (`Window::theme`). A scheme flip
-  (`WindowEvent::ThemeChanged` on `main`) repaints (`on_scheme_changed`).
+  (`Window::theme`). A scheme flip (`WindowEvent::ThemeChanged` on `main`) repaints (`on_scheme_changed`).
+- Rust never sets the app's appearance itself (no `AppHandle::set_theme`): the frontend's appearance applier owns
+  `setTheme` (`apps/desktop/src/lib/theme/DETAILS.md` § What other modules read), and a second caller would race it.
 - Closed windows drop out of the plan by label (it only keeps open ones), so a reused label starts fresh.
 
 Decision/Why the threading rule: `Window::theme` blocks until the main thread answers, and a window-event handler runs

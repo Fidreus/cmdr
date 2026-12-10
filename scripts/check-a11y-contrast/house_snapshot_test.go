@@ -83,7 +83,7 @@ func reportSnapshotDiff(t *testing.T, old, cur *HouseSnapshot) {
 }
 
 // The snapshot covers the surfaces the theme layer maps, with the house's
-// own values, and leaves out what the spec calls not themeable.
+// own values, and leaves out what the theme layer leaves unthemed.
 func TestHouseSnapshotCoversTheThemeableTokens(t *testing.T) {
 	c := loadHouseCascade(t)
 	snap, err := BuildHouseSnapshot(c)

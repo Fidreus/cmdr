@@ -292,9 +292,9 @@ by `cmdr-theme`) is layered over the real house through the real `app-theme.css`
   app.css's static accent tokens are the house's first paint only. Parity and the anchors leave this off.
 - **Names the theme** in each line (`theme=retro-blue`, `theme=classic-gray, look=windows`).
 
-Gated at AA, component pairs included; the APCA floor stays the house look's (spec decision 10 asks AA of the
-built-ins). A failure is fixed in the built-in's TOML, a sheet formula, completion, or the component (one reading a
-token the theme layer doesn't derive), never by an exemption.
+Gated at AA, component pairs included; the APCA floor stays the house look's (built-ins ship at strict AA,
+`crates/cmdr-theme/DETAILS.md` § Design decisions). A failure is fixed in the built-in's TOML, a sheet formula,
+completion, or the component (one reading a token the theme layer doesn't derive), never by an exemption.
 
 The row-state matrix runs one role for themes only (`rowRoleGroup.themesOnly`, set by the tier's `Analyzer.themed`): the
 pane's muted text, `--color-pane-text-muted` (sizes, dates, extensions), on every row bg, the focused cursor included,
@@ -323,9 +323,9 @@ characterization the custom themes layer (#1632) proves parity against: a theme 
 reproduce it.
 
 - **Themeable** (`ThemeableTokens`): a `--color-*` token whose base block lives in `app.css` or
-  `app-window-material.css` (the native-control and menu sheets own the rest), minus the design spec's not-themeable
-  list: `tag-*`, the volume tint swatches (`tint-*` but `tint-hover`), `apple-*`, `cmdr-gold`, `system-accent`,
-  `checkerboard-*`, and the `overlay*` scrims.
+  `app-window-material.css` (the native-control and menu sheets own the rest), minus the not-themeable list
+  (`docs/design-system.md` § The theme layer): `tag-*`, the volume tint swatches (`tint-*` but `tint-hover`), `apple-*`,
+  `cmdr-gold`, `system-accent`, `checkerboard-*`, and the `overlay*` scrims.
 - **Shape**: `tokens.<token>.switches` lists the look switches that change the token (`lookSwitches` names), and
   `tokens.<token>.values` maps a look key (`Look.Key`: the mode, then each non-default switch, like
   `dark+increase-contrast+look=windows`) to its color, keyed by the look's projection onto those switches only, and only

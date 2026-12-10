@@ -44,6 +44,7 @@ const chapterCards: Record<ChapterId, CardSpec[]> = {
     { id: 'go-to-path', icon: 'navigation' },
     { id: 'select-files', icon: 'list-checks' },
     { id: 'download-notifications', icon: 'bell' },
+    { id: 'custom-themes', icon: 'palette' },
   ],
   connect: [
     { id: 'network-drives', icon: 'server' },

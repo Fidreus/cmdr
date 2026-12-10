@@ -3,7 +3,7 @@
 Custom themes' app side. `crates/cmdr-theme/` owns everything that isn't I/O (key table, parsing, merge, completion,
 starter text, built-ins); this module reads the selection, the themes folder, and the last good theme, answers the
 commands, emits `cmdr-theme-changed`, and paints native window fills. Rust is the ONE source of the applied theme: every
-window, restricted ones included, gets it over IPC. Design: `docs/specs/custom-themes-design.md`.
+window, restricted ones included, gets it over IPC. Design decisions: `crates/cmdr-theme/DETAILS.md`.
 
 ## Module map
 
@@ -33,4 +33,5 @@ window, restricted ones included, gets it over IPC. Design: `docs/specs/custom-t
   lock; the debouncer's thread only forwards. A re-stat that finds the file unchanged reloads nothing.
 - **No English crosses IPC**: host problems are `cmdr-theme`'s closed `ThemeProblemKind` variants.
 
-Flows, decisions, and the per-OS notes: `DETAILS.md`.
+Flows, decisions, and the per-OS notes: `DETAILS.md`. Read it before any non-trivial work here: editing, planning,
+reorganizing, or advising.

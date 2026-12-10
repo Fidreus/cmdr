@@ -1,5 +1,8 @@
 # Theme (frontend): details
 
+Read this before any non-trivial work here. The feature's design decisions (derivation shape, accent precedence, fonts
+top level only, built-ins at AA): `crates/cmdr-theme/DETAILS.md` § Design decisions.
+
 ## The flow in one window
 
 1. **Before the bundle**: the preboot (`src/app.html`, second inline script) reads `cmdr.theme.v2` from `localStorage`,
@@ -40,7 +43,8 @@ The payload is the truth; the cache only avoids a flash, and a stale one is corr
   each named family's Canvas width against `monospace`, `serif`, and `sans-serif`, so a family resolves when it differs
   from any of them. A stack key (`font`, `pane-font`, `mono-font`) warns (`fontNotInstalled`, published as the `fonts`
   notes) only when NONE of its named families resolves, so a stack naming a face per OS is fine on each. No Canvas means
-  no warning, never a false one. The payload carries no key positions, so the note points at no line.
+  no warning, never a false one. The payload carries no key positions, so the note points at no line. Decision/Why the
+  probe runs here and not in Rust: Canvas measures what the engine really resolves, on every OS, with no `cfg`.
 
 ## What other modules read
 
