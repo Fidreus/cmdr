@@ -218,8 +218,9 @@ download, and the user-initiated feedback and beta signup.
   every SMB `ClientConfig` reads when its session is built.
 - **Themes**: `themes::` reads `theme.active` through `overlay` and re-reads on every change (`apply_change` →
   `themes::on_policy_applied`). A lock on `appearance.appColor` or `theme.mode` wins over a theme's own `accent` or
-  forcing `appearance` (`ActiveTheme`'s override marks). No key locks any of the three today; a key that forced a look
-  would be the first "force on" key (see "Not keys" above). `../themes/DETAILS.md` § Policy.
+  forcing `appearance` (`ActiveTheme`'s override marks; the page and Rust's native fill then follow the OS scheme). No
+  key locks any of the three, and none is planned (decided): a key that forced a look would be the first "force on" key
+  (see "Not keys" above). `../themes/DETAILS.md` § Policy.
 
 ## Accepted residuals
 

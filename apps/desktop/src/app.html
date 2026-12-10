@@ -192,7 +192,8 @@
         try {
           var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/
           var COLOR = /^#[0-9a-f]{8}$/
-          var FONT_TOKEN = /^--font-[a-z]+(-[a-z]+)*$/
+          // The key table's font tokens, as `theme-values.ts` generates them from the key file.
+          var FONT_TOKEN = /^(?:--font-system|--font-pane|--font-size-pane|--font-weight-pane|--font-mono)$/
           var FONT_STACK =
             /^(?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)(?:, (?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)){0,15}$/
           var FONT_NUMBER = /^(?:\d{1,2}(?:\.\d{1,6})?rem|[1-9]\d{2})$/

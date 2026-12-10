@@ -302,11 +302,12 @@ look in `app.css` never moves.
   The anchor table is generated from the sheet and the house snapshot (`crates/cmdr-theme/DETAILS.md` § House anchors).
 - **Variant blocks**: the sheet's blocks are `(0,2,0)` and up, so they beat `html.increase-contrast` and tie the Windows
   look, winning on source order (the sheet loads last). So the sheet carries its own block for each house variant that
-  touches one of its tokens: dark, Increase contrast (both modes), Differentiate without color, Reduce transparency
-  (re-pointing with `var()`s, like the house), the Rainbow sizes and Wilting dates, and the Windows look. Mica's
-  `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder tag dots, volume tint swatches, the reference
-  accents, the checkerboard, shadows and scrims, the black or white overlays, and the native controls (which still
-  follow the theme's accent through `--color-accent`).
+  touches one of its tokens: dark (`:root[data-theme='dark']`, keyed on the mode the theme paints, never on
+  `prefers-color-scheme`, since a forcing `appearance` picks it whatever the OS says), Increase contrast (both modes),
+  Differentiate without color, Reduce transparency (re-pointing with `var()`s, like the house), the Rainbow sizes and
+  Wilting dates, and the Windows look. Mica's `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder
+  tag dots, volume tint swatches, the reference accents, the checkerboard, shadows and scrims, the black or white
+  overlays, and the native controls (which still follow the theme's accent through `--color-accent`).
 
 Adding a themeable token: give it a key in `cmdr-theme`'s table (or derive it from existing inputs), declare it in
 `app-theme.css` in every block whose house variant touches it, then run the contrast checker's Go tests. Its parity test

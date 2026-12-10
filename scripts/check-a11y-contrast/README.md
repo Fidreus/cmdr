@@ -229,11 +229,14 @@ house sheets first, the theme sheet last, and the theme's `--theme-*` inputs inl
 - **Per mode**: a mode with inputs has `data-theme` set and its inputs inline (inline outranks every selector, so a
   sheet can't shadow an input). A mode without an entry has no theme: `data-theme` is absent and the house resolves
   untouched, which is how a one-mode theme behaves in its other mode.
-- **Theme selector grammar**: the house grammar with every block gated. Each selector is a root compound that tests a
-  bare `[data-theme]` (never negated, never a value) plus any house classes and attributes; blocks declare custom
-  properties only; the one at-rule is `@media (prefers-color-scheme: dark)`. So the variant shapes are
-  `:root[data-theme]` (dark-nested too), `.increase-contrast` (both modes), `.differentiate-without-color`,
-  `.reduce-transparency`, `[data-size-colors='…']`, `[data-date-colors='…']`, `[data-look='windows']` (both modes), and
+- **Theme selector grammar**: the house grammar with every block gated. Each selector is a root compound that tests
+  `[data-theme]` (never negated), bare for both modes or `[data-theme='dark']` / `[data-theme='light']` for one, plus
+  any house classes and attributes; blocks declare custom properties only; no at-rule. The theme module sets
+  `data-theme` to the mode it paints, which a forcing `appearance` picks whatever the OS scheme says, so the house's
+  dark media query follows the OS scheme while the sheet's dark blocks follow `data-theme` (`Cascade.valuesUnder`
+  resolves the two apart, as under a forced-dark theme on a light OS). So the variant shapes are `:root[data-theme]`
+  (and its `='dark'` twin), `.increase-contrast` (both modes), `.differentiate-without-color`, `.reduce-transparency`,
+  `[data-size-colors='…']`, `[data-date-colors='…']`, `[data-look='windows']` (both modes), and
   `[data-window-material='mica']:not(.reduce-transparency)`. Anything else fails the parse, color or not: an ungated
   block would move the house look, and a silent skip is how a variant goes unchecked. No forced colors (the theme module
   drops `data-theme` under them) and no old-WebKit blocks (themes are off there).

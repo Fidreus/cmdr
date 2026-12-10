@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -42,10 +43,11 @@ type Look struct {
 	// child window. Only under the Windows look.
 	Mica bool
 
-	// theme is `data-theme`, set while a theme paints the current mode. It's
-	// no switch of its own: the cascade sets it per mode from its theme
-	// inputs (theme_layer.go), so looks and their keys leave it out.
-	theme bool
+	// theme is `data-theme`'s value, the mode a theme paints (`light` or
+	// `dark`), or "" while no theme paints. It's no switch of its own: the
+	// cascade sets it per mode from its theme inputs (theme_layer.go), so
+	// looks and their keys leave it out.
+	theme Mode
 }
 
 // HouseLook is the default look: macOS, every accessibility switch off, the
@@ -136,19 +138,15 @@ var rootAttributes = map[string]func(Look) string{
 	// modern WebKit, so no look sets it; `scripts/check-css-fallbacks/` covers
 	// the fallbacks.
 	"data-force-old-webkit": func(Look) string { return "" },
-	// The theme layer's gate (theme_layer.go). Its value names nothing the
-	// cascade models, so selectors may only test its presence.
-	"data-theme": func(l Look) string {
-		if l.theme {
-			return "on"
-		}
-		return ""
-	},
+	// The theme layer's gate (theme_layer.go): the mode the theme paints,
+	// which a forcing `appearance` picks whatever the OS scheme says.
+	"data-theme": func(l Look) string { return string(l.theme) },
 }
 
-// presenceOnlyAttributes are the rootAttributes a selector may test for
-// presence only (`[data-theme]`, never `[data-theme='…']`).
-var presenceOnlyAttributes = map[string]bool{"data-theme": true}
+// attributeValues are the only values a selector may test some rootAttributes
+// for (`[data-theme='dark']`, never `[data-theme='retro-blue']`); a bare
+// presence test stays open to them.
+var attributeValues = map[string][]string{"data-theme": {string(ModeLight), string(ModeDark)}}
 
 // specificity is a selector's (ids, classes, types) weight.
 type specificity [3]int
@@ -264,10 +262,11 @@ func parseRootSimple(s string) (rootCondition, int, bool) {
 			return rootCondition{}, 0, false
 		}
 		hasVal := strings.Contains(m[0], "=")
-		if hasVal && presenceOnlyAttributes[m[1]] {
+		value := m[2] + m[3]
+		if allowed, limited := attributeValues[m[1]]; hasVal && limited && !slices.Contains(allowed, value) {
 			return rootCondition{}, 0, false
 		}
-		return rootCondition{attr: m[1], value: m[2] + m[3], hasVal: hasVal}, len(m[0]), true
+		return rootCondition{attr: m[1], value: value, hasVal: hasVal}, len(m[0]), true
 	}
 	return rootCondition{}, 0, false
 }
@@ -431,11 +430,10 @@ func (p *cascadeParser) atBlock(file string, imp importer, s, prelude string, op
 	lower := strings.ToLower(prelude)
 	inner := ctx
 	if p.theme {
-		if lower != "@media (prefers-color-scheme: dark)" {
-			return fmt.Errorf("%s:%d: a theme sheet allows only the dark media query, not %q", file, lineAt(s, open), prelude)
-		}
-		inner.dark = true
-		return p.parseBody(file, imp, s, open+1, close, inner)
+		// A forcing `appearance` picks the theme's mode whatever the OS scheme
+		// says, so a mode block keys on `[data-theme='dark']`, never the
+		// scheme's media query.
+		return fmt.Errorf("%s:%d: a theme sheet allows no at-rule (%q); key a dark block on `:root[data-theme='dark']`", file, lineAt(s, open), prelude)
 	}
 	switch {
 	case strings.HasPrefix(lower, "@keyframes"), strings.HasPrefix(lower, "@font-face"):
@@ -575,12 +573,29 @@ func lineAt(s string, offset int) int {
 // winners returns every custom property's winning declaration in one look
 // and mode: among the declarations whose selector matches, the highest
 // specificity wins, then the latest in source order. A layered cascade sets
-// `data-theme` in a mode with theme inputs.
+// `data-theme` to the mode when it has theme inputs for it.
 func (c *Cascade) winners(l Look, mode Mode) map[string]cascadeDecl {
-	_, l.theme = c.inputs[mode]
+	return c.winnersUnder(c.paintedLook(l, mode), mode)
+}
+
+// paintedLook is l with `data-theme` set to painted when the cascade has
+// theme inputs for it, else absent.
+func (c *Cascade) paintedLook(l Look, painted Mode) Look {
+	l.theme = ""
+	if _, ok := c.inputs[painted]; ok {
+		l.theme = painted
+	}
+	return l
+}
+
+// winnersUnder is winners with the OS scheme apart from the look's
+// `data-theme`: the house's dark media query follows scheme, the theme
+// sheet's mode blocks follow l.theme. They differ under a forcing theme
+// (`appearance = "dark"` on a light OS).
+func (c *Cascade) winnersUnder(l Look, scheme Mode) map[string]cascadeDecl {
 	won := make(map[string]cascadeDecl)
 	for _, d := range c.decls {
-		if (d.dark && mode != ModeDark) || !d.sel.matches(l) {
+		if (d.dark && scheme != ModeDark) || !d.sel.matches(l) {
 			continue
 		}
 		if w, ok := won[d.name]; ok && d.sel.spec.less(w.sel.spec) {
@@ -594,8 +609,14 @@ func (c *Cascade) winners(l Look, mode Mode) map[string]cascadeDecl {
 // values returns every custom property's winning value in one look and mode
 // (winners), plus a layered cascade's theme inputs for that mode.
 func (c *Cascade) values(l Look, mode Mode) map[string]string {
-	won := c.winners(l, mode)
-	modeInputs := c.inputs[mode]
+	return c.valuesUnder(l, mode, mode)
+}
+
+// valuesUnder is values with the OS scheme apart from the mode the theme
+// paints (winnersUnder): the inputs and `data-theme` are painted's.
+func (c *Cascade) valuesUnder(l Look, scheme, painted Mode) map[string]string {
+	won := c.winnersUnder(c.paintedLook(l, painted), scheme)
+	modeInputs := c.inputs[painted]
 	out := make(map[string]string, len(won)+len(modeInputs))
 	for name, d := range won {
 		out[name] = d.value

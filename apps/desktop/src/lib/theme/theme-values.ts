@@ -24,9 +24,6 @@ export const FONT_STACK =
   // eslint-disable-next-line no-control-regex -- the class keeps control characters out of a family name, on purpose
   /^(?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)(?:, (?:"[^\u0000-\u001f!-,/:-@[-^\u0060{-\u009f]{1,100}"|[a-z]+(?:-[a-z]+)*)){0,15}$/
 
-/** A font token the theme writes (`--font-pane`), as the cache and the preboot check it. */
-export const FONT_TOKEN = /^--font-[a-z]+(-[a-z]+)*$/
-
 /** A font size in rem or a weight, the two numbers a theme's font keys become. */
 export const FONT_NUMBER = /^(?:\d{1,2}(?:\.\d{1,6})?rem|[1-9]\d{2})$/
 
@@ -45,6 +42,14 @@ export const THEME_FONT_STACK_KEYS: readonly string[] = FONT_KEYS.filter((key) =
 
 /** Every token a theme's fonts can write, so a paint can clear the ones the next theme doesn't set. */
 export const THEME_FONT_TOKENS: ReadonlySet<string> = new Set(FONT_KEYS.map((key) => key.cssToken))
+
+/**
+ * A font token the theme writes, as the cache and the preboot check it: exactly the key table's
+ * font tokens, in key-table order, so a stale or forged cache can't set any other `--font-*`
+ * (a house size or family token the theme doesn't own). Generated from the key file; the preboot
+ * spells the same source out in ES5, pinned by `scripts/app-theme-preboot.test.ts`.
+ */
+export const FONT_TOKEN = new RegExp(`^(?:${FONT_KEYS.map((key) => key.cssToken).join('|')})$`)
 
 /** Whether a font token and its value may go inline: the narrow grammar the cache and the preboot share. */
 export function isFontProperty(name: string, value: unknown): value is string {

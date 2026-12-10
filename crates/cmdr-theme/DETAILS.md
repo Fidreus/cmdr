@@ -51,7 +51,7 @@ drift test can reach it cheaply. Font availability is the frontend's (a canvas p
   spaces, starting with a letter: `Menlo`, `DejaVu Sans Mono`), and generic families. Names allow letters and digits in
   any script plus space, `-`, `_`, and `.`, so `url(`, `local(`, `@font-face`, `;`, `{`, `}`, quotes, and backslashes
   can't pass. Output re-quotes every named family in double quotes and writes generics bare. Caps: 16 families, 100
-  characters a name.
+  UTF-16 units a name (what the frontend's `FONT_STACK` `{1,100}` counts, so an astral character is two).
 - **Numbers**: TOML integers in any radix, range-checked per key (`pane-font-size` 9–24, `pane-font-weight` 100–900). A
   float or a string is `BadValue { expected: Integer }`.
 

@@ -16,12 +16,15 @@ import (
 // first and the theme sheet wins ties.
 //
 // The theme selector grammar is the house grammar (cascade.go) with every
-// block gated: each selector is a root compound that tests a bare
-// `[data-theme]` (never negated, never a value), the blocks declare custom
-// properties only, and the one at-rule is `@media (prefers-color-scheme:
-// dark)`. Anything else fails the parse, whether or not it sets a color: an
-// ungated block would move the house look, and a silent skip is how a
-// variant goes unchecked.
+// block gated: each selector is a root compound that tests `[data-theme]`
+// (never negated), bare for both modes or `[data-theme='dark']` /
+// `[data-theme='light']` for one, the blocks declare custom properties only,
+// and there's no at-rule. The theme module sets `data-theme` to the mode it
+// paints, which a forcing `appearance` picks whatever the OS scheme says, so
+// a dark block keyed on the scheme's media query would paint light formulas
+// under a forced-dark theme on a light OS. Anything else fails the parse,
+// whether or not it sets a color: an ungated block would move the house
+// look, and a silent skip is how a variant goes unchecked.
 
 // themeInputPrefix turns a public theme key into its input property name
 // (without `--`): `background` is `--theme-background`.
@@ -101,7 +104,7 @@ func checkThemeBlock(prelude, body string) error {
 			return fmt.Errorf("`%s` is outside the theme selector grammar; model it in cascade.go", sel)
 		}
 		if !slices.ContainsFunc(parsed.conds, isThemeGate) {
-			return fmt.Errorf("`%s` doesn't test `[data-theme]`, so it would move the house look", sel)
+			return fmt.Errorf("`%s` doesn't test `[data-theme]` (or `[data-theme='dark']`), so it would move the house look", sel)
 		}
 	}
 	for _, d := range splitDeclarations(body) {

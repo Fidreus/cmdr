@@ -31,6 +31,8 @@ export interface ChildWindowMaterial {
   glass: boolean
   /** The window's `backgroundColor`: clear behind the material, else the system appearance's fill. */
   backgroundColor: WindowFill
+  /** The theme fill `backgroundColor` is, or `null` (glass, or the house fill), for `reportWindowMaterial`. */
+  themeFill: WindowFill | null
 }
 
 /**
@@ -58,13 +60,21 @@ export function themeCreationFill(): { backgroundColor?: WindowFill } {
 }
 
 /**
- * Tells Rust how the window `label` opened, so it repaints an opaque one's fill on every later
- * theme change and never touches a glass one. Fire-and-forget: a lost report costs a later fill.
+ * Tells Rust how the window `label` opened, and the theme fill it opened on (`null` for the house
+ * fill or glass), so it repaints an opaque one's fill on every later theme change and never
+ * touches a glass one. Rust records the fill as reported: when the theme moved between this
+ * opener's read and the report, Rust repaints the stale one at once. Fire-and-forget: a lost
+ * report costs a later fill.
  */
-export function reportWindowMaterial(label: string, opaque: boolean): void {
-  setWindowMaterial(label, opaque).catch((error: unknown) => {
+export function reportWindowMaterial(label: string, opaque: boolean, themeFill: WindowFill | null): void {
+  setWindowMaterial(label, opaque, themeFill ? fillHex(themeFill) : null).catch((error: unknown) => {
     log.warn("Couldn't report {label}'s window material: {error}", { label, error })
   })
+}
+
+/** `[r, g, b, a]` as the payload's `#rrggbbaa`, which Rust compares fills by. */
+function fillHex(fill: WindowFill): string {
+  return `#${fill.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`
 }
 
 /** The material for a child window about to open. A failed read opens it opaque. */
@@ -79,6 +89,7 @@ export async function childWindowMaterial(
       glass = false
     }
   }
-  if (glass) return { glass, backgroundColor: [0, 0, 0, 0] }
-  return { glass, backgroundColor: themeWindowFill() ?? opaqueWindowFill(paintsDarkNow()) }
+  if (glass) return { glass, backgroundColor: [0, 0, 0, 0], themeFill: null }
+  const themeFill = themeWindowFill()
+  return { glass, backgroundColor: themeFill ?? opaqueWindowFill(paintsDarkNow()), themeFill }
 }

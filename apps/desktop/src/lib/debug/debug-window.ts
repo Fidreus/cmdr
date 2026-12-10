@@ -54,7 +54,7 @@ export async function openDebugWindow(): Promise<void> {
     : null
 
   // See-through over the macOS material, or opaque, as Settings opens (`#lib/child-window-material`).
-  const { glass, backgroundColor } = await childWindowMaterial()
+  const { glass, backgroundColor, themeFill } = await childWindowMaterial()
 
   const win = new WebviewWindow('debug', {
     url: '/debug',
@@ -80,7 +80,7 @@ export async function openDebugWindow(): Promise<void> {
     trafficLightPosition: new LogicalPosition(20, 29),
   })
   // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
-  reportWindowMaterial('debug', !glass)
+  reportWindowMaterial('debug', !glass, themeFill)
   scheduleShowFallback('debug')
 
   // Apply NSVisualEffectView Sidebar material after creation — only when
