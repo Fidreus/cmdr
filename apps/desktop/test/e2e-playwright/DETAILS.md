@@ -348,16 +348,13 @@ Only the layout facts that none of those carry live here:
   assertion instead reads the container header (`webp-size.ts`), so it runs on a CI runner with no ImageMagick and still
   catches the likeliest drift: a reshoot at a different size while the test's window size stays put. ❌ Don't collapse
   them back into one magick-gated test; that leaves CI asserting nothing about the masters.
-- **❗ Before `pnpm i18n:shots`: quit or hide whatever app is frontmost, then leave the computer alone, and tell David
-  both halves.** The main pass opens with an orange in-window countdown (`capture-countdown-overlay.ts`,
-  `scripts/DETAILS.md` § "The pre-capture countdown") as the last call to step away. The native screenshot returns the
-  window's last COMPOSITED frame, and macOS stops compositing a window that isn't frontmost, so the capture reads a
-  stale, pre-paint frame: a dark rectangle with three traffic lights, while every other signal stays healthy (DOM
-  correct, selectors matched, keys recorded). One run shipped 31 blank images this way. ❗ **An idle machine is NOT
-  enough on its own.** The harness spawns the raw binary rather than an `.app` through LaunchServices, so it cannot take
-  the front position from an app that already holds it, and `shoot()`'s `set_focus` remedy becomes a no-op: a run can go
-  blank with nobody touching the laptop. Measured evidence for both halves, and what a blank-heavy run costs:
-  `src/lib/intl/messages/DETAILS.md` § Screenshots.
+- **❗ Before `pnpm i18n:shots`: quit or hide whatever app is frontmost, and tell David to keep part of the `SCREENSHOT`
+  window visible and stay out of it until the run ends.** Working in other apps over it is fine. The main pass opens
+  with an orange in-window countdown (`capture-countdown-overlay.ts`, `scripts/DETAILS.md` § "The pre-capture
+  countdown"). A fully hidden window photographs as a dark rectangle with three traffic lights while every other signal
+  stays healthy, and the raw binary can't take the front from an app that holds it at start, so a run can go blank with
+  nobody touching the laptop. What's verified, the measured evidence, and what a blank-heavy run costs:
+  `src/lib/intl/messages/DETAILS.md` § "Keep part of the Cmdr window on screen during a capture run".
 - **The capture harness photographs through `shoot()`, and `shoot()` verifies the pixels.** Per attempt (in
   `i18n-capture-helpers.ts`) it brings the window to the front, settles the paint, shoots, waits for a WHOLE PNG on
   disk, then decodes it and rejects a uniform / content-free image (`i18n-capture-png.ts`, a dependency-free RGBA8
@@ -901,10 +898,11 @@ capture > e2e > dev.
   carries the capture instrumentation inert (`__CMDR_E2E_BUILD__`), so no build define can say which run is in flight.
   Every window resolves the mode once, from the root `+layout.svelte`. Until that answer lands a window reads as
   dev/prod, and the main window awaits it before rendering the explorer or opening a child window.
-- **Capture mode exists to be SEEN.** A capture run's only job is taking the translator screenshots, and using the
-  computer mid-run turns those screenshots blank (macOS stops compositing a backgrounded window). The yellow
-  `SCREENSHOT` bar is the glanceable "leave this alone", clearly distinct from an ordinary E2E run, which is harmless to
-  interrupt. It's a signal, not a grab: a capture run keeps `Prohibited` and still orders child windows to the back.
+- **Capture mode exists to be SEEN.** A capture run's only job is taking the translator screenshots, and hiding its
+  window fully mid-run turns those screenshots blank (WebKit stops painting an occluded window). The yellow `SCREENSHOT`
+  bar is the glanceable "keep some of this visible and leave it alone", clearly distinct from an ordinary E2E run, which
+  is harmless to interrupt. It's a signal, not a grab: a capture run keeps `Prohibited` and still orders child windows
+  to the back.
 - **❗ For anything that changes BEHAVIOR, call `isE2eRun()`, never `getAppMode() === 'e2e'`.** `capture` is a
   refinement of `e2e`, not an alternative: a capture run drives the app through the same harness events. Comparing to
   `'e2e'` alone silently disables the E2E-only listeners (the dialog gallery, the whats-new rerun) and the onboarding

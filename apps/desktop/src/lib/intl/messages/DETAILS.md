@@ -252,19 +252,27 @@ What's where, and what's tracked:
 - The `@key.screenshot` / `@key.screenshotNote` refs in `en/*.json`: **tracked.** Written line-surgically (only those
   two fields change; the coupler has a value-safety test covering both).
 
-### ❗ Leave the computer alone during a capture run
+### ❗ Keep part of the Cmdr window on screen during a capture run
 
-The native screenshot reads the window's last COMPOSITED CoreGraphics frame, and macOS stops compositing a window that
-isn't frontmost. Using the computer during a run (clicking into another app) therefore backgrounds Cmdr and the capture
-photographs the empty startup frame, while every other signal looks healthy: the DOM is right, the `waitForSelector`
-gates pass, the key dump is full, and the report records a surface that is really a dark rectangle with three traffic
-lights. **A run once wrote 31 such images and reported success.**
+The rule, as far as it's verified: **at start, nothing else may hold the front position; during the run, some of the
+`SCREENSHOT` window must stay visible, and nobody types or clicks into it.** Using other apps in front of it is fine.
+
+- **Partly covered works.** A run with the window partly covered by another app, used normally, for the first half of
+  the run captured all 393 surfaces correctly (verified on macOS 27.2.1, 2026-12-10: `ocr-text.json` diffed against the
+  previous run showed only temp paths, timestamps, and free space changing, plus spot-checked PNGs). So "frontmost" was
+  never the requirement once the run is going.
+- **Fully hidden is the failure we know.** The native screenshot reads the window's last COMPOSITED CoreGraphics frame,
+  and WebKit stops painting a window macOS reports as occluded. A hidden window then photographs as its empty startup
+  frame while every other signal looks healthy: the DOM is right, the `waitForSelector` gates pass, the key dump is
+  full, and the report records a surface that is really a dark rectangle with three traffic lights. **A run once wrote
+  31 such images and reported success.** Fully covered, minimized, and on another Space are all untested since the
+  partly-covered finding, so treat them as this case.
+- **Typing or clicking into Cmdr** lands in the panes and derails the staged surface.
 
 It is not a bug in the app or the harness, so don't go hunting for one. Before starting a capture, tell David to keep
-his hands off the laptop until it finishes; the app's YELLOW `SCREENSHOT` title bar is the running reminder (see
-`../../app-mode.ts`).
+part of the yellow `SCREENSHOT` window visible and to stay out of it until it finishes (`../../app-mode.ts`).
 
-**An idle machine is NOT enough: no other app may hold the front position.** The harness spawns the raw
+**At start, an idle machine is NOT enough: no other app may hold the front position.** The harness spawns the raw
 `target/<triple>/e2e/Cmdr` binary (not an `.app` through LaunchServices), and macOS 14+ cooperative activation won't let
 a process like that take the front from an app that already has it. `shoot()`'s `set_focus` remedy is then a no-op, and
 only a window that was JUST created gets composited once. Measured on 2026-08-08 (macOS 26, two consecutive runs): with
