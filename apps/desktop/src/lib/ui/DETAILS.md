@@ -1034,7 +1034,11 @@ Props:
   out of each `.app` bundle as base64 WebP data URLs. `lang` (a BCP 47 tag) marks a label written in another language
   than the UI's: it lands on the row and, while selected, on the trigger's value text, so a screen reader switches voice
   (WCAG 3.1.2). The Language picker sets it on every endonym, through `EnumOption.lang` and `SettingSelect`.
-- `value: string` — the selected item's `value` (empty string → nothing selected, shows `placeholder`).
+- `value: string` — the selected item's `value` (empty string → nothing selected, shows `placeholder`). Fully
+  controlled: the trigger shows only this prop, so a pick the parent doesn't adopt leaves the real selection showing.
+  That's what makes action rows work ("Open themes folder", "Choose an app…": `onChange` runs the action, the value
+  stays). Ark's root writes each pick into its own `$bindable` value, which would stick as a local override, so `Select`
+  binds through a getter plus a no-op setter (`ignoreArkValueWrite`). Pinned by `Select.svelte.test.ts`.
 - `onChange: (value: string) => void`.
 - `onHighlightChange?: (highlightedValue: string | null) => void` — fires on keyboard / pointer highlight.
   `SettingSelect` uses it to apply on highlight.

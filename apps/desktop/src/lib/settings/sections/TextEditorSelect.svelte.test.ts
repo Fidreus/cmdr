@@ -202,6 +202,7 @@ describe('TextEditorSelect', () => {
 
     expect(setSetting).not.toHaveBeenCalled()
     expect(settingsMap[SETTING_ID]).toBe('system')
+    expect(target.querySelector('.select-value')?.textContent.trim()).toBe('System default (TextEdit)')
   })
 
   it('drops a pick whose canonical form arrives after the user already chose another row', async () => {
