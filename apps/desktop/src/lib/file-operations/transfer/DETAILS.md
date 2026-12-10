@@ -352,6 +352,10 @@ destinations".
      `archive-edit-error-messages.ts`; the details block in `transfer-error-details.ts`, the two volume-went-away
      sentences in `transfer-error-volume-gone.ts`, the shared raw `errors.write.*` lookup in
      `transfer-error-catalog.ts`). All words live on the FE.
+   - Paths arrive in the app's wire spelling (`C:/x` on Windows, a non-UTF-8 name as its escape). A PATH param goes
+     through `pathHtml` (`path-html.ts`: `shownPath`, then HTML-escaped), so Windows reads `C:\x`; a NAME param takes
+     `escapeHtml` alone. The finished sentences read through `withoutEscapes` (U+FFFD). Pinned by
+     `transfer-error-messages.escapes.test.ts`.
    - `originals_kept_aside` opens with sentences from `kept-aside-sentences.ts`, picked by each original's typed
      `reason` (❌ never the cause's words): `folderTookName` says a folder took the name and to rename it back;
      `replaceInterrupted` (the share dropped mid-replace, the original at its `.cmdr-temp-*` aside) says Cmdr puts it

@@ -74,6 +74,19 @@ pub(crate) fn seam_path(path: &Path) -> Cow<'_, AppPath> {
     AppPath::legacy_unchecked(path)
 }
 
+/// A native body's path as the TEXT an error or an event carries: its app path's wire
+/// spelling ([`seam_path`], then `wire()`), escapes and all, as every typed carrier spells a
+/// path. On macOS and Linux it's the `display()` text, but for a name that isn't UTF-8,
+/// which keeps its escape (the frontend shows it as U+FFFD through `displayPath`). ❌ Never
+/// `display()` for such a text: it's the one place the native spelling turns into the app's
+/// once the native engines hold a local path natively (`C:\x` on Windows reads `C:/x`). The
+/// ONE wrapper crossing every native text exit takes (a budgeted `wrapperCalls` entry, the
+/// lead's OK for David, 2026-12-10); it goes with [`seam_path`] at step 11's close.
+#[must_use]
+pub(crate) fn path_text(path: &Path) -> String {
+    seam_path(path).wire().into_owned()
+}
+
 /// A start's path as the typed value the drivers carry and the key a start files
 /// per-source data under: its canonical twin, so `x/link/` names the link (`x/link`), and
 /// `x/` and `x` are one source. Typed end to end, so a name holding the other alphabet's

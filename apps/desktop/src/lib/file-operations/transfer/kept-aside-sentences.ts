@@ -11,7 +11,7 @@
  */
 
 import type { RecoveredOriginal } from '#lib/file-explorer/types.js'
-import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { pathHtml } from './path-html.js'
 import { w } from './transfer-error-catalog'
 
 export interface KeptAsideSentences {
@@ -33,8 +33,8 @@ function folderTookNameSentences(recovered: RecoveredOriginal[]): KeptAsideSente
   const one = recovered.length === 1 ? recovered[0] : undefined
   return one
     ? {
-        moved: w('originalsKeptAside.message.one', { path: escapeHtml(one.path), keptAt: escapeHtml(one.keptAt) }),
-        next: w('originalsKeptAside.suggestion.one', { keptAt: escapeHtml(one.keptAt) }),
+        moved: w('originalsKeptAside.message.one', { path: pathHtml(one.path), keptAt: pathHtml(one.keptAt) }),
+        next: w('originalsKeptAside.suggestion.one', { keptAt: pathHtml(one.keptAt) }),
       }
     : {
         moved: w('originalsKeptAside.message.many', { count: recovered.length }),
@@ -48,10 +48,10 @@ function replaceInterruptedSentences(recovered: RecoveredOriginal[]): KeptAsideS
   return one
     ? {
         moved: w('originalsKeptAside.replaceInterrupted.message.one', {
-          path: escapeHtml(one.path),
-          keptAt: escapeHtml(one.keptAt),
+          path: pathHtml(one.path),
+          keptAt: pathHtml(one.keptAt),
         }),
-        next: w('originalsKeptAside.replaceInterrupted.suggestion.one', { keptAt: escapeHtml(one.keptAt) }),
+        next: w('originalsKeptAside.replaceInterrupted.suggestion.one', { keptAt: pathHtml(one.keptAt) }),
       }
     : {
         moved: w('originalsKeptAside.replaceInterrupted.message.many', { count: recovered.length }),

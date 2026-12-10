@@ -39,6 +39,8 @@ import { hasCapability } from '#lib/platform/index.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { escapeHtml } from '#lib/tooltip/tooltip.js'
+import { pathHtml } from './path-html.js'
+import { withoutEscapes } from '#lib/path/escape.js'
 import { formatByteSizeTiered } from '#lib/units/index.js'
 import { archiveEditMessage } from './archive-edit-error-messages.js'
 
@@ -451,7 +453,7 @@ function permissionDeniedMessage(
   const sourceSide = error.side === 'source' && (op === 'copy' || op === 'move')
   const unnamedMessageKey = sourceSide ? (op === 'move' ? 'sourceMove' : 'sourceCopy') : op
   const refused = error.refusedFolder
-    ? w('permissionDenied.message.named', { folder: escapeHtml(error.refusedFolder) })
+    ? w('permissionDenied.message.named', { folder: pathHtml(error.refusedFolder) })
     : w(`permissionDenied.message.${unnamedMessageKey}`)
   return {
     title: w('permissionDenied.title'),
@@ -545,7 +547,7 @@ function sourceNotRemovedMessage(
   const cause = getUserFriendlyMessage(error.cause, operationType)
   return {
     title: w('sourceNotRemoved.title'),
-    message: w('sourceNotRemoved.message', { landedAt: escapeHtml(error.landedAt), path: escapeHtml(error.path) }),
+    message: w('sourceNotRemoved.message', { landedAt: pathHtml(error.landedAt), path: pathHtml(error.path) }),
     suggestion: `${cause.suggestion} ${w('sourceNotRemoved.suggestion')}`,
   }
 }
@@ -682,7 +684,7 @@ function namedItemMessage(error: WriteOperationError): FriendlyErrorMessage | nu
   if (family === undefined || !('path' in error)) return null
   return {
     title: w(`${family}.title`),
-    message: w(`${family}.message`, { path: escapeHtml(error.path) }),
+    message: w(`${family}.message`, { path: pathHtml(error.path) }),
     suggestion: w(`${family}.suggestion`),
   }
 }
@@ -720,7 +722,7 @@ function otherFieldDrivenMessage(error: WriteOperationError): FriendlyErrorMessa
     case 'archive_entry_damaged':
       return {
         title: w('archiveEntryDamaged.title'),
-        message: w('archiveEntryDamaged.message', { path: escapeHtml(error.path) }),
+        message: w('archiveEntryDamaged.message', { path: pathHtml(error.path) }),
         suggestion: w('archiveEntryDamaged.suggestion'),
       }
     default:
@@ -763,7 +765,7 @@ export function homeFolderMessage(
   const family = HOME_FOLDER_FAMILY[action]
   return {
     title: w(`${family}.title`),
-    message: w(`${family}.message.${relation}`, { path: escapeHtml(path) }),
+    message: w(`${family}.message.${relation}`, { path: pathHtml(path) }),
     suggestion: homeFolderSuggestion(family, relation),
   }
 }
@@ -780,7 +782,7 @@ function homeFolderSuggestion(family: string, relation: HomeFolderRelation): str
 function mountedVolumeMessage(mountPoint: string, action: MountedVolumeAction): FriendlyErrorMessage {
   return {
     title: w('mountedVolumeInside.title'),
-    message: w(`mountedVolumeInside.message.${action}`, { mountPoint: escapeHtml(mountPoint) }),
+    message: w(`mountedVolumeInside.message.${action}`, { mountPoint: pathHtml(mountPoint) }),
     suggestion: w(`mountedVolumeInside.suggestion.${action}`),
   }
 }
@@ -869,7 +871,7 @@ function operationWordedMessage(
     case 'named_leaves_refused':
       return {
         title: w('namedLeavesRefused.title'),
-        message: w(`namedLeavesRefused.message.${error.reason}`, { path: escapeHtml(error.path) }),
+        message: w(`namedLeavesRefused.message.${error.reason}`, { path: pathHtml(error.path) }),
         suggestion: w(`namedLeavesRefused.suggestion.${error.reason}`),
       }
     case 'duplicate_source_names':
@@ -882,8 +884,8 @@ function operationWordedMessage(
         title: w('duplicateSourceNames.title'),
         message: w('duplicateSourceNames.message', {
           name: escapeHtml(error.name),
-          first: escapeHtml(error.first),
-          second: escapeHtml(error.second),
+          first: pathHtml(error.first),
+          second: pathHtml(error.second),
         }),
         suggestion: w(`duplicateSourceNames.suggestion.${operationType}`),
       }
@@ -895,8 +897,8 @@ function operationWordedMessage(
       return {
         title: w(`landsOnItsOwnArchive.title.${operationType}`),
         message: w(`landsOnItsOwnArchive.message.${operationType}`, {
-          source: escapeHtml(error.source),
-          archive: escapeHtml(error.archive),
+          source: pathHtml(error.source),
+          archive: pathHtml(error.archive),
         }),
         suggestion: w('landsOnItsOwnArchive.suggestion'),
       }
@@ -908,7 +910,7 @@ function operationWordedMessage(
       const family = CANT_TELL_FAMILY[operationType] ?? 'cantTellIfSameFile'
       return {
         title: w(`${family}.title`),
-        message: w(`${family}.message`, { path: escapeHtml(error.path) }),
+        message: w(`${family}.message`, { path: pathHtml(error.path) }),
         suggestion: w(`${family}.suggestion`),
       }
     }
@@ -931,11 +933,28 @@ const CANT_TELL_FAMILY: Partial<Record<TransferOperationType, string>> = {
  * `progressAtStop` rides on the `write-error` event rather than on the error, so
  * a surface that only kept the error (a retained failure in the queue) passes
  * nothing and gets the sentence that needs no counts.
+ *
+ * The error's paths and names arrive in the app path's wire spelling, a name that isn't
+ * UTF-8 as its escape, so every finished sentence reads through `withoutEscapes` (U+FFFD on
+ * screen), as `t()` reads a `pathParam` through `displayPath`.
  */
 export function getUserFriendlyMessage(
   error: WriteOperationError,
   operationType: TransferOperationType = 'copy',
   progressAtStop: ProgressAtStop | null = null,
+): FriendlyErrorMessage {
+  const friendly = friendlyMessageFor(error, operationType, progressAtStop)
+  return {
+    title: withoutEscapes(friendly.title),
+    message: withoutEscapes(friendly.message),
+    suggestion: withoutEscapes(friendly.suggestion),
+  }
+}
+
+function friendlyMessageFor(
+  error: WriteOperationError,
+  operationType: TransferOperationType,
+  progressAtStop: ProgressAtStop | null,
 ): FriendlyErrorMessage {
   const simpleFactory = simpleMessageFactories[error.type]
   if (simpleFactory) return simpleFactory(operationType)
@@ -981,7 +1000,7 @@ export function getUserFriendlyMessage(
       // `error.path` is the item the walker was on, not the top-level source.
       return {
         title: w('invalidName.title'),
-        message: w('invalidName.message', { path: escapeHtml(error.path) }),
+        message: w('invalidName.message', { path: pathHtml(error.path) }),
         suggestion: w('invalidName.suggestion'),
       }
     case 'new_data_kept_at':
@@ -992,10 +1011,10 @@ export function getUserFriendlyMessage(
       return {
         title: w('newDataKeptAt.title'),
         message: w('newDataKeptAt.message', {
-          path: escapeHtml(error.path),
-          keptAt: escapeHtml(error.keptAt),
+          path: pathHtml(error.path),
+          keptAt: pathHtml(error.keptAt),
         }),
-        suggestion: w('newDataKeptAt.suggestion', { keptAt: escapeHtml(error.keptAt) }),
+        suggestion: w('newDataKeptAt.suggestion', { keptAt: pathHtml(error.keptAt) }),
       }
     case 'files_too_large_for_filesystem':
       return tooLargeForFilesystemMessage(error)
