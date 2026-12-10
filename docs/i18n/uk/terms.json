@@ -94,10 +94,10 @@
   },
   "add": {
     "chosen": "Додати",
-    "accept": ["додати", "додава", "додан", "додає", "додай", "додал"],
+    "accept": ["додати", "додава", "додан", "додає", "додай", "додал", "додас"],
     "confidence": "high",
     "sources": "macOS Finder LocalizableMerged RN21 (Add → Додати), N169.13 (Add to Dock → Додати в Dock); MS (Add → Додати); DC (Додати)",
-    "note": "«додай» covers the polite imperative «Додайте» (settings.mediaIndex.chosenFolders.empty); «додал» covers the plural past «Ми додали» (main.upgradeNudge.*)."
+    "note": "«додай» covers the polite imperative «Додайте» (settings.mediaIndex.chosenFolders.empty); «додал» covers the plural past «Ми додали» (main.upgradeNudge.*); «додас» covers the future «додасть» (settings.theme.problem.reservedKey)."
   },
   "administrator": {
     "chosen": "адміністратор",
@@ -4493,9 +4493,17 @@
   },
   "theme": {
     "chosen": "тема",
-    "accept": ["тема", "теми", "темі", "тему", "темою"],
+    "accept": ["тема", "теми", "темі", "тему", "темою", "папка тем", "папку тем", "папці тем", "Для тем"],
     "confidence": "high",
-    "sources": "macOS live Resources Theme → «Тема», AppearanceIntents theme → «тема»"
+    "sources": "macOS live Resources Theme → «Тема», AppearanceIntents theme → «тема»",
+    "forms": "a color theme → тема (f.): the Theme picker and the Theme card → Тема; theme file → файл теми; themes folder → папка тем; Reload theme → Перезавантажити тему; Create starter theme → Створити заготовку теми; built-in theme → вбудована тема; built-in theme names agree with тема → Ретро синя, Класична сіра; system theme color (macOS) → колір теми системи",
+    "avoid": [
+      {
+        "form": "Режим теми",
+        "why": "тема now names the color theme file, so Режим теми reads as a mode of that theme; the light/dark/system switch is theme-mode (Світлий або темний режим)"
+      }
+    ],
+    "note": "The light/dark/system switch is theme-mode, so тема always means the color theme. The Theme card heading (settings.appearance.card.theme) stays Тема: it holds the Theme picker, the theme mode, and the app color."
   },
   "thinking": {
     "chosen": "Думає…",
@@ -5245,5 +5253,23 @@
     "confidence": "high",
     "sources": "MS TBX rule (condition-action pair) → правило; Double Commander &More rules → Додати правила; uk catalog (правила udev, правила NFS)",
     "forms": "Cmdr rule for .ext files → «Правило Cmdr для файлів .{ext}»; Add a rule… → «Додати правило…»; Remove the rule → «Вилучити правило»"
+  },
+  "theme-mode": {
+    "chosen": "Світлий або темний режим",
+    "accept": ["режим"],
+    "confidence": "tentative",
+    "sources": "dark-mode ruling (темний режим, macOS); mirrors cs/fr/hu/nl/pt, which name both modes",
+    "forms": "the Settings row (settings.theme.mode.label) → Світлий або темний режим; options agree with режим → Світлий / Темний / Системний; in light mode → у світлому режимі",
+    "avoid": [
+      {
+        "form": "Режим теми",
+        "why": "тема is the color theme file, so Режим теми reads as a mode of that file"
+      },
+      {
+        "form": "Вигляд",
+        "why": "Вигляд is the Settings section holding this row (appearance); a Вигляд row inside Вигляд reads as a loop"
+      }
+    ],
+    "note": "Names both modes so it reads apart from the Тема picker in the same card."
   }
 }

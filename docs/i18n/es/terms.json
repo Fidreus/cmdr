@@ -4289,9 +4289,10 @@
   "theme": {
     "chosen": "tema",
     "accept": ["temas"],
-    "forms": "system theme color (macOS) → el color del tema del sistema",
+    "forms": "a color theme → tema (Recargar tema, archivo de tema, carpeta de temas, tema integrado, Crear tema base); the Theme picker and the Theme card → Tema; system theme color (macOS) → el color del tema del sistema",
     "confidence": "high",
-    "sources": "catalog settings.appearance.appColor.opt.system (Color del tema del sistema), settings.theme.mode.keywords"
+    "sources": "catalog settings.appearance.appColor.opt.system (Color del tema del sistema), settings.theme.active.label, settings.appearance.card.theme",
+    "note": "The light/dark/system switch is theme-mode (Modo claro u oscuro), so tema always means the color theme."
   },
   "database": {
     "chosen": "base de datos",
@@ -4519,5 +4520,34 @@
     "forms": "feminine: la regla, otra regla, tus reglas; a new one → Añadir regla…, Nueva regla; the submenu title → Regla de Cmdr para archivos .{ext}; the rule's extensions → Regla para {extensions}",
     "confidence": "high",
     "sources": "Microsoft TBX rule (condition-action pair) → regla (ESP); Double Commander More rules → Más reglas; Total Commander 6159 &Reglas (no macOS hit in the pile)"
+  },
+  "theme-mode": {
+    "chosen": "Modo claro u oscuro",
+    "accept": ["modo claro", "modo oscuro"],
+    "forms": "the settings row settings.theme.mode.label → Modo claro u oscuro; options Claro / Oscuro / Sistema; in light mode → en modo claro",
+    "confidence": "tentative",
+    "sources": "macOS es names the switch Apariencia (Claro / Oscuro / Automático), but Apariencia is Cmdr's own section (settings.section.appearance) holding this row; Microsoft TBX Light Mode / Dark Mode → Modo claro / Modo oscuro (ESP)",
+    "avoid": [
+      {
+        "form": "Modo de tema",
+        "why": "reads as a mode of the color theme (tema), which the same card picks"
+      },
+      {
+        "form": "Apariencia",
+        "why": "already the section heading that holds this row"
+      }
+    ]
+  },
+  "dark-mode": {
+    "chosen": "modo oscuro",
+    "accept": ["modo claro", "oscuro", "claro"],
+    "forms": "light mode → modo claro; the appearance options → Claro / Oscuro",
+    "confidence": "high",
+    "sources": "Microsoft TBX dark mode → modo oscuro, Light Mode → Modo claro (ESP); catalog settings.theme.mode.opt.dark / .light (Oscuro / Claro)"
+  },
+  "plain-text": {
+    "chosen": "texto sin formato",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_4_1 Plain Text → Texto sin formato; Microsoft TBX plain text → texto sin formato; Dolphin, Double Commander agree"
   }
 }

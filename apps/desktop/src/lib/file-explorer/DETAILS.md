@@ -85,7 +85,10 @@ fallback contract, and the snapshot-pane note.
 - **Visual**: three-tier `--color-selection-fg` cascade (red, Total-Commander-style):
   - `--color-selection-fg-primary` (strong red — `#cc0000` light, `#ff4040` dark) applies on the selection bg.
   - `--color-selection-fg-cursor` (`#b80808` / `#ff8c8c`) takes over when the row is also under the cursor
-    (`.is-selected.is-under-cursor`), where the bg flips to the translucent cursor color.
+    (`.is-selected.is-under-cursor`), where the bg flips to the translucent cursor color. Under the OTHER pane's cursor
+    the row reads `--color-selection-fg-cursor-unfocused` instead: the house aliases it to the cursor variant, and a
+    custom theme points it at its plain red, since a solid focused bar and the unfocused fill need different reds
+    (`app-file-list.css`).
   - `--color-selection-fg-fallback` (= `--color-text-primary`) takes over only in the dark + tinted + cursor-active
     corner _under Increase contrast_ (`html.increase-contrast`, 25% tint), where no AA-clearing red exists; at normal
     contrast the red cursor variant stays. CSS rule keyed on `.file-pane[data-pane-tint]`, both list containers.

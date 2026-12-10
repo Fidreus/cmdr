@@ -44,6 +44,7 @@ export {
   storeFontMetrics,
   extendFontMetrics,
   hasFontMetrics,
+  pruneFontMetrics,
   onListingOpening,
   onListingStalled,
   onListingProgress,
@@ -707,6 +708,18 @@ export {
   onSystemTextSizeChanged,
   onOsLocalesChanged,
 } from './appearance'
+
+// Custom themes: the applied theme, and the reports that gate native fills
+export {
+  getActiveTheme,
+  setThemeSupport,
+  setWindowMaterial,
+  onCmdrThemeChanged,
+  listThemes,
+  reloadTheme,
+  createStarterTheme,
+  openThemesFolder,
+} from './themes'
 
 // Native-menu events
 export {

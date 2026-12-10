@@ -260,6 +260,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "Recharger le thème",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Relit votre fichier de thème et l’applique",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Paramètres > Apparence > Couleurs et formats.} linuxGnome {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Préférences > Apparence > Couleurs et formats.} linuxKde {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans « Configurer Cmdr » > Apparence > Couleurs et formats.} other {Aucun fichier de thème n’est sélectionné, il n’y a donc rien à recharger. Choisissez-en un dans Réglages > Apparence > Couleurs et formats.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Fichier de thème rechargé. Tout est en ordre.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "Trier par nom",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

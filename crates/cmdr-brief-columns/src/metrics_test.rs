@@ -142,3 +142,21 @@ fn parallel_arrays_of_different_lengths_are_rejected() {
         })
     ));
 }
+
+#[test]
+fn retain_drops_only_what_keep_refuses() {
+    let store = FontMetricsStore::new();
+    for font_id in ["system-400-12", "3fa9c1d2-400-14", "0b7e44aa-400-14"] {
+        store.insert(
+            font_id.to_string(),
+            FontMetrics::new(font_id.to_string(), HashMap::new()),
+        );
+    }
+
+    let removed = store.retain(|font_id| !font_id.starts_with("0b7e44aa-"));
+
+    assert_eq!(removed, 1);
+    assert!(store.contains("system-400-12"));
+    assert!(store.contains("3fa9c1d2-400-14"));
+    assert!(!store.contains("0b7e44aa-400-14"));
+}

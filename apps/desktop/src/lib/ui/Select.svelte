@@ -124,6 +124,14 @@
     const selectedItem = $derived(items.find((item) => item.value === value))
     const selectedIconUrl = $derived(selectedItem?.iconUrl)
 
+    /**
+     * Fully controlled: the shown value is ONLY the `value` prop. Ark's root writes each pick into
+     * its own `$bindable` value after `onValueChange`; with a plain prop that write sticks as a local
+     * override, so an action row or a pick the parent rejects would stay on the trigger. Binding
+     * through a getter and this no-op setter swallows that write.
+     */
+    function ignoreArkValueWrite(): void {}
+
     function handleValueChange(details: SelectValueChangeDetails<SelectItem>): void {
         if (details.value.length > 0) onChange(details.value[0])
     }
@@ -234,7 +242,7 @@
     <Select.Root
         class="select-inner"
         {collection}
-        value={value ? [value] : []}
+        bind:value={() => (value ? [value] : []), ignoreArkValueWrite}
         onValueChange={handleValueChange}
         onHighlightChange={handleHighlightChange}
         onOpenChange={handleOpenChange}

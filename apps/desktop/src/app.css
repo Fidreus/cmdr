@@ -133,6 +133,43 @@
      symmetry holds. */
   --color-text-quiet: #4d4d4d;
 
+  /* === Pane surfaces ===
+     The file pane's own canvas, text, and chrome bands, each an alias of the house token it
+     paints with today, so the house look is exactly the base tokens. They exist so a custom
+     theme can color the panes apart from the rest of the window (`docs/design-system.md` §
+     Pane surfaces). Always `var()` aliases, never copied hex: every variant block re-points
+     the source token, and the alias follows. The cursor row's text, `--color-cursor-fg`, has
+     no house value at all: only a theme sets it, and the rows read it with each cell's own
+     color as the fallback (`app-file-list.css`). */
+  /* The base the volume tint mixes into (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`). */
+  --color-pane-base-bg: var(--color-bg-primary);
+  /* File names, and any default-colored text on the pane canvas. */
+  --color-pane-fg: var(--color-text-primary);
+  /* Muted text on the pane: Full's extension, folder size, and date cells, and the size and
+     date tiers under their None palettes. */
+  --color-pane-text-muted: var(--color-text-secondary);
+  /* Hidden and restricted names on the pane (`FullList`, `BriefList`). */
+  --color-pane-text-quiet: var(--color-text-quiet);
+  /* The unfocused pane's cursor fill (`app-file-list.css`). The transfer tree and the
+     queue keep `--color-cursor-inactive`: they sit on the window. */
+  --color-pane-cursor-inactive: var(--color-cursor-inactive);
+  /* Striped rows (`app-file-list.css`). */
+  --color-pane-stripe: var(--color-bg-stripe);
+  /* What the cursor hairlines step to under Increase contrast and Differentiate without
+     color: the stronger accent (the focused pane's) and the control outline (the other
+     pane's). Only a custom theme points the hairlines at these (`app-theme.css`). */
+  --color-pane-accent-pop: var(--color-accent-pop);
+  --color-pane-control-border: var(--color-control-border);
+  /* Column headers (`FullListHeader`, `BriefList`'s header row, `SortableHeader`). */
+  --color-pane-header-bg: var(--color-bg-secondary);
+  --color-pane-header-fg: var(--color-text-secondary);
+  /* The selection summary under each pane (`SelectionInfo`). */
+  --color-pane-footer-bg: var(--color-bg-secondary);
+  --color-pane-footer-fg: var(--color-text-secondary);
+  /* The function-key bar (`FunctionKeyBar`). */
+  --color-function-keys-bg: var(--color-bg-secondary);
+  --color-function-keys-fg: var(--color-text-primary);
+
   /* === macOS system accent colors (for reference / testing) ===
      * These are the fixed colors returned by NSColor.controlAccentColor().
      * "Multicolor" (the default macOS option) returns Blue. */
@@ -237,6 +274,8 @@
      `@supports not` fallback blocks below don't need an entry for it. */
   --color-info-bg: #eff6ff;
   --color-info-border: #bfdbfe;
+  /* The informational hue itself, which the info toast's icon fills with (`ToastLevelIcon`). */
+  --color-info: var(--color-toast-info-icon);
   /* Positive/"added" green for text on tinted chip backgrounds. Darker than
      `--color-allow` (#2e7d32 only reaches ~4:1 on a light chip); this meets AA
      on the Keyboard-shortcuts help window's subtle green chip. */
@@ -345,8 +384,17 @@
    * contrast checker's `row_state_matrix.go` synthesizer mirrors it. */
   --color-selection-fg-primary: #cc0000;
   --color-selection-fg-cursor: #a30000;
+  /* A marked row under the OTHER pane's cursor. The house paints the cursor variant there
+     too; a custom theme splits the two, since its solid cursor bar and its unfocused fill
+     need different reds (`app-theme.css`). An alias, so every variant block's re-point of
+     the cursor variant reaches it. */
+  --color-selection-fg-cursor-unfocused: var(--color-selection-fg-cursor);
   --color-selection-fg-fallback: var(--color-text-primary);
   --color-selection-fg: var(--color-selection-fg-primary);
+  /* The file viewer's selected text (`ViewerRow`), on the window's background. An alias:
+     the house paints the same red as the panes; a custom theme may color the panes apart
+     from the window, so it needs a red for each (`app-theme.css`). */
+  --color-viewer-selection-fg: var(--color-selection-fg-primary);
   /* Selection background and hairline border applied to selected rows in
    * both modes. A translucent black (not an opaque hex) so it composites
    * over whatever the row sits on: on a tinted pane the tint hue shows
@@ -535,6 +583,9 @@
   --font-system: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   /* Cascadia Mono is Windows 11's own monospace font; Consolas covers Windows 10. */
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, 'Cascadia Mono', Consolas, monospace;
+  /* File pane rows (Full and Brief): the UI family unless a theme sets `pane-font`. The width
+     measurers read the resolved value (`lib/font-metrics/pane-font-size.ts`). */
+  --font-pane: var(--font-system);
   --font-scale: 1;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem; /* 12px */
@@ -553,6 +604,9 @@
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
+  /* File pane rows' weight: regular unless a theme sets `pane-font-weight`. Part of the font
+     metrics ID, so a heavier pane gets its own measured widths. */
+  --font-weight-pane: var(--font-weight-regular);
 
   /* === Leading (line height) ===
      Four values, and only one of them is ever a judgment call. Leading is a

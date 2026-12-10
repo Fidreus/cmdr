@@ -1,0 +1,62 @@
+/* A small house cascade with one block per variant shape app.css and its
+   imports use, in app.css's order (light increase contrast before the dark
+   media query that carries the dark one). */
+
+:root {
+  --color-bg-primary: #ffffff;
+  --color-text-primary: #262626;
+  --color-bg-dialog: #ebebeb;
+  --color-selection-fg: #cc0000;
+  --color-border-glass: #00000020;
+  --color-bg-sidebar-from: #ffffffcc;
+  --color-size-kb: #111111;
+  --color-age-old: #222222;
+}
+
+html.increase-contrast {
+  --color-text-primary: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg-primary: #1e1e1e;
+    --color-text-primary: #dddddd;
+    --color-bg-dialog: #232323;
+    --color-selection-fg: #ffa0a0;
+  }
+
+  html.increase-contrast {
+    --color-text-primary: #ffffff;
+  }
+}
+
+html.differentiate-without-color {
+  --color-selection-fg: #990000;
+}
+
+html.reduce-transparency {
+  --color-border-glass: var(--color-text-primary);
+  --color-bg-sidebar-from: var(--color-bg-primary);
+}
+
+:root[data-size-colors='app'] {
+  --color-size-kb: #333333;
+}
+
+:root[data-date-colors='wilting'] {
+  --color-age-old: #444444;
+}
+
+:root[data-look='windows'] {
+  --color-bg-dialog: #f3f3f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-look='windows'] {
+    --color-bg-dialog: #202020;
+  }
+}
+
+:root[data-window-material='mica']:not(.reduce-transparency) {
+  --color-bg-sidebar-from: #ffffff00;
+}

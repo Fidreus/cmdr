@@ -20,8 +20,8 @@ use crate::{
 #[cfg(target_os = "macos")]
 use crate::{dock, drag_image_detection, mtp, reveal};
 
-/// Stop the services that outlive a window: the local LLM, the MCP server, mDNS, and
-/// the mount watchers.
+/// Stop the services that outlive a window: the local LLM, the MCP server, mDNS, the
+/// mount watchers, and the theme file watch.
 ///
 /// Reached from three places (main window closed, main window destroyed, process
 /// exiting), because none of them implies the others fire: a `CloseRequested` the
@@ -33,6 +33,7 @@ fn stop_background_services() {
     mcp::stop_mcp_server();
     network::discovery_gate::shut_down();
     crate::volumes::stop_volume_watcher();
+    crate::themes::stop_watching();
 }
 
 /// Quits Cmdr the way closing the main window does: ask the quit gate; while it holds, do
@@ -61,6 +62,8 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
         // flipped between blur and focus, register/unregister to
         // match. Idempotent when nothing changed.
         downloads::refresh_global_go_to_latest_shortcut(window.app_handle());
+        // The theme watcher may have missed events while the Mac slept: one stat says.
+        crate::themes::on_app_focused();
     }
     // Closing the main window quits the whole app (settings, debug, and
     // viewer windows included) — but only once the quit gate says so.
@@ -85,6 +88,12 @@ pub fn on_window_event(window: &Window, event: &tauri::WindowEvent) {
     {
         api.prevent_close();
         child_window_lifecycle::close(window.app_handle(), window.label());
+    }
+    // The app went light or dark: a theme's native fills follow the new mode.
+    if let tauri::WindowEvent::ThemeChanged(_) = event
+        && window.label() == "main"
+    {
+        crate::themes::on_scheme_changed(window.app_handle());
     }
     // A viewer's frame persists across launches, shared by every viewer (#1604).
     if let tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) = event

@@ -11,6 +11,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import type { CommandArgs } from '#lib/commands/index.js'
 import { platformConventions } from '#lib/platform/index.js'
 import { menuBarShown } from '#lib/ui/command-menu/menu-layout.js'
+import { reloadSelectedTheme } from '#lib/theme/theme-feedback.js'
 import { toggleFullScreen } from '../full-screen'
 import type { CommandHandlerRecord } from './types'
 
@@ -71,6 +72,11 @@ export const viewHandlers = {
   'view.toggleMenuBar': () => {
     const shown = menuBarShown(getSetting('appearance.menuBar'), platformConventions())
     setSetting('appearance.menuBar', shown ? 'hidden' : 'shown')
+  },
+
+  // "Reload theme": re-reads the selected theme file and says what it found (`#lib/theme/theme-feedback.ts`).
+  'view.reloadTheme': async () => {
+    await reloadSelectedTheme()
   },
 
   'view.briefMode': ({ explorerRef }) => {

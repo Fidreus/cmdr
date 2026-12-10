@@ -3930,10 +3930,23 @@
     "sources": "ms TBX (detect → phát hiện); catalog"
   },
   "theme": {
-    "chosen": "giao diện",
-    "forms": "macOS theme color → màu giao diện hệ thống; the Windows and Linux accent color → màu chủ đề hệ thống",
-    "confidence": "tentative",
-    "sources": "catalog (macOS branch màu giao diện hệ thống); ms TBX (theme → chủ đề / Giao diện; accent color → màu chủ đề)"
+    "chosen": "chủ đề",
+    "forms": "the Theme picker and the Settings card → Chủ đề; theme file → tệp chủ đề; themes folder → thư mục chủ đề; Reload theme → Tải lại chủ đề; built-in theme → chủ đề có sẵn; starter theme → chủ đề mẫu; built-in theme names → Lam hoài cổ, Xám cổ điển; macOS theme color → màu giao diện hệ thống; the Windows and Linux accent color → màu chủ đề hệ thống",
+    "confidence": "high",
+    "sources": "ms TBX (theme → chủ đề; Themes → Chủ đề; .theme file → tệp chủ đề; theme font → phông chủ đề; accent color → màu chủ đề); KDE plasma-desktop (splash screen theme → chủ đề màn hình khởi động); catalog (macOS branch màu giao diện hệ thống)",
+    "avoid": [
+      {
+        "form": "giao diện",
+        "why": "giao diện is the Appearance section (settings.section.appearance) and macOS's Appearance pane; a Giao diện picker inside Giao diện reads as the whole section, and theme now means the color theme file"
+      }
+    ],
+    "exceptions": {
+      "settings.appearance.appColor.opt.system": "macOS accent color: the macOS branch keeps the shipped màu giao diện hệ thống label the user finds in System Settings > Appearance",
+      "settings.appearance.appColor.description": "macOS accent color: the macOS branch keeps the shipped màu giao diện hệ thống label the user finds in System Settings > Appearance",
+      "settings.appearance.appColorHintPrefix": "macOS accent color: the macOS branch keeps the shipped màu giao diện hệ thống label the user finds in System Settings > Appearance",
+      "settings.appearance.themeColorSwatchAria": "macOS accent color: the macOS branch keeps the shipped màu giao diện hệ thống label the user finds in System Settings > Appearance"
+    },
+    "note": "A color theme (file of colors and fonts). The light/dark/system switch is theme-mode (Chế độ sáng hoặc tối), never chủ đề; the Settings section is appearance (Giao diện). Cmdr's own look in prose → diện mạo riêng của Cmdr."
   },
   "language": {
     "chosen": "ngôn ngữ",
@@ -4216,5 +4229,40 @@
     "exceptions": {
       "settings.openRules.editor.noApp": "\"open with\" here is a relative clause (the app these files open with); vi says it with để mở (Hãy chọn ứng dụng để mở các tệp này), since a stranded bằng reads broken"
     }
+  },
+  "theme-mode": {
+    "chosen": "chế độ sáng hoặc tối",
+    "accept": ["chế độ sáng", "chế độ tối"],
+    "forms": "the Settings row (settings.theme.mode.label) → Chế độ sáng hoặc tối; options agree → Sáng / Tối / Hệ thống; in light mode → ở chế độ sáng; in dark mode → ở chế độ tối",
+    "avoid": [
+      {
+        "form": "chế độ giao diện",
+        "why": "giao diện is the Appearance section holding this row, and beside the Chủ đề picker it reads as a mode of the whole look"
+      },
+      {
+        "form": "chế độ chủ đề",
+        "why": "chủ đề is the color theme file, so it reads as a mode of that theme"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "ms TBX (Dark Mode → Chế độ tối; Light Mode → Chế độ sáng); catalog options (Sáng, Tối, Hệ thống)",
+    "note": "Names both modes so it reads apart from the Chủ đề picker in the same card."
+  },
+  "appearance": {
+    "chosen": "giao diện",
+    "forms": "the Settings section → Giao diện; macOS System Settings > Appearance → Cài đặt hệ thống > Giao diện; pointers → Cài đặt > Giao diện (Tùy thích > Giao diện on GNOME, Cấu hình Cmdr > Giao diện on KDE)",
+    "confidence": "tentative",
+    "sources": "catalog (settings.section.appearance Giao diện; settings.appearance.appColor.description macOS branch Cài đặt hệ thống > Giao diện); ms TBX (theme → Giao diện, the appearance sense); GNOME gnome-control-center Appearance → Diện mạo (not followed: the catalog's section name wins)"
+  },
+  "dark-mode": {
+    "chosen": "chế độ tối",
+    "forms": "light mode → chế độ sáng",
+    "confidence": "high",
+    "sources": "ms TBX (Dark Mode → Chế độ tối; Light Mode → Chế độ sáng); catalog (settings.theme.mode.opt.dark Tối, .light Sáng)"
+  },
+  "plain-text": {
+    "chosen": "văn bản thuần túy",
+    "confidence": "high",
+    "sources": "macOS Finder (KIND_FORMATTER_4_1 Plain Text → Văn bản thuần túy); ms TBX (plain text → văn bản thuần)"
   }
 }

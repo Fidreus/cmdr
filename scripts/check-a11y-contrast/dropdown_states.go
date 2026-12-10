@@ -79,8 +79,8 @@ func (a *Analyzer) analyzeAncestorBgScenarios(scenarios []ancestorBgScenario, fi
 	evaluated := 0
 
 	for _, sc := range scenarios {
-		for _, mode := range []Mode{ModeLight, ModeDark} {
-			for _, accent := range AccentVariants {
+		for _, mode := range a.Modes() {
+			for _, accent := range a.Accents() {
 				f, ok := evalDropdownSample(a.Vars, mode, accent, sc)
 				if !ok {
 					continue

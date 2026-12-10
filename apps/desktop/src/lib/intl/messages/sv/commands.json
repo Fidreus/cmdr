@@ -260,6 +260,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "Läs in temat på nytt",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Läser in din temafil på nytt och tillämpar den",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende > Färger och format.} linuxGnome {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende > Färger och format.} linuxKde {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i ”Anpassa Cmdr” > Utseende > Färger och format.} other {Ingen temafil är vald, så det finns inget att läsa in på nytt. Välj en i Inställningar > Utseende > Färger och format.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Läste in din temafil på nytt. Allt ser bra ut.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "Sortera efter namn",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

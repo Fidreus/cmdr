@@ -20,7 +20,7 @@ html.differentiate-without-color {
 // must never leak into the default tables, and it must apply in both modes
 // when asked for.
 func TestParseAppCSSKeepsDifferentiateWithoutColorOutOfTheBaseTables(t *testing.T) {
-	vt := ParseAppCSS(sampleDifferentiateCSS)
+	vt := mustParseAppCSS(t, sampleDifferentiateCSS)
 	if got := vt.Light["color-cursor-outline"]; got != "#eeeeee" {
 		t.Errorf("light outline = %q, want the baseline #eeeeee", got)
 	}
@@ -34,7 +34,8 @@ func TestParseAppCSSKeepsDifferentiateWithoutColorOutOfTheBaseTables(t *testing.
 
 // rowMarkFixture is a white, untinted pane in light mode with one accent, and
 // a dark mode the marks also have to clear.
-func rowMarkFixture(dashed, dwcDashed string) *VarTable {
+func rowMarkFixture(t *testing.T, dashed, dwcDashed string) *VarTable {
+	t.Helper()
 	vt := NewVarTable()
 	for _, m := range []map[string]string{vt.Light, vt.Dark} {
 		m["pane-tint-fg-pct"] = "10%"
@@ -55,11 +56,16 @@ func rowMarkFixture(dashed, dwcDashed string) *VarTable {
 	for _, tint := range rowPaneTints[1:] {
 		vt.Light[tint.VarName] = "#888888"
 	}
-	vt.ContrastLight["color-cursor-outline"] = "#5a4300"
-	vt.ContrastLight["color-cursor-outline-unfocused"] = "#5a4300"
-	vt.Differentiate["color-cursor-outline"] = "#5a4300"
-	vt.Differentiate["color-cursor-outline-unfocused"] = dwcDashed
-	return vt
+	return withVariantCSS(t, vt, `
+html.increase-contrast {
+  --color-cursor-outline: #5a4300;
+  --color-cursor-outline-unfocused: #5a4300;
+}
+html.differentiate-without-color {
+  --color-cursor-outline: #5a4300;
+  --color-cursor-outline-unfocused: `+dwcDashed+`;
+}
+`)
 }
 
 func failingWhere(findings []Finding, substr string) []Finding {
@@ -78,11 +84,11 @@ func failingWhere(findings []Finding, substr string) []Finding {
 // fill. A faint one fails.
 func TestAnalyzeRowMarksGatesTheDashedOutlineUnderDifferentiateWithoutColor(t *testing.T) {
 	faint := "color-mix(in oklch, var(--color-accent), transparent 50%)"
-	gated, _ := NewAnalyzer(rowMarkFixture(faint, faint)).AnalyzeRowMarks()
+	gated, _ := NewAnalyzer(rowMarkFixture(t, faint, faint)).AnalyzeRowMarks()
 	if len(failingWhere(gated, "unfocused")) == 0 {
 		t.Fatal("a faint dashed outline passed the Differentiate without color gate")
 	}
-	gated, _ = NewAnalyzer(rowMarkFixture(faint, "#5a4300")).AnalyzeRowMarks()
+	gated, _ = NewAnalyzer(rowMarkFixture(t, faint, "#5a4300")).AnalyzeRowMarks()
 	if failing := failingWhere(gated, "unfocused"); len(failing) > 0 {
 		t.Errorf("a dark dashed outline failed: %s = %.2f:1", failing[0].Selector, failing[0].Ratio)
 	}
@@ -93,7 +99,7 @@ func TestAnalyzeRowMarksGatesTheDashedOutlineUnderDifferentiateWithoutColor(t *t
 // gated.
 func TestAnalyzeRowMarksOnlyMeasuresTheDefaultHairlines(t *testing.T) {
 	faint := "color-mix(in oklch, var(--color-accent), transparent 50%)"
-	gated, measured := NewAnalyzer(rowMarkFixture(faint, "#5a4300")).AnalyzeRowMarks()
+	gated, measured := NewAnalyzer(rowMarkFixture(t, faint, "#5a4300")).AnalyzeRowMarks()
 	for _, f := range gated {
 		if strings.Contains(f.Selector, "hairline") && !strings.Contains(f.Selector, "[") {
 			t.Errorf("default-look hairline %q is gated", f.Selector)
@@ -107,7 +113,7 @@ func TestAnalyzeRowMarksOnlyMeasuresTheDefaultHairlines(t *testing.T) {
 // TestAnalyzeRowMarksGatesTheMarkedBar: the marked-file bar paints in the
 // selection red, so a red too close to the row fails 3:1.
 func TestAnalyzeRowMarksGatesTheMarkedBar(t *testing.T) {
-	vt := rowMarkFixture("#5a4300", "#5a4300")
+	vt := rowMarkFixture(t, "#5a4300", "#5a4300")
 	vt.Light["color-selection-fg-primary"] = "#f4dcdc"
 	gated, _ := NewAnalyzer(vt).AnalyzeRowMarks()
 	if len(failingWhere(gated, "marked-file bar")) == 0 {

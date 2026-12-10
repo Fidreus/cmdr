@@ -326,3 +326,9 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
   `{side}` selects `de gauche` / `de droite` after `le dossier`. A row's copy direction → `direction` (`sens` reads as
   meaning in `n’a pas de sens`). Modes `Comparer seulement`, `Dans les deux sens`, `Mettre à jour →`, `Miroir →`.
 - S3 upload times → `celles du chargement` (Finder's badge). Glob `!*.tmp` keeps its bare `!` (mechanics exempts `!*`).
+
+## Thèmes (`settings.theme.*`, `commands.viewReloadTheme.*`)
+
+- `thème` names the color theme; the light/dark row → `Mode clair ou sombre` over `Mode de thème` (now reads as a
+  setting of the theme) and `Apparence` (the section it sits in). Problem lines say `<code>{key}</code> attend …` for
+  "takes"; last good theme → `votre dernier thème valide`.

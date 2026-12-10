@@ -260,6 +260,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "重新加载主题",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "重新读取你的主题文件并应用",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {没有选择主题文件，所以没有要重新加载的内容。请在“设置 > 外观 > 颜色和格式”中选一个。} linuxGnome {没有选择主题文件，所以没有要重新加载的内容。请在“首选项 > 外观 > 颜色和格式”中选一个。} linuxKde {没有选择主题文件，所以没有要重新加载的内容。请在“配置 Cmdr > 外观 > 颜色和格式”中选一个。} other {没有选择主题文件，所以没有要重新加载的内容。请在“设置 > 外观 > 颜色和格式”中选一个。}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "已重新加载你的主题文件，检查过了，一切正常。",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "按名称排序",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

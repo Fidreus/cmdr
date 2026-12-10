@@ -262,6 +262,22 @@
   "@commands.viewToggleMenuBar.label": {
     "sourceHash": "aad33a7"
   },
+  "commands.viewReloadTheme.label": "Laad thema opnieuw",
+  "@commands.viewReloadTheme.label": {
+    "sourceHash": "51f6bef"
+  },
+  "commands.viewReloadTheme.description": "Leest je themabestand opnieuw en past het toe",
+  "@commands.viewReloadTheme.description": {
+    "sourceHash": "5e978f7"
+  },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.} linuxGnome {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Voorkeuren > Weergave > Kleuren en notaties.} linuxKde {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij ‘Cmdr configureren’ > Weergave > Kleuren en notaties.} other {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "090bf8a"
+  },
+  "commands.handler.themeReloaded": "Je themabestand is opnieuw geladen. Alles klopt.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "5b534ee"
+  },
   "commands.sortByName.label": "Sorteer op naam",
   "@commands.sortByName.label": {
     "sourceHash": "588a082"

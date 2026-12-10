@@ -27,6 +27,14 @@
   "@commands.favoritesAdd.description": {
     "sourceHash": "161aa45"
   },
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configuración > Apariencia > Colores y formatos.} linuxGnome {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Preferencias > Apariencia > Colores y formatos.} linuxKde {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configurar Cmdr > Apariencia > Colores y formatos.} other {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configuración > Apariencia > Colores y formatos.}}",
+  "@commands.handler.themeReloadNoFile": {
+    "sourceHash": "d4a9290"
+  },
+  "commands.handler.themeReloaded": "Se recargó y comprobó tu archivo de tema: todo está en orden.",
+  "@commands.handler.themeReloaded": {
+    "sourceHash": "9b1f4ab"
+  },
   "commands.editUndoTrash.label": "{platform, select, windows {Deshacer eliminación} other {Deshacer movimiento al basurero}}",
   "@commands.editUndoTrash.label": {
     "sourceHash": "47912be"

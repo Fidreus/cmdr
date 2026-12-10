@@ -22,6 +22,7 @@ import { getEffectiveScale } from '#lib/text-size.svelte.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { decorateChildWindowTitle, isE2eRun, orderChildWindowToBackInE2e } from '#lib/app-mode.js'
 import { scheduleShowFallback } from '#lib/child-window-show.js'
+import { reportWindowMaterial, themeCreationFill } from '#lib/child-window-material.js'
 import {
   centerOnMain,
   nearestMonitor,
@@ -76,6 +77,7 @@ export async function openShortcutsWindow(): Promise<void> {
 
   const rect = main ? resolveChildPosition({ size: { width, height }, main, monitors, saved }) : null
 
+  const creationFill = themeCreationFill()
   const win = new WebviewWindow('shortcuts', {
     url: '/shortcuts',
     title: decorateChildWindowTitle(tString('shortcuts.window.title')),
@@ -97,7 +99,10 @@ export async function openShortcutsWindow(): Promise<void> {
     titleBarStyle: 'overlay',
     hiddenTitle: true,
     trafficLightPosition: new LogicalPosition(14, 18),
+    // A theme's opaque background, so the window shows no frame of the house color.
+    ...creationFill,
   })
+  reportWindowMaterial('shortcuts', true, creationFill.backgroundColor ?? null)
   if (!isE2e) scheduleShowFallback('shortcuts')
   // E2E: push the window behind everything so a run's windows don't pop in front
   // of the developer's work. No-op outside E2E. See `orderChildWindowToBackInE2e`.

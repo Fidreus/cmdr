@@ -132,7 +132,7 @@
         border-radius: var(--radius-sm);
         font: inherit;
         font-size: var(--font-size-sm); /* allowed-typography: the button resets `font: inherit` above, which would beat a `.type-caption` class */
-        color: var(--color-text-secondary); /* allowed-typography: pairs with the button size above */
+        color: var(--color-pane-header-fg);
         white-space: nowrap;
         text-align: left;
         height: 100%;

@@ -84,7 +84,9 @@ window's store) made it. For a key in `fresh_key_move` and the settings file's p
 `FreshKeyMove` to a worker thread, which saves the store, then calls `agent::follow_settings_move` once per distinct
 move in a burst: `AskCmdrSwitch` stops running turns when off and refreshes the readiness, `WakeCadence` re-arms the
 wake loop, `AgentModel` (`askCmdr.interactiveModel`) lifts a backoff the wake loop holds against the old model, and
-`ReadAtUse` needs only the save.
+`ReadAtUse` needs only the save. `ActiveTheme` (`theme.active`) isn't the agent's: `lib.rs` routes it to
+`themes::follow_selection`, which re-reads the selection through the policy and tells every window
+(`../themes/DETAILS.md` § The selection).
 
 - Decision/Why the backend and not the window that changed it (#1194): only the main window runs the applier, so a push
   sent on the cross-window event ran before the Settings window's save and re-read the old file. A window that saves

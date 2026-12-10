@@ -141,6 +141,22 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   the key-scoped `system-drive` notMatch in `docs/i18n/concepts.json` and de's `drive` exception. (all)
 - `updates.pickerRefused.message`: "to use this" leaves "this" without an antecedent in the toast; several locales had
   to write "this feature". Name the thing ("to open this window") or say "to do that". (fr, vi, zh, zh-Hant)
+- Custom themes (#1632), copy for David: `settings.summary.colorsAndFormats` lists "Theme" but neither the light/dark
+  switch nor Language, both on that page (de, vi); `settings.theme.status.problemCount` ends in a colon right after
+  `{fileName}`, a double colon where the name sits in a colon slot (hu used parentheses; drop the colon?). (de, vi, hu)
+- Custom themes, `settings.theme.problem.reservedKey`: "<code>{key}</code> is reserved" makes a participle agree with a
+  code insert (sv: "the key `{key}`"), and "per-type colors" reads vaguely (pt: "per-file-type"). Proposed rule: name
+  the noun before an insert that a participle or adjective must agree with. (sv, pt, nl)
+- Custom themes, `settings.theme.unsupported`: the `other` branch says "system web view"; naming WebKitGTK (Linux is the
+  only OS that reaches it, per the description) would be concrete, as `main.oldWebkit.title` is. (sv, uk, zh-Hant, hu)
+- Custom themes, concepts: TOML "section" and "key" (`settings.theme.problem.badValue`,
+  `settings.theme.problem.notAllowedInSection`) have none, nor "Cmdr's own look", the house theme
+  (`settings.theme.status.oneMode`, `settings.theme.problem.missingAtStartup`, `settings.theme.option.house`); propose
+  concepts for the TOML section, the TOML key, and the house theme. (zh, zh-Hant, cs)
+- Custom themes, sv: the font keys (`settings.theme.problem.badFontStack`, the fontStack branch of
+  `settings.theme.problem.badValue`, `settings.theme.problem.fontNotInstalled`) are plain values, but sv's OSes split:
+  macOS and GNOME `typsnitt`, Windows and KDE `teckensnitt`. A per-OS block would let Windows read its word. Low
+  priority. (sv)
 
 ## For the next translator pass
 
@@ -164,6 +180,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   and GNOME `撤消`). Decide per OS for `menu.edit.undo` and `commands.editUndo.*` together. (zh-Hant, uk, zh)
 - Linux Minimize and hu Windows `Kis méret` are tentative: the pile has no GTK, libadwaita, or KWin catalog; add them.
   Native look wanted: cs undo `Vrátit zpět`, uk `Відмінити`, zh `撤销`, zh-Hant `還原` on Windows. (cs, hu, uk, zh)
+- Custom themes (#1632): `commands.handler.themeReloadNoFile` is stale in all 13 locales: its path gained a level
+  (Settings > Appearance > Colors and formats); add it from each locale's `settings.section.colorsAndFormats`, which
+  also clears the `format` termbase drift it raises. Sweep every locale's `theme` ruling for leftover light/dark forms
+  now that `theme-mode` holds them (nl had `Themamodus`, zh accepted `浅色` / `深色`). (all, nl, zh)
 
 ## Process feedback
 
@@ -196,6 +216,26 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   same-English siblings are per-OS (`fileExplorer.open.ruleSet.settings`, fixed at the source); a brief warning for that
   shape would help (fr, pt). A ruling's `accept` can't express a form split around a placeholder (zh `用 * 打开`).
 
+- Custom themes (#1632): `pnpm i18n:apply --help` fails while `i18n:apply-terms --help` works (de, nl). `i18n:apply`
+  silently writes a key outside the batch's `keys.txt` (52 written, 51 expected); welcome here, but name each
+  out-of-batch key in the summary and say in the brief that extra keys are fine (de, fr, hu, pt, zh, zh-Hant, sv, uk,
+  vi, nl). The lead's "also recheck" keys, and the option siblings a renamed label forces to agree (ru
+  `settings.theme.mode.opt.light`), belong in `keys.txt` so the scoped check judges them; when a ruling changes, pull in
+  every key its concept matches (vi `settings.summary.colorsAndFormats`). (ru, zh, zh-Hant, vi)
+- Custom themes: `i18n:check-locale` runs 2–3 min, past the Bash tool's 120 s default, and a piped `tail` loses its
+  output once backgrounded; say so in the brief or print progress (de, es). It has no `--keys a,b` form for two extra
+  keys (hu). `i18n:apply-terms` refuses `confidence: "medium"`, and the brief doesn't list `confirmed`, `high`,
+  `tentative` (de). `decisions.md` budget: print the bytes left before an append (pt).
+- Custom themes, values edits: six locales fixed their own `values.json` after a termbase finding with `sed`, `perl`, or
+  `node -e` (perl without `-Mutf8` silently matched nothing); an `i18n:apply --set key=value` would cover it. (fr, ru,
+  vi, zh, zh-Hant, de)
+- Custom themes, matcher: Dutch and German separable verbs (`Werk macOS bij` against accept `werk bij`) need a
+  split-particle form; a word-start anchor in `accept` would stop uk `тем` from also matching `систем` (ru asks the
+  same); an inflected ruling form (de `im dunklen Erscheinungsbild`) drifted from the chosen nominative. (nl, uk, ru,
+  de)
+- Custom themes, es-419: the forks this batch needed (`Ajustes`, `sitio`, `no se ha podido`, `añadir`) surfaced only
+  when `i18n-es-overlay.test.ts` failed; an es `--dry-run` naming the values that need a fork would save the cycle. The
+  overlay run's 45 "not covered" keys read like a warning. (es)
 - Sync batch (#1721): no locale can clear a `term-consistency` split from a parallel run, since the allowlist is shared;
   a per-locale allowlist under `docs/i18n/<tag>/` would let each translator finish green (fr, es, cs, pt, ru, uk, vi).
   No tool edits `mechanics.json` (fr hand-edited its `!` pattern for glob negation). Briefs of 290–320 KB took seven or
@@ -258,9 +298,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   (a label that gained a per-OS branch dragged four Windows pointers along), appear nowhere in the brief. List both. A
   register fix pulled seven such keys in through `term-consistency`. (hu, sv, pt, uk, fr, cs, vi)
 - `--help` fails on `i18n:term`, `i18n:values`, and `i18n:apply` (unknown option); `i18n:values --keys` aborts on one
-  unmatched glob and has no `--grep <English text>`; the scoped `check-locale` doesn't print the locale-wide drift count
-  a translator must not grow; the brief doesn't say `i18n:apply` takes keys outside `keys.txt`, nor how to keep an empty
-  per-OS branch. (all, nl, uk, de, cs)
+  unmatched glob (again in the custom-themes wave: cs, hu, zh), `--lang` aborts on one locale without a catalog (sv
+  `nb`, vi `ja`), and it has no `--grep <English text>`; the scoped `check-locale` doesn't print the locale-wide drift
+  count a translator must not grow; the brief doesn't say `i18n:apply` takes keys outside `keys.txt`, nor how to keep an
+  empty per-OS branch. (all, nl, uk, de, cs)
 - Parallel runs: the `--parallel` block doesn't say whether `i18n-term-consistency-allowlist.json` counts as shared;
   this batch let each translator add a reasoned entry for its own locale. (fr)
 - `decisions.md`: no tool edits it, so es, nl, sv, vi, and zh replaced entries with one-off Python or `sed`. An

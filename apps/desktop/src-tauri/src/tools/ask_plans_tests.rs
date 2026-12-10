@@ -129,6 +129,7 @@ fn setting() -> SettingDescription {
         mcp_settable: json!(true),
         sensitive: false,
         locked: false,
+        set_by_theme: false,
         invalid: None,
         old_value_label: None,
         new_value_label: None,
@@ -326,6 +327,21 @@ fn a_locked_setting_refuses_before_any_question() {
     assert_eq!(
         refusal_of(setting_plan("x", &json!("Vim"), Some(described), no_app)),
         json!("managedByOrganization")
+    );
+}
+
+#[test]
+fn a_setting_the_theme_decides_refuses_before_any_question() {
+    // An ask-free setting too: the refusal comes before the no-ask shortcut, or the write would
+    // land and change nothing on screen.
+    let described = SettingDescription {
+        set_by_theme: true,
+        ask_free: true,
+        ..setting()
+    };
+    assert_eq!(
+        refusal_of(setting_plan("theme.mode", &json!("dark"), Some(described), no_app)),
+        json!("setByTheme")
     );
 }
 

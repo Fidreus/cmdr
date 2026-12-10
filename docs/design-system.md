@@ -130,20 +130,21 @@ Note: blog code blocks use a dark syntax theme regardless of page mode; they kee
 
 ### Semantic colors
 
-| Token                           | Light                   | Dark                       | Role                                                                                |
-| ------------------------------- | ----------------------- | -------------------------- | ----------------------------------------------------------------------------------- |
-| `--color-allow`                 | `#2e7d32`               | `#66bb6a`                  | Success, granted                                                                    |
-| `--color-error`                 | `#d32f2f`               | `#f44336`                  | Error, destructive (for borders, badges, icons)                                     |
-| `--color-error-text`            | `#b91c1c`               | `#fca5a5`                  | Error text, dark/light enough to meet 4.5:1 on `--color-error-bg` and similar tints |
-| `--color-error-bg`              | `#fef2f2`               | `#450a0a`                  | Error background fill                                                               |
-| `--color-error-border`          | `#fecaca`               | `#7f1d1d`                  | Error container border                                                              |
-| `--color-warning`               | `#e65100`               | `#f5a623`                  | Caution (for borders, badges, icons)                                                |
-| `--color-warning-text`          | `#9a3412`               | `#fdba74`                  | Warning text (see `--color-error-text` rationale)                                   |
-| `--color-warning-bg`            | `rgba(230, 81, 0, 0.1)` | `rgba(245, 166, 35, 0.15)` | Warning background fill                                                             |
-| `--color-selection-fg-primary`  | `#cc0000`               | `#ffa0a0`                  | Selected (marked) file text                                                         |
-| `--color-selection-fg-cursor`   | `#a30000`               | `#ffb3b3`                  | Selected file text on the cursor row                                                |
-| `--color-selection-fg-fallback` | `--color-text-primary`  | `--color-text-primary`     | Selected cursor row in the one corner no red clears AA (see below)                  |
-| `--color-selection-bg`          | `rgba(0, 0, 0, 0.05)`   | `rgba(0, 0, 0, 0.33)`      | Selected-row darkening, translucent so a pane tint shows through                    |
+| Token                                   | Light                         | Dark                          | Role                                                                                |
+| --------------------------------------- | ----------------------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+| `--color-allow`                         | `#2e7d32`                     | `#66bb6a`                     | Success, granted                                                                    |
+| `--color-error`                         | `#d32f2f`                     | `#f44336`                     | Error, destructive (for borders, badges, icons)                                     |
+| `--color-error-text`                    | `#b91c1c`                     | `#fca5a5`                     | Error text, dark/light enough to meet 4.5:1 on `--color-error-bg` and similar tints |
+| `--color-error-bg`                      | `#fef2f2`                     | `#450a0a`                     | Error background fill                                                               |
+| `--color-error-border`                  | `#fecaca`                     | `#7f1d1d`                     | Error container border                                                              |
+| `--color-warning`                       | `#e65100`                     | `#f5a623`                     | Caution (for borders, badges, icons)                                                |
+| `--color-warning-text`                  | `#9a3412`                     | `#fdba74`                     | Warning text (see `--color-error-text` rationale)                                   |
+| `--color-warning-bg`                    | `rgba(230, 81, 0, 0.1)`       | `rgba(245, 166, 35, 0.15)`    | Warning background fill                                                             |
+| `--color-selection-fg-primary`          | `#cc0000`                     | `#ffa0a0`                     | Selected (marked) file text                                                         |
+| `--color-selection-fg-cursor`           | `#a30000`                     | `#ffb3b3`                     | Selected file text on the cursor row                                                |
+| `--color-selection-fg-cursor-unfocused` | `--color-selection-fg-cursor` | `--color-selection-fg-cursor` | Selected file text under the other pane's cursor (a theme's own red)                |
+| `--color-selection-fg-fallback`         | `--color-text-primary`        | `--color-text-primary`        | Selected cursor row in the one corner no red clears AA (see below)                  |
+| `--color-selection-bg`                  | `rgba(0, 0, 0, 0.05)`         | `rgba(0, 0, 0, 0.33)`         | Selected-row darkening, translucent so a pane tint shows through                    |
 
 **When to use the `-text` variants:** use `--color-error-text` / `--color-warning-text` for `color:` on text rendered on
 a same-hue tinted bg (or any bg where 4.5:1 isn't guaranteed). Use `--color-error` / `--color-warning` for
@@ -240,10 +241,80 @@ When a file is **selected**, the tiers mix `--color-text-secondary` toward `--co
 TB is the full selection red), and the date column turns `--color-selection-fg` too, so "selected = red" holds across
 name, size, and date. The None palette flattens every selected tier to `--color-selection-fg`.
 
-### Header background
+### Pane surfaces
 
-The file list's column header (`FullListHeader.svelte`) sits on `--color-bg-secondary` (`#f5f5f5` / `#2a2a2a`), the same
-tone as other headers and sidebars. It has no token of its own.
+The file pane paints its canvas, text, and chrome bands through its own tokens, so a custom theme
+([#1632](https://github.com/getcmdr/cmdr/issues/1632)) can color the panes apart from the rest of the window. In the
+house look each is a `var()` alias of the token it stands for, so it follows every variant block (dark, Increase
+contrast, the Windows look) with no entry of its own. A new pane surface reads these tokens.
+
+- `--color-pane-base-bg` (= `--color-bg-primary`): the pane canvas, the base the volume tint mixes into
+  (`volume-tint.svelte.ts`, `FilePane`'s `--color-pane-bg`).
+- `--color-pane-fg` (= `--color-text-primary`): file names and any default-colored text on the canvas (`FilePane`'s
+  `.content`), plus the full-strength text a cursor row returns to (restricted rows, age-tinted dates).
+- `--color-pane-text-muted` (= `--color-text-secondary`): Full's extension, folder size, `≥` prefix, and date cells,
+  plus the size and date tiers under their None palettes (`FullList` re-points those tiers on its container). Under a
+  theme that colors its panes it's completion's `pane-text-muted` (the pane text stepped toward the pane canvas,
+  `crates/cmdr-theme/DETAILS.md` § Completion), lifted by Increase contrast as the window's is; a theme that colors
+  neither keeps the window's muted text exactly.
+- `--color-pane-text-quiet` (= `--color-text-quiet`): hidden and restricted names (`FullList`, `BriefList`).
+  `TypeToJumpIndicator` and the sidebar keep the window's token: they sit on the window's surfaces.
+- `--color-pane-cursor-inactive` (= `--color-cursor-inactive`): the unfocused pane's cursor fill (`app-file-list.css`).
+  The transfer tree and the queue keep the window's token.
+- `--color-pane-stripe` (= `--color-bg-stripe`): striped rows. Acknowledgements and the markdown view keep the window's.
+- `--color-pane-accent-pop` / `--color-pane-control-border` (= `--color-accent-pop` / `--color-control-border`): what
+  the focused and unfocused cursor hairlines step to under Increase contrast and Differentiate without color. Only the
+  theme layer points the hairlines at them; the house hairlines read the window tokens, which these equal.
+- Under a theme, each twin is its window token's formula with `--theme-text` / `--theme-background` swapped for the
+  pane's (`app-theme.css`'s header), and the pane-only selection reds (`--color-selection-fg-cursor`, Increase
+  contrast's `-primary`) and the marked size tiers (`--color-size-*-selected`) mix toward the pane's text too. The file
+  viewer's selected text reads its own `--color-viewer-selection-fg` (= `--color-selection-fg-primary`), since it sits
+  on the window: completion fits a red for each canvas.
+- `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
+  (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
+  active sort column keep the shared hover fill and accent text.
+- `--color-pane-footer-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the selection summary
+  (`SelectionInfo`).
+- `--color-function-keys-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-primary`): the function-key bar.
+- `--color-cursor-fg`: the focused cursor row's text. It has NO house value: only a theme sets it (its `cursor-text`),
+  and the rows read it as `var(--color-cursor-fg, <the cell's own color>)`, so in the house look every cell keeps its
+  own color. That fallback is the mechanism, the one sanctioned exception to stylelint's no-fallback rule
+  (`app-file-list.css`, `FullList.svelte`). A selected row keeps the selection's cursor red.
+
+`--color-info` (= `--color-toast-info-icon`, `#3d77e4` / `#5782f0`) is the informational hue, which the info toast's
+icon fills with. The contrast checker's house snapshot pins each alias equal to its source in every look
+(`scripts/check-a11y-contrast/README.md` § House snapshot).
+
+### The theme layer
+
+A custom theme ([#1632](https://github.com/getcmdr/cmdr/issues/1632)) recolors the app through the pieces below; the
+house look in `app.css` never moves. Why this shape, and the other design decisions: `crates/cmdr-theme/DETAILS.md` §
+Design decisions.
+
+- **Inputs**: one `--theme-<key>` per theme key, written inline on `<html>` by the theme module with `data-theme`, plus
+  completion's derived inputs (contrast picks like `--theme-danger-text`) and house anchors (`--theme-house-*`). Names
+  come only from `lib/theme/theme-keys.generated.json`, which `cmdr-theme`'s key table generates.
+- **The derived sheet**, `apps/desktop/src/app-theme.css`: every themeable token as a formula of the inputs, scoped to
+  `:root[data-theme]`, so with no theme nothing in it matches. An explicit key wins first
+  (`var(--theme-surface-raised, <formula>)`).
+- **House anchors**: a formula that misses its hand-tuned house value is wrapped as
+  `var(--theme-house-<id>, <formula>)`, and completion writes the house value while every input the formula reads is the
+  house's. So the house inputs reproduce the house look exactly, and a one-line theme moves only what reads that line.
+  The anchor table is generated from the sheet and the house snapshot (`crates/cmdr-theme/DETAILS.md` § House anchors).
+- **Variant blocks**: the sheet's blocks are `(0,2,0)` and up, so they beat `html.increase-contrast` and tie the Windows
+  look, winning on source order (the sheet loads last). So the sheet carries its own block for each house variant that
+  touches one of its tokens: dark (`:root[data-theme='dark']`, keyed on the mode the theme paints, never on
+  `prefers-color-scheme`, since a forcing `appearance` picks it whatever the OS says), Increase contrast (both modes),
+  Differentiate without color, Reduce transparency (re-pointing with `var()`s, like the house), the Rainbow sizes and
+  Wilting dates, and the Windows look. Mica's `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder
+  tag dots, volume tint swatches, the reference accents, the checkerboard, shadows and scrims, the black or white
+  overlays, and the native controls (which still follow the theme's accent through `--color-accent`).
+
+Adding a themeable token: give it a key in `cmdr-theme`'s table (or derive it from existing inputs), declare it in
+`app-theme.css` in every block whose house variant touches it, then run the contrast checker's Go tests. Its parity test
+names any look where the formula misses the house value: tune the formula, or wrap it in an anchor and re-bless the
+anchor table, then `cmdr-theme`'s generated files (`scripts/check-a11y-contrast/README.md` § Theme layer). A Vitest
+(`app-theme.test.ts`) fails on a key whose token the sheet doesn't declare or whose input it doesn't read.
 
 ## Typography
 
@@ -256,6 +327,12 @@ tone as other headers and sidebars. It has no token of its own.
 
 The Windows look swaps the font, the 16px step, and the transitions for WinUI's (`apps/desktop/src/DETAILS.md` §
 Typography and motion).
+
+**The pane font.** File pane rows (Full and Brief) render in `--font-pane` (default `var(--font-system)`) at
+`--font-size-pane` and `--font-weight-pane` (default `var(--font-weight-regular)`), never in `--font-system` directly. A
+custom theme writes these three, plus `--font-system` and `--font-mono`, inline (`apps/desktop/src/lib/theme/DETAILS.md`
+§ Fonts); the width measurers read the resolved tokens, so Brief and Full measure the face the rows draw
+(`apps/desktop/src/lib/font-metrics/DETAILS.md` § Theme fonts and the font ID).
 
 **Type scale.** Fixed `px`, not `rem`: the app scales with macOS display settings, not browser font preferences.
 `html { font-size: 16px }` is hardcoded to establish `1rem = 16px`. Every text surface (dialogs, wizard panels, the
@@ -535,7 +612,7 @@ vertical rhythm.
 **Cursor highlight:**
 
 - Focused pane: `background: var(--color-cursor-active)` (the accent at 20% opacity)
-- Unfocused pane: `background: var(--color-cursor-inactive)` (neutral, no accent)
+- Unfocused pane: `background: var(--color-pane-cursor-inactive)` (neutral, no accent)
 - Focused pane: a solid 1px `--color-cursor-outline` hairline (the accent at 35%). Unfocused pane: the same solid
   hairline in a faint gray `--color-cursor-outline-unfocused` (`--color-control-border` at 35%), so the accent marks the
   focused pane. Both with `--radius-sm` corners (`app-file-list.css`). By default the panes differ by hue, the fills

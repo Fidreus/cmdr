@@ -1,0 +1,717 @@
+{
+  "$comment": "Generated from cmdr-theme's key table by its drift tests; rewrite with CMDR_BLESS_GOLDEN=1. Don't edit by hand.",
+  "builtIns": [
+    {
+      "description": "Blue panes and cyan text, inspired by Norton Commander.",
+      "id": "retro-blue",
+      "name": "Retro blue",
+      "source": "#:schema https://getcmdr.com/theme.schema.json\nname = \"Retro blue\"\ndescription = \"Blue panes and cyan text, inspired by Norton Commander.\"\nappearance = \"dark\"\n\nbackground = \"#0000aa\" # also the viewer and dialogs\nsurface = \"#000080\" # tab bar, title bar, toasts: Norton's cyan bars can't carry the cyan text\ntext = \"#55ffff\" # 10.8:1 on the blue\ntext-muted = \"#00dcdc\"\nborder = \"#55ffff\"\ncontrol-border = \"#55ffff\" # cyan box edges, as Norton drew them\naccent = \"#00aaaa\"\ncursor = \"#00aaaa\" # a solid bar\ncursor-outline = \"#55ffff\" # lifts the bar off a tinted pane\ncursor-text = \"#000000\" # 7.3:1 on cyan\ncursor-unfocused = \"transparent\"\nselection-text = \"#ffff55\" # 12.4:1 on the blue\nselection-cursor-text = \"#000000\"\nhighlight = \"#aa5500\"\npane-header-background = \"#0000aa\"\npane-header-text = \"#ffff55\"\nfunction-keys-background = \"#000000\"\nfunction-keys-text = \"#55ffff\"\ndialog-background = \"#0000aa\"\n\n# Monospace faces for macOS first, then Windows and Linux, so every OS gets a real one.\npane-font = \"ui-monospace, 'SF Mono', Menlo, Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace\"\npane-font-size = 14\n"
+    },
+    {
+      "description": "White panes in gray chrome with a navy cursor bar, inspired by Total Commander.",
+      "id": "classic-gray",
+      "name": "Classic gray",
+      "source": "#:schema https://getcmdr.com/theme.schema.json\nname = \"Classic gray\"\ndescription = \"White panes in gray chrome with a navy cursor bar, inspired by Total Commander.\"\n\n[light]\nbackground = \"#ffffff\"\nsurface = \"#f0f0f0\"\ntext = \"#000000\"\ntext-muted = \"#505050\"\nborder = \"#a0a0a0\"\naccent = \"#000080\"\ncursor = \"#000080\"\ncursor-text = \"#ffffff\" # 16:1\ncursor-unfocused = \"#e4e4e4\" # light enough for the red marks on it\nselection-text = \"#b00000\" # #ff0000 is only 4:1 on white; this reads on the navy accent's tint too\nselection-cursor-text = \"#ff8080\" # 6.6:1 on navy\n\n[dark]\nbackground = \"#1e1e1e\" # the house dark canvas: a field selection still fits between it and the text\nsurface = \"#2b2b2b\"\ntext = \"#e6e6e6\"\ntext-muted = \"#b8b8b8\" # its faint step still reads on the raised surface\nborder = \"#4a4a4a\"\naccent = \"#3a6ea5\"\ncursor = \"#3a6ea5\"\ncursor-outline = \"#8fb4e0\" # lifts the bar off a tinted pane\ncursor-text = \"#ffffff\"\ncursor-unfocused = \"#3a3a3a\"\nselection-text = \"#ff8080\"\n"
+    }
+  ],
+  "keys": [
+    {
+      "default": null,
+      "doc": "The theme's name, as the theme list shows it.",
+      "group": "metadata",
+      "key": "name",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "text"
+    },
+    {
+      "default": null,
+      "doc": "A sentence about the theme.",
+      "group": "metadata",
+      "key": "description",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "text"
+    },
+    {
+      "default": null,
+      "doc": "Who made the theme.",
+      "group": "metadata",
+      "key": "author",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "text"
+    },
+    {
+      "default": null,
+      "doc": "\"light\" or \"dark\" sets the app's appearance while the theme is on; \"system\" (the default) follows the system setting. A theme with a dark background should set \"dark\", so menus and native controls match it.",
+      "group": "metadata",
+      "key": "appearance",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "appearance"
+    },
+    {
+      "default": null,
+      "doc": "A built-in theme to start from (\"retro-blue\" or \"classic-gray\"). Your keys go on top.",
+      "group": "metadata",
+      "key": "extends",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "builtInId"
+    },
+    {
+      "default": {
+        "dark": "#1e1e1e",
+        "light": "#ffffff",
+        "type": "colors"
+      },
+      "doc": "The window canvas: content areas, the viewer, and the compare window. Needs a solid color, since it also fills the window.",
+      "group": "core",
+      "key": "background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "opaqueColor"
+    },
+    {
+      "default": {
+        "dark": "#2a2a2a",
+        "light": "#f5f5f5",
+        "type": "colors"
+      },
+      "doc": "The frame around the content: the title bar, tab bar, column headers, footers, and cards.",
+      "group": "core",
+      "key": "surface",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#dddddd",
+        "light": "#262626",
+        "type": "colors"
+      },
+      "doc": "Main text.",
+      "group": "core",
+      "key": "text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#c4c4c4",
+        "light": "#666666",
+        "type": "colors"
+      },
+      "doc": "Quieter text: labels, sizes, and dates.",
+      "group": "core",
+      "key": "text-muted",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#444444",
+        "light": "#dddddd",
+        "type": "colors"
+      },
+      "doc": "Lines between areas.",
+      "group": "core",
+      "key": "border",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "type": "appColor"
+      },
+      "doc": "The app color: buttons, focus, and the cursor. \"system\" follows the system accent color. Leave it out to keep the App color setting.",
+      "group": "core",
+      "key": "accent",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "accentColor"
+    },
+    {
+      "default": {
+        "dark": "#1e1e1e",
+        "light": "#ffffff",
+        "type": "colors"
+      },
+      "doc": "The file list's canvas. Defaults to background.",
+      "group": "core",
+      "key": "pane-background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#dddddd",
+        "light": "#262626",
+        "type": "colors"
+      },
+      "doc": "Item names in the file list. Defaults to text.",
+      "group": "core",
+      "key": "pane-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ffc20633",
+        "light": "#d4a00633",
+        "type": "colors"
+      },
+      "doc": "The cursor bar in the focused pane. Defaults to the accent at 20%. An opaque color makes a solid bar.",
+      "group": "core",
+      "key": "cursor",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "type": "unset"
+      },
+      "doc": "Text on the cursor row. Leave it out to keep each column's own color.",
+      "group": "core",
+      "key": "cursor-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#33333366",
+        "light": "#e8e8e866",
+        "type": "colors"
+      },
+      "doc": "The cursor bar in the other pane. \"transparent\" is fine: a thin outline still marks the spot.",
+      "group": "core",
+      "key": "cursor-unfocused",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ffa0a0",
+        "light": "#cc0000",
+        "type": "colors"
+      },
+      "doc": "Names of selected items.",
+      "group": "core",
+      "key": "selection-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#66bb6a",
+        "light": "#2e7d32",
+        "type": "colors"
+      },
+      "doc": "Good news: done, allowed, added.",
+      "group": "core",
+      "key": "success",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#f5a623",
+        "light": "#e65100",
+        "type": "colors"
+      },
+      "doc": "Heads-up messages.",
+      "group": "core",
+      "key": "warning",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#f44336",
+        "light": "#d32f2f",
+        "type": "colors"
+      },
+      "doc": "Problems and destructive actions.",
+      "group": "core",
+      "key": "danger",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#5782f0",
+        "light": "#3d77e4",
+        "type": "colors"
+      },
+      "doc": "Neutral notes and tips.",
+      "group": "core",
+      "key": "info",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ffd564e6",
+        "light": "#ffd50066",
+        "type": "colors"
+      },
+      "doc": "Search matches.",
+      "group": "core",
+      "key": "highlight",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#333333",
+        "light": "#e8e8e8",
+        "type": "colors"
+      },
+      "doc": "Raised surfaces like hovered buttons. Derived from surface and text.",
+      "group": "advanced",
+      "key": "surface-raised",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#232323",
+        "light": "#ebebeb",
+        "type": "colors"
+      },
+      "doc": "Dialog backgrounds. Derived from surface.",
+      "group": "advanced",
+      "key": "dialog-background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#1e1e1e",
+        "light": "#e6e6e6",
+        "type": "colors"
+      },
+      "doc": "Tabs that aren't selected. Derived from surface.",
+      "group": "advanced",
+      "key": "tab-inactive",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#aaaaaa",
+        "light": "#666666",
+        "type": "colors"
+      },
+      "doc": "The quietest text: hints and placeholders. Derived from text-muted.",
+      "group": "advanced",
+      "key": "text-faint",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#555555",
+        "light": "#bbbbbb",
+        "type": "colors"
+      },
+      "doc": "Lines that need to stand out. Derived from border and text.",
+      "group": "advanced",
+      "key": "border-strong",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#333333",
+        "light": "#e8e8e8",
+        "type": "colors"
+      },
+      "doc": "Faint dividers. Derived from border and background.",
+      "group": "advanced",
+      "key": "border-subtle",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#808080",
+        "light": "#858585",
+        "type": "colors"
+      },
+      "doc": "Outlines of fields, checkboxes, and buttons. Kept at 3:1 against the background.",
+      "group": "advanced",
+      "key": "control-border",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ffb3b3",
+        "light": "#a30000",
+        "type": "colors"
+      },
+      "doc": "A selected item's name under the cursor. Derived from selection-text.",
+      "group": "advanced",
+      "key": "selection-cursor-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ffc20659",
+        "light": "#d4a00659",
+        "type": "colors"
+      },
+      "doc": "The thin line around the cursor bar. Derived from cursor.",
+      "group": "advanced",
+      "key": "cursor-outline",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ff9664e6",
+        "light": "#ff963299",
+        "type": "colors"
+      },
+      "doc": "The search match you're on. Derived from highlight and warning.",
+      "group": "advanced",
+      "key": "highlight-current",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#4dd0e1",
+        "light": "#0d7c8a",
+        "type": "colors"
+      },
+      "doc": "Git history views.",
+      "group": "advanced",
+      "key": "portal",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#5b80b2",
+        "light": "#7892c1",
+        "type": "colors"
+      },
+      "doc": "Changed lines when comparing files.",
+      "group": "advanced",
+      "key": "diff-modified",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#5a8f61",
+        "light": "#639f63",
+        "type": "colors"
+      },
+      "doc": "Added lines when comparing files.",
+      "group": "advanced",
+      "key": "diff-inserted",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#7a7a7a",
+        "light": "#919191",
+        "type": "colors"
+      },
+      "doc": "Removed lines when comparing files.",
+      "group": "advanced",
+      "key": "diff-deleted",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#44bb44",
+        "light": "#097309",
+        "type": "hue"
+      },
+      "doc": "Sizes under 1 KB, with the Rainbow size colors.",
+      "group": "advanced",
+      "key": "size-bytes",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#f0c000",
+        "light": "#806300",
+        "type": "hue"
+      },
+      "doc": "Sizes in KB, with the Rainbow size colors.",
+      "group": "advanced",
+      "key": "size-kb",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ff8c00",
+        "light": "#9a4800",
+        "type": "hue"
+      },
+      "doc": "Sizes in MB, with the Rainbow size colors.",
+      "group": "advanced",
+      "key": "size-mb",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#ff4444",
+        "light": "#c01e1e",
+        "type": "hue"
+      },
+      "doc": "Sizes in GB, with the Rainbow size colors.",
+      "group": "advanced",
+      "key": "size-gb",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#c060ff",
+        "light": "#7a30b0",
+        "type": "hue"
+      },
+      "doc": "Sizes in TB, with the Rainbow size colors.",
+      "group": "advanced",
+      "key": "size-tb",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#5fd16a",
+        "light": "#097309",
+        "type": "hue"
+      },
+      "doc": "The newest dates, with the Wilting date colors.",
+      "group": "advanced",
+      "key": "age-fresh",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#a8d040",
+        "light": "#7e7800",
+        "type": "hue"
+      },
+      "doc": "Recent dates, with the Wilting date colors.",
+      "group": "advanced",
+      "key": "age-recent",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#dcc24a",
+        "light": "#8a5a00",
+        "type": "hue"
+      },
+      "doc": "Older dates, with the Wilting date colors.",
+      "group": "advanced",
+      "key": "age-aging",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#d49858",
+        "light": "#6e2a08",
+        "type": "hue"
+      },
+      "doc": "The oldest dates, with the Wilting date colors.",
+      "group": "advanced",
+      "key": "age-old",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#2a2a2a",
+        "light": "#f5f5f5",
+        "type": "colors"
+      },
+      "doc": "Column headers. Defaults to surface.",
+      "group": "paneChrome",
+      "key": "pane-header-background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#c4c4c4",
+        "light": "#666666",
+        "type": "colors"
+      },
+      "doc": "Column header labels. Defaults to text-muted.",
+      "group": "paneChrome",
+      "key": "pane-header-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#2a2a2a",
+        "light": "#f5f5f5",
+        "type": "colors"
+      },
+      "doc": "The selection summary under each pane. Defaults to surface.",
+      "group": "paneChrome",
+      "key": "pane-footer-background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#c4c4c4",
+        "light": "#666666",
+        "type": "colors"
+      },
+      "doc": "Text in the selection summary. Defaults to text-muted.",
+      "group": "paneChrome",
+      "key": "pane-footer-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#2a2a2a",
+        "light": "#f5f5f5",
+        "type": "colors"
+      },
+      "doc": "The function-key bar. Defaults to surface.",
+      "group": "paneChrome",
+      "key": "function-keys-background",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "dark": "#dddddd",
+        "light": "#262626",
+        "type": "colors"
+      },
+      "doc": "Labels on the function-key bar. Defaults to text.",
+      "group": "paneChrome",
+      "key": "function-keys-text",
+      "modeSections": true,
+      "range": null,
+      "valueKind": "color"
+    },
+    {
+      "default": {
+        "type": "platformFont"
+      },
+      "doc": "The app's font, as a list like \"'Inter', sans-serif\". Dialogs, Settings, and menus use it.",
+      "group": "font",
+      "key": "font",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "fontStack"
+    },
+    {
+      "default": {
+        "type": "platformFont"
+      },
+      "doc": "The file list's font. Defaults to font.",
+      "group": "font",
+      "key": "pane-font",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "fontStack"
+    },
+    {
+      "default": {
+        "type": "number",
+        "value": 13
+      },
+      "doc": "The file list's text size in pixels at 100% text size, 9 to 24. The Text size setting still scales it.",
+      "group": "font",
+      "key": "pane-font-size",
+      "modeSections": false,
+      "range": [9, 24],
+      "valueKind": "integer"
+    },
+    {
+      "default": {
+        "type": "number",
+        "value": 400
+      },
+      "doc": "The file list's font weight, 100 to 900. 400 is regular, 700 is bold.",
+      "group": "font",
+      "key": "pane-font-weight",
+      "modeSections": false,
+      "range": [100, 900],
+      "valueKind": "integer"
+    },
+    {
+      "default": {
+        "type": "platformFont"
+      },
+      "doc": "The monospace font for the viewer, code, and paths.",
+      "group": "font",
+      "key": "mono-font",
+      "modeSections": false,
+      "range": null,
+      "valueKind": "fontStack"
+    }
+  ],
+  "reservedPrefix": "file-type-",
+  "schemaUrl": "https://getcmdr.com/theme.schema.json"
+}

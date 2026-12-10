@@ -22,9 +22,9 @@
   "@settings.appearance.language.keywords": {
     "description": "Search keywords for the “Language” setting (settings.appearance.language.label) in Settings > Appearance > Colors and formats. What it does: picks the language Cmdr’s menus, dialogs, and settings appear in. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.theme.mode.label": "Theme mode",
+  "settings.theme.mode.label": "Light or dark mode",
   "@settings.theme.mode.label": {
-    "description": "Label for the theme picker in Settings > Appearance > Colors and formats. Lets the user choose light, dark, or follow-the-system appearance.",
+    "description": "Label for the light/dark/system switch on the Theme card in Settings > Appearance > Colors and formats. Its three options (Light, Dark, System) pick always light, always dark, or follow the system. Not the color-theme picker one row above (settings.theme.active.label, “Theme”): the label names the two modes so it reads apart from it. Many languages use the OS’s own word for the light/dark appearance setting, as long as it doesn’t repeat the Appearance section’s name.",
     "screenshot": "settings-appearance.png"
   },
   "settings.theme.mode.opt.light": "Light",
@@ -44,7 +44,195 @@
   },
   "settings.theme.mode.keywords": "theme, dark, light, mode, appearance, color",
   "@settings.theme.mode.keywords": {
-    "description": "Search keywords for the “Theme mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Light or dark mode” setting (settings.theme.mode.label) in Settings > Appearance > Colors and formats. What it does: switches Cmdr between light and dark looks, or follows the Mac’s setting. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.theme.active.label": "Theme",
+  "@settings.theme.active.label": {
+    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Light or dark mode” (settings.theme.mode.label). Short, one word if possible."
+  },
+  "settings.theme.active.description": "Paint Cmdr with a built-in theme or your own theme file.",
+  "@settings.theme.active.description": {
+    "description": "Description under the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. A theme sets Cmdr's colors and fonts; a theme file is a text file the user edits in their own editor. One short sentence."
+  },
+  "settings.theme.active.keywords": "color scheme, palette, colors, custom, skin, retro",
+  "@settings.theme.active.keywords": {
+    "description": "Search keywords for the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. What it does: picks a color theme (Cmdr’s own look, a built-in theme, or a theme file the person wrote). Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.theme.option.house": "Cmdr",
+  "@settings.theme.option.house": {
+    "description": "The first row of the “Theme” dropdown: Cmdr’s own look, the default. “Cmdr” is the app’s name; keep it as is."
+  },
+  "settings.theme.option.builtIn.retroBlue": "Retro blue",
+  "@settings.theme.option.builtIn.retroBlue": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with blue panes and cyan text, in the style of classic DOS file managers. A descriptive name, not a brand: translate it as a short, plain description (“retro” plus the color). Sentence case."
+  },
+  "settings.theme.option.builtIn.classicGray": "Classic gray",
+  "@settings.theme.option.builtIn.classicGray": {
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with white panes in gray window chrome, in the style of classic Windows file managers. A descriptive name, not a brand: translate it as a short, plain description (“classic” plus the color). Sentence case."
+  },
+  "settings.theme.option.withFileName": "{name} ({fileName})",
+  "@settings.theme.option.withFileName": {
+    "description": "A row of the “Theme” dropdown when two themes share a name, so the person can tell them apart. {name} is the theme’s name as its file states it; {fileName} is the theme file’s name (like my-theme.toml). Keep both placeholders; use your language’s usual way of adding a short aside."
+  },
+  "settings.theme.option.openFolder": "Open themes folder",
+  "@settings.theme.option.openFolder": {
+    "description": "The last row of the “Theme” dropdown, an action rather than a theme: it shows the folder holding the person’s theme files in Cmdr’s file pane. Verb phrase, short."
+  },
+  "settings.theme.createStarter": "Create starter theme",
+  "@settings.theme.createStarter": {
+    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. “Starter” means a starting point to edit: a complete theme file holding today’s colors, ready to change. Not a beginner or minimal theme, and not a template gallery. Verb phrase, short."
+  },
+  "settings.theme.checking": "Checking…",
+  "@settings.theme.checking": {
+    "description": "Placeholder in the “Theme” dropdown for the moment before the list of themes arrives. Short."
+  },
+  "settings.theme.unsupported": "{platform, select, macos {Themes need Safari 16.4 or later. Update macOS to use them.} other {Themes need a newer system web view. Update your system to use them.}}",
+  "@settings.theme.unsupported": {
+    "description": "A note under the disabled “Theme” dropdown on a computer too old for custom themes. The macos branch: the Mac’s Safari is too old (16.4 is the minimum; keep the version number), and updating macOS updates Safari. The other branch covers Windows and Linux, but only Linux reaches it in practice: Windows’ web view (WebView2) updates itself and always has what themes need. On Linux the web view is WebKitGTK, which comes with the system, so updating the system updates it; “system web view” names it the plain way (main.oldWebkit.title names it WebKitGTK). Friendly and practical, no blame."
+  },
+  "settings.theme.setByTheme": "Set by your theme. Pick another theme to change it.",
+  "@settings.theme.setByTheme": {
+    "description": "A note under a setting (the Light/Dark/System switch, or the App color picker) the person can’t change right now because the active color theme sets it. Shown with an info icon under the greyed-out control. “Theme” means the color theme picked in the same card. The same note sits under either control, so its subject varies: avoid a participle or adjective that must agree with it in gender or number (“Your theme sets this” works everywhere)."
+  },
+  "settings.theme.accentFromTheme": "Your theme’s color",
+  "@settings.theme.accentFromTheme": {
+    "description": "A third, read-only option in the App color picker, shown (selected, with a color swatch) while the active color theme sets the app’s accent color: it names the theme’s accent color, so keep it apart from the system’s accent-color label beside it. The other two options (the system’s color and Cmdr gold) are greyed out then. Short noun phrase."
+  },
+  "settings.theme.folderProblem.unwritable": "Cmdr couldn’t create the themes folder. Check that Cmdr’s app data folder isn’t read-only.",
+  "@settings.theme.folderProblem.unwritable": {
+    "description": "A toast in Settings after “Open themes folder” or “Create starter theme” when the themes folder couldn’t be created or written to. The themes folder lives in Cmdr’s app data folder."
+  },
+  "settings.theme.folderProblem.timedOut": "The disk took too long to answer. Try again in a moment.",
+  "@settings.theme.folderProblem.timedOut": {
+    "description": "A toast in Settings after “Open themes folder” or “Create starter theme” when the disk didn’t respond in time."
+  },
+  "settings.theme.status.clean": "No problems in <code>{fileName}</code>. Each save shows up here.",
+  "@settings.theme.status.clean": {
+    "description": "The status line under the “Theme” picker when the selected theme file has no problems. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The line updates live whenever the person saves the file in their text editor."
+  },
+  "settings.theme.status.problemCount": "{count, plural, =1 {One thing to fix in <code>{fileName}</code>:} one {{countText} thing to fix in <code>{fileName}</code>:} other {{countText} things to fix in <code>{fileName}</code>:}}",
+  "@settings.theme.status.problemCount": {
+    "description": "The heading over the list of problems under the “Theme” picker, for a theme file the person wrote. {countText} is the number, already formatted; {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The problems follow, one per line."
+  },
+  "settings.theme.status.oneMode": "{missing, select, light {This theme only has dark colors, so in light mode Cmdr shows its own look.} other {This theme only has light colors, so in dark mode Cmdr shows its own look.}}",
+  "@settings.theme.status.oneMode": {
+    "description": "A note under the “Theme” picker for a theme that has colors for only one of light and dark mode. {missing} is the mode it has no colors for; in that mode Cmdr shows its built-in look. “Its own look” is Cmdr’s default theme, the “Cmdr” row of the Theme dropdown (settings.theme.option.house), not the Appearance settings section: keep the two apart in languages where “look” and “Appearance” share a word. Each branch is complete as written."
+  },
+  "settings.theme.status.position": "Line {lineText}, column {columnText}:",
+  "@settings.theme.status.position": {
+    "description": "A prefix before one problem in a theme file, saying where it is: the line and column, counted from 1, as a text editor shows a position (a column is a character position in the line, not a column of the file list). {lineText} and {columnText} are numbers, already formatted. The problem’s description follows after a space."
+  },
+  "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> has a problem} one {<code>{fileName}</code> has {countText} problem} other {<code>{fileName}</code> has {countText} problems}}",
+  "@settings.theme.toast.title": {
+    "description": "The first line of a toast that appears right after the person saves their theme file with a mistake in it. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>; {countText} is the number of problems, already formatted. The first problem follows on the next line. Everything else in the theme still applies."
+  },
+  "settings.theme.toast.more": "{count, plural, =1 {And one more.} one {And {countText} more.} other {And {countText} more.}}",
+  "@settings.theme.toast.more": {
+    "description": "A line in the theme-problem toast when the theme file has more problems than the toast shows. {countText} is how many more, already formatted. The “Show all problems” button beside it (settings.theme.toast.showAll) opens the full list in Cmdr’s settings window."
+  },
+  "settings.theme.toast.openFile": "Open file",
+  "@settings.theme.toast.openFile": {
+    "description": "A button in the theme-problem toast: opens the person’s theme file in their text editor, so they can fix the mistake. Verb phrase, short."
+  },
+  "settings.theme.toast.showAll": "Show all problems",
+  "@settings.theme.toast.showAll": {
+    "description": "A button in the theme-problem toast: opens Settings at the Theme picker, which lists every problem in the theme file. It names what it shows (the problems), so it reads apart from macOS’s app-menu “Show All”, which brings back hidden apps: don’t reuse that command’s wording here. Short, a verb phrase."
+  },
+  "settings.theme.problem.syntaxProblem": "This isn’t valid TOML. Check for a missing quote or bracket, or a key that appears twice.",
+  "@settings.theme.problem.syntaxProblem": {
+    "description": "A problem in a theme file: the text isn’t valid TOML (the format theme files use) at this spot. TOML is a format name; keep it."
+  },
+  "settings.theme.problem.unknownKey": "Cmdr doesn’t know <code>{key}</code> and skips that line.",
+  "@settings.theme.problem.unknownKey": {
+    "description": "A problem in a theme file: a key (setting name) the theme format doesn’t have, with no close match. {key} is the key exactly as written, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.unknownKeySuggestion": "Cmdr doesn’t know <code>{key}</code>. Did you mean <code>{suggestion}</code>?",
+  "@settings.theme.problem.unknownKeySuggestion": {
+    "description": "A problem in a theme file: a key (setting name) the theme format doesn’t have, plus the real key it most likely meant (a typo). {key} is the key as written and {suggestion} the real key, both in monospace via <code>; never translate either."
+  },
+  "settings.theme.problem.badColor": "<code>{key}</code> needs a color like <code>#4b8fe0</code>, and <code>{value}</code> isn’t one.",
+  "@settings.theme.problem.badColor": {
+    "description": "A problem in a theme file: the value isn’t a color Cmdr understands. {key} is the setting name and {value} the value as written, both in monospace via <code>; never translate them. #4b8fe0 is an example color code; keep it."
+  },
+  "settings.theme.problem.mustBeOpaque": "<code>{key}</code> needs a solid color, since it also fills the window. Drop the transparency.",
+  "@settings.theme.problem.mustBeOpaque": {
+    "description": "A problem in a theme file: a see-through (translucent) color where only a solid one works. {key} is the setting name, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.badFontStack": "<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>. <code>{value}</code> doesn’t fit that.",
+  "@settings.theme.problem.badFontStack": {
+    "description": "A problem in a theme file: the font list isn’t in the expected form. {key} is the setting name and {value} the value as written, both in monospace via <code>; never translate them. “monospace” is a generic font family name the person types; keep it exactly. A valid list looks like 'SF Mono', monospace inside double quotes."
+  },
+  "settings.theme.problem.outOfRange": "<code>{key}</code> takes a whole number from {minText} to {maxText}.",
+  "@settings.theme.problem.outOfRange": {
+    "description": "A problem in a theme file: a number outside the allowed range. {key} is the setting name, in monospace via <code>; never translate it. {minText} and {maxText} are the smallest and largest allowed numbers, already formatted."
+  },
+  "settings.theme.problem.badValue": "{expected, select, text {<code>{key}</code> takes text in quotes.} appearance {<code>{key}</code> takes <code>light</code>, <code>dark</code>, or <code>system</code>, in quotes.} builtInId {<code>{key}</code> takes a built-in theme’s id in quotes, like <code>retro-blue</code>.} color {<code>{key}</code> takes a color in quotes, like <code>#4b8fe0</code>.} accentColor {<code>{key}</code> takes a color like <code>#4b8fe0</code>, or <code>system</code>, in quotes.} opaqueColor {<code>{key}</code> takes a solid color in quotes, like <code>#4b8fe0</code>.} fontStack {<code>{key}</code> takes a list of font names in quotes, ending in a generic family like <code>monospace</code>.} integer {<code>{key}</code> takes a whole number.} other {<code>{key}</code> takes a section of keys, not a single value.}}",
+  "@settings.theme.problem.badValue": {
+    "description": "A problem in a theme file: the value has the wrong type for its key. {key} is the setting name, in monospace via <code>; never translate it. Each branch says what the key takes. Keep the words in monospace (light, dark, system, retro-blue, #4b8fe0, monospace) exactly: they’re values the person types. “In quotes” means the person wraps the value in straight double quotes in the file."
+  },
+  "settings.theme.problem.notAllowedInSection": "{section, select, light {<code>{key}</code> can’t go under <code>[light]</code>. Move it to the top of the file, above every section.} dark {<code>{key}</code> can’t go under <code>[dark]</code>. Move it to the top of the file, above every section.} other {Cmdr has no <code>{key}</code> section. Move those keys to the top of the file, or under <code>[light]</code> or <code>[dark]</code>.}}",
+  "@settings.theme.problem.notAllowedInSection": {
+    "description": "A problem in a theme file: a key sits where it can’t go. The light and dark branches: a key that only works at the top of the file (fonts, the theme’s name, and so on) sits inside a light or dark section. The other branch: the file opens a section Cmdr doesn’t have. {key} is the setting or section name, in monospace via <code>; never translate it. [light] and [dark] are section headers in the file; keep them exactly."
+  },
+  "settings.theme.problem.unknownBuiltIn": "Cmdr has no built-in theme called <code>{id}</code>.",
+  "@settings.theme.problem.unknownBuiltIn": {
+    "description": "A problem with the selected theme or a theme file’s “extends” line: it names a built-in theme that doesn’t exist (maybe from a newer Cmdr). {id} is the name as written, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.reservedKey": "<code>{key}</code> is reserved for per-type colors, which a later version adds. Cmdr checks it but doesn’t use it yet.",
+  "@settings.theme.problem.reservedKey": {
+    "description": "An informational note about a theme file: the key is reserved for a future feature: per-type colors, which color each file-list row by its file type (images, archives, documents, and so on). “Per-type” means per file type. The key is accepted but has no effect yet. “Which a later version adds” means a future release brings the feature, not adding something to a list. {key} is the setting name, in monospace via <code>; never translate it."
+  },
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {One more problem isn’t listed. Fix these first.} one {{countText} more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
+  "@settings.theme.problem.tooManyProblems": {
+    "description": "Shown after a long list of problems in a theme file: how many more weren’t listed. {countText} is the number, already formatted."
+  },
+  "settings.theme.problem.emptyFile": "The theme file is empty, so Cmdr keeps your last good theme.",
+  "@settings.theme.problem.emptyFile": {
+    "description": "A problem with the selected theme file: it has no content. Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.tooLarge": "The theme file is bigger than {sizeText}, so Cmdr keeps your last good theme.",
+  "@settings.theme.problem.tooLarge": {
+    "description": "A problem with the selected theme file: it’s too large to be a theme. {sizeText} is the size limit, already formatted (256 kB). Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.notText": "The theme file isn’t plain text, so Cmdr keeps your last good theme. Save it as UTF-8 text.",
+  "@settings.theme.problem.notText": {
+    "description": "A problem with the selected theme file: its content isn’t text, or is in an encoding other than UTF-8. UTF-8 is a technical name; keep it. Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.notAFile": "The selected theme isn’t a file Cmdr can read. Pick another theme.",
+  "@settings.theme.problem.notAFile": {
+    "description": "A problem with the selected theme: its name points at something that isn’t a regular file (a folder, say)."
+  },
+  "settings.theme.problem.unreadable": "Cmdr can’t open the theme file right now, so it keeps your last good theme. Check that you can open it yourself.",
+  "@settings.theme.problem.unreadable": {
+    "description": "A problem with the selected theme file: it exists but can’t be read (no permission, or another app locked it). Cmdr keeps showing the colors from the last time the file worked."
+  },
+  "settings.theme.problem.fileMissing": "The theme file is gone, so Cmdr keeps your last good theme. Put it back or pick another theme.",
+  "@settings.theme.problem.fileMissing": {
+    "description": "A problem with the selected theme file: it was deleted or moved away while Cmdr used it. Cmdr keeps showing its last good colors."
+  },
+  "settings.theme.problem.fileRenamed": "The theme file is now called <code>{newName}</code>. Pick it again in the Theme list to keep using it.",
+  "@settings.theme.problem.fileRenamed": {
+    "description": "A note about the selected theme file: someone renamed it, and Cmdr doesn’t follow renames on its own. {newName} is the file’s new name, in monospace via <code>; never translate it. Cmdr keeps showing its last good colors."
+  },
+  "settings.theme.problem.missingAtStartup": "The theme file wasn’t there when Cmdr started. Put it in the themes folder or pick another theme.",
+  "@settings.theme.problem.missingAtStartup": {
+    "description": "A note about the selected theme file: it didn’t exist when the app started (the settings may have come from another computer). Cmdr shows the theme’s last good colors if it has them, else its own look (the default theme, the “Cmdr” row of the Theme dropdown)."
+  },
+  "settings.theme.problem.folderMissing": "There’s no themes folder yet. Choose “Open themes folder”, add your file, then run “Reload theme”.",
+  "@settings.theme.problem.folderMissing": {
+    "description": "A note about the selected theme: the folder that holds theme files doesn’t exist. “Open themes folder” is the last row of the Theme dropdown (settings.theme.option.openFolder); use the same words as that row. “Reload theme” is a command in the command palette (commands.viewReloadTheme.label); use the same words."
+  },
+  "settings.theme.problem.tooManyFiles": "The themes folder holds more theme files than the list can show, so the list shows the first {maxText}.",
+  "@settings.theme.problem.tooManyFiles": {
+    "description": "A note under the Theme picker: the themes folder has too many files, so the dropdown lists only some of them. {maxText} is how many it lists, already formatted. Rephrase freely around it (“so it stops at {maxText}”)."
+  },
+  "settings.theme.problem.fontNotInstalled": "<code>{key}</code> names fonts that aren’t installed (<code>{stack}</code>), so Cmdr uses a fallback font.",
+  "@settings.theme.problem.fontNotInstalled": {
+    "description": "A problem with a theme’s fonts: none of the font names the theme asks for are installed. {key} is the setting name and {stack} the list of fonts it names, both in monospace via <code>; never translate them. A fallback font is the generic family or system font Cmdr shows instead."
+  },
+  "settings.theme.problem.lowContrast": "{pair, select, paneText {Contrast for item names is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} mutedText {Contrast for sizes and dates is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} cursorText {Contrast for the item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionText {Contrast for selected items is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionCursorText {Contrast for a selected item under the cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} selectionUnfocusedCursorText {Contrast for a selected item under the other pane’s cursor is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} errorText {Contrast for problem messages is {ratioText}:1, and {minimumText}:1 or more reads comfortably. Adjust <code>{keys}</code>.} other {Contrast for the outlines of fields and buttons is {ratioText}:1, and {minimumText}:1 or more is easy to see. Adjust <code>{keys}</code>.}}",
+  "@settings.theme.problem.lowContrast": {
+    "description": "A warning about a person’s own theme: some text (or a border) is too faint against its background to read comfortably. Each branch is a complete message naming what’s affected, as it looks on screen (an item is a file or a folder in the file list; problem messages are the notices the app shows in its danger color; the last branch is the outline of text fields, checkboxes, and buttons). {ratioText} and {minimumText} are contrast ratios, already formatted (like 3.2 and 4.5); keep the “:1” after each. {keys} names one setting or several, joined with your language’s “and” (like pane-text and pane-background), in monospace via <code>; never translate it. Write the sentence so it reads for one name or several, without a counted noun before it. The theme still applies; this is advice."
   },
   "settings.appearance.appColor.label": "App color",
   "@settings.appearance.appColor.label": {
@@ -4345,7 +4533,7 @@
   },
   "settings.appearance.card.theme": "Theme",
   "@settings.appearance.card.theme": {
-    "description": "Heading of the Theme card (theme mode + app accent color) in Settings > Appearance > Colors and formats.",
+    "description": "Heading of the Theme card in Settings > Appearance > Colors and formats. The card holds three rows: the Theme picker (a color theme: a built-in or custom file of colors and fonts, settings.theme.active.label), Light or dark mode (light, dark, or follow the system, settings.theme.mode.label), and App color. The heading names the color theme, so use the same word as the Theme picker’s label.",
     "screenshot": "settings-appearance.png"
   },
   "settings.appearance.card.listColoring": "List coloring",

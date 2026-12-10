@@ -134,12 +134,21 @@
         color: var(--color-text-primary);
     }
 
+    /* A custom theme's solid cursor bar brings its own text (`--color-cursor-fg`), as the
+       file list's does; the house look leaves it unset, so the row keeps its text color. */
     :global([role='tree']:focus-within) .tree-row.is-under-cursor {
         background: var(--color-cursor-active);
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a theme's cursor text, unset in the house look (`src/app-file-list.css`) */
+        color: var(--color-cursor-fg, var(--color-text-primary));
     }
 
     .tree-row.is-under-cursor :is(.chevron, .kind-icon, .count) {
         color: var(--color-text-primary);
+    }
+
+    :global([role='tree']:focus-within) .tree-row.is-under-cursor :is(.chevron, .kind-icon, .count) {
+        /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a theme's cursor text, unset in the house look (`src/app-file-list.css`) */
+        color: var(--color-cursor-fg, var(--color-text-primary));
     }
 
     /* The cursor IS the focus indicator, so the browser's ring would draw a second box. */

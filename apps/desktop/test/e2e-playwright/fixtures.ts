@@ -44,6 +44,7 @@ import {
 } from './app-death.js'
 import { reportAndResetPaneSplit } from './pane-split-leak.js'
 import { reportAndRejectPendingSuggestions } from './suggestion-leak.js'
+import { resetThemeState } from './theme-reset.js'
 
 // Each parallel E2E shard spawns its own Tauri instance bound to a distinct
 // Unix socket. The Go check runner sets CMDR_PLAYWRIGHT_SOCKET per shard.
@@ -125,6 +126,9 @@ export const test = baseTest.extend<{ cmdrDeadAppGate: undefined; cmdrTestGuards
       const died = await checkAppSurvived(tauriPage, formatTestName(testInfo))
       if (died !== null) throw new Error(died)
       await decorateTitle(tauriPage, testInfo, ' (FINISHED)')
+      // Before the leak guard: switching back to the house look clears the theme toast, which
+      // is the theme's own state, not a leak of the test's.
+      await resetThemeState(tauriPage)
       await failOnLeaks(tauriPage)
     },
     { auto: true },
