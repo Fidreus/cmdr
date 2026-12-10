@@ -268,9 +268,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled.} linuxGnome {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Předvolbách > Vzhled.} linuxKde {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v okně Nastavit Cmdr > Vzhled.} other {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled > Barvy a formáty.} linuxGnome {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Předvolbách > Vzhled > Barvy a formáty.} linuxKde {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v okně Nastavit Cmdr > Vzhled > Barvy a formáty.} other {Není vybraný žádný soubor motivu, takže není co znovu načíst. Vyberte ho v Nastavení > Vzhled > Barvy a formáty.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "Soubor motivu je znovu načtený. Všechno je v pořádku.",
   "@commands.handler.themeReloaded": {

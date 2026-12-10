@@ -268,9 +268,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.} linuxGnome {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.} linuxKde {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Cmdr beállítása > Megjelenés.} other {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.} linuxGnome {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.} linuxKde {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Cmdr beállítása > Megjelenés > Színek és formátumok.} other {Nincs kiválasztott témafájl, így nincs mit újratölteni. Válassz egyet itt: Beállítások > Megjelenés > Színek és formátumok.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "Témafájl újratöltve. Minden rendben van.",
   "@commands.handler.themeReloaded": {

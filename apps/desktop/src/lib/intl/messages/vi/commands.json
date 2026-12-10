@@ -268,9 +268,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện.} linuxGnome {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Tùy thích > Giao diện.} linuxKde {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cấu hình Cmdr > Giao diện.} other {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện > Màu sắc và định dạng.} linuxGnome {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Tùy thích > Giao diện > Màu sắc và định dạng.} linuxKde {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cấu hình Cmdr > Giao diện > Màu sắc và định dạng.} other {Chưa chọn tệp chủ đề nào nên không có gì để tải lại. Hãy chọn một tệp trong Cài đặt > Giao diện > Màu sắc và định dạng.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "Đã tải lại tệp chủ đề của bạn. Kiểm tra xong, mọi thứ đều ổn.",
   "@commands.handler.themeReloaded": {
