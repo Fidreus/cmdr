@@ -268,9 +268,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configuración > Apariencia.} linuxGnome {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Preferencias > Apariencia.} linuxKde {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configurar Cmdr > Apariencia.} other {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Ajustes > Apariencia.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configuración > Apariencia > Colores y formatos.} linuxGnome {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Preferencias > Apariencia > Colores y formatos.} linuxKde {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Configurar Cmdr > Apariencia > Colores y formatos.} other {No hay ningún archivo de tema seleccionado, así que no hay nada que recargar. Elige uno en Ajustes > Apariencia > Colores y formatos.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "Se ha recargado y comprobado tu archivo de tema: todo está en orden.",
   "@commands.handler.themeReloaded": {

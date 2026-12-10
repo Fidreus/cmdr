@@ -270,9 +270,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave.} linuxGnome {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Voorkeuren > Weergave.} linuxKde {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij ‘Cmdr configureren’ > Weergave.} other {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.} linuxGnome {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Voorkeuren > Weergave > Kleuren en notaties.} linuxKde {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij ‘Cmdr configureren’ > Weergave > Kleuren en notaties.} other {Er is geen themabestand gekozen, dus er valt niets opnieuw te laden. Kies er een bij Instellingen > Weergave > Kleuren en notaties.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "Je themabestand is opnieuw geladen. Alles klopt.",
   "@commands.handler.themeReloaded": {

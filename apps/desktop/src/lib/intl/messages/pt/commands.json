@@ -268,9 +268,9 @@
   "@commands.viewReloadTheme.description": {
     "sourceHash": "5e978f7"
   },
-  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurações > Aparência.} linuxGnome {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Preferências > Aparência.} linuxKde {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurar Cmdr > Aparência.} other {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Ajustes > Aparência.}}",
+  "commands.handler.themeReloadNoFile": "{platform, select, windows {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurações > Aparência > Cores e formatos.} linuxGnome {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Preferências > Aparência > Cores e formatos.} linuxKde {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Configurar Cmdr > Aparência > Cores e formatos.} other {Nenhum arquivo de tema está selecionado, então não há nada para recarregar. Escolha um em Ajustes > Aparência > Cores e formatos.}}",
   "@commands.handler.themeReloadNoFile": {
-    "sourceHash": "68d3afa"
+    "sourceHash": "090bf8a"
   },
   "commands.handler.themeReloaded": "O Cmdr recarregou seu arquivo de tema. Está tudo certo.",
   "@commands.handler.themeReloaded": {
