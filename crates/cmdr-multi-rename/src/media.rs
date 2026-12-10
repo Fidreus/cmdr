@@ -9,10 +9,10 @@
 //! read under any lock, and the cache's own lock is held only for short steps:
 //! storing an answer, copying the cache out, or resolving a few sample rows.
 
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -122,7 +122,7 @@ pub struct FieldUsage {
 /// One file the loader reads.
 pub struct FileJob {
     /// Where it is on the session's volume.
-    pub path: PathBuf,
+    pub path: AppPathBuf,
     /// Its name, which picks the parser.
     pub name: String,
     /// Its size from the listing (`0` when the listing has none).
@@ -256,7 +256,7 @@ impl Inner {
 
     /// The next file to read, marked in flight; `None` when there's none or the
     /// session is going.
-    fn next_job(&mut self, dir: &Path, cancel: &Arc<AtomicBool>) -> Option<FileJob> {
+    fn next_job(&mut self, dir: &AppPath, cancel: &Arc<AtomicBool>) -> Option<FileJob> {
         if cancel.load(Ordering::Relaxed) {
             return None;
         }
@@ -264,10 +264,17 @@ impl Inner {
             if !self.is_waiting(&name) {
                 continue;
             }
+            // A listed name joins typed; one no app path holds names no file to read.
+            let Some(path) = AppName::from_listed_text(&name)
+                .ok()
+                .and_then(|listed| dir.join(&listed).ok())
+            else {
+                continue;
+            };
             let stamp = self.files[&name].stamp;
             self.in_flight.insert(Arc::clone(&name));
             return Some(FileJob {
-                path: dir.join(&*name),
+                path,
                 size: stamp.size.unwrap_or(0),
                 name: name.to_string(),
                 cancel: Arc::clone(cancel),
@@ -304,7 +311,7 @@ struct RememberedUsage {
 /// One session's media: every file's read, the queue, and the loader's state.
 pub struct SessionMedia {
     session_id: String,
-    dir: PathBuf,
+    dir: AppPathBuf,
     cancel: Arc<AtomicBool>,
     inner: Mutex<Inner>,
     usage: Mutex<Option<RememberedUsage>>,
@@ -315,7 +322,7 @@ impl SessionMedia {
     /// whose listing entries are `entries`: a media file is `Reading` and queued in
     /// rename order, a folder or any other file `NotMedia`. Nothing reads until
     /// [`start`](Self::start).
-    pub fn seed(session_id: &str, dir: PathBuf, names: &[String], entries: &[FileEntry]) -> Self {
+    pub fn seed(session_id: &str, dir: AppPathBuf, names: &[String], entries: &[FileEntry]) -> Self {
         let by_name: HashMap<std::borrow::Cow<'_, str>, &FileEntry> =
             entries.iter().map(|e| (e.name.wire(), e)).collect();
         let mut files = HashMap::with_capacity(names.len());

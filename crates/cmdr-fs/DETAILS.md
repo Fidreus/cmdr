@@ -304,6 +304,10 @@ boundaries. The design was argued in `docs/specs/app-path-plan.md` (issue #1225)
   - `to_native_plain` (Windows: no `\\?\`, for the shell and child processes) refuses `NotPlainSafe` wherever the plain
     form would name a DIFFERENT file: a trailing dot or space (a plain `dup.` reads `dup`), a reserved device name with
     or without an extension (`nul.txt` writes nowhere), past 259 units. ❌ Never strip `\\?\` by hand instead.
+  - `to_native_row` is `AppPathBuf::from_native_row`'s exact inverse: the OS path a row-door value was read from, its
+    spelling kept (a trailing `/`, a POSIX fixture root on Windows), each escape decoded; it refuses only the other
+    alphabet's escapes and a NUL. For a path the OS spelled and the app keys by (a registered mount root handed back to
+    the mount table or a re-rooted mount), ❌ never app text a person or a server spelled (`to_native`).
   - `from_native` refuses `C:foo` and a bare `C:` (that drive's current directory), the device namespaces, and an empty,
     `.`, or `..` name in a verbatim path (NTFS refuses them); a plain Windows path's `..` resolves lexically, which is
     what Win32 does.

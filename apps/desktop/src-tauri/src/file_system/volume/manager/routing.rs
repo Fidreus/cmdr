@@ -16,9 +16,7 @@ use super::super::{ResolvedVolume, RoutedKind};
 use super::VolumeManager;
 use super::restic_routing::ResticAnswer;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use std::borrow::Cow;
 use std::collections::VecDeque;
-use std::path::{Path, PathBuf};
 
 /// Whether `path` could be served by a ROUTE rather than by the volume that
 /// physically holds it. Pure string work over path segments: no `stat`, no
@@ -42,14 +40,10 @@ use std::path::{Path, PathBuf};
 /// keeps it out of the mount lookup). This one is about a path, and is asked
 /// before any volume has been resolved. Keeping them apart is what lets this one
 /// stay lexical.
-pub fn path_routes_over_its_parent(path: &Path) -> bool {
-    let inside_an_archive = cmdr_fs::archive_format::archive_boundary_candidate(path)
-        .is_some_and(|(_zip, inner)| !inner.as_os_str().is_empty());
-    inside_an_archive
-        || crate::file_system::git::wiring::portal_serves(path)
-        || path
-            .components()
-            .any(|name| name.as_os_str() == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
+pub fn path_routes_over_its_parent(path: &std::path::Path) -> bool {
+    // A native path the OS reported reads at its native door; one with no app path routes nowhere.
+    AppPathBuf::from_native(path).is_ok_and(|path| app_path_routes_over_its_parent(&path))
 }
 
 /// What a path naming an archive inside a restic snapshot ITSELF (no inner
@@ -66,48 +60,42 @@ pub(super) enum ArchiveRoot {
 enum Boundary {
     /// A `.git/<category>`, under the worktree root that holds it (the portal
     /// decides with no I/O).
-    GitPortal(PathBuf),
+    GitPortal(AppPathBuf),
     /// A `Browse snapshots` component, under the repo folder that holds it.
     Restic(AppPathBuf),
     /// The first archive-named component.
     Archive,
 }
 
-/// [`path_routes_over_its_parent`] for an app path, read off the same `std::path`
-/// spelling the route candidates read ([`lexical_spelling`]), so its answer is the
-/// `std::path` gate's on the same text, byte for byte.
+/// Whether `path` routes over its parent volume: inside an archive (a name past the
+/// archive's own), served by the git portal, or at or below a restic repo's
+/// `Browse snapshots` row. Lexical, by the app path's names.
 pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
-    path_routes_over_its_parent(&lexical_spelling(path))
-}
-
-/// `path` as the `std::path` value the git route candidate reads
-/// (`cmdr_git::portal_route`) and the git portal's overlay rows
-/// (`Portal::category_rows`), which still speak `std::path`: the one crossing on
-/// the routing seam. The worktree root that candidate answers is what the portal
-/// is built over. The restic candidates already read the app path itself
-/// (`cmdr_fs::restic_view`); this spelling only places them against the other
-/// two in [`boundaries`]. Goes when `cmdr_git::portal_route` takes an app path
-/// (`cmdr-git`'s surface is capped, so that's David's call; #1225).
-pub(crate) fn lexical_spelling(path: &AppPath) -> Cow<'_, Path> {
-    path.as_std_legacy()
+    let inside_an_archive =
+        cmdr_fs::archive_format::archive_boundary_candidate_at(path).is_some_and(|(_zip, inner)| !inner.is_empty());
+    inside_an_archive
+        || crate::file_system::git::wiring::portal_serves(path)
+        || path
+            .names()
+            .any(|name| name == cmdr_fs::restic_view::VIRTUAL_ENTRY_NAME)
 }
 
 /// Every route boundary in `path`, leftmost first: the order
-/// [`VolumeManager::resolve`] tries them in. The archive's place is read off
-/// the same `std::path` spelling as the git root, and each restic root's place
-/// off its own spelling, so the order counts one set of components.
+/// [`VolumeManager::resolve`] tries them in. Each boundary's place is the index of
+/// its name in `path`'s names (the app path's, every candidate's alike), so the order
+/// counts one set of names. The git portal's (`cmdr_git::portal_route`, the routing
+/// seam's one lexical question to the crate) and the archive's split are typed
+/// (Decision: `crates/cmdr-git/DETAILS.md`, #1225).
 fn boundaries(path: &AppPath) -> Vec<Boundary> {
-    let lexical = lexical_spelling(path);
     let mut found: Vec<(usize, Boundary)> = Vec::new();
-    if let Some(worktree_root) = cmdr_git::portal_route(&lexical) {
-        found.push((worktree_root.components().count(), Boundary::GitPortal(worktree_root)));
+    if let Some(worktree_root) = cmdr_git::portal_route(path) {
+        found.push((worktree_root.names().count(), Boundary::GitPortal(worktree_root)));
     }
     for repo_root in cmdr_fs::restic_view::restic_route_candidates(path) {
-        let at = lexical_spelling(repo_root).components().count();
-        found.push((at, Boundary::Restic(repo_root.to_owned())));
+        found.push((repo_root.names().count(), Boundary::Restic(repo_root.to_owned())));
     }
-    if let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate(&lexical) {
-        found.push((archive.components().count().saturating_sub(1), Boundary::Archive));
+    if let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate_at(path) {
+        found.push((archive.names().count().saturating_sub(1), Boundary::Archive));
     }
     // Two boundaries can't share a component: each is a different name.
     found.sort_by_key(|(at, _)| *at);
@@ -153,7 +141,7 @@ impl VolumeManager {
     /// [`resolve`](Self::resolve) for a LISTING, the one place an archive's root
     /// is a folder to enter rather than a file to act on. Differs only for an
     /// archive inside a restic snapshot: there the lexical gate every other
-    /// caller asks ([`path_routes_over_its_parent`]) can't keep the `.zip` file a
+    /// caller asks ([`app_path_routes_over_its_parent`]) can't keep the `.zip` file a
     /// file (everything under `Browse snapshots` routes), so `resolve` keeps its
     /// root on the view, and only a listing enters it. A plain archive's root
     /// routes the same either way, since the gate already answers for it.

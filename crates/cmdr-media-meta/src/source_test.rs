@@ -1,6 +1,5 @@
 use cmdr_fs::app_path::AppPath;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -277,7 +276,7 @@ const FILE: &str = "/photo.jpg";
 async fn volume_with(data: &[u8]) -> Arc<InMemoryVolume> {
     let volume = Arc::new(InMemoryVolume::new("test"));
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(FILE)), data)
+        .create_file(AppPath::from_normalized(FILE).expect("a canonical path"), data)
         .await
         .unwrap();
     volume
@@ -292,7 +291,14 @@ async fn read_through(
 ) -> Result<Vec<u8>, ReadError> {
     let handle = tokio::runtime::Handle::current();
     tokio::task::spawn_blocking(move || {
-        let source = VolumeByteSource::new(volume, PathBuf::from(FILE), size, handle, deadline, cancel);
+        let source = VolumeByteSource::new(
+            volume,
+            AppPath::from_normalized(FILE).expect("a canonical path").to_owned(),
+            size,
+            handle,
+            deadline,
+            cancel,
+        );
         let mut out = Vec::new();
         BlockReader::new(source)
             .read_to_end(&mut out)
@@ -351,7 +357,7 @@ async fn a_volume_that_never_answers_times_out() {
 async fn a_volume_without_ranged_reads_is_not_supported() {
     let volume = Arc::new(InMemoryVolume::new("test").with_read_range_failing(VolumeError::NotSupported));
     volume
-        .create_file(&AppPath::legacy_unchecked(Path::new(FILE)), b"bytes")
+        .create_file(AppPath::from_normalized(FILE).expect("a canonical path"), b"bytes")
         .await
         .unwrap();
 

@@ -11,8 +11,9 @@
 //! files' order is the rename order, which the sheet can change a row at a time
 //! (`move_row`).
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -99,9 +100,9 @@ struct StoredPreview {
 struct Session {
     listing_id: String,
     volume_id: String,
-    dir: PathBuf,
-    /// The folder as its listing names it: what the rename rows join their names onto.
-    folder: cmdr_fs::app_path::AppPathBuf,
+    /// The folder as its listing names it: what the rename rows join their names onto, what
+    /// its media reads under, and the place a rename asks its route of.
+    folder: AppPathBuf,
     /// Which names the folder's filesystem takes, read once at open, for every preview and the apply.
     name_rules: NameRules,
     /// The alphabet the folder's volume spells names in, read once at open: what a typed
@@ -178,16 +179,6 @@ impl MultiRenameBuilder {
     }
 }
 
-/// A folder as a session's `std::path` side holds it, which the preview, the media reads,
-/// and the host's `rename_place` still take (the rename rows join onto the session's typed
-/// `folder`). The folder's one crossing,
-/// byte for byte, for the sheet's own sessions and for a host asking after them
-/// ([`MultiRename::media_over`], the MCP tool's preview), so both spell one folder alike.
-/// Goes when those take app paths (#1225).
-pub fn session_dir(folder: &cmdr_fs::app_path::AppPath) -> PathBuf {
-    folder.as_std_legacy().into_owned()
-}
-
 impl MultiRename {
     /// An engine over `listings` (where a session's files come from), running its
     /// background work (media reads, apply's blocking steps) on `runtime`, and asking
@@ -235,14 +226,13 @@ impl MultiRename {
                 },
             })?;
         let (volume_id, listed) = listings.location(&id).ok_or_else(gone)?;
-        let dir = session_dir(&listed);
         let entries = listings.entries(&id).map_err(|_| gone())?;
         let count = names.len();
         let session_id = format!(
             "multi-rename-{}",
             self.inner.next_session.fetch_add(1, Ordering::Relaxed)
         );
-        let media = Arc::new(SessionMedia::seed(&session_id, dir.clone(), &names, &entries));
+        let media = Arc::new(SessionMedia::seed(&session_id, listed.clone(), &names, &entries));
         // Before the sessions lock: a local folder's answer is one mount probe.
         let (name_rules, namer) = self
             .host()
@@ -257,7 +247,6 @@ impl MultiRename {
             Session {
                 listing_id: listing_id.to_string(),
                 volume_id,
-                dir,
                 folder: listed.clone(),
                 name_rules,
                 namer,
@@ -340,12 +329,12 @@ impl MultiRename {
 
     /// The media caches of the open sessions over the folder `dir` on `volume_id`, so a
     /// preview without a sheet (the MCP `multi_rename` tool) can take what they read.
-    pub fn media_over(&self, volume_id: &str, dir: &Path) -> Vec<Arc<SessionMedia>> {
+    pub fn media_over(&self, volume_id: &str, dir: &AppPath) -> Vec<Arc<SessionMedia>> {
         self.inner
             .sessions
             .lock_ignore_poison()
             .values()
-            .filter(|s| s.volume_id == volume_id && s.dir == dir)
+            .filter(|s| s.volume_id == volume_id && *s.folder == *dir)
             .map(|s| Arc::clone(&s.media))
             .collect()
     }
@@ -380,7 +369,7 @@ impl MultiRename {
             })?;
         let media = inputs.media.lookup();
         let rules = inputs.name_rules;
-        let rows = preview_names(compiled, &inputs.dir, rules, &inputs.names, &siblings, edits, &media);
+        let rows = preview_names(compiled, &inputs.folder, rules, &inputs.names, &siblings, edits, &media);
         media.finish();
         Ok(rows)
     }
@@ -489,7 +478,7 @@ impl MultiRename {
         let range = RangeToken::parse(token).ok_or_else(|| unknown_placeholder(token))?;
         let (latest, dir) = self
             .with_session(session_id, |s| {
-                s.latest.as_ref().map(|l| (Arc::clone(l), s.dir.clone()))
+                s.latest.as_ref().map(|l| (Arc::clone(l), s.folder.clone()))
             })?
             .ok_or(MultiRenameError::PreviewOutOfDate)?;
         let (parent, grandparent) = folder_names(&dir);
@@ -552,7 +541,6 @@ impl MultiRename {
         }
         Ok(Prepared {
             volume_id: inputs.volume_id,
-            dir: inputs.dir,
             folder: inputs.folder,
             ready,
         })
@@ -650,8 +638,7 @@ fn evict_to(sessions: &mut HashMap<String, Session>, now: Instant, cap: usize) {
 struct Inputs {
     listing_id: String,
     volume_id: String,
-    dir: PathBuf,
-    folder: cmdr_fs::app_path::AppPathBuf,
+    folder: AppPathBuf,
     name_rules: NameRules,
     namer: cmdr_fs::app_path::Namer,
     names: Arc<[String]>,
@@ -663,7 +650,6 @@ fn inputs_of(s: &Session) -> Inputs {
     Inputs {
         listing_id: s.listing_id.clone(),
         volume_id: s.volume_id.clone(),
-        dir: s.dir.clone(),
         folder: s.folder.clone(),
         name_rules: s.name_rules,
         namer: s.namer,
@@ -677,8 +663,7 @@ fn inputs_of(s: &Session) -> Inputs {
 /// `preview_id` showed.
 pub(crate) struct Prepared {
     pub volume_id: String,
-    pub dir: PathBuf,
-    pub folder: cmdr_fs::app_path::AppPathBuf,
+    pub folder: AppPathBuf,
     pub ready: Vec<PreviewRow>,
 }
 
@@ -723,7 +708,6 @@ mod tests {
         Session {
             listing_id: String::new(),
             volume_id: "root".to_string(),
-            dir: PathBuf::new(),
             folder: cmdr_fs::app_path!("/").to_owned(),
             name_rules: NameRules::POSIX,
             namer: cmdr_fs::app_path::Namer::HOST,
@@ -733,7 +717,7 @@ mod tests {
             next_preview: 1,
             latest: None,
             last_used,
-            media: Arc::new(SessionMedia::seed("", PathBuf::new(), &[], &[])),
+            media: Arc::new(SessionMedia::seed("", cmdr_fs::app_path!("/").to_owned(), &[], &[])),
         }
     }
 

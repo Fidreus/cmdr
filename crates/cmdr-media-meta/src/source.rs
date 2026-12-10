@@ -2,11 +2,10 @@
 //! blocking parser to the async `Volume::read_range`, and [`BlockReader`] turns
 //! any [`ByteSource`] into a seekable reader that fetches 64 KiB blocks on demand.
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::AppPathBuf;
 use std::collections::VecDeque;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::ops::Range;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -42,7 +41,7 @@ pub trait ByteSource: Send + Sync {
 /// (`spawn_blocking`), never on the async executor.
 pub struct VolumeByteSource {
     volume: Arc<dyn Volume>,
-    path: PathBuf,
+    path: AppPathBuf,
     size: u64,
     handle: tokio::runtime::Handle,
     deadline: Deadline,
@@ -54,7 +53,7 @@ impl VolumeByteSource {
     /// run on `handle` within `deadline` and stop once `cancel` is set.
     pub fn new(
         volume: Arc<dyn Volume>,
-        path: PathBuf,
+        path: AppPathBuf,
         size: u64,
         handle: tokio::runtime::Handle,
         deadline: Deadline,
@@ -97,7 +96,7 @@ impl ByteSource for VolumeByteSource {
                 ReadError::Io,
                 async move {
                     volume
-                        .read_range(&AppPath::legacy_unchecked(&path), offset, want)
+                        .read_range(&path, offset, want)
                         .await
                         .map_err(|error| match error {
                             VolumeError::NotSupported => ReadError::NotSupported,

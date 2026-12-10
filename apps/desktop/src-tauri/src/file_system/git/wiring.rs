@@ -20,10 +20,9 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri_specta::Event;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::Volume;
 
-use crate::file_system::volume::manager::lexical_spelling;
 use cmdr_git::{GitPortal, GitStateSink, RepoInfo, no_git_state_sink};
 
 /// Typed `git-state-changed` Tauri event. Carries the repo root and a fresh
@@ -142,15 +141,8 @@ pub fn is_virtual_portal_enabled() -> bool {
 ///
 /// The seams that route by it read [`ResolvedVolume::routed`](crate::file_system::volume::ResolvedVolume)
 /// instead; this is for the guards that have only a path.
-pub fn portal_serves(path: &Path) -> bool {
+pub fn portal_serves(path: &AppPath) -> bool {
     is_virtual_portal_enabled() && cmdr_git::portal_route(path).is_some()
-}
-
-/// [`portal_serves`] for an app path (a row, a pane's place, an agent's path read typed at
-/// its edge), asked of the `std::path` spelling the portal reads: [`lexical_spelling`], the
-/// one door app paths take into `cmdr_git`, whose surface is capped.
-pub(crate) fn app_path_portal_serves(path: &AppPath) -> bool {
-    portal_serves(&lexical_spelling(path))
 }
 
 /// Whether `volume`'s paths are ones `gix` can open: a local disk or an
@@ -199,8 +191,9 @@ pub(crate) fn refresh_virtual_listings(repo_root: &Path) {
 /// driving a re-read.
 pub(crate) fn listings_a_repo_change_re_reads(repo_root: &Path) -> Vec<(String, AppPathBuf)> {
     listings_matching(|listing_path| {
-        // `cmdr_git` reads a listing's place as `std::path` text (its surface is capped).
-        repo_a_listing_shows(&lexical_spelling(listing_path))
+        // A worktree root crosses to the OS to meet the watcher's canonical one.
+        repo_a_listing_shows(listing_path)
+            .and_then(|worktree_root| worktree_root.to_native().ok())
             .is_some_and(|worktree_root| canonical(&worktree_root) == repo_root)
     })
 }
@@ -211,14 +204,14 @@ pub(crate) fn listings_a_repo_change_re_reads(repo_root: &Path) -> Vec<(String, 
 ///
 /// ❗ Lexical, ❌ no `stat`: a caller on a hot path can ask this and only then pay
 /// for the filesystem.
-pub(crate) fn repo_a_listing_shows(listing_path: &Path) -> Option<PathBuf> {
+pub(crate) fn repo_a_listing_shows(listing_path: &AppPath) -> Option<AppPathBuf> {
     if let Some(worktree_root) = cmdr_git::portal_route(listing_path) {
         return Some(worktree_root);
     }
     if listing_path.file_name()? != ".git" {
         return None;
     }
-    listing_path.parent().map(Path::to_path_buf)
+    listing_path.parent().map(AppPath::to_owned)
 }
 
 /// `path` with every symlink resolved, or `path` itself when it can't be.

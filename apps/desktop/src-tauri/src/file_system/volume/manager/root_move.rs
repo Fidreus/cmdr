@@ -41,7 +41,10 @@ impl VolumeManager {
     ///
     /// `from` and `to` are the native mount paths the OS reported.
     pub fn move_root(&self, from: &Path, to: &Path) -> RootMove {
-        let (from, to) = (&*mount_root_from_os(from), &*mount_root_from_os(to));
+        let (Some(from), Some(to)) = (mount_root_from_os(from), mount_root_from_os(to)) else {
+            return RootMove::Unknown;
+        };
+        let (from, to) = (&*from, &*to);
         let mut volumes = self.volumes.write_ignore_poison();
         let Some((id, entry)) = volumes.iter_mut().find(|(_, entry)| entry.knows_root(from)) else {
             return RootMove::Unknown;

@@ -228,7 +228,7 @@ async fn a_backslash_name_is_looked_for_in_its_own_folder() {
         .create_file(app_path!("/dir/sub/cafe\u{301}.txt"), b"x")
         .await
         .unwrap();
-    let asked = Path::new("/dir/sub\\caf\u{e9}.txt");
+    let asked = app_path!("/dir/sub\\caf\u{e9}.txt");
     assert!(!held_in_another_spelling(&volume, asked).await.unwrap());
     // `/dir` holding `sub\café.txt` decomposed is one.
     volume

@@ -6,16 +6,16 @@ Milestone 11 of `docs/specs/app-path-plan.md` (§ 11) as work for many agents, i
 
 ## Next decider: start here
 
-- **Where we are**: waves 1–3c landed, then 3e (the volume delete and the rollback executor, § "Wave 3e"), item 6 (the
-  local crossing, § "Item 6", in two PRs), and (f) (`cmdr-local`'s non-canonical branch and the registry's `..` root
-  refusal, § "Wave 3f"). Left in wave 3: (g) (`ArchiveVolume::new`'s test sites), the staged-write layer's volume
-  bridge, and `cmdr-operations`' test-site tail (about 260 `T3`/`T4` sites, mostly fault-injection wrappers keyed by
-  `std::path`).
-- **Next**: (g) in § "Handoff: wave 3 and on", item 4 and item 8.
-- **How**: decide in your own worktree, cut the table with `cut-decisions.pl` and `classes.pl`, have one Sonnet applier
-  replay it byte for byte, land through `pnpm land`. Before each land: `pnpm check pre-land --with-fixtures`, nextest
-  over the workspace but the app and the whole app suite, and Windows nextest on mami (§ "Gotchas").
-- **Then**: wave 4 (the app), wave 5 (the close).
+- **Where we are**: waves 1–3 landed (3g and 3h last: § "Wave 3g", § "Wave 3h"), and wave 4a (the app's routing seam,
+  Multi-Rename's folder, the registry's roots: § "Wave 4a").
+- **Next**: wave 4b, § "Wave 4a" lists what's left of wave 4. Re-derive the sites first:
+  `pnpm check app-path-std-bridge` prints the per-file count
+  (`scripts/check/checks/app-path-std-bridge-allowlist.json`).
+- **How**: decide in your own worktree, cut the table with `cut-decisions.pl` and `classes.pl` (a `cut.sh`-style wrapper
+  script keeps the worktree guard quiet), have one Sonnet applier replay it byte for byte, land through `pnpm land`.
+  Before each land: `pnpm check pre-land --with-fixtures`, nextest over the workspace but the app and the whole app
+  suite, and Windows (§ "Gotchas": mami can't build the app crate now, so CI's Windows lane is the check).
+- **Then**: wave 5 (the close).
 
 - **Done** (phase 1): `cmdr_fs::volume::conformance` takes `&AppPath` (its `_at` twins folded in), every backend's
   conformance cells name their files typed, and S3's `dotted` cells and ADB's climb cell pin that a typed path refuses
@@ -363,6 +363,39 @@ were rewritten by script (`root.join("x")` where a native root is in scope), the
   location text), plus `wire_paths`' `engine_path` / `seam_path` and their wrapper callers, and `testing::app_path_of`'s
   relative fallback.
 
+## Wave 4a (the routing seam, Multi-Rename's folder, the registry's roots): decided, validated
+
+`app-path-close/wave4a-decisions.tsv`, 214 rows cut and replayed byte for byte against wave 3h's commit. Classes
+C19–C21.
+
+- **C19 routing-typed** (the lead's option (a), 2026-12-10, flagged to David): `cmdr_git::portal_route` takes `&AppPath`
+  and answers `AppPathBuf` (the classifier's own split; the surface's item count unchanged; Decision in
+  `crates/cmdr-git/DETAILS.md`). `routing::lexical_spelling` and `wiring::app_path_portal_serves` go; `portal_serves`,
+  `repo_a_listing_shows`, `repo_a_listing_watches`, `about::through::snapshot_of` take app paths; the boundaries count
+  the app path's names (the archive's at `archive_boundary_candidate_at`). A worktree root crosses `to_native` where gix
+  or a canonicalize opens it, `to_native_plain` for the arming key. The native gate `path_routes_over_its_parent(&Path)`
+  reads its path at `from_native` and asks the typed one.
+- **C20 multi-rename-typed**: a session holds its folder once (`folder`; `dir` and `session_dir` go), the preview, the
+  media reads (`FileJob::path`, a listed name joined typed), `media_over`, and `MultiRenameHost::rename_place` take app
+  paths; `cmdr_media_meta::VolumeByteSource` reads an `AppPathBuf`; the local fingerprint crosses `to_native`.
+- **C21 root-crossings**: a registered root as app TEXT (a store, a key, IPC: `connect.rs`, `last_roots`, `facts`,
+  `server_volumes`, `importance`, the root echo) reads `wire()`. One handed back to the OS or the mount table reads the
+  new `AppPath::to_native_row` (`from_native_row`'s exact inverse; `cmdr-fs` D.md) or `volumes::mount_text_of`: eject,
+  drive release, the SMB upgrade, pane upgrade, mount gate (its native root now comes from the mount it's built over),
+  both `rerooted`s, search's mount root, the media index's mounts, the unmount approver. `mount_root_from_os` reads the
+  native door, else the row door, and answers `Option`. `held_in_another_spelling` takes `&AppPath`; the native drag's
+  Finder placeholder reads `from_native`.
+- **Left of wave 4** (4b): `live_server_edit.rs` (its start-folder check and `RemoteRoot::app_root_path`),
+  `file_viewer/materialize.rs` (open-with's row paths), `cmdr-local`'s Windows `host_spelling`, `BridgedPath` (ADB,
+  SMB), `journal_search`'s `std::path` keys, `summary.rs`' location text (Windows queue rows show `C:\…`), the
+  `cmdr-operations` production remainder (§ "Wave 3h"), and the test tail: `operations_host/backend_suites/` (its
+  harness `start_path_on` / `place_on` and `transfer` take `std::path`: a remote volume anchors a suite-relative path,
+  so `testing::under_root` is the typed form; WebDAV's fixture dir is already `webdav://…` text), the suites'
+  `scratch_dir`s, and the app's other test files. The scripted test-tail tooling (`std_view`, `tail.pl`'s forms) is in §
+  "Wave 3h".
+- Windows: mami's 8 GB can't build the app crate (rustc crashes on `cmdr`'s lib, even at two jobs, with
+  `RUST_MIN_STACK`); CI's Windows lane (tests against the known-failures list) was the Windows check for 3g, 3h, and 4a.
+
 ## Handoff: wave 3 and on
 
 For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close/inventory.pl`); line numbers drift.
@@ -411,12 +444,7 @@ For the next decider. Re-derive the sites first (`perl docs/specs/app-path-close
 7. **(f) `cmdr-local`'s non-canonical branch**: done (§ "Wave 3f").
 8. **(g) Its tests** (about 270 sites, mostly `T3` / `T4`).
 
-**Wave 4 (the app)**: production sites; then `operations_host/backend_suites/` (its harness `run_copy` and friends take
-`std::path`); `cmdr-media-meta`'s `VolumeByteSource` with `cmdr-multi-rename`'s `session_dir` and the app's routing seam
-(`portal_serves`, `lexical_spelling`, `row_route`); the suites' `scratch_dir` (`cmdr-nfs`, `cmdr-webdav`, SFTP's) and
-`cmdr-smb`'s `hash_volume_file` / `cleanup_test_prefix`; `cmdr-smb`'s `rerooted` with the registry's mount-root
-promotion (a POSIX fixture root has no Windows `to_native`, so the registry must hand it typed);
-`file_viewer/materialize.rs::requested_on_volume` (open-with).
+**Wave 4 (the app)**: 4a done (§ "Wave 4a"); its section lists 4b.
 
 **The close**: the benches and examples (`cmdr-smb/examples`, `cmdr-restic/examples/open_cost.rs`, `cmdr-operations`'
 bench and example); `cmdr-fs` `tests/app_path_allocations.rs`' bridge cell, `bridge_test.rs`, `flip_shapes_test.rs`;

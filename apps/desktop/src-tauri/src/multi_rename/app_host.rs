@@ -4,7 +4,8 @@
 //! manager's routes, `io_budget_for_volume`, and the app's write engine. Plus the
 //! typed `multi-rename-media-progress` event, which only a Tauri app can send.
 
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
@@ -24,14 +25,7 @@ use super::plan::PreviewRow;
 use super::{MultiRename, MultiRenameHost, RenamePlace};
 use crate::file_system::git::wiring::portal_serves;
 use crate::file_system::volume::io_budget_for_volume;
-use crate::file_system::volume::manager::{get_volume_manager, path_routes_over_its_parent};
-
-/// A rename's folder as the routing seam reads it: the engine hands a `std::path`
-/// value, crossed through the bridge byte for byte. Goes when
-/// `MultiRenameHost::rename_place` takes an app path (milestone 10d).
-fn rename_dir_as_app_path(dir: &Path) -> cmdr_fs::app_path::AppPathBuf {
-    cmdr_fs::app_path::AppPath::legacy_unchecked(dir).into_owned()
-}
+use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
 
 /// The app's one Multi-Rename engine, over the app's listing engine and host, on
 /// Tauri's runtime (the pool the IPC commands' blocking work ran on before the
@@ -130,10 +124,10 @@ fn volume_reader(volume_id: String, runtime: Runtime) -> FileReader {
 
 /// Which route serves a row's path, lexically and in `resolve`'s order (the git
 /// portal first, so a `.zip` inside a snapshot is the portal's).
-fn row_route(path: &Path) -> Option<ReadOnlyPlace> {
+fn row_route(path: &AppPath) -> Option<ReadOnlyPlace> {
     if portal_serves(path) {
         Some(ReadOnlyPlace::GitPortal)
-    } else if path_routes_over_its_parent(path) {
+    } else if app_path_routes_over_its_parent(path) {
         Some(ReadOnlyPlace::Archive)
     } else {
         None
@@ -158,18 +152,18 @@ impl MultiRenameHost for AppHost {
     fn rename_place<'a>(
         &'a self,
         volume_id: &'a str,
-        dir: &'a Path,
+        dir: &'a AppPath,
         ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace> {
         Box::pin(async move {
-            let resolved = get_volume_manager()
-                .resolve(volume_id, &rename_dir_as_app_path(dir))
-                .await;
+            let resolved = get_volume_manager().resolve(volume_id, dir).await;
             let routed = resolved.routed.map(ReadOnlyPlace::from).or_else(|| {
                 ready.iter().find_map(|row| {
-                    [&row.old_name, &row.new_name]
-                        .into_iter()
-                        .find_map(|name| row_route(&dir.join(name)))
+                    [&row.old_name, &row.new_name].into_iter().find_map(|name| {
+                        // A row's name joins typed; one no app path holds is no route's.
+                        let name = AppName::from_listed_text(name).ok()?;
+                        row_route(&dir.join(&name).ok()?)
+                    })
                 })
             });
             if let Some(place) = routed {

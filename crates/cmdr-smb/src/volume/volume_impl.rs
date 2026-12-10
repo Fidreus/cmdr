@@ -27,7 +27,6 @@ use cmdr_fs::volume::{
 };
 use cmdr_fs::volume::{ListingProgress, ListingWatch, Presence, Retirement};
 use log::debug;
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -89,12 +88,10 @@ impl Volume for SmbVolume {
     /// so the overlap is transient by construction. `DETAILS.md` § "Re-rooting
     /// a share".
     fn rerooted(&self, new_root: &AppPath) -> Option<std::sync::Arc<dyn Volume>> {
-        // The registry promotes between OS mount points, which this share keys and
-        // re-addresses natively (`MountAnchor`): the one crossing until the
-        // registry and `MountAnchor` speak app paths.
-        let new_root_std = new_root.as_std_legacy();
-        let new_root: &Path = &new_root_std;
-        Some(std::sync::Arc::new(self.instance_at_root(new_root)?) as std::sync::Arc<dyn Volume>)
+        // The registry promotes between OS mount points it holds at the row door, which
+        // this share keys and re-addresses natively (`MountAnchor`).
+        let new_root = new_root.to_native_row().ok()?;
+        Some(std::sync::Arc::new(self.instance_at_root(&new_root)?) as std::sync::Arc<dyn Volume>)
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

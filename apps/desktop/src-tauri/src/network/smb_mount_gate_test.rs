@@ -73,6 +73,7 @@ fn gate_over(dir: &AppTestDir) -> UnverifiedSmbMount {
     UnverifiedSmbMount::new(
         crate::volumes::local_volume_on_mount("share", dir.native(), MountClass::SmbShare)
             .expect("a scratch folder is a mount root"),
+        dir.native().to_path_buf(),
     )
 }
 

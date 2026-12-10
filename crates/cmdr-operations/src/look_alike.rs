@@ -116,9 +116,8 @@ pub(crate) async fn look_alike_in(volume: &dyn Volume, dir: &AppPath, name: &str
 /// dialog asks before a write ("is this destination already there?"): the write
 /// that follows lands on a look-alike or refuses it, so the answer the person
 /// sees is "there", ❌ never "free".
-pub async fn held_in_another_spelling(volume: &dyn Volume, path: &Path) -> Result<bool, VolumeError> {
-    let path = seam(path);
-    let Some((dir, name)) = folder_and_name(&path) else {
+pub async fn held_in_another_spelling(volume: &dyn Volume, path: &AppPath) -> Result<bool, VolumeError> {
+    let Some((dir, name)) = folder_and_name(path) else {
         return Ok(false);
     };
     Ok(!matches!(look_alike_in(volume, dir, &name).await?, LookAlike::None))

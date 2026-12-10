@@ -6,7 +6,8 @@
 //! The listing engine and the runtime aren't here: the host hands them to
 //! [`MultiRename::builder`](crate::MultiRename::builder) once.
 
-use std::path::{Path, PathBuf};
+use cmdr_fs::app_path::AppPath;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -46,7 +47,7 @@ pub trait MultiRenameHost: Send + Sync {
     fn rename_place<'a>(
         &'a self,
         volume_id: &'a str,
-        dir: &'a Path,
+        dir: &'a AppPath,
         ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace>;
 

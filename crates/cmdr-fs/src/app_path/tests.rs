@@ -1152,3 +1152,32 @@ fn wire_is_the_text_and_debug_names_the_type() {
     assert_eq!(path.wire(), "/a/b");
     assert_eq!(format!("{path:?}"), "AppPath(\"/a/b\")");
 }
+
+/// The native row door's way back hands the OS exactly the path it reported, spelling and
+/// all: a trailing `/`, a `//`, a name that isn't UTF-8 (the escape decoded to its byte).
+#[cfg(unix)]
+#[test]
+fn a_native_row_crosses_back_to_the_exact_path_the_os_reported() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    for bytes in [&b"/Volumes/USB"[..], b"/Volumes/USB/", b"/srv//data", b"/mnt/caf\xe9"] {
+        let native = Path::new(OsStr::from_bytes(bytes));
+        let row = AppPathBuf::from_native_row(native).expect("a row");
+        assert_eq!(
+            row.to_native_row().expect("the OS spelled it").as_os_str().as_bytes(),
+            bytes
+        );
+    }
+}
+
+/// A POSIX mount root the registry holds on Windows (a fixture's) crosses back as spelled,
+/// where `to_native` refuses it: Win32 would read `/x` as the current drive's root.
+#[cfg(windows)]
+#[test]
+fn a_posix_row_crosses_back_as_spelled_on_windows() {
+    let row = AppPathBuf::from_native_row(Path::new("/Volumes/USB")).expect("a row");
+    assert_eq!(
+        row.to_native_row().expect("kept as spelled"),
+        PathBuf::from("/Volumes/USB")
+    );
+}

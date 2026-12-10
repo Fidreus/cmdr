@@ -13,8 +13,9 @@
 //! a window with both git features off all had nothing arming the watcher, and
 //! the pane sat on whatever the refs said when it opened.
 
+use cmdr_fs::app_path::AppPath;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use crate::ignore_poison::IgnorePoison;
@@ -23,7 +24,6 @@ use cmdr_listing::host::{ListingObserver, OpenedListing};
 
 use super::wiring;
 use crate::file_system::volume::Volume;
-use crate::file_system::volume::manager::lexical_spelling;
 
 /// The repository each open listing holds a subscriber on.
 ///
@@ -47,7 +47,7 @@ impl ListingObserver for GitPortalListings {
     }
 
     fn listing_opened(&self, opened: &OpenedListing<'_>) {
-        let Some(worktree_root) = repo_a_listing_watches(opened.volume, &lexical_spelling(opened.path)) else {
+        let Some(worktree_root) = repo_a_listing_watches(opened.volume, opened.path) else {
             return;
         };
         arm_detached(opened.id.to_string(), worktree_root);
@@ -75,7 +75,7 @@ impl ListingObserver for GitPortalListings {
 ///   ("12 branches"), so a `git branch` has to reach it. That listing is the
 ///   local volume's, so the volume DOES get asked: `gix` can't open a path only
 ///   a protocol can reach.
-pub(crate) fn repo_a_listing_watches(volume: &dyn Volume, path: &Path) -> Option<PathBuf> {
+pub(crate) fn repo_a_listing_watches(volume: &dyn Volume, path: &AppPath) -> Option<PathBuf> {
     if !wiring::is_virtual_portal_enabled() {
         return None;
     }
@@ -86,7 +86,8 @@ pub(crate) fn repo_a_listing_watches(volume: &dyn Volume, path: &Path) -> Option
     if cmdr_git::portal_route(path).is_none() && !wiring::volume_holds_real_repos(volume) {
         return None;
     }
-    Some(worktree_root)
+    // The watcher's key: the root's plain native spelling, as the OS reports a repo.
+    worktree_root.to_native_plain().ok()
 }
 
 /// Takes the subscriber on the blocking pool, then hands it back if the listing

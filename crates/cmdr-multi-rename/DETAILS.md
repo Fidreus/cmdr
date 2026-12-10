@@ -384,14 +384,13 @@ Ported from PR #386 (Jiri Slovacek), where it lived in `presets.rs`.
   pool the IPC commands' blocking work always ran on; the MCP tool passes its own `Handle::current()`.
 - **IPC-level deadlines stay in the hosts**: the desktop wraps each method in its `blocking_*` / `timeout_detached_*`
   budgets and the previews' `BlockingBudget`; a browser host calls the methods inline.
-- **A session holds its folder twice: typed for the rows, `std::path` for the rest**: `folder` is the app path the
-  listing host's `location` names, and the rename rows join their names onto it typed (`BulkRenameRow::in_folder`,
-  `run.rs::bulk_row`), as does a remote row's fingerprint read (`BulkRenameRow::source_in`, then
-  `SourceFingerprint::read_remote_at`), so a POSIX volume's `a\b.txt` stays one name on Windows. `dir` (`session_dir`,
-  the bridge's one crossing) feeds what still takes `std::path`: the preview, the media reads, the local disk's
-  `capture_local`, and the host's `rename_place`. A name that can't join is the worker's `Internal` failure, ❌ never a
-  dropped row. The Results file's path is the host's native `PathBuf` (`results_path`), so `names_file.rs` holds no app
-  path and crosses nothing.
+- **A session holds its folder once, typed**: `folder` is the app path the listing host's `location` names. The rename
+  rows join their names onto it typed (`BulkRenameRow::in_folder`, `run.rs::bulk_row`), as do a remote row's fingerprint
+  read (`BulkRenameRow::source_in`, then `SourceFingerprint::read_remote_at`), the preview, the media reads (a listed
+  name joined typed, `FileJob::path`), and the host's `rename_place`, so a POSIX volume's `a\b.txt` stays one name on
+  Windows. The local disk's `capture_local` crosses the folder to the OS once (`to_native`). A name that can't join is
+  the worker's `Internal` failure, ❌ never a dropped row. The Results file's path is the host's native `PathBuf`
+  (`results_path`), so `names_file.rs` holds no app path and crosses nothing.
 - The browser demo links it (`crates/cmdr-demo/src/multi_rename.rs`, its host: no media reader, no Results).
   `cmdr-media-meta` comes with its default features, readers included: they compile for wasm32, and fat LTO drops them
   since nothing there calls them (measured, and the `read` feature decided against, in `crates/cmdr-demo/DETAILS.md` §

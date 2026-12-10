@@ -104,7 +104,7 @@ pub(super) fn own_problem(source_path: &str, volume_id: &str, destination_name: 
     // A repo's snapshots are read-only for the same reason: `.git/branches/…` has no file to
     // rename. Asked separately from the archive line above, which is a different question (a
     // portal path has no archive suffix to find).
-    if read_on_volume(source_path).is_ok_and(|path| crate::file_system::git::wiring::app_path_portal_serves(&path)) {
+    if read_on_volume(source_path).is_ok_and(|path| crate::file_system::git::wiring::portal_serves(&path)) {
         return Some(RowProblem::InsideRepositoryHistory);
     }
     // And a restic backup's snapshots, for the same reason. Confirmed, ❌ not the bare name: a

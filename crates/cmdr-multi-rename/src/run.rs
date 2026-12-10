@@ -144,12 +144,11 @@ impl MultiRename {
         // stand in for git's real folders at the same path, which the batch would rename.
         let place = self
             .host()
-            .rename_place(&prepared.volume_id, &prepared.dir, &prepared.ready)
+            .rename_place(&prepared.volume_id, &prepared.folder, &prepared.ready)
             .await;
 
         let Prepared {
             volume_id,
-            dir,
             folder,
             ready,
         } = prepared;
@@ -163,6 +162,11 @@ impl MultiRename {
                     || MultiRenameError::TimedOut,
                     |detail| MultiRenameError::Internal { detail },
                     move || {
+                        // The local disk's folder: the one crossing to the OS, where each
+                        // row's file is fingerprinted. A folder with no native spelling has no row here.
+                        let Some(dir) = folder.native_if_any() else {
+                            return Ok(Vec::new());
+                        };
                         // A row whose file vanished since the preview is left out, not failed.
                         ready
                             .iter()

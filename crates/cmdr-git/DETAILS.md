@@ -384,11 +384,11 @@ one named place:
   redirect under 19 roots, the count pass's filter): no difference for a canonical root and real names. The ones left
   are the refusals above, non-canonical native text (`/x//r`, a trailing `/`; gix and the host canonicalize first), and
   a root holding an escape-range code point, whose commit rows get no counts.
-- **What still crosses the bridge** (`volume::host_app_path`, `legacy_unchecked`, the crate's one call): the host's
-  `std::path` values, a commit row's path for `GitPortal::commit_rows_with_counts` and a portal root that isn't Unicode
-  text in `GitPortalVolume::new`. `portal_route` keeps its `std::path` split, since the app's routing orders route
-  boundaries by that root's `components()`. All three go when the app's git wiring and routing speak app paths. No typed
-  twin sits beside them: the capped surface takes no item without a caller (§ "The public surface is capped").
+- **Decision: `portal_route` takes and answers app paths** (`&AppPath` → `AppPathBuf`, the classifier's own split,
+  `split_app_at_dot_git`). Why: the app's router and git wiring hold app paths, and a `std::path` signature here kept a
+  bridge on the routing seam (`lexical_spelling`), a `std::path` view of app text in production. The surface's item
+  count is unchanged (the lead's call for David, 2026-12-10, #1225). The host crosses a worktree root to the OS itself
+  (`to_native`), where gix or a canonicalize opens it.
 
 ### `GitPortal`: the value that owns the mutable state
 

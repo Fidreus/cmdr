@@ -8,6 +8,13 @@ use warnings;
 our $classify = sub {
     my ($before, $after) = @_;
     my @rules = (
+        # Wave 4a, the app's routing seam, the multi-rename folder, and the registry's roots.
+        [qr/portal_route|portal_serves|lexical_spelling|split_app_at_dot_git|repo_a_listing|snapshot_of|boundaries|GitPortal\(|app_path_routes_over_its_parent|category_rows|worktree_root|split_works|native_app_path|at\(&/,
+            'C19-routing-typed', 'the routing seam reads app paths: `cmdr_git::portal_route` takes `&AppPath` (the lead\'s call for David), boundaries count the app path\'s names, a worktree root crosses `to_native` only where gix or a canonicalize opens it'],
+        [qr/session_dir|rename_dir_as_app_path|rename_place|media_over|folder_names|FileJob|next_job|VolumeByteSource|SessionMedia|job_app_text|row_route|\bdir\(\)|Prepared|as_app\(|capture_local/,
+            'C20-multi-rename-typed', 'a Multi-Rename session holds its folder once, typed; the media reads join a listed name typed, the local fingerprint crosses `to_native`'],
+        [qr/to_native_row|mount_text_of|mount_root_from_os|native_root|wire\(\)\.into_owned\(\)|\.wire\(\)|held_in_another_spelling|from_native\(dest_path\)|Finder/,
+            'C21-root-crossings', 'a registered root as app text reads `wire()`; one handed back to the OS or the mount table reads `to_native_row` (the native row door\'s inverse) or `volumes::mount_text_of`'],
         # Wave 3h, the staged-write layer and the test tail.
         [qr/StagingClaim|scratch_sibling|aside_sibling|Temp::claiming|target_app|kept_landings|rescued_landings|NewDataKeptAt|rescue_out_of_temp_space|keeps_its_temp_name|KeptAside|RecoveredOriginal::at|announce_app_on|announce_on|final_path|aside_app|_aside|failed_path_text|failed_native|landing\.wire|rescue\.wire/,
             'C18-staged-typed', 'the staged-write layer holds its temp, its final name, its aside, and what it kept as app paths end to end; a text exit reads `failed_path_text`, the wire spelling'],

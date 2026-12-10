@@ -25,7 +25,7 @@ fn preview_of(params: Value, folder: &[FileEntry], batch: &[&str]) -> Vec<Previe
     let names: Vec<String> = batch.iter().map(|s| (*s).to_string()).collect();
     preview_names(
         &compiled,
-        Path::new(DIR),
+        &cmdr_operations::testing::app_path_buf(DIR),
         NameRules::POSIX,
         &names,
         folder,
@@ -310,7 +310,7 @@ mod media {
     }
 
     /// A scratch folder's native path as the app path a pane shows it at.
-    fn as_app(dir: &Path) -> AppPathBuf {
+    fn as_app(dir: &std::path::Path) -> AppPathBuf {
         AppPathBuf::from_native(dir).expect("a scratch folder is plain text")
     }
 
@@ -413,7 +413,7 @@ mod media {
             let compiled = compile(&spec).expect("compiles");
             let ours = preview(
                 &compiled,
-                &dir,
+                &cmdr_operations::testing::app_path_of(&dir),
                 NameRules::POSIX,
                 &names(&entries),
                 &entries,
@@ -428,7 +428,7 @@ mod media {
         let compiled = compile(&specs()[0]).expect("compiles");
         let rows = preview(
             &compiled,
-            &dir,
+            &cmdr_operations::testing::app_path_of(&dir),
             NameRules::POSIX,
             &names(&entries),
             &entries,
@@ -455,7 +455,7 @@ mod media {
     async fn an_open_sheets_reads_are_reused_rather_than_read_again() {
         let (dir, entries, listing) = folder("mcp-rename-media-reuse", &FILES);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &dir);
+        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
 
         let calls = Calls::default();
@@ -476,7 +476,7 @@ mod media {
         assert_eq!(
             preview(
                 &compiled,
-                &dir,
+                &cmdr_operations::testing::app_path_of(&dir),
                 NameRules::POSIX,
                 &names(&entries),
                 &entries,
@@ -562,7 +562,7 @@ mod media {
         assert_eq!(refused.take(), vec![Protected::PrivateKey]);
         let rows = preview(
             &title_mask(),
-            &dir,
+            &cmdr_operations::testing::app_path_of(&dir),
             NameRules::POSIX,
             &names(&entries),
             &entries,
@@ -582,7 +582,7 @@ mod media {
     async fn an_open_sheets_answer_holding_a_private_key_is_not_taken() {
         let (dir, entries, listing) = folder("mcp-rename-key-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), keyed_title)).await;
-        let open = app_multi_rename().media_over("root", &dir);
+        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&dir));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let refused = RefusedReads::default();
 
@@ -600,7 +600,7 @@ mod media {
         assert_eq!(refused.take(), vec![Protected::PrivateKey]);
         let rows = preview(
             &title_mask(),
-            &dir,
+            &cmdr_operations::testing::app_path_of(&dir),
             NameRules::POSIX,
             &names(&entries),
             &entries,
@@ -659,7 +659,7 @@ mod media {
         assert_eq!(refused.take(), vec![Protected::Credentials]);
         let rows = preview(
             &title_mask(),
-            &folder,
+            &cmdr_operations::testing::app_path_of(&folder),
             NameRules::POSIX,
             &names(&entries),
             &entries,
@@ -709,7 +709,7 @@ mod media {
         let dir = TestDir::new("mcp-rename-gate-sheet");
         let (folder, entries, listing) = protected_folder(&dir, "mcp-rename-gate-sheet", &["song.mp3"]);
         let sheet = read_sheet(&listing, loader(&Calls::default(), facts)).await;
-        let open = app_multi_rename().media_over("root", &folder);
+        let open = app_multi_rename().media_over("root", &cmdr_operations::testing::app_path_of(&folder));
         assert_eq!(open.len(), 1, "the sheet's session is over this folder");
         let calls = Calls::default();
         let refused = RefusedReads::default();
@@ -728,7 +728,7 @@ mod media {
         assert_eq!(refused.take(), vec![Protected::Credentials]);
         let rows = preview(
             &title_mask(),
-            &folder,
+            &cmdr_operations::testing::app_path_of(&folder),
             NameRules::POSIX,
             &names(&entries),
             &entries,

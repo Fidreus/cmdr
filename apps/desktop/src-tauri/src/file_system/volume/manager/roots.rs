@@ -12,7 +12,6 @@ use super::{Volume, VolumeManager};
 use crate::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::os_error::OsErrorClass;
-use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::path::Path;
 use std::sync::Arc;
@@ -26,13 +25,14 @@ pub(super) fn same_root(a: &AppPath, b: &AppPath) -> bool {
 }
 
 /// A mount root the OS reported (a mount, unmount, or rename event's native path) as the
-/// registry's app path. A name that isn't plain Unicode text (Linux bytes) stays a lossless
-/// bridge value until the escape lands, so the event still finds the root it registered.
-pub(super) fn mount_root_from_os(native: &Path) -> Cow<'_, AppPath> {
-    match AppPathBuf::from_native(native) {
-        Ok(root) => Cow::Owned(root),
-        Err(_) => AppPath::legacy_unchecked(native),
-    }
+/// registry's app path: the native door, else the native row door that registration reads a
+/// root at (`LocalVolume::try_on_mount`: a trailing `/`, a POSIX fixture root on Windows), so
+/// the event finds the root it registered. `None` for an empty path or one holding a `..`,
+/// which no registered root holds.
+pub(super) fn mount_root_from_os(native: &Path) -> Option<AppPathBuf> {
+    AppPathBuf::from_native(native)
+        .or_else(|_| AppPathBuf::from_native_row(native))
+        .ok()
 }
 
 /// One mount root carrying a volume's ID.
@@ -236,7 +236,10 @@ impl VolumeManager {
     ///
     /// `root` is the native mount path the OS reported (the unmount event's).
     pub fn remove_root(&self, root: &Path) -> RootRemoval {
-        let root = &*mount_root_from_os(root);
+        let Some(root) = mount_root_from_os(root) else {
+            return RootRemoval::Unknown;
+        };
+        let root = &*root;
         let mut volumes = self.volumes.write_ignore_poison();
         let Some((id, entry)) = volumes.iter_mut().find(|(_, entry)| entry.knows_root(root)) else {
             return RootRemoval::Unknown;

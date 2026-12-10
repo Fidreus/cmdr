@@ -11,7 +11,7 @@
 //! live in memory, gone on reload like the volume. Every method runs inline: the
 //! desktop's IPC deadlines guard hung mounts, which an in-memory volume can't be.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -319,7 +319,7 @@ impl MultiRenameHost for DemoHost {
     fn rename_place<'a>(
         &'a self,
         volume_id: &'a str,
-        _dir: &'a Path,
+        _dir: &'a cmdr_fs::app_path::AppPath,
         _ready: &'a [PreviewRow],
     ) -> BoxFuture<'a, RenamePlace> {
         // No routes and no local disk: the page volume, through the volume engine.

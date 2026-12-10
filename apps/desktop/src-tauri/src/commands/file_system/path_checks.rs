@@ -195,9 +195,8 @@ async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spe
                     crate::commands::wire_path::probed_destination(&volume_id, volume, &expanded_path)
                         .await
                         .map_err(|_| ())?;
-                // The look-alike check below is the write engine's, over a VOLUME path in
-                // `std::path` (10d types it); the local `lstat` crosses to the native file.
-                let path_for_check = target.as_std_legacy().into_owned();
+                // The local `lstat` crosses to the native file; the look-alike check below is
+                // the write engine's, over the volume path itself.
                 let exists = if volume.local_path().is_some() {
                     local_exists(target.to_native().map_err(|_| ())?).await?
                 } else {
@@ -213,9 +212,7 @@ async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spe
                 if exists || spelling == Spelling::Exact {
                     return Ok(exists);
                 }
-                held_in_another_spelling(volume.as_ref(), &path_for_check)
-                    .await
-                    .map_err(|_| ())
+                held_in_another_spelling(volume.as_ref(), &target).await.map_err(|_| ())
             }
         };
         match timeout_detached_typed(budget, || (), |_| (), probe).await {

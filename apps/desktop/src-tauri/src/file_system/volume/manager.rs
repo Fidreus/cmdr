@@ -41,8 +41,9 @@ pub use root_move::RootMove;
 pub use root_replace::RootReplacement;
 use roots::Registration;
 pub use roots::{RootRemoval, StaleRootOutcome, is_stale_mount};
-pub(crate) use routing::lexical_spelling;
-pub use routing::{app_path_routes_over_its_parent, path_routes_over_its_parent};
+pub use routing::app_path_routes_over_its_parent;
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
+pub use routing::path_routes_over_its_parent;
 
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -384,7 +385,7 @@ impl VolumeManager {
     /// Takes the native mount path the OS reported (an unmount event, a disk's mount
     /// point); [`Self::find_by_app_root`] is the same lookup for an app path in hand.
     pub fn find_by_root(&self, root: &Path) -> Option<(String, Arc<dyn Volume>)> {
-        self.find_by_app_root(&roots::mount_root_from_os(root))
+        self.find_by_app_root(&roots::mount_root_from_os(root)?)
     }
 
     /// [`Self::find_by_root`] for a root already an app path (a volume's own `root()`).

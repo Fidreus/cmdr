@@ -162,8 +162,9 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   `ArchiveVolume::new_at`), so a Windows pane's `C:/…/a.zip/x` routes where its native `C:\…` text never split. The
   restic candidates (`cmdr_fs::restic_view`) read the app path and route typed (`confirm_repo_at`,
   `ResticVolume::new_at`), so a repo root on `sftp://nas/` stays whole (#1308). The git candidate
-  (`cmdr_git::portal_route`) still reads `std::path`, so `routing.rs`'s `lexical_spelling` crosses once for it, and the
-  boundaries' left-to-right order counts that one spelling's components (each restic root's place read off its own). Callers still holding a `std::path` value cross at one named helper each, beside the seam that
+  (`cmdr_git::portal_route`) reads the app path too (Decision: `crates/cmdr-git/DETAILS.md`), and the boundaries'
+  left-to-right order counts the app path's names; a worktree root crosses to the OS (`to_native`) only where gix or a
+  canonicalize opens it. Callers still holding a `std::path` value cross at one named helper each, beside the seam that
   hands it over (the engines' host traits in `listing_host/volumes.rs` and `operations_host/volumes.rs`, the viewer's
   `requested_on_volume`); the plan's 10c record lists who removes each.
 - **Most readers ask `is_routed()`, not the kind.** Skipping drive-index enrich/verify follows from being routed at
@@ -1138,7 +1139,9 @@ The rules over the set:
   ❌ Not a canonical-twin comparison: on Windows that would also equate `\\?\C:\x` with `C:\x`, which `Path` kept
   apart. The OS-event entry points
   (`remove_root`, `move_root`, `find_by_root`) take the NATIVE mount path an event reported and cross once at
-  `roots::mount_root_from_os`; a root already in hand uses `find_by_app_root`, `mark_root_stale`, and
+  `roots::mount_root_from_os` (the native door, else the native row door registration reads a root at); a root handed
+  back to the OS or the mount table crosses at `AppPath::to_native_row`, the row door's inverse (`volumes::mount_text_of`
+  for the table's text); a root already in hand uses `find_by_app_root`, `mark_root_stale`, and
   `would_keep_incumbent`. `mount_id_for_path` still reads its caller's text with `Path`'s component-wise
   `starts_with` (a `..` included) until its callers pass app paths.
 - **Recording**: a mount event for an already-registered ID at a new root keeps the incumbent ACTIVE (see the next

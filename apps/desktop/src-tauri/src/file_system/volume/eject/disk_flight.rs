@@ -76,7 +76,11 @@ pub(super) async fn eject_on_disk(
         let siblings = match reach {
             DiskReach::WholeDisk => capture(volume_id, crate::volumes::os_mount_path(mount_path), &mounted, |path| {
                 let (id, volume) = crate::file_system::volume::manager::get_volume_manager().find_by_root(path)?;
-                (&*volume.root().as_std_legacy() == path).then_some(id)
+                volume
+                    .root()
+                    .to_native_row()
+                    .is_ok_and(|root| root == path)
+                    .then_some(id)
             }),
             // Only the volume asked about lets go: its siblings stay mounted and keep working.
             DiskReach::ThisVolume => vec![Sibling {

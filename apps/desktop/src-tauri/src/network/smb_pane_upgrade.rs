@@ -129,7 +129,8 @@ pub(crate) fn upgrade_on_pane_open(volume_id: &str) {
         return;
     }
     let volume = crate::file_system::volume::manager::get_volume_manager().get(volume_id);
-    let root_std = volume.as_ref().map(|v| v.root().as_std_legacy());
+    // The OS path the registry read the volume's root from, as the mount table spells it.
+    let root_std = volume.as_ref().and_then(|v| v.root().to_native_row().ok());
     let upgrade = plan(
         volume_id,
         volume.as_ref().map(|v| v.backend_kind()),

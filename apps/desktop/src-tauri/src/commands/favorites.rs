@@ -113,7 +113,7 @@ pub async fn add_favorite(path: String, name: Option<String>) -> Result<(), AddF
 ///
 /// Typed readings only, ❌ none of them a test on the path string:
 ///
-/// 1. [`path_routes_over_its_parent`](crate::file_system::volume::manager::path_routes_over_its_parent):
+/// 1. [`app_path_routes_over_its_parent`](crate::file_system::volume::manager::app_path_routes_over_its_parent):
 ///    an archive-inner or `.git`-portal path resolves to the parent DRIVE, yet has no folder of its
 ///    own there.
 /// 2. A folder on a network mount the registry holds at that mount point is answered there, with

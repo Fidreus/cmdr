@@ -6,7 +6,6 @@
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
 use cmdr_fs::name_fold::fold_name;
 use jiff::Timestamp;
@@ -15,7 +14,7 @@ use jiff::tz::TimeZone;
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
-use cmdr_fs::app_path::{Namer, edited_spelling, typed_spelling};
+use cmdr_fs::app_path::{AppName, AppPath, Namer, PathArithmetic, edited_spelling, typed_spelling};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::{NameRules, PortabilityWarning, ValidationError, validate_filename};
 
@@ -267,7 +266,7 @@ impl Compiled {
     fn new_name(
         &self,
         entry: &FileEntry,
-        dir: &Path,
+        dir: &AppPath,
         position: usize,
         media: RowMedia<'_>,
     ) -> Result<String, FieldGap> {
@@ -392,12 +391,12 @@ pub fn render_examples(examples: &[RenameExample]) -> Vec<Option<String>> {
 }
 
 /// The names of `dir` and the folder above it, what `[P]` and `[G]` read.
-pub fn folder_names(dir: &Path) -> (Cow<'_, str>, Cow<'_, str>) {
-    let parent = dir.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
+pub fn folder_names(dir: &AppPath) -> (Cow<'_, str>, Cow<'_, str>) {
+    let parent = dir.file_name().map(|n| n.shown()).unwrap_or_default();
     let grandparent = dir
         .parent()
-        .and_then(Path::file_name)
-        .map(|n| n.to_string_lossy())
+        .and_then(PathArithmetic::file_name)
+        .map(AppName::shown)
         .unwrap_or_default();
     (parent, grandparent)
 }
@@ -423,7 +422,7 @@ pub(crate) fn local_time_in(unix_seconds: u64, zone: &TimeZone) -> Option<DateTi
 /// folder's filesystem's (`Operations::naming_in_folder`).
 pub(crate) fn preview(
     compiled: &Compiled,
-    dir: &Path,
+    dir: &AppPath,
     rules: NameRules,
     rows: &[(usize, &FileEntry)],
     siblings: &[FileEntry],
@@ -485,7 +484,7 @@ pub(crate) fn preview(
 /// through here, so they can't disagree about a row; the tool passes [`NoMedia`].
 pub fn preview_names(
     compiled: &Compiled,
-    dir: &Path,
+    dir: &AppPath,
     rules: NameRules,
     names: &[String],
     siblings: &[FileEntry],

@@ -288,11 +288,16 @@ async fn write_to_local_dest(
     on_progress: &(dyn Fn(crate::file_system::volume::StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
 ) -> Result<u64, VolumeError> {
     let local = cmdr_local::LocalVolume::local_folder("Local", PathBuf::from("/"), crate::volume_host::host());
+    // Finder's placeholder is a native path this host reported: its native door.
+    let dest = AppPathBuf::from_native(dest_path).map_err(|why| VolumeError::IoError {
+        message: format!("Finder's destination is no app path: {why}").into(),
+        raw_os_error: None,
+    })?;
     // Finder created `dest_path` as a placeholder for us to fill, so it's ours
     // to replace.
     let written = local
         .write_from_stream(
-            &AppPath::legacy_unchecked(dest_path),
+            &dest,
             WriteMode::CreateOrReplace,
             crate::file_system::volume::StreamLength::Known(size),
             stream,

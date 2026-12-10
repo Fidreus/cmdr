@@ -563,12 +563,18 @@ fn the_snapshot_categories_are_the_portals_own_words() {
     }
     let dot_git = repo.join(".git");
     assert_eq!(
-        snapshot_of(&dot_git.join("branches")),
+        snapshot_of(&cmdr_operations::testing::app_path_of(&dot_git.join("branches"))),
         None,
         "the category itself names no snapshot"
     );
-    assert_eq!(snapshot_of(&dot_git.join("config")), None);
-    let snapshot = snapshot_of(&dot_git.join("tags/v1.0/README.md")).expect("a tag's file");
+    assert_eq!(
+        snapshot_of(&cmdr_operations::testing::app_path_of(&dot_git.join("config"))),
+        None
+    );
+    let snapshot = snapshot_of(&cmdr_operations::testing::app_path_of(
+        &dot_git.join("tags/v1.0/README.md"),
+    ))
+    .expect("a tag's file");
     assert_eq!(snapshot.kind, SnapshotKind::Tag);
     assert_eq!(snapshot.after, ["v1.0", "README.md"]);
     cmdr_git::test_fixtures::cleanup(&repo);
@@ -582,7 +588,7 @@ fn the_snapshot_categories_are_the_portals_own_words() {
 async fn a_file_in_a_branch_snapshot_names_the_branch_and_when_it_last_changed() {
     let repo = cmdr_git::test_fixtures::build_repo_with_a_tag_and_a_slashed_branch("about-snapshot-branch");
     let path = repo.join(".git/branches/feature/foo/README.md");
-    let snapshot = snapshot_of(&path).expect("a branch's file");
+    let snapshot = snapshot_of(&cmdr_operations::testing::app_path_of(&path)).expect("a branch's file");
     let caps = caps_for(Way::GitHistory, ItemText::new("Macintosh HD"), false, false);
     let gathered = through_plan(
         Way::GitHistory,

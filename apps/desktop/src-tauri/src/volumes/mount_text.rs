@@ -8,10 +8,19 @@
 //! `AppPath::to_native`). One named crossing keeps the native reading greppable until the
 //! discovery code carries `PathBuf`s from where it reads them (milestone 10f's text exits).
 
+use cmdr_fs::app_path::AppPath;
 use std::path::Path;
 
 /// `text`, a mount point (or a path under one) the OS reported as text, as the native path it
 /// names.
 pub(crate) fn os_mount_path(text: &str) -> &Path {
     Path::new(text)
+}
+
+/// A registered volume's root as the mount table spells it (the text its `&str` lookups
+/// take): the OS path the registry read it from ([`AppPath::to_native_row`], its spelling
+/// kept), read lossily as that table's text. `None` for a root no OS path spelled (a
+/// server's `smb://…`, an escape of the other alphabet): no mount stands there.
+pub(crate) fn mount_text_of(root: &AppPath) -> Option<String> {
+    Some(root.to_native_row().ok()?.to_string_lossy().into_owned())
 }

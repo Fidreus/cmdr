@@ -12,7 +12,7 @@ use crate::file_system::git;
 use crate::file_system::volume::Volume;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
 use crate::ignore_poison::IgnorePoison;
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -46,10 +46,12 @@ impl VolumeManager {
     pub(super) async fn resolve_git_portal(
         &self,
         volume_id: &str,
-        repo_root: PathBuf,
+        repo_root: AppPathBuf,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
         let parent = self.git_portal_parent(volume_id)?;
+        // A repo `gix` opens is on a disk this host reads: the root crosses to the OS here.
+        let repo_root = repo_root.to_native().ok()?;
         let lexical = repo_root.clone();
         let repo_root = self
             .ask_routing_disk(move |disk| disk.canonicalize(&repo_root))
@@ -65,10 +67,11 @@ impl VolumeManager {
     pub(super) fn resolve_git_portal_inline(
         &self,
         volume_id: &str,
-        repo_root: PathBuf,
+        repo_root: AppPathBuf,
         path: &AppPath,
     ) -> Option<ResolvedVolume> {
         let parent = self.git_portal_parent(volume_id)?;
+        let repo_root = repo_root.to_native().ok()?;
         let repo_root = self.routing_disk().canonicalize(&repo_root).unwrap_or(repo_root);
         Some(self.register_git_portal(parent, repo_root, path))
     }

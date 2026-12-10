@@ -215,7 +215,7 @@ fn the_toggle_silences_both_portal_seams() {
         "the overlay claims .git/"
     );
     assert!(
-        cmdr_git::portal_route(&dot_git.join("branches")).is_some(),
+        cmdr_git::portal_route(&native_app_path(dot_git.join("branches"))).is_some(),
         "the route claims .git/branches"
     );
 

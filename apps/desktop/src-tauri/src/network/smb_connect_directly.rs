@@ -163,7 +163,9 @@ async fn find_mounted_share_within(
     if volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb {
         return Err(UpgradeResult::Success);
     }
-    let mount_path = volume.root().as_std_legacy().to_string_lossy().to_string();
+    let Some(mount_path) = crate::volumes::mount_text_of(volume.root()) else {
+        return Err(UpgradeResult::NotSmbMount);
+    };
     let path = mount_path.clone();
     // ❗ Only this read is bounded, ❌ never the whole flow: the saved-password door
     // goes on to wait for the person's answer to the Keychain consent dialog.

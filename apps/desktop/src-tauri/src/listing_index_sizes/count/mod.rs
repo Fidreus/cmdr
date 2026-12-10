@@ -161,13 +161,12 @@ pub(crate) fn plan(
 /// `row` is the row's own path text, read as the listed row it is; a row no app path
 /// spells (empty, a `..`) is no doorway.
 fn is_a_view_row(dir: &AppPath, row: &str) -> bool {
-    use crate::file_system::git::wiring::app_path_portal_serves;
+    use crate::file_system::git::wiring::portal_serves;
     use cmdr_fs::restic_view::runs_through_view;
     let Ok(row) = AppPath::from_listed_row(row) else {
         return false;
     };
-    (app_path_portal_serves(&row) && !app_path_portal_serves(dir))
-        || (runs_through_view(&row) && !runs_through_view(dir))
+    (portal_serves(&row) && !portal_serves(dir)) || (runs_through_view(&row) && !runs_through_view(dir))
 }
 
 /// Counts the folders [`plan`] picks, resolving the listing's volume the way a

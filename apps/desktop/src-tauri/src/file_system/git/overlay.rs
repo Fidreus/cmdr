@@ -11,7 +11,6 @@ use cmdr_fs::app_path::{AppPath, PathArithmetic};
 use std::sync::Arc;
 
 use crate::file_system::volume::Volume;
-use crate::file_system::volume::manager::lexical_spelling;
 use cmdr_fs::entry::FileEntry;
 use cmdr_listing::host::ListingOverlay;
 
@@ -52,6 +51,10 @@ impl ListingOverlay for GitPortalOverlay {
         let Some(worktree_root) = path.parent() else {
             return Vec::new();
         };
-        wiring::portal().category_rows(&lexical_spelling(worktree_root))
+        // The repo `gix` opens is on this host's disk: the root crosses to the OS here.
+        let Ok(worktree_root) = worktree_root.to_native() else {
+            return Vec::new();
+        };
+        wiring::portal().category_rows(&worktree_root)
     }
 }

@@ -343,7 +343,7 @@ async fn a_linked_worktree_serves_the_categories_but_has_no_dot_git_landing() {
     // The categories under it are the portal's, reached through the route, which
     // is pure string work and never stats the `.git`.
     assert!(
-        cmdr_git::portal_route(&gitlink.join("branches")).is_some(),
+        cmdr_git::portal_route(&cmdr_operations::testing::app_path_of(&gitlink.join("branches"))).is_some(),
         "a linked worktree's categories still route"
     );
     let portal = std::sync::Arc::new(cmdr_git::GitPortal::new(

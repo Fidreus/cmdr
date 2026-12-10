@@ -34,6 +34,26 @@ impl AppPath {
         Ok(PathBuf::from(OsStr::from_bytes(&self.to_native_posix()?)))
     }
 
+    /// The OS path a NATIVE ROW came from: [`AppPathBuf::from_native_row`]'s exact inverse,
+    /// the spelling kept as given (a trailing `/`, a POSIX fixture root on Windows), each
+    /// escape decoded through this host's alphabet. For a path the OS spelled and the app
+    /// holds at the row door (a mount point the registry keys a volume by), handed back to
+    /// the OS or the mount table that spelled it. ❌ Never for app text a person, a row, or a
+    /// server spelled: that crosses at [`AppPath::to_native`], which refuses what this host
+    /// can't open.
+    ///
+    /// # Errors
+    ///
+    /// [`NativeRefusal`] for an escape of the other alphabet or a NUL, which no OS path holds.
+    pub fn to_native_row(&self) -> Result<PathBuf, NativeRefusal> {
+        if self.spelling().contains('\0') {
+            return Err(NativeRefusal::ForbiddenCharacter);
+        }
+        Ok(PathBuf::from(OsString::from_vec(
+            escape::unescape_bytes(self.spelling())?.into_owned(),
+        )))
+    }
+
     /// [`AppPath::to_native`]: macOS and Linux have no second, plain form.
     ///
     /// # Errors

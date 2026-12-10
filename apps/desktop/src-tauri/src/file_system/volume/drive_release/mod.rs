@@ -541,6 +541,6 @@ impl IndexDoor for AppIndexDoor {
         if !cmdr_fs::volume::VolumeScheme::of(volume_id).is_mount_backed() {
             return true;
         }
-        super::eject::is_still_mounted(&volume.root().as_std_legacy().to_string_lossy())
+        crate::volumes::mount_text_of(volume.root()).is_some_and(|mount| super::eject::is_still_mounted(&mount))
     }
 }

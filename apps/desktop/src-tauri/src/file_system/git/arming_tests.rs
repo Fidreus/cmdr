@@ -162,39 +162,41 @@ fn only_a_listing_inside_a_real_repos_dot_git_arms_a_watcher() {
         crate::volume_host::host(),
     ));
     let protocol: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("Phone"));
-    let repo = Path::new("/work/proj");
+    // A native place this host spells (nothing is created): the arm answers the plain native root.
+    let repo = PathBuf::from(if cfg!(windows) { r"C:\work\proj" } else { "/work/proj" });
     let dot_git = repo.join(".git");
+    let at = |path: &Path| cmdr_operations::testing::app_path_of(path);
 
     wiring::set_virtual_portal_enabled(true);
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &dot_git.join("branches")),
-        Some(repo.to_path_buf()),
+        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
+        Some(repo.clone()),
         "a virtual tree is the portal's, and its repo is what the pane is reading"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &dot_git),
-        Some(repo.to_path_buf()),
+        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git)),
+        Some(repo.clone()),
         "the `.git/` landing rows carry live counts, so it arms too"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), repo),
+        arming::repo_a_listing_watches(local.as_ref(), &at(&repo)),
         None,
         "an ordinary directory arms nothing"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &dot_git.join("hooks")),
+        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("hooks"))),
         None,
         "a real `.git/` subdirectory is the local volume's, not the portal's"
     );
     assert_eq!(
-        arming::repo_a_listing_watches(protocol.as_ref(), &dot_git),
+        arming::repo_a_listing_watches(protocol.as_ref(), &at(&dot_git)),
         None,
         "`gix` can't open a path only a protocol can reach"
     );
 
     wiring::set_virtual_portal_enabled(false);
     assert_eq!(
-        arming::repo_a_listing_watches(local.as_ref(), &dot_git.join("branches")),
+        arming::repo_a_listing_watches(local.as_ref(), &at(&dot_git.join("branches"))),
         None,
         "with the portal off there is nothing virtual to keep fresh"
     );

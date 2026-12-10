@@ -1,7 +1,6 @@
 //! The preview: new names and their statuses over a folder's entries.
 
 use std::cell::Cell;
-use std::path::Path;
 
 use super::mask::RowMedia;
 use super::plan::{
@@ -14,6 +13,11 @@ use cmdr_fs::validation::{NameRules, NameTier, PortabilityWarning};
 use cmdr_media_meta::{MediaFacts, MediaField};
 
 const DIR: &str = "/Users/me/Photos/Holiday 2026";
+
+/// [`DIR`], typed.
+fn dir() -> &'static cmdr_fs::app_path::AppPath {
+    cmdr_fs::app_path::AppPath::from_normalized(DIR).expect("a canonical path")
+}
 
 fn file(name: &str) -> FileEntry {
     FileEntry {
@@ -50,7 +54,7 @@ fn run(spec: &MultiRenameSpec, folder: &[FileEntry], batch: &[&str]) -> Vec<(Str
         .collect();
     preview(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::POSIX,
         &rows,
         folder,
@@ -74,7 +78,7 @@ fn previewing_by_name_marks_a_gone_file_missing_in_place() {
     let compiled = Compiled::new(&spec("[C]")).expect("a valid spec");
     let rows = preview_names(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::POSIX,
         &names,
         &folder,
@@ -211,16 +215,7 @@ fn a_new_name_is_judged_by_the_destination_rules() {
     let rows = [(0, &folder[0])];
     let row = |mask: &str, rules| {
         let compiled = Compiled::new(&spec(mask)).expect("a valid spec");
-        let row = preview(
-            &compiled,
-            Path::new(DIR),
-            rules,
-            &rows,
-            &folder,
-            &NameEdits::default(),
-            &NoMedia,
-        )
-        .remove(0);
+        let row = preview(&compiled, dir(), rules, &rows, &folder, &NameEdits::default(), &NoMedia).remove(0);
         (row.status, row.warning)
     };
     let colon = Some(PortabilityWarning::WindowsCharacter {
@@ -269,7 +264,7 @@ fn a_blocked_row_carries_no_warning() {
     let rows = [(0, &folder[0]), (1, &folder[1])];
     let preview = preview(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::smb_share(),
         &rows,
         &folder,
@@ -378,7 +373,7 @@ fn a_row_carries_its_file_icon_and_whether_it_is_a_folder() {
     let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
     let out = preview(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::POSIX,
         &rows,
         &folder,
@@ -515,7 +510,7 @@ fn run_media(spec: &MultiRenameSpec, folder: &[FileEntry], media: &MediaByName<'
     let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
     preview(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::POSIX,
         &rows,
         folder,
@@ -662,7 +657,7 @@ fn run_edited(spec: &MultiRenameSpec, folder: &[FileEntry], edits: &[(&str, &str
     let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
     preview(
         &compiled,
-        Path::new(DIR),
+        dir(),
         NameRules::POSIX,
         &rows,
         folder,
@@ -758,18 +753,10 @@ fn a_typed_name_matches_an_old_name_in_either_unicode_form() {
 /// The new names `compiled` gives `folder`'s rows, with `edits`.
 fn new_names(compiled: &Compiled, folder: &[FileEntry], edits: &NameEdits) -> Vec<String> {
     let rows: Vec<(usize, &FileEntry)> = folder.iter().enumerate().collect();
-    preview(
-        compiled,
-        Path::new(DIR),
-        NameRules::POSIX,
-        &rows,
-        folder,
-        edits,
-        &NoMedia,
-    )
-    .into_iter()
-    .map(|p| p.new_name)
-    .collect()
+    preview(compiled, dir(), NameRules::POSIX, &rows, folder, edits, &NoMedia)
+        .into_iter()
+        .map(|p| p.new_name)
+        .collect()
 }
 
 /// A new name DERIVED from a real one keeps its spelling, and only what a person TYPED reads

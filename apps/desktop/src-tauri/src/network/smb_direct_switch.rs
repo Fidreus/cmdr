@@ -54,7 +54,9 @@ pub(crate) async fn read_share_within(
     let Some(volume) = get_volume_manager().get(volume_id) else {
         return ShareRead::NotSmb;
     };
-    let root = volume.root().as_std_legacy().to_string_lossy().to_string();
+    let Some(root) = crate::volumes::mount_text_of(volume.root()) else {
+        return ShareRead::NotSmb;
+    };
     let Some(info) = blocking_with_timeout(limit, None, move || Some(read(&root))).await else {
         return ShareRead::NotResponding;
     };

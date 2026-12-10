@@ -19,7 +19,7 @@
 //! greedy-matching ref names against the repo's known refs before treating
 //! any remainder as a tree sub-path.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::PathBuf;
 
 use std::borrow::Cow;
 
@@ -112,8 +112,8 @@ pub enum VirtualGitPath {
 /// not a repository at all is the portal volume's question, answered once on
 /// first use. A repo nested inside another repo's working tree routes to the
 /// INNER one, because the first `.git` segment wins.
-pub fn portal_route(path: &Path) -> Option<PathBuf> {
-    let (worktree_root, after_dot_git) = split_at_dot_git(path)?;
+pub fn portal_route(path: &AppPath) -> Option<AppPathBuf> {
+    let (worktree_root, after_dot_git) = split_app_at_dot_git(path)?;
     let category = after_dot_git.first()?;
     Cat::from_segment(category)?;
     Some(worktree_root)
@@ -151,11 +151,12 @@ pub fn classify_in(repos: &RepoCache, path: &AppPath) -> Option<(VirtualGitPath,
     Some((parsed, handle, canonical_root))
 }
 
-/// [`split_at_dot_git`] for an app path: the worktree root (the names before the first
-/// `.git`, under the path's own root) and the names after it.
+/// Splits a path at its first `.git` name: the worktree root (the names before it, under the
+/// path's own root) and the names after it, each as the text git holds. `<root>/.git` itself
+/// answers no names after.
 ///
-/// `None` where the `std::path` split answered `None` (no `.git`, a `..` after it), and
-/// for a `..` before it, which that split dropped and so asked gix about another folder.
+/// `None` with no `.git`, and for a path with no canonical twin (no app path a door makes
+/// holds a `..`, so gix is never asked about another folder).
 fn split_app_at_dot_git(path: &AppPath) -> Option<(AppPathBuf, Vec<String>)> {
     // The root as its canonical twin: a bridge value's root (`//` in `//.git/x`) has no native form.
     let mut worktree_root = path.root().to_canonical().ok()?.into_owned();
@@ -185,53 +186,6 @@ fn split_app_at_dot_git(path: &AppPath) -> Option<(AppPathBuf, Vec<String>)> {
         );
     }
     Some((worktree_root, after))
-}
-
-/// Splits a path at its first `.git` segment, returning `(worktree_root, rest_after_dot_git)`.
-///
-/// [`portal_route`]'s split, over the `std::path` value the app's resolver hands it (its
-/// routing orders boundaries by this root's `components()`, so the answer stays this one
-/// until that routing speaks app paths). Classification is [`split_app_at_dot_git`].
-///
-/// `rest_after_dot_git` is empty for `<root>/.git` itself. The returned
-/// worktree root is `path` truncated at (excluding) the `.git` component;
-/// for `<root>/.git/branches/main/src/foo.rs` we return `<root>` and
-/// `["branches", "main", "src", "foo.rs"]` (as a Vec of OsString).
-fn split_at_dot_git(path: &Path) -> Option<(PathBuf, Vec<String>)> {
-    let mut comps = Vec::new();
-    let mut after = Vec::new();
-    let mut hit = false;
-    for c in path.components() {
-        if hit {
-            if let Component::Normal(s) = c {
-                after.push(s.to_string_lossy().into_owned());
-            } else {
-                // Shouldn't happen for well-formed paths after `.git`,
-                // but handle defensively.
-                return None;
-            }
-            continue;
-        }
-        match c {
-            Component::Normal(s) if s == ".git" => {
-                hit = true;
-            }
-            _ => comps.push(c),
-        }
-    }
-    if !hit {
-        return None;
-    }
-    let mut root = PathBuf::new();
-    for c in comps {
-        match c {
-            Component::RootDir => root.push("/"),
-            Component::Prefix(p) => root.push(p.as_os_str()),
-            Component::Normal(s) => root.push(s),
-            Component::CurDir | Component::ParentDir => {}
-        }
-    }
-    Some((root, after))
 }
 
 /// Parses the segments after `.git/` against the repo's refs.
@@ -324,37 +278,38 @@ pub(crate) fn strip_ref_prefix(full: &str, cat: Cat) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
 
     #[test]
     fn portal_route_answers_for_a_category_and_nothing_else() {
-        let repo = Some(PathBuf::from("/repo"));
-        assert_eq!(portal_route(Path::new("/repo/.git/branches")), repo);
-        assert_eq!(portal_route(Path::new("/repo/.git/branches/main/src/lib.rs")), repo);
-        assert_eq!(portal_route(Path::new("/repo/.git/submodules")), repo);
+        use cmdr_fs::app_path;
+        let repo = Some(app_path!("/repo").to_owned());
+        assert_eq!(portal_route(app_path!("/repo/.git/branches")), repo);
+        assert_eq!(portal_route(app_path!("/repo/.git/branches/main/src/lib.rs")), repo);
+        assert_eq!(portal_route(app_path!("/repo/.git/submodules")), repo);
         // The portal root and the real entries under it stay with the parent volume.
-        assert_eq!(portal_route(Path::new("/repo/.git")), None);
-        assert_eq!(portal_route(Path::new("/repo/.git/config")), None);
-        assert_eq!(portal_route(Path::new("/repo/.git/objects/ab/cdef")), None);
-        assert_eq!(portal_route(Path::new("/repo/src/main.rs")), None);
+        assert_eq!(portal_route(app_path!("/repo/.git")), None);
+        assert_eq!(portal_route(app_path!("/repo/.git/config")), None);
+        assert_eq!(portal_route(app_path!("/repo/.git/objects/ab/cdef")), None);
+        assert_eq!(portal_route(app_path!("/repo/src/main.rs")), None);
         // A repo inside a repo's working tree routes to the inner one.
         assert_eq!(
-            portal_route(Path::new("/outer/vendor/inner/.git/tags/v1")),
-            Some(PathBuf::from("/outer/vendor/inner"))
+            portal_route(app_path!("/outer/vendor/inner/.git/tags/v1")),
+            Some(app_path!("/outer/vendor/inner").to_owned())
         );
     }
 
     #[test]
-    fn split_at_dot_git_works_for_root() {
-        let (root, rest) = split_at_dot_git(Path::new("/tmp/repo/.git")).unwrap();
-        assert_eq!(root, Path::new("/tmp/repo"));
+    fn split_works_for_root() {
+        let (root, rest) = split_app_at_dot_git(cmdr_fs::app_path!("/tmp/repo/.git")).unwrap();
+        assert_eq!(root, *cmdr_fs::app_path!("/tmp/repo"));
         assert!(rest.is_empty());
     }
 
     #[test]
-    fn split_at_dot_git_works_for_nested() {
-        let (root, rest) = split_at_dot_git(Path::new("/tmp/repo/.git/branches/feature/foo/src/main.rs")).unwrap();
-        assert_eq!(root, Path::new("/tmp/repo"));
+    fn split_works_for_nested() {
+        let (root, rest) =
+            split_app_at_dot_git(cmdr_fs::app_path!("/tmp/repo/.git/branches/feature/foo/src/main.rs")).unwrap();
+        assert_eq!(root, *cmdr_fs::app_path!("/tmp/repo"));
         assert_eq!(
             rest,
             vec!["branches", "feature", "foo", "src", "main.rs"]
@@ -366,7 +321,7 @@ mod tests {
 
     #[test]
     fn split_returns_none_without_dot_git() {
-        assert!(split_at_dot_git(Path::new("/tmp/repo/src")).is_none());
+        assert!(split_app_at_dot_git(cmdr_fs::app_path!("/tmp/repo/src")).is_none());
     }
 
     #[test]

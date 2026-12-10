@@ -18,7 +18,6 @@
 //!   check. Rows that aren't ready are left out and counted.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -427,15 +426,11 @@ fn gated(loader: Loader, refused: &RefusedReads) -> Loader {
     }
 }
 
-/// The app text the gate reads for `job`: the session folder the media engine joined its
-/// listed name under (a `std::path` value of app text, until that engine takes app paths),
-/// read back as app text, and the listed name joined under it typed. `None` when either has
-/// no app spelling (a Windows name holding `\`), which the gate refuses, fail closed.
+/// The app text the gate reads for `job`: the file's app path, joined typed under the
+/// session folder by the media engine. `None` for one with no Unicode text, which the gate
+/// refuses, fail closed.
 fn job_app_text(job: &FileJob) -> Option<String> {
-    let folder = crate::app_text::parse_on_volume(job.path.parent()?.to_str()?).ok()?;
-    let name = AppName::from_listed_text(&job.name).ok()?;
-    let path = cmdr_fs::app_path::ListedFolder::new(&folder).join(&name).ok()?;
-    Some(path.to_text().ok()?.into_owned())
+    Some(job.path.to_text().ok()?.into_owned())
 }
 
 /// Whether any text a file's media facts carry holds a private key's armor. Every text field: a
@@ -482,7 +477,7 @@ async fn read_media(
 ) -> Result<Arc<SessionMedia>, ToolError> {
     let media = Arc::new(SessionMedia::seed(
         "mcp-multi-rename",
-        cmdr_multi_rename::session::session_dir(folder),
+        folder.to_owned(),
         names,
         siblings,
     ));
@@ -531,7 +526,7 @@ async fn read_media(
 /// media fields (`media`), else none.
 fn preview(
     compiled: &Compiled,
-    folder: &Path,
+    folder: &AppPath,
     rules: NameRules,
     names: &[String],
     siblings: &[FileEntry],
@@ -556,9 +551,6 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     let paths = resolve_pane_target_paths(&state, request.names.as_deref())?;
     let folder = read_on_volume(&state.path)
         .map_err(|why| ToolError::internal(format!("The pane's folder isn't a place Cmdr can name: {why}")))?;
-    // The sheet's sessions and its preview still hold a folder as `std::path`: crossed as the
-    // sheet crosses its own, so `media_over` finds the sessions open over it.
-    let std_folder = cmdr_multi_rename::session::session_dir(&folder);
     let names: Vec<String> = paths
         .iter()
         .map(|p| {
@@ -575,7 +567,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     let refused = RefusedReads::default();
     let media = if compiled.uses_media() {
         media_fields_admitted(ctx.caller)?;
-        let open = app_multi_rename().media_over(&volume_id, &std_folder);
+        let open = app_multi_rename().media_over(&volume_id, &folder);
         // No one watches this read's progress: the call's answer is its end.
         let runtime = tokio::runtime::Handle::current();
         let loader = gated(volume_loader(volume_id.clone(), Arc::new(|_| {}), &runtime), &refused);
@@ -602,7 +594,7 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     };
     // A mask and a regex per row: off the async worker for a big folder.
     let (rows, siblings) = tokio::task::spawn_blocking({
-        let folder = std_folder.clone();
+        let folder = folder.clone();
         move || {
             let rows = preview(&compiled, &folder, rules, &names, &siblings, media.as_ref());
             (rows, siblings)
