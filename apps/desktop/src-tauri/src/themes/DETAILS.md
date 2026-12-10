@@ -15,7 +15,9 @@ built-in id (`retro-blue`, `classic-gray`), or `file:<name>.toml`. `Selection::p
 
 Rust reads the value from `settings.json` through `managed_policy::overlay` (`selection::stored_value`), at launch
 (`init`, off the main thread) and whenever `settings::store_watch` says `theme.active` moved
-(`FreshKeyMove::ActiveTheme`, routed in `lib.rs`), and again on every policy change. Each read publishes: it stores the
+(`FreshKeyMove::ActiveTheme`, routed in `lib.rs`), and again on every policy change. All three read on
+`spawn_blocking`, never on the caller's thread (the settings watcher's would stall every later settings move behind a
+slow theme read). Each read publishes: it stores the
 theme for `get_active_theme`'s timeout fallback and emits `cmdr-theme-changed` to every window.
 
 ## Finding the file
@@ -80,7 +82,8 @@ is the startup read; a later missing file is `FileMissing`.
   hard links falls back to an exclusive create. Selecting it is the caller's move.
 - `open_themes_folder` creates the folder and returns its path for the caller to show (in a pane, like the agent's memory
   folder). `ThemeFolderError`: `unwritable`, `timedOut`.
-- `set_theme_support({ colorMix, forcedColors })` and `set_window_material(label, opaque)`: fire-and-forget reports.
+- `set_theme_support({ colorMix, forcedColors })` and `set_window_material(label, opaque, fill)`: fire-and-forget
+  reports.
 - File work runs under `blocking_with_timeout` (5 s); a timeout answers with the last published theme.
 - The demo answers the house look and a house-only list, and leaves the two folder commands out
   (`lib/demo/coverage.ts`).
@@ -89,9 +92,11 @@ is the startup read; a later missing file is `FileMissing`.
 
 `theme.active` reads through `managed_policy::overlay` like any lockable setting. `PolicyPins` (from `locked_settings`'
 ids) marks a theme's `accent` overridden when `appearance.appColor` is pinned and the theme sets one, and its forcing
-`appearance` overridden when `theme.mode` is pinned. Rust only marks; the frontend's appearance applier and accent source
-give the policy precedence. No MDM key pins any of the three today (`managed_policy/DETAILS.md` § Key catalog): the
-policy only restricts, and a key that FORCES a look would be a new kind. The plumbing is ready for one.
+`appearance` overridden when `theme.mode` is pinned. The frontend's appearance applier and accent source give the policy
+precedence, and Rust's own fill mode (`ThemeHost::mode`) reads an overridden `appearance` as `system`, like
+`theme.ts::effectiveAppearance`, so the native fill matches the page. No MDM key pins any of the three, and none is
+planned (decided; `managed_policy/DETAILS.md` § Key catalog): the policy only restricts, and a key that FORCES a look
+would be a new kind. The marks are there so one needs no theme work.
 
 ## Native fills
 
@@ -99,12 +104,16 @@ policy only restricts, and a key that FORCES a look would be a new kind. The plu
 
 - Opaque windows only: `main`, `shortcuts`, `viewer-*`, `compare-*`, and a glass window (Settings, the queue, Debug) only
   when its opener reports it opened opaque. A fill on a glass window would cover its material.
-- Owner: the opener sets the CREATION fill and reports it (`set_window_material`); Rust records the theme fill it would
-  have used, and paints every later change. Rust never touches a window that never showed a theme fill (the house look
+- Owner: the opener sets the CREATION fill and reports it with the hex it used (`set_window_material`, `None` for the
+  house fill); Rust records that as reported, never its own current fill, and repaints at once (`refill`), then every
+  later change. Decision/Why: the opener reads its fill from the frontend, which can trail Rust by a theme change
+  between the read and the report; recording Rust's fill would mark a stale window as current and leave it wrong until
+  the next change. A malformed hex counts as the house fill. Rust never touches a window that never showed a theme fill (the house look
   moves nothing); a themed window going back to the house look gets the house `background` (`#ffffff` / `#1e1e1e`).
 - No fills until the main window's first `set_theme_support`; while forced colors are on or `color-mix()` is missing,
   the target is the house look. A theme with no payload for the current mode is the house look there.
-- The mode: the theme's forced `appearance`, else the main window's (`Window::theme`). A scheme flip
+- The mode: the theme's forced `appearance` (unless a policy pin overrides it), else the main window's
+  (`Window::theme`). A scheme flip
   (`WindowEvent::ThemeChanged` on `main`) repaints (`on_scheme_changed`).
 - Closed windows drop out of the plan by label (it only keeps open ones), so a reused label starts fresh.
 

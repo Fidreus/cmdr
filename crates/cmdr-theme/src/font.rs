@@ -26,8 +26,10 @@ const GENERIC_FAMILIES: &[&str] = &[
 
 /// Most families a stack may list. Real stacks have three to eight.
 const MAX_FAMILIES: usize = 16;
-/// Longest family name, in characters.
-const MAX_NAME_CHARS: usize = 100;
+/// Longest family name, in UTF-16 code units: the frontend's `FONT_STACK` (`theme-values.ts` and
+/// the ES5 preboot) checks `{1,100}` without the `u` flag, which counts units, so an astral
+/// character is two. Counting chars here would pass a name the frontend refuses.
+const MAX_NAME_UNITS: usize = 100;
 
 /// One entry of a font stack.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -98,8 +100,8 @@ fn parse_family(item: &str) -> Option<FontFamily> {
 }
 
 fn valid_name(name: &str) -> bool {
-    let count = name.chars().count();
-    (1..=MAX_NAME_CHARS).contains(&count)
+    let units = name.encode_utf16().count();
+    (1..=MAX_NAME_UNITS).contains(&units)
         && name
             .chars()
             .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.'))
@@ -171,7 +173,16 @@ mod tests {
         assert_eq!(css(&seventeen), None);
         let sixteen = vec!["serif"; MAX_FAMILIES].join(", ");
         assert!(css(&sixteen).is_some());
-        let long = format!("'{}'", "a".repeat(MAX_NAME_CHARS + 1));
+        let long = format!("'{}'", "a".repeat(MAX_NAME_UNITS + 1));
         assert_eq!(css(&long), None);
+    }
+
+    #[test]
+    fn a_name_is_measured_in_utf16_units_like_the_frontend_grammar() {
+        // U+1D400 (Mathematical Bold Capital A) is one char but two UTF-16 units, and the TS and
+        // ES5 `FONT_STACK` `{1,100}` counts units: 51 of them is 51 chars but 102 units.
+        let astral = "\u{1D400}";
+        assert!(css(&format!("'{}'", astral.repeat(MAX_NAME_UNITS / 2))).is_some());
+        assert_eq!(css(&format!("'{}'", astral.repeat(MAX_NAME_UNITS / 2 + 1))), None);
     }
 }

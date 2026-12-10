@@ -99,7 +99,7 @@ func TestThemeLayerAppliesEveryGrammarShape(t *testing.T) {
 		{HouseLook, ModeLight, "color-bg-primary", "#102030ff"},
 		{HouseLook, ModeDark, "color-bg-primary", "#000000ff"},
 		{HouseLook, ModeLight, "color-text-primary", "#e0e0e0ff"},
-		// The dark media query.
+		// The dark block.
 		{HouseLook, ModeDark, "color-bg-dialog", "#070707ff"},
 		// Increase contrast, light and dark.
 		{ic, ModeLight, "color-text-primary", "#000000ff"},
@@ -214,16 +214,69 @@ func TestThemeLayerOverTheRealHouseMovesNothingWithoutATheme(t *testing.T) {
 	}
 }
 
-// Every block in a theme sheet is a root token block keyed on a bare
-// `[data-theme]`, in the grammar, at the top level or in the dark media
-// query. Anything else fails: a silent skip is how a variant goes unchecked,
-// and an ungated block would move the house look.
+// A forcing `appearance = "dark"` paints dark on a light OS: the theme
+// module sets `data-theme='dark'` while the OS scheme (the house's dark media
+// query) stays light. The sheet's dark blocks key on `data-theme`, so they
+// win there, and the house's scheme-keyed values stay light.
+func TestThemeLayerForcedDarkOnALightOSResolvesTheDarkFormulas(t *testing.T) {
+	_, themed := fixtureLayer(t, fixtureInputs)
+	ic := lookWith(func(l *Look) { l.IncreaseContrast = true })
+	cases := []struct {
+		look       Look
+		name, want string
+	}{
+		// The dark block's formula over the dark inputs: 42% of #111111 into #000000.
+		{HouseLook, "color-bg-dialog", "#070707ff"},
+		{HouseLook, "color-bg-primary", "#000000ff"},
+		{ic, "color-text-primary", "#ffffffff"},
+		{windowsLook, "color-bg-dialog", "#000000ff"},
+	}
+	for _, tc := range cases {
+		table := &VarTable{
+			Light:   themed.valuesUnder(tc.look, ModeLight, ModeLight),
+			Dark:    themed.valuesUnder(tc.look, ModeLight, ModeDark),
+			cascade: themed,
+			look:    tc.look,
+			perMode: true,
+		}
+		color, err := NewResolver(table, ModeDark).Resolve("var(--" + tc.name + ")")
+		if err != nil {
+			t.Fatalf("forced dark, light OS, %s --%s: %v", tc.look.Key(ModeDark), tc.name, err)
+		}
+		if got := rgbaHex(color); got != tc.want {
+			t.Errorf("forced dark, light OS, %s --%s = %s, want %s", tc.look.Key(ModeDark), tc.name, got, tc.want)
+		}
+	}
+	// A house token the theme doesn't touch follows the OS scheme: light.
+	house := mustParseCascade(t, `
+:root { --color-bg-primary: #ffffff; --color-other: #ffffff; }
+@media (prefers-color-scheme: dark) { :root { --color-bg-primary: #1e1e1e; --color-other: #000000; } }
+`)
+	sheet := mustParseThemeCSS(t, `
+:root[data-theme] { --color-bg-primary: var(--theme-surface); }
+:root[data-theme='dark'] { --color-bg-primary: var(--theme-background); }
+`)
+	forced := mustLayer(t, house, sheet, fixtureInputs).valuesUnder(HouseLook, ModeLight, ModeDark)
+	if got := forced["color-other"]; got != "#ffffff" {
+		t.Errorf("forced dark, light OS: house --color-other = %s, want the light scheme's #ffffff", got)
+	}
+	if got := forced["color-bg-primary"]; got != "var(--theme-background)" {
+		t.Errorf("forced dark, light OS: --color-bg-primary = %s, want the dark block's formula", got)
+	}
+}
+
+// Every block in a theme sheet is a root token block keyed on
+// `[data-theme]` (bare, or a mode's value), in the grammar, with no at-rule.
+// Anything else fails: a silent skip is how a variant goes unchecked, and an
+// ungated block would move the house look.
 func TestParseThemeCSSFailsOutsideTheGrammar(t *testing.T) {
 	cases := map[string]string{
 		"ungated root block":    `:root { --color-bg-primary: var(--theme-background); }`,
 		"ungated class block":   `html.increase-contrast { --color-text-primary: #000000; }`,
 		"negated data-theme":    `:root:not([data-theme]) { --color-bg-primary: #000000; }`,
 		"data-theme value":      `:root[data-theme='retro-blue'] { --color-bg-primary: #000000; }`,
+		"unknown mode":          `:root[data-theme='sepia'] { --color-bg-primary: #000000; }`,
+		"dark media query":      `@media (prefers-color-scheme: dark) { :root[data-theme] { --color-bg-primary: #000000; } }`,
 		"unknown attribute":     `:root[data-theme][data-mood='blue'] { --color-bg-primary: #000000; }`,
 		"unknown class":         `:root[data-theme].dimmed { --color-bg-primary: #000000; }`,
 		"component rule":        `.file-entry { --color-selection-fg: var(--theme-text); }`,

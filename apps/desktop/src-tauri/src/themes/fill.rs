@@ -45,11 +45,12 @@ pub struct Fills {
 }
 
 impl Fills {
-    /// The opener's report: the window `label` opened `opaque` or not, with the creation fill
-    /// it set from the same payload, `current` (the theme fill now, `None` for the house look).
-    pub fn report(&mut self, label: &str, opaque: bool, current: Option<&str>) {
+    /// The opener's report: the window `label` opened `opaque` or not, with the theme fill it
+    /// painted at creation (`None` for the house fill). A stale one (the theme moved since the
+    /// opener read it) is what the window shows, so the next plan repaints it.
+    pub fn report(&mut self, label: &str, opaque: bool, creation_fill: Option<&str>) {
         self.reported.insert(label.to_owned(), opaque);
-        match current.filter(|_| opaque) {
+        match creation_fill.filter(|_| opaque) {
             Some(fill) => self.themed.insert(label.to_owned(), fill.to_owned()),
             None => self.themed.remove(label),
         };
@@ -146,6 +147,24 @@ mod tests {
         assert_eq!(
             fills.plan(&labels(&["viewer-1"]), Some(GRAY), HOUSE),
             [("viewer-1".to_owned(), GRAY.to_owned())]
+        );
+    }
+
+    #[test]
+    fn a_stale_creation_fill_is_repainted_with_the_current_theme() {
+        let mut fills = Fills::default();
+        // The opener read an older theme's fill (the theme changed between its read and its
+        // report): the window shows GRAY, so the current BLUE still needs painting.
+        fills.report("viewer-1", true, Some(GRAY));
+        assert_eq!(
+            fills.plan(&labels(&["viewer-1"]), Some(BLUE), HOUSE),
+            [("viewer-1".to_owned(), BLUE.to_owned())]
+        );
+        // And one that opened on the house fill while a theme was already current.
+        fills.report("viewer-2", true, None);
+        assert_eq!(
+            fills.plan(&labels(&["viewer-1", "viewer-2"]), Some(BLUE), HOUSE),
+            [("viewer-2".to_owned(), BLUE.to_owned())]
         );
     }
 

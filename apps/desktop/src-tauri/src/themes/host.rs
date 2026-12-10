@@ -317,13 +317,13 @@ impl ThemeHost {
     }
 
     /// Which mode the fills follow: the theme's forced `appearance`, else the app's own
-    /// (`system_dark`, what the main window shows).
+    /// (`system_dark`, what the main window shows). A policy pin on `theme.mode` makes a forcing
+    /// theme `system`, as the frontend's `effectiveAppearance` does, so the fill matches the page.
     pub fn mode(&self, system_dark: bool) -> Mode {
-        let appearance = self
-            .current
-            .payload
-            .as_ref()
-            .map_or(Appearance::System, |payload| payload.appearance);
+        let appearance = match &self.current.payload {
+            Some(payload) if !self.current.appearance_overridden => payload.appearance,
+            _ => Appearance::System,
+        };
         match appearance {
             Appearance::Light => Mode::Light,
             Appearance::Dark => Mode::Dark,
@@ -348,10 +348,15 @@ impl ThemeHost {
     }
 
     /// An opener's report that window `label` opened `opaque` or not (`set_window_material`),
-    /// with the creation fill it set for `mode`. From here on, the window's fill is Rust's.
-    pub fn report_window(&mut self, label: &str, opaque: bool, mode: Mode) {
-        let current = self.theme_fill(mode);
-        self.fills.report(label, opaque, current.as_deref());
+    /// with the theme fill it painted at creation (`#rrggbbaa`, `None` for the house fill). It's
+    /// recorded as the opener says, not as the host's theme is now: the theme may have moved
+    /// between the opener's read and this report, and the next plan repaints a stale one. A
+    /// malformed fill counts as none. From here on, the window's fill is Rust's.
+    pub fn report_window(&mut self, label: &str, opaque: bool, creation_fill: Option<&str>) {
+        let creation_fill = creation_fill
+            .filter(|hex| super::fill::channels(hex).is_some())
+            .map(str::to_ascii_lowercase);
+        self.fills.report(label, opaque, creation_fill.as_deref());
     }
 
     /// The fills to paint on the open windows `labels` in `mode`. Nothing while support is

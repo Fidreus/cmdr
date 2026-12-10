@@ -93,9 +93,10 @@ Frosted-glass material, and two per-window modules feed them the two macOS setti
   `#lib/theme`; the cache stands in before Rust's first answer): a glass window that opens opaque via
   `childWindowMaterial`, the always-opaque ones (viewer, compare, shortcuts) via `themeCreationFill()`, which adds no
   `backgroundColor` under the house look so it keeps the platform default exactly. A see-through window never takes a
-  fill (it would cover the material). Every opener then calls `reportWindowMaterial(label, opaque)`, and from there Rust
-  repaints an opaque window's fill on each theme change (`src-tauri/src/themes/CLAUDE.md`). The main window's fill is
-  Rust's from the first `set_theme_support`.
+  fill (it would cover the material). Every opener then calls `reportWindowMaterial(label, opaque, themeFill)` with the
+  theme fill it actually used (`null` for the house fill or glass), and from there Rust repaints an opaque window's fill
+  on each theme change, and at once when that creation fill was already stale (`src-tauri/src/themes/CLAUDE.md`). The
+  main window's fill is Rust's from the first `set_theme_support`.
 - **Windows 11's Mica tokens** (`app-window-material.css`, under `:root[data-window-material='mica']`, which
   `applyPlatformAttributes()` sets on Windows with the `windowMaterial` capability). Mica isn't vibrancy: it's opaque,
   samples only the wallpaper, and pins the result's luminosity to its tint, so macOS's frame fill would only grey it

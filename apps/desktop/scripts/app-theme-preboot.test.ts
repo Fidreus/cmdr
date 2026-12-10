@@ -9,12 +9,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { shellScript } from './app-shell-scripts.ts'
-import { THEME_CACHE_KEY, writeThemeCache } from '../src/lib/theme/theme-cache.ts'
+import { THEME_CACHE_KEY, readThemeCache, writeThemeCache } from '../src/lib/theme/theme-cache.ts'
 import {
   CANONICAL_COLOR,
   FONT_NUMBER,
   FONT_STACK,
   FONT_TOKEN,
+  THEME_FONT_TOKENS,
   THEME_INPUT_NAME,
   pickMode,
   themeFontProperties,
@@ -220,12 +221,50 @@ describe('fonts', () => {
         '--color-bg-primary': '"Menlo"',
         '--font-size-pane': 'calc(1rem)',
         '--font-face': '@font-face',
-        '--font-ok': '"Fira Code", monospace',
+        '--font-system': 'serif',
       },
     })
     runPreboot({ cache: tampered })
-    expect(fontProps()).toEqual([['--font-ok', '"Fira Code", monospace']])
+    expect(fontProps()).toEqual([['--font-system', 'serif']])
     expect(root.getAttribute('style')).not.toContain('url(')
+  })
+
+  it("drops a well-formed `--font-*` token the key table doesn't have", () => {
+    const forged = cacheOf({
+      ...JSON.parse(BOTH),
+      fonts: {
+        '--font-size-sm': '2rem',
+        '--font-family-base': '"Fira Code", monospace',
+        '--font-pane-x': 'serif',
+        '--font-mono': '"Menlo", monospace',
+      },
+    })
+    runPreboot({ cache: forged })
+    expect(fontProps()).toEqual([['--font-mono', '"Menlo", monospace']])
+  })
+})
+
+describe('the font tokens', () => {
+  it("are exactly the key table's, in both the module and the preboot", () => {
+    for (const token of THEME_FONT_TOKENS) expect(FONT_TOKEN.test(token)).toBe(true)
+    expect(FONT_TOKEN.test('--font-size-sm')).toBe(false)
+    expect(FONT_TOKEN.test('--font-pane-x')).toBe(false)
+    expect(FONT_TOKEN.test('x--font-pane')).toBe(false)
+    // The preboot spells the generated source out; a key-table change fails here with what to paste.
+    expect(shellScript(MARKER)).toContain(`var FONT_TOKEN = /${FONT_TOKEN.source}/`)
+  })
+
+  it("make the module's cache reader refuse a token outside the key table", () => {
+    globalThis.localStorage.setItem(
+      THEME_CACHE_KEY,
+      cacheOf({ ...JSON.parse(BOTH), fonts: { '--font-mono': '"Menlo", monospace' } }),
+    )
+    expect(readThemeCache()).not.toBeNull()
+    globalThis.localStorage.setItem(
+      THEME_CACHE_KEY,
+      cacheOf({ ...JSON.parse(BOTH), fonts: { '--font-size-sm': '2rem' } }),
+    )
+    expect(readThemeCache()).toBeNull()
   })
 })
 

@@ -31,8 +31,10 @@ The payload is the truth; the cache only avoids a flash, and a stale one is corr
 - **Fonts paint only with a mode**: a one-mode theme in its missing mode, forced colors, and old WebKit drop them with
   the colors, so "no theme" is the house look in full.
 - **The grammar**: a stack is double-quoted names and bare lowercase generics joined by `, ` (`FONT_STACK`, no
-  punctuation that could leave a string); numbers are rem or a three-digit weight (`FONT_NUMBER`). The preboot carries
-  the same regex literals, held together by `app-theme-preboot.test.ts`.
+  punctuation that could leave a string); numbers are rem or a three-digit weight (`FONT_NUMBER`); a token is one of the
+  key table's font tokens exactly (`FONT_TOKEN`, generated from the key file), so a stale or forged cache can't set a
+  house `--font-*` the theme doesn't own. The preboot carries the same regex literals (the token list spelled out in
+  ES5), held together by `app-theme-preboot.test.ts`, which names the source to paste when the key table moves.
 - **`theme-fonts.ts`** (main window, started by the main layout): every paint calls `syncPaneFont`
   (`lib/font-metrics/DETAILS.md` § Theme fonts and the font ID), and every adopted theme runs the availability probe:
   each named family's Canvas width against `monospace`, `serif`, and `sans-serif`, so a family resolves when it differs
@@ -126,7 +128,9 @@ pair. The stand-ins sit in the real panes, so everything but the row itself is r
   the same media query fire in registration order, which no one controls across modules, so one owner paints and then
   calls back.
 - **Decision/Why `data-theme` carries the mode**: the preboot and the module set the same value, and it shows in the
-  inspector which mode paints. CSS only matches its presence (`:root[data-theme]`).
+  inspector which mode paints. `app-theme.css` keys its dark blocks on it (`:root[data-theme='dark']`), never on
+  `prefers-color-scheme`: a forcing `appearance` picks the mode itself, and WebKitGTK may not flip the scheme on
+  `setTheme`, so a scheme-keyed dark block would paint light formulas over dark inputs.
 - **Decision/Why the preboot needs no `hasColorMix` flag**: it probes `CSS.supports` itself. Under the dev override
   `VITE_CMDR_FORCE_OLD_WEBKIT` it still paints the cache, and the module drops it on its first paint.
 

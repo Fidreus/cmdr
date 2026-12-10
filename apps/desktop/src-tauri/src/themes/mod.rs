@@ -102,10 +102,14 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) {
     });
 }
 
-/// `theme.active` moved and `settings.json` holds it (`settings::store_watch`).
+/// `theme.active` moved and `settings.json` holds it (`settings::store_watch`). The read runs off
+/// the settings watcher's thread, so a slow theme read never holds up the next settings change.
 pub fn follow_selection<R: Runtime>(app: &AppHandle<R>) {
-    // allowed-discarded-outcome: the read publishes the theme to every window itself
-    read_selection(app);
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        // allowed-discarded-outcome: the read publishes the theme to every window itself
+        read_selection(&app);
+    });
 }
 
 /// The organization's policy changed: its pins (and maybe `theme.active` itself) moved. The
@@ -365,19 +369,19 @@ pub async fn set_theme_support(app: AppHandle, support: ThemeSupport) {
     });
 }
 
-/// A window opener's report: the window `label` opened `opaque` (and with the creation fill the
-/// same payload gives), or as glass. From here on, the window's fill is Rust's.
+/// A window opener's report: the window `label` opened `opaque` or as glass, and the theme fill
+/// it painted at creation (`#rrggbbaa`, `None` for the house fill). From here on, the window's
+/// fill is Rust's, so a creation fill the theme moved past since the opener read it is repainted
+/// at once.
 #[tauri::command]
 #[specta::specta]
-pub async fn set_window_material(app: AppHandle, label: String, opaque: bool) {
-    // Fire and forget, like the support report: reading the mode waits on the main thread.
+pub async fn set_window_material(app: AppHandle, label: String, opaque: bool, fill: Option<String>) {
+    // Fire and forget, like the support report: the repaint waits on the main thread.
     tauri::async_runtime::spawn_blocking(move || {
         let Some(host) = host(&app) else {
             return;
         };
-        let system_dark = system_dark(&app);
-        let mut host = host.lock_ignore_poison();
-        let mode = host.mode(system_dark);
-        host.report_window(&label, opaque, mode);
+        host.lock_ignore_poison().report_window(&label, opaque, fill.as_deref());
+        refill(&app);
     });
 }

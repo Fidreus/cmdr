@@ -222,7 +222,7 @@ export async function openSettingsWindow(surface: SettingsSurface, section?: str
   // is on (`#lib/child-window-material`). Read from the backend (`NSWorkspace`): WKWebView
   // doesn't reflect `prefers-reduced-transparency`. Fixed at creation; the page re-themes live
   // through the `reduce-transparency` class (`#lib/glass-material`).
-  const { glass, backgroundColor } = await childWindowMaterial()
+  const { glass, backgroundColor, themeFill } = await childWindowMaterial()
 
   const win = new WebviewWindow('settings', {
     url: settingsUrl,
@@ -256,7 +256,7 @@ export async function openSettingsWindow(surface: SettingsSurface, section?: str
     trafficLightPosition: new LogicalPosition(20, 29),
   })
   // Rust repaints an opaque one's fill on later theme changes, and never touches a glass one.
-  reportWindowMaterial('settings', !glass)
+  reportWindowMaterial('settings', !glass, themeFill)
 
   // Apply the `NSVisualEffectView` Sidebar material **after** creation — only
   // when transparency is allowed (skipped under reduce-transparency so the

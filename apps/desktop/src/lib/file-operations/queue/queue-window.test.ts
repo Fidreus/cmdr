@@ -16,7 +16,9 @@ const { getByLabel, once, warn, emitTo, webviewWindow, raiseChildWindow, schedul
     warn: vi.fn(),
     emitTo: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
     webviewWindow: vi.fn<(label: string, options: { focus?: boolean; visible?: boolean }) => void>(),
-    setWindowMaterial: vi.fn<(label: string, opaque: boolean) => Promise<void>>(() => Promise.resolve()),
+    setWindowMaterial: vi.fn<(label: string, opaque: boolean, fill: string | null) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
   }))
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
@@ -96,7 +98,7 @@ describe('openQueueWindow focus', () => {
   it('tells Rust it opened opaque (Reduce transparency is on), so Rust owns its fill from here', async () => {
     await openQueueWindow()
 
-    expect(setWindowMaterial).toHaveBeenCalledWith('queue', true)
+    expect(setWindowMaterial).toHaveBeenCalledWith('queue', true, null)
   })
 
   // Regression anchor (ERR-APXNK): a minimized queue window ignored the old

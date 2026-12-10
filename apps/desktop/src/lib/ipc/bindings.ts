@@ -7157,10 +7157,13 @@ export const commands = {
    */
   setThemeSupport: (support: ThemeSupport) => __TAURI_INVOKE<void>('set_theme_support', { support }),
   /**
-   *  A window opener's report: the window `label` opened `opaque` (and with the creation fill the
-   *  same payload gives), or as glass. From here on, the window's fill is Rust's.
+   *  A window opener's report: the window `label` opened `opaque` or as glass, and the theme fill
+   *  it painted at creation (`#rrggbbaa`, `None` for the house fill). From here on, the window's
+   *  fill is Rust's, so a creation fill the theme moved past since the opener read it is repainted
+   *  at once.
    */
-  setWindowMaterial: (label: string, opaque: boolean) => __TAURI_INVOKE<void>('set_window_material', { label, opaque }),
+  setWindowMaterial: (label: string, opaque: boolean, fill: string | null) =>
+    __TAURI_INVOKE<void>('set_window_material', { label, opaque, fill }),
   /**
    *  Debug-only: makes sure the dialog gallery's throwaway fixture directory
    *  exists under the app data dir, and returns its path plus the landmarks inside

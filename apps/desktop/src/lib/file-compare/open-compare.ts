@@ -55,6 +55,7 @@ export async function openCompareWindow(left: CompareInput, right: CompareInput)
   const rect = resolveViewerRect({ size, main, monitors, saved: null, openViewers: 0, cascadeIndex })
   if (main) cascadeIndex++
 
+  const creationFill = themeCreationFill()
   const win = new WebviewWindow(label, {
     url: compareWindowUrl(left, right),
     // Until the page knows both names, the window carries this generic one.
@@ -76,9 +77,9 @@ export async function openCompareWindow(left: CompareInput, right: CompareInput)
     trafficLightPosition: new LogicalPosition(9, 17),
     hiddenTitle: true,
     // A theme's opaque background, so the window shows no frame of the house color.
-    ...themeCreationFill(),
+    ...creationFill,
   })
-  reportWindowMaterial(label, true)
+  reportWindowMaterial(label, true, creationFill.backgroundColor ?? null)
   if (!isE2e) scheduleShowFallback(label)
   // E2E: push the window behind everything so a run's windows don't pop in front of the developer's work.
   void orderChildWindowToBackInE2e(win)

@@ -263,8 +263,8 @@ fn a_glass_window_never_gets_a_fill_and_the_opener_hands_over_to_rust() {
     host.set_support(SUPPORTED);
     host.select("retro-blue");
     // The opener painted the theme at creation: nothing more to do for the same theme.
-    host.report_window("viewer-1", true, Mode::Dark);
-    host.report_window("settings", false, Mode::Dark);
+    host.report_window("viewer-1", true, Some(BLUE_FILL));
+    host.report_window("settings", false, None);
     let windows = open(&["viewer-1", "settings"]);
     assert!(host.plan_fills(&windows, Mode::Dark).is_empty());
     // A later apply is Rust's: back to the house look repaints the viewer only.
@@ -273,4 +273,45 @@ fn a_glass_window_never_gets_a_fill_and_the_opener_hands_over_to_rust() {
         host.plan_fills(&windows, Mode::Dark),
         [("viewer-1".to_owned(), "#1e1e1eff".to_owned())]
     );
+}
+
+#[test]
+fn the_host_records_the_fill_the_opener_painted_not_its_own() {
+    let dir = TestDir::new("themes-host-stale-opener");
+    let mut host = host(&dir);
+    host.set_support(SUPPORTED);
+    host.select("retro-blue");
+    // The opener read its fill before the theme reached it: it painted the house look, and a
+    // second one an older theme's fill. Rust repaints both with the theme it has now.
+    host.report_window("viewer-1", true, None);
+    host.report_window("viewer-2", true, Some("#123456ff"));
+    assert_eq!(
+        host.plan_fills(&open(&["viewer-1", "viewer-2"]), Mode::Dark),
+        [
+            ("viewer-1".to_owned(), BLUE_FILL.to_owned()),
+            ("viewer-2".to_owned(), BLUE_FILL.to_owned())
+        ]
+    );
+    // A malformed report counts as no theme fill.
+    host.report_window("viewer-3", true, Some("blue"));
+    assert_eq!(
+        host.plan_fills(&open(&["viewer-3"]), Mode::Dark),
+        [("viewer-3".to_owned(), BLUE_FILL.to_owned())]
+    );
+}
+
+#[test]
+fn a_policy_pin_on_the_mode_makes_the_fills_follow_the_app() {
+    let dir = TestDir::new("themes-host-mode-pinned");
+    let mut host = host(&dir);
+    // Retro blue forces dark; the pinned mode wins, like `theme.ts::effectiveAppearance`.
+    host.select("retro-blue");
+    host.set_pins(PolicyPins {
+        app_color: false,
+        mode: true,
+    });
+    assert_eq!(host.mode(false), Mode::Light);
+    assert_eq!(host.mode(true), Mode::Dark);
+    host.set_pins(PolicyPins::default());
+    assert_eq!(host.mode(false), Mode::Dark);
 }

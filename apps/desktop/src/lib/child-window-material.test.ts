@@ -38,24 +38,40 @@ const reads = (reduce: boolean) => () => Promise.resolve(reduce)
 describe('childWindowMaterial', () => {
   it('opens see-through over the OS material on macOS', async () => {
     restore = withCapabilitiesPossibleOn('macos')
-    expect(await childWindowMaterial(reads(false))).toEqual({ glass: true, backgroundColor: [0, 0, 0, 0] })
+    expect(await childWindowMaterial(reads(false))).toEqual({
+      glass: true,
+      backgroundColor: [0, 0, 0, 0],
+      themeFill: null,
+    })
   })
 
   it('opens opaque on macOS under Reduce transparency', async () => {
     restore = withCapabilitiesPossibleOn('macos')
-    expect(await childWindowMaterial(reads(true))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
+    expect(await childWindowMaterial(reads(true))).toEqual({
+      glass: false,
+      backgroundColor: [255, 255, 255, 255],
+      themeFill: null,
+    })
   })
 
   it('opens opaque on Linux, where the OS draws no material', async () => {
     restore = withCapabilitiesPossibleOn('linux')
-    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
+    expect(await childWindowMaterial(reads(false))).toEqual({
+      glass: false,
+      backgroundColor: [255, 255, 255, 255],
+      themeFill: null,
+    })
   })
 
   // Windows 10 has no backdrop, and Windows 11's Mica waits on its switch: the backend answers
   // `windowMaterial: false` for both, so a see-through window never shows the desktop behind it.
   it('opens opaque on Windows without the material', async () => {
     restore = withCapabilities('openTerminalHere', 'fullScreen')
-    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: [255, 255, 255, 255] })
+    expect(await childWindowMaterial(reads(false))).toEqual({
+      glass: false,
+      backgroundColor: [255, 255, 255, 255],
+      themeFill: null,
+    })
   })
 
   it('fills an opaque window in the dark appearance', async () => {
@@ -86,13 +102,17 @@ describe('under a custom theme', () => {
   it("opens an opaque glass window on the theme's background", async () => {
     themed.fill = BLUE
     restore = withCapabilitiesPossibleOn('linux')
-    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: BLUE })
+    expect(await childWindowMaterial(reads(false))).toEqual({ glass: false, backgroundColor: BLUE, themeFill: BLUE })
   })
 
   it('keeps a see-through window clear, theme or not: a fill would cover the material', async () => {
     themed.fill = BLUE
     restore = withCapabilitiesPossibleOn('macos')
-    expect(await childWindowMaterial(reads(false))).toEqual({ glass: true, backgroundColor: [0, 0, 0, 0] })
+    expect(await childWindowMaterial(reads(false))).toEqual({
+      glass: true,
+      backgroundColor: [0, 0, 0, 0],
+      themeFill: null,
+    })
   })
 
   it("gives an always-opaque window the theme's fill, and the house look nothing at all", () => {
@@ -101,8 +121,18 @@ describe('under a custom theme', () => {
     expect(themeCreationFill()).toEqual({ backgroundColor: BLUE })
   })
 
-  it('reports the material to Rust, which owns the fill from there', () => {
-    reportWindowMaterial('settings', false)
-    expect(setWindowMaterial).toHaveBeenCalledWith('settings', false)
+  it('reports the material and the fill it opened on to Rust, which owns the fill from there', () => {
+    reportWindowMaterial('settings', false, null)
+    expect(setWindowMaterial).toHaveBeenCalledWith('settings', false, null)
+    reportWindowMaterial('viewer-1', true, [0, 0, 170, 255])
+    expect(setWindowMaterial).toHaveBeenCalledWith('viewer-1', true, '#0000aaff')
+  })
+
+  it('says which theme fill an opaque window opened on, so Rust can tell a stale one', async () => {
+    themed.fill = BLUE
+    restore = withCapabilitiesPossibleOn('linux')
+    expect((await childWindowMaterial(reads(false))).themeFill).toEqual(BLUE)
+    themed.fill = null
+    expect((await childWindowMaterial(reads(false))).themeFill).toBeNull()
   })
 })

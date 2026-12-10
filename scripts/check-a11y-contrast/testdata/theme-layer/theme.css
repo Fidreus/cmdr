@@ -1,6 +1,6 @@
 /* A theme stylesheet with one block per shape the theme selector grammar
-   allows, each keyed on `[data-theme]` and reading the `--theme-*` inputs.
-   Layered over house.css. */
+   allows, each keyed on `[data-theme]` (or `[data-theme='dark']` for the
+   dark mode) and reading the `--theme-*` inputs. Layered over house.css. */
 
 :root[data-theme] {
   --color-bg-primary: var(--theme-background);
@@ -17,14 +17,12 @@
   --color-text-primary: #000000;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme] {
-    --color-bg-dialog: color-mix(in srgb, var(--theme-background), var(--theme-surface) 42%);
-  }
+:root[data-theme='dark'] {
+  --color-bg-dialog: color-mix(in srgb, var(--theme-background), var(--theme-surface) 42%);
+}
 
-  :root[data-theme].increase-contrast {
-    --color-text-primary: #ffffff;
-  }
+:root[data-theme='dark'].increase-contrast {
+  --color-text-primary: #ffffff;
 }
 
 :root[data-theme].differentiate-without-color {
@@ -48,10 +46,8 @@
   --color-bg-dialog: var(--theme-surface);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme][data-look='windows'] {
-    --color-bg-dialog: var(--theme-background);
-  }
+:root[data-theme='dark'][data-look='windows'] {
+  --color-bg-dialog: var(--theme-background);
 }
 
 :root[data-theme][data-window-material='mica']:not(.reduce-transparency) {
