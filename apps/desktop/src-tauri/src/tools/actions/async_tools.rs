@@ -473,7 +473,8 @@ pub async fn execute_upgrade_smb_to_direct<R: Runtime>(_app: &AppHandle<R>, para
         .and_then(|v| v.as_str())
         .ok_or_else(|| ToolError::invalid_params("Missing 'volumeId' parameter"))?;
 
-    use crate::network::smb_connect_directly::{CredentialsNeededReason, UpgradeResult, connect_directly};
+    use crate::network::smb_connect_directly::{UpgradeResult, connect_directly};
+    use crate::network::smb_connect_failure::CredentialsNeededReason;
     // The upgrade takes no `AppHandle`, which is what lets this generic executor
     // call it. What it can't do is kick mDNS (that needs a concrete handle), so
     // hostname-keyed Keychain creds need mDNS already running; the

@@ -15,7 +15,7 @@
 
 use crate::ignore_poison::IgnorePoison;
 use crate::network::os_mount_notice::FallbackNotice;
-use crate::network::smb_connect_directly::CredentialsNeededReason;
+use crate::network::smb_connect_failure::CredentialsNeededReason;
 use crate::network::smb_connect_failure::{
     DirectConnectOutcome, FailedDial, MountEvidence, SecurityRecord, UpgradeError, UpgradeFailure, dial_detail,
     log_direct_connect_failure, record_security_refusal,

@@ -32,7 +32,7 @@
 use crate::ignore_poison::IgnorePoison;
 use crate::network::NetworkHost;
 use crate::network::server_identity::same_machine;
-use crate::network::smb_connect_directly::CredentialsNeededReason;
+use crate::network::smb_connect_failure::CredentialsNeededReason;
 use crate::network::smb_connect_failure::UpgradeFailure;
 use crate::network::smb_server_address::CredentialLookup;
 use cmdr_fs::log_private::LogPrivate;

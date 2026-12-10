@@ -12,7 +12,6 @@
 use serde::{Deserialize, Serialize};
 use tauri_specta::Event;
 
-use super::smb_connect_directly;
 use super::smb_connect_failure;
 use super::{DiscoveryState, NetworkHost};
 
@@ -163,7 +162,7 @@ pub struct SmbFellBackToOsMount {
     /// `Unexpected` there, since `UpgradeFailure` has no refusal variant: the manual
     /// flow answers refusals as `CredentialsNeeded`), so the frontend reads this first.
     /// `None` for every dial the server gave no verdict on.
-    pub sign_in: Option<smb_connect_directly::CredentialsNeededReason>,
+    pub sign_in: Option<smb_connect_failure::CredentialsNeededReason>,
 }
 
 /// Typed `smb-os-mount-notice-withdrawn` Tauri event: the notice a

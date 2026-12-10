@@ -1539,7 +1539,9 @@ probe) goes through the same bounded read.
 
 **`CredentialsNeeded` carries a typed `CredentialsNeededReason`, ❌ never a sentence.** `From<Refusal>` decides it: a
 guest refused at either step offered nothing (`NoCredential`, as when nothing is saved), an account refused at sign-in
-is `CredentialRejected`, and an account the share refused is `AccountNotPermitted`. The frontend maps each to its
+is `CredentialRejected`, and an account the share refused is `AccountNotPermitted`. ❗ It lives in
+`smb_connect_failure.rs` beside `Refusal`, ❌ not in `smb_connect_directly.rs`: the kernel-mount notice carries it too,
+and importing it from the manual flow closed a `module-cycles` tangle through `smb_upgrade`. The frontend maps each to its
 refusal kind (`src/lib/file-explorer/network/DETAILS.md` § "Connect directly"). `username_hint` is the account the
 refused attempt went out as, so the sheet's sentence can name it. The MCP `upgrade_smb_to_direct` tool words the same
 reason for agents.

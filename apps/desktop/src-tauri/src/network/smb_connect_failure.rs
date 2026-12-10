@@ -499,6 +499,48 @@ pub(crate) fn log_direct_connect_failure(
     }
 }
 
+/// Why "Connect directly" needs a credential.
+///
+/// Word-free, like `UpgradeFailure`: the frontend maps it to a `ConnectRefusalKind`
+/// and the catalog words it. The kernel-mount notice carries it too
+/// (`SmbFellBackToOsMount::sign_in`), so it says "sign in" where an auto upgrade's
+/// dial was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CredentialsNeededReason {
+    /// Nothing was offered: no credential is saved for the share, or the attempt
+    /// went out as a guest and was turned away.
+    NoCredential,
+    /// The server didn't accept the account's password at sign-in.
+    CredentialRejected,
+    /// The account signed in, and the share doesn't let it open. The password is
+    /// the one thing known to be right, so the fix is a different account.
+    AccountNotPermitted,
+}
+
+impl From<Refusal> for CredentialsNeededReason {
+    /// A guest turned away at either step offered nothing, and an account is the
+    /// next step either way, so both ask for a sign-in. Only an account's refusal
+    /// says something about the credential it offered.
+    fn from(refusal: Refusal) -> Self {
+        match (refusal.identity, refusal.at) {
+            (SignInIdentity::Guest, _) => Self::NoCredential,
+            (SignInIdentity::Account, RefusedAt::SignIn) => Self::CredentialRejected,
+            (SignInIdentity::Account, RefusedAt::Share) => Self::AccountNotPermitted,
+        }
+    }
+}
+
+impl CredentialsNeededReason {
+    /// The sign-in a dial that went out as `username` (`None` is a guest) needs, or
+    /// `None` when `error` is no refusal (the server wasn't reached, or answered
+    /// something else). Read by status and step through [`Refusal::of`], ❌ never the
+    /// message.
+    pub(crate) fn of_refused_dial(error: &smb2::Error, username: Option<&str>) -> Option<Self> {
+        Refusal::of(error, SignInIdentity::from_username(username)).map(Self::from)
+    }
+}
+
 #[cfg(test)]
 #[path = "smb_connect_failure_test.rs"]
 mod tests;

@@ -111,7 +111,7 @@ async fn the_sign_in_door_answers_volume_gone_too() {
 /// sheet asking for a password that worked, round after round (ERR-SHUSC).
 #[test]
 fn each_refusal_tells_the_sheet_what_to_ask_for() {
-    use crate::network::smb_connect_failure::{RefusedAt, SignInIdentity};
+    use crate::network::smb_connect_failure::{Refusal, RefusedAt, SignInIdentity};
 
     let table = [
         (
