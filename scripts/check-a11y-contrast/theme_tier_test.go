@@ -39,11 +39,20 @@ func TestEveryCompletedThemePassesTheTier(t *testing.T) {
 func failingTheme(t *testing.T, appearance string) resolvedTheme {
 	t.Helper()
 	house := mustLoadResolvedThemes(t)[themeTierHouseID]
-	inputs := withoutAnchors(house.Inputs)
-	for mode := range inputs {
-		inputs[mode]["selection-text"] = inputs[mode]["background"]
+	return resolvedTheme{Appearance: appearance, Inputs: onCanvas(house, "selection-text")}
+}
+
+// onCanvas is the house inputs, anchors dropped, with key painted the
+// canvas's color in every mode.
+func onCanvas(house resolvedTheme, key string) ThemeInputs {
+	out := make(ThemeInputs, len(house.Inputs))
+	for mode, values := range withoutAnchors(house.Inputs) {
+		pinned := make(map[string]string, len(values)+1)
+		maps.Copy(pinned, values)
+		pinned[key] = values["background"]
+		out[mode] = pinned
 	}
-	return resolvedTheme{Appearance: appearance, Inputs: inputs}
+	return out
 }
 
 func TestTheTierCatchesAndNamesAFailingTheme(t *testing.T) {
@@ -71,10 +80,7 @@ func TestTheTierCatchesAndNamesAFailingTheme(t *testing.T) {
 // theme whose text is its canvas can't hide behind a component pairing them.
 func TestTheTierGatesComponentRules(t *testing.T) {
 	house := mustLoadResolvedThemes(t)[themeTierHouseID]
-	inputs := withoutAnchors(house.Inputs)
-	for mode := range inputs {
-		inputs[mode]["text"] = inputs[mode]["background"]
-	}
+	inputs := onCanvas(house, "text")
 	component := ParseSvelteFile("Fixture.svelte", "<style>\n.label { color: var(--color-text-primary); background: var(--color-bg-primary); }\n</style>\n")
 	tier, err := AnalyzeThemeTier(loadHouseCascade(t), loadAppThemeSheet(t), map[string]resolvedTheme{
 		themeTierHouseID: house,
@@ -95,10 +101,7 @@ func TestTheTierGatesComponentRules(t *testing.T) {
 // house look's own muted text misses it today (#1872).
 func TestTheMutedPaneTextIsARowRoleUnderThemesOnly(t *testing.T) {
 	house := mustLoadResolvedThemes(t)[themeTierHouseID]
-	inputs := withoutAnchors(house.Inputs)
-	for mode := range inputs {
-		inputs[mode]["text-muted"] = inputs[mode]["background"]
-	}
+	inputs := onCanvas(house, "text-muted")
 	tier := runTier(t, map[string]resolvedTheme{themeTierHouseID: house, "invisible-muted": {Appearance: "system", Inputs: inputs}})
 	caught := false
 	for _, f := range gatedViolations(tier) {
@@ -135,9 +138,12 @@ func TestStaleHouseAnchorsFailTheInputsCheck(t *testing.T) {
 	if err := checkThemeTierInputs(house, sheet, themes); err != nil {
 		t.Fatalf("the committed inputs: %v", err)
 	}
-	stale := maps.Clone(themes)
-	inputs := ThemeInputs{ModeLight: maps.Clone(themes[themeTierHouseID].Inputs[ModeLight]), ModeDark: themes[themeTierHouseID].Inputs[ModeDark]}
-	inputs[ModeLight]["house-error-bg"] = "#123456ff"
+	stale := make(map[string]resolvedTheme, len(themes))
+	maps.Copy(stale, themes)
+	light := make(map[string]string)
+	maps.Copy(light, themes[themeTierHouseID].Inputs[ModeLight])
+	light["house-error-bg"] = "#123456ff"
+	inputs := ThemeInputs{ModeLight: light, ModeDark: themes[themeTierHouseID].Inputs[ModeDark]}
 	stale[themeTierHouseID] = resolvedTheme{Appearance: "system", Inputs: inputs}
 	err := checkThemeTierInputs(house, sheet, stale)
 	if err == nil || !strings.Contains(err.Error(), "--theme-house-error-bg in light") {

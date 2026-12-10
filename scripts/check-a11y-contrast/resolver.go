@@ -283,8 +283,11 @@ func (r *Resolver) evalShareCalc(stop string) (string, error) {
 		return stop, nil
 	}
 	fields := splitBySpaceTopLevel(stop)
+	if len(fields) < 2 {
+		return stop, nil
+	}
 	last := fields[len(fields)-1]
-	if len(fields) < 2 || !strings.HasPrefix(last, "calc(") {
+	if !strings.HasPrefix(last, "calc(") {
 		return stop, nil
 	}
 	expr, err := r.substituteVars(last[len("calc(") : len(last)-1])
@@ -438,7 +441,7 @@ func findTrailingPercentToken(s string) int {
 
 // splitBySpaceTopLevel splits on whitespace while respecting parens.
 func splitBySpaceTopLevel(s string) []string {
-	var out []string
+	out := []string{}
 	depth := 0
 	start := 0
 	flush := func(end int) {
@@ -472,9 +475,10 @@ func splitBySpaceTopLevel(s string) []string {
 	return out
 }
 
-// splitTopLevelCommas splits s on commas that aren't inside parens.
+// splitTopLevelCommas splits s on commas that aren't inside parens. It
+// always returns at least one part (the whole of s when there's no comma).
 func splitTopLevelCommas(s string) []string {
-	var out []string
+	out := []string{}
 	depth := 0
 	start := 0
 	for i := 0; i < len(s); i++ {

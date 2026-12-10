@@ -59,7 +59,7 @@ var (
 
 // AllLooks lists every look the app can show, HouseLook first.
 func AllLooks() []Look {
-	var out []Look
+	out := []Look{}
 	for _, win := range []struct{ windows, mica bool }{{false, false}, {true, false}, {true, true}} {
 		for _, size := range sizePalettes {
 			for _, date := range datePalettes {

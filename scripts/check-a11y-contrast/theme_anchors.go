@@ -170,12 +170,16 @@ func (b *anchorBuilder) record(d cascadeDecl, l Look, mode Mode, won map[string]
 	case *half == nil:
 		*half = &ModeAnchor{Value: want}
 		b.seenIn[key] = l.Key(mode)
-		b.reads[key] = make(map[string]bool)
 	case (*half).Value != want:
 		return fmt.Errorf("%s:%d: --theme-%s (--%s) is %s in %s but %s in %s: one anchor holds one value per mode, so split the block",
 			d.file, d.line, name, d.name, (*half).Value, b.seenIn[key], want, l.Key(mode))
 	}
-	if err := themeReads(formula, won, b.reads[key], map[string]bool{}); err != nil {
+	reads := b.reads[key]
+	if reads == nil {
+		reads = make(map[string]bool)
+		b.reads[key] = reads
+	}
+	if err := themeReads(formula, won, reads, map[string]bool{}); err != nil {
 		return fmt.Errorf("%s:%d: --theme-%s in %s: %w", d.file, d.line, name, l.Key(mode), err)
 	}
 	b.sites[name] = append(b.sites[name], anchorSite{l, mode, formula})

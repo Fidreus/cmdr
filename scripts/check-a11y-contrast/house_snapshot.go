@@ -164,7 +164,10 @@ func BuildHouseSnapshot(c *Cascade) (*HouseSnapshot, error) {
 
 	snap := &HouseSnapshot{Tokens: make(map[string]*SnapshotToken, len(tokens))}
 	for _, name := range tokens {
-		values := colors[name]
+		values, ok := colors[name]
+		if !ok || len(values) != len(looks) {
+			return nil, fmt.Errorf("%s: resolved in %d of %d looks", name, len(values), len(looks))
+		}
 		entry := &SnapshotToken{Switches: relevantSwitches(values, looks, index, settings), Values: make(map[string]string)}
 		for i, l := range looks {
 			if project(l, entry.Switches) != l {
@@ -186,21 +189,23 @@ func BuildHouseSnapshot(c *Cascade) (*HouseSnapshot, error) {
 
 // resolveEveryLook resolves each token in every look and mode.
 func resolveEveryLook(c *Cascade, tokens []string, looks []Look) (map[string]tokenColors, error) {
+	tables := make([]*VarTable, len(looks))
+	for i, l := range looks {
+		tables[i] = c.Table(l)
+	}
 	out := make(map[string]tokenColors, len(tokens))
 	for _, name := range tokens {
-		out[name] = make(tokenColors, len(looks))
-	}
-	for i, l := range looks {
-		table := c.Table(l)
-		for m, mode := range snapshotModes {
-			for _, name := range tokens {
-				color, err := NewResolver(table, mode).Resolve("var(--" + name + ")")
+		row := make(tokenColors, len(looks))
+		for i, l := range looks {
+			for m, mode := range snapshotModes {
+				color, err := NewResolver(tables[i], mode).Resolve("var(--" + name + ")")
 				if err != nil {
 					return nil, fmt.Errorf("%s in %s: %w", name, l.Key(mode), err)
 				}
-				out[name][i][m] = rgbaHex(color)
+				row[i][m] = rgbaHex(color)
 			}
 		}
+		out[name] = row
 	}
 	return out, nil
 }

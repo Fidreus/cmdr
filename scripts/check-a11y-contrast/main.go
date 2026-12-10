@@ -238,35 +238,37 @@ type sourceFileResult struct {
 	parsed *ParsedFile
 }
 
-// mustAnalyzeThemeTier loads `app-theme.css` and the themes cmdr-theme
-// completes, proves they're in step with the house (checkThemeTierInputs),
-// and runs the theme tier, exiting on a problem: stale inputs are a broken
-// check, not a contrast finding.
+// mustAnalyzeThemeTier runs analyzeThemeTierAt, exiting on a problem: stale
+// inputs are a broken check, not a contrast finding.
 func mustAnalyzeThemeTier(rootDir string, house *Cascade, walked []*ParsedFile) *ThemeTierResult {
-	fail := func(err error) {
+	tier, err := analyzeThemeTierAt(rootDir, house, walked)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "%sTheme tier: %v%s\n", colorRed, err, colorReset)
 		os.Exit(1)
 	}
+	return tier
+}
+
+// analyzeThemeTierAt loads `app-theme.css` and the themes cmdr-theme
+// completes, proves they're in step with the house (checkThemeTierInputs),
+// and runs the theme tier.
+func analyzeThemeTierAt(rootDir string, house *Cascade, walked []*ParsedFile) (*ThemeTierResult, error) {
 	sheetCSS, err := os.ReadFile(filepath.Join(rootDir, "apps", "desktop", "src", "app-theme.css"))
 	if err != nil {
-		fail(err)
+		return nil, err
 	}
 	sheet, err := ParseThemeCSS("app-theme.css", string(sheetCSS))
 	if err != nil {
-		fail(err)
+		return nil, err
 	}
 	themes, err := loadResolvedThemes(filepath.Join(rootDir, "scripts", "check-a11y-contrast", builtinThemesResolved))
 	if err != nil {
-		fail(err)
+		return nil, err
 	}
 	if err := checkThemeTierInputs(house, sheet, themes); err != nil {
-		fail(err)
+		return nil, err
 	}
-	tier, err := AnalyzeThemeTier(house, sheet, themes, walked)
-	if err != nil {
-		fail(err)
-	}
-	return tier
+	return AnalyzeThemeTier(house, sheet, themes, walked)
 }
 
 // analyzeSourceFile handles one file from the `apps/desktop/src` walk in
