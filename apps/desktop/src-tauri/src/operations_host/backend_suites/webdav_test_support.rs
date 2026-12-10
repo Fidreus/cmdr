@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use cmdr_fs::volume::Volume;
 use cmdr_webdav::WebdavVolume;
-use cmdr_webdav::volume::testing::{connect_fixture, scratch_dir};
+use cmdr_webdav::volume::testing::{connect_fixture, scratch_dir_at};
 
 /// A fixture server the app cells dial, named the way the compose file names it.
 #[derive(Clone, Copy)]
@@ -46,7 +46,7 @@ pub(super) async fn connect(server: WebdavFixture) -> WebdavVolume {
 /// already created.
 pub(super) async fn fixture_on(server: WebdavFixture) -> (Arc<dyn Volume>, PathBuf) {
     let volume = connect(server).await;
-    let dir = scratch_dir(&volume).await;
+    let dir = cmdr_operations::testing::std_view(&scratch_dir_at(&volume).await);
     (Arc::new(volume), dir)
 }
 

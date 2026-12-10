@@ -73,7 +73,7 @@ async fn smb_integration_a_move_between_two_shares_stays_on_the_server() {
         "a move between two shares put too much on the client's wire (file {CLIP_BYTES}, wire {spent})"
     );
     assert_eq!(
-        hash_volume_file_at(&*dest, &app_at(dest.root(), &format!("{dir}/album/clip.bin"))).await,
+        hash_volume_file(&*dest, &app_at(dest.root(), &format!("{dir}/album/clip.bin"))).await,
         hash_bytes(&clip),
         "the moved file holds exactly the source's bytes"
     );

@@ -206,7 +206,7 @@ async fn smb_integration_a_rollback_takes_back_tagged_copies_on_the_share() {
     let log = TestOperationLog::new("smb-xattrs-rollback-journal");
     let engine = crate::operations_host::test_engine_journaling_into(&log);
     let (remote, dir) = fruit_fixture().await;
-    let dir = remote.root().as_std_legacy().join(dir);
+    let dir = cmdr_operations::testing::std_view(remote.root()).join(dir);
     let source = decorated_tree("smb_xattrs_rollback");
     let local = local_volume(&source);
     let vm = VolumeManager::new();

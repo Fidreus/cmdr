@@ -7,7 +7,6 @@ use super::{InMemoryVolume, Volume};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
-use std::path::Path;
 
 /// Creates a sample file entry for testing.
 fn create_test_entry(name: &str, is_dir: bool) -> FileEntry {
@@ -43,10 +42,7 @@ async fn test_inmemory_volume_full_workflow() {
     assert_eq!(volume.root(), app_path!("/"));
 
     // List directory
-    let listed = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let listed = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(listed.len(), 3);
 
     // Verify sorting (directories first)
@@ -79,10 +75,7 @@ async fn test_inmemory_volume_stress_test_50k_entries() {
 
     // List directory
     let start = std::time::Instant::now();
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     let duration = start.elapsed();
 
     // Verify count
@@ -103,10 +96,7 @@ async fn test_inmemory_volume_nested_directories() {
     let volume = InMemoryVolume::with_entries("Nested", entries);
 
     // List root - should only show level1
-    let root_entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let root_entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(root_entries.len(), 1);
     assert_eq!(root_entries[0].name, "level1");
 
@@ -126,10 +116,7 @@ async fn test_volume_create_and_list_sequence() {
     let volume = InMemoryVolume::new("Empty Volume");
 
     // Start empty
-    let entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(entries.len(), 0);
 
     // Create a directory
@@ -143,10 +130,7 @@ async fn test_volume_create_and_list_sequence() {
         .unwrap();
 
     // List root
-    let root_entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let root_entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(root_entries.len(), 2); // docs/ and readme.md
 
     // Directories should be first
@@ -164,10 +148,7 @@ async fn test_volume_create_and_list_sequence() {
     volume.delete(app_path!("/readme.md")).await.unwrap();
 
     // List root again
-    let root_entries = volume
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let root_entries = volume.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(root_entries.len(), 1);
     assert_eq!(root_entries[0].name, "docs");
 }
@@ -204,16 +185,10 @@ async fn test_volume_manager_with_inmemory() {
     assert_eq!(default.name(), "Home");
 
     // List from both volumes
-    let home_files = retrieved_home
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let home_files = retrieved_home.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(home_files.len(), 2);
 
-    let dropbox_files = retrieved_dropbox
-        .list_directory(&AppPath::legacy_unchecked(Path::new("")), None)
-        .await
-        .unwrap();
+    let dropbox_files = retrieved_dropbox.list_directory(app_path!("/"), None).await.unwrap();
     assert_eq!(dropbox_files.len(), 2);
     assert_eq!(dropbox_files[0].name, "Personal"); // Alphabetical order
     assert_eq!(dropbox_files[1].name, "Work");

@@ -15,7 +15,6 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 
-use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -44,7 +43,6 @@ use super::preflight::{SourceHint, entry_kind_through_outages, sources_in_tree_o
 use super::rename_merge::{RenameMergeCtx, rename_merge_directory};
 use super::strategy::Replaces;
 use super::transfer_error::{PathRole, PathedVolumeError, WriteFailure};
-use crate::wire_paths::engine_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, RenameWork, Volume, VolumeError};
@@ -277,8 +275,8 @@ fn journal_same_volume_moved_item(
     overwritten_sources: &std::sync::Mutex<HashSet<AppPathBuf>>,
     merge_overwrote: &std::sync::atomic::AtomicBool,
     entry_type: cmdr_operation_log::types::EntryType,
-    (source, source_std): (&AppPath, &Path),
-    (dest, dest_std): (&AppPath, &Path),
+    source: &AppPath,
+    dest: &AppPath,
     size: Option<i64>,
     buffered: Option<&super::super::super::journal_search::BufferedLeaves>,
 ) {
@@ -301,8 +299,7 @@ fn journal_same_volume_moved_item(
         cmdr_operation_log::types::ItemOutcome::Done,
     );
     if let Some(buf) = buffered {
-        // The index's leaves rebase by `std::path`, as the index keys them.
-        super::super::super::journal_search::persist_and_note(scope, src_vol, source_std, dst_vol, Some(dest_std), buf);
+        super::super::super::journal_search::persist_and_note_at(scope, src_vol, source, dst_vol, Some(dest), buf);
     }
 }
 
@@ -693,15 +690,12 @@ pub async fn move_within_same_volume_with_progress(
                     let journal_volumes = journal_volumes.clone();
                     let overwritten_sources = Arc::clone(&overwritten_sources);
                     let displaced_dests = Arc::clone(&displaced_dests);
-                    // Both item paths as the driver hands them, and as the drive index's
-                    // search seam takes them (`journal_search`, keyed by `std::path` until the
-                    // host's index speaks app paths).
+                    // Both item paths as the driver hands them.
                     let source_app = ctx.source_path.to_owned();
                     let dest_item_app = ctx
                         .dest_path
                         .expect("async driver always supplies dest_path")
                         .to_owned();
-                    let (source_std, dest_item_std) = (engine_path(&source_app), engine_path(&dest_item_app));
                     // A same-volume name always joins (a drive volume lists no `\`); failed, never written, if not.
                     let dest_name_refused = ctx.dest_name_refused;
                     Box::pin(async move {
@@ -736,10 +730,10 @@ pub async fn move_within_same_volume_with_progress(
                         };
                         let row_size = hint.and_then(|h| h.size).and_then(|size| i64::try_from(size).ok());
                         let buffered_leaves = journal_volumes.as_ref().filter(|_| source_is_dir).map(|(src_vol, _)| {
-                            super::super::super::journal_search::enumerate_subtree_for_search(
+                            super::super::super::journal_search::enumerate_subtree_for_search_at(
                                 state.scope().host().index(),
                                 src_vol,
-                                &source_std,
+                                &source_app,
                                 super::super::super::journal_search::SEARCH_LEAF_CAP,
                             )
                         });
@@ -804,8 +798,8 @@ pub async fn move_within_same_volume_with_progress(
                                 &overwritten_sources,
                                 &merge_overwrote,
                                 entry_type,
-                                (&source_app, &source_std),
-                                (&dest_item_app, &dest_item_std),
+                                &source_app,
+                                &dest_item_app,
                                 row_size,
                                 buffered_leaves.as_ref(),
                             );
@@ -863,8 +857,8 @@ pub async fn move_within_same_volume_with_progress(
                             &overwritten_sources,
                             &merge_overwrote,
                             entry_type,
-                            (&source_app, &source_std),
-                            (&dest_item_app, &dest_item_std),
+                            &source_app,
+                            &dest_item_app,
                             row_size,
                             buffered_leaves.as_ref(),
                         );

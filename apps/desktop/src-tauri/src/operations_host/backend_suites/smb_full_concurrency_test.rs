@@ -455,7 +455,7 @@ async fn smb_integration_many_files_at_full_concurrency_land_intact() {
         let name = format!("f-{index:04}.bin");
         let path = format!("{base}/{name}");
         let expected = hash_bytes(&expected_content(index, len));
-        let actual = hash_volume_file_at(&*dest_vol, &app_at(dest_vol.root(), &path)).await;
+        let actual = hash_volume_file(&*dest_vol, &app_at(dest_vol.root(), &path)).await;
         if actual != expected {
             // A short hash prefix plus the landed size is what tells the two
             // failure shapes apart at a glance: a truncated tail (size differs)

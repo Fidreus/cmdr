@@ -230,7 +230,7 @@ async fn smb_integration_a_rollback_removes_a_locked_copy_on_the_share() {
     let (remote, dir) = fixture().await;
     // The journal records what it's handed, and a rollback resolves it against
     // the volume's root: the path the transfer dialog would hand in.
-    let dir = remote.root().as_std_legacy().join(dir);
+    let dir = cmdr_operations::testing::std_view(remote.root()).join(dir);
     let tree = flagged_local_tree("smb_flags_rollback");
     let local: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Local", &*tree, crate::volume_host::host()));
     let vm = VolumeManager::new();

@@ -263,7 +263,7 @@ async fn smb_integration_write_from_stream_streams_large_file() {
     // on its own can't see. See the sibling local-source test for the
     // rationale on hashing vs. `assert_eq!` on a 4 MB buffer.
     let expected_hash = hash_bytes(&data);
-    let actual_hash = hash_volume_file_at(&vol as &dyn Volume, &app_at(vol.root(), &smb_path)).await;
+    let actual_hash = hash_volume_file(&vol as &dyn Volume, &app_at(vol.root(), &smb_path)).await;
     assert_eq!(
         actual_hash, expected_hash,
         "SMB destination bytes must match source (expected blake3 {:x?}, got {:x?})",

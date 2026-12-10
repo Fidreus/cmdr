@@ -28,6 +28,7 @@ use super::network_gated_source_test_support::{
     CANCEL_PAYLOAD_BYTES, gated_files_failing_at, gated_reads, gated_upload,
 };
 use super::network_semantics_test_support::{local_volume, names_in, seed, try_read};
+use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{
     assert_no_staging_litter, budget, clean_deep, self_describing_bytes, sha256, start_copy,
 };
@@ -111,10 +112,7 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
         "failed-merge-copy",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &[super::network_transfer_test_support::start_path_on(
-            local.as_ref(),
-            Path::new("album"),
-        )],
+        &[place_on(local.as_ref(), Path::new("album"))],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,
@@ -126,10 +124,7 @@ pub(super) async fn a_failed_folder_copy_onto_a_users_folder_keeps_their_files(r
     for (relative, _) in ARRIVING_ALBUM {
         assert!(
             local
-                .exists(&super::network_transfer_test_support::place_on(
-                    local.as_ref(),
-                    &Path::new("album").join(relative)
-                ))
+                .exists(&place_on(local.as_ref(), &Path::new("album").join(relative)))
                 .await,
             "a failed copy never takes a source file, yet album/{relative} is gone"
         );
@@ -152,10 +147,7 @@ pub(super) async fn a_failed_folder_move_onto_a_users_folder_loses_no_byte(remot
         "failed-merge-move",
         &Arc::new(new_operation_state(app_engine(), Duration::from_millis(0))),
         source,
-        &[super::network_transfer_test_support::start_path_on(
-            local.as_ref(),
-            Path::new("album"),
-        )],
+        &[place_on(local.as_ref(), Path::new("album"))],
         Arc::clone(&remote),
         &cmdr_operations::testing::app_path_of(&dir),
         &config,
@@ -261,7 +253,7 @@ pub(super) async fn a_delete_with_a_local_shaped_preview_removes_only_the_reques
     assert!(result.is_ok(), "the delete should succeed: {result:?}");
 
     assert!(
-        !remote.exists(&AppPath::legacy_unchecked(&requested)).await,
+        !remote.exists(&place_on(&*remote, &requested)).await,
         "the requested tree survived the delete"
     );
     assert_eq!(
@@ -293,7 +285,7 @@ pub(super) async fn a_delete_of_a_non_empty_folder_takes_exactly_the_selection(r
     )
     .await;
     remote
-        .create_directory(&AppPath::legacy_unchecked(&dir.join("doomed/empty-dir")))
+        .create_directory(&place_on(&*remote, &dir.join("doomed/empty-dir")))
         .await
         .expect("making an empty folder inside the doomed one");
     let registered = Registered::new(&remote, "delete-tree");
@@ -373,10 +365,7 @@ pub(super) async fn an_unknown_source_type_never_clears_a_server_folder(remote: 
         "the source type was never probed, so this cell proved nothing about an unanswerable probe"
     );
     assert!(
-        remote
-            .is_directory(&AppPath::legacy_unchecked(&swap))
-            .await
-            .unwrap_or(false),
+        remote.is_directory(&place_on(&*remote, &swap)).await.unwrap_or(false),
         "❗ the server's folder was replaced after an unanswerable source probe"
     );
     assert_eq!(
@@ -405,7 +394,7 @@ const DOWNLOAD_BYTES: usize = 20 * 1024 * 1024;
 pub(super) async fn a_cancelled_download_leaves_nothing_behind(remote: Arc<dyn Volume>, dir: PathBuf) {
     remote
         .create_file(
-            &AppPath::legacy_unchecked(&dir.join("big.bin")),
+            &place_on(&*remote, &dir.join("big.bin")),
             &self_describing_bytes(DOWNLOAD_BYTES, "download"),
         )
         .await
@@ -518,7 +507,7 @@ pub(super) async fn a_name_taken_mid_upload_is_never_replaced(
     )
     .await;
     remote
-        .create_file(&AppPath::legacy_unchecked(&dir.join("big.bin")), &theirs)
+        .create_file(&place_on(&*remote, &dir.join("big.bin")), &theirs)
         .await
         .expect("the other writer takes the free name");
     source.gate.add_permits(10_000);

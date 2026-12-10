@@ -16,7 +16,7 @@
 //! length full of the wrong bytes is a data-loss bug that an `exists()`
 //! assertion reports as a pass.
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::AppPathBuf;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -94,27 +94,19 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
     hasher.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// A local volume's place for a cell's relative spelling (`tree`, `one.bin`): under its
-/// root, as a local volume refuses relative text (`NativeRefusal::NotCanonical`). `None`
-/// for any other path, or a volume no OS path reaches, which reads the spelling itself.
-fn under_local_root(volume: &dyn Volume, path: &Path) -> Option<AppPathBuf> {
-    let relative = path
-        .to_str()
-        .filter(|_| path.is_relative() && volume.paths_are_os_visible())?;
-    Some(cmdr_operations::testing::under_root(volume, relative))
-}
-
-/// A start's `path` on `volume`: a local volume's relative spelling under its root
-/// ([`under_local_root`]), anything else through the test door
+/// `path` as `volume` takes it, and as a start hands it on: a cell's relative spelling (`tree`, a
+/// share's `cmdr-test-…/a.txt`) under the volume's root (`testing::under_root`), where a remote
+/// volume anchored it and a local one refuses it (`NativeRefusal::NotCanonical`); anything else
+/// (a scratch dir's native path, a scheme path, a server's POSIX `/x`) through the test door
 /// (`cmdr_operations::testing::app_path_of`).
-pub(super) fn start_path_on(volume: &dyn Volume, path: &Path) -> AppPathBuf {
-    under_local_root(volume, path).unwrap_or_else(|| cmdr_operations::testing::app_path_of(path))
-}
-
-/// `path` as `volume` takes it: a local volume's relative spelling under its root
-/// ([`under_local_root`]), anything else through the bridge as spelled.
 pub(super) fn place_on(volume: &dyn Volume, path: &Path) -> AppPathBuf {
-    under_local_root(volume, path).unwrap_or_else(|| AppPath::legacy_unchecked(path).into_owned())
+    // A scheme path (`adb://…`) is relative to `std::path`, but it's app text that names its place.
+    match path.to_str() {
+        Some(relative) if path.is_relative() && AppPathBuf::from_wire(relative).is_err() => {
+            cmdr_operations::testing::under_root(volume, relative)
+        }
+        _ => cmdr_operations::testing::app_path_of(path),
+    }
 }
 
 /// Every byte at `path`, read back through the volume's own streaming path
@@ -294,11 +286,10 @@ impl RunningCopy {
 
 /// A copy's source as a cell holds it: a typed app path (a gated source's
 /// `/drain/a.bin`), or a `std::path` value (a file in a local `TestDir`, a
-/// fixture folder's relative spelling), which crosses through the test door
-/// (`cmdr_operations::testing::app_path_of`).
+/// fixture folder's relative spelling), which crosses through [`place_on`].
 pub(super) trait CopySource {
     /// The source as the typed start takes it, on `volume` (a local volume's relative
-    /// spelling under its root, [`under_local_root`]).
+    /// spelling under its root, [`place_on`]).
     fn into_app_path(self, volume: &dyn Volume) -> AppPathBuf;
 }
 
@@ -310,7 +301,7 @@ impl CopySource for AppPathBuf {
 
 impl CopySource for PathBuf {
     fn into_app_path(self, volume: &dyn Volume) -> AppPathBuf {
-        start_path_on(volume, &self)
+        place_on(volume, &self)
     }
 }
 
@@ -343,7 +334,7 @@ pub(super) async fn start_copy_on<S: CopySource>(
         .into_iter()
         .map(|path| path.into_app_path(&*source))
         .collect();
-    let dest_app = start_path_on(&*dest, &dest_path);
+    let dest_app = place_on(&*dest, &dest_path);
 
     let started = cmdr_operations::testing::copy_between_volumes(
         engine,
@@ -658,7 +649,7 @@ pub(super) async fn a_cancelled_upload_leaves_nothing_behind(remote: Arc<dyn Vol
     );
 
     let entries = remote
-        .list_directory(&AppPath::legacy_unchecked(&dir), None)
+        .list_directory(&place_on(&*remote, &dir), None)
         .await
         .unwrap_or_else(|e| panic!("listing {} after the cancel: {e:?}", dir.display()));
     let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
@@ -688,7 +679,7 @@ pub(super) async fn an_overwrite_answer_replaces_the_destination_bytes(remote: A
     let old = self_describing_bytes(40_000, "the-old-bytes");
     let new = self_describing_bytes(180_000, "the-new-bytes");
     remote
-        .create_file(&AppPath::legacy_unchecked(&dir.join("target.bin")), &old)
+        .create_file(&place_on(&*remote, &dir.join("target.bin")), &old)
         .await
         .expect("seeding the destination file on the server");
 
@@ -749,12 +740,12 @@ pub(super) async fn an_overwrite_answer_replaces_the_destination_bytes(remote: A
 pub(super) async fn a_pre_existing_destination_still_probes_each_name(remote: Arc<dyn Volume>, dir: PathBuf) {
     let landing = dir.join("landing");
     remote
-        .create_directory_all(&AppPath::legacy_unchecked(&landing))
+        .create_directory_all(&place_on(&*remote, &landing))
         .await
         .expect("making the destination folder on the server");
     let kept = self_describing_bytes(30_000, "the-file-the-user-already-had");
     remote
-        .create_file(&AppPath::legacy_unchecked(&landing.join("keepme.bin")), &kept)
+        .create_file(&place_on(&*remote, &landing.join("keepme.bin")), &kept)
         .await
         .expect("seeding the pre-existing destination file");
 

@@ -6,16 +6,24 @@ Milestone 11 of `docs/specs/app-path-plan.md` (§ 11) as work for many agents, i
 
 ## Next decider: start here
 
-- **Where we are**: waves 1–3 landed (3g and 3h last: § "Wave 3g", § "Wave 3h"), and wave 4a (the app's routing seam,
-  Multi-Rename's folder, the registry's roots: § "Wave 4a").
-- **Next**: wave 4b, § "Wave 4a" lists what's left of wave 4. Re-derive the sites first:
-  `pnpm check app-path-std-bridge` prints the per-file count
-  (`scripts/check/checks/app-path-std-bridge-allowlist.json`).
+- **Where we are**: waves 1–4 landed (4b last: § "Wave 4b, step 1", § "Wave 4b, step 2"). The direct bridge calls left
+  are `wire_paths.rs`' two (`engine_path`'s bridge arm, `seam_path`'s fallback) plus the close's own files (the benches
+  and examples, `bridge_test.rs`, `flip_shapes_test.rs`, `tests/app_path_allocations.rs`'s cell); `BridgedPath` has no
+  user outside `cmdr-fs`. 46 calls through the named wrappers remain, all `cmdr-operations`' `engine_path` / `seam_path`
+  / `path_text` (the native engines' crossing, about 40 production, 7 test), plus `testing::app_path_of`'s relative
+  fallback (no suite hands it a relative path now: `place_on` anchors those).
+- **Next**: wave 5 (the close), led by its decided typing step: `engine_path`'s bridge arm (a path with no plain native
+  spelling, which the native engines never take but a test does) becomes a typed refusal, `seam_path` becomes
+  `from_native` plus the row door, then their callers; then the deletions below. Re-derive the sites first:
+  `pnpm check app-path-std-bridge` prints the per-file count (`scripts/check/checks/app-path-std-bridge-allowlist.json`,
+  `files` and `wrapperCalls`).
 - **How**: decide in your own worktree, cut the table with `cut-decisions.pl` and `classes.pl` (a `cut.sh`-style wrapper
   script keeps the worktree guard quiet), have one Sonnet applier replay it byte for byte, land through `pnpm land`.
   Before each land: `pnpm check pre-land --with-fixtures`, nextest over the workspace but the app and the whole app
   suite, and Windows (§ "Gotchas": mami can't build the app crate now, so CI's Windows lane is the check).
-- **Then**: wave 5 (the close).
+- **Tooling gotcha (wave 4b)**: an isolated agent can't run `git` in a sub-worktree (the guard refuses it), and its Edit
+  tool can't write there either; work in your own worktree, or copy a sub-worktree's files back by a script before
+  committing.
 
 - **Done** (phase 1): `cmdr_fs::volume::conformance` takes `&AppPath` (its `_at` twins folded in), every backend's
   conformance cells name their files typed, and S3's `dotted` cells and ADB's climb cell pin that a typed path refuses
@@ -424,6 +432,27 @@ No table: each site took its own decided form (a handful per file), then the tes
   byte-identical (both suites green unchanged).
 - Validated: workspace `cargo check --all-targets` (three features), `pnpm check pre-land --with-fixtures`, `demo-wasm`,
   `clippy`, `clippy-windows`, `clippy-linux`, nextest over the workspace but the app (11,770) and the app (7,863).
+
+## Wave 4b, step 2 (the test tail and the index's search leaves): decided, validated
+
+Scripted (`tail.pl`'s two forms), then compile-error driven, then by hand per file. Classes T12–T14, C26.
+
+- **T12 root-view**: a test's `X.root().as_std_legacy()` (a share's, a bucket's, a fixture root as `std::path`) reads
+  `cmdr_operations::testing::std_view(X.root())` (`os_key`, else the wire text): the same bytes for every remote root.
+- **T13 harness**: `place_on` is the one harness door (`start_path_on` folds in): a cell's relative spelling (a share's
+  `cmdr-test-…/a.txt`, a local `tree`) joins under the volume's root (`testing::under_root`), where the remote volume
+  anchored it; a scheme path (`adb://…`, relative to `std::path`) and any absolute one go through `app_path_of`. A
+  suite's `V.m(&AppPath::legacy_unchecked(p))` reads `place_on(&*V, p)`.
+- **T14 twins go**: `cmdr-nfs` / `cmdr-webdav`'s `scratch_dir` (and NFS's `std_path_of`) go for `scratch_dir_at`, read
+  at `std_view` where a suite still builds `std::path` values; `cmdr-smb`'s `hash_volume_file` is the typed one (its
+  `_at` name went), and `cleanup_test_prefix` takes the mount typed. The routed-path pins compare typed (component-wise,
+  as `Path ==` did); `BridgedPath` test doubles hold an `AppPathBuf` root.
+- **C26 search-leaves-typed**: the volume same-volume move asks the drive index at `os_key` (none here: `index_absent`,
+  `enumerate_subtree_for_search_at`) and journals each leaf under its app paths (`persist_and_note_at`,
+  `journal::record_volume_search_leaf`); a leaf no app path names is dropped with `search_row_incomplete`, pinned by
+  `journal_row_shape_tests::a_volume_items_search_leaves_join_under_its_app_paths`. The local engines'
+  `persist_and_note` keeps its native form.
+- Pins: none flipped.
 
 ## Handoff: wave 3 and on
 

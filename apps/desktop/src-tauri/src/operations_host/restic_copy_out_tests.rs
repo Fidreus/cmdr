@@ -8,7 +8,6 @@
 #![cfg(unix)] // Builds on `restic::test_repo`, which is POSIX (modes, symlinks, a FIFO)
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
@@ -292,7 +291,7 @@ async fn a_special_file_in_a_snapshot_is_skipped_and_its_siblings_land() {
         .await
         .expect("the source volume");
     let names: Vec<String> = source
-        .list_directory(&AppPath::legacy_unchecked(&sources[0]), None)
+        .list_directory(&cmdr_operations::testing::app_path_of(&sources[0]), None)
         .await
         .expect("the folder lists")
         .into_iter()

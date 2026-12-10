@@ -18,7 +18,6 @@
 //! `transfer/volume/look_alike_tests.rs`, `rename/bulk/look_alike_tests.rs`.
 
 use crate::operations_host::app_engine;
-use cmdr_fs::app_path::AppPath;
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_operations::{BulkRenameRow, ConflictResolution, MutationError, SourceFingerprint};
 use std::path::{Path, PathBuf};
@@ -29,6 +28,7 @@ use cmdr_fs::volume::Volume;
 
 use super::network_safety_test_support::{Registered, delete_on};
 use super::network_semantics_test_support::{Transfer, local_volume, names_in, seed, transfer, try_read};
+use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{budget, clean_deep};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::types::Initiator;
@@ -398,7 +398,7 @@ pub(super) async fn a_rename_never_lands_on_a_taken_name(remote: Arc<dyn Volume>
         Some(&b"A"[..])
     );
     assert!(
-        !remote.exists(&AppPath::legacy_unchecked(&dir.join("a.txt"))).await,
+        !remote.exists(&place_on(&*remote, &dir.join("a.txt"))).await,
         "and the old name is gone"
     );
 

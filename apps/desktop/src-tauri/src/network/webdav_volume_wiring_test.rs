@@ -594,11 +594,7 @@ async fn webdav_integration_a_connected_root_the_server_lacks_is_refused_and_wri
     );
     let manager = crate::file_system::volume::manager::get_volume_manager();
     assert_eq!(
-        &*manager
-            .get(&volume_id)
-            .expect("still registered")
-            .root()
-            .as_std_legacy(),
+        &*cmdr_operations::testing::std_view(manager.get(&volume_id).expect("still registered").root()),
         Path::new(&app_path(&params, &target.root))
     );
 

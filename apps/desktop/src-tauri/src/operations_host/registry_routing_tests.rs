@@ -8,7 +8,6 @@
 //! beside the code it pins.
 
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -53,12 +52,15 @@ async fn remote_zip(archive_path: &Path, entries: &[(&str, &[u8])]) -> (String, 
     let parent = InMemoryVolume::new("Remote").with_lane_key(id.clone());
     if let Some(dir) = archive_path.parent() {
         parent
-            .create_directory(&AppPath::legacy_unchecked(dir))
+            .create_directory(&cmdr_operations::testing::app_path_of(dir))
             .await
             .expect("seed parent dir");
     }
     parent
-        .create_file(&AppPath::legacy_unchecked(archive_path), &zip_bytes(entries))
+        .create_file(
+            &cmdr_operations::testing::app_path_of(archive_path),
+            &zip_bytes(entries),
+        )
         .await
         .expect("seed remote zip");
     (id, Arc::new(parent))
@@ -116,7 +118,7 @@ async fn resolve_source_treats_the_zip_file_itself_as_a_plain_file() {
         .expect("inner volume");
     assert_eq!(inner_route, Some(RoutedKind::Archive), "an inner path is archive-inner");
     assert_eq!(
-        *inner_vol.root().as_std_legacy(),
+        *cmdr_operations::testing::std_view(inner_vol.root()),
         zip,
         "the archive volume's root is the .zip"
     );

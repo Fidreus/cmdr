@@ -8,7 +8,6 @@
 
 #![cfg(unix)] // Builds on `restic::test_repo`, which is POSIX (modes, symlinks, a FIFO)
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -120,7 +119,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
     assert_eq!(entered.routed, Some(RoutedKind::ArchiveInSnapshot));
     let archive = entered.volume.expect("the archive");
     let mut names: Vec<String> = archive
-        .list_directory(&AppPath::legacy_unchecked(&zip), None)
+        .list_directory(&cmdr_operations::testing::app_path_of(&zip), None)
         .await
         .expect("the archive's root lists")
         .into_iter()
@@ -133,7 +132,7 @@ async fn a_pane_enters_the_zip_and_lists_its_insides() {
     let docs = inside
         .volume
         .expect("the archive")
-        .list_directory(&AppPath::legacy_unchecked(&zip.join("docs")), None)
+        .list_directory(&cmdr_operations::testing::app_path_of(&zip.join("docs")), None)
         .await
         .expect("a folder inside lists");
     assert_eq!(docs.iter().map(|e| e.name.wire()).collect::<Vec<_>>(), ["notes.txt"]);
@@ -164,7 +163,7 @@ async fn a_locked_7z_in_a_snapshot_asks_for_the_archive_password() {
     let listed = entered
         .volume
         .expect("the archive")
-        .list_directory(&AppPath::legacy_unchecked(&sevenz), None)
+        .list_directory(&cmdr_operations::testing::app_path_of(&sevenz), None)
         .await;
     assert!(
         matches!(
@@ -294,7 +293,7 @@ async fn writes_into_the_zip_and_a_move_out_refuse_before_anything_moves() {
         .volume
         .expect("the archive");
     let names: Vec<String> = archive
-        .list_directory(&AppPath::legacy_unchecked(&zip), None)
+        .list_directory(&cmdr_operations::testing::app_path_of(&zip), None)
         .await
         .expect("lists")
         .into_iter()

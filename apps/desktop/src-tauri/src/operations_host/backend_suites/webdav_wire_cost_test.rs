@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::volume::Volume;
-use cmdr_webdav::volume::testing::scratch_dir;
+use cmdr_webdav::volume::testing::scratch_dir_at;
 
 use super::network_semantics_test_support::{local_volume, seed, try_read};
 use super::network_transfer_test_support::{assert_no_staging_litter, clean_deep};
@@ -31,7 +31,7 @@ use cmdr_operations::{ConflictResolution, VolumeCopyConfig};
 /// A live volume behind a proxy that only counts, and a scratch directory on it.
 async fn counted() -> (RefusingProxy, Arc<dyn Volume>, PathBuf) {
     let (proxy, volume) = through_a_refusing_proxy(Refusal::NOTHING).await;
-    let dir = scratch_dir(&volume).await;
+    let dir = cmdr_operations::testing::std_view(&scratch_dir_at(&volume).await);
     (proxy, Arc::new(volume), dir)
 }
 
@@ -67,7 +67,7 @@ async fn copy_up(
 async fn clean_up_past_the_proxy(dir: &Path) {
     let direct = connect(WebdavFixture::Stock).await;
     let name = dir.file_name().expect("a scratch dir has a name");
-    clean_deep(&direct, &direct.root().as_std_legacy().join(name)).await;
+    clean_deep(&direct, &cmdr_operations::testing::std_view(direct.root()).join(name)).await;
 }
 
 /// Three new files in a folder: one `PUT` and one `MOVE` each.

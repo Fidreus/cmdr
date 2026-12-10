@@ -88,7 +88,7 @@ async fn seed_zip(remote: &dyn Volume, dir: &Path) -> PathBuf {
 /// and the route take).
 async fn seed_zip_at(remote: &dyn Volume, dir: &Path) -> (PathBuf, cmdr_fs::app_path::AppPathBuf) {
     let zip_path = dir.join("archive.zip");
-    let zip = AppPath::legacy_unchecked(&zip_path).into_owned();
+    let zip = super::network_transfer_test_support::place_on(remote, &zip_path);
     remote
         .create_file(&zip, &two_entry_zip())
         .await

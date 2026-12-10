@@ -1018,10 +1018,11 @@ refusal is the typed `VolumeError::InvalidName`, which fails that item the way a
   names the temp by the app path's split), `CreatedPaths` and the drivers' op-wide ledgers (`WrittenFile<AppPathBuf>`),
   their rollback, the move sweep's `SourceLedger` and skipped set (keyed by app path: a Windows `PathBuf` key compares
   `a\b` equal to `a/b`), the same-volume engine (`move_same.rs` and `rename_merge.rs` hold every item and child as an
-  app path, its hints, aside, and overwrite sets keyed by one; only the progress tree, the index's search leaves, and
-  the host's announce still take a `std::path` spelling, crossed once per item), the op's `ClaimedNames` picks, and the
-  journal rows (`journal_split.rs::journal_split_app`, `LandedReadBack`, `journal::record_volume_leaf` for a same-volume
-  move's, a volume rename's, and a create's row, #1381, pinned by
+  app path, its hints, aside, and overwrite sets keyed by one; only the progress tree and the host's announce still take
+  a `std::path` spelling, crossed once per item; the index's search leaves join typed,
+  `journal_search::persist_and_note_at`, the index asked at `os_key`), the op's `ClaimedNames` picks, and the journal
+  rows (`journal_split.rs::journal_split_app`, `LandedReadBack`, `journal::record_volume_leaf` for a same-volume move's,
+  a volume rename's, and a create's row, #1381, pinned by
   `journal_row_shape_tests.rs::a_same_volume_move_journals_a_backslash_name_as_one_name`). So it lands whole on a remote
   destination, and a local NTFS one refuses it by its rules, per item (`name_rules::DestinationNames`). Pinned by
   `refused_class_tests.rs`' `run_remote_names_case` (both ways, every driver) and `listed_row_tests.rs`'

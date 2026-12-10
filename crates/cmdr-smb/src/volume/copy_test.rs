@@ -140,7 +140,7 @@ async fn smb_integration_copy_within_lands_byte_for_byte() {
 
     assert_eq!(copied, PAYLOAD as u64);
     assert_eq!(
-        hash_volume_file_at(&vol, &app_at(vol.root(), &to)).await,
+        hash_volume_file(&vol, &app_at(vol.root(), &to)).await,
         hash_bytes(&bytes),
         "the server-side copy must hold exactly the source's bytes"
     );
@@ -198,7 +198,7 @@ async fn smb_integration_copy_within_cancel_leaves_nothing_behind() {
         "a canceled copy must not leave its partial"
     );
     assert_eq!(
-        hash_volume_file_at(&vol, &app_at(vol.root(), &from)).await,
+        hash_volume_file(&vol, &app_at(vol.root(), &from)).await,
         hash_bytes(&bytes)
     );
     ensure_clean(&vol, &dir).await;

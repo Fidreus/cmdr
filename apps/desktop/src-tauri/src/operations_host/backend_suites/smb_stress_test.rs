@@ -458,7 +458,7 @@ async fn run_concurrent_write_pass(
         }
     };
 
-    cleanup_test_prefix(&vol, mount_path, &unique_prefix).await;
+    cleanup_test_prefix(&vol, vol.root(), &unique_prefix).await;
 
     if let Some(m) = panic_msg {
         panic!("{m}");
@@ -508,7 +508,7 @@ async fn smb_integration_concurrent_streaming_writes_no_deadlock() {
     crate::file_system::set_smb_concurrency(8);
 
     let vol = Arc::new(connect_docker_smb_volume(port, "cmdr-regression-maxreadsize").await);
-    let mount_path = vol.root().as_std_legacy().to_path_buf();
+    let mount_path = cmdr_operations::testing::std_view(vol.root());
 
     let result = std::panic::AssertUnwindSafe(run_concurrent_write_pass(
         Arc::clone(&vol),

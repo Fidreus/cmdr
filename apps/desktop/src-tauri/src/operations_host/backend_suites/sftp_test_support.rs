@@ -5,7 +5,7 @@
 //! named fixture server plus a scratch directory nothing else in the run will
 //! pick, since every cell shares one export and `nextest` runs them in parallel.
 
-use cmdr_fs::app_path::AppPath;
+use super::network_transfer_test_support::place_on;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -48,7 +48,7 @@ pub(super) async fn fixture_on(server: SftpFixture, what: &str) -> (Arc<dyn Volu
     let volume = connect(server).await;
     let dir = PathBuf::from(scratch_dir(what));
     volume
-        .create_directory(&AppPath::legacy_unchecked(&dir))
+        .create_directory(&place_on(&volume, &dir))
         .await
         .expect("scratch dir");
     (Arc::new(volume), dir)
