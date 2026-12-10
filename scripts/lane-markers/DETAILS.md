@@ -30,7 +30,8 @@ passed, the rerun can't tell us anything new.
    that skipped while a filter in its `if:` was on, requires all of: a run that trusts markers, a plan entry with
    `verified`, the plan's key equal to the recomputed one, and that key present in a trusted scope, listed again. Any
    other skip of a changed lane is red: a wiring slip, a skipped `needs` job, or a plan that lied. A `run_all` run with
-   any skipped lane is red.
+   any skipped lane is red, except a lane `-full-run-skips` names: the release gate's Windows lanes while the release
+   ships no Windows (`ci.yml`'s `windows-lanes`). A name there that isn't a lane is red too.
 
 ## Trust argument
 

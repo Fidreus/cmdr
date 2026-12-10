@@ -9,6 +9,7 @@
 //	./scripts/release-assets.sh checksum-files -version X.Y.Z -assets release.json
 //	./scripts/release-assets.sh stage -version X.Y.Z -os windows -from ARTIFACT -advisories LIST.json -out DIR
 //	./scripts/release-assets.sh winget -version X.Y.Z -from STAGED -base-url URL -out DIR
+//	./scripts/release-assets.sh ships -version X.Y.Z -os windows
 //
 // `stage` is the trusted side's intake of a build artifact: exactly the files the manifest names
 // for that OS and version, plus the advisory list from the checkout (`stage.go`).
@@ -16,6 +17,9 @@
 // `latest-json` writes the update manifest, only once `validateLatest` passes it;
 // `validate-latest` runs the same validator on a manifest as published (the read-back);
 // `winget` writes the winget manifest for the NSIS installer in STAGED (`winget.go`);
+// `ships` appends `ships=true` or `ships=false` for one OS: whether this version's release ships it
+// (`ShippedOSes`), which CI's release gate reads to skip the lanes of an OS no release ships yet
+// (`ci.yml`'s `changes` job);
 // `checksum-files` prints the downloads to hash into
 // `checksums.txt`, one per line. `-assets` is `gh api repos/<repo>/releases/tags/<tag>` or
 // `gh release view <tag> --json assets` saved to a file. The pipeline's use of each:
@@ -51,7 +55,7 @@ type options struct {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("name a command: plan, latest-json, validate-latest, stage, checksum-files, or winget")
+		return errors.New("name a command: plan, latest-json, validate-latest, stage, checksum-files, winget, or ships")
 	}
 	var o options
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -66,7 +70,7 @@ func run(args []string) error {
 	fs.StringVar(&o.pubDate, "pub-date", "", "latest-json: the publication time, RFC 3339 UTC")
 	fs.StringVar(&o.out, "out", "", "latest-json: where to write the manifest; stage: the fresh staging directory; winget: the manifests' root")
 	fs.StringVar(&o.file, "file", "", "validate-latest: the manifest to check")
-	fs.StringVar(&o.osName, "os", "", "stage: the OS whose build artifact this is")
+	fs.StringVar(&o.osName, "os", "", "stage: the OS whose build artifact this is; ships: the OS to ask about")
 	fs.StringVar(&o.from, "from", "", "stage: the downloaded build artifact; winget: the staged Windows files")
 	fs.StringVar(&o.advisories, "advisories", "", "stage: the checkout's advisory list")
 	fs.StringVar(&o.carriedBy, "carried-by", "", "latest-json, validate-latest, checksum-files: a latest.json of this version whose platforms fix which legs the release carries (without it: the legs whole on the release, signatures included)")
@@ -91,8 +95,27 @@ func run(args []string) error {
 		return runChecksumFiles(o, release)
 	case "winget":
 		return runWinget(o, release)
+	case "ships":
+		return runShips(o, release)
 	}
-	return fmt.Errorf("unknown command %q: plan, latest-json, validate-latest, stage, checksum-files, or winget", args[0])
+	return fmt.Errorf("unknown command %q: plan, latest-json, validate-latest, stage, checksum-files, winget, or ships", args[0])
+}
+
+// runShips answers whether this version's release ships one OS, as `ships=<bool>`.
+func runShips(o options, release manifest.Release) error {
+	out, err := shipsOutput(release, o.osName)
+	if err != nil {
+		return err
+	}
+	return appendOutputs(formatOutputs([]output{out}))
+}
+
+func shipsOutput(release manifest.Release, osName string) (output, error) {
+	switch manifest.OS(osName) {
+	case manifest.MacOS, manifest.Linux, manifest.Windows:
+		return output{"ships", fmt.Sprint(release.Ships(manifest.OS(osName)))}, nil
+	}
+	return output{}, fmt.Errorf("ships: -os must be macos, linux, or windows, got %q", osName)
 }
 
 func runPlan(o options, release manifest.Release) error {

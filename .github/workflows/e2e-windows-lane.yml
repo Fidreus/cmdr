@@ -6,7 +6,9 @@ name: Windows E2E smoke lane
 # Recycle Bin, the in-page menu bar, Quit), then checks the app exited 0
 # (`apps/desktop/scripts/e2e-windows.sh`). Called by `ci.yml`'s `desktop-e2e-windows` on land runs
 # whose change reaches the app (the `desktop-windows` filter), like the Linux E2E lane, and runnable
-# by hand: `gh workflow run e2e-windows-lane.yml --ref <branch>`.
+# by hand: `gh workflow run e2e-windows-lane.yml --ref <branch>`. The release gate (a `run_all`
+# dispatch) skips it while the release ships no Windows (`ShippedOSes`, via `ci.yml`'s
+# `windows-lanes`); the nightly always runs it.
 #
 # Non-blocking for now: `CI OK` doesn't wait for it (`ciOKGateExempt` in
 # `scripts/check/checks/ci-ok-gate.go`), so a red smoke shows on the run without holding a land.

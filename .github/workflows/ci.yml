@@ -144,6 +144,16 @@ jobs:
       # A full run: a `run_all` dispatch (the release gate) or the nightly schedule. Every lane
       # runs, markers and the Rust test scope are ignored, and `CI OK` reds any skipped lane.
       full: ${{ inputs.run_all == true || github.event_name == 'schedule' }}
+      # The release gate: the full run of a `run_all` dispatch (`release.sh` starts one on
+      # `release/vX.Y.Z`), never the nightly. It drops three jobs the nightly keeps: the hosted
+      # Finder extension job and the macOS lane's module cycles (`macos-lane.yml` says why), and
+      # the Windows lanes while this version ships no Windows (`windows-lanes`).
+      # `docs/guides/releasing.md` § The CI gate.
+      release-gate: ${{ inputs.run_all == true && github.event_name == 'workflow_dispatch' }}
+      # `skip` on the release gate when the version in `tauri.conf.json` ships no Windows
+      # (`ShippedOSes`, read by the `windows-lanes` step), else `run`. So the Windows lanes come
+      # back on the release gate by themselves once a release ships Windows.
+      windows-lanes: ${{ steps.windows-lanes.outputs.lanes || 'run' }}
       # Per lane `{hash, key, verified, ref}`: a lane whose exact inputs already passed in a trusted
       # run skips on `verified`, and saves its marker under `key` when it passes
       # (`scripts/lane-markers/DETAILS.md`). Not gated on `steps.verified`: a verified run's lane
@@ -822,6 +832,37 @@ jobs:
           done <"$files"
           echo "No changed file is a binary, a shell script, a Dockerfile, or a workflow; Scorecard skips."
 
+      # The release gate runs the Windows lanes only when this version's release ships Windows.
+      # `ShippedOSes` (`scripts/release-assets/manifest/shipping.go`) is the one switch, read here
+      # through the same manifest the release pipeline's plan reads, for the version the release
+      # commit set in `tauri.conf.json`. Only on the release gate, so no other run pays for Go.
+      - name: Install Go for the release gate's Windows question
+        if: inputs.run_all == true && github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/install-mise
+        with:
+          # Saved from `main` only, so a branch reads `main`'s entry and adds none (`docs/tooling/ci.md` § Build caching).
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+          install_args: go
+
+      - name: Ask whether this release ships Windows
+        id: windows-lanes
+        if: inputs.run_all == true && github.event_name == 'workflow_dispatch'
+        run: |
+          version=$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)
+          answer=$(env -u GITHUB_OUTPUT ./scripts/release-assets.sh ships -version "$version" -os windows)
+          case "$answer" in
+            ships=true)
+              lanes=run
+              echo "$version ships Windows, so the release gate runs the Windows lanes." ;;
+            ships=false)
+              lanes=skip
+              echo "::notice::$version ships no Windows (ShippedOSes), so the release gate skips the Windows lanes. The nightly still runs them." ;;
+            *)
+              echo "Unexpected answer from release-assets ships: '$answer'" >&2
+              exit 1 ;;
+          esac
+          echo "lanes=$lanes" >>"$GITHUB_OUTPUT"
+
       # The one tool this job runs, from the cache when its sources are unchanged.
       - name: Get the lane-markers tool
         uses: ./.github/actions/lane-markers-tool
@@ -1030,6 +1071,7 @@ jobs:
     with:
       compile-finder-extension:
         ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.finder-extension == 'true' }}
+      release-gate: ${{ needs.changes.outputs.release-gate == 'true' }}
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-rust-macos'].key }}
       runs-on: ${{ needs.changes.outputs.macos-runs-on }}
       self-hosted: ${{ needs.changes.outputs.macos-self-hosted == 'true' }}
@@ -1039,13 +1081,15 @@ jobs:
   # Windows-only `unused_mut` in a test landed in PR #1270 and left `main`'s Windows build red
   # (2026-11-19). Cold every run (no Rust cache), ~10 min, so it sits under the Rust and E2E
   # lanes on the critical path. `pnpm check clippy-windows` asks the same before pushing.
-  # `docs/tooling/ci.md` § Windows lane.
+  # The release gate skips it while the release ships no Windows (`changes`' `windows-lanes`);
+  # `CI OK`'s `verify` accepts that skip (`-full-run-skips`). `docs/tooling/ci.md` § Windows lane.
   desktop-rust-windows:
     name: Desktop (Rust, Windows)
     needs: changes
     if: >-
-      needs.changes.outputs.full == 'true' || (needs.changes.outputs.rust-windows == 'true' &&
-      !fromJSON(needs.changes.outputs.lanes)['desktop-rust-windows'].verified)
+      needs.changes.outputs.windows-lanes != 'skip' && (needs.changes.outputs.full == 'true' ||
+      (needs.changes.outputs.rust-windows == 'true' &&
+      !fromJSON(needs.changes.outputs.lanes)['desktop-rust-windows'].verified))
     uses: ./.github/workflows/windows-lane.yml
     with:
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-rust-windows'].key }}
@@ -1135,14 +1179,16 @@ jobs:
   # The Playwright smoke on native Windows (task 54 of the Windows port): the E2E app built for
   # MSVC, driven through list, navigate, copy, rename, delete to the Recycle Bin, the in-page menu
   # bar, and Quit. Light and land runs whose change reaches the app. Outside `CI OK`'s `needs`
-  # until it's stable (`ciOKGateExempt`), so a red smoke shows without holding a land.
+  # until it's stable (`ciOKGateExempt`), so a red smoke shows without holding a land. The release
+  # gate skips it while the release ships no Windows (`changes`' `windows-lanes`).
   # `docs/tooling/ci.md` § Windows E2E smoke.
   desktop-e2e-windows:
     name: E2E smoke (Playwright, Windows)
     needs: changes
     if: >-
-      needs.changes.outputs.full == 'true' || (needs.changes.outputs.desktop-windows == 'true' &&
-      !fromJSON(needs.changes.outputs.lanes)['desktop-e2e-windows'].verified)
+      needs.changes.outputs.windows-lanes != 'skip' && (needs.changes.outputs.full == 'true' ||
+      (needs.changes.outputs.desktop-windows == 'true' &&
+      !fromJSON(needs.changes.outputs.lanes)['desktop-e2e-windows'].verified))
     uses: ./.github/workflows/e2e-windows-lane.yml
     with:
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-e2e-windows'].key }}
@@ -1489,7 +1535,10 @@ jobs:
           AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           RUN_ALL: ${{ inputs.run_all == true || github.event_name == 'schedule' }}
+          # The release gate's Windows lanes, skipped while the release ships no Windows.
+          FULL_RUN_SKIPS:
+            ${{ needs.changes.outputs.windows-lanes == 'skip' && 'desktop-rust-windows,desktop-e2e-windows' || '' }}
         run: >-
           ./scripts/lane-markers/lane-markers verify -needs "$NEEDS" -event "$EVENT" -ref "$REF" -repo "$REPO"
           -head-repo "$HEAD_REPO" -run-all="$RUN_ALL" -author-type "$AUTHOR_TYPE" -author "$AUTHOR" -not-gated
-          desktop-e2e-windows
+          desktop-e2e-windows -full-run-skips "$FULL_RUN_SKIPS"

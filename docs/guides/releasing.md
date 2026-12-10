@@ -780,6 +780,17 @@ once.
   carries no inputs, so `ci.yml` has a `Full run (run_all)` job that runs only with `run_all` on (`if: inputs.run_all`,
   no needs). The gate counts a run only when that job succeeded or hasn't finished, matching it by name
   (`fullRunMarker`): renaming the job means updating that.
+- **Three jobs the nightly keeps, the release gate drops** (David's call, 2026-12-10), keyed on `changes`'
+  `release-gate` output (a `run_all` dispatch, never the `schedule`). `CI OK` and both release tools accept the skips.
+  - **The hosted Finder extension job** (`macos-lane.yml`): the release pipeline's compile jobs build the extension on
+    the same `macos-26` image, and the job hung waiting for a runner until its timeout three times in about 30 runs,
+    stopping `release-finish.sh`.
+  - **The hosted macOS lane's module cycles step**: a drift detector against the Linux `module-cycles` job (which still
+    runs), worth ~5 min on the critical path.
+  - **The Windows lanes** (`desktop-rust-windows`, `desktop-e2e-windows`) while the version being released ships no
+    Windows. `changes` asks `ShippedOSes` through `release-assets ships` for the version in `tauri.conf.json` and sets
+    `windows-lanes=skip`, and `CI OK`'s `lane-markers verify` accepts exactly those skips (`-full-run-skips`). The
+    release that turns Windows on runs them again without any edit here.
 - **Which commit**: R's own full run whenever R has one, so a red or running run on R holds the release however green
   its parent is. R's parent's only when R is the `chore(release)` commit and has no full run at all: the hand-made
   security-only patch release (§ Security-only patch release, step 4).

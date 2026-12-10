@@ -353,6 +353,38 @@ func TestVerifyLanes(t *testing.T) {
 	}
 }
 
+// The release gate skips the Windows lanes while no release ships Windows: a full run may skip
+// exactly the lanes `-full-run-skips` names, and naming something that isn't a lane is red.
+func TestVerifyLanesFullRunSkips(t *testing.T) {
+	runAll := prCtx()
+	runAll.runAll = true
+	in := func(ctx runContext, skips ...string) verifyInput {
+		v := verifyInput{
+			lanes:        []lane{{id: laneID, gate: []string{"rust"}, filters: []string{"rust"}}, {id: "other-lane", gate: []string{"rust"}, filters: []string{"rust"}}},
+			needs:        map[string]jobNeed{"changes": {Result: "success", Outputs: map[string]string{"rust": "true"}}, laneID: {Result: "skipped"}, "other-lane": {Result: "success"}},
+			ctx:          ctx,
+			fullRunSkips: map[string]bool{},
+		}
+		for _, s := range skips {
+			v.fullRunSkips[s] = true
+		}
+		return v
+	}
+	if bad := verifyLanes(in(runAll, laneID)); len(bad) != 0 {
+		t.Errorf("a named lane skipping on a full run: %v", bad)
+	}
+	if bad := verifyLanes(in(runAll, "other-lane")); len(bad) != 1 || !strings.Contains(bad[0], "skipped on a full run") {
+		t.Errorf("naming another lane doesn't excuse this one: %v", bad)
+	}
+	if bad := verifyLanes(in(runAll, laneID, "no-such-lane")); len(bad) != 1 || !strings.Contains(bad[0], "isn't a lane") {
+		t.Errorf("a name that isn't a lane: %v", bad)
+	}
+	// Off a full run, the name excuses nothing: the skip needs a marker as always.
+	if bad := verifyLanes(in(prCtx(), laneID)); len(bad) != 1 || !strings.Contains(bad[0], "the plan didn't verify it") {
+		t.Errorf("a named lane skipping off a full run: %v", bad)
+	}
+}
+
 func TestVerifyLanesWantsEveryLaneInNeeds(t *testing.T) {
 	bad := verifyLanes(verifyInput{
 		lanes: []lane{{id: laneID, gate: []string{"rust"}, filters: []string{"rust"}}},

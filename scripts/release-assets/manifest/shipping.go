@@ -37,7 +37,9 @@ func storePackageShips(version string, shipping []Shipping) bool {
 
 // ShippedOSes are the platforms a release builds and publishes: the one switch for a new platform.
 // Every tool reads it through `For` (the pipeline's plan, `latest.json`, the checksums, the mirror,
-// `release-finish`, `release-evidence`), so they can't disagree about what a release holds.
+// `release-finish`, `release-evidence`), so they can't disagree about what a release holds. CI's
+// release gate reads it too (`release-assets ships`, in `ci.yml`'s `changes` job): it skips the
+// Windows lanes while the version being released ships no Windows.
 // Windows' rows and jobs are wired and tested, and off until David turns them on
 // (`docs/guides/releasing.md` § Windows releases lists what that waits on); ❌ don't add it here
 // without his go. Turning it on is `{OS: Windows, Since: "<the next version>"}`, never an empty

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 )
 
 // jobNeed is one entry of `toJSON(needs)` in the `CI OK` job.
@@ -25,6 +26,10 @@ type verifyInput struct {
 	// `ci-ok-gate` check's `ciOKGateExempt`): their result never reaches the gate, so this rule
 	// has nothing to vouch for. Any other lane missing from `needs` is a wiring slip, and red.
 	notGated map[string]bool
+	// fullRunSkips names the lanes a full run skips on purpose (`-full-run-skips`): the release
+	// gate's Windows lanes while no release ships Windows (`ci.yml`'s `changes`, `windows-lanes`).
+	// Every other lane still reds when it skips on a full run, and a name that isn't a lane is red.
+	fullRunSkips map[string]bool
 }
 
 // verifyLanes is `CI OK`'s lane rule, on top of its existing "every job passed or skipped" one.
@@ -34,9 +39,9 @@ type verifyInput struct {
 //     with the very key this job recomputed from its own checkout, and that key's marker exists
 //     in a scope this run trusts, looked up again here.
 //
-// A full (`run_all`) run never skips a lane. Anything else that skipped a lane whose inputs
-// changed (a wiring slip, a skipped `needs` job, a plan that lied) is red: that's a lane
-// reported green for inputs it never tested.
+// A full (`run_all`) run never skips a lane but those it names in `fullRunSkips`. Anything else
+// that skipped a lane whose inputs changed (a wiring slip, a skipped `needs` job, a plan that
+// lied) is red: that's a lane reported green for inputs it never tested.
 func verifyLanes(in verifyInput) []string {
 	changes, ok := in.needs["changes"]
 	if !ok {
@@ -48,7 +53,7 @@ func verifyLanes(in verifyInput) []string {
 			return []string{fmt.Sprintf("the `%s` output of `changes` isn't valid JSON: %v", laneOutput, err)}
 		}
 	}
-	var bad []string
+	bad := unknownFullRunSkips(in)
 	for _, l := range in.lanes {
 		need, ok := in.needs[l.id]
 		if !ok && in.notGated[l.id] {
@@ -62,7 +67,9 @@ func verifyLanes(in verifyInput) []string {
 			continue
 		}
 		if in.ctx.runAll {
-			bad = append(bad, fmt.Sprintf("%s: skipped on a full run", l.id))
+			if !in.fullRunSkips[l.id] {
+				bad = append(bad, fmt.Sprintf("%s: skipped on a full run", l.id))
+			}
 			continue
 		}
 		if !anyFilterTrue(changes.Outputs, l.gate) {
@@ -72,6 +79,23 @@ func verifyLanes(in verifyInput) []string {
 			bad = append(bad, fmt.Sprintf("%s: skipped although its inputs changed, and %s", l.id, msg))
 		}
 	}
+	return bad
+}
+
+// unknownFullRunSkips reds every `fullRunSkips` name that isn't a lane: a typo there would
+// excuse nothing and hide the slip.
+func unknownFullRunSkips(in verifyInput) []string {
+	isLane := map[string]bool{}
+	for _, l := range in.lanes {
+		isLane[l.id] = true
+	}
+	var bad []string
+	for id := range in.fullRunSkips {
+		if !isLane[id] {
+			bad = append(bad, fmt.Sprintf("%s: named as a full run's deliberate skip, but it isn't a lane", id))
+		}
+	}
+	sort.Strings(bad)
 	return bad
 }
 
