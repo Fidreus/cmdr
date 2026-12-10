@@ -4,9 +4,9 @@ Live: https://alternativeto.net/software/cmdr/about/. Edit it while signed in; c
 queue, and the "Note about your changes" field at the bottom speeds that up.
 
 Status: the 2026-09-18 v0.46.0 edit is live (checked 2026-09-24: description, tags, and the single $59 price all match
-this file). The v0.53.0 edit (submitted 2026-10-15) went live by 2026-11-14. The fields below are the v0.61.0 edit (see
-below); check the live page in a week or two. Edit the fields here first when refreshing, then paste. Refresh cadence
-and what to update per release: `docs/guides/releasing.md` § "Refreshing the app-directory listings".
+this file). The v0.53.0 edit (submitted 2026-10-15) went live by 2026-11-14. The fields below are the v0.64.0 edit (see
+below), not yet submitted. Edit the fields here first when refreshing, then paste. Refresh cadence and what to update
+per release: `docs/guides/releasing.md` § "Refreshing the app-directory listings".
 
 v0.47.0 changed nothing here (checked 2026-09-24): AlternativeTo shows no version or changelog, and nothing in the
 description, tags, or features became false. Its new features (the viewer's long lines, favorite letter shortcuts, the
@@ -26,6 +26,19 @@ false: the language count still held, and the alpha features the description nam
 certificate, and the data-safety sweep add to what's there without contradicting it, and with 8 characters left under
 the cap, adding any of them means cutting something else. The Features box "Command line interface" stays unchecked: the
 new `cmdr <path>` command only opens a folder in the app, which isn't what that box promises.
+
+**v0.64.0 edit prepared 2026-12-10, not yet submitted** (the fields below carry it):
+
+- **Two Features boxes the releases made false**: "Support for themes" gets ticked (custom themes shipped stable in
+  v0.64.0, user-authored TOML), and so does "AES-256 encryption" (v0.63.0 started creating AES-256 password-protected
+  zip and 7z archives; v0.63.0 got no pass here, so this catches it up).
+- **Description**: a "Sync and compare (alpha)" line for Synchronize folders and Compare by content, and "themes" in
+  Basics. To stay under the cap, the closing "With AI off, Cmdr is a complete Total Commander-style file manager!" line
+  went: the AI header ("optional, off by default") and the opening paragraph already say it. 2,992 of 3,000 after it.
+- **Unchanged on purpose**: no line became false otherwise. The 17-language count holds, and 0.63.0's archive formats
+  (RAR, LZH, .cab) and 0.64.0's e-books, iOS apps, and wheels add to the Archives line without contradicting it, with no
+  room left to name them. The screenshots are still the 2026-11-28 set (no reshoot since), so their 0.62.0 captions
+  stay. File Sync Tool stays off (see Application type).
 
 **Screenshots-only edit submitted 2026-11-28, awaiting admin approval**: the eight 2026-11-28 masters (shot after the
 v0.62.0 release) replaced the 0.61.0 set, captioned "… Cmdr 0.62.0 (…)". Nothing else changed. The form showed the
@@ -75,9 +88,10 @@ Source-available (BSL 1.1) on GitHub. Free for personal use, paid license for wo
 
 Core features:
 
-- Basics: Two panes, tabs, command palette, keyboard-first. F5 to copy, F6 to move, F8 to delete, all remappable.
+- Basics: Two panes, tabs, command palette, themes, keyboard-first. F5 to copy, F6 to move, F8 to delete, all remappable.
 - Operations: Copy, move, rename, delete, compress with accurate progress bars, ETAs, cancellation. Optimized for data safety, speed, and transparency.
 - Advanced operations: Queue ops, background them, pause/resume, browse op log, roll back ops, even days later.
+- Sync and compare (alpha): Sync folders anywhere, diff files side by side.
 - Multi-rename: With patterns, counters, search and replace, live preview, Undo.
 - Archives: Browse zip, tar, and 7z files like folders, and create or extract them.
 - Speed: Lists 50,000 files near-instantly, the built-in viewer opens a 10 GB file in 1 sec, with search!
@@ -102,7 +116,6 @@ AI features (optional, off by default, can stay 100% local with a built-in LLM):
 - Image indexing: "Find photos where a dog looks into the camera"
 - Renaming and organizing: "Rename these screenshots based on their content", "Clean up my Downloads folder". The agent never actually changes stuff: it only suggests, you approve or reject, and you can roll back later.
 - Proactive suggestions: "How about moving that vet invoice to your donkey's medical papers?"
-- With AI off, Cmdr is a complete Total Commander-style file manager!
 ```
 
 ## More info
@@ -135,23 +148,25 @@ Check **File Manager**, **File Search Utility** (the full-disk index and instant
 tar, and 7z browsing and extraction, zip writing). They ask for two to three per app, so those three fill it.
 
 Leave unchecked: File Compressor, File Sync Tool, FTP Client (Cmdr speaks SFTP but no plain FTP, and the three above
-describe it better).
+describe it better). File Sync Tool stays off while Synchronize folders is alpha; once it graduates, weigh it against
+File Archiver for the third slot.
 
 ## Features
 
 Check: No registration required, Portable, Privacy focused, Lightweight, Ad-free, Works offline, Dark mode, Built-in
 viewer, Live preview, plus the three the live listing is missing: **Batch rename files** (natural-language bulk rename),
-**File tagging** (Finder tags, `file_system/tags.rs`), and **Supports zip files**.
+**File tagging** (Finder tags, `file_system/tags.rs`), and **Supports zip files**. Since the v0.64.0 pass, also:
+
+- **Support for themes**: custom themes (stable since v0.64.0) are user-authored TOML files with your own colors and
+  fonts, plus the built-in Retro blue and Classic gray.
+- **AES-256 encryption** (appears once File Archiver is ticked): since v0.63.0, Cmdr creates AES-256 password-protected
+  zip and 7z archives, besides opening them.
 
 Leave unchecked, deliberately:
 
 - **Full-text search**: the index covers names and metadata, not the text inside documents.
 - **No tracking**: Cmdr sends anonymous analytics.
-- **Support for themes**: dark/light and accent colors aren't user-authored themes.
 - **Extensible by plugins/extensions** and **Windows Explorer extension**: not a thing.
-- **AES-256 encryption** (appears once File Archiver is ticked): Cmdr opens AES-256 and ZipCrypto archives, prompting
-  for the password, but creates no encrypted archives and refuses edits that would retain an encrypted entry
-  (`crates/cmdr-archive`). The checkbox reads as "can encrypt", so it stays off until that ships.
 - **Command line interface**
 
 ## Platforms
@@ -184,7 +199,13 @@ Leave unchecked, deliberately:
 
 ## Note about your changes
 
-Their optional box for the reviewing admin. The note that went with the screenshots-only edit (2026-11-28):
+Their optional box for the reviewing admin. The note for the v0.64.0 edit (draft, not yet sent):
+
+```
+Hi! A small refresh for v0.64.0: Cmdr can now sync folders and compare files (both alpha), and it has custom themes, so I've added a line for those and ticked "Support for themes". It also creates AES-256 password-protected zip and 7z archives now, so I've ticked "AES-256 encryption" too. Thanks!
+```
+
+The note that went with the screenshots-only edit (2026-11-28):
 
 ```
 Hi! Fresh screenshots for v0.62.0: I've replaced the eight old ones (0.61.0) with new shots of the same views. Nothing else changed. Thanks!
@@ -224,10 +245,11 @@ Also, my ask from last time (if it's not done already): Cmdr is source-available
 
 So they don't get re-litigated at the next edit pass:
 
-- **The full description sits at 2,997 of their 3,000-character cap** (measured 2026-11-13). Every addition has to be
-  paid for by a cut, so measure before and after; the form rejects an over-long one outright. Nothing in v0.46.0 made
-  the description false (no feature graduated out of alpha, no claim broke, and the description names no prices), so
-  that release changed nothing here, per `docs/guides/releasing.md` § "Refreshing the app-directory listings".
+- **The full description sits at 2,992 of their 3,000-character cap** (measured 2026-12-10, Python `len()` of the block,
+  which matches the form's UTF-16 count here). Every addition has to be paid for by a cut, so measure before and after;
+  the form rejects an over-long one outright. Nothing in v0.46.0 made the description false (no feature graduated out of
+  alpha, no claim broke, and the description names no prices), so that release changed nothing here, per
+  `docs/guides/releasing.md` § "Refreshing the app-directory listings".
 
 - **Source code is "Source available" + BUSL-1.1**, which keeps the Source URL field. The description's third paragraph
   still states the BSL license too.
