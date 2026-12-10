@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, =1 {В файле <code>{fileName}</code> нужно исправить одну проблему:} one {В файле <code>{fileName}</code> нужно исправить {countText} проблему:} few {В файле <code>{fileName}</code> нужно исправить {countText} проблемы:} many {В файле <code>{fileName}</code> нужно исправить {countText} проблем:} other {В файле <code>{fileName}</code> нужно исправить {countText} проблемы:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {В этой теме есть только темные цвета, поэтому в светлом режиме Cmdr показывает собственное оформление.} other {В этой теме есть только светлые цвета, поэтому в темном режиме Cmdr показывает собственное оформление.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, =1 {В файле <code>{fileName}</code> есть проблема} one {В файле <code>{fileName}</code> {countText} проблема} few {В файле <code>{fileName}</code> {countText} проблемы} many {В файле <code>{fileName}</code> {countText} проблем} other {В файле <code>{fileName}</code> {countText} проблемы}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, =1 {И еще одна.} one {И еще {countText}.} few {И еще {countText}.} many {И еще {countText}.} other {И еще {countText}.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Открыть файл",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, =1 {Еще одна проблема не показана в списке. Сначала исправьте эти.} one {Еще {countText} проблема не показана в списке. Сначала исправьте эти.} few {Еще {countText} проблемы не показаны в списке. Сначала исправьте эти.} many {Еще {countText} проблем не показано в списке. Сначала исправьте эти.} other {Еще {countText} проблемы не показано в списке. Сначала исправьте эти.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "Файл темы пуст, поэтому Cmdr оставляет последнюю рабочую версию темы.",
   "@settings.theme.problem.emptyFile": {

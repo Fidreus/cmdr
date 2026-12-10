@@ -110,7 +110,7 @@
   "@settings.theme.status.clean": {
     "description": "The status line under the “Theme” picker when the selected theme file has no problems. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The line updates live whenever the person saves the file in their text editor."
   },
-  "settings.theme.status.problemCount": "{count, plural, one {One thing to fix in <code>{fileName}</code>:} other {{countText} things to fix in <code>{fileName}</code>:}}",
+  "settings.theme.status.problemCount": "{count, plural, =1 {One thing to fix in <code>{fileName}</code>:} one {{countText} thing to fix in <code>{fileName}</code>:} other {{countText} things to fix in <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
     "description": "The heading over the list of problems under the “Theme” picker, for a theme file the person wrote. {countText} is the number, already formatted; {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>. The problems follow, one per line."
   },
@@ -122,11 +122,11 @@
   "@settings.theme.status.position": {
     "description": "A prefix before one problem in a theme file, saying where it is: the line and column, counted from 1. {lineText} and {columnText} are numbers, already formatted. The problem’s description follows after a space."
   },
-  "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> has a problem} other {<code>{fileName}</code> has {countText} problems}}",
+  "settings.theme.toast.title": "{count, plural, =1 {<code>{fileName}</code> has a problem} one {<code>{fileName}</code> has {countText} problem} other {<code>{fileName}</code> has {countText} problems}}",
   "@settings.theme.toast.title": {
     "description": "The first line of a toast that appears right after the person saves their theme file with a mistake in it. {fileName} is the theme file’s name (like my-theme.toml), in monospace via <code>; {countText} is the number of problems, already formatted. The first problem follows on the next line. Everything else in the theme still applies."
   },
-  "settings.theme.toast.more": "{count, plural, one {And one more.} other {And {countText} more.}}",
+  "settings.theme.toast.more": "{count, plural, =1 {And one more.} one {And {countText} more.} other {And {countText} more.}}",
   "@settings.theme.toast.more": {
     "description": "A line in the theme-problem toast when the theme file has more problems than the toast shows. {countText} is how many more, already formatted. The “Show all problems” button beside it (settings.theme.toast.showAll) opens the full list in Cmdr’s settings window."
   },
@@ -182,7 +182,7 @@
   "@settings.theme.problem.reservedKey": {
     "description": "An informational note about a theme file: the key is reserved for a future feature (coloring files by type), so it’s accepted but has no effect yet. {key} is the setting name, in monospace via <code>; never translate it."
   },
-  "settings.theme.problem.tooManyProblems": "{count, plural, one {One more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
+  "settings.theme.problem.tooManyProblems": "{count, plural, =1 {One more problem isn’t listed. Fix these first.} one {{countText} more problem isn’t listed. Fix these first.} other {{countText} more problems aren’t listed. Fix these first.}}",
   "@settings.theme.problem.tooManyProblems": {
     "description": "Shown after a long list of problems in a theme file: how many more weren’t listed. {countText} is the number, already formatted."
   },

@@ -102,7 +102,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, other {<code>{fileName}</code> 中有 {countText} 处要修正：}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {这个主题只有深色配色，所以在浅色模式下 Cmdr 会显示它自己的样式。} other {这个主题只有浅色配色，所以在深色模式下 Cmdr 会显示它自己的样式。}}",
   "@settings.theme.status.oneMode": {
@@ -114,11 +114,11 @@
   },
   "settings.theme.toast.title": "{count, plural, other {<code>{fileName}</code> 有 {countText} 个问题}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, other {还有 {countText} 个。}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "打开文件",
   "@settings.theme.toast.openFile": {
@@ -174,7 +174,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, other {还有 {countText} 个问题没有列出。请先修正这些。}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "这个主题文件是空的，所以 Cmdr 会继续用你上次可用的主题。",
   "@settings.theme.problem.emptyFile": {

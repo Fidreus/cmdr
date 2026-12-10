@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {Hay una cosa que corregir en <code>{fileName}</code>:} many {Hay {countText} cosas que corregir en <code>{fileName}</code>:} other {Hay {countText} cosas que corregir en <code>{fileName}</code>:}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Este tema solo tiene colores oscuros, así que en modo claro Cmdr muestra su propio aspecto.} other {Este tema solo tiene colores claros, así que en modo oscuro Cmdr muestra su propio aspecto.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {<code>{fileName}</code> tiene un problema} many {<code>{fileName}</code> tiene {countText} problemas} other {<code>{fileName}</code> tiene {countText} problemas}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {Y uno más.} many {Y {countText} más.} other {Y {countText} más.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Abrir archivo",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Hay un problema más que no aparece en la lista. Corrige estos primero.} many {Hay {countText} problemas más que no aparecen en la lista. Corrige estos primero.} other {Hay {countText} problemas más que no aparecen en la lista. Corrige estos primero.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "El archivo de tema está vacío, así que Cmdr conserva la última versión de tu tema que funcionaba.",
   "@settings.theme.problem.emptyFile": {

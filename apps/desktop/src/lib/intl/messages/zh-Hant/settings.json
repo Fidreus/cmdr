@@ -102,7 +102,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, other {<code>{fileName}</code> 裡有 {countText} 處要修正：}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {這個主題只有深色配色，所以在淺色模式下，Cmdr 會改為顯示自己原本的樣式。} other {這個主題只有淺色配色，所以在深色模式下，Cmdr 會改為顯示自己原本的樣式。}}",
   "@settings.theme.status.oneMode": {
@@ -114,11 +114,11 @@
   },
   "settings.theme.toast.title": "{count, plural, other {<code>{fileName}</code> 有 {countText} 個問題}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, other {還有 {countText} 個。}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "開啟檔案",
   "@settings.theme.toast.openFile": {
@@ -174,7 +174,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, other {還有 {countText} 個問題沒有列出。請先修正這些。}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "主題檔案是空的，所以 Cmdr 會繼續使用你上次可用的主題。",
   "@settings.theme.problem.emptyFile": {

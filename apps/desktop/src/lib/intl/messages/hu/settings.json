@@ -103,7 +103,7 @@
   },
   "settings.theme.status.problemCount": "{count, plural, one {Egy dolgot kell javítani a fájlban (<code>{fileName}</code>):} other {{countText} dolgot kell javítani a fájlban (<code>{fileName}</code>):}}",
   "@settings.theme.status.problemCount": {
-    "sourceHash": "a7370c6"
+    "sourceHash": "4ba9096"
   },
   "settings.theme.status.oneMode": "{missing, select, light {Ennek a témának csak sötét színei vannak, ezért világos módban a Cmdr a saját kinézetét mutatja.} other {Ennek a témának csak világos színei vannak, ezért sötét módban a Cmdr a saját kinézetét mutatja.}}",
   "@settings.theme.status.oneMode": {
@@ -115,11 +115,11 @@
   },
   "settings.theme.toast.title": "{count, plural, one {Egy probléma van ebben a fájlban: <code>{fileName}</code>} other {{countText} probléma van ebben a fájlban: <code>{fileName}</code>}}",
   "@settings.theme.toast.title": {
-    "sourceHash": "39383a1"
+    "sourceHash": "3ef446e"
   },
   "settings.theme.toast.more": "{count, plural, one {És még egy.} other {És még {countText}.}}",
   "@settings.theme.toast.more": {
-    "sourceHash": "628cdd7"
+    "sourceHash": "16eb9fa"
   },
   "settings.theme.toast.openFile": "Fájl megnyitása",
   "@settings.theme.toast.openFile": {
@@ -175,7 +175,7 @@
   },
   "settings.theme.problem.tooManyProblems": "{count, plural, one {Még egy probléma nincs felsorolva. Előbb ezeket javítsd ki.} other {Még {countText} probléma nincs felsorolva. Előbb ezeket javítsd ki.}}",
   "@settings.theme.problem.tooManyProblems": {
-    "sourceHash": "1ac94d4"
+    "sourceHash": "13d6dc8"
   },
   "settings.theme.problem.emptyFile": "A témafájl üres, ezért a Cmdr a téma utolsó működő változatát használja tovább.",
   "@settings.theme.problem.emptyFile": {
