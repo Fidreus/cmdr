@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { flushSync, mount, tick, unmount } from 'svelte'
-import Select from './Select.svelte'
+import Select, { type SelectItem } from './Select.svelte'
 
 const ITEMS = [
   { value: 'a', label: 'Apple' },
@@ -16,7 +16,7 @@ const ITEMS = [
 
 let mounted: { target: HTMLElement; instance: ReturnType<typeof mount> } | undefined
 
-function mountSelect(props: { value: string; onChange: (value: string) => void }): HTMLElement {
+function mountSelect(props: { value: string; onChange: (value: string) => void; items?: SelectItem[] }): HTMLElement {
   const target = document.createElement('div')
   document.body.appendChild(target)
   mounted = {
@@ -24,7 +24,7 @@ function mountSelect(props: { value: string; onChange: (value: string) => void }
     instance: mount(Select, {
       target,
       props: {
-        items: ITEMS,
+        items: props.items ?? ITEMS,
         ariaLabel: 'Fruit',
         get value() {
           return props.value
@@ -86,5 +86,30 @@ describe('Select', () => {
     await tick()
 
     expect(shown(target)).toBe('Banana')
+  })
+
+  it('draws a line above an item that asks for one, splitting the list into unlabelled groups', async () => {
+    const items = [ITEMS[0], ITEMS[1], { ...ITEMS[2], separatorBefore: true }]
+    const target = mountSelect({ value: 'a', onChange: () => {}, items })
+    target.querySelector<HTMLButtonElement>('.select-trigger')?.click()
+    await tick()
+
+    const groups = [...document.querySelectorAll('[data-part="item-group"]')]
+    expect(
+      groups.map((g) => [...g.querySelectorAll('[data-part="item"]')].map((i) => i.getAttribute('data-value'))),
+    ).toEqual([['a', 'b'], ['act']])
+    expect(groups[0].querySelector('.select-separator')).toBeNull()
+    expect(groups[1].firstElementChild?.classList.contains('select-separator')).toBe(true)
+    expect(groups[1].firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelectorAll('[data-part="item-group-label"]')).toHaveLength(0)
+  })
+
+  it('keeps a picked item after a separator pickable', async () => {
+    const onChange = vi.fn()
+    const items = [ITEMS[0], { ...ITEMS[2], separatorBefore: true }]
+    const target = mountSelect({ value: 'a', onChange, items })
+    await pick(target, 'act')
+
+    expect(onChange).toHaveBeenCalledWith('act')
   })
 })

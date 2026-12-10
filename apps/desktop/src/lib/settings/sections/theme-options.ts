@@ -1,7 +1,7 @@
 /**
  * The rows of the "Theme" dropdown, from `list_themes`: the house look, the built-ins, every theme
- * file (by its `name`, with the file name added where two share one), then "Open themes folder",
- * an action row the control turns into a pane showing the folder. Pure, so the labels are testable
+ * file (by its `name`, with the file name added where two share one), then, below a separator,
+ * "Open themes folder", an action row the control turns into a pane showing the folder. Pure, so the labels are testable
  * without a DOM.
  */
 
@@ -28,6 +28,7 @@ export const BUILT_IN_NAME_KEYS: Record<BuiltInTheme, MessageKey> = {
 export interface ThemeItem {
   value: string
   label: string
+  separatorBefore?: boolean
 }
 
 export interface ThemeOptionLabels {
@@ -61,6 +62,7 @@ export function themeItems(list: ThemeList, selection: string, labels: ThemeOpti
   if (!items.some((item) => item.value === selection)) {
     items.push({ value: selection, label: orphanLabel(selection) })
   }
-  items.push({ value: OPEN_THEMES_FOLDER_VALUE, label: labels.openFolder })
+  // A line sets the action apart from the themes, as a macOS pop-up does with its "Other…" row.
+  items.push({ value: OPEN_THEMES_FOLDER_VALUE, label: labels.openFolder, separatorBefore: true })
   return items
 }

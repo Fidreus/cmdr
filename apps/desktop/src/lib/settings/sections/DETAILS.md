@@ -710,7 +710,7 @@ in the themes folder. Rust reads it fresh from `settings.json` and serves the th
   theme answer (a save can rename a theme), and on window focus (the author may have dropped a file in meanwhile). ❌ No
   refresh button. Rows come from `theme-options.ts`: the house look ("Cmdr"), the built-ins, each file by its `name`
   (the file name added where two share one), a selection the folder no longer holds (shown by its file name, so the
-  control isn't blank), then "Open themes folder".
+  control isn't blank), then a separator line and "Open themes folder" (`SelectItem.separatorBefore`).
 - **A built-in's row is translated; a file's isn't.** The list carries each built-in's typed id (`builtIn`), and
   `BUILT_IN_NAME_KEYS` maps it to a catalog key, so a new built-in in Rust is a compile error there until it has a name.
   Its TOML `name` is English and stays the website's and the file's; a user file's `name` is the author's own words.

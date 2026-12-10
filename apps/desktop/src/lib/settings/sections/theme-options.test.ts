@@ -32,7 +32,7 @@ describe('themeItems', () => {
       { value: 'file:a.toml', label: 'Ocean (a.toml)' },
       { value: 'file:b.toml', label: 'Ocean (b.toml)' },
       { value: 'file:untitled.toml', label: 'untitled.toml' },
-      { value: OPEN_THEMES_FOLDER_VALUE, label: 'Open themes folder' },
+      { value: OPEN_THEMES_FOLDER_VALUE, label: 'Open themes folder', separatorBefore: true },
     ])
   })
 

@@ -1022,18 +1022,22 @@ maintainability.
 
 Props:
 
-- `items: SelectItem[]` — `{ value, label, description?, group?, iconUrl?, disabled? }`. A `disabled` item stays listed
-  but dimmed, and pointer and keyboard skip it (Ark reads `disabled` off the item); say why in its `description` (the AI
-  service picker lists a service the organization refuses this way). `description` renders as quieter inline text after
-  the label (used by `SettingSelect`); `group`, when present on any item, buckets items under Ark `ItemGroup` /
-  `ItemGroupLabel` headings (used by the viewer's `EncodingPicker` for Unicode / Western); `iconUrl` puts a 16px image
-  before the label. Icons are decorative (`alt=""`), so a label must never lean on one to be understandable. As soon as
-  ONE item carries an icon every row reserves the slot, keeping labels in a single column, and the trigger shows the
-  selected item's icon so the button reads like the row it came from. The one caller today is the settings row that
-  picks a terminal app (`../settings/sections/TerminalAppSelect.svelte`), which hands over app icons the backend read
-  out of each `.app` bundle as base64 WebP data URLs. `lang` (a BCP 47 tag) marks a label written in another language
-  than the UI's: it lands on the row and, while selected, on the trigger's value text, so a screen reader switches voice
-  (WCAG 3.1.2). The Language picker sets it on every endonym, through `EnumOption.lang` and `SettingSelect`.
+- `items: SelectItem[]` — `{ value, label, description?, group?, iconUrl?, disabled?, lang?, separatorBefore? }`.
+  `separatorBefore` draws the context menus' separator line above the item (`--color-menu-separator`, so both menu kinds
+  match) and starts a fresh unlabelled `ItemGroup` from it: a listbox may hold only options and groups, so the line
+  itself is `aria-hidden` and the group carries the split for a screen reader. The Theme dropdown sets it on "Open
+  themes folder", setting the action apart from the themes. A `disabled` item stays listed but dimmed, and pointer and
+  keyboard skip it (Ark reads `disabled` off the item); say why in its `description` (the AI service picker lists a
+  service the organization refuses this way). `description` renders as quieter inline text after the label (used by
+  `SettingSelect`); `group`, when present on any item, buckets items under Ark `ItemGroup` / `ItemGroupLabel` headings
+  (used by the viewer's `EncodingPicker` for Unicode / Western); `iconUrl` puts a 16px image before the label. Icons are
+  decorative (`alt=""`), so a label must never lean on one to be understandable. As soon as ONE item carries an icon
+  every row reserves the slot, keeping labels in a single column, and the trigger shows the selected item's icon so the
+  button reads like the row it came from. The one caller today is the settings row that picks a terminal app
+  (`../settings/sections/TerminalAppSelect.svelte`), which hands over app icons the backend read out of each `.app`
+  bundle as base64 WebP data URLs. `lang` (a BCP 47 tag) marks a label written in another language than the UI's: it
+  lands on the row and, while selected, on the trigger's value text, so a screen reader switches voice (WCAG 3.1.2). The
+  Language picker sets it on every endonym, through `EnumOption.lang` and `SettingSelect`.
 - `value: string` — the selected item's `value` (empty string → nothing selected, shows `placeholder`). Fully
   controlled: the trigger shows only this prop, so a pick the parent doesn't adopt leaves the real selection showing.
   That's what makes action rows work ("Open themes folder", "Choose an app…": `onChange` runs the action, the value
