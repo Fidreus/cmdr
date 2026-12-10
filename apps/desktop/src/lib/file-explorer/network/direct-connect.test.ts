@@ -189,6 +189,29 @@ describe('connectDirectly', () => {
     expect(request.endpoint.username).toBeUndefined()
   })
 
+  it('pre-fills the account macOS mounted the share with when Cmdr remembers none', async () => {
+    // A share mounted in Finder as `//test_user_1@testnas/archive`: that account is
+    // the best guess for a direct connection nobody has signed in to yet.
+    upgradeToSmbVolume.mockResolvedValue({ ...credentialsNeeded, usernameHint: 'test_user_1' })
+
+    await connectDirectly(archive)
+
+    const request = await sheetRequest()
+    expect(request.refusal).toBe('needs_credentials')
+    expect(request.endpoint.username).toBe('test_user_1')
+  })
+
+  it('prefers the account Cmdr remembers over the one macOS mounted the share with', async () => {
+    const { getUsernameHint } = await import('#lib/tauri-commands/index.js')
+    vi.mocked(getUsernameHint).mockResolvedValueOnce('test_user_2')
+    upgradeToSmbVolume.mockResolvedValue({ ...credentialsNeeded, usernameHint: 'test_user_1' })
+
+    await connectDirectly(archive)
+
+    const request = await sheetRequest()
+    expect(request.endpoint.username).toBe('test_user_2')
+  })
+
   it('asks for a password on the one sign-in sheet, naming the share', async () => {
     upgradeToSmbVolume.mockResolvedValue(credentialsNeeded)
 

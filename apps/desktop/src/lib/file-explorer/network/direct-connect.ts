@@ -194,8 +194,11 @@ function askForCredentials(info: CredentialsNeeded, target: DirectConnectTarget)
     guestAllowed: false,
     refusal: REFUSAL_FOR_REASON[info.reason],
     // A refusal names the account it turned away, so that account opens the sheet.
-    // With nothing offered, the store's remembered username is the better guess.
+    // With nothing offered, the store's remembered username is the better guess, and
+    // the hint is the account macOS mounted the share with: the last guess, only when
+    // Cmdr remembers none.
     initialUsername: info.reason === 'noCredential' ? undefined : (info.usernameHint ?? undefined),
+    fallbackUsername: info.reason === 'noCredential' ? (info.usernameHint ?? undefined) : undefined,
     attempt: (answer) => upgradeWithCredentials(target, answer),
   })
   return 'askingForCredentials'
