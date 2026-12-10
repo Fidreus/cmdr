@@ -74,12 +74,13 @@ follow-up), the kept-unsent crash toast, SMB OS mounts (task 45), and #1391, #13
   found: Z://Z:/sub". The log also warns
   `Two different mount roots (Z:/ and //localhost/w1208s/) claim volume ID smb-localhost-445-w1208s-…`. `dir Z:\` in
   Admin's session lists the share fine. A drive mapped by `net use` (`Z:` → `\\localhost\C$`, § 5) lists fine, so it's
-  the mount Cmdr makes itself. Not filed: for the next agent.
+  the mount Cmdr makes itself. Fixed by `029ef3a35a`, rechecked 2026-12-10 (below); a reopen after a disconnect still
+  fails (#1905).
 - Fail (Disconnect from the drive): the chip's ⏏ on the mapped share toasts "Couldn't disconnect w1208s (\\localhost)
   (Z:): Something went wrong, and Cmdr couldn't tell what." with "Send error report…"; the log reads
   `unmount (no tool on Windows) … couldn't start: Windows has no unmount tool; a drive ejects through its drive flight`
   and `Eject refused: unexpected`. The `localhost` row's menu in Servers offers no Disconnect either (Open, Edit
-  server…, Sign in as…, Forget saved password, Forget server). Not filed.
+  server…, Sign in as…, Forget saved password, Forget server). Fixed by `c504bb5db0`, rechecked 2026-12-10 (below).
 - Pass (Disconnect from the palette): "Disconnect server" with the cursor on `localhost` logs
   `Disconnected a mapped drive: device=Z:`; `net use` lists nothing, and the volume falls back to its
   `//localhost/w1208s/` root.
@@ -145,11 +146,11 @@ follow-up), the kept-unsent crash toast, SMB OS mounts (task 45), and #1391, #13
 ## Open problems, by severity
 
 1. **Medium**: a share Cmdr maps itself opens on "Path not found" (`Z://Z:/`), so task 45's mount is unusable in the
-   pane (§ 4). Not filed.
+   pane (§ 4). Fixed; the 2026-12-10 recheck passes on a first open, and a reopen after a disconnect is #1905.
 2. **Medium**: Cmdr's eject of a VHD or VHDX fails with 1314 where Explorer's Eject works unelevated (§ 2, #1472).
 3. **Low**: below a folder mount the status bar shows no free space (§ 5, #1392 reopened).
 4. **Low**: the chip's ⏏ on a mapped share says "Something went wrong", and the Servers row has no Disconnect; only the
-   palette's "Disconnect server" unmaps (§ 4). Not filed.
+   palette's "Disconnect server" unmaps (§ 4). Fixed; passes the 2026-12-10 recheck.
 5. **Low**: the picker's volume rows read "Unavailable" for space (§ 1); a mount-error screen stays drawn over later
    navigation (§ 4); the `C:` index walks into a folder mount (§ 5). Not filed.
 6. Untested: everything on the real USB stick (§ 8), and Explorer reusing a saved sign-in against a remote server (§ 4).
@@ -167,3 +168,50 @@ follow-up), the kept-unsent crash toast, SMB OS mounts (task 45), and #1391, #13
 - `C:\Users\Admin\w1208`, `D:\w1208` (data dirs, build log, driver, images), and this run's job folders removed.
 - `cmdr-m6` on `origin/main` (`260f3ce468`), clean; `D:\targets\m6` holds this build. The USB stick is still plugged in,
   in its failed state.
+
+## Recheck, 2026-12-10: the mapped-share fixes
+
+A recheck of § 4's two failures after `029ef3a35a` (a share Cmdr maps opens on its letter) and `c504bb5db0` (⏏ on a
+mapped share disconnects it, and the Servers row offers Disconnect). Refs #942.
+
+- **Build**: `main` at `16e89dcd66` in the warm pair `D:\src\cmdr-m6` + `D:\targets\m6`, `CARGO_BUILD_JOBS=1`,
+  `pnpm tauri build --debug --no-bundle` through `run-on-desktop.sh` (24.5 min, 23m 09s in cargo). Mami had rebooted, so
+  `D:` was unlocked first.
+- **How it ran**: as § 4: a fresh `CMDR_DATA_DIR` (`D:\w1210\data`), MCP over `ssh -L`, keys and screenshots through
+  `run-on-desktop.sh`, and one `mouse_event` click helper for the chip's ⏏. A throwaway account `cmdrqa1` and share
+  `\\localhost\w1210s` (`D:\w1210\share`, holding `top.txt` and `sub\inner.txt`). `net use` and the file holder ran in
+  Admin's session. Windows Firewall asked about `cmdr.exe` again on the first SMB connection (cancelled).
+
+### Results: 6 pass, 1 fail (new, #1905), 1 warning still logged
+
+- Pass (`029ef3a35a`, the first open): signed in as `cmdrqa1` with Remember on, opening `w1210s` maps `Z:` (`net use` in
+  Admin's session: `OK Z: \\localhost\w1210s`), and the pane lists `sub` and `top.txt` on `w1210s (\\localhost) (Z:)`,
+  the status bar reading "238 GB of 500 GB free (47%)". No "Path not found".
+- Pass (`nav_to_path` `Z:/sub`): lands, listing `inner.txt`.
+- Pass (`c504bb5db0`, the chip's ⏏): logs `Disconnected a mapped drive: device=Z:` and
+  `` `WNetCancelConnection2W` succeeded … at Z:/ ``; `net use` lists nothing, the pane goes to `~`, no toast.
+- Pass (`c504bb5db0`, Servers): the `localhost` row's menu (Shift+F10) with `Z:` mapped offers Open, Edit server…,
+  Disconnect, Sign in as…, Forget saved password, Forget server. Disconnect toasts "Disconnected from localhost" and
+  `net use` lists nothing.
+- Pass (held file): with `Z:\top.txt` open unshared, ⏏ retries `WNetCancelConnection2W` four times over 3 s (error 2401,
+  open files), then toasts "Couldn't disconnect w1210s (\\localhost) (Z:): Something is still in use there. Close any
+  open files and apps, then try again." `Z:` stays mapped.
+- Pass (Remember): the cleanup's `cmdkey /delete` found both `Domain:target=localhost` and Cmdr's own entry.
+- Fail, new (#1905): opening the share again in the same session after a disconnect (twice, after ⏏ and after the
+  Servers Disconnect) maps `Z:` but the pane reads "Path not found" on `Z:/`, the old bug. The volume outlived the first
+  disconnect on its UNC root
+  (`Z:/ unmounted, but volume … is still mounted at //localhost/w1210s/; promoted it to that root`), the reopen skips
+  the upgrade (`already a direct smb2 connection`), and `Z:/` registers second, so the listing sends `Z:/` as a share
+  path (`STATUS_OBJECT_NAME_NOT_FOUND`). ⏏ in that state unmaps the UNC root, not `Z:`
+  (`… succeeded … at //localhost/w1210s/`, `Z:` still in `net use`); only then does `Z:/` become the root and list.
+- Still logged: `Two different mount roots (Z:/ and //localhost/w1210s/) claim volume ID smb-localhost-445-w1210s-…` at
+  every open and at the first ⏏. On a fresh open it's harmless (the pane lists); on a reopen it's #1905's cause.
+- Seen: `cmdr://state` reads `ejectable: false` for the mapped share while its chip draws ⏏ and ⏏ works.
+
+### Mami after the recheck
+
+- Cmdr quit; no `cmdr`, `cargo`, `rustc`, or `node` process of this run left, no scheduled task under `\agent-tools\`.
+- `Z:` unmapped and both `cmdkey` entries deleted in Admin's session (`net use` empty; only the Microsoft account entry
+  left). The `w1210s` share, the `cmdrqa1` account (no profile made), the two Block rules Windows made for `cmdr.exe`,
+  `D:\w1210`, and this run's job folders removed.
+- `cmdr-m6` detached at `origin/main` (`16e89dcd66`), clean; `D:\targets\m6` holds this build.
