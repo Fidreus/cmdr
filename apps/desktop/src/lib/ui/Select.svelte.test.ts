@@ -29,7 +29,9 @@ function mountSelect(props: { value: string; onChange: (value: string) => void }
         get value() {
           return props.value
         },
-        onChange: (v: string) => props.onChange(v),
+        onChange: (v: string) => {
+          props.onChange(v)
+        },
       },
     }),
   }

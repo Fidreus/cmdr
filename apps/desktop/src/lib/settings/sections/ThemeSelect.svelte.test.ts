@@ -24,7 +24,9 @@ const settingListeners = vi.hoisted(() => new Set<(value: string) => void>())
 vi.mock('#lib/settings/index.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getSetting: (id: string) => settingsMap[id],
-  setSetting: (id: string, value: unknown) => setSetting(id, value),
+  setSetting: (id: string, value: unknown) => {
+    setSetting(id, value)
+  },
   onSpecificSettingChange: (_id: string, listener: (value: string) => void) => {
     settingListeners.add(listener)
     return () => settingListeners.delete(listener)
@@ -73,6 +75,12 @@ function list(...files: ThemeListEntry[]): ThemeList {
 }
 
 let mounted: { target: HTMLElement; instance: ReturnType<typeof mount> } | undefined
+
+/** The mounted row, for tests that need it after `mountRow`. */
+function current(): { target: HTMLElement; instance: ReturnType<typeof mount> } {
+  if (!mounted) throw new Error("mountRow() hasn't run")
+  return mounted
+}
 
 async function mountRow(props: { disabled?: boolean; onList?: (l: ThemeList) => void } = {}): Promise<HTMLElement> {
   const target = document.createElement('div')
@@ -232,7 +240,7 @@ describe('ThemeSelect refreshing', () => {
     for (const listener of settingListeners) listener('file:new.toml')
     await settle()
     expect(ipc.listThemes).toHaveBeenCalledTimes(4)
-    expect(trigger(mounted!.target).textContent).toContain('New one')
+    expect(trigger(current().target).textContent).toContain('New one')
   })
 
   it('drops an older answer that lands after a newer one', async () => {
@@ -257,8 +265,8 @@ describe('ThemeSelect refreshing', () => {
 
   it('stops listening once unmounted', async () => {
     await mountRow()
-    void unmount(mounted!.instance)
-    mounted!.target.remove()
+    void unmount(current().instance)
+    current().target.remove()
     mounted = undefined
 
     expect(settingListeners.size).toBe(0)
@@ -321,7 +329,9 @@ describe('ThemeSelect starter theme', () => {
     let finish: () => void = () => {}
     ipc.createStarterTheme.mockReturnValue(
       new Promise((resolve) => {
-        finish = () => resolve({ status: 'ok', data: { path: '/test/s.toml', selection: 'file:s.toml' } })
+        finish = () => {
+          resolve({ status: 'ok', data: { path: '/test/s.toml', selection: 'file:s.toml' } })
+        }
       }),
     )
     const target = await mountRow()

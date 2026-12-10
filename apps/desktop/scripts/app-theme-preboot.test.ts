@@ -216,7 +216,6 @@ describe('fonts', () => {
       fonts: {
         '--font-pane': 'url(https://example.invalid/x.woff), monospace',
         '--font-mono': '"Menlo"; } body { display: none',
-        '--font-system': '"a\\" , b", serif',
         '--font-weight-pane': '700; color: red',
         '--color-bg-primary': '"Menlo"',
         '--font-size-pane': 'calc(1rem)',
@@ -227,6 +226,12 @@ describe('fonts', () => {
     runPreboot({ cache: tampered })
     expect(fontProps()).toEqual([['--font-system', 'serif']])
     expect(root.getAttribute('style')).not.toContain('url(')
+  })
+
+  it('drops a font stack whose quotes try to break out', () => {
+    const tampered = cacheOf({ ...JSON.parse(BOTH), fonts: { '--font-system': '"a\\" , b", serif' } })
+    runPreboot({ cache: tampered })
+    expect(fontProps()).toEqual([])
   })
 
   it("drops a well-formed `--font-*` token the key table doesn't have", () => {
