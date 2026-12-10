@@ -312,7 +312,7 @@ const toc = [
     </ul>
     <p>
         A release waits for GitHub's checks: a full, green run of every check on the exact commit being released,
-        version bump included, plus a green CodeQL scan and no open high or critical CodeQL finding. The app builds
+        version bump included (the Windows checks only once Windows ships), plus a green CodeQL scan and no open high or critical CodeQL finding. The app builds
         while those checks run, but nothing ships until they're green: the maintainer's signing step refuses without
         them, and the release workflow checks them again before it publishes anything. The only override is a
         repository setting that names one exact release tag, which only the maintainer can set.
