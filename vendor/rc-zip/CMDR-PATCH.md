@@ -72,3 +72,7 @@ When an rc-zip release decodes zstd in pure Rust (or offers a feature that does)
 folder, its two `[patch.crates-io]` lines (root and `fuzz/`), and its `exclude` entry, and keep the tests. Check
 `cargo tree -p cmdr-archive -e normal -i zstd-sys` still finds nothing. `desktop-rust-vendor-patch-applied` fails as
 soon as a bump past 5.4.1 makes cargo resolve crates.io again.
+
+## Packaging: capped lints
+
+`Cargo.toml` also ends with `[lints.rust] warnings = "allow"`, which every vendored crate carries and every re-vendor keeps (`docs/guides/update-dependencies.md`, the vendored-crate step). It changes no code.

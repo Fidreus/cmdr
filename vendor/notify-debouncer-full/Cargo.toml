@@ -95,3 +95,7 @@ features = ["derive"]
 
 [dev-dependencies.tempfile]
 version = "3.10.0"
+
+# Cmdr: a vendored crate is upstream code we never lint-fix, so its warnings stay capped like a crates.io dependency's (vendor policy: `docs/guides/update-dependencies.md`).
+[lints.rust]
+warnings = "allow"

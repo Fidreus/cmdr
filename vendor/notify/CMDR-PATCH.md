@@ -69,3 +69,7 @@ so Renovate opens it as a major, not a routine bump), delete this folder, its `[
 fails as soon as a bump past 8.2.2 makes cargo resolve crates.io again. On that bump, re-check
 `apps/desktop/src-tauri/src/file_system/watcher/notify_stream.rs`'s `close_now`: it leans on the Windows backend
 answering `configure` on the same thread, after a queued `unwatch`.
+
+## Packaging: capped lints
+
+`Cargo.toml` also ends with `[lints.rust] warnings = "allow"`, which every vendored crate carries and every re-vendor keeps (`docs/guides/update-dependencies.md`, the vendored-crate step). It changes no code.

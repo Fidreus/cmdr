@@ -85,3 +85,7 @@ version = "0.19" # CMDR-PATCH: was "0.18"
 [target.'cfg(target_os = "linux")'.dependencies.webkit2gtk]
 version = "3" # CMDR-PATCH: was "2"
 features = []
+
+# Cmdr: a vendored crate is upstream code we never lint-fix, so its warnings stay capped like a crates.io dependency's (vendor policy: `docs/guides/update-dependencies.md`).
+[lints.rust]
+warnings = "allow"

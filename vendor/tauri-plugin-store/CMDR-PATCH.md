@@ -43,3 +43,7 @@ cleanly, and `tests/load_close_race.rs` came along with it.
 
 When upstream ships both, delete this folder and the `[patch.crates-io]` entry, and keep the tests.
 `desktop-rust-vendor-patch-applied` fails as soon as a bump past 2.5.1 makes cargo resolve crates.io again.
+
+## Packaging: capped lints
+
+`Cargo.toml` also ends with `[lints.rust] warnings = "allow"`, which every vendored crate carries and every re-vendor keeps (`docs/guides/update-dependencies.md`, the vendored-crate step). It changes no code.

@@ -33,3 +33,7 @@ has no reader yet, so the cell measures nothing there).
 0.8.0 ships the same wait; it needs `notify` 9, so it moves with #1618 (`vendor/notify/CMDR-PATCH.md` § "Dropping it").
 Delete this folder, both `[patch.crates-io]` lines, and its `exclude` entry then. `desktop-rust-vendor-patch-applied`
 fails as soon as a bump past 0.7.0 makes cargo resolve crates.io again.
+
+## Packaging: capped lints
+
+`Cargo.toml` also ends with `[lints.rust] warnings = "allow"`, which every vendored crate carries and every re-vendor keeps (`docs/guides/update-dependencies.md`, the vendored-crate step). It changes no code.

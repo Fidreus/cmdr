@@ -54,3 +54,7 @@ Each change goes when an rfd release carries it (and `tauri-plugin-dialog` reach
 delete this folder, its `[patch.crates-io]` line, and its `exclude` entry. Keep the weak link in `build.rs` for as long
 as Catalina is the floor. `desktop-rust-vendor-patch-applied` fails as soon as a bump past 0.18.0 makes cargo resolve
 crates.io again.
+
+## Packaging: capped lints
+
+`Cargo.toml` also ends with `[lints.rust] warnings = "allow"`, which every vendored crate carries and every re-vendor keeps (`docs/guides/update-dependencies.md`, the vendored-crate step). It changes no code.

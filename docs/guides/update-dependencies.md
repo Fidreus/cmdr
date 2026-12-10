@@ -238,6 +238,10 @@ Work in a worktree. Take npm and Cargo in **separate commits**, so a bisect can 
      update the docs naming it. Not covered yet: re-vendor onto the newest eligible release if it moved, and note in the
      report what's still missing and whether it's merged-but-too-young (it drops next week) or not upstream at all
      (needs a PR). Either way the report gets one line per vendored crate.
+   - **Every vendored `Cargo.toml` ends with `[lints.rust] warnings = "allow"`**, and a re-vendor keeps it. Cargo caps a
+     crates.io crate's lints but treats a path patch as our own code, so without it every `pnpm dev` rebuild replays the
+     upstream crate's warnings (rfd 0.18.0 printed 58 against objc2-app-kit 0.3.2). The `.crate` diff shows this block;
+     it's expected.
    - Exact-pinned crates: a crate whose minor must match another's (`muda` follows Tauri's) stays put; its `Cargo.toml`
      comment says so.
    - Verifying a risky bump: download both `.crate` files from `static.crates.io` (the crates.io API refuses
