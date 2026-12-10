@@ -19,7 +19,7 @@ pub(crate) fn app_to_os(text: &str) -> Cow<'_, OsStr> {
     if !escape::has_escape(text) {
         return Cow::Borrowed(OsStr::new(text));
     }
-    Cow::Owned(OsString::from_vec(bridge_bytes(text)))
+    Cow::Owned(OsString::from_vec(os_bytes(text)))
 }
 
 impl AppPath {
@@ -29,7 +29,7 @@ impl AppPath {
     /// # Errors
     ///
     /// As [`AppPath::to_native_posix`]: a scheme path, a drive or UNC path, a NUL, a unit
-    /// escape, a bridge value.
+    /// escape, a row-spelled value.
     pub fn to_native(&self) -> Result<PathBuf, NativeRefusal> {
         Ok(PathBuf::from(OsStr::from_bytes(&self.to_native_posix()?)))
     }
@@ -108,9 +108,9 @@ pub fn expand_short_names(path: &Path) -> std::io::Result<PathBuf> {
     Ok(path.to_path_buf())
 }
 
-/// The bytes the transition bridge hands back for `text`: each byte escape as its byte,
+/// The bytes the OS gets for `text`: each byte escape as its byte,
 /// everything else (a unit escape included, which no byte can spell) as its UTF-8.
-fn bridge_bytes(text: &str) -> Vec<u8> {
+fn os_bytes(text: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(text.len());
     for c in text.chars() {
         match escape::byte_of(c) {

@@ -108,7 +108,7 @@ fn a_native_drive_destination_off_a_local_volume_is_that_drives_place() {
 }
 
 /// A root the typed anchor has no reading for (a relative one, as a Windows suite's native
-/// tempdir root reads on the bridge) keeps the `std::path` anchor's place, as it always did.
+/// tempdir root reads at the row door) keeps the `std::path` anchor's place, as it always did.
 #[test]
 fn a_root_no_typed_reading_answers_keeps_the_path_anchor() {
     let volume = share_at("rel/root");

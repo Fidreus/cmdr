@@ -35,8 +35,8 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 /// A path the oracle reads: a listing row's (`FileEntry.path`) or a spec's text in the
-/// volume's spelling, typed through the row door (`AppPath::from_listed_row`), the bridge's
-/// value byte for byte for canonical text. `None` for a climbing row, which names no file.
+/// volume's spelling, typed through the row door (`AppPath::from_listed_row`), byte
+/// for byte the `std::path` value for canonical text. `None` for a climbing row, which names no file.
 fn row_path(text: &str) -> Option<Cow<'_, AppPath>> {
     AppPath::from_listed_row(text).ok()
 }

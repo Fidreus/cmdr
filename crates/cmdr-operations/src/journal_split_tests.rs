@@ -6,7 +6,7 @@ use std::path::Path;
 
 use cmdr_fs::app_path::{AppPath, PathFlavor};
 
-use super::{bridge_split, journal_split, journal_split_app_as, text_split};
+use super::{journal_split, journal_split_app_as, std_split, text_split};
 
 /// What the store keeps of a split: the folder's names (it interns by `/`, empty
 /// names dropped, `store/dirs.rs`), whether it hangs off `/`, and the leaf name.
@@ -50,7 +50,7 @@ fn every_posix_row_stores_what_it_always_did() {
         let path = Path::new(text);
         assert_eq!(
             as_interned(journal_split(path)),
-            as_interned(bridge_split(path)),
+            as_interned(std_split(path)),
             "{text:?}"
         );
     }
@@ -62,11 +62,7 @@ fn every_posix_row_stores_what_it_always_did() {
         "/trailing/slash/",
         "/a/../b.txt",
     ] {
-        assert_eq!(
-            journal_split(Path::new(text)),
-            bridge_split(Path::new(text)),
-            "{text:?}"
-        );
+        assert_eq!(journal_split(Path::new(text)), std_split(Path::new(text)), "{text:?}");
     }
 }
 
@@ -77,7 +73,7 @@ fn every_posix_row_stores_what_it_always_did() {
 fn a_posix_name_holding_a_backslash_stays_one_name() {
     let path = Path::new(r"/x\y/a\b.txt");
     assert_eq!(journal_split(path), (r"/x\y".to_owned(), r"a\b.txt".to_owned()));
-    assert_eq!(journal_split(path), bridge_split(path));
+    assert_eq!(journal_split(path), std_split(path));
 }
 
 /// A Linux name that isn't UTF-8 is stored by its escape (one byte escape per rejected byte),
@@ -136,7 +132,7 @@ fn a_windows_native_end_stores_its_app_text() {
         let expected = if cfg!(windows) {
             (dir.to_owned(), name.to_owned())
         } else {
-            bridge_split(path)
+            std_split(path)
         };
         assert_eq!(journal_split(path), expected, "{native:?}");
     }
@@ -161,7 +157,7 @@ fn a_volume_path_joined_with_backslashes_on_windows_stores_its_folders() {
         let expected = if cfg!(windows) {
             (dir.to_owned(), name.to_owned())
         } else {
-            bridge_split(path)
+            std_split(path)
         };
         assert_eq!(journal_split(path), expected, "{text:?}");
     }
@@ -213,6 +209,6 @@ fn a_text_split_is_the_posix_path_split() {
         "a.txt",
         r"/x/a\b.txt",
     ] {
-        assert_eq!(text_split(text), bridge_split(Path::new(text)), "{text:?}");
+        assert_eq!(text_split(text), std_split(Path::new(text)), "{text:?}");
     }
 }

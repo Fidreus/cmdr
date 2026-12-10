@@ -6,36 +6,6 @@ import (
 	"testing"
 )
 
-func TestWrapperCallCount(t *testing.T) {
-	for _, tc := range []struct {
-		name, line string
-		want       int
-	}{
-		{"bare call", "let p = std_of(&path);", 1},
-		{"each wrapper", "f(on_volume(a), seam_path(b), engine_path(c), into_std(d), std_of(e));", 5},
-		{"module-qualified call", "let p = listed_name::on_volume(&path);", 1},
-		{"crate-qualified call", "let p = crate::wire_paths::seam_path(&path);", 1},
-		{"method call is unrelated", "let s = images.on_volume(path, id, closed);", 0},
-		{"wrapped method call", "    .on_volume(path, id, closed)", 0},
-		{"definition", "pub(crate) fn std_of(path: &AppPath) -> Cow<'_, Path> {", 0},
-		{"type's associated fn", "ListingPath::on_volume(self.volumes.as_ref(), id, path)", 0},
-		{"Self's associated fn", "Self::on_volume(volume)", 0},
-		{"longer name", "fn on_volume_arrival(&self) { engine_path_of(p); engine_paths(ps); }", 0},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			for _, relPath := range []string{"crates/cmdr-operations/src/x.rs", "crates/cmdr-fs/src/volume/x.rs"} {
-				if got := wrapperCallCount(tc.line, relPath); got != tc.want {
-					t.Errorf("wrapperCallCount(%q) in %s = %d, want %d", tc.line, relPath, got, tc.want)
-				}
-			}
-			// The wrappers are crate-private: outside their crates a same-named call is another fn.
-			if got := wrapperCallCount(tc.line, "apps/desktop/src-tauri/src/commands/x.rs"); got != 0 {
-				t.Errorf("wrapperCallCount(%q) outside the wrappers' crates = %d, want 0", tc.line, got)
-			}
-		})
-	}
-}
-
 func TestScanStdJoins(t *testing.T) {
 	for _, tc := range []struct {
 		name, body string
@@ -113,28 +83,21 @@ func TestAppPathStdBridge_StdJoinIsScopedToTheWriteEngineAndBudgeted(t *testing.
 	}
 }
 
-// The wrappers are crate-private to cmdr-operations and cmdr-fs, so a same-named call in the
-// app tree (the desktop's own `wire_path::on_volume`) isn't one; the fixture workspace scans
-// only the app tree, so the in-scope count is covered by TestWrapperCallCount.
-func TestAppPathStdBridge_NewBudgetsRatchetAndReportTheTotals(t *testing.T) {
+func TestAppPathStdBridge_StdJoinBudgetRatchetsAndReportsTheTotal(t *testing.T) {
 	files := map[string]string{
-		"operations_host/x.rs": "fn f(dir: &Path, name: &str) { let p = dir.join(name); let q = on_volume(&a); }\n",
+		"operations_host/x.rs": "fn f(dir: &Path, name: &str) { let p = dir.join(name); }\n",
 	}
 	x := "apps/desktop/src-tauri/src/operations_host/x.rs"
-	list := &appPathStdBridgeAllowlist{WrapperCalls: map[string]int{x: 3}, StdJoin: map[string]int{x: 4}}
-	res, written, err := runAppPathStdBridgeWith(t, files, list)
+	res, written, err := runAppPathStdBridgeWith(t, files, &appPathStdBridgeAllowlist{StdJoin: map[string]int{x: 4}})
 	if err != nil {
 		t.Fatalf("budgeted sites must pass, got %v", err)
 	}
-	if !strings.Contains(res.Message, "+ 0 through a wrapper") || !strings.Contains(res.Message, "1 std path join") {
-		t.Errorf("expected the totals in the message, got %q", res.Message)
+	if !strings.Contains(res.Message, "1 std path join") {
+		t.Errorf("expected the total in the message, got %q", res.Message)
 	}
 	var got appPathStdBridgeAllowlist
 	if err := json.Unmarshal([]byte(written), &got); err != nil {
 		t.Fatalf("the rewritten allowlist parses: %v", err)
-	}
-	if _, ok := got.WrapperCalls[x]; ok {
-		t.Errorf("an app-tree `on_volume` isn't a wrapper call, so its budget drops off")
 	}
 	if got.StdJoin[x] != 1 {
 		t.Errorf("the join budget ratchets to the count, got %d", got.StdJoin[x])

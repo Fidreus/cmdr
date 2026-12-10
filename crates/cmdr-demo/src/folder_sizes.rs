@@ -369,7 +369,7 @@ impl OperationIndex for FolderSizes {
 }
 
 /// The memo key of a row's path, or of a path a command sent: app text, through
-/// the listed-row door (the bridge's value for it, byte for byte; an empty or
+/// the listed-row door (an empty or
 /// climbing path is held nowhere).
 fn text_key(text: &str) -> Option<AppPathBuf> {
     AppPath::from_listed_row(text).ok().map(Cow::into_owned)

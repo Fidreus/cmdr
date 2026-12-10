@@ -43,7 +43,7 @@ impl<'a> ListedName<'a> {
     /// The last name of an app path a driver hands in (a top-level
     /// destination), in the app's spelling: one plain name on every host, so a
     /// POSIX server's `a\b.txt` stays one (#1457). Its listed text is the native
-    /// name it spells, `None` for one that isn't UTF-8, as the bridge's
+    /// name it spells, `None` for one that isn't UTF-8, as a
     /// `std::path` name read it.
     pub(super) fn app(app: &'a AppName) -> Self {
         Self {
@@ -79,7 +79,7 @@ pub(crate) enum OwnName<'a> {
 }
 
 impl OwnName<'_> {
-    /// The native text this name spells, `None` for one that isn't UTF-8, as the bridge's
+    /// The native text this name spells, `None` for one that isn't UTF-8, as a
     /// `std::path` name's `to_str` read it.
     pub(crate) fn native_text(&self) -> Option<Cow<'_, str>> {
         match self {
@@ -107,7 +107,7 @@ impl OwnName<'_> {
 /// one name), and at a ROOT, which has no last name to the app path, the one `std::path`
 /// read there, so a root keeps the name it always landed under: `sftp://u@h:22/` lands as
 /// `u@h:22`, `smb://nas/share/` as `share`, and on macOS and Linux `C:/` as `C:` and
-/// `//server/share` as `share`. `/`, a Windows drive or UNC root, and a bridge value ending
+/// `//server/share` as `share`. `/`, a Windows drive or UNC root, and a row-spelled value ending
 /// in `..` have none.
 pub(crate) fn own_name(path: &AppPath) -> Option<OwnName<'_>> {
     if let Some(name) = path.file_name() {
@@ -203,14 +203,14 @@ pub(crate) fn shown_under(dir: &AppPath, name: &str) -> AppPathBuf {
 
 /// A listed child's own path (`FileEntry.path`, which the backend that listed it
 /// built), typed: the one way a walk reads a child it descends into or acts on
-/// (`AppPath::from_listed_row`), ❌ never `Path::new(&entry.path)` and the bridge
-/// back, which re-escapes a live escape as literal text.
-/// Borrowed for a plain row; byte for byte the bridge's value of canonical text.
+/// (`AppPath::from_listed_row`), ❌ never `Path::new(&entry.path)` and back,
+/// which re-escapes a live escape as literal text.
+/// Borrowed for a plain row; byte for byte the `std::path` value of canonical text.
 ///
 /// A row holding a `..` name (a climbing path a hostile server or archive listed) never
 /// reaches here: the row door refuses it where the backend lists it
 /// (`FileEntry::from_listed_text`), so the field is the typed value already. An archive's
-/// relative inner row (`dir/a.txt`) walks as the bridge passed it. ❗ An absolute row
+/// relative inner row (`dir/a.txt`) walks as spelled. ❗ An absolute row
 /// outside the listed folder passes as it always did (#1444).
 pub(crate) fn listed_path(entry: &FileEntry) -> Result<Cow<'_, AppPath>, VolumeError> {
     Ok(Cow::Borrowed(entry.path.as_app_path()))

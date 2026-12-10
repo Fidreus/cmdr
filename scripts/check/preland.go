@@ -34,6 +34,7 @@ var preLandChecks = []string{
 	"desktop-rust-fuzz-targets-compile",
 	"desktop-rust-property-mutant-records",
 	"desktop-rust-app-path-std-bridge",
+	"desktop-rust-app-path-native-crossing",
 	"desktop-rust-app-path-text-exit-ban",
 	"index-crate-isolation",
 	"desktop-rust-demo-wasm",

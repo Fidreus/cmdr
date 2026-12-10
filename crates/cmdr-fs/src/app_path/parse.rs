@@ -250,7 +250,7 @@ impl AppPathBuf {
     /// row older than its escape mark): it's app spelling, but no escape existed when it was
     /// written, so every escape-range code point in it is LITERAL text, escaped through
     /// `namer`'s units (the namer of the volume the path is on). So a row naming a file
-    /// literally called `caf\u{10FEE9}` still names that file, never `caf\xE9` (review 2's N7).
+    /// literally called `caf\u{10FEE9}` still names that file, never `caf\xE9`.
     ///
     /// # Errors
     ///
@@ -395,14 +395,14 @@ impl AppPath {
 
     /// A listing row's own path (`FileEntry.path`, which the backend that listed it built),
     /// for a walk that descends into it or acts on it: the typed door a walker reads a child
-    /// through, ❌ never `Path::new(&entry.path)` and the bridge back.
+    /// through, ❌ never `Path::new(&entry.path)` and back.
     ///
     /// The row's text is its app spelling, its escapes live (the backend made them through its
     /// own alphabet), so for canonical text it's [`Self::from_normalized`]'s value, borrowed.
     ///
     /// Any other text a backend spelled (an archive's relative inner `dir/a.txt`, a Windows
-    /// archive's native `C:\x\a.zip\dir`, a loose `//x`) is the bridge value it always was,
-    /// unnormalized, going with the bridge.
+    /// archive's native `C:\x\a.zip\dir`, a loose `//x`) is the row-spelled value it always was,
+    /// unnormalized.
     ///
     /// # Errors
     ///
@@ -424,7 +424,7 @@ impl AppPath {
     pub fn from_listed_row_as(text: &str, flavor: PathFlavor) -> Result<Cow<'_, AppPath>, NotAnAppPath> {
         // Canonical text is the typed value; anything else a backend spelled (an archive's
         // relative inner `dir/a.txt`, a Windows archive's native `C:\x\a.zip\dir`, a loose
-        // `//x`) is the bridge value it always was, unnormalized, going with the bridge. Only
+        // `//x`) is the row-spelled value it always was, unnormalized. Only
         // a climb is refused.
         if climbs(text, flavor) {
             return Err(NotAnAppPath::DotName);

@@ -88,6 +88,30 @@ pub(crate) fn start_native_io(path: &AppPath) -> Result<PathBuf, std::io::Error>
     }
 }
 
+/// A destination on a local `volume` as the native engines write it: anchored under the
+/// volume's root by the app path's rules ([`os_key_under`]: a folder volume's volume-relative
+/// `/x` lands under its root, a path already under it stays), as `root_anchored` anchored the
+/// native one; a volume with no local root crosses as [`start_native`] does.
+///
+/// # Errors
+///
+/// As [`start_native`]: a path with no plain native spelling once anchored (a `..`, a remote
+/// spelling) is refused typed.
+pub(crate) fn start_native_on(
+    volume: &dyn cmdr_fs::volume::Volume,
+    path: &AppPath,
+) -> Result<PathBuf, WriteOperationError> {
+    let Some(root) = volume.local_path() else {
+        return start_native(path);
+    };
+    os_key_under(&root, path).ok_or_else(|| {
+        crate::error_classification::classify_io_error(
+            &native_refusal(NativeRefusal::NotCanonical),
+            path.wire().into_owned(),
+        )
+    })
+}
+
 /// [`start_native`] over a start's sources, refusing at the first that has no native spelling.
 ///
 /// # Errors

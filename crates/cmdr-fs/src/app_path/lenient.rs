@@ -1,5 +1,6 @@
-//! Typed arithmetic on a transition-bridge value: text that isn't canonical (`/a/`, `/a//b`,
-//! and on Windows `C:\x\y`), which `AppPath::legacy_unchecked` keeps as is.
+//! Typed arithmetic on a row spelling: text that isn't canonical (`/a/`, `/a//b`, and on
+//! Windows a native row's `C:\x\y`), which the row doors (`AppPath::from_listed_row`,
+//! `AppPathBuf::from_native_row`) keep as spelled.
 //!
 //! ❗ Release builds answer it RIGHT, never by reading the text as if it were canonical (the
 //! second review's N6: `C:\x\y` would have had no parent and sat under no `C:\x`, so a
@@ -174,7 +175,7 @@ pub(super) fn is_canonical(text: &str) -> bool {
 ///
 /// ❗ On a POSIX host a `//`-led text is never canonical: the OS reads a leading `//` as the
 /// `/` root (macOS and Linux give it no meaning of its own), so `//Users/x/Documents` is a
-/// bridge value naming `/Users/x/Documents` and reads leniently, as `Eq` and `std` read it.
+/// row-spelled value naming `/Users/x/Documents` and reads leniently, as `Eq` and `std` read it.
 /// Read as UNC, its root would be `//Users/x/` and it would sit under no `/Users`, so an "is
 /// the destination inside the source?" guard would say no. A UNC value on a POSIX host
 /// (`parse(_, Windows)`, test-only there) reads as that POSIX path too; the explicitly

@@ -10,7 +10,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, PathFlavor, RelativeAppPath};
 
@@ -72,7 +72,7 @@ fn a_listed_entry_costs_one_allocation_where_it_cost_three() {
         today, 3,
         "today's row: PathBuf::join (copy, then grow), then the String"
     );
-    // On Windows today's join writes a `\` into the app path (#1225), the bug the type removes.
+    // On Windows today's join writes a `\` into the app path, the bug the type removes.
     if std::path::MAIN_SEPARATOR == '/' {
         assert_eq!(wire, path.wire());
     }
@@ -117,14 +117,12 @@ fn the_arithmetic_borrows() {
 }
 
 #[test]
-fn the_bridge_borrows_valid_text() {
-    let std_path = PathBuf::from("/Users/test_user_1/a/");
+fn the_listed_row_door_borrows_valid_text() {
     let (count, ()) = allocations(|| {
-        let bridged = AppPath::legacy_unchecked(&std_path);
-        assert!(matches!(bridged, std::borrow::Cow::Borrowed(_)));
-        assert!(matches!(bridged.as_std_legacy(), std::borrow::Cow::Borrowed(_)));
+        let row = AppPath::from_listed_row("/Users/test_user_1/a/").expect("a row");
+        assert!(matches!(row, std::borrow::Cow::Borrowed(_)));
     });
-    assert_eq!(count, 0, "a UTF-8 path crosses the bridge both ways without a copy");
+    assert_eq!(count, 0, "a row spelled as UTF-8 text reads without a copy");
 }
 
 #[test]

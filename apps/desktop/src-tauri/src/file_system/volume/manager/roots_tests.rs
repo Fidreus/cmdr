@@ -47,7 +47,7 @@ fn equal_length_roots_break_ties_lexicographically() {
 
 /// A root holding a `..` never reaches the tie: the local volume refuses it at the native row
 /// door (by text a `..` can name another place across a link), so the registry holds no such
-/// root to order. Re-pinned by design (#1225, wave 3 (f)): `Path` sorted one before every name.
+/// root to order. Re-pinned by design: `Path` sorted one before every name.
 #[test]
 fn a_dot_dot_root_is_refused_before_the_tie() {
     assert!(
@@ -80,7 +80,7 @@ fn the_registry_survives_a_dot_dot_mount_root() {
 
 /// `same_root` answers what `Path`'s `==` answered over the roots it held. A root holding a
 /// `..` (`/Volumes/../X`) is no longer one of them: the local volume refuses it (re-pinned by
-/// design, #1225 wave 3 (f)).
+/// design).
 #[test]
 fn same_root_is_paths_equality() {
     assert!(

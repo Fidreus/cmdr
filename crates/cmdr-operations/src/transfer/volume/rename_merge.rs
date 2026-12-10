@@ -190,7 +190,7 @@ struct MergeInto {
 struct MergeLevel {
     source_dir: AppPathBuf,
     /// The dest level in the volume's spelling, its canonical twin looked up
-    /// once for every child's join (a bridge value would be re-read per child).
+    /// once for every child's join (a row-spelled value would be re-read per child).
     dest_dir_app: AppPathBuf,
     dest_index: DestNameIndex,
     source_entries: Vec<FileEntry>,

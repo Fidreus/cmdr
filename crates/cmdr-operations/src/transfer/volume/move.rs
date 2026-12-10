@@ -30,7 +30,7 @@ use super::super::super::target_names::TargetNames;
 use super::super::super::types::{
     VolumeCopyConfig, WriteOperationConfig, WriteOperationError, WriteOperationStartResult, WriteOperationType,
 };
-use super::super::super::wire_paths::{start_key, start_native, start_natives};
+use super::super::super::wire_paths::{start_key, start_native_on, start_natives};
 use cmdr_fs::app_path::AppPathBuf;
 // The same-volume rename path lives in `volume::move_same`; the dispatcher below
 // routes to its entry point.
@@ -112,16 +112,19 @@ impl crate::Operations {
             );
 
             // The native engine takes `std::path` values: the start's crossing, made once
-            // (`wire_paths::start_native`).
-            let (source_natives, dest_native) = (start_natives(&source_paths)?, start_native(&dest_path)?);
+            // (`wire_paths::start_native`), the dest anchored under its volume's root
+            // (`start_native_on`).
+            let (source_natives, absolute_dest) = (
+                start_natives(&source_paths)?,
+                start_native_on(dest_volume.as_ref(), &dest_path)?,
+            );
             let absolute_sources: Vec<PathBuf> = source_natives
                 .iter()
                 .map(|p| super::on_local_root(&src_root, p))
                 .collect();
-            // Anchored, not joined: the IPC boundary already anchors what the
+            // The dest is anchored, not joined: the IPC boundary already anchors what the
             // transfer dialog sends, and a raw join would re-root an absolute dest
             // under itself (`/Volumes/USB/sub` → `/Volumes/USB/Volumes/USB/sub`).
-            let absolute_dest = cmdr_fs::volume::root_anchored(&dest_root, &dest_native);
 
             let write_config = WriteOperationConfig {
                 progress_interval_ms: config.progress_interval_ms,

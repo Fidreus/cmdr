@@ -1,8 +1,7 @@
 package checks
 
-// The `app-path-std-bridge` check's two newer budgets: calls through the bridge's named
-// wrappers (`wrapperCalls`, #1469) and `std::path` joins of a name onto a folder in the write
-// engine's production code (`stdJoin`). The check's run and the other budgets live in
+// The `app-path-std-bridge` check's budget of `std::path` joins of a name onto a folder in the
+// write engine's production code (`stdJoin`). The check's run and the text bans live in
 // desktop-rust-app-path-std-bridge.go.
 
 import (
@@ -11,67 +10,6 @@ import (
 	"strings"
 	"unicode"
 )
-
-// appPathBridgeWrappers are the named wrappers over the bridge (#1469): a call through one
-// crosses `std::path` as surely as a direct `legacy_unchecked` / `as_std_legacy`, so the
-// `wrapperCalls` budget counts each call site. Where each is defined:
-//   - `std_of`, `into_std`, `on_volume`: crates/cmdr-operations/src/transfer/volume/listed_name.rs
-//     (plus private `on_volume` copies in cmdr-operations' `hidden_links.rs`, `source_binding.rs`,
-//     `conflict_preflight.rs`, and `in_flight_sweep_surface.rs`).
-//   - `seam_path`, `engine_path`: crates/cmdr-operations/src/wire_paths.rs.
-//   - a private `std_of` over `as_std_legacy` in cmdr-fs' `volume/in_memory.rs` and `volume/patching.rs`.
-//
-// ❗ `in_flight_sweep.rs` also has an unrelated private `async fn on_volume(ledger, ...)`; its
-// two calls count too, since no text scan can tell the two apart.
-//
-// Not wrappers: `label_of` and `own_name` (`listed_name.rs`) read an app name and hand
-// back text or a name, no `std::path` (`own_name`'s root case crosses through `std_of`, counted at
-// its definition); `as_std_legacy` is the bridge itself, in the `files` budget.
-var appPathBridgeWrappers = []string{"std_of", "into_std", "on_volume", "seam_path", "engine_path"}
-
-// appPathBridgeWrapperCrates are the crates defining the wrappers. Every wrapper is
-// `pub(crate)` or private, so a call can only sit in its own crate, and `on_volume` is a
-// common name elsewhere (the desktop's `commands::wire_path::on_volume` turns wire TEXT
-// into an app path, with no `std::path` in it; `tools/connect.rs` has its own).
-var appPathBridgeWrapperCrates = []string{"crates/cmdr-operations/", "crates/cmdr-fs/"}
-
-func inWrapperScope(relPath string) bool {
-	for _, root := range appPathBridgeWrapperCrates {
-		if strings.HasPrefix(relPath, root) {
-			return true
-		}
-	}
-	return false
-}
-
-var appPathBridgeWrapperPattern = gateRegexp(regexp.MustCompile(
-	`\b(` + strings.Join(appPathBridgeWrappers, "|") + `)\s*\(`))
-
-// wrapperFnDefinition and wrapperTypeQualifier tell a wrapper's own definition and an
-// unrelated associated fn (`ListingPath::on_volume`, `AppHost::on_volume`, `Self::on_volume`)
-// from a call of the free wrapper; a module-qualified call (`listed_name::on_volume(`) counts.
-var (
-	wrapperFnDefinition  = regexp.MustCompile(`\bfn$`)
-	wrapperTypeQualifier = regexp.MustCompile(`(\b[A-Z]\w*|>)\s*::$`)
-)
-
-// wrapperCallCount counts the calls of a bridge wrapper on one line: not a method call
-// (`cmdr-viewer`'s `DocumentImages::on_volume` is called as `.on_volume(`), not a
-// definition, not a type's associated fn, and only in a crate defining the wrappers.
-func wrapperCallCount(line, relPath string) int {
-	if !inWrapperScope(relPath) {
-		return 0
-	}
-	n := 0
-	for _, m := range appPathBridgeWrapperPattern.FindAllStringSubmatchIndex(line, -1) {
-		prefix := strings.TrimRight(line[:m[0]], " \t")
-		if strings.HasSuffix(prefix, ".") || wrapperFnDefinition.MatchString(prefix) || wrapperTypeQualifier.MatchString(prefix) {
-			continue
-		}
-		n++
-	}
-	return n
-}
 
 // stdJoinRoots are where a `std::path` join of a name onto a folder is budgeted: the write
 // engine and its desktop host, the code that hands paths to POSIX volumes. On Windows

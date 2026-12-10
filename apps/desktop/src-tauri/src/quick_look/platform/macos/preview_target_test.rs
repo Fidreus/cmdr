@@ -63,7 +63,6 @@ fn a_file_of_its_own_previews_as_itself() {
 }
 
 #[test]
-#[cfg(unix)] // #1225 milestone 10c: an archive entry path is joined natively on Windows (`x.zip\entry`)
 fn an_entry_inside_a_zip_previews_as_a_temp_copy_that_goes_with_the_preview() {
     ensure_root_volume();
     let src = tempfile::tempdir().expect("src dir");
@@ -92,7 +91,6 @@ fn an_entry_inside_a_zip_previews_as_a_temp_copy_that_goes_with_the_preview() {
 }
 
 #[test]
-#[cfg(unix)] // #1225 milestone 10c, as above
 fn an_entry_over_the_limit_is_refused_with_its_size_before_anything_is_copied() {
     ensure_root_volume();
     let src = tempfile::tempdir().expect("src dir");
@@ -123,7 +121,6 @@ fn an_entry_over_the_limit_is_refused_with_its_size_before_anything_is_copied() 
 }
 
 #[test]
-#[cfg(unix)] // #1225 milestone 10c, as above
 fn a_request_a_newer_one_took_over_copies_nothing() {
     ensure_root_volume();
     let src = tempfile::tempdir().expect("src dir");

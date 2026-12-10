@@ -9,7 +9,7 @@
 //! - **The lossless-name change** (#1236), marked ❗: the row a listing builds used to
 //!   carry a lossy name and path (`caf\u{FFFD}.txt`), so every route addressing the
 //!   file by that row missed it or acted on a UTF-8 sibling literally named
-//!   `caf\u{FFFD}.txt`. Those cells flipped on purpose (B7, app-path plan 10f): the row
+//!   `caf\u{FFFD}.txt`. Those cells flipped on purpose (app-path escapes going live): the row
 //!   is the escaped spelling now, and each route reaches the file. The cells that send
 //!   the lossy TEXT itself still pin that such text names the sibling, ❌ never the file.
 
@@ -372,7 +372,7 @@ async fn a_volume_copy_of_the_folder_copies_both_files_as_themselves() {
 // ── ❗ An op on the row path itself ────────────────────────────────────
 
 /// The lossy look-alike TEXT names no file here: a delete sent that path (what a non-UTF-8
-/// name's row carried before 10f; it carries the escaped path now) misses the file.
+/// name's row carried before escapes went live; it carries the escaped path now) misses the file.
 #[test]
 fn a_delete_of_the_lossy_row_path_misses_the_file() {
     let f = fixture(false);
@@ -387,7 +387,7 @@ fn a_delete_of_the_lossy_row_path_misses_the_file() {
 
 /// With a UTF-8 sibling literally named `caf\u{FFFD}.txt`, the lossy look-alike TEXT is the
 /// SIBLING's path: a delete sent it removes the sibling (why the non-UTF-8 file's row
-/// carries its escaped path since 10f, ❌ never this text).
+/// carries its escaped path now, ❌ never this text).
 #[test]
 fn a_delete_of_the_lossy_row_path_deletes_the_literal_sibling() {
     let f = fixture(true);
@@ -422,7 +422,7 @@ async fn rename_check(d: &Path, old_name: &str, new_name: &str) -> (bool, bool, 
 
 /// The check rebuilds the old path from the old name it's sent, so the lossy look-alike TEXT
 /// names the U+FFFD sibling: an unchanged name reads as a case-only rename of the sibling
-/// onto itself. (The editor sends the row's escaped name since 10f, which names the file.)
+/// onto itself. (The editor sends the row's escaped name now, which names the file.)
 #[tokio::test(flavor = "multi_thread")]
 async fn the_rename_check_reads_the_lossy_sibling_as_the_file_itself() {
     let f = fixture(true);

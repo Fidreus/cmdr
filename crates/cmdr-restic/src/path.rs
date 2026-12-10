@@ -36,7 +36,7 @@ pub(crate) enum VirtualPath {
 
 /// Classifies `path` against the view's root folder (`<repo>/Browse
 /// snapshots`) by the app path's own `strip_prefix`, so a name holding `\` or
-/// `:` stays one name on every OS. A relative `path` (only a transition-bridge
+/// `:` stays one name on every OS. A relative `path` (only a row-spelled
 /// value is one; a typed path is absolute) is read against `view_root`.
 ///
 /// `None` for a path outside the view, one that climbs (`..`), and a first
@@ -83,7 +83,7 @@ pub(crate) fn short_id_of(folder_name: &str) -> Option<&str> {
 
 /// The fixed name `name` (a repo folder, an id, the view's own name) inside
 /// `dir`, by `ListedFolder`'s join: the app path's own for a typed folder, and
-/// `Path::join`'s for a bridge folder with no canonical twin (the app's route
+/// `Path::join`'s for a row-spelled folder with no canonical twin (the app's route
 /// hands a repo on a `scheme://` parent over as `scheme:/…`; DETAILS § "App
 /// paths").
 ///
@@ -100,7 +100,7 @@ pub(crate) fn child(dir: &AppPath, name: &str) -> AppPathBuf {
 /// The text naming `name` inside `dir`, as a row or an error spells it: the
 /// app path's own join when `dir` is canonical and `name` one plain name, else
 /// the text `Path::join` made on macOS and Linux (`/` alone separates), so a
-/// bridge folder (a trailing `/`, a `scheme:/` route root) and a name a hostile
+/// row-spelled folder (a trailing `/`, a `scheme:/` route root) and a name a hostile
 /// repo stores (`a/b`, `..`) keep the row they had.
 pub(crate) fn child_text(dir: &AppPath, name: &str) -> String {
     if dir.is_canonical()

@@ -497,7 +497,7 @@ var surfaceGuardedCrates = []struct {
 		//     the retired one-side byte read. Folding the row lookup into
 		//     `set_compare_view` was the alternative; it couples a read to a write.
 		//
-		// Raised on 2026-12-07 (approved for #1225 part 3 by the lead, per David's note that
+		// Raised on 2026-12-07 (approved for the typed app path work by the lead, per David's note that
 		// day) when a session started opening by app path:
 		//
 		//   - `SubsystemItems` 139 → 141: `ViewerError::not_an_app_path`, the one wording

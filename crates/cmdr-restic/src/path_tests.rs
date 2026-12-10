@@ -12,9 +12,9 @@ fn view() -> AppPathBuf {
     app(VIEW)
 }
 
-/// A path spelled as only a transition-bridge value spells one (relative, a
+/// A path spelled as only a row-spelled value spells one (relative, a
 /// `..`, a trailing `/`), the shapes the `std::path` forms still hand in.
-fn bridge_value(text: &str) -> AppPathBuf {
+fn row_value(text: &str) -> AppPathBuf {
     cmdr_fs::app_path::AppPath::from_listed_row(text)
         .expect("a listed row")
         .into_owned()
@@ -98,7 +98,7 @@ fn a_stale_time_prefix_still_classifies_by_the_id() {
 #[test]
 fn a_relative_path_is_read_against_the_view_root() {
     assert_eq!(
-        classify(&view(), &bridge_value("latest/a.txt")),
+        classify(&view(), &row_value("latest/a.txt")),
         Some(VirtualPath::Snapshot(SnapshotRef::Latest, inner(&["a.txt"])))
     );
 }
@@ -155,14 +155,14 @@ fn the_component_name_is_stable() {
 }
 
 /// A row's text under a canonical folder is the app path's join; under a
-/// bridge folder, and for a name a hostile repo stores, it's the text
+/// row-spelled folder, and for a name a hostile repo stores, it's the text
 /// `Path::join` made on macOS and Linux.
 #[test]
 fn a_row_joins_its_folder_as_the_path_join_did() {
     assert_eq!(child_text(&view(), "latest"), format!("{VIEW}/latest"));
     assert_eq!(child_text(&app("/"), "a"), "/a");
-    assert_eq!(child_text(&bridge_value("/r/"), "a"), "/r/a");
-    assert_eq!(child_text(&bridge_value("smb:/h/s/r"), "a"), "smb:/h/s/r/a");
+    assert_eq!(child_text(&row_value("/r/"), "a"), "/r/a");
+    assert_eq!(child_text(&row_value("smb:/h/s/r"), "a"), "smb:/h/s/r/a");
     assert_eq!(child_text(&view(), "a/b"), format!("{VIEW}/a/b"));
     assert_eq!(child_text(&view(), ".."), format!("{VIEW}/.."));
     assert_eq!(child_text(&view(), "/etc"), "/etc");

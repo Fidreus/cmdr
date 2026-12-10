@@ -34,7 +34,9 @@ use super::types::{
     CompressEncryption, CompressSettings, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError,
     WriteOperationStartResult,
 };
-use super::wire_paths::{distinct_sources, start_key, start_native, start_natives, text_without_trailing_separators};
+use super::wire_paths::{
+    distinct_sources, start_key, start_native, start_native_on, start_natives, text_without_trailing_separators,
+};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::RoutedKind;
 use cmdr_fs::volume::Volume;
@@ -78,15 +80,18 @@ fn validate_leaves_for_route(
     into_zip: bool,
 ) -> Result<(), WriteOperationError> {
     let local_roots = native_roots(source_volume.as_ref(), dest_volume.as_ref());
-    let (Some((src_root, dest_root)), false) = (local_roots, into_zip) else {
+    let (Some((src_root, _)), false) = (local_roots, into_zip) else {
         return validate_transfer_leaves_at(leaves, source_paths, dest_path);
     };
-    let (native_sources, native_dest) = (start_natives(source_paths)?, start_native(dest_path)?);
+    let (native_sources, native_dest) = (
+        start_natives(source_paths)?,
+        start_native_on(dest_volume.as_ref(), dest_path)?,
+    );
     let sources: Vec<PathBuf> = native_sources.iter().map(|p| on_local_root(&src_root, p)).collect();
     validate_transfer_leaves(
         &leaves.clone().rebased(|p| on_local_root(&src_root, p)),
         &sources,
-        &cmdr_fs::volume::root_anchored(&dest_root, &native_dest),
+        &native_dest,
     )
 }
 
@@ -118,11 +123,11 @@ pub(crate) fn transfer_would_land_on_its_source(
 ) -> bool {
     match native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
         // Both local: the OS answers by `dev+ino`, on the paths the native engines walk.
-        Some((source_root, dest_root)) => match (start_native(source_path), start_native(dest_path)) {
-            (Ok(source), Ok(dest)) => super::validation::lands_on_itself(
-                &on_local_root(&source_root, &source),
-                &cmdr_fs::volume::root_anchored(&dest_root, &dest),
-            ),
+        Some((source_root, _)) => match (
+            start_native(source_path),
+            start_native_on(dest_volume.as_ref(), dest_path),
+        ) {
+            (Ok(source), Ok(dest)) => super::validation::lands_on_itself(&on_local_root(&source_root, &source), &dest),
             // A path with no native spelling never reaches the native engines: their start
             // refuses it (`wire_paths::start_native`), so nothing lands anywhere.
             _ => false,

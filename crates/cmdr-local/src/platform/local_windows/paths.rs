@@ -21,7 +21,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, NotAnAppPath};
 /// Win32 can't store (`:`, which would write an alternate data stream INSIDE another file,
 /// `*?"<>|`), a byte escape (no Windows name holds a raw byte), or a path past its ceiling is
 /// `InvalidFilename` (`VolumeError::InvalidName`); anything else (a POSIX `/x`, which Win32
-/// would read as the CURRENT drive's root, a scheme path, a bridge value) is `InvalidInput`.
+/// would read as the CURRENT drive's root, a scheme path, a row-spelled value) is `InvalidInput`.
 /// The refusal rides as the error's source (`super::super::native_refusal`, both siblings').
 pub(crate) fn native_of(path: &AppPath) -> io::Result<PathBuf> {
     path.to_native().map_err(super::super::native_refusal)

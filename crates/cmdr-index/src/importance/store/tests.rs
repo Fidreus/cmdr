@@ -761,7 +761,7 @@ fn a_pass_over_an_index_with_no_completed_scan_clears_the_stamp() {
 
 /// A visit's `path` is user data, stored as recorded: every shape a pane path takes
 /// reads back byte for byte, and a trailing `/` is its own row (a pane path never
-/// carries one; the app-path type drops it at the wire, so no new row forms). #1225.
+/// carries one; the app-path type drops it at the wire, so no new row forms).
 #[test]
 fn a_visit_path_reads_back_byte_for_byte_and_a_trailing_slash_is_its_own_row() {
     let (store, dir) = fresh_store();

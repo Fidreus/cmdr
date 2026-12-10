@@ -9,7 +9,7 @@ import (
 )
 
 // appPathTextExits are the app path types' text exits that `clippy.toml` bans: the second half
-// of the type-level gate (docs/specs/app-path-gate.md § "Half 2: the exits"). Each is the
+// of the type-level gate (crates/cmdr-fs/DETAILS.md § "Keeping it that way"). Each is the
 // value's own escaped spelling; text leaves through `wire()`.
 var appPathTextExits = []string{
 	"cmdr_fs::app_path::AppPath::as_str",

@@ -1482,16 +1482,16 @@ cut-off landing's settle in `staged_write_landing_cut_off.rs`; the generated-fil
 `staged_write_cut_off_tests.rs` beside it). Its write sites: `stream_pipe_file`, the sequential extractor, and the
 server-side copy here, plus a fresh compress and a remote zip edit's swap in `../archive_edit/`.
 
-**Typed end to end** (issue #1225): a staged write holds its final name as an `AppPathBuf` and its temp as `Temp` (in
-the leaf `staged_paths.rs`, because `recovered_name.rs` names it too, and importing it from `staged_write` closes a
-cycle through `volume::displaced_destination`): the temp's app path plus its `StagingClaim` (`cmdr_fs::staging`), which
-keeps it out of the pane while it lives. The final name comes in as an app path (`StagedWrite::begin` takes an
-`AnnouncedOnVolume`, which `staged_paths.rs::announce_app_on` makes), and `Temp::mint` names the temp by the app path's
-own split and join at the final name's canonical twin (`scratch_sibling`), so on Windows a POSIX server's `a\b` keeps
-one name and its temp is its sibling, and a Linux name that isn't UTF-8 keeps its exact bytes in its temp's name. Every
-volume call, the ledgers (`in_flight_temps`), the logs, `kept_landings` / `rescued_landings`, and `FinalizeFailure`'s
-rescued path read the app path; a text exit reads `failed_path_text` (the wire spelling). `StagedWrite::target_app` is
-the write target for the writers in `volume/` and `../archive_edit/`, announced through `EngineHost::announce_app_on`.
+**Typed end to end**: a staged write holds its final name as an `AppPathBuf` and its temp as `Temp` (in the leaf
+`staged_paths.rs`, because `recovered_name.rs` names it too, and importing it from `staged_write` closes a cycle through
+`volume::displaced_destination`): the temp's app path plus its `StagingClaim` (`cmdr_fs::staging`), which keeps it out
+of the pane while it lives. The final name comes in as an app path (`StagedWrite::begin` takes an `AnnouncedOnVolume`,
+which `staged_paths.rs::announce_app_on` makes), and `Temp::mint` names the temp by the app path's own split and join at
+the final name's canonical twin (`scratch_sibling`), so on Windows a POSIX server's `a\b` keeps one name and its temp is
+its sibling, and a Linux name that isn't UTF-8 keeps its exact bytes in its temp's name. Every volume call, the ledgers
+(`in_flight_temps`), the logs, `kept_landings` / `rescued_landings`, and `FinalizeFailure`'s rescued path read the app
+path; a text exit reads `failed_path_text` (the wire spelling). `StagedWrite::target_app` is the write target for the
+writers in `volume/` and `../archive_edit/`, announced through `EngineHost::announce_app_on`.
 
 **Why**: the conflict layer only staged a file→file Overwrite. A NEW file has no conflict, so it streamed straight to
 the destination path — and a transfer killed mid-stream left a truncated file wearing the user's real filename, which is
@@ -1817,14 +1817,14 @@ more than one volume names (`StagedWrite::begin_over_original`, a remote zip edi
 (`transfer_sides.rs`), ❌ never a prefix match against the mount table. The three homes and why the local-mount /
 volume-namespace split can't be derived: `crates/cmdr-operations/DETAILS.md` § "What the sweep does with each kind".
 
-**A volume-space record holds the app path, end to end** (#1225). `RecordPath` follows the home: `Native` for a local or
-mount home, `App` for a volume's own namespace, which is the app path the engine addressed the volume with. The log line
-is that path's `to_text`, read back through `from_text` (the serde pair; a line it refuses is skipped like a torn one),
-and the sweep runs on a `Surface` that takes its own path type (`LocalSurface` a `Path`, `VolumeSurface` an `AppPath`),
-so nothing round-trips a volume's name through `std::path`. In memory too: the volume engine's temps sit on
+**A volume-space record holds the app path, end to end**. `RecordPath` follows the home: `Native` for a local or mount
+home, `App` for a volume's own namespace, which is the app path the engine addressed the volume with. The log line is
+that path's `to_text`, read back through `from_text` (the serde pair; a line it refuses is skipped like a torn one), and
+the sweep runs on a `Surface` that takes its own path type (`LocalSurface` a `Path`, `VolumeSurface` an `AppPath`), so
+nothing round-trips a volume's name through `std::path`. In memory too: the volume engine's temps sit on
 `WriteOperationState::in_flight_volume_temps` (app paths), the local engine's on `in_flight_temps` (native), and a
 `TrackedRecord<A>` holds its producer's spelling (`in_flight_records.rs::Listed`). Why: on Windows a POSIX server's byte
-escape has no `std::path` spelling, so a bridge round trip came back as a different name. The format pins
+escape has no `std::path` spelling, so a `std::path` round trip came back as a different name. The format pins
 (`in_flight_records_format_tests.rs`) hold every line byte for byte.
 
 **A path on a removable drive is NOT local-homed**, even though it's an ordinary local path. A drive can be unplugged at
@@ -3105,7 +3105,7 @@ the sync path. **Why**: `copy_files_with_progress_inner` is sync inside `spawn_b
 async. A single generic driver would either force the sync path through a `Pin<Box<dyn Future>>` per source (allocation
 per call, no real benefit since the I/O is sync) or use a trait so gnarly that the closures stop reading as
 straight-line transfer code. Two siblings share `TransferContext` (generic over how a path is spelled: `std::path` for
-the sync driver, app paths for the async one, #1225), `TransferOutcome`, `TransferLoopOutcome`, and the
+the sync driver, app paths for the async one), `TransferOutcome`, `TransferLoopOutcome`, and the
 `emit_progress_and_status` helper — the duplication is small. `build_pre_skip_set` is the async driver's alone. For
 conflict resolution: local-FS conflicts surface mid-flight at parent directories inside `copy_single_item` (a file
 blocking `create_dir_all`), which the driver can't pre-detect via top-level `dest.get_metadata`; so the sync driver

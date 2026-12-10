@@ -16,7 +16,7 @@ fn posix(text: &str) -> AppPathBuf {
 }
 
 /// What this volume's `RemoteRoot` makes of TEXT a `std::path` caller can still hand the
-/// volume through the transition bridge (relative, `..`, empty): the same rules the typed
+/// volume through the row door (a relative path): the same rules the typed
 /// [`SftpVolume::to_remote_path`] runs, which no typed app path can spell.
 fn remote_of_text(vol: &SftpVolume, text: &str) -> Result<String, VolumeError> {
     vol.root

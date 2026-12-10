@@ -1057,7 +1057,7 @@ fn canonicalize_keeps_a_name_that_is_not_utf8() {
 
 /// The store keys app paths, so a `\` is a name character on every host: `/a\b.txt` is one
 /// file in `/`, beside a real `/a/b.txt`, and `foo\..` is a name, never a climb. On Windows
-/// a `PathBuf` key split both into a folder and a name (#1225).
+/// a `PathBuf` key split both into a folder and a name.
 #[tokio::test]
 async fn a_backslash_is_part_of_a_name_on_every_host() {
     let volume = InMemoryVolume::new("Test");

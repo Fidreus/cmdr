@@ -5,6 +5,9 @@ per-crate conversions (#1225, `docs/specs/app-path-plan.md` milestones 5–10) t
 Windows problem, and which are product bugs. It picks up where `app-path-baseline.md` stopped: that list left 407
 failures "cause unread" (their output names no cause), and this note reads them.
 
+A dated record: the app path effort has since shipped and its plan is wiped, so its milestones named below are
+provenance only. The design and what it fixed: `crates/cmdr-fs/DETAILS.md` § "App paths".
+
 - **The run**: `main` at `8db5b83ac4`, 2026-11-19, in `D:\src\cmdr-triage` with `CARGO_TARGET_DIR=D:\targets\triage`,
   `cargo nextest run --workspace --exclude cmdr-fsevent-stream --no-fail-fast`: 13,978 tests, 13,037 passed, 875 failed,
   66 timed out, 669 skipped (612 s of tests after a cold build). Against `app-path-baseline.md`: 3 turned green, 10

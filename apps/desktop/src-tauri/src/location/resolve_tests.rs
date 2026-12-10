@@ -235,7 +235,7 @@ fn location_input_reads_the_flat_pair_and_drops_an_empty_volume_id() {
 /// the OS) reads it, and on a local disk `link/` follows the link and `link/..` is the
 /// target's parent (`cmdr-local`'s `wire_path_shape_test.rs`). The app-path type flips
 /// this at the boundary: a trailing `/` dropped, a `..` resolved by the volume or
-/// refused. #1225.
+/// refused.
 #[test]
 fn a_trailing_slash_and_a_dot_dot_reach_the_volume_as_typed_today() {
     for path in [

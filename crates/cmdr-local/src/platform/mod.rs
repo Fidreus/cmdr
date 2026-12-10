@@ -61,7 +61,7 @@ pub type LocalVolume = LocalWindowsVolume;
 /// spell or store (another alphabet's escape, `:` and the rest of Win32's forbidden
 /// characters, NUL) or a path past its ceiling is `InvalidFilename`, so
 /// `VolumeError::InvalidName`; anything else (a scheme path, a path shaped for the other OS, a
-/// bridge value) is `InvalidInput`.
+/// row-spelled value) is `InvalidInput`.
 pub(crate) fn native_refusal(why: cmdr_fs::app_path::NativeRefusal) -> io::Error {
     use cmdr_fs::app_path::NativeRefusal;
     let kind = match why {
@@ -84,7 +84,7 @@ const _: fn(&AppPath, &AppPath) -> io::Result<()> = rename_local_exclusive_at;
 
 // The constructors every `LocalVolume` caller uses, with one signature on every OS, so a
 // site written on one OS builds on the other. The `_at` forms take the root as an app path;
-// the native ones go once their callers move (plan milestones 10a–10d).
+// the native ones take a `PathBuf` root.
 const _: fn(String, PathBuf, VolumeHost) -> LocalVolume =
     |name, root, host| LocalVolume::local_folder(name, root, host);
 const _: fn(String, PathBuf, MountClass, VolumeHost) -> LocalVolume =
@@ -107,7 +107,7 @@ const _: fn(LocalVolume, crate::reading::ListingHook) -> LocalVolume = |volume, 
 /// silent and unrecoverable.
 ///
 /// Takes native paths (on Windows either spelling, `C:\x` or the app path's `C:/x`); its
-/// callers move to [`rename_local_exclusive_at`] with their crate (plan milestone 10a).
+/// typed callers use [`rename_local_exclusive_at`].
 pub use imp::rename_local_exclusive;
 
 /// [`rename_local_exclusive`] of two app paths, crossing to the OS at `AppPath::to_native`.

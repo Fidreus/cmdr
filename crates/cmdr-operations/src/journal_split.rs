@@ -17,7 +17,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic, PathFlavor, is_sche
 /// The engine's ends are still `std::path` values, so each crosses here once, through
 /// `from_native`, a name that isn't Unicode text (or holds an escape-range code point)
 /// with its escape, so the row names that file losslessly. One it refuses keeps the text it
-/// always had ([`bridge_split`]): a relative or `..` path, and a remote volume's `sftp://…`
+/// always had ([`std_split`]): a relative or `..` path, and a remote volume's `sftp://…`
 /// or, on Windows, POSIX `/device/…` text, which isn't a native path. On macOS and Linux an absolute
 /// Unicode path's app text IS its native text, so those rows keep every byte
 /// (`journal_split_tests.rs`).
@@ -28,7 +28,7 @@ pub(super) fn journal_split(path: &Path) -> (String, String) {
     {
         return split;
     }
-    bridge_split(&separated(path))
+    std_split(&separated(path))
 }
 
 /// [`journal_split`] for an end the volume engine holds as an app path, which it
@@ -46,7 +46,7 @@ pub(super) fn journal_split_app(path: &AppPath) -> (String, String) {
 /// [`journal_split_app`] as a `host` build splits it, whatever this build's host is (so
 /// every OS tests both).
 fn journal_split_app_as(path: &AppPath, host: PathFlavor) -> (String, String) {
-    // Canonical only: a bridge value still spelled natively (`C:\x\f.txt`, a Windows
+    // Canonical only: a row-spelled value still spelled natively (`C:\x\f.txt`, a Windows
     // suite's root) holds its `\` as separators, which `journal_split` reads as such.
     if host == PathFlavor::Windows && path.wire().contains('\\') && path.is_canonical() {
         let name = path
@@ -67,7 +67,7 @@ fn journal_split_app_as(path: &AppPath, host: PathFlavor) -> (String, String) {
     ))
 }
 
-/// [`bridge_split`] of `text` as a POSIX `std::path`, by text: the last name after the last `/`,
+/// [`std_split`] of `text` as a POSIX `std::path`, by text: the last name after the last `/`,
 /// and the folder before it with its trailing `/` dropped (`/` for a name under the root, an
 /// empty folder and name for the root itself). A name holding an escape keeps it, where the
 /// lossy `std::path` split spelled U+FFFD.
@@ -86,7 +86,7 @@ fn text_split(text: &str) -> (String, String) {
     }
 }
 
-/// A volume engine's bridge path as `/`-separated text. On Windows `std::path` joined its
+/// A volume engine's `std::path` end as `/`-separated text. On Windows `std::path` joined its
 /// names with `\`, and a `std::path` end the engine hands here holds no name with one (the
 /// ends it joins typed, where `\` is a name character, come through [`journal_split_app`]),
 /// so every `\` separates: a cross-volume move's `/photos\sub\b.txt` stores under
@@ -135,7 +135,7 @@ fn app_split(path: AppPathBuf) -> (String, String) {
 mod journal_split_tests;
 
 /// The split every row had before ends were typed: `std::path`'s, as lossy text.
-fn bridge_split(path: &Path) -> (String, String) {
+fn std_split(path: &Path) -> (String, String) {
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

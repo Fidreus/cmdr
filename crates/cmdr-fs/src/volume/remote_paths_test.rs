@@ -212,6 +212,7 @@ fn a_volume_at_the_server_root_reaches_everything_through_the_prefix() {
 #[test]
 fn a_path_anchored_by_the_app_still_lands_where_the_pane_says() {
     let root = rooted_at("/srv/data");
+    // allowed-native-text: pins the std::path helper on this very text
     let app_root = PathBuf::from(&*root.app_root().wire());
     let anchored = crate::volume::root_anchored(&app_root, Path::new("photos/trip.jpg"));
     assert_eq!(
@@ -422,10 +423,10 @@ fn app(text: &str) -> &AppPath {
     AppPath::from_normalized(text).unwrap_or_else(|why| panic!("{text:?}: {why}"))
 }
 
-/// The typed root is the bridged root's place, canonical: a server-rooted volume ends in
+/// The typed root is the `std::path` root's place, canonical: a server-rooted volume ends in
 /// the scheme root's `/`, and an NFS export's trailing `/` goes.
 #[test]
-fn the_typed_root_names_the_same_place_as_the_bridged_one() {
+fn the_typed_root_names_the_same_place_as_the_std_path_one() {
     assert_eq!(
         rooted_at("/srv/data").app().map(AppPath::as_str),
         Ok("sftp://test_user_1@testnas.local:22/srv/data")

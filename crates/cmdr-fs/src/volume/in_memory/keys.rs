@@ -173,7 +173,7 @@ pub(super) fn under_slash(path: &AppPath) -> AppPathBuf {
 }
 
 /// `rel`'s names under `base`: the typed multi-name join, else one name at a time as
-/// a listed folder joins them (a bridge `base` with no canonical twin joins by text,
+/// a listed folder joins them (a row-spelled `base` with no canonical twin joins by text,
 /// as `Path::join` did). `None` for a name `base` can't hold.
 pub(super) fn join_tail(base: &AppPath, rel: &RelativeAppPath) -> Option<AppPathBuf> {
     if let Ok(joined) = base.join_relative(rel) {

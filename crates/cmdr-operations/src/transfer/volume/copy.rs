@@ -38,7 +38,7 @@ use super::super::super::types::{
     CancelRollback, SpaceShortfall, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteOperationConfig,
     WriteOperationError, WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteProgressEvent,
 };
-use super::super::super::wire_paths::{start_native, start_natives};
+use super::super::super::wire_paths::{start_native_on, start_natives};
 use super::super::dest_name_index::DestNameIndex;
 use super::super::transfer_driver::{LeafProgressLedger, build_pre_skip_set};
 use super::super::volume_outage::through_outages;
@@ -190,17 +190,18 @@ impl crate::Operations {
             );
 
             // The native engine takes `std::path` values: the start's crossing, made once
-            // (`wire_paths::start_native`). The streaming engine takes the app paths.
-            let (source_natives, dest_native) = (start_natives(&source_paths)?, start_native(&dest_path)?);
-            // Convert relative paths to absolute paths. The dest is ANCHORED, not
-            // joined: the IPC boundary already anchors what the transfer dialog
-            // sends, and a raw join would re-root an absolute dest under itself
-            // (`/Volumes/USB/sub` → `/Volumes/USB/Volumes/USB/sub`).
+            // (`wire_paths::start_native`). The streaming engine takes the app paths. The dest is
+            // ANCHORED under its volume's root (`start_native_on`), not joined: the IPC boundary
+            // already anchors what the transfer dialog sends, and a raw join would re-root an
+            // absolute dest under itself (`/Volumes/USB/sub` → `/Volumes/USB/Volumes/USB/sub`).
+            let (source_natives, absolute_dest) = (
+                start_natives(&source_paths)?,
+                start_native_on(dest_volume.as_ref(), &dest_path)?,
+            );
             let absolute_sources: Vec<PathBuf> = source_natives
                 .iter()
                 .map(|p| super::on_local_root(&src_root, p))
                 .collect();
-            let absolute_dest = cmdr_fs::volume::root_anchored(&dest_root, &dest_native);
 
             // Convert VolumeCopyConfig to WriteOperationConfig, preserving preview_id
             // and the pre-flight conflict list so local↔local copies get the same
@@ -1416,7 +1417,7 @@ pub(super) mod wedge_test_support;
 /// Whether `dest` is `source` or sits under it, for the same-volume
 /// dest-inside-source guard (`preflight::refuse_destination_inside_source`), shared by
 /// copy and the same-volume move. Compared name by name under one root, as `Path` compares
-/// components: a guard refuses at least what it did, a volume-relative bridge value (a share
+/// components: a guard refuses at least what it did, a volume-relative row-spelled value (a share
 /// suite's `A/sub`) included, which the app path's own `starts_with` places under nothing.
 pub(super) fn at_or_under(dest: &AppPath, source: &AppPath) -> bool {
     if dest.root() != source.root() {

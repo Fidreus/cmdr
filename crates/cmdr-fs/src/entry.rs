@@ -469,8 +469,8 @@ impl FileEntry {
 
     /// [`Self::from_listed_text`] for one row of a backend's LISTING: a row no row can hold (a
     /// hostile server's `..`, a name holding a `/`) is skipped, counted
-    /// ([`skipped_listed_rows`]), and logged, ❌ never failing the whole folder. Loud rule 2's
-    /// counted skip (`docs/specs/app-path-plan.md`); the walk's own refusal stays behind it as
+    /// ([`skipped_listed_rows`]), and logged, ❌ never failing the whole folder. Never lossy past
+    /// the OS boundary, so a counted skip (`crates/cmdr-fs/DETAILS.md` § "App paths"); the walk's own refusal stays behind it as
     /// defense in depth. A one-row answer takes [`Self::from_listed_text`] and
     /// [`NotARow::into_volume_error`] instead.
     pub fn listed_or_skipped(name: &str, path: &str, is_dir: bool, is_symlink: bool) -> Option<Self> {

@@ -4,7 +4,7 @@
 //! including the ones that look wrong (each says so): converting a helper to the typed
 //! app path must keep these answers, or flip one on purpose in its own commit.
 //!
-//! Unix only: on Windows these helpers run `std::path`'s Windows rules, the bug #1225
+//! Unix only: on Windows these helpers run `std::path`'s Windows rules, the bug the typed path
 //! removes, so their Windows answers are the type's targets, not today's.
 #![cfg(unix)]
 

@@ -9,7 +9,7 @@
 //! A name that isn't Unicode text (a Linux name that isn't UTF-8, a Windows name holding an
 //! unpaired surrogate) is spelled losslessly (`AppNameBuf::from_native_os`'s escape), so its row
 //! names it exactly and `FileEntry.name == path.file_name()`. A folder the reader can't spell as
-//! a canonical app path (a transition-bridge value: `/x/link/..`, a trailing `/`) keeps its OS
+//! a canonical app path (a row-spelled value: `/x/link/..`, a trailing `/`) keeps its OS
 //! path's own text, each name spelled losslessly (`AppPathBuf::from_native_row`).
 
 use std::borrow::Cow;
@@ -82,7 +82,7 @@ impl Named {
 }
 
 /// Whether rows may spell entries under `app` by the app path's own join: it's canonical (a
-/// bridge value's text isn't the place it names). An escape is fine: it's the name's lossless
+/// row-spelled value's text isn't the place it names). An escape is fine: it's the name's lossless
 /// spelling.
 pub(crate) fn rows_can_carry(app: &AppPath) -> bool {
     app.is_canonical()

@@ -676,7 +676,7 @@ mod tests {
             "{home:?}"
         );
         let slashed = AppPath::from_listed_row("/src/a.txt/")
-            .expect("a bridge spelling")
+            .expect("a row spelling")
             .into_owned();
         let slashed = validate_transfer_leaves_at(&at_home, &[slashed, typed("/src/b.txt")], &typed("/dst"));
         assert!(slashed.is_ok(), "{slashed:?}");

@@ -7,7 +7,8 @@ already exist.
 
 Planned 2026-11-04 at `7a199a9705`. Tracking issue: [#942](https://github.com/getcmdr/cmdr/issues/942) (its latest
 checkpoint comment has the readiness numbers). Phases 0–5 are done; their shape lives in the colocated docs each task
-line names. App paths: `docs/specs/app-path-plan.md`. Linux precedent: `docs/notes/linux-gaps-2026-08-10.md`.
+line names. App paths (shipped, #1225): `crates/cmdr-fs/DETAILS.md` § "App paths". Linux precedent:
+`docs/notes/linux-gaps-2026-08-10.md`.
 
 ## The architectural wins
 
@@ -48,8 +49,10 @@ Settled (each one's why lives where named):
 - **D1. The path model** (David, 2026-11-04): every local path on Windows is an absolute forward-slash path whose first
   component names its root (`C:/Users/test_user_1`, `//server/share/x`); each drive and UNC share is its own volume;
   backslashes exist only inside the Windows local backend and the one display formatter; case sensitivity is a
-  per-volume property. Why and the rejected options (volume-relative paths, native `\` on the wire, MSYS `/c/`):
-  `apps/desktop/src/lib/path/DETAILS.md` and `crates/cmdr-fs/DETAILS.md` § "App paths".
+  per-volume property. Shipped: the typed app path (D6) carries the model through all Rust code, and backslashes appear
+  only at the native crossings (`to_native`) and the display formatter. Why and the rejected options (volume-relative
+  paths, native `\` on the wire, MSYS `/c/`): `apps/desktop/src/lib/path/DETAILS.md` and `crates/cmdr-fs/DETAILS.md` §
+  "App paths".
 - **D2. MTP ships on Windows** (David, 2026-11-04), through `mtp-rs`'s WPD COM backend. `mtp-rs` picks it automatically
   behind its high-level `mtp::` API, with no driver install (verified on a Pixel 9 Pro XL, per its README), and
   `cmdr-mtp` uses only that API, never the USB-only `ptp::` layer. Windows' MTP driver can stall any call for 5–6
@@ -67,8 +70,9 @@ Settled (each one's why lives where named):
   menus in-page too, access keys as underlines, full ARIA, and the accepted limit that a menu can't extend past the
   window. Task 63; evidence and rejected options (XAML Islands, muda's native bar):
   `docs/notes/windows-port/menu-model.md` and `docs/notes/windows-port/menu-spike.md` § Decision.
-- **D6. App paths are a type** (David, 2026-11-18, #1225 option a): `docs/specs/app-path-plan.md`. (Numbered D6 because
-  the menu model's branch already held D5.)
+- **D6. App paths are a type** (David, 2026-11-18, #1225 option a). Shipped: every `Volume` method, `FileEntry`, and IPC
+  carrier holds a typed `AppPath`, and the transition bridge is gone; design, decisions, and the checks that keep it:
+  `crates/cmdr-fs/DETAILS.md` § "App paths". (Numbered D6 because the menu model's branch already held D5.)
 - **D7. The Group Policy key** (David, 2026-11-18): `SOFTWARE\Policies\Rymd\Cmdr`, settled for good. Canonical:
   `apps/desktop/src-tauri/src/managed_policy/DETAILS.md` § The Windows registry keys.
 - **D8. Volume ids on Windows** (David, 2026-11-18): a volume's id is the disk's identity, its root only its address (a
@@ -141,8 +145,8 @@ owns its real body. Remove a line when its body lands.
 - `cmdr-operations` tests on Windows: 65 test files that drive `LocalPosixVolume`, POSIX modes, or errnos are
   `#![cfg(unix)]` (three single cells too), and `lib.rs` allows `dead_code` and `unused_imports` in a Windows test build
   for the fixtures only they use. Each file un-gates as `LocalWindowsVolume` grows.
-- Tests ignored on Windows by issue: 24 app-path tests in `cmdr-fs` (#1225, app paths through `std::path`) and one
-  `sqlite_util` deletion test (#1226). `cmdr-index`'s suite isn't green there yet: 158 of 1,911 fail, filed as #1232.
+- Tests ignored on Windows by issue: one `sqlite_util` deletion test (#1226). The app-path ignores (#1225) are gone with
+  the typed app path. `cmdr-index`'s suite isn't green there yet: 158 of 1,911 fail, filed as #1232.
 - The drive table on Windows (`volumes/platform/windows/`), task 39a: read at startup, on each switcher refresh, and
   whenever the drive watcher (`volumes/platform/windows/watcher/`) hears a drive come or go, which also lets go of a
   drive's handles on Windows' removal query (`volumes/DETAILS.md` § "Windows: drive arrival and removal"). A mapped
@@ -162,7 +166,7 @@ owns its real body. Remove a line when its body lands.
   the build fails once nothing's dead and the line can go.
 - App tests on Windows: 31 test files are `#![cfg(unix)]` and 36 more gate their POSIX-only cells (and helpers) with
   `#[cfg(unix)]`, each for `LocalPosixVolume`, POSIX modes, inodes, `libc` errnos, or `std::os::unix`. Each un-gates as
-  `LocalWindowsVolume` grows (task 35) or app paths go through the volume (#1225).
+  `LocalWindowsVolume` grows (task 35).
 
 ## Task list
 
@@ -223,8 +227,9 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
 
 34. [M] Windows. Done (2026-11-18, D8): the multi-root path model in the app, a volume per drive, folder mount, and
     mapped share, path resolution for any drive and UNC path, and each volume's last roots saved across sessions
-    (`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "Windows: a volume per drive"). Left for later tasks: arrival and
-    removal (39), a mapped share's direct-SMB upgrade (45), and the mount table's identity and space readers (35).
+    (`apps/desktop/src-tauri/src/volumes/DETAILS.md` § "Windows: a volume per drive"); the typed app path under it
+    shipped too (D6, `crates/cmdr-fs/DETAILS.md` § "App paths"). Left for later tasks: arrival and removal (39), a
+    mapped share's direct-SMB upgrade (45), and the mount table's identity and space readers (35).
 35. [L] Windows. `LocalWindowsVolume` in `cmdr-local`, a sibling of `LocalPosixVolume`. Needs 9, 10, 34. **Mostly real**
     (shape: `crates/cmdr-local/DETAILS.md` § "The Windows sibling"; the lister's numbers:
     `docs/notes/windows-port/windows-lister-2026-11.md`): app paths through `\\?\`, the find-data lister, the no-replace
@@ -250,8 +255,9 @@ Each lands behind a seam from Phases 1–5, verified on the Windows lane (task 5
     (`TrashRefusalKind::InUse`, `FileInUse`), the per-file guard refusing an overwrite it can't tell from its source
     (`CantTellIfSameFile`, #1291), local copies landing on the real desktop, and the honest `Unknown`-identity rule
     (`cmdr_fs::file_identity` module docs, `transfer/DETAILS.md` § "Self-collision"): a copy or move onto a name it
-    can't tell from its source asks, and the replace refuses. Left, in data-safety order:
-    - The rest of the local engine's app paths (#1225).
+    can't tell from its source asks, and the replace refuses. The local engine's app paths shipped (#1225): a local
+    start crosses into the native engines typed (`crates/cmdr-operations/CLAUDE.md`, `wire_paths::start_native`). Left,
+    in data-safety order:
     - The `CopyFileExW` strategy: built (`transfer/DETAILS.md` § "Copy + move semantics", Copy strategy selection),
       pinned on the CI Windows lane; left is the real-desktop pass (ReFS / Dev Drive block clone, SMB offload, an EFS
       file, a FAT32 stick with streams, a long path).

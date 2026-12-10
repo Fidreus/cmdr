@@ -127,8 +127,8 @@ impl DemoTree {
             .filter(|e| e.kind == DemoKind::Dir)
             .map(|e| e.path.as_str())
             .collect();
-        // The page's paths are app text, read through the listed-row door: the bridge's
-        // value for them, so the arithmetic answers as `Path`'s did (an empty or climbing
+        // The page's paths are app text, read through the listed-row door, so
+        // the arithmetic answers as `Path`'s did (an empty or climbing
         // path is a bad one).
         let app_root = AppPath::from_listed_row(&self.root).ok();
         let mut seen = HashSet::new();

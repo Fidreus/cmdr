@@ -9,7 +9,7 @@
 //!   conversion away from `std::path` must keep every row's answer, or flip it on purpose
 //!   in its own commit (the rows with a `note`). ❌ Never edit a `std` cell to green a
 //!   conversion. Unix only: on Windows `std::path` applies Windows rules, the very bug
-//!   #1225 removes.
+//!   the typed path removes.
 //! - **`target`** (or `refused`) is the typed app path's answer (`crate::app_path`),
 //!   asserted against the type itself on every OS, every row.
 

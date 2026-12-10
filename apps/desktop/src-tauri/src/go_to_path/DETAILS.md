@@ -7,8 +7,7 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the decision rationale an
 - **The backend owns all path resolution; the frontend is a thin presenter.** One `resolve` call serves three callers:
   the live as-you-type warning, the actual jump, and the clipboard-prefill check. A single resolution path means the
   preview and the action can never drift (AGENTS.md principle 3, "smart backend, thin frontend").
-- **`..` means what the volume holding the path means** (decided in the app-path plan's review round 2, landed in 10c,
-  #1225; David's OK 2026-11-21). The rule and its cells: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it".
+- **`..` means what the volume holding the path means** (David's OK 2026-11-21). The rule and its cells: `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it".
   - A relative input's LEADING `..`s step up from the pane's folder by text, clamped at the root, as the pane's own
     `..` row and a shell's `cd ..` do: "up from where I am". From a pane inside `/x/link`, `../y` is `/x/y`.
   - Every other `..` asks the volume through `Volume::parent_for_dot_dot`. The local POSIX disk and SFTP answer the
@@ -54,7 +53,7 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the decision rationale an
 - **A detached stat on a hung mount outlives its resolve.** Each resolve that hits one leaves one blocking-pool thread
   parked in `metadata` / `readlink` until the mount answers (the deadline short-circuits the rest of that resolve). The
   preview is debounced (200 ms) and drops a superseded answer, but the backend work isn't canceled, so steady typing
-  over a dead mount parks about one thread per pause. Same as before 10c; a per-mount "known hung" breaker would cap it.
+  over a dead mount parks about one thread per pause. Same as it always was; a per-mount "known hung" breaker would cap it.
 - **A remote pane's relative input classifies through its volume** (`is_directory`), a local path through `metadata`.
 - **Recents rides on the shared `crate::recents` list.** This module supplies the entry shape, the dedupe key (the
   resolved path string), and the cap; the file, dedupe, eviction, and quarantine are shared with Search and Selection.

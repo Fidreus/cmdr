@@ -4,8 +4,6 @@
 //! `crates/cmdr-listing/src/host/overlays_test.rs`; the walker-exposure consequences in
 //! `walker_exposure_tests.rs`.
 
-// #1225: the overlay's `applies_to` matches `std::path` paths on a `/`-rooted volume; un-gates with app-path plan milestone 10c.
-#![cfg(unix)]
 #![cfg(test)]
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};

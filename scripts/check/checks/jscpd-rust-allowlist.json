@@ -14,7 +14,7 @@
     },
     "crates/cmdr-adb/src/volume/volume_impl.rs ↔ crates/cmdr-webdav/src/volume/volume_impl.rs": {
       "lines": 108,
-      "reason": "`Volume` trait-method signatures delegating in one line, in five blocks: `list_directory*`, the read path (`open_read_stream*`, `read_range`), the write path's `create_*`, `delete` / `rename`, and `notify_mutation` beside the three `scan_for_*`. Every body is `self.noting(self.*_impl(..))` or a call straight into `cmdr_fs::volume` (`patching`, `scan_walk`). The app-path conversion (#1225) removed ADB's bridge preludes, which had kept the bodies apart since WebDAV converted. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: a macro emitting trait methods costs more lines than it removes and hides every one from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself."
+      "reason": "`Volume` trait-method signatures delegating in one line, in five blocks: `list_directory*`, the read path (`open_read_stream*`, `read_range`), the write path's `create_*`, `delete` / `rename`, and `notify_mutation` beside the three `scan_for_*`. Every body is `self.noting(self.*_impl(..))` or a call straight into `cmdr_fs::volume` (`patching`, `scan_walk`). Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: a macro emitting trait methods costs more lines than it removes and hides every one from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself."
     },
     "crates/cmdr-demo/src/operations_host/volumes.rs ↔ crates/cmdr-operations/src/host/volumes.rs": {
       "lines": 16,
@@ -22,7 +22,7 @@
     },
     "crates/cmdr-fs/src/volume/conformance/metadata.rs ↔ crates/cmdr-fs/src/volume/conformance/modification_date.rs": {
       "lines": 17,
-      "reason": "Two contract cases' shared fixture setup (assert the folder is absent, create it, write one file into it): the trait's flip to app paths (#1225) bridged each `Volume` call (`&AppPath::legacy_unchecked(dir)`), and rustfmt's longer lines made the two setups token-identical. The bridges go when `cmdr-fs` speaks app paths internally (milestone 5); if the setup still matches then, extract it into a conformance helper."
+      "reason": "Two contract cases' shared fixture setup (assert the folder is absent, create it, write one file into it), token-identical. TODO: extract it into a conformance helper next time either case changes."
     },
     "crates/cmdr-git/src/volume.rs ↔ crates/cmdr-restic/src/volume.rs": {
       "lines": 21,
@@ -46,11 +46,11 @@
     },
     "crates/cmdr-mtp/src/volume/volume_impl.rs ↔ crates/cmdr-smb/src/volume/volume_impl.rs": {
       "lines": 19,
-      "reason": "`Volume` trait-method signatures with one-line bodies, not logic: `supported_dates` answering `CREATED`, `supports_export`, and `scan_for_copy` delegating to an inherent `*_impl`. Both backends' bodies lost their app-path bridge preludes (#1225), which left the signatures token-identical. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: folding them takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation."
+      "reason": "`Volume` trait-method signatures with one-line bodies, not logic: `supported_dates` answering `CREATED`, `supports_export`, and `scan_for_copy` delegating to an inherent `*_impl`. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: folding them takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation."
     },
     "crates/cmdr-nfs/src/volume/volume_impl.rs ↔ crates/cmdr-s3/src/volume/volume_impl.rs": {
       "lines": 13,
-      "reason": "`Volume` / `ScanSource` trait boilerplate the flip to app paths (#1225) made token-identical: a one-line delegation behind the same two-line bridge prelude (`let path_std = path.as_std_legacy(); let path: &Path = &path_std;`) in each backend. Folding it takes a macro emitting trait methods, and the prelude goes as each crate converts (milestones 5–10e), which brings the pair back under."
+      "reason": "`Volume` / `ScanSource` trait boilerplate, token-identical: a one-line delegation in each backend. Folding it takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition."
     },
     "crates/cmdr-nfs/src/volume/volume_impl.rs ↔ crates/cmdr-sftp/src/volume/volume_impl.rs": {
       "lines": 15,
@@ -58,7 +58,7 @@
     },
     "crates/cmdr-nfs/src/volume/volume_impl.rs ↔ crates/cmdr-webdav/src/volume/volume_impl.rs": {
       "lines": 140,
-      "reason": "`Volume` trait-method signatures delegating in one line, in five blocks: `open_read_stream` / `open_read_stream_at_offset` / `read_range`, the write path's `create_file` / `create_directory` / `create_directory_all` with their capability predicates, `delete` / `rename`, and `notify_mutation` beside the three `scan_for_*`. Every body is `Box::pin(self.noting(self.*_impl(..)))` or a call straight into `cmdr_fs::volume` (`patching`, `scan_walk`); the connection lifecycle behind `noting` is already the shared `http_session`. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: a macro emitting trait methods costs more lines than it removes and hides every one from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself. The `Volume` trait's flip to app paths (#1225) grew it: each flipped method gained the same two-line bridge prelude (`let path_std = path.as_std_legacy(); let path: &Path = &path_std;`) or bridged argument, which made neighbouring trait methods token-identical across backends. Those go as each crate converts (milestones 5–10e)."
+      "reason": "`Volume` trait-method signatures delegating in one line, in five blocks: `open_read_stream` / `open_read_stream_at_offset` / `read_range`, the write path's `create_file` / `create_directory` / `create_directory_all` with their capability predicates, `delete` / `rename`, and `notify_mutation` beside the three `scan_for_*`. Every body is `Box::pin(self.noting(self.*_impl(..)))` or a call straight into `cmdr_fs::volume` (`patching`, `scan_walk`); the connection lifecycle behind `noting` is already the shared `http_session`. Same trade as the `cmdr-sftp` ↔ `cmdr-webdav` entry: a macro emitting trait methods costs more lines than it removes and hides every one from `codegraph_search` and go-to-definition. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself."
     },
     "crates/cmdr-operations/src/archive_edit/copy_into.rs ↔ crates/cmdr-operations/src/archive_edit/move_out.rs": {
       "lines": 16,
@@ -70,15 +70,15 @@
     },
     "crates/cmdr-s3/src/volume/volume_impl.rs ↔ crates/cmdr-sftp/src/volume/volume_impl.rs": {
       "lines": 15,
-      "reason": "`Volume` / `ScanSource` trait boilerplate the flip to app paths (#1225) made token-identical: a one-line delegation behind the same two-line bridge prelude (`let path_std = path.as_std_legacy(); let path: &Path = &path_std;`) in each backend. Folding it takes a macro emitting trait methods, and the prelude goes as each crate converts (milestones 5–10e), which brings the pair back under."
+      "reason": "`Volume` / `ScanSource` trait boilerplate, token-identical: a one-line delegation in each backend. Folding it takes a macro emitting trait methods, which costs more lines than it removes and hides them from `codegraph_search` and go-to-definition."
     },
     "crates/cmdr-s3/src/volume/volume_impl.rs ↔ crates/cmdr-webdav/src/volume/volume_impl.rs": {
       "lines": 147,
-      "reason": "`Volume` trait-method signatures delegating in one line (`list_directory*`, `supported_dates`, the read path's `open_read_stream*` (with `open_read_stream_with_hint`) / `read_range`, the write path's `create_*` / `delete` / `rename` / `notify_mutation`, the copy scans, the lifecycle hooks into `cmdr_fs::volume::http_session`, and `reconnect_with_credentials` / `remember_sign_in` taking a `SignIn`), the same trade the `cmdr-sftp` ↔ `cmdr-webdav` entry describes: a macro emitting trait methods costs more than it saves and hides them from symbol search. The connection lifecycle behind them (`noting`, the reconnect, the state) is already shared. Revisit when a body stops being a one-line delegation. The `Volume` trait's flip to app paths (#1225) grew it: each flipped method gained the same two-line bridge prelude (`let path_std = path.as_std_legacy(); let path: &Path = &path_std;`) or bridged argument, which made neighbouring trait methods token-identical across backends. Those go as each crate converts (milestones 5–10e)."
+      "reason": "`Volume` trait-method signatures delegating in one line (`list_directory*`, `supported_dates`, the read path's `open_read_stream*` (with `open_read_stream_with_hint`) / `read_range`, the write path's `create_*` / `delete` / `rename` / `notify_mutation`, the copy scans, the lifecycle hooks into `cmdr_fs::volume::http_session`, and `reconnect_with_credentials` / `remember_sign_in` taking a `SignIn`), the same trade the `cmdr-sftp` ↔ `cmdr-webdav` entry describes: a macro emitting trait methods costs more than it saves and hides them from symbol search. The connection lifecycle behind them (`noting`, the reconnect, the state) is already shared. Revisit when a body stops being a one-line delegation."
     },
     "crates/cmdr-sftp/src/volume/volume_impl.rs ↔ crates/cmdr-webdav/src/volume/volume_impl.rs": {
       "lines": 53,
-      "reason": "`Volume` trait-method signatures, not logic: the listing and file-creation blocks, where every body is one line delegating to an inherent `*_impl`. The trait makes each backend spell the full signature out, so folding these takes a macro that emits trait methods: roughly 120 lines of macro to remove about 38 lines per backend, so the code gets no smaller, and every generated method goes invisible to `codegraph_search` and to go-to-definition. The behavior behind the signatures is already shared, in `cmdr_fs::volume` (`scan_walk`, `mkdir_all`, `patching`, `secret_store`) and `network::connect_wiring`. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself. The `Volume` trait's flip to app paths (#1225) grew it: each flipped method gained the same two-line bridge prelude (`let path_std = path.as_std_legacy(); let path: &Path = &path_std;`) or bridged argument, which made neighbouring trait methods token-identical across backends. Those go as each crate converts (milestones 5–10e)."
+      "reason": "`Volume` trait-method signatures, not logic: the listing and file-creation blocks, where every body is one line delegating to an inherent `*_impl`. The trait makes each backend spell the full signature out, so folding these takes a macro that emits trait methods: roughly 120 lines of macro to remove about 38 lines per backend, so the code gets no smaller, and every generated method goes invisible to `codegraph_search` and to go-to-definition. The behavior behind the signatures is already shared, in `cmdr_fs::volume` (`scan_walk`, `mkdir_all`, `patching`, `secret_store`) and `network::connect_wiring`. Revisit when a body stops being a one-line delegation, or when enough backends land that the macro pays for itself."
     }
   }
 }

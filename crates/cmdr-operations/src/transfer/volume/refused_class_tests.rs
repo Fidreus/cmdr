@@ -189,7 +189,7 @@ async fn a_cross_volume_move_refuses_a_name_the_destination_refuses_and_keeps_it
 ///
 /// ❗ The `\` names run on macOS and Linux only: `InMemoryVolume` keys its store by
 /// `PathBuf`, so on Windows it reads `a\b.txt` as `b.txt` in a folder `a` and can't hold
-/// both (the plan's 10f list, `in_memory.rs`); the engine's own handling is pinned on
+/// both; the engine's own handling is pinned on
 /// every host by the typed temp and journal cells. The `:` names run everywhere.
 async fn run_remote_names_case(driver: Driver, refusing: bool) {
     let at = |text: &'static str| AppPath::from_normalized(text).unwrap_or_else(|why| panic!("{text}: {why}"));

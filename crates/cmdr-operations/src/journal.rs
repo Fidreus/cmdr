@@ -297,7 +297,7 @@ pub(super) fn record_volume_transfer_source(
     // names: a POSIX server's `a\b` stays one name on Windows, where `std::path`
     // split it.
     // Only between canonical roots: a volume-relative root (a share suite's
-    // `cmdr-test-…/tree`) or another bridge value has no typed place, so its
+    // `cmdr-test-…/tree`) or another row-spelled value has no typed place, so its
     // leaves rebase by `std::path` as they always did.
     let typed_roots = source_app.is_canonical() && dest_app.is_canonical();
     if source_is_dir {

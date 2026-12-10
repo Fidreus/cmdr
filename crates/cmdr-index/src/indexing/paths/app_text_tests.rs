@@ -84,15 +84,15 @@ fn a_windows_root_holding_an_unpaired_surrogate_is_stored_as_its_escaped_spellin
     assert!(!stored_text(&path).contains('\u{FFFD}'));
 }
 
-/// A volume's root is the bridge's unnormalized text of the path its registration got
+/// A volume's root is the row-spelled text of the path its registration got
 /// (`LocalPosixVolume::on_mount`), so a mount reported as `/Volumes/X/` must still open
 /// where the OS opens it: the local walker ran there before the root was typed.
 #[cfg(unix)]
 #[test]
-fn a_bridge_root_the_os_reads_as_one_place_crosses_to_that_place() {
+fn a_row_spelled_root_the_os_reads_as_one_place_crosses_to_that_place() {
     use cmdr_fs::volume::{InMemoryVolume, Volume as _};
     use std::path::Path;
-    // `with_root` keeps its text as the bridge does, the way `LocalPosixVolume::on_mount` does.
+    // `with_root` keeps its text as spelled, the way `LocalPosixVolume::on_mount` does.
     let root_of = |text: &str| InMemoryVolume::new("Drive").with_root(text);
     for (text, native) in [
         ("/Volumes/X/", "/Volumes/X"),

@@ -135,7 +135,7 @@ async fn a_delete_of_a_folder_link_removes_the_link_and_keeps_its_target() {
 /// emptied the TARGET (data loss through a raw IPC call; this cell pinned it). The
 /// wire now drops it (`crate::wire_paths`, `80dd3735cc`), so the cell reads like the
 /// bare one above. `trailing_separator_tests.rs` holds the guard's own cells; the
-/// typed path's `from_wire` absorbs the guard in milestone 10a.
+/// typed path's `from_wire` absorbs the guard.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delete_of_a_folder_link_with_a_trailing_slash_removes_only_the_link() {
     for through_a_volume in [false, true] {
@@ -158,7 +158,7 @@ async fn a_delete_of_a_folder_link_with_a_trailing_slash_removes_only_the_link()
 /// The OS reads `link/..` as the target's parent, so `x/link/../y` names `real/y`, ❌ not the `x/y`
 /// its text suggests. No typed door spells a `..` (the row door refuses it, as `from_wire`
 /// does), so neither engine can be handed one, and nothing is deleted: re-pinned by design
-/// when the transition bridge went, where the boot disk's engine deleted `real/y`.
+/// since a typed start crosses by canonical twin, where a `std::path` start deleted `real/y`.
 #[test]
 fn a_delete_through_a_dot_dot_across_a_folder_link_has_no_typed_path() {
     let tree = LinkTree::new("wire_shape_delete_dot_dot");

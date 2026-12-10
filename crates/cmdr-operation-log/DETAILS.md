@@ -105,17 +105,17 @@ read side), which is what actually happened.
 because their data is regenerable derived state. The operation log's data is the user's history — wiping it loses
 undo-ability, which is exactly what makes the log valuable. So it migrates.
 
-**The escape mark** (`src/store/escape_mark.rs`, Decision/Why; #1225's typed app path, review 2's N7): since the app
-path's escapes went live (`cmdr_fs::app_path::ESCAPES_LIVE`, milestone 10f, one-way), a stored path's plane-16
-private-use code points mean raw bytes or units. A row written before then can hold one as LITERAL text, and read live,
-`/d/\u{10FEC3}\u{10FEA9}.txt` names `/d/é.txt`, a real, different file, so a rollback could act on it (APFS too, not
-only Linux). So the first write open with escapes live stamps one `meta` row, `escape_mark_last_literal_op_id`, the
-newest op id then on record (`INSERT OR IGNORE`: once, ever), and `stored_path_reading(conn, op_id)` answers `Literal`
-for an op at or below it (UUIDv7 ids sort by time as text) and for every op while no mark exists. A reader turns a
-stored path into an app path with `StoredPathReading::app_path`, which for `Literal` goes through
-`AppPathBuf::from_literal_store`: the file the row named, exactly. No row changes shape, so it's no migration step. ❗
-Every reader that turns a stored path into a typed path goes through it; a `from_wire` of a stored row skips the mark.
-Tag writes journal here too (`OpKind::Tag`), so they're covered.
+**The escape mark** (`src/store/escape_mark.rs`, Decision/Why): since the app path's escapes went live
+(`cmdr_fs::app_path::ESCAPES_LIVE`, one-way), a stored path's plane-16 private-use code points mean raw bytes or units.
+A row written before then can hold one as LITERAL text, and read live, `/d/\u{10FEC3}\u{10FEA9}.txt` names `/d/é.txt`, a
+real, different file, so a rollback could act on it (APFS too, not only Linux). So the first write open with escapes
+live stamps one `meta` row, `escape_mark_last_literal_op_id`, the newest op id then on record (`INSERT OR IGNORE`: once,
+ever), and `stored_path_reading(conn, op_id)` answers `Literal` for an op at or below it (UUIDv7 ids sort by time as
+text) and for every op while no mark exists. A reader turns a stored path into an app path with
+`StoredPathReading::app_path`, which for `Literal` goes through `AppPathBuf::from_literal_store`: the file the row
+named, exactly. No row changes shape, so it's no migration step. ❗ Every reader that turns a stored path into a typed
+path goes through it; a `from_wire` of a stored row skips the mark. Tag writes journal here too (`OpKind::Tag`), so
+they're covered.
 
 **The planner reads every row typed** (`src/store/rollback_unit.rs`, Decision/Why; David, 2026-11-21). `UnitReader`
 holds an op's `StoredPathReading` (read once per run) and the host's namer per volume, and turns each row into a
@@ -162,8 +162,8 @@ records as skipped with `reason` and ❌ never acts on (no pause, pace, or deepe
   (908,891) is byte-exact in its act path, inverse-row split, skip name, sweep depth, in-place test, and root rebase;
   non-canonical text (`/./`, `//`, a trailing `/`, which no journal row holds) names the same place respelled; every
   `..` or NUL row is refused. With SMB's units namer, only text holding a literal escape-range code point differs (unit
-  escapes where the host bridge spelled byte escapes); SMB decodes its own alphabet (#1310), so the volume's namer is
-  the reading that addresses the file.
+  escapes where a `std::path` caller spelled byte escapes); SMB decodes its own alphabet (#1310), so the volume's namer
+  is the reading that addresses the file.
 
 ## Case folding, not a collation
 

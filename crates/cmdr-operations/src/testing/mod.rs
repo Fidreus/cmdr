@@ -69,6 +69,7 @@ pub fn app_path_of(path: &std::path::Path) -> cmdr_fs::app_path::AppPathBuf {
 /// on Windows), else the wire text (a share's or phone's POSIX `/x` on Windows, a relative
 /// spelling), as the cell's own literals spell it.
 pub fn std_view(path: &cmdr_fs::app_path::AppPath) -> PathBuf {
+    // allowed-native-text: a double's key, as the cell's literals spell it; no OS call opens it
     crate::wire_paths::os_key(path).unwrap_or_else(|| PathBuf::from(&*path.wire()))
 }
 

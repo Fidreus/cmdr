@@ -185,7 +185,7 @@ pub(super) async fn landing_at(
     new_name: NewName,
 ) -> Result<Landing, VolumeError> {
     // Split by the app path's own arithmetic: a POSIX server's `a\b.txt` is one
-    // name on every host (#1457), and a bridge value splits as `Path` split it there.
+    // name on every host (#1457), and a row-spelled value splits as `Path` split it there.
     if let (Some(dir), Some(name)) = (dest.parent(), dest.file_name()) {
         let name = ListedName::app(name);
         return where_it_lands(dest_volume, dir, &name, folder, new_name).await;

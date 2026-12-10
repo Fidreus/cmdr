@@ -521,6 +521,17 @@ var AllChecks = []CheckDefinition{
 		Run:         RunAppPathStdBridge,
 	},
 	{
+		ID:          "desktop-rust-app-path-native-crossing",
+		Nickname:    "app-path-native-crossing",
+		DisplayName: "app-path-native-crossing",
+		App:         AppDesktop,
+		Tech:        "🦀 Rust",
+		DependsOn:   nil,
+		IsFast:      true,
+		Inputs:      inputs(rustScanInputs(KindApp, KindTool), runnerDataInputs("app-path-native-crossing-allowlist.json")),
+		Run:         RunAppPathNativeCrossing,
+	},
+	{
 		ID:          "desktop-rust-app-path-text-exit-ban",
 		Nickname:    "app-path-text-exit-ban",
 		DisplayName: "app-path-text-exit-ban",
@@ -634,7 +645,7 @@ var AllChecks = []CheckDefinition{
 		// #[tauri::command]s (clipboard, Linux-only mount commands; see ipc.rs) make a
 		// Linux or Windows regen differ, so CI runs it in the macOS lane alone
 		// (`macos-lane.yml`). It sat out of CI before that lane existed, and a
-		// day of Rust edits landed without their regen (#1225's `FileEntry` split).
+		// day of Rust edits landed without their regen (the typed `FileEntry` split).
 		DependsOn: nil,
 		Inputs:    inputs(rustCompileInputs, []string{"pnpm-lock.yaml"}),
 		Run:       RunDesktopBindingsFresh,

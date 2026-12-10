@@ -59,7 +59,7 @@ pub type Walking<'a, T> = Pin<Box<dyn Future<Output = Result<T, VolumeError>> + 
 /// hands its path straight on (`self.get_metadata(path)`). The walk joins each
 /// listed name with the app path's own `join`, the same on every OS; only the
 /// boundary's progress and recorder, which still take a `std::path`, get the
-/// bridged spelling.
+/// `std::path` spelling.
 pub trait ScanSource: Sync {
     /// One entry's type and size. The top of a walk is the only place a scan
     /// stats anything.

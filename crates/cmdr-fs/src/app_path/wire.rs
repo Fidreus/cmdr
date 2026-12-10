@@ -6,7 +6,7 @@
 //! writes, and for every value a listed row's text made (`AppPath::from_listed_row`,
 //! `AppName::from_listed_text`) it's that text byte for byte, so a carrier that held a `String`
 //! and now holds the typed value hands out the same bytes (`wire_test.rs` pins it). It's the
-//! replacement for `Display` that `docs/specs/app-path-gate.md` names: an EXIT back to text, so
+//! replacement for `Display` that `crates/cmdr-fs/DETAILS.md` § "Keeping it that way" names: an EXIT back to text, so
 //! the gate's second half bans it by type, with a reasoned `expect` at the IPC, store, and log
 //! exits.
 //!
@@ -85,7 +85,7 @@ impl AppName {
 
     /// The text this name spells natively, what an extension or a name rule reads: the
     /// name itself when it holds no escape (nearly every name), its native bytes when those
-    /// are UTF-8 (a literal escape-range code point the bridge escaped), else `None` (a
+    /// are UTF-8 (a literal escape-range code point a row spelled), else `None` (a
     /// Linux name that isn't UTF-8, a Windows unpaired surrogate), as a `std::path` name's
     /// `to_str` had none.
     pub fn native_text(&self) -> Option<Cow<'_, str>> {

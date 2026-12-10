@@ -814,8 +814,8 @@ never `Path::join`, which adds `\` on Windows.
 (with a look-alike fallback), and a transfer's `preKnownConflicts` and `destinationName` are source names. With a lossy
 name, `caf\xe9.txt` and `caf\xe8.txt` both read `caf\u{FFFD}.txt`, and a resort could move the selection to the other
 row, so a Delete hits a file the person didn't pick. That's why `FileEntry.name` carries the same spelling as the path's
-last name, escaped losslessly (escapes are live since 10f), and only shown text is lossy (`shownName`;
-`crates/cmdr-fs/DETAILS.md` § "App paths").
+last name, escaped losslessly (escapes are live), and only shown text is lossy (`shownName`; `crates/cmdr-fs/DETAILS.md`
+§ "App paths").
 
 ## One spelling per directory (`ListingPath`)
 

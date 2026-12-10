@@ -442,19 +442,20 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `start_bulk_rename` takes only backend-owned rows accepted by preflight and runs through `spawn_managed` as one
   lane-queued operation. Its dependency planner renames independent rows directly, peels acyclic chains from their free
   destination, uses one same-directory temporary per cycle, and retains one temporary for a case-only rename on a
-  case-insensitive filesystem. Local and remote drivers share the plan, so remote rename-as-copy backends don't
-  duplicate every transfer. A batch that won't start answers a typed `RenameStartError` (an unregistered volume is the
-  `WriteOperationError` a clicked copy would get, via `unregistered_source_error`), ❌ never a sentence. Cancellation
-  happens between components: a started cycle finishes or reverses before the driver observes cancellation again. It
-  journals one header and one final outcome per row. The Ask Cmdr command is the only caller, and it never receives
-  paths or names from the frontend. On a non-root volume its destinations are new names: § "Look-alike names".
-  `BulkRenameRow`'s two ends are app paths (every producer reads the source as an app path and joins the new name typed;
-  Multi-Rename, whose folder is still a `std::path` value, goes through `BulkRenameRow::in_folder`), so the plan, the
-  volume calls, the journal (`record_volume_leaf`), and the progress labels (`label_of`) read a POSIX volume's `a\b.txt`
-  as one name on every host. The look-alike check and the remote fingerprint read the row's app paths; the seams still
-  keyed by `std::path` (the local disk's calls, the local fingerprint, the announcements) take each local row's
-  `StdEnds`, crossed once per row through `wire_paths::start_native`; a remote batch announces typed
-  (`announce_app_on`), and the name-rules probe reads the folder typed (`name_rules_in`).
+  case-insensitive filesystem. The local driver (`rename/bulk.rs`) and the remote one (`rename/bulk/remote.rs`) share
+  the plan, so remote rename-as-copy backends don't duplicate every transfer. A batch that won't start answers a typed
+  `RenameStartError` (an unregistered volume is the `WriteOperationError` a clicked copy would get, via
+  `unregistered_source_error`), ❌ never a sentence. Cancellation happens between components: a started cycle finishes
+  or reverses before the driver observes cancellation again. It journals one header and one final outcome per row. The
+  Ask Cmdr command is the only caller, and it never receives paths or names from the frontend. On a non-root volume its
+  destinations are new names: § "Look-alike names". `BulkRenameRow`'s two ends are app paths (every producer reads the
+  source as an app path and joins the new name typed; Multi-Rename, whose folder is still a `std::path` value, goes
+  through `BulkRenameRow::in_folder`), so the plan, the volume calls, the journal (`record_volume_leaf`), and the
+  progress labels (`label_of`) read a POSIX volume's `a\b.txt` as one name on every host. The look-alike check and the
+  remote fingerprint read the row's app paths; the seams still keyed by `std::path` (the local disk's calls, the local
+  fingerprint, the announcements) take each local row's `StdEnds`, crossed once per row through
+  `wire_paths::start_native`; a remote batch announces typed (`announce_app_on`), and the name-rules probe reads the
+  folder typed (`name_rules_in`).
 - **Paste-as-file (`clipboard/paste_file.rs::write_payload_to_dir` over `create_numbered.rs`) runs detached under the
   instant-mutation reply deadline** (`write_payload_replying`, § "A slow instant mutation says it is still running"),
   since the payload can be a large image landing on a slow network volume. ❌ Never a bare timeout around it: that DROPS
@@ -755,12 +756,11 @@ branch.
 
 **All blocking work in `spawn_blocking`.** Never call blocking I/O on the async executor.
 
-**App paths meet `std::path` at one named helper per module** (#1225, while the starts and the landed paths still carry
-`PathBuf`s). A module that hands a volume's root or an app path to `std::path` code, a native check, or a
-`Path::display` text does it through one documented helper (`in_ledger`, `shown_root`), never an ad hoc bridge call per
-site. A local volume's root reaches the native engines at `wire_paths::native_root` (`AppPath::to_native_row`, the row
-door's exact inverse: the registry read the mount point at `from_native_row`), and a local path under it at
-`wire_paths::os_key_under`. Each goes when its module's inputs become app paths. The volume transfer engine, the volume
+**App paths meet `std::path` at one named helper per module**: a module that hands a volume's root or an app path to
+`std::path` code, a native check, or a `Path::display` text does it through one documented helper (`in_ledger`,
+`shown_root`), never an ad hoc `std::path` crossing per site. A local volume's root reaches the native engines at
+`wire_paths::native_root` (`AppPath::to_native_row`, the row door's exact inverse: the registry read the mount point at
+`from_native_row`), and a local path under it at `wire_paths::os_key_under`. The volume transfer engine, the volume
 delete, the rollback executor, and the archive edit hold app paths end to end: a text exit reads
 `transfer::volume::failed_path_text`, an OS call `AppPath::native_if_any` (or `to_native`), and a local archive's
 working copy crosses at the start's `wire_paths::start_native` (a canonical local path at its plain native spelling,
@@ -768,6 +768,14 @@ working copy crosses at the start's `wire_paths::start_native` (a canonical loca
 on Windows; the frontend's error copy shows it through `pathHtml`, so a person reads `C:\x`), ❌ never `display()`. The
 rollback executor's `InverseAct` carries the planner's app paths, so `rollback.rs` crosses only for the callees that
 still speak `std::path` (the trash bookkeeping, the listings seam, which keeps `Path::parent` as its key).
+
+**❗ Key by the plain native spelling, open by `to_native`** (Gotcha/Why, 25 Windows CI cells): `to_native` and
+`native_if_any` answer the verbatim `\\?\D:\x`, which no walk, watcher, or mount table reports, so a Locked plan, an
+announce, a reservation, or a preview compare keyed by it silently finds nothing. Key by `wire_paths::os_key` /
+`os_root_key` (`to_native_plain`). A scratch path the OS reported reads back at `wire_paths::os_reported` (the row door,
+then the canonical twin), ❌ never the row door alone. And `native_if_any` refuses a non-canonical value, which a
+volume's root can be (`local_folder` keeps a trailing `/`): cross a root at its canonical twin (`to_canonical()` first),
+or a Locked plan, a reservation, or a quarantine read silently finds nothing.
 
 **`OperationIntent` state machine.** Replaces the old `cancelled: AtomicBool` + `skip_rollback: AtomicBool` pair with a
 single atomic-backed enum, held in an `IntentCell`: `Running → RollingBack` (user clicks Rollback), `Running → Stopped`
@@ -1177,8 +1185,8 @@ format, with the host's path API limit and, on Windows, never weaker than Win32'
   `/docs/.` became a rename onto its own parent. `rename_managed` takes a `RenameTarget` (`src/rename/target.rs`), whose
   only constructor, `RenameTarget::read(text, host_reading)`, refuses the dot name first, so the desktop's command, the
   demo, and a cell (`testing::rename_target`) all meet it. The bulk run's typed rows can't end in `.` (the typed read
-  drops it, and a producer's typed join refuses `.` and `..`), and `name_rules::ends_in_dot_name` still refuses a bridge
-  value's `..` (#1229).
+  drops it, and a producer's typed join refuses `.` and `..`), and `name_rules::ends_in_dot_name` still refuses a
+  row-spelled value's `..` (#1229).
 - **One resolver for every hint.** `Operations::naming_in_folder` (blocking) is the host's door: the `get_name_rules`
   IPC command for the rename editor's, New folder's, and the transfer dialog's checks, Multi-Rename's session at open,
   Ask Cmdr's rename review (its preflight blocks `nameNotAllowed` and warns `notPortable`), and the MCP `multi_rename`

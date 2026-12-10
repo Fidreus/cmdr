@@ -208,7 +208,7 @@ mod tests {
 
     /// Every path shape a jump records comes back from disk byte for byte, and the
     /// dedupe is exact, so `/a` and `/a/` are two rows (a jump records `resolve`'s
-    /// output, which never ends in `/`; the app-path type keeps that). #1225.
+    /// output, which never ends in `/`; the app-path type keeps that).
     #[test]
     fn stored_paths_reload_byte_for_byte_and_dedupe_exactly() {
         let dir = tempfile::tempdir().expect("tempdir");

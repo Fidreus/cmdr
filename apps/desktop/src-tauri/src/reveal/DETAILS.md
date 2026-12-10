@@ -113,7 +113,7 @@ All of this is `delivery.rs`, which is macOS-only like the rest of the mechanism
 3. Park the requests in `PendingReveals`, and deliver them right away if the frontend has drained at least once.
    Delivery is one task per batch, moving the pane request by request, so two can't race for the same pane.
 4. `resolve_dot_dots` answers any `..` a path holds as the disk does (`go_to_path::AppHost::resolve_typed`, a person's
-   command line: past a symlink, the link TARGET's parent, where `ls` lands; #1225). Only the `cmdr` script sends one
+   command line: past a symlink, the link TARGET's parent, where `ls` lands). Only the `cmdr` script sends one
    (`cli/DETAILS.md`): a `file://` URL can't, since URL parsing removes dot segments first. It runs here, at delivery,
    because a cold-launch URL arrives before `setup` has registered a volume to ask. A `..` no volume answers in time
    drops its path, ❌ never a guess by the text; when nothing is left, one `RevealNotShown` says why. A path with no

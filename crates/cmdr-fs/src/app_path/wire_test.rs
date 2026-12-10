@@ -14,7 +14,7 @@ fn escape_range(c: u32) -> char {
     char::from_u32(c).expect("plane 16 private use is a scalar value")
 }
 
-/// Row path texts a listing makes: canonical, a root with its `/`, loose bridge shapes an
+/// Row path texts a listing makes: canonical, a root with its `/`, loose row shapes an
 /// archive or a Windows native row carries, and literal escape-range code points of both
 /// alphabets.
 fn row_paths() -> Vec<String> {

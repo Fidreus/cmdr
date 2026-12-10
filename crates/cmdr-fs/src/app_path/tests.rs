@@ -711,12 +711,12 @@ fn a_sorted_set_iterates_in_pathbufs_order() {
 }
 
 #[test]
-fn a_hashed_set_dedups_bridge_values_as_pathbuf_did() {
+fn a_hashed_set_dedups_spellings_as_pathbuf_did() {
     let mut set = HashSet::new();
-    set.insert(AppPath::legacy_unchecked(Path::new("/a")).into_owned());
-    assert!(!set.insert(AppPath::legacy_unchecked(Path::new("/a/")).into_owned()));
-    assert!(!set.insert(AppPath::legacy_unchecked(Path::new("/a/./")).into_owned()));
-    assert!(set.insert(AppPath::legacy_unchecked(Path::new("/a/..")).into_owned()));
+    set.insert(AppPath::os_spelling_for_test(Path::new("/a")).into_owned());
+    assert!(!set.insert(AppPath::os_spelling_for_test(Path::new("/a/")).into_owned()));
+    assert!(!set.insert(AppPath::os_spelling_for_test(Path::new("/a/./")).into_owned()));
+    assert!(set.insert(AppPath::os_spelling_for_test(Path::new("/a/..")).into_owned()));
 }
 
 /// A scheme root is ONE component, so two canonical values naming different places never
@@ -726,29 +726,29 @@ fn a_scheme_root_is_one_component() {
     assert_ne!(posix("sftp:///x"), posix("sftp://x/"));
     assert_ne!(
         posix("sftp://h/x"),
-        AppPath::legacy_unchecked(Path::new("sftp:/h/x")).into_owned()
+        AppPath::os_spelling_for_test(Path::new("sftp:/h/x")).into_owned()
     );
 }
 
-/// Equality reads text with THIS host's rules, so a set dedups bridge values as `PathBuf`
+/// Equality reads text with THIS host's rules, so a set dedups OS spellings as `PathBuf`
 /// did there: on macOS and Linux a leading `//` is a plain root; on Windows it's a share,
 /// and `\` separates as `/` does.
 #[test]
 fn equality_follows_the_hosts_path_rules() {
-    let bridged = |text: &str| AppPath::legacy_unchecked(Path::new(text)).into_owned();
+    let spelled = |text: &str| AppPath::os_spelling_for_test(Path::new(text)).into_owned();
     let windows = PathFlavor::HOST == PathFlavor::Windows;
     // `//Users` is no share on either host (std needs a server AND a share).
-    assert!(bridged("//Users") == bridged("/Users"));
-    assert_eq!(bridged("//Users/x") == bridged("/Users/x"), !windows);
+    assert!(spelled("//Users") == spelled("/Users"));
+    assert_eq!(spelled("//Users/x") == spelled("/Users/x"), !windows);
     assert_eq!(win("//srv/share/x") == posix("/srv/share/x"), !windows);
-    assert_eq!(bridged(r"C:\Users\x") == win("C:/Users/x"), windows);
-    assert_eq!(bridged(r"C:\Users\x\") == bridged(r"C:\Users\x"), windows);
+    assert_eq!(spelled(r"C:\Users\x") == win("C:/Users/x"), windows);
+    assert_eq!(spelled(r"C:\Users\x\") == spelled(r"C:\Users\x"), windows);
     for (a, b) in [
         ("//Users", "/Users"),
         (r"C:\Users\x", "C:/Users/x"),
         ("/a/./b/", "/a/b"),
     ] {
-        assert_eq!(bridged(a) == bridged(b), Path::new(a) == Path::new(b), "{a:?} {b:?}");
+        assert_eq!(spelled(a) == spelled(b), Path::new(a) == Path::new(b), "{a:?} {b:?}");
     }
 }
 
@@ -866,7 +866,7 @@ fn to_native_windows_refuses_typed() {
         assert_eq!(path.to_native_windows(), Err(refusal), "{app}");
     }
     assert_eq!(posix("/x").to_native_windows(), Err(NativeRefusal::WrongFlavor));
-    let nul = AppPath::legacy_unchecked(Path::new("C:/x/a\u{0}b"));
+    let nul = AppPath::os_spelling_for_test(Path::new("C:/x/a\u{0}b"));
     assert!(nul.to_native_windows().is_err());
 }
 
@@ -925,7 +925,7 @@ fn from_native_windows_takes_every_spelling_to_one_app_path() {
 
 /// A path the OS REPORTED names its file literally, trailing dots and spaces included: a
 /// `read_dir` under a plain root joins the stored name verbatim (`C:\x` + `dup.`), so
-/// stripping there would name `dup` beside `dup.` (review 2's N1). Only text a person typed
+/// stripping there would name `dup` beside `dup.`. Only text a person typed
 /// reads as Explorer's address bar reads it.
 #[test]
 fn a_reported_windows_path_keeps_trailing_dots_and_spaces() {
@@ -952,7 +952,7 @@ fn a_reported_windows_path_keeps_trailing_dots_and_spaces() {
 
 /// Text from a machine (an MCP tool, a deep link, a CLI argument, a stored value) names what
 /// it says, like a reported path. ❗ An agent that listed `C:\x\dup.` and asks to delete it
-/// must get `dup.` (review 2's N8).
+/// must get `dup.`.
 #[test]
 fn external_text_keeps_trailing_dots_and_spaces() {
     for text in [r"C:\x\dup.", "C:/x/dup."] {

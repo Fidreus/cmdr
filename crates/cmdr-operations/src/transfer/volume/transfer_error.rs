@@ -238,7 +238,7 @@ impl OutageFailure for PathedVolumeError {
 
 /// A path a failure names: the engine's `std::path` values, or an app path a typed body
 /// holds. [`PathedVolumeError::path`] is an app path; a `std::path` value crosses into it
-/// here, once, through the bridge (lossless: a Linux name that isn't UTF-8 keeps its exact
+/// here, once, through the native row door (lossless: a Linux name that isn't UTF-8 keeps its exact
 /// bytes), so [`failed_path_text`] gives back exactly what `display()` gave.
 pub(crate) trait FailedAt {
     /// The path as the error carries it.
@@ -743,7 +743,7 @@ fn leaf_bytes(path: &AppPath) -> usize {
 /// Whether `path`'s last component is longer than any filesystem Cmdr writes
 /// to can store (`cmdr_fs::validation::over_every_name_limit`). `path` is the failure's
 /// context text, a path the walk built, read as a listed row reads
-/// (`AppPath::from_listed_row`): for canonical text the bridge's value byte for byte, so
+/// (`AppPath::from_listed_row`): for canonical text the `std::path` value byte for byte, so
 /// the name measured is the one the volume refused; a climbing text has no name to measure.
 fn over_every_name_limit(path: &str) -> bool {
     AppPath::from_listed_row(path)

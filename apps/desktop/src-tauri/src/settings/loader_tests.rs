@@ -441,7 +441,7 @@ fn the_security_log_reads_as_on_unless_the_file_says_false() {
 
 /// The folder settings the backend reads hold app paths as the person picked them,
 /// and the loader hands each through byte for byte, trailing `/` included: the
-/// app-path type normalizes at use, ❌ never in the stored settings. #1225.
+/// app-path type normalizes at use, ❌ never in the stored settings.
 #[test]
 fn media_index_folder_settings_keep_their_bytes() {
     let folders = [

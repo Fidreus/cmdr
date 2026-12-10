@@ -471,7 +471,7 @@ impl SmbVolume {
 }
 
 /// `name` (a row's name, its app spelling) under
-/// `parent`, by `ListedFolder`'s join (a bridge parent with no canonical twin joins
+/// `parent`, by `ListedFolder`'s join (a row-spelled parent with no canonical twin joins
 /// as `Path::join` did). `None`, so no patch, for a name that isn't one plain name:
 /// the mutation already landed, and a patch is a courtesy.
 fn child_of(parent: &AppPath, name: &str) -> Option<cmdr_fs::app_path::AppPathBuf> {

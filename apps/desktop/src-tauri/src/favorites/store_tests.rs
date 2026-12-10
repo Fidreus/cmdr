@@ -659,7 +659,7 @@ fn a_claim_is_not_an_analytics_event() {
 /// A favorite's `path` is kept as the person or the app wrote it, trailing `/`
 /// included: a read gives back every spelling byte for byte, and writing that read
 /// back reproduces the file. No migration touches them; the app-path type
-/// normalizes at use time. #1225.
+/// normalizes at use time.
 #[test]
 fn stored_paths_keep_their_bytes_through_a_read_and_a_write() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -691,7 +691,7 @@ fn stored_paths_keep_their_bytes_through_a_read_and_a_write() {
 /// A stored `/a/` opens what `/a` opens: the pane hands the favorite's path to its
 /// volume as is, and the local listing of the slashed spelling is the same rows,
 /// with the same paths, as the plain one. Today's answer, which the app-path type's
-/// `from_wire` keeps by dropping the slash. #1225.
+/// `from_wire` keeps by dropping the slash.
 #[cfg(unix)] // POSIX-only: `LocalPosixVolume` reads a native temp dir as its app path.
 #[tokio::test]
 async fn a_stored_favorite_with_a_trailing_slash_lists_like_the_plain_path() {
