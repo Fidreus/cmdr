@@ -1602,8 +1602,8 @@ and reads a `C:` name as a drive, so a share path went to the wrong place there.
   door (`watcher::to_display_path`). What still bridges: `rerooted` (the registry promotes between native mount points,
   and a POSIX fixture root has no Windows spelling for `to_native`: it goes when the registry speaks app paths) and
   `testing`'s `std::path` forms the app's suites call (`hash_volume_file`, `cleanup_test_prefix`; tests here use
-  `testing::app_at` and `hash_volume_file_at`). The UNC root fold the plan names (`strip_volume_prefix`) waits for
-  Windows direct sessions, which don't exist yet: on Windows a mapped drive stays on the OS mount.
+  `testing::app_at` and `hash_volume_file`). The UNC root fold the plan names (`strip_volume_prefix`) waits for Windows
+  direct sessions, which don't exist yet: on Windows a mapped drive stays on the OS mount.
 
 **Decision**: `map_smb_error` maps `ErrorKind::InvalidName` to its own `VolumeError::InvalidName`, never the `IoError`
 catch-all **Why**: `STATUS_OBJECT_NAME_INVALID` means the server refused the NAME, so it never looked for the file and

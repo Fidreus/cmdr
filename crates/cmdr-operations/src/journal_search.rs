@@ -29,11 +29,13 @@
 
 use std::path::Path;
 
+use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, PathArithmetic};
+
 use super::host;
 pub(super) use super::host::BufferedLeaves;
 #[cfg(test)]
 pub(super) use super::host::Leaf;
-use cmdr_operation_log::types::SearchCoverage;
+use cmdr_operation_log::types::{SearchCoverage, SearchCoverageReason};
 
 /// The per-operation cap on `search_only` leaves enumerated for one top-level
 /// trash / same-FS-move item. Because the enumeration is synchronous BEFORE a
@@ -97,6 +99,77 @@ pub(super) fn persist_and_note(
     if buffered.coverage != SearchCoverage::Full {
         super::journal::note_coverage(scope, buffered.coverage, buffered.reason);
     }
+}
+
+/// [`enumerate_subtree_for_search`] for a volume's subtree held as an app path: the drive
+/// index keys a subtree by the path the OS reports, so it's asked at the plain native
+/// spelling (`wire_paths::os_key`); a path with none here has no index to ask
+/// (`index_absent`).
+pub(super) fn enumerate_subtree_for_search_at(
+    index: &dyn host::OperationIndex,
+    volume_id: &str,
+    abs_source: &AppPath,
+    cap: usize,
+) -> BufferedLeaves {
+    match super::wire_paths::os_key(abs_source) {
+        Some(native) => enumerate_subtree_for_search(index, volume_id, &native, cap),
+        None => BufferedLeaves::downgraded(SearchCoverageReason::IndexAbsent),
+    }
+}
+
+/// [`persist_and_note`] for a volume's item held as app paths: each leaf's index-relative
+/// path (native names) joins under the source and the dest by the app path's join, one
+/// `AppNameBuf::from_native_os` per name. A leaf no app path names is dropped and the
+/// coverage notes it (`search_row_incomplete`), ❌ never written as a look-alike.
+pub(super) fn persist_and_note_at(
+    scope: &super::scope::OpScope,
+    source_volume_id: &str,
+    abs_source: &AppPath,
+    dest_volume_id: &str,
+    top_level_dest: Option<&AppPath>,
+    buffered: &BufferedLeaves,
+) {
+    let mut dropped = false;
+    for leaf in &buffered.leaves {
+        let source = under(abs_source, &leaf.rel);
+        let dest = top_level_dest.map(|d| under(d, &leaf.rel));
+        let (Some(source), Some(dest)) = (source, dest.map_or(Some(None), |d| d.map(Some))) else {
+            dropped = true;
+            continue;
+        };
+        super::journal::record_volume_search_leaf(
+            scope,
+            leaf.entry_type,
+            source_volume_id,
+            &source,
+            dest.as_deref().map(|d| (dest_volume_id, d)),
+            leaf.size,
+            leaf.mtime,
+        );
+    }
+    if dropped {
+        super::journal::note_coverage(
+            scope,
+            SearchCoverage::TopLevelOnly,
+            Some(SearchCoverageReason::SearchRowIncomplete),
+        );
+    }
+    if buffered.coverage != SearchCoverage::Full {
+        super::journal::note_coverage(scope, buffered.coverage, buffered.reason);
+    }
+}
+
+/// `rel` (an index leaf's path below its subtree root, native names) under `root`, joined
+/// typed; `None` for a name no app path holds or a component that isn't a plain name.
+fn under(root: &AppPath, rel: &Path) -> Option<AppPathBuf> {
+    let mut path = root.to_owned();
+    for component in rel.components() {
+        let std::path::Component::Normal(name) = component else {
+            return None;
+        };
+        path = path.join(&AppNameBuf::from_native_os(name).ok()?).ok()?;
+    }
+    Some(path)
 }
 
 /// Test seam: a per-path canned [`BufferedLeaves`], so the trash / same-FS-move

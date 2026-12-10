@@ -154,7 +154,6 @@ fn git_portal_volume_id(repo_root: &Path) -> String {
 mod tests {
     use super::*;
     use crate::test_support::native_app_path as app;
-    use cmdr_fs::app_path::AppPath;
     use cmdr_git::test_fixtures::{Fixture, cleanup, temp_dir};
     use cmdr_local::LocalVolume;
 
@@ -195,9 +194,9 @@ mod tests {
                 "{category} must reach the portal"
             );
             // The path travels through untouched; the volume maps it itself.
-            assert_eq!(*resolved.path.as_std_legacy(), path);
+            assert_eq!(resolved.path, app(&path));
             assert_eq!(
-                *resolved.volume.expect("portal volume").root().as_std_legacy(),
+                *cmdr_operations::testing::std_view(resolved.volume.expect("portal volume").root()),
                 portal_root(&dir)
             );
         }
@@ -252,7 +251,9 @@ mod tests {
         assert_eq!(parent.name(), "Root");
         assert!(
             matches!(
-                parent.list_directory(&AppPath::legacy_unchecked(&path), None).await,
+                parent
+                    .list_directory(&cmdr_operations::testing::app_path_of(&path), None)
+                    .await,
                 Err(VolumeError::NotFound(_))
             ),
             "the pane's recovery runs on a NotFound, ❌ never on a silent empty listing"
@@ -304,7 +305,7 @@ mod tests {
         let resolved = manager.resolve("root", &app(inner.join(".git/branches/main"))).await;
         assert_eq!(resolved.routed, Some(RoutedKind::GitPortal));
         assert_eq!(
-            *resolved.volume.expect("portal volume").root().as_std_legacy(),
+            *cmdr_operations::testing::std_view(resolved.volume.expect("portal volume").root()),
             portal_root(&inner),
             "the inner repo's portal serves it"
         );

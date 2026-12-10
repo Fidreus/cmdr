@@ -189,7 +189,10 @@ async fn smb_integration_move_into_a_subfolder_addressed_the_way_the_dialog_addr
 
     // What the dialog puts on the wire, and what the boundary makes of it.
     let dialog_dest = format!("/{base}/photos");
-    let dest_path = cmdr_fs::volume::root_anchored(&smb_vol.root().as_std_legacy(), Path::new(&dialog_dest));
+    let dest_path = cmdr_fs::volume::root_anchored(
+        &cmdr_operations::testing::std_view(smb_vol.root()),
+        Path::new(&dialog_dest),
+    );
     assert_eq!(
         dest_path,
         Path::new(&share_path(&format!("{base}/photos"))),
@@ -203,7 +206,7 @@ async fn smb_integration_move_into_a_subfolder_addressed_the_way_the_dialog_addr
         "test-op-smb-dialog-dest",
         &state,
         Arc::clone(&source_vol),
-        &[super::network_transfer_test_support::start_path_on(
+        &[super::network_transfer_test_support::place_on(
             source_vol.as_ref(),
             Path::new("clip.mp4"),
         )],

@@ -8,7 +8,6 @@
 //! destination, so a landing or an undo that read the original name instead of
 //! the chosen one would touch the wrong file.
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -19,6 +18,7 @@ use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::{CollectorEventSink, Reversal, TestOperationLog};
 use cmdr_operations::{OperationEventSink, Operations, TransferLeaves, VolumeCopyConfig};
 
+use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{budget, clean_deep, read_all};
 use crate::file_system::volume::manager::get_volume_manager;
 use crate::test_support::TestDir;
@@ -150,7 +150,7 @@ impl Rig {
 
 async fn names_on(volume: &dyn Volume, dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = volume
-        .list_directory(&AppPath::legacy_unchecked(dir), None)
+        .list_directory(&place_on(volume, dir), None)
         .await
         .unwrap_or_else(|e| panic!("list {}: {e:?}", dir.display()))
         .into_iter()
@@ -189,7 +189,7 @@ async fn names_settle_to(volume: &dyn Volume, dir: &Path, expected: &[&str], lab
 /// sends, so the scenario takes the app's).
 fn anchored(remote: &dyn Volume, dir: PathBuf) -> PathBuf {
     if dir.is_relative() {
-        remote.root().as_std_legacy().join(dir)
+        cmdr_operations::testing::std_view(remote.root()).join(dir)
     } else {
         dir
     }
@@ -199,7 +199,7 @@ fn anchored(remote: &dyn Volume, dir: PathBuf) -> PathBuf {
 /// backend takes (a phone has no `create_file`).
 async fn put(volume: &dyn Volume, path: &Path, bytes: &[u8]) {
     volume
-        .create_directory_all(&AppPath::legacy_unchecked(path.parent().expect("a parent")))
+        .create_directory_all(&place_on(volume, path.parent().expect("a parent")))
         .await
         .expect("the fixture's folder");
     let staged = TestDir::new("named_leaves_put");
@@ -211,7 +211,7 @@ async fn put(volume: &dyn Volume, path: &Path, bytes: &[u8]) {
         .expect("the fixture's stream");
     volume
         .write_from_stream(
-            &AppPath::legacy_unchecked(path),
+            &place_on(volume, path),
             WriteMode::CreateNew,
             StreamLength::Known(bytes.len() as u64),
             stream,

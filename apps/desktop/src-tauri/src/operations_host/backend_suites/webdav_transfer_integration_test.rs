@@ -192,9 +192,7 @@ async fn webdav_integration_awkward_names_survive_a_round_trip() {
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn webdav_integration_a_copy_off_a_server_keeps_the_source_date() {
     let remote: Arc<dyn Volume> = Arc::new(connect(WebdavFixture::Stock).await);
-    let seeded = remote
-        .root()
-        .as_std_legacy()
-        .join(cmdr_webdav::volume::testing::FIXTURE_DATED_FILE);
+    let seeded =
+        cmdr_operations::testing::std_view(remote.root()).join(cmdr_webdav::volume::testing::FIXTURE_DATED_FILE);
     a_copy_off_the_server_keeps_the_date_it_lists(remote, seeded).await;
 }

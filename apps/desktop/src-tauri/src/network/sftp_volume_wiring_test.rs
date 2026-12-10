@@ -10,7 +10,7 @@
 //! `apps/desktop/test/sftp-servers/start.sh`.
 
 use cmdr_fs::app_path::AppPath;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use cmdr_fs::volume::ConnectionState;
@@ -80,7 +80,9 @@ async fn sftp_integration_connecting_registers_the_volume_and_remembers_the_serv
     let manager = crate::file_system::volume::manager::get_volume_manager();
     let volume = manager.get(&volume_id).expect("a connect registers the volume it made");
     assert!(
-        volume.exists(&AppPath::legacy_unchecked(Path::new("hello.txt"))).await,
+        volume
+            .exists(&cmdr_operations::testing::under_root(volume.as_ref(), "hello.txt"))
+            .await,
         "the registered volume is the live one, not a placeholder"
     );
 
@@ -170,9 +172,7 @@ async fn sftp_integration_disconnecting_drops_the_session_and_unregisters_the_vo
     );
     assert!(
         matches!(
-            volume
-                .list_directory(&AppPath::legacy_unchecked(Path::new(".")), None)
-                .await,
+            volume.list_directory(volume.root(), None).await,
             Err(cmdr_fs::volume::VolumeError::DeviceDisconnected(_))
         ),
         "whoever still holds the volume fails fast rather than hanging on a dead session"

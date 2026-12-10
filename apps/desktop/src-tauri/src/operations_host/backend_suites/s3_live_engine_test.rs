@@ -295,12 +295,9 @@ async fn a_copy_between_providers_streams_every_byte(from: &S3Target, to: &S3Tar
     seeds.extend(small.iter().map(|(key, bytes)| object(key, bytes)));
     from.seed(from.bucket(), &seeds).await;
 
-    let source_dir = source.root().as_std_legacy().join(prefix.trim_end_matches('/'));
+    let source_dir = cmdr_operations::testing::std_view(source.root()).join(prefix.trim_end_matches('/'));
     let dest_prefix = to.prefix("cross-provider");
-    let dest_dir = destination
-        .root()
-        .as_std_legacy()
-        .join(dest_prefix.trim_end_matches('/'));
+    let dest_dir = cmdr_operations::testing::std_view(destination.root()).join(dest_prefix.trim_end_matches('/'));
     let expected = tree_fingerprint(source.as_ref(), &source_dir.join("tree")).await;
     run_copy(
         "cross-provider",
@@ -356,7 +353,7 @@ async fn s3_live_engine_copies_between_providers() {
 async fn an_archived_object_refuses_reads_by_name(target: &S3Target) {
     let volume = Arc::new(target.connect(Some(target.bucket())).await);
     let prefix = target.prefix("cold");
-    let dir = volume.root().as_std_legacy().join(prefix.trim_end_matches('/'));
+    let dir = cmdr_operations::testing::std_view(volume.root()).join(prefix.trim_end_matches('/'));
     for class in ["GLACIER", "DEEP_ARCHIVE"] {
         let key = format!("{prefix}{class}.txt");
         target

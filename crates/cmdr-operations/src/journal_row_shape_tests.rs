@@ -427,6 +427,76 @@ fn a_search_leaf_with_no_known_landing_is_recorded_source_only() {
     );
 }
 
+/// A volume item's `search_only` leaves join under its app paths by the app path's join, so
+/// a share's leaves journal as the share spells them on every host (the index hands each
+/// leaf's path as native names); a leaf no app path names is dropped, ❌ never written as a
+/// look-alike, and the coverage says a row is missing.
+#[test]
+fn a_volume_items_search_leaves_join_under_its_app_paths() {
+    use cmdr_operation_log::store::read_operation;
+    use cmdr_operation_log::types::{SearchCoverage, SearchCoverageReason};
+
+    let (engine, log) = journaled();
+    let leaves = [
+        ("a.txt", EntryType::File),
+        ("sub/b.txt", EntryType::File),
+        ("..", EntryType::File),
+    ]
+    .iter()
+    .map(|&(n, entry_type)| crate::journal_search::Leaf {
+        rel: PathBuf::from(n),
+        entry_type,
+        size: Some(1),
+        mtime: None,
+    })
+    .collect();
+
+    let st = state(&engine);
+    journal::open_volume_op(st.scope(), "op", OpKind::Move, Initiator::User, "share", None, 1);
+    crate::journal_search::persist_and_note_at(
+        st.scope(),
+        "share",
+        app_path!("/src/album"),
+        "share",
+        Some(app_path!("/dst/album")),
+        &crate::journal_search::BufferedLeaves {
+            coverage: SearchCoverage::Full,
+            reason: None,
+            leaves,
+        },
+    );
+    journal::finalize_op(st.scope(), OpKind::Move, ExecutionStatus::Done);
+
+    let mut rows: Vec<_> = shapes(log.db(), "op")
+        .into_iter()
+        .map(|r| (r.row_role, r.source, r.dest))
+        .collect();
+    rows.sort_by(|a, b| a.1.cmp(&b.1));
+    let at = |text: &str| ("share".to_string(), text.to_string());
+    assert_eq!(
+        rows,
+        vec![
+            (
+                RowRole::SearchOnly,
+                at("/src/album/a.txt"),
+                Some(at("/dst/album/a.txt"))
+            ),
+            (
+                RowRole::SearchOnly,
+                at("/src/album/sub/b.txt"),
+                Some(at("/dst/album/sub/b.txt"))
+            ),
+        ]
+    );
+    let conn = open_read_connection(log.db()).expect("read conn");
+    let op = read_operation(&conn, "op").expect("read").expect("row");
+    assert_eq!(op.search_coverage, SearchCoverage::TopLevelOnly);
+    assert_eq!(
+        op.search_coverage_reason,
+        Some(SearchCoverageReason::SearchRowIncomplete)
+    );
+}
+
 #[cfg(target_os = "macos")]
 mod folder_units {
     use super::*;

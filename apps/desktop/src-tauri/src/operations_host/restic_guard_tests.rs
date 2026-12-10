@@ -421,7 +421,7 @@ impl Volume for UndecidedDrive {
         // ❗ By `Path` equality, which reads `\` as a separator on Windows: the restic route's
         // probe spells the repo root through `std::path` there (`\share\…`), so app text equality
         // missed it on the Windows lane. Goes when the route's probe speaks app paths.
-        if *path.as_std_legacy() == *Path::new(REPO) {
+        if path.wire() == REPO {
             return Box::pin(async {
                 Err(VolumeError::IoError {
                     message: "the NAS didn't answer".into(),

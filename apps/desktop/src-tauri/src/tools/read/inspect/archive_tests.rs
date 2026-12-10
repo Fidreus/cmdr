@@ -4,7 +4,6 @@
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35 and #1225).
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::app_path::BridgedPath;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -467,7 +466,7 @@ fn a_file_on_a_connected_remote_volume_is_inspected_through_its_stream() {
 }
 
 struct OsVisibleRemote {
-    root: BridgedPath,
+    root: cmdr_fs::app_path::AppPathBuf,
 }
 
 impl Volume for OsVisibleRemote {
@@ -476,7 +475,7 @@ impl Volume for OsVisibleRemote {
     }
 
     fn root(&self) -> &AppPath {
-        self.root.app()
+        &self.root
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -512,7 +511,7 @@ fn an_os_visible_remote_path_reads_directly_even_without_local_fs_access() {
     let dir = TestDir::new("inspect_mounted_smb");
     let path = write_bytes(&dir, "notes.txt", b"through the mount\n");
     let volume = OsVisibleRemote {
-        root: BridgedPath::new(dir.to_path_buf()),
+        root: cmdr_fs::testing::app_path_of_native(&dir),
     };
     let _registration = TestVolumeRegistration::install("inspect-mounted-smb", Arc::new(volume));
 

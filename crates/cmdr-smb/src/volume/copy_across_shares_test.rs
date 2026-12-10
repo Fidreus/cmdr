@@ -215,7 +215,7 @@ async fn smb_integration_copy_across_shares_sends_no_file_bytes_through_the_clie
         "a server-side copy moved too much over the client's wire (payload {PAYLOAD}, wire {spent})"
     );
     assert_eq!(
-        hash_volume_file_at(&dest, &app_at(dest.root(), &to)).await,
+        hash_volume_file(&dest, &app_at(dest.root(), &to)).await,
         hash_bytes(&bytes),
         "the copy must hold exactly the source's bytes"
     );
@@ -287,7 +287,7 @@ async fn smb_integration_copy_across_shares_on_the_main_session_stays_on_the_ser
         "too much over the client's wire: {spent}"
     );
     assert_eq!(
-        hash_volume_file_at(&dest, &app_at(dest.root(), &to)).await,
+        hash_volume_file(&dest, &app_at(dest.root(), &to)).await,
         hash_bytes(&bytes)
     );
     clean_both(&source, &dest, &dir).await;
@@ -322,7 +322,7 @@ async fn smb_integration_copy_across_shares_cancel_leaves_nothing_behind() {
         "a canceled copy must not leave its partial"
     );
     assert_eq!(
-        hash_volume_file_at(&source, &app_at(source.root(), &from)).await,
+        hash_volume_file(&source, &app_at(source.root(), &from)).await,
         hash_bytes(&bytes)
     );
     clean_both(&source, &dest, &dir).await;

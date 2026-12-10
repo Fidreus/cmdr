@@ -397,6 +397,32 @@ pub(super) fn record_search_leaf(
     );
 }
 
+/// [`record_search_leaf`] for a volume's leaf held as an app path, split by the app path
+/// (a POSIX server's `a\b.txt` is one name on every host), as [`record_volume_leaf`] splits.
+pub(super) fn record_volume_search_leaf(
+    scope: &OpScope,
+    entry_type: EntryType,
+    source_volume_id: &str,
+    source: &AppPath,
+    dest: Option<(&str, &AppPath)>,
+    size: Option<i64>,
+    mtime: Option<i64>,
+) {
+    record_split_row(
+        scope,
+        entry_type,
+        RowRole::SearchOnly,
+        source_volume_id,
+        journal_split_app(source),
+        dest.map(|(vol, d)| (vol, journal_split_app(d))),
+        size,
+        mtime,
+        false,
+        ItemOutcome::Done,
+        None,
+    );
+}
+
 /// The shared record core: split the source (and optional dest) into interned dir
 /// prefix + leaf name, carry the explicit volume ids, and hand one [`JournalItem`]
 /// to the writer. `seq` is assigned by the journal in recording order.

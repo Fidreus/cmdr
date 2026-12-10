@@ -7,7 +7,6 @@
 //! the listing cache, the index, and the activity tracker see what the share
 //! reports.
 
-use cmdr_fs::app_path::AppPath;
 pub(crate) use cmdr_smb::volume::testing::*;
 
 // The vocabulary every SMB suite speaks, re-exported so one glob covers it
@@ -19,6 +18,7 @@ pub(crate) use std::time::Duration;
 
 pub(crate) use cmdr_fs::volume::{Volume, VolumeError, VolumeReadStream, WatchCoverage};
 
+use super::network_transfer_test_support::place_on;
 use cmdr_smb::volume::SmbVolume;
 
 /// Connects to the fixture container's `public` share, wired to THIS app.
@@ -37,7 +37,7 @@ pub(crate) async fn fixture() -> (Arc<dyn Volume>, PathBuf) {
     let base = test_dir_name();
     ensure_clean(&volume, &base).await;
     volume
-        .create_directory(&AppPath::legacy_unchecked(Path::new(&base)))
+        .create_directory(&place_on(&volume, Path::new(&base)))
         .await
         .expect("the scratch dir on the share");
     (Arc::new(volume), PathBuf::from(base))

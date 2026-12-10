@@ -10,7 +10,6 @@
 //! moment the first file takes its final name: that copy is done, and the sweep
 //! hasn't started.
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -19,6 +18,8 @@ use cmdr_fs::volume::Volume;
 
 use super::network_semantics_test_support::{Transfer, local_volume, seed, transfer, try_read};
 use super::network_transfer_test_support::clean_deep;
+use super::network_transfer_test_support::place_on;
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::VolumeError;
 use cmdr_operations::ConflictResolution;
@@ -130,11 +131,11 @@ pub(super) async fn a_file_saved_over_mid_move_off_the_server_stays(remote: Arc<
     let edit: Edit = Box::new(move || {
         Box::pin(async move {
             server
-                .delete(&AppPath::legacy_unchecked(&path))
+                .delete(&place_on(&*server, &path))
                 .await
                 .expect("removing the old save");
             server
-                .create_file(&AppPath::legacy_unchecked(&path), b"bravo, saved again")
+                .create_file(&place_on(&*server, &path), b"bravo, saved again")
                 .await
                 .expect("the new save");
         })
@@ -147,11 +148,11 @@ pub(super) async fn a_file_saved_over_mid_move_off_the_server_stays(remote: Arc<
         Some(&b"bravo, saved again"[..])
     );
     assert!(
-        !remote.exists(&AppPath::legacy_unchecked(&dir.join("Work/a.txt"))).await,
+        !remote.exists(&place_on(&*remote, &dir.join("Work/a.txt"))).await,
         "an untouched original goes"
     );
     assert!(
-        !remote.exists(&AppPath::legacy_unchecked(&dir.join("Work/c.txt"))).await,
+        !remote.exists(&place_on(&*remote, &dir.join("Work/c.txt"))).await,
         "an untouched original goes"
     );
     assert_eq!((left.changed_count, left.item_count), (1, 0));
@@ -168,7 +169,7 @@ pub(super) async fn a_file_added_mid_move_off_the_server_stays(remote: Arc<dyn V
     let edit: Edit = Box::new(move || {
         Box::pin(async move {
             server
-                .create_file(&AppPath::legacy_unchecked(&path), b"arrived mid-move")
+                .create_file(&place_on(&*server, &path), b"arrived mid-move")
                 .await
                 .expect("the newcomer");
         })
@@ -182,9 +183,7 @@ pub(super) async fn a_file_added_mid_move_off_the_server_stays(remote: Arc<dyn V
     );
     for (name, _) in WORK {
         assert!(
-            !remote
-                .exists(&AppPath::legacy_unchecked(&dir.join("Work").join(name)))
-                .await,
+            !remote.exists(&place_on(&*remote, &dir.join("Work").join(name))).await,
             "{name} was carried, so it goes"
         );
     }

@@ -145,10 +145,8 @@ fn s3_integration_pictures_and_a_pdf_render_through_the_volume() {
     use cmdr_s3::volume::testing::{S3Target, VERSITYGW};
     let target = S3Target::Fixture(VERSITYGW);
     let volume = tauri::async_runtime::block_on(target.connect(Some(target.bucket())));
-    let dir = volume
-        .root()
-        .as_std_legacy()
-        .join(target.prefix("viewer-media").trim_end_matches('/'));
+    let dir =
+        cmdr_operations::testing::std_view(volume.root()).join(target.prefix("viewer-media").trim_end_matches('/'));
     pictures_and_a_pdf_render_through_the_volume("viewer-media-s3", Arc::new(volume), &dir, &dir);
 }
 

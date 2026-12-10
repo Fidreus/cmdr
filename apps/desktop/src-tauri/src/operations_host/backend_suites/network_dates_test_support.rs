@@ -9,7 +9,6 @@
 //! `../transfer/volume/DETAILS.md` § "Copies keep the source's metadata". Cells stay
 //! per backend, named for their lane, like `network_transfer_test_support.rs`'s.
 
-use cmdr_fs::app_path::AppPath;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -17,6 +16,7 @@ use std::time::Duration;
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::conformance::{SOURCE_DATE_SECS, assert_write_from_stream_keeps_the_source_date};
 
+use super::network_transfer_test_support::place_on;
 use super::network_transfer_test_support::{clean_deep, run_copy, self_describing_bytes};
 use crate::test_support::TestDir;
 use cmdr_local::LocalVolume;
@@ -24,7 +24,7 @@ use cmdr_local::LocalVolume;
 /// What `path` lists as its modification date, which the scenarios insist on.
 async fn listed_date(volume: &dyn Volume, path: &Path, what: &str) -> u64 {
     volume
-        .get_metadata(&super::network_transfer_test_support::place_on(volume, path))
+        .get_metadata(&place_on(volume, path))
         .await
         .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.display()))
         .modified_at
@@ -88,7 +88,7 @@ pub(super) async fn a_copy_off_the_server_keeps_the_source_date(
     tolerance: Duration,
 ) {
     let on_server = dir.join("dated.txt");
-    assert_write_from_stream_keeps_the_source_date(remote.as_ref(), &AppPath::legacy_unchecked(&on_server), tolerance)
+    assert_write_from_stream_keeps_the_source_date(remote.as_ref(), &place_on(remote.as_ref(), &on_server), tolerance)
         .await;
     a_copy_off_the_server_keeps_the_date_it_lists(Arc::clone(&remote), on_server).await;
     clean_deep(remote.as_ref(), &dir).await;
@@ -200,7 +200,7 @@ pub(super) async fn copied_folders_off_the_server_keep_their_dates(remote: Arc<d
     ] {
         let report = remote
             .apply_metadata(
-                &AppPath::legacy_unchecked(&folder),
+                &place_on(&*remote, &folder),
                 &cmdr_fs::metadata::CarriedMetadata::default(),
                 Some(at(secs)),
             )
@@ -301,7 +301,7 @@ pub(super) async fn a_copy_off_the_server_keeps_the_date_it_lists(remote: Arc<dy
 #[cfg(target_os = "macos")]
 async fn listed_creation_date(volume: &dyn Volume, path: &Path, what: &str) -> u64 {
     volume
-        .get_metadata(&super::network_transfer_test_support::place_on(volume, path))
+        .get_metadata(&place_on(volume, path))
         .await
         .unwrap_or_else(|e| panic!("{what}: {} must be stattable, got {e:?}", path.display()))
         .created_at
@@ -394,7 +394,7 @@ pub(super) async fn a_copy_off_the_server_keeps_the_creation_dates(remote: Arc<d
     use cmdr_fs::testing::metadata_fixture::birth_secs;
 
     let (small, big, album) = (dir.join("born.txt"), dir.join("big.bin"), dir.join("album"));
-    let typed = |path: &Path| AppPath::legacy_unchecked(path).into_owned();
+    let typed = |path: &Path| place_on(remote.as_ref(), path);
     let (small_app, big_app, album_app) = (typed(&small), typed(&big), typed(&album));
     assert_write_from_stream_keeps_the_source_date(remote.as_ref(), &small_app, Duration::ZERO).await;
     remote
@@ -469,16 +469,16 @@ pub(super) async fn a_copy_within_the_server_keeps_the_creation_dates(remote: Ar
 
     let file = dir.join("born.txt");
     remote
-        .create_file(&AppPath::legacy_unchecked(&file), b"born in 2015")
+        .create_file(&place_on(&*remote, &file), b"born in 2015")
         .await
         .expect("seed the file");
     let album = dir.join("album");
     remote
-        .create_directory(&AppPath::legacy_unchecked(&album))
+        .create_directory(&place_on(&*remote, &album))
         .await
         .expect("seed the folder");
     remote
-        .create_file(&AppPath::legacy_unchecked(&album.join("inside.txt")), b"inside")
+        .create_file(&place_on(&*remote, &album.join("inside.txt")), b"inside")
         .await
         .expect("seed the folder's file");
     let born = CarriedMetadata {
@@ -487,9 +487,7 @@ pub(super) async fn a_copy_within_the_server_keeps_the_creation_dates(remote: Ar
     };
     let aged = Some(std::time::UNIX_EPOCH + Duration::from_secs(SOURCE_DATE_SECS));
     for seeded in [&file, &album] {
-        let report = remote
-            .apply_metadata(&AppPath::legacy_unchecked(seeded), &born, aged)
-            .await;
+        let report = remote.apply_metadata(&place_on(&*remote, seeded), &born, aged).await;
         assert_eq!(
             report.created,
             ClassOutcome::Kept,
@@ -499,7 +497,7 @@ pub(super) async fn a_copy_within_the_server_keeps_the_creation_dates(remote: Ar
     }
     let copies = dir.join("copies");
     remote
-        .create_directory(&AppPath::legacy_unchecked(&copies))
+        .create_directory(&place_on(&*remote, &copies))
         .await
         .expect("make the destination folder");
 

@@ -8,7 +8,6 @@
 //! code, ❌ never in the crate proper: a real server's portmapper is on 111.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPath};
-use std::path::PathBuf;
 
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::host::VolumeHost;
@@ -102,7 +101,7 @@ pub fn app_path(volume: &NfsVolume, remote: &str) -> AppPathBuf {
 /// What every scratch folder's name starts with, so a cell that reads the
 /// export's root can tell the seeded tree from other cells' working space.
 ///
-/// ❗ The one prefix both sides use: [`scratch_dir`] names folders with it, and
+/// ❗ The one prefix both sides use: [`scratch_dir_at`] names folders with it, and
 /// the root-listing cell leaves them out. The stack is shared by every worktree
 /// on the machine, so another run's cell can be mid-flight at the root at any
 /// moment, and a cell that panics or hits the nextest cap never reaches its
@@ -110,7 +109,7 @@ pub fn app_path(volume: &NfsVolume, remote: &str) -> AppPathBuf {
 /// overlap.
 pub(crate) const SCRATCH_PREFIX: &str = "scratch-";
 
-/// How old a scratch folder has to be before [`scratch_dir`] treats it as left
+/// How old a scratch folder has to be before [`scratch_dir_at`] treats it as left
 /// behind and removes it. Far past the slowest cell's nextest cap, so a live
 /// cell on another worktree never loses its folder mid-run.
 const STALE_SCRATCH_AFTER: std::time::Duration = std::time::Duration::from_secs(60 * 60);
@@ -139,23 +138,6 @@ pub async fn scratch_dir_at(volume: &NfsVolume, what: &str) -> AppPathBuf {
     dir
 }
 
-/// [`scratch_dir_at`] as the `std::path` value the app's suites still hold.
-/// Its bridge goes once they take [`scratch_dir_at`].
-#[cfg_attr(
-    not(feature = "testing"),
-    allow(dead_code, reason = "only the app's suites call it, through the `testing` feature")
-)]
-pub async fn scratch_dir(volume: &NfsVolume, what: &str) -> PathBuf {
-    std_path_of(&scratch_dir_at(volume, what).await)
-}
-
-/// `path` as the `std::path` value a caller still on `std::path` takes ([`scratch_dir`]'s
-/// callers, `cmdr_fs::volume::conformance`'s assertions): the crate's one bridge, gone once
-/// both take app paths.
-pub(crate) fn std_path_of(path: &AppPath) -> PathBuf {
-    path.as_std_legacy().into_owned()
-}
-
 /// Removes every scratch folder at the export's root that was created more than
 /// [`STALE_SCRATCH_AFTER`] before `now`, best effort. Age comes from the name's
 /// own timestamp, which `scratch_dir` writes, so a clock on the server doesn't
@@ -179,7 +161,7 @@ async fn sweep_stale_scratch(volume: &NfsVolume, now: std::time::Duration) {
 }
 
 /// When a scratch folder named `name` was made, read off its trailing
-/// timestamp. `None` for anything [`scratch_dir`] didn't name.
+/// timestamp. `None` for anything [`scratch_dir_at`] didn't name.
 fn scratch_created_at(name: &str) -> Option<std::time::Duration> {
     let rest = name.strip_prefix(SCRATCH_PREFIX)?;
     let nanos: u64 = rest.rsplit('-').next()?.parse().ok()?;

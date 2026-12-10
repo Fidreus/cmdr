@@ -11,7 +11,6 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPath};
 use std::future::Future;
-use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -372,12 +371,6 @@ pub async fn scratch_dir_at(volume: &WebdavVolume) -> AppPathBuf {
         .await
         .unwrap_or_else(|e| panic!("creating the scratch dir {path}: {e:?}", path = path.wire()));
     path
-}
-
-/// [`scratch_dir_at`] as the `std::path` value the app's WebDAV suites still hold. Goes
-/// once they take the typed form.
-pub async fn scratch_dir(volume: &WebdavVolume) -> PathBuf {
-    scratch_dir_at(volume).await.as_std_legacy().into_owned()
 }
 
 /// `rel` (names joined by `/`, or `""` / `"."` for `dir` itself) under `dir`.

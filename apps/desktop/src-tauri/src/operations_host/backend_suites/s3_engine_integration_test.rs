@@ -53,7 +53,7 @@ async fn small_parts(target: &S3Target, label: &str) -> (Arc<S3Volume>, String, 
     let volume = target.connect(Some(target.bucket())).await;
     volume.set_part_floor(SMALL_PART);
     let prefix = target.prefix(label);
-    let dir = volume.root().as_std_legacy().join(prefix.trim_end_matches('/'));
+    let dir = cmdr_operations::testing::std_view(volume.root()).join(prefix.trim_end_matches('/'));
     (Arc::new(volume), prefix, dir)
 }
 
@@ -535,7 +535,7 @@ async fn settled(events: &CollectorEventSink, what: &str) {
 pub(super) async fn requests_sent_against_the_estimate(target: &S3Target) -> Vec<RequestComparison> {
     let volume = Arc::new(target.connect(Some(target.bucket())).await);
     let prefix = target.prefix("cost");
-    let dir = volume.root().as_std_legacy().join(prefix.trim_end_matches('/'));
+    let dir = cmdr_operations::testing::std_view(volume.root()).join(prefix.trim_end_matches('/'));
     let remote = Arc::clone(&volume) as Arc<dyn Volume>;
     let volume_id = register(&volume, &format!("cost-{}-{}", target.name(), std::process::id()));
     let local_dir = TestDir::new("s3_cost_compare");

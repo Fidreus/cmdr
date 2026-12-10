@@ -82,7 +82,7 @@ async fn smb_integration_write_from_stream_local_source_large_file() {
     // just to `assert_eq!` it, and on mismatch we get a legible hex
     // dump instead of a multi-megabyte diff.
     let expected_hash = hash_bytes(&data);
-    let actual_hash = hash_volume_file_at(&vol as &dyn Volume, &app_at(vol.root(), &smb_path)).await;
+    let actual_hash = hash_volume_file(&vol as &dyn Volume, &app_at(vol.root(), &smb_path)).await;
     assert_eq!(
         actual_hash, expected_hash,
         "SMB destination bytes must match source (expected blake3 {:x?}, got {:x?})",
@@ -157,7 +157,7 @@ async fn smb_integration_staged_write_of_a_name_at_the_byte_limit_lands() {
             .unwrap_or_else(|e| panic!("the share refused the landing onto {}: {e:?}", final_path.shown()));
 
         assert_eq!(
-            hash_volume_file_at(&vol as &dyn Volume, &final_path).await,
+            hash_volume_file(&vol as &dyn Volume, &final_path).await,
             hash_bytes(&data)
         );
     }

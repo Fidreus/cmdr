@@ -176,8 +176,9 @@ as `b`. `decode_href` keeps dot segments as sent, ❌ never a URL parser's resol
 `…/box/%2e%2e` resolved to `box`'s parent and listed under its name. Pinned per server spelling (Nextcloud, Apache,
 nginx, IIS, and each hostile one) with crafted `multistatus` bodies in `members_test.rs`, and end to end by
 `paths_test::a_member_named_dot_or_dot_dot_is_no_row`. Tests name files through `volume::testing::{at, child}` (a
-relative spelling never reaches a volume) and `test_support::typed` for `format!`-built text; `testing::scratch_dir` is
-the crate's one bridge, for the app's suites, until they take app paths.
+relative spelling never reaches a volume) and `test_support::typed` for `format!`-built text; the app's suites take
+`testing::scratch_dir_at` too (reading it at `cmdr_operations::testing::std_view` where they still build `std::path`
+values).
 
 The remote half is what `WebdavClient::url_for` percent-encodes (`urls.rs`: everything but unreserved characters) and
 appends a trailing slash to for collections. ❗ `FileEntry.path` is the APP spelling, prefix and all, because a pane
