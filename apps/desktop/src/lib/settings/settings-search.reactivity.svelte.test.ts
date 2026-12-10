@@ -22,11 +22,11 @@ describe('settings search follows a language switch', () => {
     void setLocale('en')
     // Warm the cache outside any reactive context, as the first keystroke would: the derived
     // below then hits cached results and must still learn that the language matters.
-    getMatchingSections('témamód')
+    getMatchingSections('világos')
     let sections = new Set<string>()
     dispose = $effect.root(() => {
-      // "Témamód" is the Hungarian theme label: nothing in English matches it.
-      const matching = $derived(getMatchingSections('témamód'))
+      // "Világos" (light) is in the Hungarian theme-mode label: nothing in English matches it.
+      const matching = $derived(getMatchingSections('világos'))
       $effect(() => {
         sections = matching
       })
@@ -41,10 +41,10 @@ describe('settings search follows a language switch', () => {
 
   it('re-derives a section’s match set without a new query', () => {
     void setLocale('en')
-    getMatchingSettingIdsInSection('témamód', ['Appearance'])
+    getMatchingSettingIdsInSection('világos', ['Appearance'])
     let size = -1
     dispose = $effect.root(() => {
-      const ids = $derived(getMatchingSettingIdsInSection('témamód', ['Appearance']))
+      const ids = $derived(getMatchingSettingIdsInSection('világos', ['Appearance']))
       $effect(() => {
         size = ids.size
       })
