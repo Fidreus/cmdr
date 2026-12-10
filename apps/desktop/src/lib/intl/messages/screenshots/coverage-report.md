@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4525 / 6747 keys have a screenshot (67%):** 2283 direct (34%), 2015 representative (30%), and 227 not shown
-(3%). 2017 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
+**Total: 4534 / 6798 keys have a screenshot (67%):** 2288 direct (34%), 2016 representative (30%), and 230 not shown
+(3%). 2059 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -29,7 +29,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | ai              |      1 |            172 |         0 |         0 |      0 |   173 |  100% |
 | askCmdr         |    176 |            327 |         3 |        48 |      0 |   554 |   91% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
-| commands        |    286 |              5 |         1 |        92 |      0 |   384 |   76% |
+| commands        |    287 |              5 |         1 |        95 |      0 |   388 |   76% |
 | common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
 | compare         |      0 |              0 |         0 |        63 |      0 |    63 |    0% |
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
@@ -37,7 +37,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
 | errors          |    213 |            529 |         0 |         0 |      0 |   742 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    171 |             62 |        11 |       388 |      0 |   632 |   39% |
+| fileExplorer    |    171 |             63 |        11 |       387 |      0 |   632 |   39% |
 | fileOperations  |    131 |            114 |         7 |       143 |      0 |   395 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
@@ -55,8 +55,8 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | search          |      8 |             56 |         0 |         0 |      0 |    64 |  100% |
 | securityNotices |      0 |              0 |         0 |        16 |      0 |    16 |    0% |
 | selection       |     12 |              0 |         2 |         1 |      0 |    15 |   93% |
-| servers         |     63 |             90 |        15 |        54 |      0 |   222 |   76% |
-| settings        |    439 |             65 |       124 |       372 |      0 |  1000 |   63% |
+| servers         |     63 |             90 |        14 |        55 |      0 |   222 |   75% |
+| settings        |    443 |             65 |       128 |       411 |      0 |  1047 |   61% |
 | shortcuts       |     39 |             45 |         0 |         0 |      0 |    84 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        54 |      0 |    54 |    0% |
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
@@ -69,19 +69,21 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
 ## Surfaces to review
 
-The run captured 397 surfaces. This section is regenerated every run, so it stays true as the UI changes.
+The run captured 399 surfaces. This section is regenerated every run, so it stays true as the UI changes.
 
-### No key's screenshot (13)
+### No key's screenshot (15)
 
 No key is coupled to these images: every key they recorded is coupled to another surface, so no translator sees them and
 dropping one costs no coverage. Worth considering, NOT an automatic delete. To drop one, remove its staging (or add it
 to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 
 - `onboarding-fda-denied` (93 keys, each coupled elsewhere)
+- `settings-appearance-tint-page-2` (92 keys, each coupled elsewhere)
+- `settings-appearance-tint-page-3` (92 keys, each coupled elsewhere)
 - `expiration` (88 keys, each coupled elsewhere)
-- `settings-appearance-tint-page-2` (85 keys, each coupled elsewhere)
-- `settings-appearance-date-format` (80 keys, each coupled elsewhere)
-- `settings-appearance-date-format-page-3` (80 keys, each coupled elsewhere)
+- `settings-appearance-date-format` (87 keys, each coupled elsewhere)
+- `settings-appearance-date-format-page-3` (87 keys, each coupled elsewhere)
+- `settings-appearance-page-3` (78 keys, each coupled elsewhere)
 - `settings-image-indexing-importance-done` (76 keys, each coupled elsewhere)
 - `settings-image-indexing-importance-waiting` (74 keys, each coupled elsewhere)
 - `settings-image-indexing-importance-scanning` (74 keys, each coupled elsewhere)

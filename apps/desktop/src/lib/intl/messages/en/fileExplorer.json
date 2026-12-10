@@ -98,7 +98,8 @@
       "countText": "how many items are selected, already formatted for display (e.g. 1,204)",
       "count": "the same number (drives the wording, including the nothing-selected case)"
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "multi-rename-presets.png"
   },
   "fileExplorer.pane.filterMatches": "{count, plural, =0 {No names contain “{pattern}”} one {{countText} name contains “{pattern}”} other {{countText} names contain “{pattern}”}}",
   "@fileExplorer.pane.filterMatches": {
@@ -938,7 +939,8 @@
   "fileExplorer.network.servers.emptyList": "No servers yet. Press F7 to add one.",
   "@fileExplorer.network.servers.emptyList": {
     "description": "Shown in the middle of the Servers list when it lists no servers: nothing saved, nothing mounted, and nothing found on the local network. F7 is the key that opens the Add server sheet; keep it as is.",
-    "screenshot": "servers-hub.png"
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Network (SMB) browsing and connection flow. This shows the servers list it starts from; your string appears here or on the closely related browsing, sign-in, or reconnect states reached from it."
   },
   "fileExplorer.network.servers.addServerKey": "Add server",
   "@fileExplorer.network.servers.addServerKey": {
@@ -2015,7 +2017,7 @@
   "fileExplorer.dirSize.noFiles": "No files",
   "@fileExplorer.dirSize.noFiles": {
     "description": "Phrase in a folder’s size tooltip for the file count when the folder contains zero files. Leads the count line, e.g. \"No files, no folders\". Capitalized as the start of the line.",
-    "screenshot": "mtp-browse.png"
+    "screenshot": "bulk-rename-review-expired.png"
   },
   "fileExplorer.dirSize.noFolders": "no folders",
   "@fileExplorer.dirSize.noFolders": {

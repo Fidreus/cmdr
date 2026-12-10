@@ -49,9 +49,7 @@
   },
   "servers.hub.status.foundNearby": "Found nearby",
   "@servers.hub.status.foundNearby": {
-    "description": "Status of a server Cmdr can see on the local network right now, whether or not the user saved it. Two words.",
-    "screenshot": "network-sign-in-sheet.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "description": "Status of a server Cmdr can see on the local network right now, whether or not the user saved it. Two words."
   },
   "servers.hub.status.signedOut": "Signed out",
   "@servers.hub.status.signedOut": {

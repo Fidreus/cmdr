@@ -48,11 +48,13 @@
   },
   "settings.theme.active.label": "Theme",
   "@settings.theme.active.label": {
-    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Light or dark mode” (settings.theme.mode.label). Short, one word if possible."
+    "description": "Label for the theme picker in Settings > Appearance > Colors and formats: a dropdown of color themes (Cmdr's own look, two built-in themes, and theme files the user wrote). Not the light/dark switch, which is “Light or dark mode” (settings.theme.mode.label). Short, one word if possible.",
+    "screenshot": "settings-appearance.png"
   },
   "settings.theme.active.description": "Paint Cmdr with a built-in theme or your own theme file.",
   "@settings.theme.active.description": {
-    "description": "Description under the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. A theme sets Cmdr's colors and fonts; a theme file is a text file the user edits in their own editor. One short sentence."
+    "description": "Description under the “Theme” picker (settings.theme.active.label) in Settings > Appearance > Colors and formats. A theme sets Cmdr's colors and fonts; a theme file is a text file the user edits in their own editor. One short sentence.",
+    "screenshot": "settings-appearance.png"
   },
   "settings.theme.active.keywords": "color scheme, palette, colors, custom, skin, retro",
   "@settings.theme.active.keywords": {
@@ -60,15 +62,20 @@
   },
   "settings.theme.option.house": "Cmdr",
   "@settings.theme.option.house": {
-    "description": "The first row of the “Theme” dropdown: Cmdr’s own look, the default. “Cmdr” is the app’s name; keep it as is."
+    "description": "The first row of the “Theme” dropdown: Cmdr’s own look, the default. “Cmdr” is the app’s name; keep it as is.",
+    "screenshot": "settings-appearance.png"
   },
   "settings.theme.option.builtIn.retroBlue": "Retro blue",
   "@settings.theme.option.builtIn.retroBlue": {
-    "description": "A row of the “Theme” dropdown: the name of a built-in theme with blue panes and cyan text, in the style of classic DOS file managers. A descriptive name, not a brand: translate it as a short, plain description (“retro” plus the color). Sentence case."
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with blue panes and cyan text, in the style of classic DOS file managers. A descriptive name, not a brand: translate it as a short, plain description (“retro” plus the color). Sentence case.",
+    "screenshot": "settings-appearance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.theme.option.builtIn.classicGray": "Classic gray",
   "@settings.theme.option.builtIn.classicGray": {
-    "description": "A row of the “Theme” dropdown: the name of a built-in theme with white panes in gray window chrome, in the style of classic Windows file managers. A descriptive name, not a brand: translate it as a short, plain description (“classic” plus the color). Sentence case."
+    "description": "A row of the “Theme” dropdown: the name of a built-in theme with white panes in gray window chrome, in the style of classic Windows file managers. A descriptive name, not a brand: translate it as a short, plain description (“classic” plus the color). Sentence case.",
+    "screenshot": "settings-appearance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.theme.option.withFileName": "{name} ({fileName})",
   "@settings.theme.option.withFileName": {
@@ -76,11 +83,14 @@
   },
   "settings.theme.option.openFolder": "Open themes folder",
   "@settings.theme.option.openFolder": {
-    "description": "The last row of the “Theme” dropdown, an action rather than a theme: it shows the folder holding the person’s theme files in Cmdr’s file pane. Verb phrase, short."
+    "description": "The last row of the “Theme” dropdown, an action rather than a theme: it shows the folder holding the person’s theme files in Cmdr’s file pane. Verb phrase, short.",
+    "screenshot": "settings-appearance.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.theme.createStarter": "Create starter theme",
   "@settings.theme.createStarter": {
-    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. “Starter” means a starting point to edit: a complete theme file holding today’s colors, ready to change. Not a beginner or minimal theme, and not a template gallery. Verb phrase, short."
+    "description": "A link-style button under the “Theme” dropdown. It writes a new theme file at the current colors, opens it in the person’s text editor, and switches to it, so they can start customizing. “Starter” means a starting point to edit: a complete theme file holding today’s colors, ready to change. Not a beginner or minimal theme, and not a template gallery. Verb phrase, short.",
+    "screenshot": "settings-appearance.png"
   },
   "settings.theme.checking": "Checking…",
   "@settings.theme.checking": {
@@ -379,7 +389,7 @@
   "settings.listing.stripedRows.label": "Striped rows",
   "@settings.listing.stripedRows.label": {
     "description": "Label for the alternating-row-shading toggle in Settings > Appearance > Colors and formats.",
-    "screenshot": "settings-appearance.png"
+    "screenshot": "settings-appearance-page-2.png"
   },
   "settings.listing.stripedRows.description": "Alternate row shading for easier line tracking. Applies to both Full view and Brief view.",
   "@settings.listing.stripedRows.description": {
@@ -3397,7 +3407,9 @@
   },
   "settings.behavior.openTerminalHereApp.checking": "Checking your apps…",
   "@settings.behavior.openTerminalHereApp.checking": {
-    "description": "Placeholder shown in the \"Open terminal here uses\" dropdown for the moment before Cmdr has finished asking macOS which terminal apps are installed. The dropdown is disabled while it reads this. \"your apps\" = the apps on this Mac. Usually gone within a few milliseconds."
+    "description": "Placeholder shown in the \"Open terminal here uses\" dropdown for the moment before Cmdr has finished asking macOS which terminal apps are installed. The dropdown is disabled while it reads this. \"your apps\" = the apps on this Mac. Usually gone within a few milliseconds.",
+    "screenshot": "settings-behavior-navigation-and-file-ops.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "settings.behavior.openTerminalHereApp.keywords": "terminal, shell, console, command line",
   "@settings.behavior.openTerminalHereApp.keywords": {

@@ -180,7 +180,7 @@
   "commands.askCmdrFind.label": "Find in chat",
   "@commands.askCmdrFind.label": {
     "description": "Command name, listed in the keyboard shortcuts settings and help: with focus in Ask Cmdr (the chat rail where the user chats with an AI about their files), opens a find bar that searches the open conversation. \"Ask Cmdr\" is the product name.",
-    "screenshot": "settings-keyboard-shortcuts-page-22.png"
+    "screenshot": "settings-keyboard-shortcuts-page-23.png"
   },
   "commands.askCmdrFindNext.label": "Next match in chat",
   "@commands.askCmdrFindNext.label": {
@@ -279,7 +279,7 @@
   "commands.viewZoomSet75.label": "Zoom to 75%",
   "@commands.viewZoomSet75.label": {
     "description": "Command name that sets the UI text size to 75%. Appears in the command palette. Keep \"75%\" as-is.",
-    "screenshot": "settings-keyboard-shortcuts-page-3.png"
+    "screenshot": "settings-keyboard-shortcuts-page-4.png"
   },
   "commands.viewZoomSet100.label": "Zoom to 100%",
   "@commands.viewZoomSet100.label": {
@@ -317,7 +317,8 @@
   },
   "commands.viewReloadTheme.label": "Reload theme",
   "@commands.viewReloadTheme.label": {
-    "description": "Command name (palette, Settings > Keyboard shortcuts): re-reads the selected color theme file from disk right now and applies it. Cmdr already follows each save on its own; this is for when it seems stuck. Verb phrase, short."
+    "description": "Command name (palette, Settings > Keyboard shortcuts): re-reads the selected color theme file from disk right now and applies it. Cmdr already follows each save on its own; this is for when it seems stuck. Verb phrase, short.",
+    "screenshot": "settings-keyboard-shortcuts-page-2.png"
   },
   "commands.viewReloadTheme.description": "Reads your theme file again and applies it",
   "@commands.viewReloadTheme.description": {
@@ -362,7 +363,7 @@
   "commands.sortByAdded.label": "Sort by date added",
   "@commands.sortByAdded.label": {
     "description": "Command name that sorts the file list by when each item was put in its folder (downloaded, copied, or moved there), the date Finder calls \"Date Added\". Appears in the command palette and the keyboard shortcuts settings. Keep it parallel with commands.sortByCreated.label.",
-    "screenshot": "settings-keyboard-shortcuts-page-4.png"
+    "screenshot": "settings-keyboard-shortcuts-page-5.png"
   },
   "commands.sortAscending.label": "Sort ascending",
   "@commands.sortAscending.label": {
@@ -458,7 +459,7 @@
   "commands.paneCopyPathLeftToRight.label": "Copy path from left to right pane",
   "@commands.paneCopyPathLeftToRight.label": {
     "description": "Command name that opens the left pane's location in the right pane. \"Path\" is the folder location; \"pane\" is one of the two file lists. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-5.png"
+    "screenshot": "settings-keyboard-shortcuts-page-6.png"
   },
   "commands.paneCopyPathLeftToRight.description": "Opens the left pane’s location on the right. When the left pane is focused and the cursor is on a folder, that folder opens on the right instead.",
   "@commands.paneCopyPathLeftToRight.description": {
@@ -467,7 +468,7 @@
   "commands.paneCopyPathRightToLeft.label": "Copy path from right to left pane",
   "@commands.paneCopyPathRightToLeft.label": {
     "description": "Command name that opens the right pane's location in the left pane. \"Path\" is the folder location; \"pane\" is one of the two file lists. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-5.png"
+    "screenshot": "settings-keyboard-shortcuts-page-6.png"
   },
   "commands.paneCopyPathRightToLeft.description": "Opens the right pane’s location on the left. When the right pane is focused and the cursor is on a folder, that folder opens on the left instead.",
   "@commands.paneCopyPathRightToLeft.description": {
@@ -526,7 +527,7 @@
   "commands.tabCloseOthers.label": "Close other tabs",
   "@commands.tabCloseOthers.label": {
     "description": "Command name that closes every tab except the current one. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-6.png"
+    "screenshot": "settings-keyboard-shortcuts-page-7.png"
   },
   "commands.tabMoveLeft.label": "Move tab left",
   "@commands.tabMoveLeft.label": {
@@ -556,7 +557,7 @@
   "commands.navDown.label": "Move cursor to next item",
   "@commands.navDown.label": {
     "description": "Command name for moving the cursor down one row in the file list. Shown only in the keyboard-shortcuts list (not the palette).",
-    "screenshot": "settings-keyboard-shortcuts-page-8.png"
+    "screenshot": "settings-keyboard-shortcuts-page-9.png"
   },
   "commands.navOpen.label": "Open file or folder",
   "@commands.navOpen.label": {
@@ -624,7 +625,7 @@
   "commands.navGoHome.label": "{platform, select, windows {Go to user folder} other {Go to home folder}}",
   "@commands.navGoHome.label": {
     "description": "Command name that opens the home folder in the active pane. Appears in the command palette, the Go menu, and on the button that gets users out of an error screen. \"Home folder\" means the per-user folder the operating system gives each account (~), not a website home page; the Windows branch calls it the user folder, the name Windows gives it. Distinct from \"Go to first file\", which only moves the cursor within the current folder. The screenshot shows the macOS wording.",
-    "screenshot": "settings-keyboard-shortcuts-page-9.png"
+    "screenshot": "settings-keyboard-shortcuts-page-10.png"
   },
   "commands.errorPaneToggleTechnicalDetails.label": "Show technical details",
   "@commands.errorPaneToggleTechnicalDetails.label": {
@@ -649,7 +650,7 @@
   "commands.navLeft.label": "Move to left column",
   "@commands.navLeft.label": {
     "description": "Command name for moving the cursor to the column on the left in Brief view (the multi-column layout). Shown only in the keyboard-shortcuts list (not the palette).",
-    "screenshot": "settings-keyboard-shortcuts-page-14.png"
+    "screenshot": "settings-keyboard-shortcuts-page-15.png"
   },
   "commands.navRight.label": "Move to right column",
   "@commands.navRight.label": {
@@ -731,7 +732,7 @@
   "commands.queueToggleSelected.label": "Add the operation to the selection, or remove it",
   "@commands.queueToggleSelected.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does in the operation queue window (the separate window listing running, waiting, and stopped copies, moves, and deletes, one operation per row). Read-only (the key can’t be rebound). It checks or unchecks the row under the cursor for “Cancel selected”. An operation that couldn’t finish can’t be selected.",
-    "screenshot": "settings-keyboard-shortcuts-page-24.png"
+    "screenshot": "settings-keyboard-shortcuts-page-25.png"
   },
   "commands.queueSelectAll.label": "Select every operation",
   "@commands.queueSelectAll.label": {
@@ -836,7 +837,7 @@
   "commands.viewerGoBack.label": "Go back to the previous document",
   "@commands.viewerGoBack.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does in the file viewer window. After the user follows a link in a formatted Markdown document to another file, which opens in the same window, this returns to the document they came from, like a web browser's Back button. The user can rebind or remove this key.",
-    "screenshot": "settings-keyboard-shortcuts-page-26.png"
+    "screenshot": "settings-keyboard-shortcuts-page-27.png"
   },
   "commands.viewerGoForward.label": "Go forward to the next document",
   "@commands.viewerGoForward.label": {
@@ -896,7 +897,7 @@
   "commands.multiRenameGreekToLatin.label": "Turn Greek to Latin on or off",
   "@commands.multiRenameGreekToLatin.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does while the Multi-rename tool (renames many files at once) is open. Read-only (the key can’t be rebound). It switches on or off the option that writes Greek letters in Latin ones (Αθήνα becomes Athina). Use the same words as that option’s checkbox, \"Greek to Latin\".",
-    "screenshot": "settings-keyboard-shortcuts-page-17.png"
+    "screenshot": "settings-keyboard-shortcuts-page-18.png"
   },
   "commands.multiRenameNormalizeUnicode.label": "Turn Normalize Unicode on or off",
   "@commands.multiRenameNormalizeUnicode.label": {
@@ -1001,7 +1002,7 @@
   "commands.synchronizeFoldersViewLeft.label": "View the left file",
   "@commands.synchronizeFoldersViewLeft.label": {
     "description": "Row in the Keyboard shortcuts list: what F3 does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It opens the left side’s file of the current row in the file viewer. Read-only (the key can't be rebound).",
-    "screenshot": "settings-keyboard-shortcuts-page-19.png"
+    "screenshot": "settings-keyboard-shortcuts-page-20.png"
   },
   "commands.synchronizeFoldersViewRight.label": "View the right file",
   "@commands.synchronizeFoldersViewRight.label": {
@@ -1061,7 +1062,7 @@
   "commands.synchronizeFoldersRefresh.label": "Refresh the comparison",
   "@commands.synchronizeFoldersRefresh.label": {
     "description": "Row in the Keyboard shortcuts list: what Cmd+R does while the Synchronize folders dialog (Option+Shift+F5) is open, which compares two folders in a list with one row per file. It reads both folders again and compares them anew, like the dialog’s Refresh button (sync.refresh). Read-only (the key can't be rebound).",
-    "screenshot": "settings-keyboard-shortcuts-page-20.png"
+    "screenshot": "settings-keyboard-shortcuts-page-21.png"
   },
   "commands.synchronizeFoldersSwapSides.label": "Swap the two sides",
   "@commands.synchronizeFoldersSwapSides.label": {
@@ -1111,7 +1112,7 @@
   "commands.operationLogToggleItem.label": "Select or deselect the item",
   "@commands.operationLogToggleItem.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does while the Operation log dialog (View > Operation log: the list of recent file operations, each with the items it touched, which can be rolled back) is open. Read-only (the key can’t be rebound). In the item tree, it selects or deselects the item under the cursor (its checkbox), which decides whether rolling back includes it. On a folder, everything inside follows.",
-    "screenshot": "settings-keyboard-shortcuts-page-21.png"
+    "screenshot": "settings-keyboard-shortcuts-page-22.png"
   },
   "commands.operationLogToggleItemAndDown.label": "Select or deselect the item, then move down",
   "@commands.operationLogToggleItemAndDown.label": {
@@ -1155,7 +1156,7 @@
   "commands.fileCopy.label": "Copy",
   "@commands.fileCopy.label": {
     "description": "Command name for the F5 copy-to-other-pane operation. Appears in the command palette. A terse control label. Distinct from \"Copy to clipboard\".",
-    "screenshot": "settings-keyboard-shortcuts-page-5.png"
+    "screenshot": "settings-keyboard-shortcuts-page-6.png"
   },
   "commands.fileMove.label": "Move",
   "@commands.fileMove.label": {
@@ -1179,7 +1180,7 @@
   "commands.editCopy.label": "Copy to clipboard",
   "@commands.editCopy.label": {
     "description": "Command name that copies the selected files to the system clipboard (for pasting). Appears in the command palette. Distinct from the F5 \"Copy\" operation.",
-    "screenshot": "settings-keyboard-shortcuts-page-10.png"
+    "screenshot": "settings-keyboard-shortcuts-page-11.png"
   },
   "commands.editCopy.description": "Copies selected files to the clipboard for pasting",
   "@commands.editCopy.description": {
@@ -1265,7 +1266,7 @@
   "commands.fileCopyPath.label": "Copy path to clipboard",
   "@commands.fileCopyPath.label": {
     "description": "Command name that copies the selected file's full path to the clipboard. \"Path\" is the file's filesystem location. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-11.png"
+    "screenshot": "settings-keyboard-shortcuts-page-12.png"
   },
   "commands.fileCopyCurrentDirectoryPath.label": "Copy current folder path",
   "@commands.fileCopyCurrentDirectoryPath.label": {
@@ -1331,7 +1332,7 @@
   "commands.cloudOpenInGoogleDrive.label": "Open in Google Drive",
   "@commands.cloudOpenInGoogleDrive.label": {
     "description": "Command name that opens the selected Google Drive file or folder on the Google Drive website in the default browser. \"Google Drive\" is a product name and stays in English. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-12.png"
+    "screenshot": "settings-keyboard-shortcuts-page-13.png"
   },
   "commands.cloudOpenInGoogleDrive.description": "Opens the selected item on the Google Drive website, where sharing lives",
   "@commands.cloudOpenInGoogleDrive.description": {
@@ -1462,7 +1463,7 @@
   "commands.selectionToggleAndDown.label": "Toggle selection and move down",
   "@commands.selectionToggleAndDown.label": {
     "description": "Command name that selects/deselects the file under the cursor, then moves down one row. Appears in the command palette.",
-    "screenshot": "settings-keyboard-shortcuts-page-13.png"
+    "screenshot": "settings-keyboard-shortcuts-page-14.png"
   },
   "commands.selectionToggleAndDown.description": "Selects or deselects the file under the cursor, then moves down (Total Commander style)",
   "@commands.selectionToggleAndDown.description": {
@@ -1611,7 +1612,7 @@
   "commands.serversConnect.label": "Connect to server…",
   "@commands.serversConnect.label": {
     "description": "Command-palette entry and shortcut label for opening the form that adds a server. VERB phrase, imperative. The trailing ellipsis means “this opens something”: keep one, in your locale’s ellipsis glyph.",
-    "screenshot": "settings-keyboard-shortcuts-page-7.png"
+    "screenshot": "settings-keyboard-shortcuts-page-8.png"
   },
   "commands.shareMountBack.label": "Cancel opening a share, or go back to its list",
   "@commands.shareMountBack.label": {
@@ -1656,7 +1657,7 @@
   "commands.paletteDown.label": "Next result",
   "@commands.paletteDown.label": {
     "description": "Command name for moving down one row in the command palette's result list. Shown only in the keyboard-shortcuts list (not the palette itself).",
-    "screenshot": "settings-keyboard-shortcuts-page-23.png"
+    "screenshot": "settings-keyboard-shortcuts-page-24.png"
   },
   "commands.paletteExecute.label": "Execute command",
   "@commands.paletteExecute.label": {
@@ -1920,6 +1921,6 @@
   "commands.compareToggleAlignChanges.label": "Turn aligning changes on or off",
   "@commands.compareToggleAlignChanges.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does in the compare window (the separate window that shows two files side by side with their differences highlighted). It flips the \"Align changes\" option (compare.text.toolbar.alignChanges): when on, the lines of each change face each other across the two files. The user can rebind or remove this key.",
-    "screenshot": "settings-keyboard-shortcuts-page-27.png"
+    "screenshot": "settings-keyboard-shortcuts-page-28.png"
   }
 }
