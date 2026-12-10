@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Le partage <shareName>{share}</shareName> exige un compte pour la connexion directe de Cmdr. Il passe donc par la connexion réseau SMB native de macOS, bien plus lente. Identifiez-vous pour établir la connexion directe.} windows {Le partage <shareName>{share}</shareName> exige un compte pour la connexion directe de Cmdr. Il passe donc par la connexion SMB propre à Windows, souvent plus lente. Identifiez-vous pour établir la connexion directe.} other {Le partage <shareName>{share}</shareName> exige un compte pour la connexion directe de Cmdr. Il passe donc par la connexion SMB de votre système (GVFS), souvent bien plus lente. Identifiez-vous pour établir la connexion directe.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Le mot de passe enregistré pour <shareName>{share}</shareName> n’a pas fonctionné. Le partage passe donc par la connexion réseau SMB native de macOS, bien plus lente. Identifiez-vous à nouveau pour établir la connexion directe.} windows {Le mot de passe enregistré pour <shareName>{share}</shareName> n’a pas fonctionné. Le partage passe donc par la connexion SMB propre à Windows, souvent plus lente. Identifiez-vous à nouveau pour établir la connexion directe.} other {Le mot de passe enregistré pour <shareName>{share}</shareName> n’a pas fonctionné. Le partage passe donc par la connexion SMB de votre système (GVFS), souvent bien plus lente. Identifiez-vous à nouveau pour établir la connexion directe.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Le compte que Cmdr a enregistré pour <shareName>{share}</shareName> n’a pas le droit d’ouvrir ce partage. Le partage passe donc par la connexion réseau SMB native de macOS, bien plus lente. Identifiez-vous avec un autre compte pour établir la connexion directe.} windows {Le compte que Cmdr a enregistré pour <shareName>{share}</shareName> n’a pas le droit d’ouvrir ce partage. Le partage passe donc par la connexion SMB propre à Windows, souvent plus lente. Identifiez-vous avec un autre compte pour établir la connexion directe.} other {Le compte que Cmdr a enregistré pour <shareName>{share}</shareName> n’a pas le droit d’ouvrir ce partage. Le partage passe donc par la connexion SMB de votre système (GVFS), souvent bien plus lente. Identifiez-vous avec un autre compte pour établir la connexion directe.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "S’identifier",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Ne plus afficher pour ce partage",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Impossible de retirer les hôtes détectés",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

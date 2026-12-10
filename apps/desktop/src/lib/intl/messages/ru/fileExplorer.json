@@ -445,6 +445,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Для прямого подключения Cmdr к общей папке <shareName>{share}</shareName> нужна учетная запись, поэтому сейчас используется системное SMB-подключение macOS, а оно намного медленнее. Войдите, чтобы подключиться напрямую.} windows {Для прямого подключения Cmdr к общей папке <shareName>{share}</shareName> нужна учетная запись, поэтому сейчас используется собственное SMB-подключение Windows, а оно часто медленнее. Войдите, чтобы подключиться напрямую.} other {Для прямого подключения Cmdr к общей папке <shareName>{share}</shareName> нужна учетная запись, поэтому сейчас используется системное SMB-подключение (GVFS), а оно часто намного медленнее. Войдите, чтобы подключиться напрямую.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Сохраненный пароль для общей папки <shareName>{share}</shareName> не подошел, поэтому сейчас используется системное SMB-подключение macOS, а оно намного медленнее. Войдите еще раз, чтобы подключиться напрямую.} windows {Сохраненный пароль для общей папки <shareName>{share}</shareName> не подошел, поэтому сейчас используется собственное SMB-подключение Windows, а оно часто медленнее. Войдите еще раз, чтобы подключиться напрямую.} other {Сохраненный пароль для общей папки <shareName>{share}</shareName> не подошел, поэтому сейчас используется системное SMB-подключение (GVFS), а оно часто намного медленнее. Войдите еще раз, чтобы подключиться напрямую.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {С учетной записью, которую Cmdr сохранил для общей папки <shareName>{share}</shareName>, эту папку открыть нельзя, поэтому сейчас используется системное SMB-подключение macOS, а оно намного медленнее. Войдите с другой учетной записью, чтобы подключиться напрямую.} windows {С учетной записью, которую Cmdr сохранил для общей папки <shareName>{share}</shareName>, эту папку открыть нельзя, поэтому сейчас используется собственное SMB-подключение Windows, а оно часто медленнее. Войдите с другой учетной записью, чтобы подключиться напрямую.} other {С учетной записью, которую Cmdr сохранил для общей папки <shareName>{share}</shareName>, эту папку открыть нельзя, поэтому сейчас используется системное SMB-подключение (GVFS), а оно часто намного медленнее. Войдите с другой учетной записью, чтобы подключиться напрямую.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Войти",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Больше не показывать для этой общей папки",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Найденные в сети хосты удалить нельзя",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

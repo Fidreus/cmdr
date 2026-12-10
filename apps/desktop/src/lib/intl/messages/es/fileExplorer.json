@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {El recurso compartido <shareName>{share}</shareName> requiere una cuenta para la conexión directa de Cmdr, así que ahora funciona a través de la conexión de red SMB nativa de macOS, que es mucho más lenta. Inicia sesión para conectarte directamente.} windows {El recurso compartido <shareName>{share}</shareName> requiere una cuenta para la conexión directa de Cmdr, así que ahora funciona a través de la conexión SMB propia de Windows, que suele ser más lenta. Inicia sesión para conectarte directamente.} other {El recurso compartido <shareName>{share}</shareName> requiere una cuenta para la conexión directa de Cmdr, así que ahora funciona a través de la conexión SMB de tu sistema (GVFS), que suele ser mucho más lenta. Inicia sesión para conectarte directamente.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {La contraseña guardada de <shareName>{share}</shareName> no ha funcionado, así que el recurso compartido funciona ahora a través de la conexión de red SMB nativa de macOS, que es mucho más lenta. Vuelve a iniciar sesión para conectarte directamente.} windows {La contraseña guardada de <shareName>{share}</shareName> no ha funcionado, así que el recurso compartido funciona ahora a través de la conexión SMB propia de Windows, que suele ser más lenta. Vuelve a iniciar sesión para conectarte directamente.} other {La contraseña guardada de <shareName>{share}</shareName> no ha funcionado, así que el recurso compartido funciona ahora a través de la conexión SMB de tu sistema (GVFS), que suele ser mucho más lenta. Vuelve a iniciar sesión para conectarte directamente.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {La cuenta que Cmdr guardó para <shareName>{share}</shareName> no tiene permiso para abrir este recurso compartido, así que el recurso funciona ahora a través de la conexión de red SMB nativa de macOS, que es mucho más lenta. Inicia sesión con otra cuenta para conectarte directamente.} windows {La cuenta que Cmdr guardó para <shareName>{share}</shareName> no tiene permiso para abrir este recurso compartido, así que el recurso funciona ahora a través de la conexión SMB propia de Windows, que suele ser más lenta. Inicia sesión con otra cuenta para conectarte directamente.} other {La cuenta que Cmdr guardó para <shareName>{share}</shareName> no tiene permiso para abrir este recurso compartido, así que el recurso funciona ahora a través de la conexión SMB de tu sistema (GVFS), que suele ser mucho más lenta. Inicia sesión con otra cuenta para conectarte directamente.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Iniciar sesión",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "No volver a mostrar para este recurso compartido",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "No se pueden quitar los hosts detectados",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

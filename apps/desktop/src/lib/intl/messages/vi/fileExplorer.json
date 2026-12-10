@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Mục chia sẻ <shareName>{share}</shareName> cần tài khoản để dùng kết nối trực tiếp của Cmdr, nên hiện đang chạy qua kết nối mạng SMB tích hợp sẵn của macOS, vốn chậm hơn nhiều. Hãy đăng nhập để kết nối trực tiếp.} windows {Mục chia sẻ <shareName>{share}</shareName> cần tài khoản để dùng kết nối trực tiếp của Cmdr, nên hiện đang chạy qua kết nối SMB riêng của Windows, vốn thường chậm hơn. Hãy đăng nhập để kết nối trực tiếp.} other {Mục chia sẻ <shareName>{share}</shareName> cần tài khoản để dùng kết nối trực tiếp của Cmdr, nên hiện đang chạy qua kết nối SMB của hệ thống (GVFS), vốn thường chậm hơn nhiều. Hãy đăng nhập để kết nối trực tiếp.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Mật khẩu đã lưu cho <shareName>{share}</shareName> không đúng, nên mục chia sẻ này hiện đang chạy qua kết nối mạng SMB tích hợp sẵn của macOS, vốn chậm hơn nhiều. Hãy đăng nhập lại để kết nối trực tiếp.} windows {Mật khẩu đã lưu cho <shareName>{share}</shareName> không đúng, nên mục chia sẻ này hiện đang chạy qua kết nối SMB riêng của Windows, vốn thường chậm hơn. Hãy đăng nhập lại để kết nối trực tiếp.} other {Mật khẩu đã lưu cho <shareName>{share}</shareName> không đúng, nên mục chia sẻ này hiện đang chạy qua kết nối SMB của hệ thống (GVFS), vốn thường chậm hơn nhiều. Hãy đăng nhập lại để kết nối trực tiếp.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Tài khoản mà Cmdr đã lưu cho <shareName>{share}</shareName> không được phép mở mục chia sẻ này, nên mục chia sẻ hiện đang chạy qua kết nối mạng SMB tích hợp sẵn của macOS, vốn chậm hơn nhiều. Hãy đăng nhập bằng tài khoản khác để kết nối trực tiếp.} windows {Tài khoản mà Cmdr đã lưu cho <shareName>{share}</shareName> không được phép mở mục chia sẻ này, nên mục chia sẻ hiện đang chạy qua kết nối SMB riêng của Windows, vốn thường chậm hơn. Hãy đăng nhập bằng tài khoản khác để kết nối trực tiếp.} other {Tài khoản mà Cmdr đã lưu cho <shareName>{share}</shareName> không được phép mở mục chia sẻ này, nên mục chia sẻ hiện đang chạy qua kết nối SMB của hệ thống (GVFS), vốn thường chậm hơn nhiều. Hãy đăng nhập bằng tài khoản khác để kết nối trực tiếp.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Đăng nhập",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Không hiển thị lại cho mục chia sẻ này",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Không thể gỡ bỏ máy chủ được phát hiện tự động",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

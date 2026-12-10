@@ -443,6 +443,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {<shareName>{share}</shareName> 需要帳號才能使用 Cmdr 的直接連線，所以目前用的是 macOS 內建的 SMB 網路連線，慢上許多。登入後就能直接連線。} windows {<shareName>{share}</shareName> 需要帳號才能使用 Cmdr 的直接連線，所以目前用的是 Windows 內建的 SMB 連線，通常比較慢。登入後就能直接連線。} other {<shareName>{share}</shareName> 需要帳號才能使用 Cmdr 的直接連線，所以目前用的是系統的 SMB 連線（GVFS），通常慢上許多。登入後就能直接連線。}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {為 <shareName>{share}</shareName> 儲存的密碼不管用，所以目前用的是 macOS 內建的 SMB 網路連線，慢上許多。重新登入後就能直接連線。} windows {為 <shareName>{share}</shareName> 儲存的密碼不管用，所以目前用的是 Windows 內建的 SMB 連線，通常比較慢。重新登入後就能直接連線。} other {為 <shareName>{share}</shareName> 儲存的密碼不管用，所以目前用的是系統的 SMB 連線（GVFS），通常慢上許多。重新登入後就能直接連線。}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Cmdr 為 <shareName>{share}</shareName> 儲存的帳號沒有權限開啟這個共享資料夾，所以目前用的是 macOS 內建的 SMB 網路連線，慢上許多。改用其他帳號登入後就能直接連線。} windows {Cmdr 為 <shareName>{share}</shareName> 儲存的帳號沒有權限開啟這個共享資料夾，所以目前用的是 Windows 內建的 SMB 連線，通常比較慢。改用其他帳號登入後就能直接連線。} other {Cmdr 為 <shareName>{share}</shareName> 儲存的帳號沒有權限開啟這個共享資料夾，所以目前用的是系統的 SMB 連線（GVFS），通常慢上許多。改用其他帳號登入後就能直接連線。}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "登入",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "這個共享資料夾不要再顯示",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "無法移除自動探索到的主機",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

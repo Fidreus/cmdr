@@ -445,6 +445,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {A Cmdr közvetlen kapcsolatához fiók kell ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a macOS natív SMB-hálózati kapcsolatán keresztül működik, ami sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be.} windows {A Cmdr közvetlen kapcsolatához fiók kell ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a Windows saját SMB-kapcsolatán keresztül működik, ami gyakran lassabb. A közvetlen csatlakozáshoz jelentkezz be.} other {A Cmdr közvetlen kapcsolatához fiók kell ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a rendszered SMB-kapcsolatán (GVFS) keresztül működik, ami gyakran sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {A mentett jelszó nem működött ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a macOS natív SMB-hálózati kapcsolatán keresztül működik, ami sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be újra.} windows {A mentett jelszó nem működött ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a Windows saját SMB-kapcsolatán keresztül működik, ami gyakran lassabb. A közvetlen csatlakozáshoz jelentkezz be újra.} other {A mentett jelszó nem működött ehhez a megosztáshoz: <shareName>{share}</shareName>. Így a megosztás most a rendszered SMB-kapcsolatán (GVFS) keresztül működik, ami gyakran sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be újra.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {A Cmdr által mentett fiók nem nyithatja meg ezt a megosztást: <shareName>{share}</shareName>. Így a megosztás most a macOS natív SMB-hálózati kapcsolatán keresztül működik, ami sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be egy másik fiókkal.} windows {A Cmdr által mentett fiók nem nyithatja meg ezt a megosztást: <shareName>{share}</shareName>. Így a megosztás most a Windows saját SMB-kapcsolatán keresztül működik, ami gyakran lassabb. A közvetlen csatlakozáshoz jelentkezz be egy másik fiókkal.} other {A Cmdr által mentett fiók nem nyithatja meg ezt a megosztást: <shareName>{share}</shareName>. Így a megosztás most a rendszered SMB-kapcsolatán (GVFS) keresztül működik, ami gyakran sokkal lassabb. A közvetlen csatlakozáshoz jelentkezz be egy másik fiókkal.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Bejelentkezés",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Ennél a megosztásnál ne jelenjen meg többé",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "A felfedezett gépek nem távolíthatók el",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

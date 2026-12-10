@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {O compartilhamento <shareName>{share}</shareName> precisa de uma conta para a conexão direta do Cmdr, então está funcionando pela conexão de rede SMB nativa do macOS, que é bem mais lenta. Inicie a sessão para conectar diretamente.} windows {O compartilhamento <shareName>{share}</shareName> precisa de uma conta para a conexão direta do Cmdr, então está funcionando pela conexão SMB do próprio Windows, que costuma ser mais lenta. Entre para conectar diretamente.} other {O compartilhamento <shareName>{share}</shareName> precisa de uma conta para a conexão direta do Cmdr, então está funcionando pela conexão SMB do seu sistema (GVFS), que costuma ser bem mais lenta. Inicie a sessão para conectar diretamente.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {A senha salva de <shareName>{share}</shareName> não funcionou, então o compartilhamento está funcionando pela conexão de rede SMB nativa do macOS, que é bem mais lenta. Inicie a sessão de novo para conectar diretamente.} windows {A senha salva de <shareName>{share}</shareName> não funcionou, então o compartilhamento está funcionando pela conexão SMB do próprio Windows, que costuma ser mais lenta. Entre de novo para conectar diretamente.} other {A senha salva de <shareName>{share}</shareName> não funcionou, então o compartilhamento está funcionando pela conexão SMB do seu sistema (GVFS), que costuma ser bem mais lenta. Inicie a sessão de novo para conectar diretamente.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {A conta que o Cmdr salvou para <shareName>{share}</shareName> não tem permissão para abrir esse compartilhamento, então o compartilhamento está funcionando pela conexão de rede SMB nativa do macOS, que é bem mais lenta. Inicie a sessão com outra conta para conectar diretamente.} windows {A conta que o Cmdr salvou para <shareName>{share}</shareName> não tem permissão para abrir esse compartilhamento, então o compartilhamento está funcionando pela conexão SMB do próprio Windows, que costuma ser mais lenta. Entre com outra conta para conectar diretamente.} other {A conta que o Cmdr salvou para <shareName>{share}</shareName> não tem permissão para abrir esse compartilhamento, então o compartilhamento está funcionando pela conexão SMB do seu sistema (GVFS), que costuma ser bem mais lenta. Inicie a sessão com outra conta para conectar diretamente.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Iniciar sessão",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Não mostrar novamente para este compartilhamento",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Não é possível remover hosts descobertos",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

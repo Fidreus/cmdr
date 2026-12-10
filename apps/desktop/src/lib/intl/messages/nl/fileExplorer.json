@@ -450,6 +450,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {De gedeelde map <shareName>{share}</shareName> heeft een account nodig voor de directe verbinding van Cmdr, dus gaat de verbinding nu via de systeemeigen SMB-netwerkverbinding van macOS, die een stuk langzamer is. Log in om direct te verbinden.} windows {De gedeelde map <shareName>{share}</shareName> heeft een account nodig voor de directe verbinding van Cmdr, dus gaat de verbinding nu via de eigen SMB-verbinding van Windows, die vaak langzamer is. Meld je aan om direct te verbinden.} other {De gedeelde map <shareName>{share}</shareName> heeft een account nodig voor de directe verbinding van Cmdr, dus gaat de verbinding nu via de SMB-verbinding van je systeem (GVFS), die vaak een stuk langzamer is. Log in om direct te verbinden.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Het opgeslagen wachtwoord voor <shareName>{share}</shareName> werkte niet, dus gaat de verbinding nu via de systeemeigen SMB-netwerkverbinding van macOS, die een stuk langzamer is. Log opnieuw in om direct te verbinden.} windows {Het opgeslagen wachtwoord voor <shareName>{share}</shareName> werkte niet, dus gaat de verbinding nu via de eigen SMB-verbinding van Windows, die vaak langzamer is. Meld je opnieuw aan om direct te verbinden.} other {Het opgeslagen wachtwoord voor <shareName>{share}</shareName> werkte niet, dus gaat de verbinding nu via de SMB-verbinding van je systeem (GVFS), die vaak een stuk langzamer is. Log opnieuw in om direct te verbinden.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Het account dat Cmdr voor <shareName>{share}</shareName> heeft opgeslagen, mag deze gedeelde map niet openen, dus gaat de verbinding nu via de systeemeigen SMB-netwerkverbinding van macOS, die een stuk langzamer is. Log in met een ander account om direct te verbinden.} windows {Het account dat Cmdr voor <shareName>{share}</shareName> heeft opgeslagen, mag deze gedeelde map niet openen, dus gaat de verbinding nu via de eigen SMB-verbinding van Windows, die vaak langzamer is. Meld je aan met een ander account om direct te verbinden.} other {Het account dat Cmdr voor <shareName>{share}</shareName> heeft opgeslagen, mag deze gedeelde map niet openen, dus gaat de verbinding nu via de SMB-verbinding van je systeem (GVFS), die vaak een stuk langzamer is. Log in met een ander account om direct te verbinden.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Log in",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Niet meer tonen voor deze gedeelde map",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Ontdekte hosts kun je niet verwijderen",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

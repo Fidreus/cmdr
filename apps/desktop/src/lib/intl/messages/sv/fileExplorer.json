@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Den delade mappen <shareName>{share}</shareName> kräver ett konto för Cmdrs direktanslutning, så den går just nu via macOS inbyggda SMB-anslutning, som är mycket långsammare. Logga in för att ansluta direkt.} windows {Den delade mappen <shareName>{share}</shareName> kräver ett konto för Cmdrs direktanslutning, så den går just nu via Windows egen SMB-anslutning, som ofta är långsammare. Logga in för att ansluta direkt.} other {Den delade mappen <shareName>{share}</shareName> kräver ett konto för Cmdrs direktanslutning, så den går just nu via systemets SMB-anslutning (GVFS), som ofta är mycket långsammare. Logga in för att ansluta direkt.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Det sparade lösenordet för <shareName>{share}</shareName> fungerade inte, så den delade mappen går just nu via macOS inbyggda SMB-anslutning, som är mycket långsammare. Logga in igen för att ansluta direkt.} windows {Det sparade lösenordet för <shareName>{share}</shareName> fungerade inte, så den delade mappen går just nu via Windows egen SMB-anslutning, som ofta är långsammare. Logga in igen för att ansluta direkt.} other {Det sparade lösenordet för <shareName>{share}</shareName> fungerade inte, så den delade mappen går just nu via systemets SMB-anslutning (GVFS), som ofta är mycket långsammare. Logga in igen för att ansluta direkt.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Kontot som Cmdr har sparat för <shareName>{share}</shareName> får inte öppna den delade mappen, så mappen går just nu via macOS inbyggda SMB-anslutning, som är mycket långsammare. Logga in med ett annat konto för att ansluta direkt.} windows {Kontot som Cmdr har sparat för <shareName>{share}</shareName> får inte öppna den delade mappen, så mappen går just nu via Windows egen SMB-anslutning, som ofta är långsammare. Logga in med ett annat konto för att ansluta direkt.} other {Kontot som Cmdr har sparat för <shareName>{share}</shareName> får inte öppna den delade mappen, så mappen går just nu via systemets SMB-anslutning (GVFS), som ofta är mycket långsammare. Logga in med ett annat konto för att ansluta direkt.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Logga in",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Visa inte igen för den här delade mappen",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Det går inte att ta bort upptäckta värdar",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

@@ -443,6 +443,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {<shareName>{share}</shareName> 需要账户才能使用 Cmdr 的直接连接，所以目前用的是 macOS 内建的 SMB 网络连接，慢得多。登录后就能直接连接。} windows {<shareName>{share}</shareName> 需要账户才能使用 Cmdr 的直接连接，所以目前用的是 Windows 自带的 SMB 连接，通常更慢。登录后就能直接连接。} other {<shareName>{share}</shareName> 需要账户才能使用 Cmdr 的直接连接，所以目前用的是系统的 SMB 连接（GVFS），通常慢很多。登录后就能直接连接。}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {为 <shareName>{share}</shareName> 保存的密码不起作用，所以目前用的是 macOS 内建的 SMB 网络连接，慢得多。重新登录后就能直接连接。} windows {为 <shareName>{share}</shareName> 保存的密码不起作用，所以目前用的是 Windows 自带的 SMB 连接，通常更慢。重新登录后就能直接连接。} other {为 <shareName>{share}</shareName> 保存的密码不起作用，所以目前用的是系统的 SMB 连接（GVFS），通常慢很多。重新登录后就能直接连接。}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Cmdr 为 <shareName>{share}</shareName> 保存的账户没有权限打开这个共享，所以目前用的是 macOS 内建的 SMB 网络连接，慢得多。换个账户登录后就能直接连接。} windows {Cmdr 为 <shareName>{share}</shareName> 保存的账户没有权限打开这个共享，所以目前用的是 Windows 自带的 SMB 连接，通常更慢。换个账户登录后就能直接连接。} other {Cmdr 为 <shareName>{share}</shareName> 保存的账户没有权限打开这个共享，所以目前用的是系统的 SMB 连接（GVFS），通常慢很多。换个账户登录后就能直接连接。}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "登录",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "这个共享不再显示",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "无法移除自动发现的主机",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

@@ -445,6 +445,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Ke sdílené složce <shareName>{share}</shareName> se Cmdr přímo připojí jen s účtem, takže je složka teď připojená přes nativní síťové připojení SMB v macOS, které je mnohem pomalejší. Pro přímé připojení se přihlaste.} windows {Ke sdílené složce <shareName>{share}</shareName> se Cmdr přímo připojí jen s účtem, takže je složka teď připojená přes vlastní připojení SMB systému Windows, které je často pomalejší. Pro přímé připojení se přihlaste.} other {Ke sdílené složce <shareName>{share}</shareName> se Cmdr přímo připojí jen s účtem, takže je složka teď připojená přes systémové připojení SMB (GVFS), které je často mnohem pomalejší. Pro přímé připojení se přihlaste.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Uložené heslo ke sdílené složce <shareName>{share}</shareName> nefungovalo, takže je složka teď připojená přes nativní síťové připojení SMB v macOS, které je mnohem pomalejší. Pro přímé připojení se přihlaste znovu.} windows {Uložené heslo ke sdílené složce <shareName>{share}</shareName> nefungovalo, takže je složka teď připojená přes vlastní připojení SMB systému Windows, které je často pomalejší. Pro přímé připojení se přihlaste znovu.} other {Uložené heslo ke sdílené složce <shareName>{share}</shareName> nefungovalo, takže je složka teď připojená přes systémové připojení SMB (GVFS), které je často mnohem pomalejší. Pro přímé připojení se přihlaste znovu.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Účet, který má Cmdr uložený pro sdílenou složku <shareName>{share}</shareName>, tuto složku nemůže otevřít, takže je složka teď připojená přes nativní síťové připojení SMB v macOS, které je mnohem pomalejší. Pro přímé připojení se přihlaste jiným účtem.} windows {Účet, který má Cmdr uložený pro sdílenou složku <shareName>{share}</shareName>, tuto složku nemůže otevřít, takže je složka teď připojená přes vlastní připojení SMB systému Windows, které je často pomalejší. Pro přímé připojení se přihlaste jiným účtem.} other {Účet, který má Cmdr uložený pro sdílenou složku <shareName>{share}</shareName>, tuto složku nemůže otevřít, takže je složka teď připojená přes systémové připojení SMB (GVFS), které je často mnohem pomalejší. Pro přímé připojení se přihlaste jiným účtem.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Přihlásit se",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "U této sdílené složky už nezobrazovat",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Nalezené hostitele nelze odstranit",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"

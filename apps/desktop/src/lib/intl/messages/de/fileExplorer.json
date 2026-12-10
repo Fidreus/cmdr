@@ -446,6 +446,26 @@
   "@fileExplorer.network.osMountFallback.closeTooltip": {
     "sourceHash": "48845bf"
   },
+  "fileExplorer.network.osMountFallback.signInNeeded": "{platform, select, macos {Die Freigabe <shareName>{share}</shareName> verlangt für die direkte Verbindung von Cmdr ein Konto, deshalb läuft sie über die eigene SMB-Netzwerkverbindung von macOS, die deutlich langsamer ist. Melde dich an, um dich direkt zu verbinden.} windows {Die Freigabe <shareName>{share}</shareName> verlangt für die direkte Verbindung von Cmdr ein Konto, deshalb läuft sie über die eigene SMB-Verbindung von Windows, die oft langsamer ist. Melde dich an, um dich direkt zu verbinden.} other {Die Freigabe <shareName>{share}</shareName> verlangt für die direkte Verbindung von Cmdr ein Konto, deshalb läuft sie über die SMB-Verbindung deines Systems (GVFS), die oft deutlich langsamer ist. Melde dich an, um dich direkt zu verbinden.}}",
+  "@fileExplorer.network.osMountFallback.signInNeeded": {
+    "sourceHash": "13babcb"
+  },
+  "fileExplorer.network.osMountFallback.savedPasswordRejected": "{platform, select, macos {Das gespeicherte Passwort für <shareName>{share}</shareName> hat nicht geklappt, deshalb läuft die Freigabe über die eigene SMB-Netzwerkverbindung von macOS, die deutlich langsamer ist. Melde dich noch einmal an, um dich direkt zu verbinden.} windows {Das gespeicherte Passwort für <shareName>{share}</shareName> hat nicht geklappt, deshalb läuft die Freigabe über die eigene SMB-Verbindung von Windows, die oft langsamer ist. Melde dich noch einmal an, um dich direkt zu verbinden.} other {Das gespeicherte Passwort für <shareName>{share}</shareName> hat nicht geklappt, deshalb läuft die Freigabe über die SMB-Verbindung deines Systems (GVFS), die oft deutlich langsamer ist. Melde dich noch einmal an, um dich direkt zu verbinden.}}",
+  "@fileExplorer.network.osMountFallback.savedPasswordRejected": {
+    "sourceHash": "056859e"
+  },
+  "fileExplorer.network.osMountFallback.accountNotPermitted": "{platform, select, macos {Das Konto, das Cmdr für <shareName>{share}</shareName> gespeichert hat, darf diese Freigabe nicht öffnen, deshalb läuft die Freigabe über die eigene SMB-Netzwerkverbindung von macOS, die deutlich langsamer ist. Melde dich mit einem anderen Konto an, um dich direkt zu verbinden.} windows {Das Konto, das Cmdr für <shareName>{share}</shareName> gespeichert hat, darf diese Freigabe nicht öffnen, deshalb läuft die Freigabe über die eigene SMB-Verbindung von Windows, die oft langsamer ist. Melde dich mit einem anderen Konto an, um dich direkt zu verbinden.} other {Das Konto, das Cmdr für <shareName>{share}</shareName> gespeichert hat, darf diese Freigabe nicht öffnen, deshalb läuft die Freigabe über die SMB-Verbindung deines Systems (GVFS), die oft deutlich langsamer ist. Melde dich mit einem anderen Konto an, um dich direkt zu verbinden.}}",
+  "@fileExplorer.network.osMountFallback.accountNotPermitted": {
+    "sourceHash": "54b7157"
+  },
+  "fileExplorer.network.osMountFallback.signIn": "Anmelden",
+  "@fileExplorer.network.osMountFallback.signIn": {
+    "sourceHash": "bfd402b"
+  },
+  "fileExplorer.network.osMountFallback.dontShowAgain": "Für diese Freigabe nicht mehr anzeigen",
+  "@fileExplorer.network.osMountFallback.dontShowAgain": {
+    "sourceHash": "42892aa"
+  },
   "fileExplorer.network.browser.cannotRemoveDiscovered": "Erkannte Hosts können nicht entfernt werden",
   "@fileExplorer.network.browser.cannotRemoveDiscovered": {
     "sourceHash": "bde1b3c"
