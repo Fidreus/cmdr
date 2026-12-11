@@ -2847,27 +2847,27 @@
   "@settings.behavior.finderExtensionNudgeOfferedAt.description": {
     "sourceHash": "18bb28e"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.label": "F-keys offer made at",
+  "settings.behavior.functionKeysNudgeOfferedAt.label": "Functietoetsenaanbod gedaan op",
   "@settings.behavior.functionKeysNudgeOfferedAt.label": {
     "sourceHash": "60908b9"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.description": "When the one-time offer to use the F-keys as standard keys in Cmdr was made.",
+  "settings.behavior.functionKeysNudgeOfferedAt.description": "Wanneer het eenmalige aanbod om de functietoetsen in Cmdr als standaard functietoetsen te gebruiken is gedaan.",
   "@settings.behavior.functionKeysNudgeOfferedAt.description": {
     "sourceHash": "d468613"
   },
-  "settings.keyboard.card.functionKeys": "Function keys",
+  "settings.keyboard.card.functionKeys": "Functietoetsen",
   "@settings.keyboard.card.functionKeys": {
     "sourceHash": "f69e00d"
   },
-  "settings.keyboard.standardFunctionKeys.label": "Use F1, F2, and the rest as F-keys in Cmdr",
+  "settings.keyboard.standardFunctionKeys.label": "F1, F2 en de rest in Cmdr als functietoetsen gebruiken",
   "@settings.keyboard.standardFunctionKeys.label": {
     "sourceHash": "42a6d45"
   },
-  "settings.keyboard.standardFunctionKeys.description": "While Cmdr is in front, the top row sends F1–F12, and Fn gives you brightness and volume. Switch to another app and the keys go back to how you set them up.",
+  "settings.keyboard.standardFunctionKeys.description": "Zolang Cmdr vooraan staat, stuurt de bovenste rij F1–F12 en geeft Fn je helderheid en volume. Ga je naar een andere app, dan werken de toetsen weer zoals je ze hebt ingesteld.",
   "@settings.keyboard.standardFunctionKeys.description": {
     "sourceHash": "550048d"
   },
-  "settings.keyboard.standardFunctionKeys.keywords": "function keys, f-keys, fn, media keys, brightness, volume, top row, standard keys",
+  "settings.keyboard.standardFunctionKeys.keywords": "functietoetsen, F-toetsen, Fn, mediatoetsen, helderheid, volume, bovenste rij, standaardtoetsen, toetsenbord",
   "@settings.keyboard.standardFunctionKeys.keywords": {
     "sourceHash": "977e6f9"
   },

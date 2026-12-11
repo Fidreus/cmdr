@@ -1664,7 +1664,13 @@
   "function-key-bar": {
     "en": "function key bar",
     "match": ["function key bar", "function keys"],
-    "sense": "The row of F-key command buttons at the bottom of the window."
+    "sense": "The row of F-key command buttons at the bottom of the window.",
+    "notMatch": [
+      {
+        "key": "settings.keyboard.card.functionKeys",
+        "why": "names the physical F1–F12 keys on the keyboard (the Settings card about what they send), not the bar of F-key command buttons"
+      }
+    ]
   },
   "generate": {
     "distinct": ["create"],
@@ -1790,7 +1796,8 @@
       {
         "key": "aboutThis.removal.toolSettings",
         "why": "settings returning to their defaults, not pane-history navigation"
-      }
+      },
+      "keys go back"
     ],
     "sense": "Navigating backward or forward in a pane's history."
   },
@@ -3521,7 +3528,7 @@
     "distinct": ["line"],
     "en": "row",
     "match": ["row", "rows"],
-    "notMatch": ["in a row", "the row of", "a row of"],
+    "notMatch": ["in a row", "the row of", "a row of", "top row"],
     "sense": "A row in the file list, a queue, or a table."
   },
   "run": {
@@ -3677,7 +3684,8 @@
       {
         "key": "suggestedOps.destinationLandsOn",
         "why": "“A link sends the files to another drive” means the symlink leads them there, not sending a report or data to the developer or an AI provider"
-      }
+      },
+      "top row sends"
     ],
     "sense": "Sending a report, feedback, or data to the developer or an AI provider."
   },
@@ -4529,7 +4537,8 @@
     "distinct": ["drive", "network-share"],
     "en": "volume",
     "match": ["volume", "volumes"],
-    "sense": "A mounted file system as macOS lists it."
+    "sense": "A mounted file system as macOS lists it.",
+    "notMatch": ["brightness and volume"]
   },
   "volume-switcher": {
     "distinct": ["app-switcher"],

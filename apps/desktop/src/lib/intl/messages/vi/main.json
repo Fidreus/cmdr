@@ -47,27 +47,27 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "0b863ad"
   },
-  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "main.functionKeysNudge.title": "Dùng F1, F2 và các phím còn lại làm phím chức năng thật sự trong Cmdr?",
   "@main.functionKeysNudge.title": {
     "sourceHash": "e8a33ec"
   },
-  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "main.functionKeysNudge.body": "Lúc này các phím đó đang chỉnh độ sáng và âm lượng, trừ khi bạn giữ Fn. Cmdr dùng chúng rất nhiều, nên có thể chuyển chúng thành phím chức năng khi bạn ở trong Cmdr và trả lại như cũ khi bạn chuyển sang ứng dụng khác.",
   "@main.functionKeysNudge.body": {
     "sourceHash": "6f15c38"
   },
-  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "main.functionKeysNudge.note": "Giữ Fn trong Cmdr để chỉnh độ sáng và âm lượng. Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt › Phím tắt.",
   "@main.functionKeysNudge.note": {
     "sourceHash": "979bb48"
   },
-  "main.functionKeysNudge.decline": "No, thanks",
+  "main.functionKeysNudge.decline": "Không, cảm ơn",
   "@main.functionKeysNudge.decline": {
     "sourceHash": "e1a0936"
   },
-  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "main.functionKeysNudge.accept": "Có, dùng phím chức năng",
   "@main.functionKeysNudge.accept": {
     "sourceHash": "ce19969"
   },
-  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "main.functionKeysNudge.accepted": "Xong. Khi bạn ở trong Cmdr, F1–F12 hoạt động như phím chức năng.",
   "@main.functionKeysNudge.accepted": {
     "sourceHash": "c65d152"
   },

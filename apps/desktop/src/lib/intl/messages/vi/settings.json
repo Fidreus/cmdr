@@ -2836,27 +2836,27 @@
   "@settings.behavior.finderExtensionNudgeOfferedAt.description": {
     "sourceHash": "18bb28e"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.label": "F-keys offer made at",
+  "settings.behavior.functionKeysNudgeOfferedAt.label": "Thời điểm đề nghị về phím chức năng",
   "@settings.behavior.functionKeysNudgeOfferedAt.label": {
     "sourceHash": "60908b9"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.description": "When the one-time offer to use the F-keys as standard keys in Cmdr was made.",
+  "settings.behavior.functionKeysNudgeOfferedAt.description": "Thời điểm đưa ra đề nghị một lần về việc dùng các phím F làm phím chức năng tiêu chuẩn trong Cmdr.",
   "@settings.behavior.functionKeysNudgeOfferedAt.description": {
     "sourceHash": "d468613"
   },
-  "settings.keyboard.card.functionKeys": "Function keys",
+  "settings.keyboard.card.functionKeys": "Phím chức năng",
   "@settings.keyboard.card.functionKeys": {
     "sourceHash": "f69e00d"
   },
-  "settings.keyboard.standardFunctionKeys.label": "Use F1, F2, and the rest as F-keys in Cmdr",
+  "settings.keyboard.standardFunctionKeys.label": "Dùng F1, F2 và các phím còn lại làm phím chức năng trong Cmdr",
   "@settings.keyboard.standardFunctionKeys.label": {
     "sourceHash": "42a6d45"
   },
-  "settings.keyboard.standardFunctionKeys.description": "While Cmdr is in front, the top row sends F1–F12, and Fn gives you brightness and volume. Switch to another app and the keys go back to how you set them up.",
+  "settings.keyboard.standardFunctionKeys.description": "Khi Cmdr ở phía trước, hàng phím trên cùng gửi F1–F12, còn Fn cho bạn chỉnh độ sáng và âm lượng. Chuyển sang ứng dụng khác thì các phím trở lại như bạn đã thiết lập.",
   "@settings.keyboard.standardFunctionKeys.description": {
     "sourceHash": "550048d"
   },
-  "settings.keyboard.standardFunctionKeys.keywords": "function keys, f-keys, fn, media keys, brightness, volume, top row, standard keys",
+  "settings.keyboard.standardFunctionKeys.keywords": "phím chức năng, phím F, Fn, phím đa phương tiện, độ sáng, âm lượng, hàng trên cùng, phím tiêu chuẩn, bàn phím",
   "@settings.keyboard.standardFunctionKeys.keywords": {
     "sourceHash": "977e6f9"
   },

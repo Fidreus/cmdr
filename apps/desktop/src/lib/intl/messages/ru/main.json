@@ -47,27 +47,27 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "0b863ad"
   },
-  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "main.functionKeysNudge.title": "Использовать F1, F2 и остальные в Cmdr как настоящие функциональные клавиши?",
   "@main.functionKeysNudge.title": {
     "sourceHash": "e8a33ec"
   },
-  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "main.functionKeysNudge.body": "Сейчас они меняют яркость и громкость, если не удерживать Fn. Cmdr часто ими пользуется, поэтому может переключать их на функциональные клавиши, пока вы в Cmdr, и возвращать обратно, когда вы переходите в другое приложение.",
   "@main.functionKeysNudge.body": {
     "sourceHash": "6f15c38"
   },
-  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "main.functionKeysNudge.note": "Чтобы менять яркость и громкость в Cmdr, удерживайте Fn. Это можно изменить в любой момент в разделе «Настройки › Сочетания клавиш».",
   "@main.functionKeysNudge.note": {
     "sourceHash": "979bb48"
   },
-  "main.functionKeysNudge.decline": "No, thanks",
+  "main.functionKeysNudge.decline": "Нет, спасибо",
   "@main.functionKeysNudge.decline": {
     "sourceHash": "e1a0936"
   },
-  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "main.functionKeysNudge.accept": "Да, использовать F1–F12",
   "@main.functionKeysNudge.accept": {
     "sourceHash": "ce19969"
   },
-  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "main.functionKeysNudge.accepted": "Готово. Пока вы в Cmdr, клавиши F1–F12 работают как функциональные.",
   "@main.functionKeysNudge.accepted": {
     "sourceHash": "c65d152"
   },

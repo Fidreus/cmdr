@@ -47,27 +47,27 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "0b863ad"
   },
-  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "main.functionKeysNudge.title": "要在 Cmdr 中把 F1、F2 等按鍵當成真正的功能鍵嗎？",
   "@main.functionKeysNudge.title": {
     "sourceHash": "e8a33ec"
   },
-  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "main.functionKeysNudge.body": "目前除非按住 Fn，這些鍵會調整亮度和音量。Cmdr 很常用到它們，所以可以在你使用 Cmdr 時把它們切換成功能鍵，等你切換到其他 App 時再切換回來。",
   "@main.functionKeysNudge.body": {
     "sourceHash": "6f15c38"
   },
-  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "main.functionKeysNudge.note": "在 Cmdr 中按住 Fn 就能調整亮度和音量。你隨時可以到「設定 › 鍵盤快速鍵」更改。",
   "@main.functionKeysNudge.note": {
     "sourceHash": "979bb48"
   },
-  "main.functionKeysNudge.decline": "No, thanks",
+  "main.functionKeysNudge.decline": "不，謝謝",
   "@main.functionKeysNudge.decline": {
     "sourceHash": "e1a0936"
   },
-  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "main.functionKeysNudge.accept": "好，使用功能鍵",
   "@main.functionKeysNudge.accept": {
     "sourceHash": "ce19969"
   },
-  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "main.functionKeysNudge.accepted": "完成。只要你在使用 Cmdr，F1–F12 就會當成功能鍵使用。",
   "@main.functionKeysNudge.accepted": {
     "sourceHash": "c65d152"
   },

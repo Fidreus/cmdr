@@ -2836,27 +2836,27 @@
   "@settings.behavior.finderExtensionNudgeOfferedAt.description": {
     "sourceHash": "18bb28e"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.label": "F-keys offer made at",
+  "settings.behavior.functionKeysNudgeOfferedAt.label": "Čas nabídky funkčních kláves",
   "@settings.behavior.functionKeysNudgeOfferedAt.label": {
     "sourceHash": "60908b9"
   },
-  "settings.behavior.functionKeysNudgeOfferedAt.description": "When the one-time offer to use the F-keys as standard keys in Cmdr was made.",
+  "settings.behavior.functionKeysNudgeOfferedAt.description": "Kdy se zobrazila jednorázová nabídka používat v Cmdru klávesy F1–F12 jako standardní funkční klávesy.",
   "@settings.behavior.functionKeysNudgeOfferedAt.description": {
     "sourceHash": "d468613"
   },
-  "settings.keyboard.card.functionKeys": "Function keys",
+  "settings.keyboard.card.functionKeys": "Funkční klávesy",
   "@settings.keyboard.card.functionKeys": {
     "sourceHash": "f69e00d"
   },
-  "settings.keyboard.standardFunctionKeys.label": "Use F1, F2, and the rest as F-keys in Cmdr",
+  "settings.keyboard.standardFunctionKeys.label": "Používat v Cmdru F1, F2 a další jako funkční klávesy",
   "@settings.keyboard.standardFunctionKeys.label": {
     "sourceHash": "42a6d45"
   },
-  "settings.keyboard.standardFunctionKeys.description": "While Cmdr is in front, the top row sends F1–F12, and Fn gives you brightness and volume. Switch to another app and the keys go back to how you set them up.",
+  "settings.keyboard.standardFunctionKeys.description": "Když je Cmdr v popředí, horní řada kláves posílá F1–F12 a Fn ovládá jas a hlasitost. Když přepnete do jiné aplikace, klávesy se vrátí k vašemu nastavení.",
   "@settings.keyboard.standardFunctionKeys.description": {
     "sourceHash": "550048d"
   },
-  "settings.keyboard.standardFunctionKeys.keywords": "function keys, f-keys, fn, media keys, brightness, volume, top row, standard keys",
+  "settings.keyboard.standardFunctionKeys.keywords": "funkční klávesy, F-klávesy, Fn, multimediální klávesy, jas, hlasitost, horní řada, standardní klávesy, klávesnice",
   "@settings.keyboard.standardFunctionKeys.keywords": {
     "sourceHash": "977e6f9"
   },

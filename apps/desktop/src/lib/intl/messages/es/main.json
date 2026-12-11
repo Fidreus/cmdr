@@ -47,27 +47,27 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "0b863ad"
   },
-  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "main.functionKeysNudge.title": "¿Usar F1, F2 y las demás como teclas de función de verdad en Cmdr?",
   "@main.functionKeysNudge.title": {
     "sourceHash": "e8a33ec"
   },
-  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "main.functionKeysNudge.body": "Ahora mismo cambian el brillo y el volumen, a menos que mantengas pulsada la tecla Fn. Cmdr las usa mucho, así que puede convertirlas en teclas de función mientras estás en Cmdr y dejarlas como estaban cuando cambies a otra app.",
   "@main.functionKeysNudge.body": {
     "sourceHash": "6f15c38"
   },
-  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "main.functionKeysNudge.note": "Mantén pulsada la tecla Fn en Cmdr para el brillo y el volumen. Puedes cambiarlo cuando quieras en Ajustes › Atajos de teclado.",
   "@main.functionKeysNudge.note": {
     "sourceHash": "979bb48"
   },
-  "main.functionKeysNudge.decline": "No, thanks",
+  "main.functionKeysNudge.decline": "No, gracias",
   "@main.functionKeysNudge.decline": {
     "sourceHash": "e1a0936"
   },
-  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "main.functionKeysNudge.accept": "Sí, usar teclas de función",
   "@main.functionKeysNudge.accept": {
     "sourceHash": "ce19969"
   },
-  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "main.functionKeysNudge.accepted": "Hecho. Tus teclas de función funcionan como tales mientras estás en Cmdr.",
   "@main.functionKeysNudge.accepted": {
     "sourceHash": "c65d152"
   },

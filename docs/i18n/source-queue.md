@@ -157,6 +157,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `settings.theme.problem.badValue`, `settings.theme.problem.fontNotInstalled`) are plain values, but sv's OSes split:
   macOS and GNOME `typsnitt`, Windows and KDE `teckensnitt`. A per-OS block would let Windows read its word. Low
   priority. (sv)
+- F-keys batch (#1932): `main.functionKeysNudge.accept` asks for "F-keys as in the title" and about four words; fr can't
+  do both (`Oui, utiliser les touches de fonction`, six words). Check the button fits, or loosen one ask. (fr)
+- F-keys batch (#1932): `settings.keyboard.card.functionKeys` shares "Function keys" with
+  `fileExplorer.functionKeyBar.toolbarAriaLabel` but means the physical keys, not the bar (zh-Hant `功能鍵` vs
+  `功能鍵列`); a distinct English for the toolbar aria ("Function key bar") would end the clash. (zh-Hant)
 
 ## For the next translator pass
 
@@ -186,6 +191,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   now that `theme-mode` holds them (nl had `Themamodus`, zh accepted `浅色` / `深色`). (all, nl, zh)
 
 ## Process feedback
+
+- F-keys batch (#1932): the termbase fired on four English senses outside their concepts in every locale ("brightness
+  and volume" as `volume`, "keys go back" as `go-back`, "top row" as `row`, "Function keys" card as `function-key-bar`);
+  one `concepts.json` notMatch patch fixed all 13, but `pnpm i18n:term --key` before writing would have shown it. Still
+  13 separate `i18n:check-locale` calls (see the jump-list entry below). (all)
 
 - Jump list heading batch (`menu.jumpList.recentPaths`): `i18n:apply` takes a comma list of languages, but
   `i18n:check-locale` takes one tag, so 13 locales meant 13 check calls; a `--lang a,b` (or `all`) form that reads each

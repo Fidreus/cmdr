@@ -47,27 +47,27 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "0b863ad"
   },
-  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "main.functionKeysNudge.title": "Utiliser F1, F2 et les autres comme de vraies touches de fonction dans Cmdr ?",
   "@main.functionKeysNudge.title": {
     "sourceHash": "e8a33ec"
   },
-  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "main.functionKeysNudge.body": "Pour l’instant, elles règlent la luminosité et le volume, sauf si vous maintenez la touche Fn enfoncée. Cmdr s’en sert beaucoup, il peut donc les faire passer en touches de fonction tant que vous êtes dans Cmdr, puis les remettre comme avant quand vous passez à une autre app.",
   "@main.functionKeysNudge.body": {
     "sourceHash": "6f15c38"
   },
-  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "main.functionKeysNudge.note": "Maintenez Fn enfoncée dans Cmdr pour la luminosité et le volume. Vous pouvez changer cela à tout moment dans Réglages › Raccourcis clavier.",
   "@main.functionKeysNudge.note": {
     "sourceHash": "979bb48"
   },
-  "main.functionKeysNudge.decline": "No, thanks",
+  "main.functionKeysNudge.decline": "Non, merci",
   "@main.functionKeysNudge.decline": {
     "sourceHash": "e1a0936"
   },
-  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "main.functionKeysNudge.accept": "Oui, utiliser les touches de fonction",
   "@main.functionKeysNudge.accept": {
     "sourceHash": "ce19969"
   },
-  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "main.functionKeysNudge.accepted": "Terminé. Vos touches de fonction se comportent comme telles tant que vous êtes dans Cmdr.",
   "@main.functionKeysNudge.accepted": {
     "sourceHash": "c65d152"
   },

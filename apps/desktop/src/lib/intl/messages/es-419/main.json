@@ -23,6 +23,14 @@
   "@main.dockPinNudge.notAdded": {
     "sourceHash": "e463ed3"
   },
+  "main.functionKeysNudge.body": "Ahora mismo cambian el brillo y el volumen, a menos que mantengas presionada la tecla Fn. Cmdr las usa mucho, así que puede convertirlas en teclas de función mientras estás en Cmdr y dejarlas como estaban cuando cambies a otra app.",
+  "@main.functionKeysNudge.body": {
+    "sourceHash": "7ced0ec"
+  },
+  "main.functionKeysNudge.note": "Mantén presionada la tecla Fn en Cmdr para el brillo y el volumen. Puedes cambiarlo cuando quieras en Configuración › Atajos de teclado.",
+  "@main.functionKeysNudge.note": {
+    "sourceHash": "0082fe2"
+  },
   "main.revealNudge.switchBackNote": "Puedes volver a cambiarlo cuando quieras en Configuración.",
   "@main.revealNudge.switchBackNote": {
     "sourceHash": "7513732"
