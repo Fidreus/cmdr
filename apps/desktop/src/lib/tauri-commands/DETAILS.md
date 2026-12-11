@@ -240,6 +240,9 @@ commands, and notable non-obvious placements.
   `addCmdrToDock`. Both turn an unreachable backend into a typed answer rather than a throw — `preferencesUnreadable`
   and `timedOut` — because their callers are a startup gate and a toast button, neither of which can hold an exception.
   `../../../src-tauri/src/dock/CLAUDE.md`.
+- **`function-keys.ts`**: standard F-keys while Cmdr is active: `getFunctionKeyMode` (the person's own mode; an
+  unreachable backend reads as `unknown`, keeping the one-time prompt quiet) and `setStandardFunctionKeys` (the
+  setting's live apply; a throw is logged, not raised). `../../../src-tauri/src/fkey_mode/CLAUDE.md`.
 - **`notifications.ts`**: `getNotificationPermission` (whether macOS will show Cmdr's banners; an unreachable backend
   reads as `unknown`) and `showNotification` (passes the typed `Result` through). Feature code calls
   `sendMacosNotification` in `#lib/notifications/` instead, which combines the two and never throws. Why the permission
