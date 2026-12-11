@@ -8,6 +8,9 @@
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 mod imp;
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod unsupported;
+
 const _: fn() -> bool = is_supported;
 const _: fn() -> Option<u32> = read_mode;
 const _: fn(u32) -> Result<(), i32> = write_mode;
