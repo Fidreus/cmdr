@@ -44,7 +44,6 @@ pub fn recover_plugin_stores<R: Runtime>(app: &AppHandle<R>) {
         ("app-status.json", StateFile::AppStatus),
     ] {
         if let Some(path) = frontend_store_path(app, name) {
-            // allowed-discarded-outcome: setup has no surface to report a recovery on; `recover` logs what it did
             recover(&path, file);
         }
     }
