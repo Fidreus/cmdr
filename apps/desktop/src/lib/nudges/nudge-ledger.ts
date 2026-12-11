@@ -20,13 +20,14 @@ import type { Capability, PlatformCapabilities } from '#lib/platform/index.js'
 export type NudgeOfferedAt = string
 
 /** Every offer that participates in the shared floor. */
-export type NudgeKind = 'dockPin' | 'reveal' | 'finderExtension'
+export type NudgeKind = 'dockPin' | 'reveal' | 'finderExtension' | 'fKeyMode'
 
 /** The capability each offer is about: where the OS lacks it, there's nothing to offer. */
 export const NUDGE_CAPABILITY: Record<NudgeKind, Capability> = {
   dockPin: 'dockPin',
   reveal: 'revealHandler',
   finderExtension: 'finderExtension',
+  fKeyMode: 'standardFunctionKeys',
 }
 
 /** When each offer was last made. One entry per {@link NudgeKind}, always present. */
@@ -45,7 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 /** A ledger where nothing has been offered yet. */
 export function emptyNudgeLedger(): NudgeLedger {
-  return { dockPin: '', reveal: '', finderExtension: '' }
+  return { dockPin: '', reveal: '', finderExtension: '', fKeyMode: '' }
 }
 
 /**

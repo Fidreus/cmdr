@@ -26,6 +26,7 @@ import { fileSystemsSettings } from './definitions/file-systems'
 import { viewerSettings } from './definitions/viewer'
 import { updatesPrivacySettings } from './definitions/updates-privacy'
 import { advancedSettings } from './definitions/advanced'
+import { keyboardSettings } from './definitions/keyboard'
 
 // ============================================================================
 // Settings Definitions
@@ -45,6 +46,7 @@ const settingsRegistrySource: SettingDefinitionSource[] = [
   ...aiSettings,
   ...fileSystemsSettings,
   ...viewerSettings,
+  ...keyboardSettings,
   ...updatesPrivacySettings,
   ...advancedSettings,
 ]
@@ -249,6 +251,21 @@ export function settingRendersHere(setting: SettingDefinition): boolean {
  * node nor creates one, so a page whose every visible setting is out (Image indexing
  * without an image engine) leaves the sidebar.
  */
+/**
+ * The sidebar pages with dedicated UI, which the registry's tree doesn't hold. A setting whose
+ * `section` names one (`keyboard.standardFunctionKeys` on Keyboard shortcuts) is hand-rendered by
+ * that page and still searchable, but never makes a tree node: one would turn the page into a
+ * registry page and drop its own search rule (the command matches).
+ */
+export const SPECIAL_SETTINGS_SECTIONS = {
+  'Keyboard shortcuts': { name: 'Keyboard shortcuts', path: ['Keyboard shortcuts'] },
+  License: { name: 'License', path: ['License'] },
+} as const satisfies Record<string, { name: string; path: string[] }>
+
+function isSpecialSection(topLevel: string): boolean {
+  return Object.hasOwn(SPECIAL_SETTINGS_SECTIONS, topLevel)
+}
+
 export function buildSectionTree(): SettingsSection[] {
   const root: SettingsSection[] = []
   const sectionMap = new Map<string, SettingsSection>()
@@ -290,6 +307,7 @@ export function buildSectionTree(): SettingsSection[] {
     // and don't create one either.
     if (setting.hidden) continue
     if (!settingRendersHere(setting)) continue
+    if (isSpecialSection(setting.section[0])) continue
     ensureSection(setting.section).settings.push(setting)
   }
 

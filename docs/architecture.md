@@ -148,6 +148,9 @@ All under `apps/desktop/src/lib/`.
 - `reveal/`: macOS-only. How "Reveal in Cmdr" reaches a person: the once-per-install offer to catch "Show in Finder",
   and the once-ever notice the first time one lands. The machine-facing half is `src-tauri/src/reveal/`. See
   `apps/desktop/src/lib/reveal/CLAUDE.md`
+- `function-keys/`: macOS-only. The once-per-install "use F1, F2, and the rest as F-keys in Cmdr?" offer on a Mac whose
+  F-row sends media keys, and its two analytics events. The switch is a row on Settings › Keyboard shortcuts; the
+  keyboard-facing half is `src-tauri/src/fkey_mode/`. See `apps/desktop/src/lib/function-keys/CLAUDE.md`
 - `cli-command/`: macOS-only. The app menu's "Install “cmdr” command" toggle and its palette twin: what a click does and
   the toast after it. The machine-facing half is `src-tauri/src/cli/`. See `apps/desktop/src/lib/cli-command/CLAUDE.md`
 - `context-menu/`: Windows' in-page right-click menus (`contextMenus: 'inPage'`): the window's one menu, the fork every
@@ -425,6 +428,9 @@ All under `apps/desktop/src-tauri/src/`.
 - `dock/`: macOS-only. Whether Cmdr may be offered a place in the Dock, whether it's already there, and putting it in as
   the leftmost app tile: `com.apple.dock`'s `persistent-apps` through CFPreferences, then a Dock restart. See
   `apps/desktop/src-tauri/src/dock/CLAUDE.md`
+- `fkey_mode/`: macOS-only in effect. Standard F-keys while Cmdr is the active app: switches IOKit's live `HIDFKeyMode`
+  on activation and back on deactivation, quit, or crash (a guard process plus a next-launch restore). See
+  `apps/desktop/src-tauri/src/fkey_mode/CLAUDE.md`
 - `dock/menu/`: macOS-only. The Dock tile's right-click menu (four commands, then the bookmarks and open tabs), built as
   a raw `NSMenu` from an `applicationDockMenu:` we add to tao's app delegate. Runs inside an AppKit callback, so it may
   neither panic nor block. See `apps/desktop/src-tauri/src/dock/menu/CLAUDE.md`

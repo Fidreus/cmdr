@@ -35,6 +35,8 @@ const mocks = vi.hoisted(() => ({
   offerDockPin: vi.fn(),
   offerRevealHandler: vi.fn(),
   startIndexingAfterFdaDecision: vi.fn(),
+  getFunctionKeyMode: vi.fn(),
+  offerStandardFunctionKeys: vi.fn(),
 }))
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -46,6 +48,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   getRevealHandlerState: mocks.getRevealHandlerState,
   getFinderExtensionStatus: mocks.getFinderExtensionStatus,
   startIndexingAfterFdaDecision: mocks.startIndexingAfterFdaDecision,
+  getFunctionKeyMode: mocks.getFunctionKeyMode,
+}))
+vi.mock('#lib/function-keys/function-keys-nudge.js', () => ({
+  offerStandardFunctionKeys: mocks.offerStandardFunctionKeys,
 }))
 vi.mock('#lib/dock/dock-nudge.js', () => ({ offerDockPin: mocks.offerDockPin }))
 vi.mock('#lib/reveal/reveal-nudge.js', () => ({ offerRevealHandler: mocks.offerRevealHandler }))
@@ -78,6 +84,7 @@ import {
   maybeOfferFinderExtension,
   maybeOfferNudges,
   maybeOfferRevealHandler,
+  maybeOfferStandardFunctionKeys,
   maybeRunWhatsNew,
   maybeShowOldMacosNotice,
   openOnboardingFromMenuOrPalette,
@@ -102,6 +109,10 @@ let stored: {
   dockPinNudgeOfferedAt: string
   /** `behavior.revealNudgeOfferedAt`: same shape, the other half of the shared cooldown. */
   revealNudgeOfferedAt: string
+  /** `behavior.functionKeysNudgeOfferedAt`: same shape. */
+  functionKeysNudgeOfferedAt: string
+  /** `keyboard.standardFunctionKeys`. */
+  standardFunctionKeys: boolean
 }
 
 /** Puts the gates on one row of the truth table. */
@@ -138,7 +149,11 @@ beforeEach(() => {
     oldMacosNoticeShown: false,
     dockPinNudgeOfferedAt: '',
     revealNudgeOfferedAt: '',
+    functionKeysNudgeOfferedAt: '',
+    standardFunctionKeys: false,
   }
+  // Most rows here are about the other offers, so the F-keys offer has nothing to say by default.
+  mocks.getFunctionKeyMode.mockResolvedValue('standard')
   mocks.getMacosMajorVersion.mockResolvedValue(15)
   mocks.getLaunchDayCount.mockResolvedValue(9)
   mocks.getDockPinState.mockResolvedValue({ kind: 'offerable' })
@@ -158,6 +173,8 @@ beforeEach(() => {
     if (id === 'behavior.dockPinNudgeOfferedAt') return stored.dockPinNudgeOfferedAt
     if (id === 'behavior.revealNudgeOfferedAt') return stored.revealNudgeOfferedAt
     if (id === 'behavior.finderExtensionNudgeOfferedAt') return ''
+    if (id === 'behavior.functionKeysNudgeOfferedAt') return stored.functionKeysNudgeOfferedAt
+    if (id === 'keyboard.standardFunctionKeys') return stored.standardFunctionKeys
     throw new Error(`Unexpected getSetting(${id})`)
   })
   withPlatform('macos')
@@ -672,6 +689,61 @@ describe('maybeOfferNudges', () => {
 
     expect(mocks.offerRevealHandler).not.toHaveBeenCalled()
     expect(mocks.offerDockPin).toHaveBeenCalledOnce()
+  })
+})
+
+describe('maybeOfferStandardFunctionKeys', () => {
+  it('asks a Mac whose F-row sends media keys as soon as onboarding is done, with no launch days', async () => {
+    settings('allow', true)
+    mocks.getLaunchDayCount.mockResolvedValue(1)
+    mocks.getFunctionKeyMode.mockResolvedValue('media')
+
+    await maybeOfferStandardFunctionKeys(ctx)
+
+    expect(mocks.offerStandardFunctionKeys).toHaveBeenCalledOnce()
+    expect(mocks.getLaunchDayCount).not.toHaveBeenCalled()
+  })
+
+  it('stays quiet on a Mac already sending standard F-keys', async () => {
+    settings('allow', true)
+    mocks.getFunctionKeyMode.mockResolvedValue('standard')
+
+    await maybeOfferStandardFunctionKeys(ctx)
+
+    expect(mocks.offerStandardFunctionKeys).not.toHaveBeenCalled()
+  })
+
+  it('stays quiet once the setting is on', async () => {
+    settings('allow', true)
+    stored.standardFunctionKeys = true
+    mocks.getFunctionKeyMode.mockResolvedValue('media')
+
+    await maybeOfferStandardFunctionKeys(ctx)
+
+    expect(mocks.offerStandardFunctionKeys).not.toHaveBeenCalled()
+  })
+
+  it('turns around before the IPC once the offer has been made', async () => {
+    settings('allow', true)
+    stored.functionKeysNudgeOfferedAt = '2026-01-01T00:00:00.000Z'
+
+    await maybeOfferStandardFunctionKeys(ctx)
+
+    expect(mocks.getFunctionKeyMode).not.toHaveBeenCalled()
+  })
+
+  it('goes first in `maybeOfferNudges`, and its stamp holds the others back', async () => {
+    settings('allow', true)
+    mocks.getFunctionKeyMode.mockResolvedValue('media')
+    mocks.offerStandardFunctionKeys.mockImplementation(() => {
+      stored.functionKeysNudgeOfferedAt = new Date().toISOString()
+    })
+
+    await maybeOfferNudges(ctx)
+
+    expect(mocks.offerStandardFunctionKeys).toHaveBeenCalledOnce()
+    expect(mocks.offerRevealHandler).not.toHaveBeenCalled()
+    expect(mocks.offerDockPin).not.toHaveBeenCalled()
   })
 })
 

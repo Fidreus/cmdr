@@ -19,8 +19,11 @@ import {
   getDockPinState,
   getFinderExtensionStatus,
   getRevealHandlerState,
+  getFunctionKeyMode,
   startIndexingAfterFdaDecision,
 } from '#lib/tauri-commands/index.js'
+import { shouldShowFunctionKeysNudge } from '#lib/function-keys/should-show-function-keys-nudge.js'
+import { offerStandardFunctionKeys } from '#lib/function-keys/function-keys-nudge.js'
 import { openWizard as openOnboardingWizard } from '#lib/onboarding/onboarding-state.svelte.js'
 import { runWhatsNewStartupTrigger } from '#lib/whats-new/whats-new-trigger.svelte.js'
 import { forceSave, getSetting, setSetting } from '#lib/settings/index.js'
@@ -256,14 +259,36 @@ function nudgeContext(ctx: StartupGatesContext): NudgeContext {
  * ❗ Sequential, ❌ never `Promise.all`: each offer stamps the shared ledger only
  * after its own IPC round trips, so two started together would both read an
  * unstamped ledger and both speak on the same launch — exactly what the cooldown
- * exists to prevent. The reveal handler goes first because it's the more
- * valuable offer; the Dock then waits out the cooldown, and the Finder extension,
+ * exists to prevent. Standard F-keys go first: without them, a Mac sending media
+ * keys can't use F3–F8 at all. The reveal handler comes next as the more
+ * valuable of the rest; the Dock then waits out the cooldown, and the Finder extension,
  * the only offer with an ongoing cost, comes last.
  */
 export async function maybeOfferNudges(ctx: StartupGatesContext): Promise<void> {
+  await maybeOfferStandardFunctionKeys(ctx)
   await maybeOfferRevealHandler(ctx)
   await maybeOfferDockPin(ctx)
   await maybeOfferFinderExtension(ctx)
+}
+
+/**
+ * Offers standard F-keys while Cmdr is in front, once, on a Mac whose F-row sends media keys.
+ *
+ * First of the offers and with no launch-day threshold: F3–F8 are how Cmdr works, so a new
+ * user meets it as the wizard closes (the re-attempt from `handleWizardComplete`) and an
+ * existing one on the first launch after the upgrade. `nudgeCouldFire` runs first, so a
+ * launch after the offer pays no IPC.
+ */
+export async function maybeOfferStandardFunctionKeys(ctx: StartupGatesContext): Promise<void> {
+  const context = nudgeContext(ctx)
+  if (!nudgeCouldFire(context, 'fKeyMode')) return
+
+  const mode = await getFunctionKeyMode()
+  const alreadyOn = getSetting('keyboard.standardFunctionKeys')
+  if (!shouldShowFunctionKeysNudge({ ...context, mode, alreadyOn })) return
+
+  log.info('Offering standard F-keys: the F-row sends media keys here')
+  offerStandardFunctionKeys()
 }
 
 /**

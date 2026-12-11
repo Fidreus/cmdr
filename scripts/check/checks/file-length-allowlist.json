@@ -142,7 +142,7 @@
       "reason": "flat registry data, one object literal per Advanced setting in page order (no logic); length tracks how many settings the Advanced page holds, and splitting it would only scatter one page's rows across files"
     },
     "apps/desktop/src/lib/settings/types.ts": {
-      "lines": 881,
+      "lines": 974,
       "reason": "TODO: two concerns share the file. Move `SettingsValues` (the stored-value map, one line per setting, about 370 lines) and the value unions it uses (`UiDensity` through `LanguageSetting`) into `settings-values.ts`, re-exported from here, so this file keeps only the registry's definition, constraint, and search shapes."
     },
     "apps/desktop/src/lib/tauri-commands/index.ts": {

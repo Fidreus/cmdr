@@ -47,6 +47,30 @@
   "@main.dockPinNudge.notAdded": {
     "description": "Notification shown when the offer was accepted but the icon did not land, for a reason the user can do nothing about. It gives the manual way in instead: dragging the app out of the Applications folder onto the Dock, which is how a macOS user does this by hand. \"Applications\" is the macOS folder holding installed apps; use Apple's name for it in your language."
   },
+  "main.functionKeysNudge.title": "Use F1, F2, and the rest as real F-keys in Cmdr?",
+  "@main.functionKeysNudge.title": {
+    "description": "Title of a one-time notification on macOS, asking whether Cmdr may make the keyboard's top row send F1–F12 while Cmdr is the app in front. On many Macs those keys control brightness and volume unless the person holds the Fn key. \"F1, F2\" are key names and stay as they are; \"F-keys\" means function keys (use your language's usual short name for them). \"Cmdr\" is the product name and stays verbatim. A genuine, low-pressure question."
+  },
+  "main.functionKeysNudge.body": "Right now they change brightness and volume unless you hold Fn. Cmdr uses them a lot, so it can switch them to F-keys while you’re in Cmdr and switch them back when you leave.",
+  "@main.functionKeysNudge.body": {
+    "description": "Body of that notification. Two beats: what the keys do today (the screen brightness and sound volume controls printed on them, the Fn key gives the F-keys), and the offer, which is temporary: the keys only change while Cmdr is in front and go back the moment the person switches to another app. \"Fn\" is the key's label and stays verbatim. Must not suggest the change is permanent or touches System Settings, because it does neither."
+  },
+  "main.functionKeysNudge.note": "Hold Fn in Cmdr for brightness and volume. You can change this any time in Settings › Keyboard shortcuts.",
+  "@main.functionKeysNudge.note": {
+    "description": "Third line of that notification: while the switch is on, holding Fn inside Cmdr gives the brightness and volume keys back, and the choice can be undone. \"Settings › Keyboard shortcuts\" names Cmdr's own Settings window and its Keyboard shortcuts page; match the translation of that page's title (settings.section.keyboardShortcuts) and keep the › separator."
+  },
+  "main.functionKeysNudge.decline": "No, thanks",
+  "@main.functionKeysNudge.decline": {
+    "description": "Secondary button on that notification, declining the offer. Cmdr never asks again after this, and the keys stay as they are. An everyday polite refusal; keep it short."
+  },
+  "main.functionKeysNudge.accept": "Yes, use F-keys",
+  "@main.functionKeysNudge.accept": {
+    "description": "Primary button on that notification, accepting the offer. From then on the top row sends F1–F12 whenever Cmdr is in front. Keep it under about four words so the button fits; \"F-keys\" as in the title."
+  },
+  "main.functionKeysNudge.accepted": "Done. Your F-keys work as F-keys while you’re in Cmdr.",
+  "@main.functionKeysNudge.accepted": {
+    "description": "Brief success notification after the person accepts. It disappears on its own. States the finished fact and its scope (only while Cmdr is in front); nothing further to do."
+  },
   "main.revealNudge.title": "Open “Show in Finder” in Cmdr?",
   "@main.revealNudge.title": {
     "description": "Title of a one-time notification, shown a couple of days into using Cmdr on macOS, asking whether another app's “Show in Finder” command may open the folder in Cmdr instead of in Finder. “Show in Finder” is the macOS command name that apps like Chrome and Slack put on their downloads, and \"Finder\" is Apple's file manager; use the wording your locale's macOS and its apps use for both. \"Cmdr\" is the product name and stays verbatim. A genuine question, warm and low-pressure, never a prompt the user has to escape from."

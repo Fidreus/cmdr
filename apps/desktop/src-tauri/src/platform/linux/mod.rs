@@ -32,6 +32,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         finder_extension: false,
         reveal_handler: false,
         dock_pin: false,
+        standard_function_keys: false,
         cli_command: false,
         overlay_title_bar: false,
         // Nothing draws a material behind a transparent window here.

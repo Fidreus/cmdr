@@ -602,8 +602,10 @@ dispatch2 = { version = "0.3.1", default-features = false, features = ["std"] }
 # Which PHYSICAL disk a volume sits on (`eject/disk_target.rs`): an APFS volume's whole disk is the
 # synthesized container, so the eject walks IOKit's `IOService` plane up to the hardware and back
 # down for every container on it. Already in the lockfile through the objc2 family, same 0.3 family;
-# `libc` carries the `IOKitLib` surface, and the registry walk needs nothing else.
-objc2-io-kit = { version = "0.3.2", default-features = false, features = ["std", "libc"] }
+# `libc` carries the `IOKitLib` surface, and the registry walk needs nothing else. `hidsystem` adds
+# the HID system's parameter calls for standard F-keys while Cmdr is active (`fkey_mode/`); its two
+# CoreFoundation features are already on above.
+objc2-io-kit = { version = "0.3.2", default-features = false, features = ["std", "libc", "hidsystem"] }
 
 
 [dev-dependencies]

@@ -9,6 +9,7 @@ import {
   getAdvancedSettings,
   validateSettingValue,
   buildSectionTree,
+  SPECIAL_SETTINGS_SECTIONS,
 } from './settings-registry'
 import { searchSettings, clearSearchIndex } from './settings-search'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -457,10 +458,12 @@ describe('buildSectionTree', () => {
       expect(treeIds.has(id), `${id} is in both Advanced and a feature page`).toBe(false)
     }
 
-    // Every non-hidden setting has exactly one home (Advanced or a feature page).
+    // Every non-hidden setting has exactly one home (Advanced, a feature page, or a special
+    // page like Keyboard shortcuts, which hand-renders its own and makes no tree node).
     for (const s of settingsRegistry) {
       if (s.hidden) continue
-      const homes = (advancedIds.has(s.id) ? 1 : 0) + (treeIds.has(s.id) ? 1 : 0)
+      const special = Object.hasOwn(SPECIAL_SETTINGS_SECTIONS, s.section[0]) ? 1 : 0
+      const homes = (advancedIds.has(s.id) ? 1 : 0) + (treeIds.has(s.id) ? 1 : 0) + special
       expect(homes, `${s.id} should have exactly one home`).toBe(1)
     }
   })

@@ -401,7 +401,9 @@ Top-level sidebar order (declared in `SettingsSidebar.svelte`'s `TOP_LEVEL_ORDER
 4. **AI** — `Provider` (`AiSection`), `Ask Cmdr` (`AskCmdrSection`), `MCP server` (`McpServerSection`)
 5. **File systems** — `SMB/Network shares`, `MTP (Android/Kindle/cameras)`, `Git`
 6. **Viewer** (no subsections)
-7. **Keyboard shortcuts** (special, non-registry)
+7. **Keyboard shortcuts** (special: command-driven, plus one hand-rendered registry setting,
+   `keyboard.standardFunctionKeys`, in a "Function keys" card above the list. A special section's settings stay out of
+   `buildSectionTree` (`SPECIAL_SETTINGS_SECTIONS`), so the page keeps its own search rule and sidebar entry)
 8. **Updates & privacy** (no subsections): app-update checks, the crash/error report opt-ins, and the beta
    `analytics.enabled` opt-out + `analytics.email` contact field
 9. **License** (special, non-registry)

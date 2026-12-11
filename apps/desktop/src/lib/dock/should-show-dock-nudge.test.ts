@@ -51,7 +51,7 @@ describe('shouldShowDockNudge', () => {
   })
 
   it('never asks twice, however long the ledger gets', () => {
-    const ledger = { dockPin: daysAgo(900), reveal: '', finderExtension: '' }
+    const ledger = { dockPin: daysAgo(900), reveal: '', finderExtension: '', fKeyMode: '' }
     expect(shouldShowDockNudge({ ...ready, ledger, launchDayCount: 400 })).toBe(false)
   })
 
@@ -62,7 +62,7 @@ describe('shouldShowDockNudge', () => {
    * exempt the Dock from the floor to "fix" this.
    */
   it('waits three days after the reveal offer rather than firing on its own day', () => {
-    const ledger = { dockPin: '', reveal: daysAgo(1), finderExtension: '' }
+    const ledger = { dockPin: '', reveal: daysAgo(1), finderExtension: '', fKeyMode: '' }
     expect(shouldShowDockNudge({ ...ready, ledger, launchDayCount: 400 })).toBe(false)
   })
 

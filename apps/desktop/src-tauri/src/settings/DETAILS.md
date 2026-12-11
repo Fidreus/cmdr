@@ -50,6 +50,9 @@ key noted where it differs from the field name.
 - `network_enabled: Option<bool>` (from `network.enabled`; default on, off renders the picker as "Network (disabled)").
 - `network_first_trigger_done: Option<bool>` (from `network.firstTriggerDone`; hidden internal flag, true once the macOS
   Local Network prompt has fired).
+- `standard_function_keys: bool` (from `keyboard.standardFunctionKeys`, default off): standard F-keys while Cmdr is
+  active, read at launch so `fkey_mode::start` follows activation before any window loads; later changes arrive through
+  the applier's push (`set_standard_function_keys`). `../fkey_mode/CLAUDE.md`.
 
 `early_load_global_go_to_latest_shortcut()` is a third early-load helper returning `Option<(bool, String)>` (enabled +
 shortcut string) for the downloads global shortcut, read before the `AppHandle` is wired in.

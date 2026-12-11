@@ -93,6 +93,7 @@ export const CAPABILITIES_POSSIBLE_ON: Readonly<Record<Platform, readonly Capabi
     'finderExtension',
     'revealHandler',
     'dockPin',
+    'standardFunctionKeys',
     'cliCommand',
     'overlayTitleBar',
     'windowMaterial',

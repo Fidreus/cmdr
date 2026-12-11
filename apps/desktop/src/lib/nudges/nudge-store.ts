@@ -21,6 +21,7 @@ const NUDGE_SETTINGS = {
   dockPin: 'behavior.dockPinNudgeOfferedAt',
   reveal: 'behavior.revealNudgeOfferedAt',
   finderExtension: 'behavior.finderExtensionNudgeOfferedAt',
+  fKeyMode: 'behavior.functionKeysNudgeOfferedAt',
   // `as const` so each id keeps its literal type and `getSetting` answers a
   // `string` rather than the whole `SettingsValues` union.
 } as const satisfies Record<NudgeKind, SettingId>
@@ -31,6 +32,7 @@ export function readNudgeLedger(): NudgeLedger {
     dockPin: getSetting(NUDGE_SETTINGS.dockPin),
     reveal: getSetting(NUDGE_SETTINGS.reveal),
     finderExtension: getSetting(NUDGE_SETTINGS.finderExtension),
+    fKeyMode: getSetting(NUDGE_SETTINGS.fKeyMode),
   }
 }
 

@@ -197,6 +197,10 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
             // detached; this keeps a queued job from starting a read nobody will see.
             crate::about::cancel_all();
 
+            // Put the person's F-key mode back before the process goes. If this runs out of
+            // time, the guard restores once we're gone (`fkey_mode/guard.rs`).
+            crate::fkey_mode::restore_on_exit();
+
             // Restore ptpcamerad before exit so we don't leave the system
             // with the daemon disabled after Cmdr closes
             #[cfg(target_os = "macos")]

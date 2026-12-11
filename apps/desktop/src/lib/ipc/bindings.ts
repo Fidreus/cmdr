@@ -6922,6 +6922,16 @@ export const commands = {
    */
   addCmdrToDock: () => typedError<null, DockPinFailure>(__TAURI_INVOKE('add_cmdr_to_dock')),
   /**
+   *  The person's own F-key mode (what they have outside Cmdr), read fresh, for the one-time
+   *  prompt. `unknown` off macOS and whenever the mode can't be read, which keeps the prompt quiet.
+   */
+  getFunctionKeyMode: () => __TAURI_INVOKE<UsersFunctionKeyMode>('get_function_key_mode'),
+  /**
+   *  Applies `keyboard.standardFunctionKeys` at once. Sync on purpose: it only queues a message for
+   *  the F-key worker, so the main thread never waits on IOKit or the disk.
+   */
+  setStandardFunctionKeys: (enabled: boolean) => __TAURI_INVOKE<void>('set_standard_function_keys', { enabled }),
+  /**
    *  Tauri command: returns the Accessibility > Display options the UI mirrors, all off where the
    *  OS has none.
    */
@@ -19766,6 +19776,11 @@ export type PlatformCapabilities = {
   revealHandler: boolean
   // The offer to keep Cmdr in the Dock.
   dockPin: boolean
+  /**
+   *  Cmdr can switch the keyboard's live F-key mode while it's active (the setting and its
+   *  one-time prompt, `fkey_mode/`).
+   */
+  standardFunctionKeys: boolean
   // Installing the `cmdr` terminal command (`app.toggleCliCommand`).
   cliCommand: boolean
   /**
@@ -28056,6 +28071,15 @@ export type UsbSpeed =
   | 'super'
   // USB 3.2 Gen 2 / formerly USB 3.1 Gen 2 (10 Gbit/s).
   | 'super_plus'
+
+// The person's own F-key mode, for the one-time prompt: what they have outside Cmdr.
+export type UsersFunctionKeyMode =
+  // The F-row sends media keys: the prompt has something to offer.
+  | 'media'
+  // The F-row already sends F1–F12.
+  | 'standard'
+  // No answer: another OS, a mode Cmdr doesn't know, or a worker that didn't reply.
+  | 'unknown'
 
 /**
  *  Validation error types for filename and path checks: what a destination

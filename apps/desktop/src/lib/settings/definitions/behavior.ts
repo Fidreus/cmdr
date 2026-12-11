@@ -147,6 +147,20 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     needsCapability: 'finderExtension',
   },
   {
+    // Internal (FE-owned): when the once-ever "use F1, F2, etc. as standard keys in Cmdr?"
+    // offer was made. Same shape and the same cooldown as the three stamps above.
+    id: 'behavior.functionKeysNudgeOfferedAt',
+    kind: 'state',
+    section: ['Behavior', 'Navigation & file ops'],
+    labelKey: 'settings.behavior.functionKeysNudgeOfferedAt.label',
+    descriptionKey: 'settings.behavior.functionKeysNudgeOfferedAt.description',
+    type: 'string',
+    default: '',
+    component: 'text-input',
+    hidden: true,
+    needsCapability: 'standardFunctionKeys',
+  },
+  {
     id: 'fileOperations.allowFileExtensionChanges',
     section: ['Behavior', 'Navigation & file ops'],
     cardKey: 'settings.navigationAndFileOps.card.fileOperations',

@@ -59,6 +59,11 @@ vi.mock('#lib/settings/index.js', () => ({
   getSetting: vi.fn(() => undefined),
   getDefaultValue: vi.fn(() => undefined),
   onSpecificSettingChange: vi.fn(() => () => {}),
+  // The Function keys card's row and switch.
+  getSettingDefinition: vi.fn(() => undefined),
+  isModified: vi.fn(() => false),
+  setSetting: vi.fn(),
+  resetSetting: vi.fn(),
 }))
 
 vi.mock('#lib/utils/confirm-dialog.js', () => ({
@@ -224,6 +229,25 @@ describe('KeyboardShortcutsSection Global card', () => {
     // both the scope cards and the Global card — the gate sits OUTSIDE the card.
     typeNameSearch('zzz-nonexistent-shortcut')
     expect(cardLabels()).not.toContain('Global')
+  })
+})
+
+describe('KeyboardShortcutsSection Function keys card', () => {
+  /** Every card label on the page, the F-keys card above the scroller included. */
+  function pageCardLabels(): string[] {
+    return [...target.querySelectorAll('.section-card-label')].map((el) => el.textContent.trim())
+  }
+
+  it('shows the F-keys switch where the OS has a mode to switch', () => {
+    onTestFinished(withCapabilities('standardFunctionKeys'))
+    render()
+    expect(pageCardLabels()).toContain('Function keys')
+    expect(target.querySelector('[role="switch"]')).not.toBeNull()
+  })
+
+  it('has no F-keys card elsewhere', () => {
+    render()
+    expect(pageCardLabels()).not.toContain('Function keys')
   })
 })
 

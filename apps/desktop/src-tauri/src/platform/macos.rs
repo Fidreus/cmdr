@@ -27,6 +27,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         finder_extension: true,
         reveal_handler: true,
         dock_pin: true,
+        standard_function_keys: true,
         cli_command: true,
         overlay_title_bar: true,
         // `NSVisualEffectView` behind the child windows.

@@ -12,7 +12,8 @@ Every offer here is the same shape, and only the middle step differs:
    `resolveOnboardingMount` and again from `handleWizardComplete`.
 2. `startup-gates.ts::maybeOfferNudges` awaits each offer in turn. Each gathers the free `NudgeContext` (automated run,
    the OS's capabilities, onboarding, wizard, the ledger, now) and runs `nudgeCouldFire`, which needs the offer's own
-   capability (`NUDGE_CAPABILITY`: `dockPin`, `revealHandler`, `finderExtension`). Most launches stop there.
+   capability (`NUDGE_CAPABILITY`: `dockPin`, `revealHandler`, `finderExtension`, `standardFunctionKeys`). Most launches
+   stop there.
 3. Otherwise the offer awaits its own two backend answers in parallel and runs its full `shouldShow…`.
 4. The offer's raise module stamps the ledger, sends its `*_offered` event, and raises a persistent INFO toast.
 5. The toast's buttons record an answer; the frame's × records `dismissed` through the `onDismiss` the raise installed.
@@ -44,12 +45,14 @@ from the floor. `should-show-dock-nudge.test.ts` pins this.
 
 ### The thresholds
 
-- Reveal handler: **2** launch days. The more valuable offer of the two, so it gets the earlier slot.
+- Standard F-keys: **none**, and first in line. Without it a Mac sending media keys can't use F3–F8 at all, so it waits
+  only for onboarding (and the cooldown).
+- Reveal handler: **2** launch days. The more valuable of the remaining offers, so it gets the earlier slot.
 - Dock pin: **4** launch days.
 - Finder extension: **7** launch days, last because it's the only offer with an ongoing cost.
 
-Both are "at least N", ❌ never "the Nth day is today": the launch-day ledger only started counting when it shipped, so
-someone who has been here for months would otherwise never qualify.
+The launch-day ones are "at least N", ❌ never "the Nth day is today": the launch-day ledger only started counting when
+it shipped, so someone who has been here for months would otherwise never qualify.
 
 ## Decision: an ISO instant, not a local day
 

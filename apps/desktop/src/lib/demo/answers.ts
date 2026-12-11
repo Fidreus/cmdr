@@ -195,6 +195,8 @@ export const appAnswers = {
   getLaunchDayCount: () => 1,
   getRevealHandlerState: () => ({ state: { kind: 'notRegistered' }, blockedBy: null }),
   getDockPinState: () => ({ kind: 'alreadyPinned' }),
+  // A page can't switch the visitor's keyboard; `unknown` keeps the F-keys offer quiet.
+  getFunctionKeyMode: () => 'unknown',
   getFinderExtensionStatus: none,
   getCliCommandStatus: none,
   getWhatsNew: empty,

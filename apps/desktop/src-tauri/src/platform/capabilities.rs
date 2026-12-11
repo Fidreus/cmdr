@@ -43,6 +43,9 @@ pub struct PlatformCapabilities {
     pub reveal_handler: bool,
     /// The offer to keep Cmdr in the Dock.
     pub dock_pin: bool,
+    /// Cmdr can switch the keyboard's live F-key mode while it's active (the setting and its
+    /// one-time prompt, `fkey_mode/`).
+    pub standard_function_keys: bool,
     /// Installing the `cmdr` terminal command (`app.toggleCliCommand`).
     pub cli_command: bool,
     /// The window's title bar is drawn by the page, under the OS's window buttons, so the page

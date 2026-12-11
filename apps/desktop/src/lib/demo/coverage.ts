@@ -108,6 +108,7 @@ export const notInDemo = {
   openRulesAppsForExtensions: OS_SHELL,
   openRulesPickApp: OS_SHELL,
   addCmdrToDock: OS_SHELL,
+  setStandardFunctionKeys: OS_SHELL,
   openPrivacySettings: OS_SHELL,
   openAppearanceSettings: OS_SHELL,
   openSystemSettingsUrl: OS_SHELL,

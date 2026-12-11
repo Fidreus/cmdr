@@ -413,6 +413,12 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   `preferencesUnreadable` / `writeRejected` / `dockNotRestarted` / `timedOut`). ❌ Never a message string
   (`error-string-match`). `dockNotRestarted` counts here even though the tile IS stored: the person didn't get what
   they asked for on the spot.
+- `function_keys_offered` (frontend, `#lib/function-keys/function-keys-nudge.ts` `offerStandardFunctionKeys`): no props,
+  once per install at most, as the "use F1, F2, and the rest as F-keys in Cmdr?" toast goes up, on a Mac whose F-row
+  sends media keys. Its count against installs on macOS is roughly the share of people whose F-keys didn't reach Cmdr.
+  macOS-only.
+- `function_keys_answered` (frontend, `#lib/function-keys/function-keys-nudge-answer.ts`): `answer` (`yes` / `no` /
+  `dismissed`), the same three-way split as `dock_pin_answered`. `yes` turns `keyboard.standardFunctionKeys` on.
 - `finder_extension_offered` (frontend, `#lib/reveal/finder-extension-nudge.ts`): no props, once per install at most, as
   the toast goes up. macOS-only.
 - `finder_extension_answered` (frontend, `#lib/reveal/finder-extension-nudge-answer.ts`): `answer` (`yes` / `no` /

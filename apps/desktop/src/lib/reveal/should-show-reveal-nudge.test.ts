@@ -50,12 +50,12 @@ describe('shouldShowRevealNudge', () => {
   })
 
   it('never asks twice, however long the ledger gets', () => {
-    const ledger = { dockPin: '', reveal: daysAgo(900), finderExtension: '' }
+    const ledger = { dockPin: '', reveal: daysAgo(900), finderExtension: '', fKeyMode: '' }
     expect(shouldShowRevealNudge({ ...ready, ledger, launchDayCount: 400 })).toBe(false)
   })
 
   it('waits its turn when another nudge spoke a day ago', () => {
-    const ledger = { dockPin: daysAgo(1), reveal: '', finderExtension: '' }
+    const ledger = { dockPin: daysAgo(1), reveal: '', finderExtension: '', fKeyMode: '' }
     expect(shouldShowRevealNudge({ ...ready, ledger })).toBe(false)
   })
 

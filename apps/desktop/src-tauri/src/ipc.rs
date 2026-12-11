@@ -892,6 +892,15 @@ macro_rules! ipc_command_manifest {
                 ]
                 dispatch_only: []
             }
+            // Standard F-keys while Cmdr is active (`fkey_mode/`). Registered everywhere: off
+            // macOS the mode reads `unknown` and the setting is inert, behind its capability.
+            cfg(all()) {
+                typed: [
+                    crate::commands::fkey_mode::get_function_key_mode,
+                    crate::commands::fkey_mode::set_standard_function_keys,
+                ]
+                dispatch_only: []
+            }
             // Accessibility > Display options (Reduce transparency, Increase contrast,
             // Differentiate without color).
             cfg(all()) {

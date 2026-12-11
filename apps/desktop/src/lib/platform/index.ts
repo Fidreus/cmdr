@@ -91,6 +91,7 @@ export const NO_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   finderExtension: false,
   revealHandler: false,
   dockPin: false,
+  standardFunctionKeys: false,
   cliCommand: false,
   overlayTitleBar: false,
   windowMaterial: false,

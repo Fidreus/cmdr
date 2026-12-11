@@ -140,6 +140,11 @@ pub struct Settings {
     pub network_enabled: Option<bool>,
     #[serde(alias = "network.firstTriggerDone", default)]
     pub network_first_trigger_done: Option<bool>,
+    /// `keyboard.standardFunctionKeys`: standard F-keys while Cmdr is active (`fkey_mode/`). Read
+    /// at startup so a launch undoes nothing it shouldn't and flips before the frontend loads;
+    /// later changes arrive through the applier's push.
+    #[serde(alias = "keyboard.standardFunctionKeys", default)]
+    pub standard_function_keys: bool,
     /// The master "Index image contents" toggle for the media-ML enrichment
     /// subsystem (`media_index`). Off by default and sparse-persisted, so an absent
     /// key means off. Seeded into `media_index::gate` at startup; live changes flow
@@ -248,6 +253,7 @@ impl Default for Settings {
             show_virtual_git_portal: None,
             network_enabled: None,
             network_first_trigger_done: None,
+            standard_function_keys: false,
             image_index_enabled: None,
             media_index_network_volumes: Vec::new(),
             media_index_always_index_volumes: Vec::new(),
@@ -386,6 +392,10 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         .and_then(|v| v.as_bool());
     let network_enabled = json.get("network.enabled").and_then(|v| v.as_bool());
     let network_first_trigger_done = json.get("network.firstTriggerDone").and_then(|v| v.as_bool());
+    let standard_function_keys = json
+        .get("keyboard.standardFunctionKeys")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     let image_index_enabled = json.get("mediaIndex.enabled").and_then(|v| v.as_bool());
     let media_index_network_volumes = parse_string_array(&json, "mediaIndex.networkVolumes");
     let media_index_always_index_volumes = parse_string_array(&json, "mediaIndex.alwaysIndexVolumes");
@@ -435,6 +445,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         show_virtual_git_portal,
         network_enabled,
         network_first_trigger_done,
+        standard_function_keys,
         image_index_enabled,
         media_index_network_volumes,
         media_index_always_index_volumes,

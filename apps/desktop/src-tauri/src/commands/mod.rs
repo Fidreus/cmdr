@@ -20,6 +20,7 @@ pub mod file_actions;
 pub mod file_compare;
 pub mod file_system;
 pub mod file_viewer;
+pub mod fkey_mode;
 pub mod font_metrics;
 pub mod go_to_path;
 pub mod icons;

@@ -15,6 +15,11 @@
     } from '#lib/shortcuts/index.js'
     import GlobalShortcutRow from '#lib/downloads/GlobalShortcutRow.svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'
+    import SettingRow from '../components/SettingRow.svelte'
+    import SettingSwitch from '../components/SettingSwitch.svelte'
+    import { getSettingDefinition } from '#lib/settings/index.js'
+    import { createShouldShow } from '#lib/settings/settings-search.js'
+    import { hasCapability } from '#lib/platform/index.js'
     import ShortcutPill from './ShortcutPill.svelte'
     import {
         fixedKeyMessage,
@@ -38,6 +43,12 @@
     }
 
     const { searchQuery }: Props = $props()
+
+    // The page's one registry setting, hand-rendered above the shortcuts (a special section,
+    // so it never makes a sidebar node: `SPECIAL_SETTINGS_SECTIONS`).
+    const STANDARD_FUNCTION_KEYS_ID = 'keyboard.standardFunctionKeys'
+    const standardFunctionKeysDef = getSettingDefinition(STANDARD_FUNCTION_KEYS_ID) ?? { label: '', description: '' }
+    const settingMatches = $derived(createShouldShow(searchQuery))
 
     // Business logic (capture/conflict engine, CRUD, filtering, key-filter helpers)
     // lives in the controller; this component keeps the markup, scoped styles, the
@@ -117,6 +128,22 @@
 </script>
 
 <SettingsSection title={tString('shortcuts.section.title')}>
+    {#if hasCapability('standardFunctionKeys') && settingMatches(STANDARD_FUNCTION_KEYS_ID)}
+        <!-- Above the shortcut list: on a Mac whose F-row sends media keys, half the
+             shortcuts below don't reach Cmdr until this is on (`src-tauri/src/fkey_mode/`). -->
+        <div class="function-keys-card">
+            <SectionCard label={tString('settings.keyboard.card.functionKeys')}>
+                <SettingRow
+                    id={STANDARD_FUNCTION_KEYS_ID}
+                    label={standardFunctionKeysDef.label}
+                    description={standardFunctionKeysDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id={STANDARD_FUNCTION_KEYS_ID} />
+                </SettingRow>
+            </SectionCard>
+        </div>
+    {/if}
     <div class="shortcuts-header">
         <div class="search-fields">
             <TextInput
@@ -408,6 +435,10 @@
 </SettingsSection>
 
 <style>
+    .function-keys-card {
+        margin-bottom: var(--spacing-lg);
+    }
+
     .shortcuts-header {
         display: flex;
         flex-direction: column;

@@ -26,6 +26,7 @@ import {
   mediaIndexSetScope,
   mediaIndexSetSemanticSearchEnabled,
   setMtpEnabled,
+  setStandardFunctionKeys,
   setDiskSpaceThreshold,
   setDiskSpaceSizeFormat,
   setIndexPauseFreeSpacePercent,
@@ -243,6 +244,9 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   'mediaIndex.scope': (v) => void mediaIndexSetScope(v as string),
   'mediaIndex.semanticSearch.enabled': (v) => void mediaIndexSetSemanticSearchEnabled(v as boolean),
   'fileOperations.mtpEnabled': (v) => void setMtpEnabled(v as boolean),
+  // Standard F-keys while Cmdr is active: flips or restores at once (`src-tauri/src/fkey_mode/`).
+  // No startup push needed: Rust reads the stored value at launch, before the window exists.
+  'keyboard.standardFunctionKeys': (v) => void setStandardFunctionKeys(v as boolean),
   // ADB pair: the helper re-reads both fresh. The switch applies immediately;
   // path edits wait for a 500 ms pause so typing does not repeatedly restart the tracker.
   'fileOperations.adbEnabled': () => void pushAdbConfigToBackend(),

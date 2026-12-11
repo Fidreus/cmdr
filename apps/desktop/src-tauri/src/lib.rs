@@ -100,6 +100,7 @@ mod fda_gate;
 mod feedback;
 mod file_system;
 pub mod file_viewer;
+mod fkey_mode;
 mod font_metrics;
 mod go_to_path;
 pub mod icons;
@@ -253,6 +254,13 @@ use tauri::Manager;
 // one point on the spine; anything else keeps its own line here.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // A launch as the F-key guard (`fkey_mode/guard.rs`) is a tiny process that waits for its
+    // parent Cmdr to go and then restores the keyboard: it must branch off before any setup,
+    // so it never opens a window, a log, or a lock.
+    if let Some(code) = fkey_mode::guard::run_if_requested() {
+        std::process::exit(code);
+    }
+
     // Before anything in this crate can panic. It can't write a crash file until
     // `crash_reporter::init` resolves the data dir; see `crash_reporter/CLAUDE.md`.
     crash_reporter::install_panic_hook();
@@ -565,6 +573,10 @@ pub fn run() {
 
             // Apply MTP enabled setting (default: true) before starting the watcher
             mtp::set_mtp_enabled_flag(saved_settings.mtp_enabled.unwrap_or(true));
+
+            // Standard F-keys while Cmdr is active: first undoes a flip a crashed session left,
+            // then follows activation. On the main thread (it installs AppKit observers).
+            fkey_mode::start(app.handle(), saved_settings.standard_function_keys);
 
             // Start MTP device hotplug watcher (Android device support).
             // This also auto-connects any devices already plugged in at startup,

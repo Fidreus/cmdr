@@ -4,13 +4,9 @@
  * path that isn't a section, so an unknown name has to stop here.
  */
 
-import { buildSectionTree, type SettingsSection } from './settings-registry'
+import { buildSectionTree, SPECIAL_SETTINGS_SECTIONS, type SettingsSection } from './settings-registry'
 
-/** The sidebar pages with dedicated UI, which the registry's tree doesn't hold. */
-export const SPECIAL_SETTINGS_SECTIONS = {
-  'Keyboard shortcuts': { name: 'Keyboard shortcuts', path: ['Keyboard shortcuts'] },
-  License: { name: 'License', path: ['License'] },
-} as const satisfies Record<string, { name: string; path: string[] }>
+export { SPECIAL_SETTINGS_SECTIONS }
 
 function everySection(): { name: string; path: readonly string[] }[] {
   const walk = (nodes: SettingsSection[]): { name: string; path: readonly string[] }[] =>

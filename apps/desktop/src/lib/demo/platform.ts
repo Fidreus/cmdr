@@ -42,6 +42,7 @@ const MAC_VISITOR_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   finderExtension: true,
   revealHandler: true,
   dockPin: true,
+  standardFunctionKeys: true,
   cliCommand: true,
   overlayTitleBar: true,
   windowMaterial: true,

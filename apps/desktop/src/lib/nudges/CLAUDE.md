@@ -1,8 +1,8 @@
 # Nudges
 
 The shared rule behind every unsolicited once-ever offer: what Cmdr has already asked for, and how long one offer keeps
-the next one quiet. Three offers use it, one in `#lib/dock/` and two in `#lib/reveal/`; each keeps its own thresholds
-and its own paid-for conditions.
+the next one quiet. Four offers use it, one in `#lib/dock/`, two in `#lib/reveal/`, and one in `#lib/function-keys/`;
+each keeps its own thresholds and its own paid-for conditions.
 
 ## Module map
 

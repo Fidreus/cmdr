@@ -3545,6 +3545,32 @@
     "description": "Internal, never shown in the UI. Pairs with the Finder menu item offer label.",
     "visibility": "never"
   },
+  "settings.behavior.functionKeysNudgeOfferedAt.label": "F-keys offer made at",
+  "@settings.behavior.functionKeysNudgeOfferedAt.label": {
+    "description": "Internal, never shown in the UI: records when the one-time offer to make the keyboard's F-keys send F1–F12 while Cmdr is in front was made.",
+    "visibility": "never"
+  },
+  "settings.behavior.functionKeysNudgeOfferedAt.description": "When the one-time offer to use the F-keys as standard keys in Cmdr was made.",
+  "@settings.behavior.functionKeysNudgeOfferedAt.description": {
+    "description": "Internal, never shown in the UI. Pairs with the F-keys offer label.",
+    "visibility": "never"
+  },
+  "settings.keyboard.card.functionKeys": "Function keys",
+  "@settings.keyboard.card.functionKeys": {
+    "description": "Heading of the card holding the F-keys switch at the top of Settings > Keyboard shortcuts (macOS only). \"Function keys\" are the F1–F12 keys along the top of the keyboard; use your language's usual name for them."
+  },
+  "settings.keyboard.standardFunctionKeys.label": "Use F1, F2, and the rest as F-keys in Cmdr",
+  "@settings.keyboard.standardFunctionKeys.label": {
+    "description": "Label of the switch in Settings > Keyboard shortcuts (macOS only) that makes the keyboard's top row send F1–F12 while Cmdr is the app in front, on Macs where those keys control brightness and volume unless Fn is held. \"F1, F2\" are key names and stay as they are; \"F-keys\" means function keys."
+  },
+  "settings.keyboard.standardFunctionKeys.description": "While Cmdr is in front, the top row sends F1–F12, and Fn gives you brightness and volume. Switch to another app and the keys go back to how you set them up.",
+  "@settings.keyboard.standardFunctionKeys.description": {
+    "description": "Helper text under that switch. Two beats: what changes while Cmdr is in front (the keys send F1–F12; holding the Fn key gives the screen brightness and sound volume controls), and that it's temporary (switching to another app restores the person's own setting). \"Fn\" is the key's label and stays verbatim."
+  },
+  "settings.keyboard.standardFunctionKeys.keywords": "function keys, f-keys, fn, media keys, brightness, volume, top row, standard keys",
+  "@settings.keyboard.standardFunctionKeys.keywords": {
+    "description": "Search keywords for the “Use F1, F2, and the rest as F-keys in Cmdr” setting (settings.keyboard.standardFunctionKeys.label) in Settings > Keyboard shortcuts. What it does: makes the keyboard's F1–F12 keys send F-keys instead of brightness and volume while Cmdr is in front. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.behavior.revealNudgeOfferedAt.label": "Show in Finder offer made at",
   "@settings.behavior.revealNudgeOfferedAt.label": {
     "description": "Internal, never shown in the UI: records when the one-time offer to open \"Show in Finder\" in Cmdr was made.",
