@@ -19,7 +19,7 @@ use super::controller::{RestoreGuard, recover};
 use super::ledger::FileLedger;
 use super::{SystemHid, platform};
 
-/// argv[1] that turns a Cmdr launch into a guard. argv[2] is the flip record's path.
+/// The first argument that turns a Cmdr launch into a guard; the second is the flip record's path.
 pub(crate) const GUARD_FLAG: &str = "--cmdr-fkey-mode-guard";
 
 /// Runs the guard and returns its exit code when this process was started as one, `None` for an
