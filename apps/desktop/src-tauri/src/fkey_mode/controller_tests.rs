@@ -354,6 +354,29 @@ fn a_mode_someone_else_already_put_back_is_not_written_again() {
 }
 
 #[test]
+fn a_mode_unreadable_at_restore_keeps_the_record_and_retries() {
+    // Unreadable is no evidence that anyone put it back: dropping the record here could strand
+    // the person on standard F-keys with nothing left to undo it.
+    let (hid, ledger, guard) = (
+        FakeHid::at(FunctionKeyMode::Media),
+        FakeLedger::default(),
+        FakeGuard::working(),
+    );
+    let mut c = controller(&hid, &ledger, &guard, true);
+    c.set_active(true);
+    hid.mode.set(None);
+
+    assert_eq!(c.set_active(false), Step::RestoreFailed);
+    assert_eq!(ledger.record(), Some(record()));
+
+    hid.mode.set(Some(FunctionKeyMode::Standard));
+    assert_eq!(c.set_active(true), Step::Unchanged, "still flipped, nothing to do");
+    assert_eq!(c.set_active(false), Step::Restored);
+    assert_eq!(hid.mode(), Some(FunctionKeyMode::Media));
+    assert_eq!(ledger.record(), None);
+}
+
+#[test]
 fn quitting_restores_and_nothing_flips_after_it() {
     let (hid, ledger, guard) = (
         FakeHid::at(FunctionKeyMode::Media),
@@ -436,6 +459,15 @@ fn a_recovery_that_cant_write_keeps_the_record_for_the_next_try() {
     hid.refuse_writes.set(true);
 
     assert_eq!(recover(&&hid, &&ledger, Some(BOOT)), Recovery::RestoreFailed);
+    assert_eq!(ledger.record(), Some(record()));
+}
+
+#[test]
+fn a_recovery_that_cant_read_the_mode_keeps_the_record_and_writes_nothing() {
+    let (hid, ledger) = (FakeHid::unreadable(), FakeLedger::holding(record()));
+
+    assert_eq!(recover(&&hid, &&ledger, Some(BOOT)), Recovery::RestoreFailed);
+    assert_eq!(hid.writes.get(), 0);
     assert_eq!(ledger.record(), Some(record()));
 }
 

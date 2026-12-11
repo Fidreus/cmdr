@@ -94,7 +94,7 @@ pub(crate) enum Step {
     NotRecorded,
     /// The HID system refused the flip.
     FlipFailed,
-    /// The HID system refused the restore; the record stays, and the next deactivation retries.
+    /// The HID system refused the restore or couldn't be read; the record stays, and the next deactivation retries.
     RestoreFailed,
 }
 
@@ -188,16 +188,23 @@ impl<H: FunctionKeyHid, L: FlipLedger, G: RestoreGuard> Controller<H, L, G> {
     }
 
     fn restore(&mut self) -> Step {
-        if self.hid.read() == Some(FunctionKeyMode::Standard)
-            && let Err(e) = self.hid.write(FunctionKeyMode::Media)
-        {
-            // Keep `flipped` and the record: the next deactivation, the guard, or the next
-            // launch retries.
-            log::warn!(target: LOG_TARGET, "Couldn't put the media keys back: {e}");
-            return Step::RestoreFailed;
+        // On every failure below, keep `flipped` and the record: the next deactivation, the
+        // guard, or the next launch retries.
+        match self.hid.read() {
+            Some(FunctionKeyMode::Standard) => {
+                if let Err(e) = self.hid.write(FunctionKeyMode::Media) {
+                    log::warn!(target: LOG_TARGET, "Couldn't put the media keys back: {e}");
+                    return Step::RestoreFailed;
+                }
+            }
+            // Someone else already put it back, and writing again would only risk overriding them.
+            Some(FunctionKeyMode::Media) => {}
+            // No evidence anyone put it back, so dropping the record could strand the flip.
+            None => {
+                log::warn!(target: LOG_TARGET, "Couldn't read the F-key mode to put the media keys back");
+                return Step::RestoreFailed;
+            }
         }
-        // Already media (or unreadable): someone else put it back, and writing again would only
-        // risk overriding them.
         clear_or_log(&self.ledger);
         self.flipped = false;
         Step::Restored
@@ -215,7 +222,7 @@ pub(crate) enum Recovery {
     AlreadyRestored,
     /// The leftover flip is undone.
     Restored,
-    /// The HID system refused; the record stays for the next try.
+    /// The HID system refused the write or couldn't be read; the record stays for the next try.
     RestoreFailed,
 }
 
@@ -231,9 +238,14 @@ pub(crate) fn recover(hid: &impl FunctionKeyHid, ledger: &impl FlipLedger, boot_
         clear_or_log(ledger);
         return Recovery::OtherBoot;
     }
-    if hid.read() != Some(FunctionKeyMode::Standard) {
-        clear_or_log(ledger);
-        return Recovery::AlreadyRestored;
+    match hid.read() {
+        Some(FunctionKeyMode::Standard) => {}
+        Some(FunctionKeyMode::Media) => {
+            clear_or_log(ledger);
+            return Recovery::AlreadyRestored;
+        }
+        // Unreadable is no evidence the flip is gone: keep the record for the next try.
+        None => return Recovery::RestoreFailed,
     }
     match hid.write(record.restore_to) {
         Ok(()) => {

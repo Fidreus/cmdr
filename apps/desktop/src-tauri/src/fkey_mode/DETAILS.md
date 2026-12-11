@@ -23,7 +23,9 @@ Must-knows: `CLAUDE.md`. Frontend half (prompt, Settings row): `apps/desktop/src
    state once.
 2. Each activation: `Controller::set_active(true)` reads the mode fresh. Media → ensure the guard runs → write the
    record → write standard. Anything else (already standard, unreadable) leaves it alone.
-3. Each deactivation: if Cmdr flipped, read the mode; still standard → write media; then delete the record.
+3. Each deactivation: if Cmdr flipped, read the mode; still standard → write media; then delete the record. An
+   unreadable mode (or a refused write) keeps the record and the flipped state, so the next deactivation, the guard,
+   or the next launch retries; `recover` does the same. Unreadable is no evidence anyone put it back.
 4. The setting arrives through `settings-applier.ts` → `set_standard_function_keys` → `set_enabled`, which applies at
    once (flip if active, restore if flipped).
 5. `RunEvent::Exit` calls `restore_on_exit`, which waits up to 1.5 s for the worker's `shut_down` (restore, then refuse
