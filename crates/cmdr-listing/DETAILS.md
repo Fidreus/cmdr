@@ -1146,12 +1146,17 @@ back included, until the download ended (getcmdr/cmdr#1934, a tester's OneDrive 
 (the drive's id plus the archive's root) still caps the threads tries into that one zip can pin. Pinned by
 `stall_test.rs`' `reads_stuck_inside_an_archive_never_hold_the_drives_other_folders`.
 
-**What it's stalled on (`stalled_on.rs`).** The event carries `stalled_on: StalledOn` (`server` / `drive` / `unknown`),
-which picks the screen's wording, so it says "server" or "drive" only when the mount proves it and keeps the combined
-line otherwise. Classified once per listing, at its first stall:
+**What it's stalled on (`stalled_on.rs`).** The event carries `stalled_on: StalledOn` (`server` / `drive` / `unknown` /
+`cloudFile`), which picks the screen's wording, so it says "server" or "drive" only when the mount proves it and keeps
+the combined line otherwise. Classified once per listing, at its first stall:
 
 - **Direct backends name themselves**: SMB direct, SFTP, and WebDAV are `server`; MTP and ADB are `unknown` (a USB cable
   for one, a cable or Wi-Fi for the other, so neither word fits both).
+- **An archive whose file is only in the cloud is `cloudFile`**, ahead of the mount: its provider downloads the whole
+  file on the first read, minutes for a large one, so nothing is stuck and the pane says it's downloading
+  (getcmdr/cmdr#1934). `in_a_cloud_only_file` walks the listing's native path up to the first ancestor that
+  `cmdr_fs::cloud_files::is_online_only_at` (metadata only, so asking downloads nothing) calls a stub, on a blocking
+  thread bounded like the symlink probe.
 - **A filesystem path** (`Local`, and an archive or `.git` portal inside one) reads the mount it lies on off the
   kernel's table through the host's `MountTable` seam, ❌ never a `statfs` on the path, which blocks on the very mount
   that just stalled. Cmdr answers with the `getfsstat(MNT_NOWAIT)` snapshot on macOS
