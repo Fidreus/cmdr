@@ -11,7 +11,7 @@ keys keep navigating the file list while the panel tracks the cursor.
   (data source + delegate + close observer), `define_class!` glue, key-event translation, and state-machine unit tests.
 - **`platform/macos/`**: the panel's arm. `preview_target.rs` decides what the panel shows for a path (itself, or a
   temp copy of an archive entry or of a file on a phone or server) and holds `PULLS`, the tickets that let a newer
-  request stop an older pull;
+  request stop an older pull; `copy_cache.rs` keeps each copy two minutes after the panel leaves it;
   `size_limit.rs` holds the copy-out limit (`advanced.quickLookSizeLimitMb`).
 
 The three Tauri commands (`quick_look_open`, `quick_look_set_path`, `quick_look_close`) live in `commands/quick_look.rs`, one
@@ -23,20 +23,18 @@ Full details (decisions, NSOpenPanel coexistence, the testing gap, multi-selecti
 
 ## Must-knows
 
-- **The panel is process-wide (`sharedPreviewPanel`), behind a singleton `Mutex<QuickLookController>`.** Don't "new one
-  each time"; opening installs ourselves as data source + delegate and orders the shared panel front.
+- **The panel is process-wide (`sharedPreviewPanel`), behind a singleton `Mutex<QuickLookController>`.** Opening
+  installs ourselves as data source + delegate and orders the shared panel front.
 - **What needs a copy is `Volume::paths_are_os_visible()` plus routing, ❌ never `Path::exists()` nor
-  `supports_local_fs_access()`.** `QLPreviewPanel` needs an `NSURL` to a local file; an MTP path answers `false` from
-  `exists()` though the file is real. Direct SMB reads over smb2 (`supports_local_fs_access() == false`) but stays
-  OS-mounted, so its paths preview as they are; keying on the other flag silently killed Quick Look on an SMB pane. The
-  viewer's `materialize_cancellable` makes that call; don't re-derive it here.
+  `supports_local_fs_access()`.** An MTP path answers `false` from `exists()` though the file is real; direct SMB reads
+  over smb2 but stays OS-mounted, so its paths preview as they are (keying on the other flag silently killed Quick Look
+  on an SMB pane). The viewer's `stat_for_pull` makes that call; don't re-derive it here.
 - **An archive entry, or a file on a phone or server, is copied out first**, under the size limit. A request shows
   only while its `PULLS` ticket is current, checked ON the main thread; ❌ drop that and a late pull overwrites the newer
-  preview. A refused re-target shows the row's no-preview stand-in, ❌ never the previous file. `DETAILS.md` §
-  Copied-out files.
+  preview. A refused re-target shows the row's no-preview stand-in, ❌ never the previous file. A kept copy is reused
+  only under the same `SourceStamp`, after the size check. `DETAILS.md` § Copied-out files.
 - **All three commands hop to the AppKit main thread** via `app.run_on_main_thread()` + a one-shot `mpsc`, wrapped in
-  `blocking_with_timeout` (2 s) so a wedged AppKit pump can't freeze the IPC pool. Keep new entry points on this
-  pattern.
+  `blocking_with_timeout` (2 s) so a wedged AppKit pump can't freeze the IPC pool.
 - **The close keys (Escape, Space, ⇧Space) have two owners.** The main webview's capture listener catches them before
   Quick Look takes key focus; a local AppKit monitor catches them once addressed to our panel, before the panel's
   routing and the menu's ⇧Space accelerator (which would otherwise reopen the panel). Keep the monitor scoped to the

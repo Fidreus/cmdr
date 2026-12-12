@@ -6,10 +6,14 @@
 //! copy of an archive entry or a file on a phone or server, pulled on a blocking thread with
 //! no deadline (the next request's ticket stops it instead, so cursoring never queues pulls).
 
+// Recent copies kept two minutes after the panel moves off them, so going back skips the pull.
+mod copy_cache;
 // What the panel shows for a pane's path, and the tickets that let a newer request stop a pull.
 mod preview_target;
 // The biggest file Quick Look copies out (`advanced.quickLookSizeLimitMb`).
 mod size_limit;
+// Which version of a source a copy holds, the kept copies' key.
+mod source_stamp;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -19,13 +23,13 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::BlockingBudget;
 use tauri::{AppHandle, Manager};
 
-use crate::file_viewer::host::pulls::PreviewTemp;
 use crate::file_viewer::pull_watch::{PULL_STALL_LIMIT, PullWatch};
 use crate::file_viewer::{PendingOpen, ViewerError};
 use crate::ignore_poison::IgnorePoison;
 use crate::quick_look::{QuickLookController, QuickLookOutcome};
 use preview_target::{PULLS, PullTicket, no_preview_stand_in, resolve_preview_target};
 
+pub(crate) use copy_cache::ShownCopy;
 pub(crate) use size_limit::{apply_saved_limit, set_size_limit_mb};
 
 /// The controller, behind the mutex `tauri::State` holds.
@@ -34,6 +38,14 @@ pub(crate) type QuickLookState = Mutex<QuickLookController>;
 /// The empty controller.
 pub(crate) fn init_state() -> QuickLookState {
     Mutex::new(QuickLookController::new())
+}
+
+/// Removes every copy Quick Look keeps, the one on screen included, on quit.
+pub(crate) fn forget_copies(app: &AppHandle) {
+    if let Some(state) = app.try_state::<QuickLookState>() {
+        state.lock_ignore_poison().hold_copy(None);
+    }
+    copy_cache::forget_all();
 }
 
 /// Opens the panel on `path`, or answers why it didn't.
@@ -129,7 +141,7 @@ async fn show(
 /// A request ready for the panel: the file to show, and the copy to keep while it shows.
 struct Resolved {
     shown: PathBuf,
-    copy: Option<PreviewTemp>,
+    copy: Option<ShownCopy>,
 }
 
 /// What the panel shows for `path`, or the refusal.

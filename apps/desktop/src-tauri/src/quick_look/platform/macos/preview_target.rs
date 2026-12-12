@@ -11,9 +11,10 @@
 //! Cursor-follow can ask for a new entry every few hundred ms, so each request takes a
 //! [`PullTicket`] from [`PULLS`]: taking one stops the previous request's pull at its
 //! next chunk, and the main-thread hop shows a result only while its ticket is still
-//! the latest. The copy lives as long as the panel shows it (the controller holds it)
-//! and goes on the next re-target or close; a crash leaves it to the viewer's startup
-//! reaper, since it's the same `.cmdr-viewer-*` family.
+//! the latest. The copy lives as long as the panel shows it (the controller holds its
+//! [`ShownCopy`]), then stays two minutes in Quick Look's kept copies (`copy_cache.rs`), so
+//! going back to it skips the pull; a crash leaves it to the viewer's startup reaper, since
+//! it's the same `.cmdr-viewer-*` family.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -21,10 +22,12 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 
-use crate::file_viewer::host::pulls::PreviewTemp;
-use crate::file_viewer::materialize::{MaterializedFile, unkeyed_preview_temp};
+use crate::file_viewer::materialize::{StatedPull, stat_for_pull, unkeyed_preview_temp};
 use crate::file_viewer::{PendingOpen, ViewerError};
 use crate::ignore_poison::IgnorePoison;
+
+use super::copy_cache::{COPIES, CopyKey, SharedCopies, ShownCopy};
+use super::source_stamp::stamp_of;
 
 use crate::quick_look::QuickLookOutcome;
 
@@ -33,8 +36,8 @@ use crate::quick_look::QuickLookOutcome;
 pub(crate) enum PreviewTarget {
     /// The path itself: a file macOS can open where it is.
     Path(PathBuf),
-    /// A temp copy of a file the OS can't open, removed when dropped.
-    Copy(PreviewTemp),
+    /// A temp copy of a file the OS can't open, fresh or kept from a recent show.
+    Copy(ShownCopy),
     /// Nothing to show, and why.
     Refused(QuickLookOutcome),
 }
@@ -42,19 +45,20 @@ pub(crate) enum PreviewTarget {
 impl PreviewTarget {
     /// The file to hand the panel and the copy to keep alive while it shows it, or the
     /// refusal to answer the frontend with.
-    pub(crate) fn into_shown(self) -> Result<(PathBuf, Option<PreviewTemp>), QuickLookOutcome> {
+    pub(crate) fn into_shown(self) -> Result<(PathBuf, Option<ShownCopy>), QuickLookOutcome> {
         match self {
             Self::Path(path) => Ok((path, None)),
-            Self::Copy(copy) => Ok((copy.temp_file.clone(), Some(copy))),
+            Self::Copy(copy) => Ok((copy.temp_file().to_path_buf(), Some(copy))),
             Self::Refused(outcome) => Err(outcome),
         }
     }
 }
 
 /// What the panel previews for `path` on `volume_id`, copying a file the OS can't open
-/// (of at most `limit` bytes) out first. Blocking (a copy streams the entry): run it off the
-/// IPC thread. `open` carries the pull's progress to the stall watch, and abandoning it
-/// stops the pull at its next chunk, as the ticket's cancel does.
+/// (of at most `limit` bytes) out first, or reusing the copy a recent show kept. Blocking (a
+/// copy streams the entry): run it off the IPC thread. `open` carries the pull's progress to
+/// the stall watch, and abandoning it stops the pull at its next chunk, as the ticket's
+/// cancel does.
 pub(crate) fn resolve_preview_target(
     path: &AppPath,
     volume_id: &str,
@@ -62,11 +66,11 @@ pub(crate) fn resolve_preview_target(
     open: &PendingOpen,
     ticket: &PullTicket,
 ) -> PreviewTarget {
-    let pulled = crate::file_viewer::materialize::materialize_cancellable(path, volume_id, limit, open, &ticket.cancel);
-    decide(path, volume_id, pulled, || paths_are_os_visible(volume_id))
+    let dir = crate::file_viewer::materialize::materialize_dir();
+    resolve_with(path, volume_id, &dir, limit, open, ticket, &COPIES)
 }
 
-/// [`resolve_preview_target`] copying into `dir`, for tests.
+/// [`resolve_preview_target`] copying into `dir` and keeping copies in `copies`, for tests.
 #[cfg(test)]
 fn resolve_preview_target_in(
     path: &AppPath,
@@ -74,57 +78,86 @@ fn resolve_preview_target_in(
     dir: &std::path::Path,
     limit: u64,
     ticket: &PullTicket,
+    copies: &'static SharedCopies,
 ) -> PreviewTarget {
-    let pulled = crate::file_viewer::materialize::materialize_cancellable_in(
-        path,
-        volume_id,
-        dir,
-        limit,
-        &PendingOpen::new(),
-        &ticket.cancel,
-    );
-    decide(path, volume_id, pulled, || paths_are_os_visible(volume_id))
+    resolve_with(path, volume_id, dir, limit, &PendingOpen::new(), ticket, copies)
 }
 
-fn decide(
+/// Stat first, then the size limit, then a kept copy, and only then a pull: a hit skips the
+/// copy-out entirely, yet still answers `tooLarge` past a limit lowered since it was kept,
+/// and still shows only while its ticket is current (the show checks that, hit or not).
+fn resolve_with(
     path: &AppPath,
     volume_id: &str,
-    pulled: Result<Option<MaterializedFile>, ViewerError>,
-    os_visible: impl FnOnce() -> bool,
+    dir: &std::path::Path,
+    limit: u64,
+    open: &PendingOpen,
+    ticket: &PullTicket,
+    copies: &'static SharedCopies,
 ) -> PreviewTarget {
-    match pulled {
-        Ok(Some(file)) => PreviewTarget::Copy(unkeyed_preview_temp(file)),
-        // The panel opens the file where it is: the one crossing to its native form. An app
-        // path with none (a scheme path on a volume assumed visible) has no file to show.
-        Ok(None) if os_visible() => match path.to_native() {
-            Ok(native) => PreviewTarget::Path(native),
-            Err(_) => {
-                log::debug!(
-                    target: "quick_look",
-                    "nothing to preview: no native file for {}",
-                    cmdr_fs::log_private::LogPrivate::path(&*path.wire())
-                );
-                PreviewTarget::Refused(QuickLookOutcome::NotPreviewable)
-            }
-        },
+    let stated = match stat_for_pull(path, volume_id, open, Some(&ticket.cancel)) {
+        Ok(Some(stated)) => stated,
+        Ok(None) => return show_in_place(path, volume_id, || paths_are_os_visible(volume_id)),
+        Err(e) => return refusal(path, e),
+    };
+    let size = stated.entry.size.unwrap_or(0);
+    if size > limit {
+        return refusal(path, ViewerError::TooLargeToPreview { size, cap: limit });
+    }
+    let key = copy_key(&stated, path, volume_id);
+    if let Some(kept) = key.as_ref().and_then(|key| copies.take(key)) {
+        return PreviewTarget::Copy(kept);
+    }
+    match stated.pull(dir, limit, open, Some(&ticket.cancel)) {
+        Ok(file) => PreviewTarget::Copy(copies.keep(key, unkeyed_preview_temp(file))),
+        Err(e) => refusal(path, e),
+    }
+}
+
+/// The key a copy of `stated` is kept under, or `None` when its source has no stamp.
+fn copy_key(stated: &StatedPull, path: &AppPath, volume_id: &str) -> Option<CopyKey> {
+    let stamp = stamp_of(stated, path, volume_id)?;
+    Some(CopyKey::new(volume_id, &path.wire(), stamp))
+}
+
+/// A path the pull doesn't copy: the panel opens the file where it is, the one crossing to
+/// its native form. An app path with none (a scheme path on a volume assumed visible) has no
+/// file to show.
+fn show_in_place(path: &AppPath, volume_id: &str, os_visible: impl FnOnce() -> bool) -> PreviewTarget {
+    if !os_visible() {
         // The pull copies every file the OS can't open, so this is only a race: the
         // volume went from OS-visible to not between the pull's read and this one.
-        Ok(None) => {
+        log::debug!(
+            target: "quick_look",
+            "nothing to preview: volume {volume_id}'s paths aren't OS-visible (path={})",
+            cmdr_fs::log_private::LogPrivate::path(&*path.wire())
+        );
+        return PreviewTarget::Refused(QuickLookOutcome::NotPreviewable);
+    }
+    match path.to_native() {
+        Ok(native) => PreviewTarget::Path(native),
+        Err(_) => {
             log::debug!(
                 target: "quick_look",
-                "nothing to preview: volume {volume_id}'s paths aren't OS-visible (path={})",
+                "nothing to preview: no native file for {}",
                 cmdr_fs::log_private::LogPrivate::path(&*path.wire())
             );
             PreviewTarget::Refused(QuickLookOutcome::NotPreviewable)
         }
-        Err(ViewerError::TooLargeToPreview { size, cap }) => {
+    }
+}
+
+/// What a stat or pull that didn't produce a copy answers.
+fn refusal(path: &AppPath, error: ViewerError) -> PreviewTarget {
+    match error {
+        ViewerError::TooLargeToPreview { size, cap } => {
             PreviewTarget::Refused(QuickLookOutcome::TooLarge { size, limit: cap })
         }
-        Err(ViewerError::Cancelled) => PreviewTarget::Refused(QuickLookOutcome::Superseded),
+        ViewerError::Cancelled => PreviewTarget::Refused(QuickLookOutcome::Superseded),
         // The stall watch gave up on this pull (`platform/macos/mod.rs` already answered
         // and logged it); no path in the log for a source that went quiet.
-        Err(ViewerError::StoppedResponding) => PreviewTarget::Refused(QuickLookOutcome::NotPreviewable),
-        Err(e) => {
+        ViewerError::StoppedResponding => PreviewTarget::Refused(QuickLookOutcome::NotPreviewable),
+        e => {
             log::debug!(
                 target: "quick_look",
                 "couldn't copy {} out to preview: {e:?}",

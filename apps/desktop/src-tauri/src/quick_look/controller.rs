@@ -46,8 +46,8 @@ use objc2_quick_look_ui::{QLPreviewItem, QLPreviewPanel, QLPreviewPanelDataSourc
 use tauri::{AppHandle, Manager, Wry};
 use tauri_specta::Event as _;
 
-use crate::file_viewer::host::pulls::PreviewTemp;
 use crate::ignore_poison::IgnorePoison;
+use crate::quick_look::platform::ShownCopy;
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
 use cmdr_fs::log_private::LogPrivate;
 
@@ -78,8 +78,10 @@ pub struct QuickLookController {
     /// The process-wide local close-key monitor is installed on the first open.
     close_key_monitor_installed: bool,
     /// The temp copy `current_url` points at when the panel previews a copied-out file
-    /// (`platform/macos/preview_target.rs`). Replaced on every show and dropped on close, which removes it.
-    held_copy: Option<PreviewTemp>,
+    /// (`platform/macos/preview_target.rs`). Replaced on every show and dropped on close, which
+    /// starts its two minutes in the kept copies (`platform/macos/copy_cache.rs`), or removes
+    /// a copy that isn't kept.
+    held_copy: Option<ShownCopy>,
 }
 
 impl QuickLookController {
@@ -92,9 +94,9 @@ impl QuickLookController {
         }
     }
 
-    /// Keeps `copy` (the file the panel now shows, if it's a temp copy) alive while the
-    /// panel is open, removing the copy it showed before. Dropped at once when closed.
-    pub(crate) fn hold_copy(&mut self, copy: Option<PreviewTemp>) {
+    /// Keeps `copy` (the file the panel now shows, if it's a temp copy) on screen while the
+    /// panel is open, letting go of the copy it showed before. Let go at once when closed.
+    pub(crate) fn hold_copy(&mut self, copy: Option<ShownCopy>) {
         self.held_copy = if self.is_open { copy } else { None };
     }
 
@@ -666,7 +668,7 @@ mod tests {
     }
 
     /// A temp copy whose removal flips `removed`.
-    fn copy_that_flags(removed: &std::sync::Arc<std::sync::atomic::AtomicBool>) -> PreviewTemp {
+    fn copy_that_flags(removed: &std::sync::Arc<std::sync::atomic::AtomicBool>) -> ShownCopy {
         #[derive(Debug)]
         struct FlagOnDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
         impl crate::file_viewer::host::pulls::TempRemoval for FlagOnDrop {}
@@ -675,10 +677,10 @@ mod tests {
                 self.0.store(true, std::sync::atomic::Ordering::Relaxed);
             }
         }
-        PreviewTemp::unkeyed(
+        ShownCopy::uncached(crate::file_viewer::host::pulls::PreviewTemp::unkeyed(
             p("/tmp/copy/a.png"),
             Box::new(FlagOnDrop(std::sync::Arc::clone(removed))),
-        )
+        ))
     }
 
     #[test]

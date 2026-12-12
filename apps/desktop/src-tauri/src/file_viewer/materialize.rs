@@ -21,9 +21,10 @@
 //! archive family has its own frontend copy and nothing else does.
 //!
 //! [`materialize_for_viewer`] is the viewer's entry, [`materialize_for_inspect`] the
-//! agent's, and [`materialize_cancellable`] Quick Look's, under its own size limit
+//! agent's, and [`stat_for_pull`] then [`StatedPull::pull`] Quick Look's, under its own size
+//! limit and with its kept copies in between
 //! (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`); all three
-//! cover both kinds. The inspector's route-first pipeline also takes the routed pull alone
+//! cover both kinds through one locate step (`locate_pull`). The inspector's route-first pipeline also takes the routed pull alone
 //! ([`extract_if_routed_for_inspect`]).
 //!
 //! Discipline this module owns:
@@ -327,10 +328,7 @@ pub(crate) fn materialize_for_inspect(
 /// its volume's paths aren't OS-visible), at most `cap` bytes, stopped at its next chunk
 /// when `cancel` flips or `open` is abandoned; `Ok(None)` when the OS opens it where it
 /// is. `open` records the pull's progress for a stall watch (`pull_watch.rs`).
-/// `inspect_file`'s read (at the preview cap, under its per-path deadline), and Quick
-/// Look's copy-out (`quick_look/platform/macos/preview_target.rs`, with its size limit as
-/// `cap`, the next cursor move as `cancel`, and the stall rule on `open`), which wraps
-/// the result in [`preview_temp`] so the copy goes when it's let go.
+/// `inspect_file`'s read (at the preview cap, under its per-path deadline).
 pub(crate) fn materialize_cancellable(
     requested: &AppPath,
     volume_id: &str,
@@ -361,30 +359,82 @@ fn materialize_with(
     open: &PendingOpen,
     cancel: Option<&AtomicBool>,
 ) -> Result<Option<MaterializedFile>, ViewerError> {
-    if let Some(entry) = extract_routed(requested, volume_id, TempSpot::viewer(dir), cap, open, cancel)? {
-        return Ok(Some(entry));
+    let Some(stated) = stat_for_pull(requested, volume_id, open, cancel)? else {
+        return Ok(None);
+    };
+    stated.pull(dir, cap, open, cancel).map(Some)
+}
+
+/// Where a pull of `requested` reads from: the route serving it, or its own volume when that
+/// volume's paths aren't OS-visible. `None` when the OS opens it where it is, or when its
+/// volume isn't registered (an eject or unmount race: the caller's existence check answers).
+fn locate_pull(requested: &AppPath, volume_id: &str) -> Option<PullSource> {
+    if let Some(route) = resolve_route(requested, volume_id) {
+        return Some(PullSource {
+            volume: route.volume,
+            entry_path: route.entry_path,
+            routed: Some(route.kind),
+        });
     }
     // Locality is `paths_are_os_visible`, ❌ never `supports_local_fs_access`: a
     // direct SMB share answers `false` there, yet its mounted path opens with
     // `std::fs` and keeps tail mode, so it stays a direct open until its mount goes.
     let resolved = tauri::async_runtime::block_on(get_volume_manager().resolve(volume_id, requested));
-    let Some(volume) = resolved.volume else {
-        // Unregistered (an eject or unmount race): the caller's existence check answers.
+    let volume = resolved.volume?;
+    if resolved.routed.is_some() || volume.paths_are_os_visible() {
+        return None;
+    }
+    Some(PullSource {
+        volume,
+        entry_path: resolved.path,
+        routed: None,
+    })
+}
+
+/// A file the OS can't open, located and stat'ed before a byte of it is pulled. Every pull
+/// here takes these two steps; Quick Look takes them apart, so it can refuse an oversize file
+/// and reuse a copy it kept (`quick_look/platform/macos/copy_cache.rs`) before pulling.
+pub(crate) struct StatedPull {
+    /// Where the bytes come from, and which route (if any) serves them.
+    pub(crate) source: PullSource,
+    /// The source's metadata, as its volume declared it.
+    pub(crate) entry: cmdr_fs::entry::FileEntry,
+}
+
+/// [`StatedPull`] for `requested` on `volume_id`, or `Ok(None)` when the OS opens it where it
+/// is. Refuses a folder; stops early when `cancel` flips or `open` is abandoned. Blocking.
+pub(crate) fn stat_for_pull(
+    requested: &AppPath,
+    volume_id: &str,
+    open: &PendingOpen,
+    cancel: Option<&AtomicBool>,
+) -> Result<Option<StatedPull>, ViewerError> {
+    let Some(source) = locate_pull(requested, volume_id) else {
         return Ok(None);
     };
-    if resolved.routed.is_some() || volume.paths_are_os_visible() {
-        return Ok(None);
+    let entry = tauri::async_runtime::block_on(stat_source(&source, open, cancel))?;
+    Ok(Some(StatedPull { source, entry }))
+}
+
+impl StatedPull {
+    /// Pulls the file into a fresh temp in `dir`, at most `cap` bytes, stopped at its next
+    /// chunk when `cancel` flips or `open` is abandoned. Blocking.
+    pub(crate) fn pull(
+        &self,
+        dir: &Path,
+        cap: u64,
+        open: &PendingOpen,
+        cancel: Option<&AtomicBool>,
+    ) -> Result<MaterializedFile, ViewerError> {
+        tauri::async_runtime::block_on(pull_stated(
+            &self.source,
+            &self.entry,
+            TempSpot::viewer(dir),
+            cap,
+            open,
+            cancel,
+        ))
     }
-    tauri::async_runtime::block_on(pull_to_temp(
-        volume,
-        resolved.path,
-        TempSpot::viewer(dir),
-        cap,
-        None,
-        open,
-        cancel,
-    ))
-    .map(Some)
 }
 
 /// The route-only materializer for `inspect_file`, with its per-path cancellation.
@@ -489,6 +539,15 @@ fn resolve_route(requested: &AppPath, volume_id: &str) -> Option<Route> {
     })
 }
 
+/// What a pull reads: the volume, the path on it, and the route that minted the volume
+/// (`None` for a volume the OS can't open).
+pub(crate) struct PullSource {
+    volume: std::sync::Arc<dyn Volume>,
+    entry_path: AppPathBuf,
+    /// The route serving the path, `None` for a volume whose paths aren't OS-visible.
+    pub(crate) routed: Option<RoutedKind>,
+}
+
 /// Streams one file to a fresh temp subdir in `spot`, refusing an oversize file
 /// before writing anything. `routed` is the route that minted `volume`, or `None`
 /// for a volume the OS can't open.
@@ -501,22 +560,62 @@ async fn pull_to_temp(
     open: &PendingOpen,
     cancel: Option<&AtomicBool>,
 ) -> Result<MaterializedFile, ViewerError> {
+    let source = PullSource {
+        volume,
+        entry_path,
+        routed,
+    };
+    pull_source(&source, spot, cap, open, cancel).await
+}
+
+/// [`pull_to_temp`] for a located source: its stat, then its bytes.
+async fn pull_source(
+    source: &PullSource,
+    spot: TempSpot<'_>,
+    cap: u64,
+    open: &PendingOpen,
+    cancel: Option<&AtomicBool>,
+) -> Result<MaterializedFile, ViewerError> {
+    let meta = stat_source(source, open, cancel).await?;
+    pull_stated(source, &meta, spot, cap, open, cancel).await
+}
+
+/// The source's metadata, refusing a folder. Size + kind come from the volume's metadata
+/// (an archive's central directory, the portal's tree entry, a phone's or server's stat),
+/// never a decompression or a content read, so a refusal lands BEFORE we create a temp or
+/// stream a byte.
+async fn stat_source(
+    source: &PullSource,
+    open: &PendingOpen,
+    cancel: Option<&AtomicBool>,
+) -> Result<cmdr_fs::entry::FileEntry, ViewerError> {
     if let Some(stopped) = stopped_error(open, cancel) {
         return Err(stopped);
     }
-    // Size + kind come from the volume's metadata (an archive's central directory,
-    // the portal's tree entry, a phone's or server's stat), never a decompression or
-    // a content read, so the refusal lands BEFORE we create a temp or stream a byte.
-    let meta = volume
-        .get_metadata(&entry_path)
+    let meta = source
+        .volume
+        .get_metadata(&source.entry_path)
         .await
-        .map_err(|e| map_volume_error(e, routed, &entry_path))?;
+        .map_err(|e| map_volume_error(e, source.routed, &source.entry_path))?;
     if let Some(stopped) = stopped_error(open, cancel) {
         return Err(stopped);
     }
     if meta.is_directory {
         return Err(ViewerError::IsDirectory);
     }
+    Ok(meta)
+}
+
+/// Streams a stat'ed source to a fresh temp subdir in `spot`, refusing it first when its
+/// declared size is over `cap` (or, where `spot` asks, over the room on the disk).
+async fn pull_stated(
+    source: &PullSource,
+    meta: &cmdr_fs::entry::FileEntry,
+    spot: TempSpot<'_>,
+    cap: u64,
+    open: &PendingOpen,
+    cancel: Option<&AtomicBool>,
+) -> Result<MaterializedFile, ViewerError> {
     let declared = meta.size.unwrap_or(0);
     if declared > cap {
         return Err(ViewerError::TooLargeToPreview { size: declared, cap });
@@ -533,12 +632,12 @@ async fn pull_to_temp(
 
     // Any failure past this point must not leave the subdir behind.
     match stream_to_file(
-        volume.as_ref(),
-        &entry_path,
+        source.volume.as_ref(),
+        &source.entry_path,
         &temp_file,
         cap,
         meta.size,
-        routed,
+        source.routed,
         open,
         cancel,
     )
