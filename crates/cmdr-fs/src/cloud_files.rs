@@ -82,28 +82,15 @@ pub fn placeholder_state_at(path: &Path) -> Option<PlaceholderState> {
     platform::placeholder_state_at(path)
 }
 
-/// `SF_DATALESS` from `<sys/stat.h>` (`libc` doesn't export it): what a File Provider sets on a
-/// file whose bytes live only in the cloud.
-#[cfg(target_os = "macos")]
-const SF_DATALESS: u32 = 0x4000_0000;
-
 /// Whether the file at native `path` holds no local bytes, so reading it would make its cloud
-/// provider download it: a macOS File Provider stub (`SF_DATALESS`, iCloud Drive, OneDrive,
+/// provider download it: a macOS File Provider stub (`SF_DATALESS`: iCloud Drive, OneDrive,
 /// Dropbox, Box, Google Drive) or a Windows Cloud Files online-only placeholder.
 ///
 /// ❗ Metadata only: the macOS flag comes from `symlink_metadata` and the Windows one from the
 /// folder record, so asking never downloads anything. `false` when the item can't be read and
 /// on an OS without cloud stubs.
 pub fn is_online_only_at(path: &Path) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        use std::os::macos::fs::MetadataExt;
-        std::fs::symlink_metadata(path).is_ok_and(|meta| meta.st_flags() & SF_DATALESS != 0)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        placeholder_state_at(path) == Some(PlaceholderState::OnlineOnly)
-    }
+    platform::is_online_only_at(path)
 }
 
 #[cfg(test)]
