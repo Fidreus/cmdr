@@ -2351,12 +2351,15 @@ is worded per mode and promises no more than that.
   `FilePane`'s `$effect` calls `recheck` when loading, the listing, an operation snapshot, a pending rename cursor, or
   hidden visibility changes). A view generation that moves during the build means a rebuild over the same listing. All
   of it fits one `ROW_SETTLE_BUDGET_MS` (3 s). A budget run out, a selection that vanished, or a different listing ends
-  in `announceRowsStillSettling` (`operation-start-gate.ts`): an info toast, plus a failed round-trip for MCP. A press
-  on a selection never falls through to the cursor row. The silent return this replaced was the top Linux E2E flake (12
-  of 17 retry-rescued flakes in 109 CI runs, #557). The refusal's log line names what held the rows
-  (`PaneRowState.unsettledBy`: `loading`, `viewChange`, `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's
-  five refused F6 presses came with an idle backend and nothing said which condition never cleared. Duplicate,
-  Multi-rename, and the selected-paths read still return quietly on unsettled rows.
+  in `announceRowsStillSettling` (`operation-start-gate.ts`): a toast, plus a failed round-trip for MCP. Its words
+  follow what held the rows: real churn (or rows that moved) reads "still updating" as an info toast; anything else
+  means the pane never got ready, so a warn toast says to reopen the folder, which resets the row state (ERR-MESYQ
+  called "still updating" on two idle two-file folders inappropriate). A press on a selection never falls through to the
+  cursor row. The silent return this replaced was the top Linux E2E flake (12 of 17 retry-rescued flakes in 109 CI runs,
+  #557). The refusal's log line names what held the rows (`PaneRowState.unsettledBy`: `loading`, `viewChange`,
+  `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's five refused F6 presses came with an idle backend and
+  nothing said which condition never cleared. Duplicate, Multi-rename, and the selected-paths read still return quietly
+  on unsettled rows.
 - **A key typed during that wait goes to the dialog, ❌ never to the pane.** "F6, Enter" is Total Commander muscle
   memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Now
   `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and

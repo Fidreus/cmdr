@@ -123,6 +123,27 @@ describe('openTransferDialog while the source rows settle', () => {
     expect(spies.logInfo).toHaveBeenCalledWith(expect.stringContaining('{heldBy}'), { heldBy: 'asyncWork, operation' })
   })
 
+  // ERR-MESYQ / ERR-PFSCE: two files a side, nothing changing, and the toast said "still updating".
+  it('says the folder never got ready, louder, when nothing that changes the list held the rows', async () => {
+    const paneRef = buildPaneRef({
+      listingId: 'lst-1',
+      selectedIndices: [3, 4],
+      isRowStateReady: () => false,
+      whenRowStateReady: () => Promise.resolve(false),
+      unsettledBy: () => ['asyncWork'],
+    })
+    const access = buildAccess({ focusedPane: 'left', paneRefs: { left: paneRef }, volumes: [volume()] })
+    const dialogs = buildDialogs()
+
+    await create(access, dialogs).openTransferDialog('move', { initiator: 'user' })
+
+    expect(dialogs.showTransfer).not.toHaveBeenCalled()
+    expect(spies.addToast).toHaveBeenCalledWith(
+      'This folder’s list didn’t get ready in time, so nothing started. Open the folder again and retry.',
+      { level: 'warn' },
+    )
+  })
+
   it('rebuilds from the new rows when they move while the dialog is being prepared', async () => {
     buildFromSelectionSpy.mockResolvedValue({ operationType: 'copy' })
     // The view generation moves once between reading the selection and showing the dialog.

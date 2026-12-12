@@ -3390,6 +3390,7 @@ export type MessageKey =
   | 'fileOperations.transferProgress.rollbackUnavailableOtherTooltip'
   | 'fileOperations.transferProgress.rollbackUnavailableSameVolumeTooltip'
   | 'fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip'
+  | 'fileOperations.transferProgress.rowsNeverReadyToast'
   | 'fileOperations.transferProgress.rowsStillSettlingToast'
   | 'fileOperations.transferProgress.scanTitleCompress'
   | 'fileOperations.transferProgress.scanTitleCopy'

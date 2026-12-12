@@ -65,6 +65,20 @@ export function announceOperationBlocked(blockedBy: SoftDialogId, mcpRequestId: 
   }
 }
 
+/** The conditions that hold the rows because the list itself is changing. */
+const LIST_CHANGING: ReadonlySet<RowsUnsettledBy> = new Set([
+  'loading',
+  'viewChange',
+  'operation',
+  'diffGap',
+  'hiddenMismatch',
+])
+
+/** True when something held the rows, and none of it was the list changing. */
+function neverGotReady(heldBy: readonly RowsUnsettledBy[]): boolean {
+  return heldBy.length > 0 && !heldBy.some((condition) => LIST_CHANGING.has(condition))
+}
+
 /**
  * Says an operation isn't starting because the source pane's rows aren't the ones its
  * selection was made in: they didn't settle in time (a reload or resort still landing, or
@@ -76,8 +90,12 @@ export function announceOperationBlocked(blockedBy: SoftDialogId, mcpRequestId: 
  * agent could close, so there's no `blockedBy`.
  *
  * `heldBy` is what the pane's row state named as holding the rows when the wait gave up
- * (`PaneRowState.unsettledBy`), for the log only: without it, a refusal with an idle backend
- * can't be told apart from one under real churn (ERR-VC6Q7). Empty means the rows moved.
+ * (`PaneRowState.unsettledBy`). The log names it: without it, a refusal with an idle backend
+ * can't be told apart from one under real churn (ERR-VC6Q7). It also picks the words. Empty
+ * (the rows moved) or any condition that changes the list says "still updating"; otherwise
+ * nothing was changing and the pane never got ready, so a louder toast says to reopen the
+ * folder (which resets the row state). ERR-MESYQ / ERR-PFSCE read "still updating" on two
+ * idle two-file folders and called it inappropriate.
  */
 export function announceRowsStillSettling(
   mcpRequestId: string | undefined,
@@ -86,12 +104,18 @@ export function announceRowsStillSettling(
   log.info("Not starting: the source pane's rows moved or didn't settle in time (held by: {heldBy})", {
     heldBy: heldBy.length > 0 ? heldBy.join(', ') : 'nothing; the rows moved',
   })
-  addToast(tString('fileOperations.transferProgress.rowsStillSettlingToast'), { level: 'info' })
+  if (neverGotReady(heldBy)) {
+    addToast(tString('fileOperations.transferProgress.rowsNeverReadyToast'), { level: 'warn' })
+  } else {
+    addToast(tString('fileOperations.transferProgress.rowsStillSettlingToast'), { level: 'info' })
+  }
   if (mcpRequestId) {
     void emit('mcp-response', {
       requestId: mcpRequestId,
       ok: false,
-      error: 'The source pane is still updating, so nothing started. Try again in a moment.',
+      error: neverGotReady(heldBy)
+        ? "The source pane's list didn't get ready in time, so nothing started. Navigate the pane away and back, then try again."
+        : 'The source pane is still updating, so nothing started. Try again in a moment.',
     })
   }
 }
