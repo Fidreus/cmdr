@@ -17,3 +17,7 @@ pub(crate) fn placeholder_state_at(_path: &Path) -> Option<PlaceholderState> {
 pub(crate) fn is_online_only_at(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.st_flags() & SF_DATALESS != 0)
 }
+
+pub(crate) fn provider_name(home: &Path, path: &Path) -> Option<String> {
+    crate::cloud_provider::locate(home, path).map(|found| found.provider.display_name().to_string())
+}

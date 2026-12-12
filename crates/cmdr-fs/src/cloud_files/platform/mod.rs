@@ -10,6 +10,7 @@ mod imp;
 
 const _: fn(&Path) -> Option<PlaceholderState> = placeholder_state_at;
 const _: fn(&Path) -> bool = is_online_only_at;
+const _: fn(&Path, &Path) -> Option<String> = provider_name;
 
 /// The state of the item at native `path` itself, read from its folder record without opening
 /// it; `None` when unreadable or on an OS without Cloud Files.
@@ -18,3 +19,8 @@ pub(super) use imp::placeholder_state_at;
 /// Whether the file at native `path` holds no local bytes (reading it downloads them), read off
 /// metadata alone; `false` when unreadable or on an OS without cloud stubs.
 pub(super) use imp::is_online_only_at;
+
+/// Who holds native `path`, as the person knows the provider ("OneDrive"), read off the folder
+/// it sits in under `home`, no I/O; `None` where Cmdr doesn't know the cloud folders (only
+/// macOS's `cloud_provider` does).
+pub(super) use imp::provider_name;

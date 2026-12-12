@@ -40,3 +40,7 @@ pub(crate) fn placeholder_state_at(path: &Path) -> Option<PlaceholderState> {
 pub(crate) fn is_online_only_at(path: &Path) -> bool {
     placeholder_state_at(path) == Some(PlaceholderState::OnlineOnly)
 }
+
+pub(crate) fn provider_name(_home: &Path, _path: &Path) -> Option<String> {
+    None
+}

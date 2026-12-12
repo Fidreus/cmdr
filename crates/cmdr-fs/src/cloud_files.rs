@@ -158,24 +158,10 @@ impl CloudDownload {
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default(),
-            provider: provider_name(home, &file.path),
+            provider: home.and_then(|home| platform::provider_name(home, &file.path)),
             bytes: file.bytes,
         }
     }
-}
-
-/// Who holds `path`, read off the folder it sits in under `home`. Only macOS knows its cloud
-/// folders (`crate::cloud_provider`); elsewhere no provider is named.
-#[cfg(target_os = "macos")]
-fn provider_name(home: Option<&Path>, path: &Path) -> Option<String> {
-    home.and_then(|home| crate::cloud_provider::locate(home, path))
-        .map(|found| found.provider.display_name().to_string())
-}
-
-/// Who holds `path`: only macOS knows its cloud folders, so nobody here.
-#[cfg(not(target_os = "macos"))]
-fn provider_name(_home: Option<&Path>, _path: &Path) -> Option<String> {
-    None
 }
 
 #[cfg(test)]

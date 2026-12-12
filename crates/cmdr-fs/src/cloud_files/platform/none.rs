@@ -10,3 +10,7 @@ pub(crate) fn placeholder_state_at(_path: &Path) -> Option<PlaceholderState> {
 pub(crate) fn is_online_only_at(_path: &Path) -> bool {
     false
 }
+
+pub(crate) fn provider_name(_home: &Path, _path: &Path) -> Option<String> {
+    None
+}
