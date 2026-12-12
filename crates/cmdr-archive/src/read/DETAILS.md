@@ -48,9 +48,9 @@ reads don't contend.
 - `TailCachedSource` (a decorator, `Volume`-free): caches the file's tail so the central-directory parse (rc-zip hunts
   the EOCD + directory near the end) is ONE ranged read of a slow backend, not many. Applied only to the remote source.
 - `BytesSource`: in-memory (tests + small resident archives).
-- The REMOTE byte source (`VolumeByteSource`) lives in the `Volume`-aware `../volume.rs`; it bridges the blocking
-  `read_at` to the parent volume's async `read_range`. See `../../DETAILS.md` § "Remote-backed archives (read path)". No
-  change to the parser or reader.
+- The REMOTE byte source (`VolumeByteSource`) lives in the `Volume`-aware `../volume_remote_source.rs`; it bridges the
+  blocking `read_at` to the parent volume's async reads (one held handle, read-ahead windows). See `../../DETAILS.md` §
+  "Remote-backed archives (read path)". No change to the parser or reader.
 
 ## Central-directory parse → synthetic tree
 
@@ -511,8 +511,9 @@ correct and bounded:
 
 **Remote (SMB/MTP).** tar/7z fall out of the remote seams naturally: `SourceReader` reads over any `ArchiveByteSource`,
 including the parent-backed `VolumeByteSource`, so a remote tar/7z browses and extracts through the parent's ranged
-reads with no new code. A compressed-tar index parse streams the whole file once over `read_range`; a 7z header parse
-benefits from `TailCachedSource`. The plain-tar random-access path issues one `read_range` per member read.
+reads with no new code. A compressed-tar index parse streams the whole file once, in the source's growing windows; a 7z
+header parse benefits from `TailCachedSource`. The plain-tar random-access path issues one backend read per member read
+(more for a member past one window).
 
 ## Single compressed files (`compressed.rs`)
 

@@ -304,15 +304,16 @@ different calls or ended differently until the named fix.
   and the remote zip reap (zip steps). The outage give-up memory (`Outage::gave_up_at`) is the real clock, which in a
   short run always reads "just now": deterministic within an input, never virtual time.
 - **Zip edits on the blocking pool** (bit): the apply runs in `spawn_blocking`, and a remote-backed archive reads its
-  parent there too (`cmdr-archive`'s `volume_streams.rs` `block_on`s `read_range` from a pool thread), side by side with
-  the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is parked, and holds
-  that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's `on_thread_park` /
-  `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on every run. And a
-  pause releases on the gate's park as well as on its timer (§ "Interrupts"). Two pool threads waiting at one park are
-  admitted in the order they arrive, which three-wide extracts were suspected to reorder: measured, they don't (seeded
-  build, 2026-12-04: 528 three-wide copies and moves out of a remote archive, 160 of them under an interrupt at calls
-  0–39, run seven and four times each, eight processes side by side; plus 650 zip-heavy random programs with most steps
-  extracting three items, run twice each; every digest equal), so the determinism cell runs them too.
+  parent there too (`cmdr-archive`'s `volume_remote_source.rs` `block_on`s the parent's reads from a pool thread), side
+  by side with the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is
+  parked, and holds that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's
+  `on_thread_park` / `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on
+  every run. And a pause releases on the gate's park as well as on its timer (§ "Interrupts"). Two pool threads waiting
+  at one park are admitted in the order they arrive, which three-wide extracts were suspected to reorder: measured, they
+  don't (seeded build, 2026-12-04: 528 three-wide copies and moves out of a remote archive, 160 of them under an
+  interrupt at calls 0–39, run seven and four times each, eight processes side by side; plus 650 zip-heavy random
+  programs with most steps extracting three items, run twice each; every digest equal), so the determinism cell runs
+  them too.
 - **Wall-clock dates from the archive engine** (bit, fixed): the mutator dates the folder entries it adds by
   `cmdr_fs::rt::wall_now()`, and a rewritten archive and the folders extracted from it took those dates, so a nested
   archive's bytes (and its deflated size, by a byte) differed run to run. `run_program` freezes that clock at the
@@ -352,6 +353,11 @@ different calls or ended differently until the named fix.
   `seeds_tests.rs::every_seed_file_is_its_listed_program` fails on a file that isn't (or a stray one). After a format
   change or a new seed: `CMDR_SEQ_WRITE_SEEDS=1 cargo nextest run -p cmdr-operations every_seed_file` rewrites the
   folder. At most 64 seeds.
+- **A seed's `k` is a call count, so it moves when the engine's calls do**: a change to how many calls a step makes
+  before its target (a remote archive's byte source asking for a held handle and reading in windows did) leaves the
+  interrupt on another call, and the seed and its `judge_tests.rs` twin fail. Re-pin `k` onto the SAME call (method,
+  paths, and its occurrence in the step), found by tracing the program before and after the change, ❌ never by
+  searching for a `k` that passes.
 - **The per-land replay** is eight `#[test]` shards (`replay_shard_0`…`7`, seed index modulo 8), each replaying its
   seeds from the committed bytes twice, then again in reverse. Each run passes the oracle, makes no call off the
   runtime, leaves the fallback runtime unbuilt, refuses no start (but the one step a seed names in `refused_at`, a fixed

@@ -155,6 +155,24 @@ async fn a_remote_set_lists_reads_and_copies_out_through_the_parent() {
     }
 }
 
+/// Through a parent that holds handles: the parse's seeks, the read across
+/// parts, and the one-pass copy all read right, nothing goes by range, and
+/// every handle (the first part's and each later part's own) gets closed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_remote_set_reads_through_held_handles_and_closes_every_one() {
+    let parent = Arc::new(InMemoryVolume::new("remote").with_random_readers());
+    let volume = remote_on(Arc::clone(&parent) as Arc<dyn Volume>, &parent, &SET).await;
+    lists_reads_and_copies_out(&volume).await;
+    assert!(parent.read_range_log().is_empty());
+    let opened = parent.random_reader_log().opened;
+    assert!(opened >= SET.len(), "one handle per part at least: {opened}");
+    cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "every held handle closes", || {
+        let log = parent.random_reader_log();
+        log.closed == log.opened
+    })
+    .await;
+}
+
 /// A deleted middle part: the listing names it, local and remote alike, and so
 /// does a read of a file stored partly in it once the set was listed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -27,6 +27,7 @@ use std::sync::{Arc, RwLock};
 pub use device::InMemoryContent;
 use device::{Bandwidth, Yielder};
 use keys::{join_tail, listed_row, row_text, shown, slash};
+pub use random_reader::RandomReaderLog;
 use std::sync::atomic::{AtomicU64, Ordering};
 pub use subtree_totals::{HeldAt, SubtreeTotals};
 
@@ -36,6 +37,7 @@ mod imports;
 mod keys;
 mod links;
 mod panes;
+mod random_reader;
 mod scan;
 mod server;
 mod subtree_totals;
@@ -137,6 +139,9 @@ pub struct InMemoryVolume {
     /// What [`Volume::read_range`] fails with instead of reading. Default `None`
     /// (positioned reads work). Set via [`Self::with_read_range_failing`].
     read_range_failure: Option<VolumeError>,
+    /// What [`Volume::open_random_reader`] hands out: `None` (the default)
+    /// answers `NotSupported`. Set via [`Self::with_random_readers`].
+    random_readers: Option<Arc<random_reader::RandomReaders>>,
     /// When `true`, [`Volume::create_directory_errors_on_existing_dir`] reports
     /// `false`, modeling a backend that ALLOWS same-name sibling objects (MTP).
     /// The remote-archive-edit swap uses that flag to pick delete-then-rename over
@@ -297,6 +302,7 @@ impl InMemoryVolume {
             routes_over_a_parent: false,
             read_range_log: std::sync::Mutex::new(Vec::new()),
             read_range_failure: None,
+            random_readers: None,
             sibling_duplicates_allowed: false,
             held_folders_only: false,
             delete_fails: false,

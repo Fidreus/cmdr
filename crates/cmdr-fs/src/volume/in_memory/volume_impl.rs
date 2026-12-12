@@ -825,6 +825,14 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    fn open_random_reader<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<Box<dyn crate::volume::VolumeRandomReader>, VolumeError>> + Send + 'a>>
+    {
+        Box::pin(async move { self.open_random_reader_impl(path) })
+    }
+
     /// Refuses a taken `dest` under BOTH modes: `create_file` never replaces.
     /// That is exact for [`WriteMode::CreateNew`] and stricter than
     /// [`WriteMode::CreateOrReplace`] asks, which is what lets a test see a

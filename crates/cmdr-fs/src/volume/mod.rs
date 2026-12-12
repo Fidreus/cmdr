@@ -2759,7 +2759,7 @@ pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
-pub use in_memory::{HeldAt, InMemoryContent, InMemoryVolume, SubtreeTotals};
+pub use in_memory::{HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
 pub use locked_container::LockedContainer;
 pub use mkdir_all::{LeadsTo, MadeDirectories, MakesDirectories};
 pub use node_identity::NodeIdentity;

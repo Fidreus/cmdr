@@ -56,13 +56,14 @@ specific to retrofitting an existing backend:
 
 `src/volume.rs` is the one file in this backend that touches the `Volume` trait, with its stream adapters in the private
 child `src/volume_streams.rs` (`ArchiveVolumeReadStream`, the sequential extract's `MemberStream`, and
-`VolumeByteSource`, none of which touches `ArchiveVolume`'s fields), and its copy scan in `src/volume_scan.rs`: sizes
-from the central directory, plus every entry handed to a transfer tree's recorder from the same index, so a copy out of
-an archive draws a full tree rather than one opaque row per source. Every read stream reports its entry's date from the
-parsed index, so an extract keeps it (contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies keep
-the source's metadata"). It maps the archive-native core (`ArchiveIndex` / `ArchiveNode` / `ArchiveEntryReader` /
-`ArchiveError`) onto `FileEntry` / `VolumeReadStream` / `VolumeError`, and holds an `Arc<dyn Volume>` **parent** (the
-volume physically storing the `.zip`), the archive path, the display name, and an `Arc<ArchiveIndexCache>`.
+`LocalArchiveFile`), the remote byte source in `src/volume_remote_source.rs` (`VolumeByteSource`; none of these touches
+`ArchiveVolume`'s fields), and its copy scan in `src/volume_scan.rs`: sizes from the central directory, plus every entry
+handed to a transfer tree's recorder from the same index, so a copy out of an archive draws a full tree rather than one
+opaque row per source. Every read stream reports its entry's date from the parsed index, so an extract keeps it
+(contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies keep the source's metadata"). It maps the
+archive-native core (`ArchiveIndex` / `ArchiveNode` / `ArchiveEntryReader` / `ArchiveError`) onto `FileEntry` /
+`VolumeReadStream` / `VolumeError`, and holds an `Arc<dyn Volume>` **parent** (the volume physically storing the
+`.zip`), the archive path, the display name, and an `Arc<ArchiveIndexCache>`.
 
 **The namer is the format's, not the kind's**: `Volume::namer` answers `ArchiveFormat::namer` (a 7z stores UTF-16 names,
 a zip or tar bytes), where `BackendKind::Archive` alone would say bytes for all three. The operation log reads a
@@ -227,13 +228,41 @@ locally": a direct-SMB volume keeps its `/Volumes/...` mount point, so the `.zip
 mount — but reading it that way defeats the direct connection and can block on a hung mount. Keying on the capability
 forces the read through the parent volume.
 
-**The bridge (`VolumeByteSource`, `src/volume_streams.rs`).** The core's `ArchiveByteSource::read_at` is blocking (the
-parse and every decompress run on the host runtime's blocking pool), but `Volume::read_range` is async.
+**The bridge (`VolumeByteSource`, `src/volume_remote_source.rs`).** The core's `ArchiveByteSource::read_at` is blocking
+(the parse and every decompress run on the host runtime's blocking pool), but the parent's reads are async.
 `VolumeByteSource` holds the host's runtime (`host.runtime()`, handed in by `open_remote_source`, never an ambient
-`Handle::current()`) and `block_on`s the parent's `read_range` inside the blocking read. In the browser build, where a
-page can't block, it answers `NotSupported`. Sound because `read_at` only ever runs on a `spawn_blocking` thread (never
-a runtime worker), so `block_on` doesn't reenter the executor: the same bridge the viewer's archive extractor uses. It
-clamps requests to the known size so rc-zip's read-ahead past EOF doesn't ask the backend for absent bytes.
+`Handle::current()`) and `block_on`s the parent inside the blocking read. In the browser build, where a page can't
+block, it answers `NotSupported`. Sound because `read_at` only ever runs on a `spawn_blocking` thread (never a runtime
+worker), so `block_on` doesn't reenter the executor: the same bridge the viewer's archive extractor uses. It clamps
+requests to the known size so rc-zip's read-ahead past EOF doesn't ask the backend for absent bytes.
+
+**One held handle and a read-ahead window per source.** A decoder refills 256 KiB at a time, so a source that sent each
+`read_at` to the parent's `read_range` paid, on SMB, a CREATE + READ + CLOSE per 256 KiB: a 20 MB stored entry came out
+at ~10 MB/s on a 3.5 ms link. Now each source:
+
+- Opens ONE `Volume::open_random_reader` handle on its first read and reads through it until its lease closes it. A
+  parent that answers `NotSupported` (every backend but SMB) gets `read_range` per backend read instead; any other open
+  failure stays an error, and the next read tries again.
+- Keeps the last backend read as a window and serves reads inside it from memory. A read that carries on where the
+  window ends fetches twice the last fetch, up to `MAX_READ_AHEAD` (4 MiB); any other read (a seek: the tail, a 7z
+  header, a sidecar, a RAR walk's next header) fetches only what it asks. So random access pays for nothing extra, a big
+  entry reaches 4 MiB windows after four reads, and the bytes fetched past a small entry's end stay bounded by the ramp.
+- Holds at most one window: the old one goes before the next fetch.
+- Serializes its reads behind a tokio lock held across the backend call, so `close` waits out a read in flight and ❌
+  never drops one (an MTP read dropped mid-transfer wedges the phone). Cancel stays between chunks: a dropped stream's
+  producer stops at its next send, at most one window later.
+- Measured: the 20 MB entry 2,017 → ~590 ms, about raw `smb2 get` speed; a 748 KB deflated one 136 → 58 ms
+  (`docs/notes/performance/zip-on-smb-extraction-bench.md`). Pinned by `src/volume_remote_source_test.rs` and the
+  held-handle RAR set test in `src/volume_rar_volumes_test.rs`.
+
+**The lease closes the handle when the work ends, ❌ not at drop.** `open_remote_source` returns a `SourceLease` with
+the source, and whoever owns the work closes it: `index()` after the parse, `load()`'s callers at their end (the entry
+stream at its last chunk or first error, the one-pass extract at `Done` or an error, `folder_metadata` after its sidecar
+read, `open_stream` when the open fails). The parse and the entry read inside one `load()` share the source, so an
+uncached read opens one handle. A source nobody closed (a dropped stream, whose producer lets go of it at its next
+failed send; a multi-volume set's later part, which `sibling` opens with a handle of its own) closes from `Drop`,
+spawned on the host runtime. A new `load()` caller closes its lease too: the `Drop` backstop leaves the handle open
+until the producer notices.
 
 **One tail read for the central directory (`TailCachedSource`, `src/read/source.rs`).** rc-zip's sans-IO fsm finds the
 EOCD by reading backward from the end, then reads the central directory that precedes it — all near the tail. Without
@@ -243,26 +272,19 @@ whole tail once and serves every subsequent tail read from memory. A read before
 or a central directory larger than 256 KiB) falls through to a real ranged read. So a normal remote browse issues ONE
 `read_range` for the CD parse (plus one `get_metadata` for size/mtime, which isn't a `read_range`); a giant directory
 adds a second. Pinned by `src/read/source.rs`'s fetch-count tests and `src/volume_test.rs`'s
-`remote_central_directory_parse_is_a_single_tail_read`. Entry extraction opens its own (uncached) source and streams the
-entry's compressed range through the parent's `read_range` in bounded chunks.
+`remote_central_directory_parse_is_a_single_tail_read`. Entry extraction streams the entry's compressed range through
+the source's windows (above).
 
-**The positioned-read primitive (`Volume::read_range(path, offset, len)`).** Optional trait method, `NotSupported`
-default. `LocalPosixVolume` implements it as a `pread` (`FileExt::read_at` loop), `MtpVolume` as one bounded
-`GetPartialObject64` window opened at the offset, and `SmbVolume` via `smb2::FileReader` — an open handle that serves
-positioned `read_at(offset, len)`s (the SMB analog of `pread`) then an explicit `close`. `SmbVolume::read_range` does
-one `open_file_reader` → `read_at` → `close` per call: the `Volume` trait is stateless (no handle persists across
-calls), so opening per call is the simple, correct shape. `FileReader` itself serves many reads per open, so caching an
-open reader per path is a cheap future optimization if the round-trip ever matters; a normal remote browse issues only a
-handful of `read_range`s (the `TailCachedSource` collapses the CD parse to ~1). Pinned end to end by the app's
+**The parent's two read primitives.** `Volume::open_random_reader(path)` (a held handle: `SmbVolume` only, one
+`smb2::FileReader`, which also carries itself across a reconnect, `crates/cmdr-smb/DETAILS.md` § "Carrying a handle
+across a reconnect") and `Volume::read_range(path, offset, len)` (stateless: `LocalPosixVolume` a `pread`, `MtpVolume`
+one bounded `GetPartialObject64`, `SmbVolume` a CREATE + READ + CLOSE, ADB a bounded `dd`). Both default to
+`NotSupported`. The source prefers the handle and falls back to ranges. Pinned end to end by the app's
 `smb_integration_archive_browse_and_extract_via_read_range` (browse + extract a zip on a real Docker Samba share). The
 freshness key for the remote index cache comes from the parent's `get_metadata` (`size` + second-granularity
-`modified_at` widened to nanos) — a remote `.zip` can't be `std::fs`-stat'd.
-
-**`smb2::FileReader` (published crate).** `smb2` exposes `FileReader`, an open handle serving positioned
-`read_at(offset, len)`s plus an explicit `close` — the primitive `SmbVolume::read_range` needs. `smb2 = "0.12.0"` in
-`apps/desktop/src-tauri/Cargo.toml` pulls it straight from crates.io; there is no workspace `[patch.crates-io]`
-override. (A hand-rolled `read_at` would need `Tree::close_handle`, which stays `pub(crate)`, so it'd leak an SMB handle
-per call — `FileReader` owns the close.)
+`modified_at` widened to nanos): a remote `.zip` can't be `std::fs`-stat'd. That stat runs once per `index()` and once
+per `load()`, so a Quick Look pays two (one round trip each, under 1% of a big entry's read); sharing one across calls
+would key the cache on a stat that may be stale.
 
 ## Password-protected archives (decryption)
 

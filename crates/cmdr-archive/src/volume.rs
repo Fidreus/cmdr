@@ -58,12 +58,15 @@ use cmdr_fs::volume::{
     ScanBoundary, SequentialExtract, SpaceInfo, UnlockOutcome, Volume, VolumeError, VolumeReadStream, WatchCoverage,
 };
 use paths::{entry_path, root_row_text};
-use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream, VolumeByteSource};
+use remote_source::VolumeByteSource;
+use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream};
 
 #[path = "volume_load.rs"]
 mod load;
 #[path = "volume_paths.rs"]
 mod paths;
+#[path = "volume_remote_source.rs"]
+mod remote_source;
 #[path = "volume_scan.rs"]
 mod scan;
 #[path = "volume_streams.rs"]
@@ -334,7 +337,7 @@ impl ArchiveVolume {
     /// which reports `supports_local_fs_access() = true`). Then the fast local
     /// path applies: `std::fs` stat + a `LocalFileSource` `pread`. Otherwise the
     /// archive is remote-backed (direct SMB / MTP) and every read flows through
-    /// the parent volume's `read_range` (a [`VolumeByteSource`]).
+    /// the parent volume (a [`VolumeByteSource`]).
     fn parent_is_local(&self) -> bool {
         self.parent.supports_local_fs_access()
     }
@@ -357,7 +360,7 @@ impl ArchiveVolume {
         let inner = self.inner_path(path);
         Box::pin(async move {
             let inner = inner?;
-            let (index, source) = self.load().await?;
+            let (index, source, lease) = self.load().await?;
             let password = self.password_snapshot();
             let password = password.as_deref().map(String::as_str);
             // The entry's xattrs ride its stream (`VolumeReadStream::metadata`),
@@ -371,9 +374,13 @@ impl ArchiveVolume {
             // `NeedsPassword`); a WRONG password surfaces later, during streaming
             // (the decrypt/verify runs inside the producer), as the same typed
             // signal — the frontend retries after `unlock_container`.
-            let reader = index
-                .open_read(&inner, source, password, &runtime)
-                .map_err(to_volume_error)?;
+            let reader = match index.open_read(&inner, source, password, &runtime) {
+                Ok(reader) => reader,
+                Err(err) => {
+                    lease.close().await;
+                    return Err(to_volume_error(err));
+                }
+            };
             Ok(Box::new(ArchiveVolumeReadStream {
                 reader,
                 skip_remaining: offset,
@@ -381,6 +388,7 @@ impl ArchiveVolume {
                 modified_at: streams::recorded_date(index.get(&inner).and_then(|node| node.modified)),
                 mode: index.get(&inner).and_then(|node| node.mode),
                 xattrs,
+                lease,
             }) as Box<dyn VolumeReadStream>)
         })
     }
@@ -644,7 +652,7 @@ impl Volume for ArchiveVolume {
         let archive_path = self.archive_path.clone();
         Box::pin(async move {
             let inner = inner?;
-            let (index, source) = self.load().await?;
+            let (index, source, lease) = self.load().await?;
             // A random-access zip never routes here. A content-encrypted 7z or
             // RAR is decryptable, so the per-archive password is threaded; a
             // plaintext tar ignores it.
@@ -656,10 +664,12 @@ impl Volume for ArchiveVolume {
                 password.as_deref().map(String::as_str),
                 &self.host.runtime(),
             );
-            Ok(
-                Box::new(ArchiveSequentialExtract::new(reader, archive_path, self.format.namer()))
-                    as Box<dyn SequentialExtract>,
-            )
+            Ok(Box::new(ArchiveSequentialExtract::new(
+                reader,
+                archive_path,
+                self.format.namer(),
+                lease,
+            )) as Box<dyn SequentialExtract>)
         })
     }
 
@@ -706,7 +716,7 @@ impl Volume for ArchiveVolume {
             if !carries {
                 return CarriedMetadata::default();
             }
-            let (index, source) = match self.load().await {
+            let (index, source, lease) = match self.load().await {
                 Ok(loaded) => loaded,
                 Err(e) => {
                     log::debug!(
@@ -719,15 +729,17 @@ impl Volume for ArchiveVolume {
                 }
             };
             let password = self.password_snapshot();
+            let xattrs = index
+                .item_xattrs(
+                    &inner,
+                    source,
+                    password.as_deref().map(String::as_str),
+                    &self.host.runtime(),
+                )
+                .await;
+            lease.close().await;
             CarriedMetadata {
-                xattrs: index
-                    .item_xattrs(
-                        &inner,
-                        source,
-                        password.as_deref().map(String::as_str),
-                        &self.host.runtime(),
-                    )
-                    .await,
+                xattrs,
                 ..CarriedMetadata::default()
             }
         })
@@ -943,6 +955,10 @@ mod volume_rar_password_test;
 #[cfg(test)]
 #[path = "volume_rar_volumes_test.rs"]
 mod volume_rar_volumes_test;
+
+#[cfg(test)]
+#[path = "volume_remote_source_test.rs"]
+mod volume_remote_source_test;
 
 #[cfg(test)]
 #[path = "volume_escape_names_test.rs"]
