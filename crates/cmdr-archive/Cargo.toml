@@ -169,6 +169,9 @@ tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 # Unique fixture paths under the system temp dir.
 uuid = { version = "1.29.3", features = ["v4"] }
+# `examples/zip_on_smb_bench.rs`: a real `SmbVolume` parent for the zip-on-SMB
+# extraction bench (`docs/notes/performance/zip-on-smb-extraction-bench.md`).
+cmdr-smb = { path = "../cmdr-smb" }
 # The zstd ENCODER for `.tar.zst` and raw zstd-entry fixtures. It's the C libzstd,
 # so it stays dev-only: every shipped zstd decode (tar and zip) is `ruzstd`, and
 # `cargo tree -p cmdr-archive -e normal -i zstd-sys` finds nothing.

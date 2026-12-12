@@ -269,6 +269,9 @@ Items that don't move the targets, each tracked in its own issue:
 
 Newest first.
 
+- `zip-on-smb-extraction-bench.md`: one entry out of a zip on a direct-SMB share runs at ~10 MB/s as shipped (open,
+  read, close per 256 KiB `read_range`), ~22 MB/s on one held handle, and ~36 MB/s, about the pipe's raw speed, with a 4
+  MiB read-ahead window; the bench that measures it.
 - `compare-diff-speed.md`: Compare by content at its caps (1,000,000 lines a side): where an open's 1.4–2.7 s went (a
   decode copy, an unsized SipHash map, `similar`'s patience re-hashing every line), the read, keying, and patience
   rework that brings realistic edits to ~0.2–0.5 s and the peak heap from ~230–310 to ~135–170 MiB, and the bench that
