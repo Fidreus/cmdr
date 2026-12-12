@@ -1856,6 +1856,32 @@ arrival or a later launch tries again.
 the same numbers go out as one `info` line. Every record lands in exactly one counter, which is what makes a "the sweep
 quietly did nothing" regression visible instead of inferred.
 
+## A rename never waits on a preview
+
+`same_fs.rs` builds its tree from the sources and never reads a scan preview; only `cross_fs.rs` does
+(`take_cached_scan_result`). So a preview walked for a local move that renames is pure delay, and the op used to wait on
+it through `await_claimed_preview`: 19 s for 200,000 files in one folder (#1949). `rename_probe.rs` answers "does this
+move rename in place?" from the folders HOLDING the sources (one `stat` each, usually one) against the destination's
+nearest existing folder, with `validation::is_same_filesystem`, the engine's own comparator. Two callers:
+
+- The Move dialog, through the `local_move_is_rename` command (`cmdr_operations::local_move_is_rename`): on a yes it
+  starts no preview and confirms with `preview_id: None`.
+- `local_move_start` (`free_preview_a_rename_never_reads`), for a preview it was handed anyway: on a yes it frees the
+  preview (`cancel_scan_preview`, before registration, so nothing has claimed it) and starts without one.
+
+**A hint, ❌ never the engine's choice.** `move_files_with_progress_inner` still picks the engine per source. A source
+that is itself a mount point (or a symlink onto another disk) reads "rename" by its folder and takes `cross_fs` by
+itself; that engine finds no preview and walks for itself, the fail-closed miss every walker has. A wrong "no" costs
+only the wait it always cost. Any doubt answers no: an unreadable folder, a device the OS won't name (Windows without
+ids, `Sameness::Unknown`), the command's 2 s timeout or spent `BlockingBudget`.
+
+The startup disk (verified on macOS 27.2.1, `stat -f %d`, 2026-12-13): firmlinked folders (`/Users`, `/Applications`)
+and the data volume's own spelling (`/System/Volumes/Data/…`) report the data volume's device, and the sealed system
+volume `/` reports the SAME device (one APFS volume group), so the probe and the engine agree that these rename. A
+separate APFS volume on the same disk (`/System/Volumes/VM`) is another device. Pinned by `rename_probe_tests.rs`
+(including `/dev` as a real second filesystem on every Unix) and `rename_preview_tests.rs` (a rename frees its preview
+and finishes while the preview still walks; a move that can't prove a rename still waits).
+
 ## Pause in the local move engine
 
 **Every per-item loop in `move_op/` parks** (cancel wins; the park returns immediately once the intent stops being

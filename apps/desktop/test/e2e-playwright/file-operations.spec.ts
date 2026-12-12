@@ -24,6 +24,7 @@ import {
   ensureAppReady,
   expectAndDismissToast,
   expectDialogCounters,
+  readDialogCounters,
   getEntryName,
   getFixtureRoot,
   getOpenedPaths,
@@ -125,9 +126,12 @@ test.describe('Move round-trip', () => {
     const titleText = await tauriPage.textContent(`${TRANSFER_DIALOG} h2`)
     expect(titleText).toContain('Move')
 
-    // A local→local move keeps the deep scan running (NOT the same-volume rename
-    // fast path), so the counter line still reports the single 1 KB file.
-    await expectDialogCounters(tauriPage, { bytes: '1.02 kB', files: 1, dirs: 0 })
+    // Both panes sit on one filesystem, so the move renames in place (#1949): no deep
+    // scan runs (state `skipped`), the counter line reports the selection's own one
+    // file, and the size reads the zero bytes a rename moves.
+    await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 1, dirs: 0, allowSkipped: true })
+    const snapshot = await readDialogCounters(tauriPage)
+    expect(snapshot?.scanState, 'a move within one filesystem skips the scan').toBe('skipped')
 
     await tauriPage.waitForSelector(`${TRANSFER_DIALOG} .btn-primary`, 3000)
     await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)

@@ -190,6 +190,20 @@ export async function checkHomeFolderGuard(
   }
 }
 
+/** Whether a move within the local disk renames in place: the folders holding the
+ *  sources (`sourceFolders`, one per distinct parent, never every source) on the
+ *  destination's filesystem. The Move dialog skips its scan preview on a yes, since the
+ *  rename engine never reads one. A hint, not the engine's choice, and any doubt (a
+ *  throw included) answers `false`, which keeps the scan. The rule is Rust's
+ *  (`crates/cmdr-operations/src/rename_probe.rs`). */
+export async function localMoveIsRename(sourceFolders: string[], destination: string): Promise<boolean> {
+  try {
+    return await commands.localMoveIsRename(sourceFolders, destination)
+  } catch {
+    return false
+  }
+}
+
 export const cancelWriteOperation = forwardIpc(() => commands.cancelWriteOperation)
 
 // ❌ There is deliberately NO wrapper for the cancel-every-operation command.

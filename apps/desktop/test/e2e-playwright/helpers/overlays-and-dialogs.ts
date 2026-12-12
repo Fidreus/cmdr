@@ -498,8 +498,9 @@ export interface ExpectedDialogCounters {
   /** Exact top-level directory count. */
   dirs: number
   /**
-   * Accept the `skipped` scan state (tallies legitimately stay at 0 because no
-   * deep scan runs — e.g. a same-non-default-volume move's server-side rename).
+   * Accept the `skipped` scan state (no deep scan runs because the move renames in
+   * place: a same-volume server-side rename, or a move within one local filesystem;
+   * the file and folder tallies are the selection's top-level counts, the size zero).
    * When set, the helper waits for `done` OR `skipped`; otherwise only `done`.
    */
   allowSkipped?: boolean

@@ -234,23 +234,24 @@ The full top-level inventory is here:
   once (`stored_key`, the store's one crossing) and hand `per_path` back keyed by the caller's own values, by position;
   so a local walk's preview still serves a volume copy off the local disk), `scan_bridge.rs` (the scan-progress seam the
   drivers feed, and `ScanPause`, the park that lets a walk honor its owner's Pause), `scan_watchdog.rs` (the inactivity
-  bound on a preview), `compress_estimate.rs`. A preview walks for a `ScanPreviewPurpose`: a `Transfer` walk also builds
-  the operation's live tree and `CachedScanResult` carries it to the operation the way it carries `per_path`, a
-  `Compress` walk samples the size estimate, and a `Delete` walk keeps totals only. `transfer_tree/` is that tree (its
-  own `CLAUDE.md`), installed on `WriteOperationState::transfer_tree` once a copy's, move's, or compress's scan is done;
-  `tree_view.rs` answers `get_transfer_tree_view` from it, and from `finished_trees.rs` once the operation settled (kept
-  until its dialog releases it, or a TTL). Conflicts and overwrite: `conflict.rs` (policy), `conflict_preflight.rs` (the
-  transfer dialog's BEFORE-the-write check, § "The pre-flight conflict check"), `unique_name.rs` (the ` (N)` namer),
-  `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
-  "An item the batch itself placed"), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
-  `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a row
-  reports"), `overwrite.rs` (tests in `overwrite_tests.rs`), `look_alike.rs` (a name a byte-exact volume holds in
-  another Unicode spelling, and where a new folder, file, or rename target goes; § "Look-alike names"). Cancellation and
-  durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's
-  reversal, and the executor the operation-log engine injects. `dispatch_rollback` takes the Operation log tree's
-  `RollbackSelection` (`None` = the whole operation, which MCP and undo always pass) and hands it to the log's gate and
-  its executor, which normalize it and only drop rows from the stream (`crates/cmdr-operation-log/DETAILS.md` § "The
-  selection").
+  bound on a preview), `compress_estimate.rs`, `rename_probe.rs` (whether a local move renames in place, so no preview
+  is walked or waited on for it; `src/transfer/DETAILS.md` § "A rename never waits on a preview"). A preview walks for a
+  `ScanPreviewPurpose`: a `Transfer` walk also builds the operation's live tree and `CachedScanResult` carries it to the
+  operation the way it carries `per_path`, a `Compress` walk samples the size estimate, and a `Delete` walk keeps totals
+  only. `transfer_tree/` is that tree (its own `CLAUDE.md`), installed on `WriteOperationState::transfer_tree` once a
+  copy's, move's, or compress's scan is done; `tree_view.rs` answers `get_transfer_tree_view` from it, and from
+  `finished_trees.rs` once the operation settled (kept until its dialog releases it, or a TTL). Conflicts and overwrite:
+  `conflict.rs` (policy), `conflict_preflight.rs` (the transfer dialog's BEFORE-the-write check, § "The pre-flight
+  conflict check"), `unique_name.rs` (the ` (N)` namer), `placed_entries.rs` (what the operation placed itself, which no
+  later item of it replaces: `src/transfer/DETAILS.md` § "An item the batch itself placed"), `conflict_slot.rs` (the
+  one-answer-wins slot behind `resolve_write_conflict`), `conflict_policy_cell.rs` (the policy a running copy or move
+  reports, § "The live policy and the start time a row reports"), `overwrite.rs` (tests in `overwrite_tests.rs`),
+  `look_alike.rs` (a name a byte-exact volume holds in another Unicode spelling, and where a new folder, file, or rename
+  target goes; § "Look-alike names"). Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`.
+  `rollback.rs` wears two hats: the history dialog's reversal, and the executor the operation-log engine injects.
+  `dispatch_rollback` takes the Operation log tree's `RollbackSelection` (`None` = the whole operation, which MCP and
+  undo always pass) and hands it to the log's gate and its executor, which normalize it and only drop rows from the
+  stream (`crates/cmdr-operation-log/DETAILS.md` § "The selection").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
   its `KeptAsideReason` — all re-exported through `types`), `event_sinks.rs` (the collector sinks and the event
@@ -1473,12 +1474,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 99 root promises, 61 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 100 root promises, 61 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (99), by who needs them:
+Root promises (100), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1505,15 +1506,17 @@ Root promises (99), by who needs them:
   `SyncStarted` (the run's id and its parts' ids, for an undo of the whole run). One run is one managed operation over
   two folders, which no existing start can be: several starts would be several queue rows, pauses, and cancels, and
   couldn't order deletes before copies or re-check each item right before it acts (§ "Synchronize").
-- **Engine-free helpers the IPC edge asks** (8): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
+- **Engine-free helpers the IPC edge asks** (9): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
   trash-or-delete question), `trash_dir_for_path`, `move_to_trash_sync` (the bare, unjournaled trash move, for the
   open-with reaper's changed copies, which no undo should list; a second objc trash call app-side would fork the refusal
   classification), `held_in_another_spelling` (`destination_exists`'s look-alike half), `same_local_file` (rename's
-  case-only check), `resolve_dest_path` (anchoring a volume-relative destination), and `LandingClash`, the typed answer
-  of `TransferLeaves::check_landings`: the start's per-source name rules, asked AHEAD by the agent's proposal so a bad
-  name refuses while the model can still fix the call. The alternative was a second copy of the rules app-side, which is
-  how a proposal and the start would come to disagree; the function itself is an associated fn on the already-public
-  `TransferLeaves`, so it costs no promise.
+  case-only check), `resolve_dest_path` (anchoring a volume-relative destination), `local_move_is_rename` (the Move
+  dialog's "does this local move rename?", the same probe `local_move_start` asks, so the dialog and the engine never
+  disagree on which moves skip the scan; `src/transfer/DETAILS.md` § "A rename never waits on a preview"), and
+  `LandingClash`, the typed answer of `TransferLeaves::check_landings`: the start's per-source name rules, asked AHEAD
+  by the agent's proposal so a bad name refuses while the model can still fix the call. The alternative was a second
+  copy of the rules app-side, which is how a proposal and the start would come to disagree; the function itself is an
+  associated fn on the already-public `TransferLeaves`, so it costs no promise.
 - **The wire vocabulary** (44): the payloads, configs, and typed outcomes from `types` that cross IPC unchanged
   (`WriteOperationConfig`, `VolumeCopyConfig`, `WriteOperationError`, the `Write*Event` and `ScanPreview*Event`
   payloads, `ConflictResolution`, `LifecycleStatus`, `OperationStatus`, …). The Locked-items question added three (its

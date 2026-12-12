@@ -64,6 +64,7 @@
     } from './transfer-dialog-utils'
     import { getPathValidationError, formatSpaceInfo } from './transfer-dialog-logic'
     import { createTransferScanState } from './transfer-scan-state.svelte'
+    import { createTransferRenameProbe } from './transfer-rename-probe.svelte'
     import { createTransferConflictCheck } from './transfer-conflict-check.svelte'
     import { getVolumes } from '#lib/stores/volume-store.svelte.js'
     import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
@@ -269,33 +270,37 @@
         getDestroyed: () => destroyed,
     })
 
-    /** A same-volume move: the source and destination are the SAME NON-DEFAULT
-     *  volume (one smb2 share / one MTP device) and the active operation is Move.
-     *  The backend handles this as a server-side rename (instant, zero bytes), so
-     *  the deep recursive scan preview — which exists only to feed a Size bar — is
-     *  pure waste here and used to cost 30–40 s of "Verifying before move…" on a
-     *  NAS. For this case we dispatch immediately and skip the deep scan; the
-     *  cheap top-level conflict check still runs.
-     *
-     *  The DEFAULT_VOLUME_ID exclusion is load-bearing: a local→local move (root →
-     *  root) is NOT a server-side rename. The backend's local move path CONSUMES
-     *  the preview cache via `config.preview_id`, and the dialog's own tallies come
-     *  from the preview — cancelling it both zeroes the counters and forces a BE
-     *  re-scan. So local→local must keep the deep preview running, matching the
-     *  same guard in `TransferProgressDialog`'s `isSameVolumeMove`. Derived from
-     *  what the dialog already knows (no extra prop). */
-    //  Rename mode is never this fast path: its move copies every object (that's
-    //  why the editor sent it here), and the backend consumes the preview the
-    //  dialog's counts come from. Nor is a volume whose renames copy (S3,
-    //  `renamesCanCopy`): its move is billed server-side copying, so it scans for
-    //  the counts and the cost line, and hands that preview to the backend the
-    //  same way rename mode does.
+    // Within the local disk, whether the move renames in place is a filesystem question
+    // (a mount under a folder is another disk), so the backend answers it per destination.
+    const renameProbe = createTransferRenameProbe({
+        getApplies: () => !isRenameMode && sourceVolumeId === DEFAULT_VOLUME_ID && targetVolumeId === DEFAULT_VOLUME_ID,
+        getSourcePaths: () => sourcePaths,
+        getTargetPath: () => targetPath,
+        getDestroyed: () => destroyed,
+    })
+
+    /** A move that renames in place, so the deep scan preview (which exists only to feed
+     *  the Size bar and tallies) is pure waste: the backend's rename reads none. It cost
+     *  30–40 s of "Verifying before move…" on a NAS, and 19 s for 200,000 files on the local
+     *  disk (#1949). For this case we dispatch immediately with no preview; the cheap
+     *  top-level conflict check still runs. Two shapes:
+     *   - One NON-DEFAULT volume (one smb2 share, one MTP device): a server-side rename.
+     *   - The local disk (`root` → `root`) where the backend says every source's folder
+     *     shares the destination's filesystem (`transfer-rename-probe.svelte.ts`). A mount
+     *     under a folder is another filesystem: that move copies, so it keeps the scan.
+     *  Rename mode is never this fast path: its move copies every object (that's why the
+     *  editor sent it here), and the backend consumes the preview the dialog's counts come
+     *  from. Nor is a volume whose renames copy (S3, `renamesCanCopy`): its move is billed
+     *  server-side copying, so it scans for the counts and the cost line, and hands that
+     *  preview to the backend the same way rename mode does. ❌ Not the progress dialog's
+     *  `isSameVolumeMove`, which is about rollback: a local rename keeps real rollback. */
     const isSameVolumeMove = $derived(
         !isRenameMode &&
             activeOperationType === 'move' &&
-            sourceVolumeId !== DEFAULT_VOLUME_ID &&
             sourceVolumeId === targetVolumeId &&
-            !capabilitiesFor(sourceVolumeId).renamesCanCopy,
+            (sourceVolumeId === DEFAULT_VOLUME_ID
+                ? renameProbe.renames
+                : !capabilitiesFor(sourceVolumeId).renamesCanCopy),
     )
 
     function changeOperation(next: string) {
@@ -440,9 +445,8 @@
      *  counter line (no new wire event — this is the existing `scanComplete` /
      *  `isSameVolumeMove` state surfaced to the DOM):
      *   - `done`     → the deep scan finished; the tallies are final.
-     *   - `skipped`  → no deep scan runs (a same-volume move renames server-side,
-     *                  zero bytes), so the tallies legitimately stay at 0 — there's
-     *                  nothing to count.
+     *   - `skipped`  → no deep scan runs (the move renames in place, zero bytes), so
+     *                  the tallies are the selection's own top-level counts (size zero).
      *   - `counting` → a scan is in flight (or about to start on mount).
      *   - `unavailable` → the scan stopped without an answer; the tallies are a
      *                  floor, and the notice under them says so. Also a preview
@@ -451,6 +455,10 @@
     const scanState = $derived<'counting' | 'done' | 'skipped' | 'unavailable'>(
         scanComplete ? 'done' : scan.scanFailure || scan.sourceRefusal ? 'unavailable' : isSameVolumeMove ? 'skipped' : 'counting',
     )
+    // A rename walks nothing, so the file and folder tallies are what the person selected (the
+    // pane's top-level counts); the size stays at the zero bytes a rename moves.
+    const shownFiles = $derived(scanState === 'skipped' ? fileCount : filesFound)
+    const shownDirs = $derived(scanState === 'skipped' ? folderCount : dirsFound)
 
     /** Settle state of the top-level conflict check, exposed as `data-conflict-state`
      *  on the dialog body. The conflicts section renders NOTHING when the check comes
@@ -671,12 +679,17 @@
 
         // Volume space is loaded by the $effect watching targetVolumeId
 
-        // Start the deep scan preview immediately — UNLESS this is a same-volume
-        // move, where the backend does a server-side rename (zero bytes) and the
-        // recursive byte scan is pure waste (the 30–40 s "Verifying before move…"
-        // this fast path eliminates). The scan factory tracks the promise so
-        // handleConfirm can await it: this ensures previewId is set before
-        // onConfirm fires.
+        // Within the local disk, ask whether the move renames in place BEFORE deciding on
+        // the scan, so a rename never starts a preview it would cancel. One `stat` per
+        // holding folder; a no or a doubt keeps the scan.
+        await renameProbe.checkNow()
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await
+        if (destroyed) return
+
+        // Start the deep scan preview immediately — UNLESS this is a move that renames
+        // in place (`isSameVolumeMove`), where the recursive byte scan is pure waste.
+        // The scan factory tracks the promise so handleConfirm can await it: this
+        // ensures previewId is set before onConfirm fires.
         scan.start()
 
         // Run the cheap top-level conflict check in parallel with the scan preview
@@ -700,6 +713,7 @@
         destroyed = true
         unregisterConfirmer?.()
         destExists.cancel()
+        renameProbe.cancel()
         // Free the scan preview unless the user confirmed (then the
         // TransferProgressDialog / the started op takes over the same scan and
         // consumes the cached result). We call this regardless of `isScanning`:
@@ -740,15 +754,19 @@
         // The box's text read back to its address by the backend first (`destination-box.svelte.ts`):
         // an Enter right after a keystroke must send what the person meant, ❌ never the shown text.
         if (!(await box.whenSettled())) return false
+        // Asked afresh for the destination being confirmed: a debounced answer may still
+        // be for the path before the last edit. A no-op (no round trip) off the local disk.
+        await renameProbe.checkNow()
         if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
         // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
         const compressFields = compress.forConfirm(activeOperationType === 'compress')
         confirmed = true
         confirmPending = true
-        // Same-volume move: dispatch IMMEDIATELY. No deep scan ever ran (the
-        // backend renames server-side, zero bytes), so there's nothing to wait
-        // for and no cached preview to consume — pass `previewId = null`, which
-        // the backend reads as "no preview" rather than a miss.
+        // A move that renames in place: dispatch IMMEDIATELY. No deep scan ran (the
+        // backend renames, zero bytes), so there's nothing to wait for and no cached
+        // preview to consume. Pass `previewId = null`, which the backend reads as "no
+        // preview" rather than a miss. Should the move cross filesystems after all (a
+        // source that is itself a mount point), its engine walks for itself.
         if (isSameVolumeMove) {
             scan.cancelPreview()
             confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields })
@@ -1032,8 +1050,8 @@
             </div>
             <span class="scan-divider">/</span>
             <div class="scan-stat">
-                <span class="scan-value">{formatNumber(filesFound)}</span>
-                <span class="scan-label">{t('fileOperations.transferDialog.scanFile', { count: filesFound })}</span>
+                <span class="scan-value">{formatNumber(shownFiles)}</span>
+                <span class="scan-label">{t('fileOperations.transferDialog.scanFile', { count: shownFiles })}</span>
                 <span class="conflict-check-status">
                     {#if isCheckingConflicts && showConflictSpinner}
                         <Spinner size="sm" label={tString('fileOperations.transferDialog.checkingConflicts')} />
@@ -1042,8 +1060,8 @@
             </div>
             <span class="scan-divider">/</span>
             <div class="scan-stat">
-                <span class="scan-value">{formatNumber(dirsFound)}</span>
-                <span class="scan-label">{t('fileOperations.transferDialog.scanDir', { count: dirsFound })}</span>
+                <span class="scan-value">{formatNumber(shownDirs)}</span>
+                <span class="scan-label">{t('fileOperations.transferDialog.scanDir', { count: shownDirs })}</span>
             </div>
             {#if isScanning}
                 <span

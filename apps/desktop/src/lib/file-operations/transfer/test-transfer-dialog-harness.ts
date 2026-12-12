@@ -73,6 +73,12 @@ export const destinationRootEchoMock = vi.fn<
   (payload: { volumeId: string; path: string }) => Promise<RootEchoAnswer | null>
 >(() => Promise.resolve(null))
 
+// Whether a move within the local disk renames in place (`localMoveIsRename`, #1949).
+// Defaults to "no" so a root-to-root move scans, as most tests expect; a test overrides it.
+export const localMoveIsRenameMock = vi.fn<
+  (payload: { sourceFolders: string[]; destination: string }) => Promise<boolean>
+>(() => Promise.resolve(false))
+
 // The home folder a `~` destination expands against, as the backend spells it (an app path).
 export const getHomeFolderMock = vi.fn<() => Promise<string>>(() => Promise.resolve('/Users/test'))
 
@@ -118,6 +124,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   destinationRootEcho: (volumeId: string, path: string) => destinationRootEchoMock({ volumeId, path }),
   editedDestination: (prefill: string, edited: string, sourcePaths: string[]) =>
     editedDestinationMock({ prefill, edited, sourcePaths }),
+  localMoveIsRename: (sourceFolders: string[], destination: string) =>
+    localMoveIsRenameMock({ sourceFolders, destination }),
   DEFAULT_VOLUME_ID: 'root',
 }))
 
@@ -248,6 +256,9 @@ interface MountOpts {
   registerConfirmer?: (confirm: TransferConfirmer) => () => void
   /** The Enter or Escape typed while the opening F5/F6 waited (`pending-press-keys.ts`). */
   queuedKey?: 'Enter' | 'Escape'
+  /** The selection's top-level counts, as the pane hands them over. Default one each. */
+  fileCount?: number
+  folderCount?: number
 }
 
 export type ConfirmFn = (payload: TransferConfirmPayload) => void
@@ -264,8 +275,8 @@ export function mountDialog(opts: MountOpts = {}): HTMLDivElement {
       sourcePaths: opts.sourcePaths ?? ['/Users/test/photos', '/Users/test/notes.txt'],
       destinationPath: opts.destinationPath ?? '/Users/test/dest',
       currentVolumeId: opts.currentVolumeId ?? 'root',
-      fileCount: 1,
-      folderCount: 1,
+      fileCount: opts.fileCount ?? 1,
+      folderCount: opts.folderCount ?? 1,
       sourceFolderPath: opts.sourceFolderPath ?? '/Users/test',
       sourceVolumeId: opts.sourceVolumeId ?? 'root',
       destVolumeId: opts.currentVolumeId ?? 'root',
@@ -304,6 +315,8 @@ beforeEach(() => {
   destinationRootEchoMock.mockResolvedValue(null)
   editedDestinationMock.mockReset()
   editedDestinationMock.mockImplementation((payload) => Promise.resolve(payload.edited))
+  localMoveIsRenameMock.mockReset()
+  localMoveIsRenameMock.mockResolvedValue(false)
   startScanPreviewMock.mockClear()
   startScanPreviewMock.mockResolvedValue({ previewId: 'preview-1' })
   cancelScanPreviewMock.mockClear()

@@ -152,6 +152,7 @@ mod raised_totals;
 mod refused_name;
 mod refused_names_latch;
 mod rename;
+mod rename_probe;
 mod reversal;
 mod rollback;
 mod routed_writes;
@@ -267,6 +268,7 @@ pub use delete::trash_routing::TrashRoutingAnswer;
 pub use leaf_validation::LandingClash;
 pub use look_alike::held_in_another_spelling;
 pub use rename::same_local_file;
+pub use rename_probe::local_move_is_rename;
 pub use routing::resolve_dest_path;
 
 // The wire vocabulary: payloads, configs, and typed outcomes.
@@ -466,6 +468,9 @@ mod trailing_separator_tests;
 mod own_write_announce_tests;
 #[cfg(test)]
 mod scan_bridge_tests;
+// A local move that renames in place frees the scan preview it never reads (#1949).
+#[cfg(test)]
+mod rename_preview_tests;
 // A walk that stops on a missing or unreadable item fails its operation naming that item.
 #[cfg(test)]
 mod scan_failure_tests;

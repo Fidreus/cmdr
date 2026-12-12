@@ -85,7 +85,7 @@ test.describe('Programmatic drop entry (local)', () => {
     await dismissOverlay(tauriPage)
   })
 
-  test('toggling the dropped copy dialog to Move keeps the counters (a local→local move must keep the deep scan, not zero the tallies)', async ({
+  test('toggling the dropped copy dialog to Move within one filesystem drops the scan and keeps the selection counts', async ({
     tauriPage,
   }) => {
     await ensureAppReady(tauriPage)
@@ -97,8 +97,8 @@ test.describe('Programmatic drop entry (local)', () => {
     // Settle on the copy counters first.
     await expectDialogCounters(tauriPage, { bytes: '1.02 kB', files: 1, dirs: 0 })
 
-    // Toggle to Move. A local→local move is NOT the same-volume rename fast path,
-    // so the deep scan must keep running and the tallies must NOT zero out.
+    // Toggle to Move. Both panes sit on one filesystem, so the move renames in place
+    // (#1949): the deep scan goes, and the tallies show the selection's own counts.
     await tauriPage.evaluate(`(function(){
         var btns = document.querySelectorAll('${TRANSFER_DIALOG} .tg-root .tg-item');
         for (var i = 0; i < btns.length; i++) {
@@ -111,11 +111,11 @@ test.describe('Programmatic drop entry (local)', () => {
       .poll(async () => tauriPage.textContent(`${TRANSFER_DIALOG} h2`), { timeout: waitBudget(3000) })
       .toContain('Move')
 
-    // …and the counters survive (state stays `done`/`counting`, never `skipped`,
-    // and the file/byte totals are unchanged).
-    await expectDialogCounters(tauriPage, { bytes: '1.02 kB', files: 1, dirs: 0 })
+    // …the scan is skipped, the one file still counts, and the size reads the zero
+    // bytes a rename moves.
+    await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 1, dirs: 0, allowSkipped: true })
     const snapshot = await readDialogCounters(tauriPage)
-    expect(snapshot?.scanState, 'a local→local move must NOT be the skipped fast path').not.toBe('skipped')
+    expect(snapshot?.scanState, 'a move within one filesystem skips the scan').toBe('skipped')
 
     await dismissOverlay(tauriPage)
   })

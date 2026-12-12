@@ -125,8 +125,9 @@ test('same-volume MTP folder move auto-merges; file clash inside prompts; dest-o
   await tauriPage.waitForSelector(TRANSFER_DIALOG, 10000)
   await waitForConflictPolicy(tauriPage)
   // Same-volume MTP folder move = server-side rename-merge (zero bytes), so the
-  // deep scan is skipped and the tallies legitimately stay at 0 (state=skipped).
-  await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 0, dirs: 0, allowSkipped: true })
+  // deep scan is skipped (state=skipped): the tallies are the selection's own
+  // top-level counts (one folder), and the size stays at zero.
+  await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 0, dirs: 1, allowSkipped: true })
   await selectConflictPolicy(tauriPage, 'stop')
   await clickTransferStart(tauriPage)
 

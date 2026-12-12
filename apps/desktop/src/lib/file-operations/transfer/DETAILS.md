@@ -717,47 +717,59 @@ Frontend handles this by:
 - Showing brief success toast instead
 - Still doing conflict scan upfront in dry-run mode (just `exists()` checks, ~100 ms for 10k files)
 
-### Same-volume move skips the deep scan preview
+### A move that renames skips the deep scan preview
 
-`isSameVolumeMove = activeOperationType === 'move' && sourceVolumeId !== DEFAULT_VOLUME_ID && sourceVolumeId === selectedVolumeId && !renamesCanCopy`
-(derived in `TransferDialog`, no extra prop; rename mode is never it either). For a same-volume move the backend does a
-server-side rename-merge that transfers zero bytes, so the deep recursive scan preview — which exists only to feed the
-Size bar — is pure waste. On a NAS it used to cost 30–40 s of "Verifying before move…" before a 100 ms rename. So:
+`isSameVolumeMove` (derived in `TransferDialog`, no extra prop) is true for a Move whose source and destination volume
+match AND that renames in place, in one of two shapes:
 
-The `DEFAULT_VOLUME_ID` exclusion is load-bearing and mirrors the same guard in `TransferProgressDialog`'s
-`isSameVolumeMove`: a local→local move (root → root) is NOT a server-side rename. The backend's local move path
-**consumes** the preview cache via `config.preview_id`, and the dialog's tallies come from the preview — so cancelling
-it for a local→local move both zeroes the dialog counters and forces a backend re-scan. Local→local keeps the deep
-preview running.
+- **One non-default volume** (one smb2 share, one MTP device), `!renamesCanCopy`: a server-side rename-merge.
+- **The local disk** (`root` → `root`) when the backend says every holding folder shares the destination's filesystem
+  (`transfer-rename-probe.svelte.ts` → `localMoveIsRename`, rule in `crates/cmdr-operations/src/rename_probe.rs`). The
+  local same-filesystem engine (`move_op/same_fs.rs`) builds its tree from the sources and never reads a preview; only
+  `cross_fs.rs` does. A mount under a folder is another filesystem, so a move into one copies and keeps the scan.
 
-**A volume whose renames copy keeps the scan too** (`capabilitiesFor(sourceVolumeId).renamesCanCopy`, S3): its move is a
-server-side copy per object, billed, so the dialog scans for the counts and the S3 cost line, and confirm hands the
-preview id to `move_within_same_volume`, which waits it out through `await_claimed_preview` exactly as for rename mode.
+Either way the deep recursive scan preview, which exists only to feed the Size bar and tallies, is pure waste: it cost
+30–40 s of "Verifying before move…" on a NAS, and 19 s for 200,000 files on the local disk with the move waiting on it
+(#1949). Rename mode is never it (the deep scan runs so the dialog shows the counts, and the backend consumes the
+preview), nor is a volume whose renames copy (S3): its move is billed server-side copying, so the dialog scans for the
+counts and the S3 cost line, and confirm hands the preview id to `move_within_same_volume`, which waits it out through
+`await_claimed_preview` exactly as for rename mode.
+
+❌ Not `TransferProgressDialog`'s `isSameVolumeMove`: that one is about rollback, and keeps `root` out because a local
+rename keeps real rollback (`MoveTransaction`).
+
+**The local probe is a hint, ❌ never the engine's choice.** The backend still picks the engine per source. It's asked
+of the folders HOLDING the sources (one per distinct parent, so 200,000 siblings cross IPC as one path), so a source
+that is itself a mount point reads "rename" here and copies there; that engine finds no preview and walks for itself,
+the fail-closed miss every walker has. Any doubt (unreadable path, timeout at 1.5 s here or 2 s in the backend, no
+engine yet) answers "no", which scans as before. It's asked while both ends are `root` whatever the toggle says (a Copy
+→ Move flip needs no round trip), re-asked debounced as the destination changes (the last answer stays until a newer
+lands), awaited at mount BEFORE `scan.start()` (so a rename never starts a preview it would cancel), and asked afresh at
+confirm, so what a confirm dispatches never rests on an answer for an older path. The backend's `local_move_start` frees
+a preview it was handed anyway when the same probe says rename (`crates/cmdr-operations/src/transfer/DETAILS.md` § "A
+rename never waits on a preview").
 
 The scan-preview machinery (the listeners, `start()` / `cancelPreview()`, the toggle `$effect`, the awaitable
 `scanStarted` promise) lives in **`transfer-scan-state.svelte.ts`** (`createTransferScanState`), and the conflict-check
 machinery in **`transfer-conflict-check.svelte.ts`** (`createTransferConflictCheck`). `TransferDialog` instantiates both
 synchronously during init (so the scan factory's internal `$effect` lands in the component's effect-tracking context,
-the L3 pattern), passes its reactive inputs as getter callbacks, and reads state back through getters. The dialog keeps
-`isSameVolumeMove` as its own `$derived` (it folds in the `DEFAULT_VOLUME_ID` exclusion); the scan factory only reacts
-to the boolean.
+the L3 pattern), passes its reactive inputs as getter callbacks, and reads state back through getters. The scan factory
+only reacts to the `isSameVolumeMove` boolean.
 
-- `onMount` calls `scan.start()`, which starts the deep preview only when NOT a same-volume move.
-- The scan factory's `$effect` keyed on `isSameVolumeMove` handles Copy/Move (or destination-volume) toggles AFTER
-  mount: flipping to a same-volume Move **cancels** the in-flight preview (`cancelPreview()` evicts it without touching
-  the independent conflict check); flipping away (to Copy, or a cross-volume Move) **(re)starts** it (Copy genuinely
-  needs byte totals).
-- `handleConfirm` for a same-volume move dispatches IMMEDIATELY with `previewId = null`, which the backend reads as
-  "this operation has no preview" rather than as a miss, so nothing waits and nothing re-walks. Like every other path,
-  it waits for the conflict check only under the `skip` policy (see below).
-- The cheap top-level conflict check (decoupled from the deep preview) keeps running independently on mount, so a
-  same-volume move still surfaces "N folders will merge" and the file-policy radios. This decoupling is the prerequisite
-  that lets us cancel the deep preview without degrading the conflict UX.
-- Size bar: `bytesTotal = 0` already hides it (`{#if bytesTotal > 0}`), honest for a rename. The progress dialog reads
-  with Files-only progress; the complete toast counts top-level items (a moved folder counts as one item).
-- Pinned by `TransferDialog.test.ts` § "same-volume move scan gating" (no scan started for a same-volume move; the
-  preview starts for a same-volume copy; toggle both directions cancels/restarts; immediate dispatch with
-  `previewId = null`).
+- `onMount` calls `scan.start()`, which starts the deep preview only when NOT a move that renames.
+- The scan factory's `$effect` keyed on `isSameVolumeMove` handles Copy/Move, destination, and probe-answer changes
+  AFTER mount: becoming a rename **cancels** the in-flight preview (`cancelPreview()` evicts it without touching the
+  independent conflict check); leaving it (to Copy, or a move that copies) **(re)starts** it.
+- `handleConfirm` for a rename dispatches IMMEDIATELY with `previewId = null`, which the backend reads as "this
+  operation has no preview" rather than as a miss, so nothing waits and nothing re-walks. Like every other path, it
+  waits for the conflict check only under the `skip` policy (see below).
+- The cheap top-level conflict check (decoupled from the deep preview) keeps running independently on mount, so a rename
+  still surfaces "N folders will merge" and the file-policy radios.
+- Tallies: the selection's own top-level counts (`fileCount` / `folderCount` from the pane); the size stays at the zero
+  bytes a rename moves. The progress dialog reads with Files-only progress; the complete toast counts top-level items.
+- Pinned by `TransferDialog.test.ts` § "same-volume move scan gating" and § "local move that renames in place" (one
+  probe per holding folder, no scan, pane counts, `previewId = null`, a mount under a folder scans, confirm re-asks, a
+  hung probe still scans).
 
 ### The remembered conflict policy
 
@@ -845,8 +857,9 @@ with the preview this dialog already started — the exact contention the backen
 MTP and SMB. The orphaned preview would also have no owner and nothing to cancel it, because the `confirmed` guard keeps
 `handleCancel` away from `freeAndCleanup()`, so its result would sit until a TTL sweep. `DeleteDialog` awaits its own
 `scanStarted` for the same three reasons. The IPC only mints a UUID, registers the preview, and spawns the walk on a
-background thread (`crates/cmdr-operations/src/scan_preview.rs`), so it returns promptly even against a wedged share; it
-is NOT the recursive walk.
+background thread (`crates/cmdr-operations/src/scan_preview.rs`), so it never waits on the walk or a wedged share. It
+still grows with the selection: every source path rides the argument and is checked per path, so at 200,000 paths it
+took roughly 4–8 s on a busy machine (2026-12-12 QA, #1946), which is why a confirm can sit pending for that long.
 
 **The honest pending state.** `confirmPending` (a `$state`, unlike the plain `confirmed`) disables BOTH footer buttons
 and renders a decorative `<Spinner size="sm" />` next to the unchanged `confirmLabel` for however long a path does
@@ -871,8 +884,9 @@ signal E2E uses: the shared `expectDialogCounters(tauriPage, …)` helper polls 
 the counter line, so an assertion never fires against a partial in-flight tally.
 
 - `done` → the deep scan finished; the tallies are final. `done` wins over `skipped` (a same-volume COPY still scans).
-- `skipped` → no deep scan runs (a same-volume move renames server-side, zero bytes), so the tallies legitimately stay
-  at 0. The helper only accepts this state when the caller opts in with `allowSkipped`.
+- `skipped` → no deep scan runs (the move renames in place, zero bytes), so the file and folder tallies show the
+  selection's own top-level counts and the size reads zero. The helper only accepts this state when the caller opts in
+  with `allowSkipped`.
 - `counting` → a scan is in flight or about to start on mount.
 - `unavailable` → the scan stopped without an answer. The tallies stay on screen as a FLOOR, with the notice below
   saying so; see "When the dialog can't find out".

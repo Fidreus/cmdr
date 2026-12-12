@@ -615,6 +615,15 @@ var surfaceGuardedCrates = []struct {
 		// the SAME resolver, or a share's `CON` reads fine in the field and is
 		// refused on Enter. No existing verb answers it without starting something.
 		//
+		// Raised to 100 root promises on 2026-12-13 for `local_move_is_rename` (#1949):
+		// whether a move within the local disk renames in place, which the Move dialog
+		// asks at mount to skip a scan preview the rename engine never reads (19 s for
+		// 200,000 files). The engine's own `local_move_start` asks the same probe to
+		// free a preview it was handed, and both compare with the engine's
+		// `is_same_filesystem`; an app-side copy would let the dialog and the engine
+		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
+		// handle method.
+		//
 		// Raised to 99 root promises and 61 handle methods on 2026-12-05 for the
 		// synchronize run (#871): `start_sync` and the plan it takes (`SyncRun`,
 		// `SyncStep`, `SyncSide`, `SyncDeleteHow`), what each landing is expected to
@@ -676,7 +685,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   99,
+			RootPromises:   100,
 			HandleMethods:  61,
 			PublicModules:  1,
 			SubsystemItems: 25,
