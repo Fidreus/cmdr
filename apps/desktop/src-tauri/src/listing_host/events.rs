@@ -18,6 +18,8 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use serde::{Deserialize, Serialize};
 use tauri_specta::Event;
 
+use cmdr_fs::cloud_files::CloudDownload;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::friendly_error::{
     ListingError, archive_needs_password_listing_error, archive_unreadable_listing_error, enrich_with_provider_at,
@@ -145,6 +147,25 @@ pub struct ListingStalledEvent {
     pub listing_id: String,
     /// What the folder lives on, which picks the screen's wording (`stalled_on.rs`).
     pub stalled_on: StalledOn,
+    /// The cloud-only file the listing waits on while its provider downloads it (an
+    /// archive's own file), which the screen says instead: nothing is stuck
+    /// (getcmdr/cmdr#1934). `None` for every other stall.
+    pub cloud_download: Option<CloudDownload>,
+}
+
+/// The wire's `listing-stalled` for the engine's report, the cloud-only file's provider named
+/// off the folder it sits in under `home` (no I/O).
+pub(crate) fn stalled_event(
+    listing_id: &str,
+    stalled_on: StalledOn,
+    cloud_file: Option<&OnlineOnlyFile>,
+    home: Option<&std::path::Path>,
+) -> ListingStalledEvent {
+    ListingStalledEvent {
+        listing_id: listing_id.to_string(),
+        stalled_on,
+        cloud_download: cloud_file.map(|file| CloudDownload::of(file, home)),
+    }
 }
 
 /// `directory-diff` event sent to the frontend.
@@ -178,7 +199,7 @@ pub struct ListingRespelledEvent {
 /// collector that keeps them for assertion.
 pub(crate) trait ListingWire: Send + Sync {
     fn emit_opening(&self, listing_id: &str);
-    fn emit_stalled(&self, listing_id: &str, stalled_on: StalledOn);
+    fn emit_stalled(&self, event: ListingStalledEvent);
     fn emit_progress(&self, listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>);
     fn emit_read_complete(&self, listing_id: &str, total_count: usize);
     fn emit_complete(&self, event: ListingCompleteEvent);
@@ -196,12 +217,8 @@ impl ListingWire for tauri::AppHandle {
         .emit(self);
     }
 
-    fn emit_stalled(&self, listing_id: &str, stalled_on: StalledOn) {
-        let _ = ListingStalledEvent {
-            listing_id: listing_id.to_string(),
-            stalled_on,
-        }
-        .emit(self);
+    fn emit_stalled(&self, event: ListingStalledEvent) {
+        let _ = event.emit(self);
     }
 
     fn emit_progress(&self, listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>) {
@@ -567,8 +584,10 @@ impl<W: ListingWire, E: ListingEndEffects> ListingEvents for TauriListingEvents<
         self.wire.emit_opening(id.as_str());
     }
 
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
-        self.wire.emit_stalled(id.as_str(), on);
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&OnlineOnlyFile>) {
+        let home = cloud_file.and_then(|_| dirs::home_dir());
+        self.wire
+            .emit_stalled(stalled_event(id.as_str(), on, cloud_file, home.as_deref()));
     }
 
     fn progress(&self, id: &ListingId, progress: ListingProgress) {
@@ -647,6 +666,8 @@ pub(crate) struct WireCollector {
     pub completes: std::sync::Mutex<Vec<ListingCompleteEvent>>,
     /// Per error, the way up it carried.
     pub error_parents: std::sync::Mutex<Vec<Option<TopFolderParent>>>,
+    /// Every `listing-stalled`, whole.
+    pub stalls: std::sync::Mutex<Vec<ListingStalledEvent>>,
     /// Every event's kind (`"opening"`, `"error"`, …), in emit order.
     pub sequence: std::sync::Mutex<Vec<&'static str>>,
 }
@@ -670,8 +691,10 @@ impl ListingWire for std::sync::Arc<WireCollector> {
     fn emit_opening(&self, _listing_id: &str) {
         self.note("opening");
     }
-    fn emit_stalled(&self, _listing_id: &str, _stalled_on: StalledOn) {
+    fn emit_stalled(&self, event: ListingStalledEvent) {
+        use cmdr_fs::ignore_poison::IgnorePoison;
         self.note("stalled");
+        self.stalls.lock_ignore_poison().push(event);
     }
     fn emit_progress(&self, _listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>) {
         use cmdr_fs::ignore_poison::IgnorePoison;

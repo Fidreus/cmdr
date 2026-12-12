@@ -263,7 +263,9 @@ impl Inner {
         // answers again (`stall.rs`).
         let total_start = crate::rt::now();
         let read_start = crate::rt::now();
-        let on_stalled = |stalled_on| events.stalled(&id, stalled_on);
+        let on_stalled =
+            |on, cloud_file: Option<&cmdr_fs::cloud_files::OnlineOnlyFile>| events.stalled(&id, on, cloud_file);
+        let cloud_file = crate::stalled_on::cloud_file_behind(&self.runtime, &self.mounts, &volume, path).await;
         let on_progress: Arc<dyn Fn(ListingProgress) + Send + Sync> = {
             let events = Arc::clone(events);
             let id = id.clone();
@@ -281,6 +283,7 @@ impl Inner {
                 gate_key: &gate_key,
                 volume: &volume,
                 path,
+                cloud_file,
                 cancel: session.cancel(),
             },
             session.stall(),

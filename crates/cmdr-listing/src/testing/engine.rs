@@ -19,6 +19,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use cmdr_fs::app_path::PathArithmetic;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
 use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
 
@@ -473,6 +474,8 @@ impl ForegroundLeases for RecordingLeases {
 #[derive(Default)]
 pub struct FakeMountTable {
     mounts: Vec<(PathBuf, String, String)>,
+    /// Native files only in the cloud, with their sizes: only a provider can make a stub.
+    online_only: Vec<(PathBuf, u64)>,
 }
 
 impl FakeMountTable {
@@ -480,6 +483,13 @@ impl FakeMountTable {
     pub fn mount(mut self, mount_point: &str, fs_type: &str, source: &str) -> Self {
         self.mounts
             .push((PathBuf::from(mount_point), fs_type.to_string(), source.to_string()));
+        self
+    }
+
+    /// Makes the native file at `path`, `bytes` long, only in the cloud.
+    pub fn online_only(mut self, path: &str, bytes: u64) -> Self {
+        // allowed-native-text: a test names the native file it makes cloud-only.
+        self.online_only.push((PathBuf::from(path), bytes));
         self
     }
 }
@@ -494,5 +504,14 @@ impl MountTable for FakeMountTable {
                 fs_type: fs_type.clone(),
                 source: source.clone(),
             })
+    }
+
+    fn online_only_file_behind(&self, path: &Path) -> Option<OnlineOnlyFile> {
+        cmdr_fs::cloud_files::online_only_file_behind_with(path, |native| {
+            self.online_only
+                .iter()
+                .find(|(stub, _)| stub == native)
+                .map(|(_, bytes)| *bytes)
+        })
     }
 }

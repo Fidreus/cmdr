@@ -88,7 +88,7 @@ beforeEach(() => {
 async function stalledLoad() {
   const harness = makeHarness()
   await harness.loader.loadDirectory({ path: '/Volumes/nas' })
-  h.listeners.stalled[0]({ listingId: harness.state.listingId, stalledOn: 'server' })
+  h.listeners.stalled[0]({ listingId: harness.state.listingId, stalledOn: 'server', cloudDownload: null })
   return harness
 }
 
@@ -97,9 +97,22 @@ describe('createListingLoader: a stalled listing', () => {
     const { state, spies } = await stalledLoad()
 
     // What the folder is waiting on rides along, for the screen's wording.
-    expect(state.stalled).toBe('server')
+    expect(state.stalled).toEqual({ stalledOn: 'server', cloudDownload: null })
     expect(state.loading).toBe(true)
     expect(spies.syncMcp).toHaveBeenCalled()
+  })
+
+  // getcmdr/cmdr#1934: a listing inside a cloud-only zip says what downloads, so the screen
+  // can name it, its provider, and its size.
+  it('carries the cloud download a listing inside a cloud-only archive waits on', async () => {
+    const { loader, state } = makeHarness()
+    await loader.loadDirectory({ path: '/Users/test_user_1/OneDrive/backup.zip' })
+    const cloudDownload = { fileName: 'backup.zip', provider: 'OneDrive', bytes: 3_000_000_000 }
+
+    h.listeners.stalled[0]({ listingId: state.listingId, stalledOn: 'drive', cloudDownload })
+
+    expect(state.stalled).toEqual({ stalledOn: 'drive', cloudDownload })
+    expect(state.loading).toBe(true)
   })
 
   it('ignores a stall reported for a listing the pane already left', async () => {
@@ -108,7 +121,7 @@ describe('createListingLoader: a stalled listing', () => {
     const oldId = state.listingId
     await loader.loadDirectory({ path: '/Users/me' })
 
-    h.listeners.stalled[1]({ listingId: oldId, stalledOn: 'server' })
+    h.listeners.stalled[1]({ listingId: oldId, stalledOn: 'server', cloudDownload: null })
 
     expect(state.stalled).toBeNull()
   })
@@ -203,7 +216,7 @@ describe('createListingLoader: a listing phase', () => {
 
   it('clears a stall the moment the phase moves', async () => {
     const { state } = await phasedLoad()
-    h.listeners.stalled[0]({ listingId: state.listingId, stalledOn: 'server' })
+    h.listeners.stalled[0]({ listingId: state.listingId, stalledOn: 'server', cloudDownload: null })
 
     h.listeners.progress[0]({ listingId: state.listingId, loadedCount: 0, phase: indexLoad(1_000_000) })
 

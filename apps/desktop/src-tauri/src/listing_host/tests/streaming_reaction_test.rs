@@ -641,8 +641,8 @@ impl ListingEvents for CancelOnReadComplete {
     fn opening(&self, id: &ListingId) {
         self.inner.opening(id);
     }
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
-        self.inner.stalled(id, on);
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&cmdr_fs::cloud_files::OnlineOnlyFile>) {
+        self.inner.stalled(id, on, cloud_file);
     }
     fn progress(&self, id: &ListingId, progress: ListingProgress) {
         self.inner.progress(id, progress);
@@ -1020,5 +1020,37 @@ fn a_progress_tick_carries_its_phase_to_the_wire() {
         *wire.progress.lock_ignore_poison(),
         [(0, Some(loading)), (5, None)],
         "each tick's loaded count and phase, as the frontend hears them"
+    );
+}
+
+/// getcmdr/cmdr#1934: a listing inside a cloud-only archive tells the pane which file
+/// downloads, from whom, and how big it is, so it says "Downloading backup.zip from OneDrive"
+/// rather than that a drive isn't answering. Any other stall carries no download.
+#[cfg(unix)] // The native paths here are POSIX ones.
+#[test]
+fn a_stall_on_a_cloud_only_archive_names_the_download_for_the_pane() {
+    use crate::listing_host::events::stalled_event;
+    use cmdr_fs::cloud_files::{CloudDownload, OnlineOnlyFile};
+    use std::path::{Path, PathBuf};
+
+    let home = Path::new("/Users/test_user_1");
+    let zip = OnlineOnlyFile {
+        path: PathBuf::from("/Users/test_user_1/Library/CloudStorage/OneDrive-Personal/backup.zip"),
+        bytes: 3_000_000_000,
+    };
+
+    let event = stalled_event("pane-1", StalledOn::Drive, Some(&zip), Some(home));
+
+    assert_eq!(
+        event.cloud_download,
+        Some(CloudDownload {
+            file_name: "backup.zip".to_string(),
+            provider: Some("OneDrive".to_string()),
+            bytes: 3_000_000_000,
+        })
+    );
+    assert_eq!(
+        stalled_event("pane-1", StalledOn::Server, None, Some(home)).cloud_download,
+        None
     );
 }

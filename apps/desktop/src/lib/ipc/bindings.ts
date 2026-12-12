@@ -15829,6 +15829,12 @@ export type ListingStalledEvent = {
   listingId: string
   // What the folder lives on, which picks the screen's wording (`stalled_on.rs`).
   stalledOn: StalledOn
+  /**
+   *  The cloud-only file the listing waits on while its provider downloads it (an
+   *  archive's own file), which the screen says instead: nothing is stuck
+   *  (getcmdr/cmdr#1934). `None` for every other stall.
+   */
+  cloudDownload: CloudDownload | null
 }
 
 /**
@@ -25110,13 +25116,6 @@ export type StalledOn =
   | 'drive'
   // Anything else: a phone, a FUSE or cloud mount, or a mount we couldn't read.
   | 'unknown'
-  /**
-   *  An archive whose file is only in the cloud (a File Provider stub, a Windows
-   *  online-only placeholder): its first read waits while the provider downloads the
-   *  whole file, which takes minutes for a large one. Nothing is stuck, so the pane says
-   *  it's downloading rather than that a drive isn't answering (getcmdr/cmdr#1934).
-   */
-  | 'cloudFile'
 
 /**
  *  A folder the OS sets up and expects to find. Each is the folder itself, never

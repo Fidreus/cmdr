@@ -1,6 +1,9 @@
-//! The kernel's mount table, answering what a stalled folder is mounted on.
+//! The kernel's mount table, answering what a stalled folder is mounted on, and the file's
+//! own metadata, answering whether a listing inside an archive waits on a cloud download.
 
 use std::path::Path;
+
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 
 use cmdr_listing::host::{MountFacts, MountTable};
 
@@ -12,6 +15,10 @@ pub(crate) struct AppMountTable;
 impl MountTable for AppMountTable {
     fn mount_of(&self, path: &Path) -> Option<MountFacts> {
         crate::volumes::mount_type_and_source_for(path).map(|(fs_type, source)| MountFacts { fs_type, source })
+    }
+
+    fn online_only_file_behind(&self, path: &Path) -> Option<OnlineOnlyFile> {
+        cmdr_fs::cloud_files::online_only_file_behind(path)
     }
 }
 

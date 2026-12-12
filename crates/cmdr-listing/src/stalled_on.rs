@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -37,20 +38,10 @@ pub(crate) async fn stalled_on(
     }
     // Past the backend split, the path is a filesystem one: the mount table is
     // the OS's, so it reads the native spelling. A path with none can't be named.
-    let Some(native) = path.native_if_any() else {
+    let Some(native) = native_of(path) else {
         return StalledOn::Unknown;
     };
     let path = native.as_path();
-    if volume.backend_kind() == BackendKind::Archive {
-        // Metadata reads only, off-thread and bounded like the symlink probe below: the
-        // archive's file is a plain entry on a working drive, so this answers at once.
-        let archive_path = path.to_path_buf();
-        let cloud = runtime
-            .spawn_blocking(move || in_a_cloud_only_file(&archive_path, cmdr_fs::cloud_files::is_online_only_at));
-        if let Ok(Ok(true)) = crate::rt::time::timeout(RESOLVE_TIMEOUT, cloud).await {
-            return StalledOn::CloudFile;
-        }
-    }
     let lexical = stalled_on_mount_of(mounts.as_ref(), path);
     if lexical != StalledOn::Drive {
         return lexical;
@@ -82,13 +73,32 @@ fn stalled_on_backend(backend: BackendKind) -> Option<StalledOn> {
     }
 }
 
-/// Whether a listing inside an archive at native `path` (its root, or an inner path
-/// below it) reads a file that's only in the cloud: the archive's own file, the first
-/// ancestor that `online_only` calls a stub. An inner path has no entry of its own, so it
-/// never matches; walking up reaches the archive. `online_only` reads metadata only
-/// (`cmdr_fs::cloud_files::is_online_only_at`), so asking downloads nothing.
-fn in_a_cloud_only_file(path: &Path, online_only: impl Fn(&Path) -> bool) -> bool {
-    path.ancestors().any(online_only)
+/// The native spelling of a filesystem listing's path, which the OS's answers read: this
+/// module's one crossing. `None` for a path with none (a server's, the browser build).
+fn native_of(path: &AppPath) -> Option<PathBuf> {
+    path.native_if_any()
+}
+
+/// The cloud-only file a listing inside an archive waits on: the archive's own file, when
+/// its bytes live only in the cloud, so its first read waits while the provider downloads it
+/// (getcmdr/cmdr#1934). Asked once, before the read starts, so the pane can say so at once.
+/// `None` for every other backend: only an archive's read loads a whole file.
+///
+/// The host's answer is a `stat` (metadata only, so asking downloads nothing), run
+/// off-thread and bounded like the symlink probe: on a working drive it answers at once, and
+/// one that doesn't is a hung mount, whose listing gets the ordinary stall rule.
+pub(crate) async fn cloud_file_behind(
+    runtime: &Runtime,
+    mounts: &Arc<dyn MountTable>,
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+) -> Option<OnlineOnlyFile> {
+    if volume.backend_kind() != BackendKind::Archive {
+        return None;
+    }
+    let (mounts, native) = (Arc::clone(mounts), native_of(path)?);
+    let asked = runtime.spawn_blocking(move || mounts.online_only_file_behind(&native));
+    crate::rt::time::timeout(RESOLVE_TIMEOUT, asked).await.ok()?.ok()?
 }
 
 /// Classifies a mount from its filesystem type and source, as the kernel's table lists them.
@@ -146,20 +156,6 @@ fn stalled_on_mount_of(mounts: &dyn MountTable, path: &Path) -> StalledOn {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Only a cloud provider can make a stub, so the metadata check is a stand-in.
-    #[test]
-    fn a_listing_inside_a_cloud_only_archive_is_a_cloud_file() {
-        let stub = Path::new("/cloud/backups/backup.zip");
-        let online_only = |p: &Path| p == stub;
-
-        assert!(in_a_cloud_only_file(stub, online_only));
-        assert!(in_a_cloud_only_file(&stub.join("photos/2020"), online_only));
-        assert!(!in_a_cloud_only_file(
-            Path::new("/cloud/backups/other.zip"),
-            online_only
-        ));
-    }
 
     #[test]
     fn direct_server_backends_are_servers() {

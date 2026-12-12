@@ -8,9 +8,9 @@
  * hoists them per module, so they can't move here.
  */
 import { vi } from 'vitest'
-import { createListingLoader, type ListingLoaderDeps } from './listing-loader'
+import { createListingLoader, type ListingLoaderDeps, type PaneStall } from './listing-loader'
 import type { ConnectionState, SortColumn } from '../../types'
-import type { ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
+import type { ListingPhase } from '#lib/ipc/bindings.js'
 import type { HistoryCursor } from '../../navigation/navigation-history'
 
 export interface Deferred<T> {
@@ -45,7 +45,7 @@ interface PaneState {
   error: string | null
   friendlyError: unknown
   openingFolder: boolean
-  stalled: StalledOn | null
+  stalled: PaneStall | null
   loadingCount: number | undefined
   loadingPhase: ListingPhase | null
   finalizingCount: number | undefined

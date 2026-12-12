@@ -38,14 +38,14 @@
     import SelectionInfo from '../selection/SelectionInfo.svelte'
     import LoadingIcon from '#lib/ui/LoadingIcon.svelte'
     import { createGitBrowserSync } from '../git/git-browser-sync.svelte'
-    import { createListingLoader } from './listing/listing-loader'
+    import { createListingLoader, type PaneStall } from './listing/listing-loader'
     import { createListingPresentation } from './listing/listing-presentation.svelte'
     import { createSmbViewState } from './connect/smb-view-state.svelte'
     import { createVolumeSpace } from './volume/volume-space.svelte'
     import SmbLinkConsentDialog from '../network/SmbLinkConsentDialog.svelte'
     import ErrorPane from './alt-views/ErrorPane.svelte'
     import ListingStalledView from './alt-views/ListingStalledView.svelte'
-    import type { ListingPhase, NfsMountSource, StalledOn } from '#lib/ipc/bindings.js'
+    import type { ListingPhase, NfsMountSource } from '#lib/ipc/bindings.js'
     import VolumeUnreachableBanner from './alt-views/VolumeUnreachableBanner.svelte'
     import SearchResultsView from './search-results/SearchResultsView.svelte'
     import type {
@@ -1429,7 +1429,7 @@
     let openingFolder = $state(false)
     // What the folder waits on once its volume stopped answering mid-read, else `null`;
     // the load stays in flight (`listing-loader.ts`)
-    let stalled = $state<StalledOn | null>(null)
+    let stalled = $state<PaneStall | null>(null)
     // Loading progress state for streaming
     let loadingCount = $state<number | undefined>(undefined)
     // What the listing does before its first entry (a backup's index load), else `null`
@@ -2287,7 +2287,8 @@
         {:else if loading && stalled !== null}
             <ListingStalledView
                 folderPath={currentPath}
-                stalledOn={stalled}
+                stalledOn={stalled.stalledOn}
+                cloudDownload={stalled.cloudDownload}
                 onRetry={() => navigateToPath(currentPath)}
                 onGoBack={() => { loader.handleCancelLoading() }}
             />

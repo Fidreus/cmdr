@@ -2716,6 +2716,7 @@ export type MessageKey =
   | 'fileExplorer.listingStalled.goBack'
   | 'fileExplorer.listingStalled.title'
   | 'fileExplorer.listingStalled.titleCloudFile'
+  | 'fileExplorer.listingStalled.titleCloudFileUnknownProvider'
   | 'fileExplorer.listingStalled.tryAgain'
   | 'fileExplorer.navigation.connectDirectly'
   | 'fileExplorer.navigation.connectDirectlyNow'
