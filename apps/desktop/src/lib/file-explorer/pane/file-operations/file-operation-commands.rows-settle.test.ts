@@ -180,14 +180,14 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
 
     const opening = create(access, dialogs, keys).openTransferDialog('move', { initiator: 'user' })
     await Promise.resolve()
-    expect(keys.take(key('Enter'))).toBe(true)
-    expect(keys.take(key('Enter'))).toBe(true)
+    expect(keys.hold(key('Enter'))).toBe(true)
+    expect(keys.hold(key('Enter'))).toBe(true)
     settle(true)
     await opening
 
     expect(dialogs.showTransfer).toHaveBeenCalledWith(expect.objectContaining({ queuedKey: 'Enter' }))
     // The press is over, so Enter belongs to the pane again.
-    expect(keys.take(key('Enter'))).toBe(false)
+    expect(keys.hold(key('Enter'))).toBe(false)
   })
 
   it('hands an Escape to the dialog over an earlier Enter', async () => {
@@ -199,8 +199,8 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
 
     const opening = create(access, dialogs, keys).openTransferDialog('move', { initiator: 'user' })
     await Promise.resolve()
-    keys.take(key('Enter'))
-    keys.take(key('Escape'))
+    keys.hold(key('Enter'))
+    keys.hold(key('Escape'))
     settle(true)
     await opening
 
@@ -226,12 +226,12 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
 
     const opening = create(access, dialogs, keys).openTransferDialog('move', { initiator: 'user' })
     await Promise.resolve()
-    keys.take(key('Enter'))
+    keys.hold(key('Enter'))
     settle(false)
     await opening
 
     expect(dialogs.showTransfer).not.toHaveBeenCalled()
-    expect(keys.take(key('Enter'))).toBe(false)
+    expect(keys.hold(key('Enter'))).toBe(false)
   })
 
   it("drops the held key when the home-folder guard refuses, so it can't answer the alert", async () => {
@@ -242,11 +242,11 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
     const keys = createPendingPressKeys()
 
     const opening = create(access, dialogs, keys).openTransferDialog('move', { initiator: 'user' })
-    keys.take(key('Enter'))
+    keys.hold(key('Enter'))
     await opening
 
     expect(dialogs.showTransfer).not.toHaveBeenCalled()
-    expect(keys.take(key('Enter'))).toBe(false)
+    expect(keys.hold(key('Enter'))).toBe(false)
   })
 
   it('holds no keys for an agent: its press has nobody at the keyboard behind it', async () => {
@@ -258,7 +258,7 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
 
     const opening = create(access, dialogs, keys).openTransferDialog('copy', { initiator: 'agent', mcpRequestId: 'r1' })
     await Promise.resolve()
-    expect(keys.take(key('Enter'))).toBe(false)
+    expect(keys.hold(key('Enter'))).toBe(false)
     settle(true)
     await opening
     const [props] = dialogs.showTransfer.mock.calls[0] as [Record<string, unknown>]

@@ -23,8 +23,11 @@ export interface PendingPressKeys {
    * Returns the press's finish: it stops the holding and answers the held key, once.
    */
   begin: () => () => QueuedPressKey | undefined
-  /** True when a waiting press took this keydown, so the caller claims it. */
-  take: (e: KeyboardEvent) => boolean
+  /**
+   * True when a waiting press took this keydown, so the caller claims it. ❗ Not `take`: the
+   * WebKit floor scan matches calls by name, and `take` is `Iterator.prototype.take` (Safari 18.4).
+   */
+  hold: (e: KeyboardEvent) => boolean
 }
 
 function hasModifier(e: KeyboardEvent): boolean {
@@ -48,7 +51,7 @@ export function createPendingPressKeys(): PendingPressKeys {
         return press.held
       }
     },
-    take(e) {
+    hold(e) {
       if (current === null || hasModifier(e)) return false
       if (e.key === 'Escape') {
         current.held = 'Escape'

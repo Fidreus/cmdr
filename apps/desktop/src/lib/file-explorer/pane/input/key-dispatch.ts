@@ -141,7 +141,7 @@ export function createKeyDispatch(deps: KeyDispatchDeps): KeyDispatch {
   }
 
   function handleKeyDown(e: KeyboardEvent): void {
-    if (deps.pendingPressKeys.take(e)) {
+    if (deps.pendingPressKeys.hold(e)) {
       claimKey(e)
       return
     }
