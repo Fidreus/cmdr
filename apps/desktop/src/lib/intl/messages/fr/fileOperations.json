@@ -1158,6 +1158,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "La liste de ce dossier n’a pas été prête à temps, rien n’a donc démarré. Rouvrez le dossier et réessayez.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Revenir en arrière sur cette opération ?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"

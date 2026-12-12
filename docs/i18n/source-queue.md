@@ -196,6 +196,8 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   and volume" as `volume`, "keys go back" as `go-back`, "top row" as `row`, "Function keys" card as `function-key-bar`);
   one `concepts.json` notMatch patch fixed all 13, but `pnpm i18n:term --key` before writing would have shown it. Still
   13 separate `i18n:check-locale` calls (see the jump-list entry below). (all)
+- Never-ready toast batch (`rowsNeverReadyToast`): the 13 checks in one shell loop ran past 180 s and the harness moved
+  it to the background, breaking "foreground only"; a multi-language `i18n:check-locale` would avoid that too. (all)
 
 - Jump list heading batch (`menu.jumpList.recentPaths`): `i18n:apply` takes a comma list of languages, but
   `i18n:check-locale` takes one tag, so 13 locales meant 13 check calls; a `--lang a,b` (or `all`) form that reads each

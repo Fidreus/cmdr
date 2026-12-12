@@ -1155,6 +1155,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "Listan för den här mappen blev inte klar i tid, så inget startade. Öppna mappen igen och försök på nytt.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Ångra den här åtgärden?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"

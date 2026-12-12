@@ -1154,6 +1154,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "Ennek a mappának a listája nem lett kész időben, ezért semmi nem indult el. Nyisd meg újból a mappát, és próbáld újra.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Visszagörgeted ezt a műveletet?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"

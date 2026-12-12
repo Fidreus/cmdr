@@ -1153,6 +1153,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "Список цієї папки не встиг підготуватися, тож нічого не розпочато. Відкрийте папку знову й спробуйте ще раз.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Відкотити цю операцію?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"

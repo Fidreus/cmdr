@@ -1158,6 +1158,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "Die Liste dieses Ordners wurde nicht rechtzeitig fertig, deshalb wurde nichts gestartet. Öffne den Ordner erneut und versuche es noch einmal.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Diesen Vorgang rückgängig machen?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"

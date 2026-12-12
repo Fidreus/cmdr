@@ -1154,6 +1154,10 @@
   "@fileOperations.transferProgress.rowsStillSettlingToast": {
     "sourceHash": "b91f199"
   },
+  "fileOperations.transferProgress.rowsNeverReadyToast": "Seznam této složky se nestihl včas připravit, takže se nic nespustilo. Otevřete složku znovu a zkuste to ještě jednou.",
+  "@fileOperations.transferProgress.rowsNeverReadyToast": {
+    "sourceHash": "df8bbab"
+  },
   "fileOperations.rollbackConfirm.title": "Vrátit změny této operace?",
   "@fileOperations.rollbackConfirm.title": {
     "sourceHash": "13ff3ea"
