@@ -10,7 +10,7 @@
     import Spinner from '#lib/ui/Spinner.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatByteSize } from '#lib/units/index.js'
-    import type { CloudWait } from './viewer-pull.svelte'
+    import type { CloudDownload } from '#lib/ipc/bindings.js'
 
     interface Props {
         fileName: string
@@ -20,8 +20,11 @@
         fraction: number | null
         /** No new bytes for a while, so the bar stops shimmering. */
         stalled: boolean
-        /** Set while a cloud provider downloads the file: it reports no bytes, so a spinner and its name. */
-        cloud?: CloudWait | null
+        /**
+         * Set while a cloud provider downloads the file, or the archive it sits in: it reports
+         * no bytes, so a spinner, what downloads from whom, and its size.
+         */
+        cloud?: CloudDownload | null
         onCancel: () => void
     }
 
@@ -30,8 +33,8 @@
     const title = $derived.by(() => {
         if (cloud === null) return tString('viewer.pull.title', { fileName })
         return cloud.provider === null
-            ? tString('viewer.pull.cloudTitleUnknownProvider', { fileName })
-            : tString('viewer.pull.cloudTitle', { fileName, provider: cloud.provider })
+            ? tString('viewer.pull.cloudTitleUnknownProvider', { fileName: cloud.fileName })
+            : tString('viewer.pull.cloudTitle', { fileName: cloud.fileName, provider: cloud.provider })
     })
 </script>
 
@@ -39,6 +42,9 @@
     <p class="pull-title">{title}</p>
     {#if cloud !== null}
         <Spinner size="md" />
+        <p class="pull-cloud-detail type-caption">
+            {tString('viewer.pull.cloudDetail', { size: formatByteSize(cloud.bytes) })}
+        </p>
     {:else if fraction !== null && bytesTotal !== null}
         <div class="pull-bar">
             <ProgressBar value={fraction} ariaLabel={title} animated={!stalled} />
@@ -85,5 +91,11 @@
     .pull-bytes {
         margin: 0;
         font-variant-numeric: tabular-nums;
+    }
+
+    .pull-cloud-detail {
+        max-width: 100%;
+        margin: 0;
+        color: var(--color-text-secondary);
     }
 </style>

@@ -8,11 +8,12 @@ import { mount, unmount } from 'svelte'
 
 import PullProgressPanel from './PullProgressPanel.svelte'
 import { tString } from '#lib/intl/messages.svelte.js'
-import type { CloudWait } from './viewer-pull.svelte'
+import type { CloudDownload } from '#lib/ipc/bindings.js'
+import { formatByteSize } from '#lib/units/index.js'
 
 const mounted: { component: ReturnType<typeof mount>; target: HTMLElement }[] = []
 
-function render(cloud: CloudWait | null, onCancel = vi.fn()) {
+function render(cloud: CloudDownload | null, onCancel = vi.fn()) {
   const target = document.createElement('div')
   document.body.appendChild(target)
   const component = mount(PullProgressPanel, {
@@ -32,7 +33,7 @@ afterEach(() => {
 
 describe('PullProgressPanel', () => {
   it('names the cloud provider that downloads the file, with no byte line', () => {
-    const { target } = render({ provider: 'OneDrive' })
+    const { target } = render({ fileName: 'big.log', provider: 'OneDrive', bytes: 400_000_000 })
 
     expect(target.querySelector('.pull-title')?.textContent).toBe(
       tString('viewer.pull.cloudTitle', { fileName: 'big.log', provider: 'OneDrive' }),
@@ -41,10 +42,27 @@ describe('PullProgressPanel', () => {
   })
 
   it('says "the cloud" when Cmdr does not know who holds the file', () => {
-    const { target } = render({ provider: null })
+    const { target } = render({ fileName: 'big.log', provider: null, bytes: 1 })
 
     expect(target.querySelector('.pull-title')?.textContent).toBe(
       tString('viewer.pull.cloudTitleUnknownProvider', { fileName: 'big.log' }),
+    )
+  })
+
+  // F3 on an entry inside a cloud-only zip downloads the ZIP, so the panel names it.
+  it('names the file that downloads, which for an entry inside an archive is the archive', () => {
+    const { target } = render({ fileName: 'backup.zip', provider: 'OneDrive', bytes: 3_000_000_000 })
+
+    expect(target.querySelector('.pull-title')?.textContent).toBe(
+      tString('viewer.pull.cloudTitle', { fileName: 'backup.zip', provider: 'OneDrive' }),
+    )
+  })
+
+  it('shows the download size and that closing the window does not stop it', () => {
+    const { target } = render({ fileName: 'big.log', provider: 'OneDrive', bytes: 400_000_000 })
+
+    expect(target.querySelector('.pull-cloud-detail')?.textContent).toBe(
+      tString('viewer.pull.cloudDetail', { size: formatByteSize(400_000_000) }),
     )
   })
 
@@ -56,7 +74,7 @@ describe('PullProgressPanel', () => {
   })
 
   it('cancels from the cloud wait too', () => {
-    const { target, onCancel } = render({ provider: 'iCloud Drive' })
+    const { target, onCancel } = render({ fileName: 'big.log', provider: 'iCloud Drive', bytes: 1 })
 
     target.querySelector<HTMLButtonElement>('button')?.click()
 

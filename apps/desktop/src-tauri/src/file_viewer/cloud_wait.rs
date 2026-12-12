@@ -6,41 +6,54 @@
 //! makes the provider download the whole file, and while it does the read blocks (iCloud
 //! Drive: a 400 MB file took about 2.4 s, so the deadline fired just before the bytes
 //! arrived, verified by the maintainer on macOS + iCloud, 2026-12-12). So such an open waits
-//! as long as the provider takes, and the window says it's downloading, with Cancel.
+//! as long as the provider takes, and the window says it's downloading, with Cancel. An entry
+//! inside an archive whose file is cloud-only waits the same way: the archive's load reads its
+//! whole file first.
 //!
-//! The check reads metadata only (`cmdr_fs::cloud_files::is_online_only_at`), so asking
+//! The check reads metadata only (`cmdr_fs::cloud_files::online_only_file_behind`), so asking
 //! never starts the download itself; the open does, on the person's own F3.
 
 use std::path::Path;
+use std::time::Duration;
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::cloud_files::{CloudDownload, OnlineOnlyFile};
 
 use super::ViewerCloudDownload;
 
+/// How long the metadata check may take before the open goes the ordinary way: a working
+/// drive answers a `stat` at once, and one that doesn't is a hung mount, not a cloud stub.
+const CHECK_TIMEOUT: Duration = Duration::from_millis(500);
+
 /// The `viewer-cloud-download` news for an open of `path`, or `None` when the open is an
-/// ordinary one: the path has no file on this machine (a server's, a phone's), or its file
-/// holds its bytes. `online_only` is the metadata check, `provider_of` names who holds a
-/// native path (`platform::cloud_provider_name`), both stand-ins in tests.
+/// ordinary one: the path has no file on this machine (a server's, a phone's), or the file
+/// behind it (its own, or its archive's) holds its bytes. `file_behind` is the metadata
+/// check, a stand-in in tests; `home` is where the cloud folders live, naming the provider.
 pub(crate) fn cloud_download_for(
     path: &AppPath,
-    online_only: impl FnOnce(&Path) -> bool,
-    provider_of: impl FnOnce(&Path) -> Option<String>,
+    file_behind: impl FnOnce(&Path) -> Option<OnlineOnlyFile>,
+    home: Option<&Path>,
 ) -> Option<ViewerCloudDownload> {
     // Through the app's one text door (`app_text::native`), ❌ never a crossing of our own:
     // a scheme path (a server's, a phone's) has no native file and answers `None`.
     let native = path.to_text().ok().and_then(|text| crate::app_text::native(&text))?;
-    if !online_only(&native) {
-        return None;
-    }
+    let file = file_behind(&native)?;
     Some(ViewerCloudDownload {
-        provider: provider_of(&native),
+        download: CloudDownload::of(&file, home),
     })
 }
 
-/// [`cloud_download_for`] as the app asks it: the real metadata check, and the provider named
-/// from the folder under this user's home.
-pub(crate) fn cloud_download_of(path: &AppPath) -> Option<ViewerCloudDownload> {
-    cloud_download_for(path, cmdr_fs::cloud_files::is_online_only_at, |native| {
-        dirs::home_dir().and_then(|home| super::platform::cloud_provider_name(&home, native))
+/// [`cloud_download_for`] as the app asks it: the real metadata check, off the async threads
+/// and bounded (a `stat` on a hung network mount blocks), and the provider named from the
+/// folder under this user's home.
+pub(crate) async fn cloud_download_of(path: &AppPath) -> Option<ViewerCloudDownload> {
+    let path = path.to_owned();
+    cmdr_fs::deadline::blocking_with_timeout(CHECK_TIMEOUT, None, move || {
+        cloud_download_for(
+            &path,
+            cmdr_fs::cloud_files::online_only_file_behind,
+            dirs::home_dir().as_deref(),
+        )
     })
+    .await
 }

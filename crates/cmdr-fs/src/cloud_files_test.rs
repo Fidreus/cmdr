@@ -126,6 +126,61 @@ mod windows {
     }
 }
 
+/// getcmdr/cmdr#1934: a read inside an archive downloads the ARCHIVE's file, so that's the one
+/// asked about, and the one the wait names and sizes.
+#[cfg(unix)] // The paths here are POSIX native paths.
+#[test]
+fn the_file_behind_a_path_inside_an_archive_is_the_archive() {
+    let mut asked = Vec::new();
+    let file = online_only_file_behind_with(Path::new("/test_cloud/backups/backup.zip/photos/2020"), |native| {
+        asked.push(native.to_path_buf());
+        Some(4_096)
+    });
+
+    assert_eq!(asked, [PathBuf::from("/test_cloud/backups/backup.zip")]);
+    assert_eq!(
+        file,
+        Some(OnlineOnlyFile {
+            path: PathBuf::from("/test_cloud/backups/backup.zip"),
+            bytes: 4_096,
+        })
+    );
+}
+
+#[cfg(unix)] // The paths here are POSIX native paths.
+#[test]
+fn the_file_behind_a_plain_path_is_its_own_and_a_local_one_has_none() {
+    let path = Path::new("/test_cloud/notes/big.log");
+    assert_eq!(
+        online_only_file_behind_with(path, |_| Some(12)),
+        Some(OnlineOnlyFile {
+            path: PathBuf::from("/test_cloud/notes/big.log"),
+            bytes: 12,
+        })
+    );
+    assert_eq!(online_only_file_behind_with(path, |_| None), None);
+}
+
+#[cfg(unix)] // The paths here are POSIX native paths.
+#[test]
+fn a_cloud_download_names_its_file_and_the_provider_of_its_folder() {
+    let home = Path::new("/Users/test_user_1");
+    let file = OnlineOnlyFile {
+        path: home.join("Library/CloudStorage/OneDrive-Personal/backup.zip"),
+        bytes: 2_000_000,
+    };
+
+    assert_eq!(
+        CloudDownload::of(&file, Some(home)),
+        CloudDownload {
+            file_name: "backup.zip".to_string(),
+            provider: Some("OneDrive".to_string()),
+            bytes: 2_000_000,
+        }
+    );
+    assert_eq!(CloudDownload::of(&file, None).provider, None);
+}
+
 /// Only a cloud provider can make a stub (`SF_DATALESS`, a recall bit), so no test can make one:
 /// what's pinned here is that an ordinary file, and one that isn't there, never read as online-only,
 /// so no caller trusts a name or waits on a download for a file that's on the disk.
@@ -137,4 +192,5 @@ fn an_ordinary_file_and_a_missing_one_are_not_online_only() {
     assert!(!is_online_only_at(&file));
     assert!(!is_online_only_at(dir.path()));
     assert!(!is_online_only_at(&dir.path().join("gone.zip")));
+    assert_eq!(online_only_size_at(&file), None);
 }

@@ -11,12 +11,13 @@
  * - `stalled` once no new bytes arrive for a few seconds, which stops the bar's
  *   shimmer. Giving up is the backend's call (its stall rule answers
  *   `stoppedResponding`); this only stops claiming motion that isn't happening.
- * - A cloud-only file (`viewer-cloud-download`) shows too, with no bytes: its provider
- *   downloads it and reports nothing Cmdr can count, so the panel names the provider
- *   over a spinner instead of a bar (getcmdr/cmdr#1934).
+ * - A cloud-only file (`viewer-cloud-download`, also an entry inside a cloud-only
+ *   archive) shows too, with no bytes: its provider downloads it and reports nothing Cmdr
+ *   can count, so the panel names the file, the provider, and the size over a spinner
+ *   instead of a bar (getcmdr/cmdr#1934).
  */
 
-import type { ViewerMediaLoad } from '#lib/ipc/bindings.js'
+import type { CloudDownload, ViewerMediaLoad } from '#lib/ipc/bindings.js'
 
 /** How long an open pulls before the bar appears. */
 export const PULL_BAR_DELAY_MS = 1000
@@ -24,12 +25,6 @@ export const PULL_BAR_DELAY_MS = 1000
 export const PULL_STALLED_AFTER_MS = 3000
 /** How often `stalled` re-checks the clock while an open pulls. */
 const CLOCK_TICK_MS = 500
-
-/** A cloud provider downloading the file, shaped like the backend's `ViewerCloudDownload`. */
-export interface CloudWait {
-  /** The provider's own name ("OneDrive"), or `null` when Cmdr doesn't know who holds it. */
-  provider: string | null
-}
 
 /** One progress report, shaped like the backend's `ViewerPullProgress`. */
 export interface PullReport {
@@ -42,8 +37,8 @@ export function createViewerPull() {
   let active = $state(false)
   let delayPassed = $state(false)
   let progress = $state<PullReport | null>(null)
-  /** Set while a cloud provider downloads the file: who holds it, `null` when unknown. */
-  let cloud = $state<CloudWait | null>(null)
+  /** Set while a cloud provider downloads the file (or the archive it sits in). */
+  let cloud = $state<CloudDownload | null>(null)
   let lastNewsAt = $state(0)
   let clock = $state(0)
   let delayTimer: ReturnType<typeof setTimeout> | undefined
@@ -85,7 +80,7 @@ export function createViewerPull() {
     },
 
     /** The backend said the file is only in the cloud, so its provider downloads it first. */
-    cloudDownload(next: CloudWait): void {
+    cloudDownload(next: CloudDownload): void {
       if (!active) return
       cloud = next
     },
@@ -112,8 +107,8 @@ export function createViewerPull() {
       return active && delayPassed && (progress !== null || cloud !== null)
     },
 
-    /** Who's downloading the file while the open waits on a cloud provider, else `null`. */
-    get cloud(): CloudWait | null {
+    /** What downloads while the open waits on a cloud provider, else `null`. */
+    get cloud(): CloudDownload | null {
       return cloud
     },
 

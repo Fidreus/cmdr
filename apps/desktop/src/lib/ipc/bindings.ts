@@ -9755,6 +9755,23 @@ export type CloudAiConsentWriteError =
   | { kind: 'storeRefused'; detail: string }
 
 /**
+ *  A file its cloud provider downloads before Cmdr can read it, as the viewer's wait and a
+ *  pane's wait both say it: "Downloading {file_name} from {provider}" and its size. Facts, no
+ *  prose: the frontend words them.
+ */
+export type CloudDownload = {
+  // The downloading file's name: the archive's, for a folder or an entry inside one.
+  fileName: string
+  /**
+   *  Who holds it, as the person knows it ("OneDrive", "iCloud Drive"), or `None` where Cmdr
+   *  doesn't know the folder's provider.
+   */
+  provider: string | null
+  // Its size: how much downloads.
+  bytes: number
+}
+
+/**
  *  The Cmdr operation that put the item where it is, from Cmdr's own log.
  *
  *  Claimed only for the very node the operation landed: a file replaced since
@@ -28334,16 +28351,17 @@ export type ViewerBarInputs = {
 
 /**
  *  `viewer-cloud-download`: the file a viewer opens is only in the cloud (a File Provider
- *  stub, a Windows online-only placeholder), so the open waits, with no deadline, while its
- *  provider downloads it. Emitted once, to the window that asked, as the wait starts. The
- *  provider reports no bytes Cmdr could count, so there's no progress beside it.
+ *  stub, a Windows online-only placeholder), or sits inside an archive whose file is, so the
+ *  open waits, with no deadline, while its provider downloads it. Emitted once, to the window
+ *  that asked, as the wait starts. The provider reports no bytes Cmdr could count, so there's
+ *  no progress beside it, only the file's size.
  */
 export type ViewerCloudDownload = {
   /**
-   *  Who holds the file, as the person knows it ("OneDrive", "iCloud Drive"), or `None`
-   *  when Cmdr doesn't know the folder's provider.
+   *  What downloads, from whom, and how big it is: the same facts a pane's
+   *  `listing-stalled` carries, so both say it alike.
    */
-  provider: string | null
+  download: CloudDownload
 }
 
 /**

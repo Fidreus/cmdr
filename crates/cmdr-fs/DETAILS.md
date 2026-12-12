@@ -123,10 +123,12 @@ the next section.
   `docs/guides/benchmarking-file-loading.md`), `cloud_provider.rs` (macOS: which cloud provider owns a path, and what it
   can do; pure path rules, its module docs say why it's a type), `cloud_files.rs` (Windows' Cloud Files placeholder
   state, off an item's attributes and reparse tag, never by opening it; the rule is pure and pinned on every OS; and
-  `is_online_only_at`, the one cross-OS "would reading this download it?" check, `SF_DATALESS` on macOS, metadata only),
-  `validation.rs` (`NameRules`, which names a destination's filesystem takes and which it warns about, § "Name rules",
-  with `validation/platform/` for how this host's drivers write a Windows-format disk; the name and path-length limits
-  in each filesystem's unit; `ValidationError`, the typed refusal a rename's validity check carries over IPC, and
+  `is_online_only_at`, the one cross-OS "would reading this download it?" check, `SF_DATALESS` on macOS, metadata only;
+  `online_only_file_behind`, which file a read of an app path downloads first, its own or its archive's, with its size;
+  and `CloudDownload`, the facts the viewer's and a pane's download waits both show, getcmdr/cmdr#1934), `validation.rs`
+  (`NameRules`, which names a destination's filesystem takes and which it warns about, § "Name rules", with
+  `validation/platform/` for how this host's drivers write a Windows-format disk; the name and path-length limits in
+  each filesystem's unit; `ValidationError`, the typed refusal a rename's validity check carries over IPC, and
   `PortabilityWarning`, the typed warning; and `validate_plain_leaf`, the stricter check for a name somebody else chose
   for the user: no edge whitespace, control character, or invisible bidi, zero-width, or format character, so the name a
   review shows is the name that lands; a transfer's per-source names go through it), `firmlinks.rs` (`normalize_path`;

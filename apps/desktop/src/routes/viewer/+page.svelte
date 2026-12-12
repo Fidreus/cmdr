@@ -1159,7 +1159,7 @@
             pull.report(progress)
         })
         unlistenCloudDownload = await onViewerCloudDownload(getCurrentWindow(), (news) => {
-            pull.cloudDownload(news)
+            pull.cloudDownload(news.download)
         })
 
         unlistenMediaLoad = await onViewerMediaLoad(getCurrentWindow(), (load) => {
