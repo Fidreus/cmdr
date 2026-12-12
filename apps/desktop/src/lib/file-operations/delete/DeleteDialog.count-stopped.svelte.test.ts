@@ -5,11 +5,20 @@
  * "0 bytes / 0 files" with nothing saying the walk never ran, which reads as "nothing to delete".
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { ScanPreviewErrorEvent, ScanPreviewProgressEvent } from '#lib/ipc/bindings.js'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),

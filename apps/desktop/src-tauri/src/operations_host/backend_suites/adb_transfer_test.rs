@@ -829,6 +829,7 @@ async fn a_copy_preflight_onto_a_phone_nobody_dialed_says_it_is_not_connected() 
     std::fs::write(local.dir.join("photo.jpg"), b"a photo's worth of bytes").expect("seeding the local file");
 
     let refused = scan_volume_for_conflicts(
+        "adb-undialed-check".to_string(),
         phone.volume_id.clone(),
         vec![],
         phone.sdcard.to_string_lossy().into_owned(),

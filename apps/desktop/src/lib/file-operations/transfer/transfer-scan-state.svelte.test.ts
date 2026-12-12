@@ -24,7 +24,6 @@ import { createTransferScanState } from './transfer-scan-state.svelte'
 vi.mock('#lib/tauri-commands/index.js', () => ({
   startScanPreview: vi.fn(),
   cancelScanPreview: vi.fn(() => Promise.resolve()),
-  checkScanPreviewStatus: vi.fn(() => Promise.resolve(null)),
   onScanPreviewProgress: vi.fn(),
   onScanPreviewComplete: vi.fn(),
   onScanPreviewError: vi.fn(),
@@ -131,21 +130,29 @@ describe('createTransferScanState', () => {
       for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
     })
 
-    it('frees a preview whose id only lands after the dialog closed', async () => {
+    it('frees its preview by its own id once the start lands after the dialog closed', async () => {
       const preview = deferred<{ previewId: string }>()
       vi.mocked(commands.startScanPreview).mockReturnValue(preview.promise)
       registrations.resolve(undefined)
       scan.start()
       await vi.waitFor(() => {
-        expect(commands.startScanPreview).toHaveBeenCalledWith(['/src/a.txt'], 'transfer', 500, 'root', 'include')
+        expect(commands.startScanPreview).toHaveBeenCalledWith(
+          expect.any(String),
+          ['/src/a.txt'],
+          'transfer',
+          500,
+          'root',
+          'include',
+        )
       })
+      const minted = vi.mocked(commands.startScanPreview).mock.calls[0][0]
+      expect(scan.previewId, 'the id is the dialog’s own, set before the start answers').toBe(minted)
 
       close()
-      preview.resolve({ previewId: 'preview-late' })
+      preview.resolve({ previewId: minted })
 
       await expect(scan.scanStarted).resolves.toBeUndefined()
-      expect(commands.cancelScanPreview).toHaveBeenCalledWith('preview-late')
-      expect(commands.checkScanPreviewStatus).not.toHaveBeenCalled()
+      expect(commands.cancelScanPreview).toHaveBeenCalledWith(minted)
     })
   })
 
@@ -168,28 +175,31 @@ describe('createTransferScanState', () => {
       const overtaken = deferred<{ previewId: string }>()
       vi.mocked(commands.startScanPreview)
         .mockReturnValueOnce(overtaken.promise)
-        .mockResolvedValueOnce({ previewId: 'preview-current' })
+        .mockImplementationOnce((previewId) => Promise.resolve({ previewId }))
       registrations.resolve(undefined)
       scan.start()
       await vi.waitFor(() => {
         expect(commands.startScanPreview).toHaveBeenCalledOnce()
       })
+      const overtakenId = vi.mocked(commands.startScanPreview).mock.calls[0][0]
 
       setSameVolumeMove(true)
+      // The toggle frees the overtaken preview by id at once, start still in flight.
+      expect(commands.cancelScanPreview).toHaveBeenCalledWith(overtakenId)
       setSameVolumeMove(false)
       await vi.waitFor(() => {
         expect(commands.startScanPreview).toHaveBeenCalledTimes(2)
       })
+      const currentId = vi.mocked(commands.startScanPreview).mock.calls[1][0]
+      expect(currentId).not.toBe(overtakenId)
       await scan.scanStarted
-      expect(scan.previewId).toBe('preview-current')
+      expect(scan.previewId).toBe(currentId)
 
-      overtaken.resolve({ previewId: 'preview-overtaken' })
+      overtaken.resolve({ previewId: overtakenId })
       await settle()
 
-      expect(commands.cancelScanPreview).toHaveBeenCalledWith('preview-overtaken')
-      expect(commands.cancelScanPreview).not.toHaveBeenCalledWith('preview-current')
-      expect(commands.checkScanPreviewStatus).not.toHaveBeenCalledWith('preview-overtaken')
-      expect(scan.previewId).toBe('preview-current')
+      expect(commands.cancelScanPreview).not.toHaveBeenCalledWith(currentId)
+      expect(scan.previewId).toBe(currentId)
     })
   })
 })

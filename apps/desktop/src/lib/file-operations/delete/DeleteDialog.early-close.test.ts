@@ -16,6 +16,15 @@ import { mount, tick, unmount } from 'svelte'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { DeleteDialogPropsData } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import DeleteDialog from './DeleteDialog.svelte'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),
@@ -181,19 +190,22 @@ describe('DeleteDialog closed before its scan preview is under way', () => {
     for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
   })
 
-  it('frees a preview whose id only lands after the dialog closed', async () => {
+  it('frees its preview at close and again once the late start lands', async () => {
     const preview = deferred<{ previewId: string }>()
     vi.mocked(commands.startScanPreview).mockReturnValue(preview.promise)
     registrations.resolve(undefined)
     const close = await open()
     await settle()
-    expect(commands.startScanPreview).toHaveBeenCalledWith(['/src/a.txt'], 'delete', 500, 'root')
+    expect(commands.startScanPreview).toHaveBeenCalledWith('preview-1', ['/src/a.txt'], 'delete', 500, 'root')
 
     close()
-    preview.resolve({ previewId: 'preview-late' })
+    // Freed by the dialog's own id at once: the backend tombstones a preview it hasn't seen yet.
+    expect(commands.cancelScanPreview).toHaveBeenCalledWith('preview-1')
+    preview.resolve({ previewId: 'preview-1' })
     await settle()
 
     expect(rejections).toEqual([])
-    expect(commands.cancelScanPreview).toHaveBeenCalledWith('preview-late')
+    // And again once the start lands, which drops the tombstone.
+    expect(commands.cancelScanPreview).toHaveBeenCalledTimes(2)
   })
 })

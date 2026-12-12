@@ -70,13 +70,10 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
   let onlineOnlyFoundByWalk = $state<CloudOnlineOnlyExtent | null>(null)
 
   let previewId = $state<string | null>(null)
-  /** Resolves once `startScanPreview` has answered and `previewId` is set.
-   *  Confirm awaits it, for the same reason `TransferDialog` awaits
-   *  `scan.scanStarted`: dispatching with a null `previewId` leaves the
-   *  operation nothing to claim, so it re-walks the tree CONCURRENTLY with
-   *  the preview `startScan` already began, and that orphaned walk has no
-   *  owner and nothing to cancel it (teardown's cleanup is gated on
-   *  `!confirmed`, and confirming sets that before the id ever arrives). */
+  /** Resolves once `startScanPreview` has answered, so the backend holds the
+   *  preview. Confirm awaits it, for the same reason `TransferDialog` awaits
+   *  `scan.scanStarted`: an operation dispatched sooner finds nothing to claim
+   *  and re-walks the tree CONCURRENTLY with the preview `startScan` began. */
   let scanStarted: Promise<void> = Promise.resolve()
   /** Resolves once the walk has said whether anything in the selection is
    *  online-only: on the first progress tick reporting one (a hit is the whole
@@ -110,10 +107,9 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
   const scanRate = $derived(filesPerSec === null ? null : formatFilesPerSecond(filesPerSec))
   let unlisteners: UnlistenFn[] = []
 
-  /** Accepts the event if it belongs to our scan, filtering stale events from previous scans. */
+  /** Accepts the event if it belongs to our scan, filtering stale events from other scans. */
   function isOurScanEvent(eventPreviewId: string): boolean {
-    if (!previewId) previewId = eventPreviewId
-    return eventPreviewId === previewId
+    return previewId !== null && eventPreviewId === previewId
   }
 
   /** Keeps a scan listener for `cleanup`, or hands it straight back when the dialog closed while it registered. */
@@ -129,8 +125,12 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
    * are still registering. So it reads its inputs BEFORE the first await, because the getters
    * read the dialog's props, both parents (`DialogManager`, `DialogGallery`) null their props
    * object on close, and a prop read after that throws. Past each await, a closed dialog keeps
-   * nothing: late listeners go straight back, no scan starts, and a preview whose id lands
-   * after teardown is freed here, since teardown had no id to free.
+   * nothing: late listeners go straight back, no scan starts, and a preview whose start lands
+   * after teardown is freed again here, since teardown's free may have reached the backend first.
+   *
+   * The id is minted here, before the IPC, so a Cancel frees it while the start is still on its
+   * way, and the listeners match the walk's events from the first one
+   * (`transfer-scan-state.svelte.ts` says more).
    */
   async function startScan() {
     const request = {
@@ -193,9 +193,18 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
 
     // Start the scan
     isScanning = true
+    const mintedId = crypto.randomUUID()
+    previewId = mintedId
     const progressIntervalMs = getSetting('fileOperations.progressUpdateInterval')
-    const result = await startScanPreview(request.sourcePaths, 'delete', progressIntervalMs, request.sourceVolumeId)
+    const result = await startScanPreview(
+      mintedId,
+      request.sourcePaths,
+      'delete',
+      progressIntervalMs,
+      request.sourceVolumeId,
+    )
     if ('refusal' in result) {
+      previewId = null
       // Nothing was walked and no preview exists. For the home folder the dialog
       // says why and offers no Delete. Otherwise (no volume answers for the
       // source, an unplugged phone) it's a walk that stopped; the delete itself
@@ -209,11 +218,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
       settleOnlineOnlyAnswer()
       return
     }
-    if (deps.getDestroyed()) {
-      void cancelScanPreview(result.previewId)
-      return
-    }
-    previewId = result.previewId
+    if (deps.getDestroyed()) void cancelScanPreview(mintedId)
   }
 
   /** Starts the walk. Called from the dialog's `onMount`; confirm awaits `scanStarted`. */

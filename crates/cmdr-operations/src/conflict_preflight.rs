@@ -16,6 +16,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::sync::Arc;
 
 use tokio::time::Duration;
+use tokio_util::sync::CancellationToken;
 
 use cmdr_fs::deadline::{Deadline, timeout_detached_within};
 use cmdr_fs::entry::FileEntry;
@@ -54,6 +55,9 @@ pub enum VolumeScanError {
     /// The scan didn't finish inside the command's budget. ❗ It was NOT
     /// cancelled: the deadline bounds the dialog's wait, not the scan.
     TimedOut,
+    /// The dialog stopped the check (it closed, or its target changed), so
+    /// nobody wants the answer (`Operations::cancel_conflict_check`).
+    Cancelled,
     /// The scan task panicked, so no answer is coming.
     Unexpected {
         /// What the runtime reported, for the log.
@@ -95,6 +99,7 @@ impl ErrorLogText for VolumeScanError {
                 out.error(error)
             }
             Self::TimedOut => out.write_str("timed out"),
+            Self::Cancelled => out.write_str("cancelled"),
             Self::Unexpected { detail } => write!(out, "unexpected: {detail}"),
         }
     }
@@ -104,6 +109,12 @@ impl ErrorLogText for VolumeScanError {
 impl std::error::Error for VolumeScanError {}
 
 impl crate::Operations {
+    /// Stops the conflict check under `check_id`: the dialog closed, or its
+    /// target changed. A check whose IPC hasn't arrived yet stops on arrival.
+    pub fn cancel_conflict_check(&self, check_id: &str) {
+        self.stores().conflict_checks().cancel(check_id);
+    }
+
     /// The whole conflict check, under ONE wall-clock budget.
     ///
     /// The dialog says "Checking for conflicts…" while this runs, so what it owes
@@ -114,16 +125,29 @@ impl crate::Operations {
     /// than a fresh 30 s, because four legs with their own timeouts add up to a
     /// two-minute promise nobody ever wrote down.
     ///
+    /// `check_id` is the dialog's own, so [`cancel_conflict_check`](Self::cancel_conflict_check)
+    /// stops this run: between legs, and the source stats stop fanning out,
+    /// answering [`VolumeScanError::Cancelled`]. A leg already talking to a
+    /// device finishes detached, as on a timeout.
+    ///
     /// Split out from the command so a test can hand it a budget it can wait out.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the IPC command's arguments, one each, plus its budget"
+    )]
     pub async fn scan_volume_for_conflicts_within(
         &self,
         deadline: Deadline,
+        check_id: String,
         volume_id: String,
         source_items: Vec<SourceItemInput>,
         dest_path: String,
         source_volume_id: Option<String>,
         source_paths: Option<Vec<AppPathBuf>>,
     ) -> Result<Vec<ScanConflict>, VolumeScanError> {
+        // Held for the run: dropping it frees the id.
+        let registration = self.stores().conflict_checks().register(check_id);
+        let cancel = registration.token();
         log::debug!(
             target: CONFLICT_LOG_TARGET,
             // Keyed so the redactor can find it: for a network volume this is a
@@ -147,13 +171,16 @@ impl crate::Operations {
             error: VolumeError::NotFound(text.to_string()),
         };
         let resolve_path = resolve_dest_path(&drive, &dest_path).map_err(|_| no_such_place(&dest_path))?;
-        let volume = timeout_detached_within(
-            &deadline,
-            || VolumeScanError::TimedOut,
-            |detail| VolumeScanError::Unexpected { detail },
-            async move {
-                Ok::<_, VolumeScanError>(engine.host().volumes().resolve(&resolve_id, &resolve_path).await.volume)
-            },
+        let volume = unless_cancelled(
+            &cancel,
+            timeout_detached_within(
+                &deadline,
+                || VolumeScanError::TimedOut,
+                |detail| VolumeScanError::Unexpected { detail },
+                async move {
+                    Ok::<_, VolumeScanError>(engine.host().volumes().resolve(&resolve_id, &resolve_path).await.volume)
+                },
+            ),
         )
         .await
         .inspect_err(|e| log_conflict_outcome(&deadline, "couldn't reach the destination volume", e))?;
@@ -199,15 +226,24 @@ impl crate::Operations {
             // resolve below moves; the stat leg asks the cache with it.
             let stat_volume_id = src_volume_id.clone();
             let resolving = self.clone();
-            let resolved = timeout_detached_within(
-                &deadline,
-                || VolumeScanError::TimedOut,
-                |detail| VolumeScanError::Unexpected { detail },
-                async move {
-                    Ok::<_, VolumeScanError>(resolving.resolve_source_volume(&src_volume_id, first.as_deref()).await)
-                },
+            let resolved = unless_cancelled(
+                &cancel,
+                timeout_detached_within(
+                    &deadline,
+                    || VolumeScanError::TimedOut,
+                    |detail| VolumeScanError::Unexpected { detail },
+                    async move {
+                        Ok::<_, VolumeScanError>(
+                            resolving.resolve_source_volume(&src_volume_id, first.as_deref()).await,
+                        )
+                    },
+                ),
             )
             .await;
+            if let Err(VolumeScanError::Cancelled) = resolved {
+                log_cancelled(&deadline);
+                return Err(VolumeScanError::Cancelled);
+            }
             if let Ok(Some((src_volume, _))) = resolved {
                 resolved_source = Some((Arc::clone(&src_volume), paths.clone()));
                 // A sub-budget, because this leg is OPTIONAL (see the fallback
@@ -217,19 +253,36 @@ impl crate::Operations {
                 let single_source = (paths.len() == 1).then(|| paths[0].clone());
                 let stat_deadline = deadline.fraction(SOURCE_STAT_BUDGET_DIVISOR);
                 let stating = self.clone();
-                let stats = timeout_detached_within(
-                    &stat_deadline,
-                    || VolumeScanError::TimedOut,
-                    |detail| VolumeScanError::Unexpected { detail },
-                    async move {
-                        Ok::<_, VolumeScanError>(
-                            stat_source_paths(stating.host().listings(), &src_volume, &stat_volume_id, &paths).await,
-                        )
-                    },
+                // The detached task gets the token too: a cancel stops it issuing
+                // stats, ❌ not only this wait (200,000 of them ran on, #1950).
+                let stat_cancel = cancel.clone();
+                let stats = unless_cancelled(
+                    &cancel,
+                    timeout_detached_within(
+                        &stat_deadline,
+                        || VolumeScanError::TimedOut,
+                        |detail| VolumeScanError::Unexpected { detail },
+                        async move {
+                            Ok::<_, VolumeScanError>(
+                                stat_source_paths(
+                                    stating.host().listings(),
+                                    &src_volume,
+                                    &stat_volume_id,
+                                    &paths,
+                                    stat_cancel,
+                                )
+                                .await,
+                            )
+                        },
+                    ),
                 )
                 .await;
                 match stats {
                     Ok(stats) => merge_source_types_from_stats(&mut source_items, &stats, single_source.as_deref()),
+                    Err(VolumeScanError::Cancelled) => {
+                        log_cancelled(&deadline);
+                        return Err(VolumeScanError::Cancelled);
+                    }
                     // A source-side stat that doesn't come back is non-fatal: fall
                     // back to the name-only items the caller sent. Conflict
                     // detection still works by name; only the dir/size hints
@@ -250,16 +303,19 @@ impl crate::Operations {
         // Run conflict scan (now async), detached so the destination device isn't
         // left mid-transaction if the scan overruns.
         let dest_volume = Arc::clone(&volume);
-        let found = timeout_detached_within(
-            &deadline,
-            || VolumeScanError::TimedOut,
-            |detail| VolumeScanError::Unexpected { detail },
-            async move {
-                volume
-                    .scan_for_conflicts(&source_items, &dest_path)
-                    .await
-                    .map_err(|error| VolumeScanError::Volume { error })
-            },
+        let found = unless_cancelled(
+            &cancel,
+            timeout_detached_within(
+                &deadline,
+                || VolumeScanError::TimedOut,
+                |detail| VolumeScanError::Unexpected { detail },
+                async move {
+                    volume
+                        .scan_for_conflicts(&source_items, &dest_path)
+                        .await
+                        .map_err(|error| VolumeScanError::Volume { error })
+                },
+            ),
         )
         .await;
         match found {
@@ -322,10 +378,36 @@ fn drop_self_collisions(
         .collect()
 }
 
+/// Races a leg against the dialog's cancel, the cancel first when both are ready.
+async fn unless_cancelled<T>(
+    cancel: &CancellationToken,
+    leg: impl Future<Output = Result<T, VolumeScanError>>,
+) -> Result<T, VolumeScanError> {
+    tokio::select! {
+        biased;
+        () = cancel.cancelled() => Err(VolumeScanError::Cancelled),
+        answer = leg => answer,
+    }
+}
+
+/// A check the dialog stopped: nothing went wrong, so DEBUG.
+fn log_cancelled(deadline: &Deadline) {
+    log::debug!(
+        target: CONFLICT_LOG_TARGET,
+        "conflict check cancelled after {:.1}s",
+        deadline.elapsed().as_secs_f64()
+    );
+}
+
 /// The one line a check that couldn't answer leaves behind. WARN, because the
 /// dialog is about to tell the user it doesn't know what's at their destination,
-/// and that's exactly the state worth noticing in a log.
+/// and that's exactly the state worth noticing in a log. A cancel is no such
+/// state (`log_cancelled`).
 fn log_conflict_outcome(deadline: &Deadline, what: &str, e: &VolumeScanError) {
+    if matches!(e, VolumeScanError::Cancelled) {
+        log_cancelled(deadline);
+        return;
+    }
     log::warn!(
         target: CONFLICT_LOG_TARGET,
         "conflict check gave up after {:.1}s: {} ({})",
@@ -359,11 +441,14 @@ async fn stat_source_paths(
     source_volume: &Arc<dyn Volume>,
     source_volume_id: &str,
     paths: &[AppPathBuf],
+    cancel: CancellationToken,
 ) -> Vec<(AppPathBuf, FileEntry)> {
     use futures_util::stream::{self, StreamExt};
 
     let (mut stats, unanswered) = stats_from_watched_panes(listings, source_volume_id, paths);
     let stated: Vec<(AppPathBuf, FileEntry)> = stream::iter(unanswered)
+        // A cancelled check issues no further stat; the ones in flight finish.
+        .take_until(cancel.cancelled_owned())
         .map(|path| async move {
             let entry = source_volume.get_metadata(&path).await.ok()?;
             Some((path, entry))

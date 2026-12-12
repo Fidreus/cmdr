@@ -242,7 +242,7 @@ The full top-level inventory is here:
   copy's, move's, or compress's scan is done; `tree_view.rs` answers `get_transfer_tree_view` from it, and from
   `finished_trees.rs` once the operation settled (kept until its dialog releases it, or a TTL). Conflicts and overwrite:
   `conflict.rs` (policy), `conflict_preflight.rs` (the transfer dialog's BEFORE-the-write check, § "The pre-flight
-  conflict check"), `unique_name.rs` (the ` (N)` namer), `placed_entries.rs` (what the operation placed itself, which no
+  conflict check") with `conflict_checks.rs` (its cancel registry), `unique_name.rs` (the ` (N)` namer), `placed_entries.rs` (what the operation placed itself, which no
   later item of it replaces: `src/transfer/DETAILS.md` § "An item the batch itself placed"), `conflict_slot.rs` (the
   one-answer-wins slot behind `resolve_write_conflict`), `conflict_policy_cell.rs` (the policy a running copy or move
   reports, § "The live policy and the start time a row reports"), `overwrite.rs` (tests in `overwrite_tests.rs`),
@@ -887,15 +887,19 @@ there (`state_tests.rs` § "two stops racing on one intent").
 
 **Scan preview state.** `Operations::start_scan_preview` registers one entry in its engine's `ScanPreviews`
 (`scan_cache_previews.rs`, a child of `scan_cache.rs`) and spawns a walk that holds the engine until it settles. The
-entry is either in flight or settled, and a settled one carries WHY: complete (with its `CachedScanResult`), errored
-(with its message), or cancelled. `copy_files_start` / `delete_files_start` consume a completed result via `preview_id`
-in `WriteOperationConfig`, skipping a redundant scan. An entry is freed by three paths: (1)
-`take_cached_scan_result(preview_id, sources)` at op start (the consume path), (2) `cancel_scan_preview(preview_id)` on
-dialog teardown — it sets the in-flight cancel flag AND drops the entry, so a dialog dismissed after the scan completed
-doesn't leak the result — and (3) a TTL safety net: `settle_preview` first evicts settled, UNCLAIMED entries older than
-`SCAN_RESULT_TTL` (5 min). The TTL is a backstop for a caller that forgets both (1) and (2); the pure
-`expired_scan_result_ids` helper is unit-tested. A `CachedScanResult` can hold tens of thousands of `FileInfo`, so none
-of these paths is optional.
+`preview_id` is the CALLER's: the dialog mints it before it asks, so its Cancel can free the preview while the start's
+IPC (every source path, seconds at 200k files) is still on its way. A cancel for an id nothing registered leaves a
+tombstone (`cancel_unregistered`, a settled `Cancelled` entry the TTL ages out), and the late start's `register_preview`
+refuses it and walks nothing. `register_preview` also refuses an id that's already live, ❌ never overwriting a running
+walk's entry. The entry is either in flight or settled, and a settled one carries WHY: complete (with its
+`CachedScanResult`), errored (with its message), or cancelled. `copy_files_start` / `delete_files_start` consume a
+completed result via `preview_id` in `WriteOperationConfig`, skipping a redundant scan. An entry is freed by three
+paths: (1) `take_cached_scan_result(preview_id, sources)` at op start (the consume path), (2)
+`cancel_scan_preview(preview_id)` on dialog teardown — it sets the in-flight cancel flag AND drops the entry, so a
+dialog dismissed after the scan completed doesn't leak the result — and (3) a TTL safety net: `settle_preview` first
+evicts settled, UNCLAIMED entries older than `SCAN_RESULT_TTL` (5 min). The TTL is a backstop for a caller that forgets
+both (1) and (2); the pure `expired_scan_result_ids` helper is unit-tested. A `CachedScanResult` can hold tens of
+thousands of `FileInfo`, so none of these paths is optional.
 
 **The cache is bound to its request, and says so when it's incoherent.** A `preview_id` proves the frontend once asked
 for a scan. It proves nothing about WHICH scan, and three of the six consumers act on the cached file list without ever
@@ -975,8 +979,7 @@ predicts the zip's output size, shown live-ish in the dialog beside the scanned 
   **level-6** bytes, bucketed by each file's sampled compressibility class. The frontend re-scales to the user's
   selected deflate level via a baked per-class curve (`compress-estimate-scaling.ts`) with no re-scan, so moving the
   level slider updates the shown number arithmetically. Level 6 is the reference (shown value = sum of subtotals). It
-  rides `scan-preview-complete` (and the `get_scan_preview_totals` recovery path) only; while scanning the dialog shows
-  a loading affordance.
+  rides `scan-preview-complete` only; while scanning the dialog shows a loading affordance.
 - Parameters (window, budget, tiny threshold, extension table, level curve) and their measured accuracy/cost:
   `docs/notes/compress-size-estimate-spike.md`.
 
@@ -2355,6 +2358,13 @@ a set number of milliseconds. Per-test rather than per-process, so one spec's wi
 
 Distinct from `conflict.rs` (which resolves a clash a write has already hit) and from `scan.rs` / `scan_preview.rs`
 (which size a transfer rather than check for collisions).
+
+**A check the dialog no longer wants stops.** The dialog mints a check id; the command holds a
+`ConflictCheckRegistration` (`conflict_checks.rs`) for the run and passes its token in, and `cancel_conflict_check`
+(dialog closed, or target changed) cancels it. Every leg races the token (`unless_cancelled`, biased to the cancel) and
+the source-stat fan-out stops pulling new paths, answering `VolumeScanError::Cancelled`; a leg already talking to a
+device finishes detached, as on a timeout. A cancel that beats its check leaves a cancelled token the check picks up on
+arrival. A closed dialog's 200k-path check used to run on for 10.9 s beside the next one (dev log, 2026-12-12, #1950).
 
 **One budget for every leg, not one per leg.** Two volume resolves (a `.zip`-crossing path probes the network), the
 source batch stat, and the destination scan can each reach a device that has stopped answering, and each takes what's

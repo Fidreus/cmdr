@@ -86,6 +86,7 @@ mod archive_edit;
 mod cancellable;
 mod compress_estimate;
 mod conflict;
+mod conflict_checks;
 mod conflict_policy_cell;
 mod conflict_preflight;
 mod conflict_slot;
@@ -369,6 +370,8 @@ pub(crate) struct Inner {
 /// this type instead.
 pub(crate) struct EngineStores {
     previews: Arc<scan_cache::ScanPreviews>,
+    /// The transfer dialog's conflict checks in flight, so a closed dialog's stops.
+    conflict_checks: Arc<conflict_checks::ConflictChecks>,
     /// What this engine has on a disk that isn't the user's file yet. In
     /// memory until the engine's one claim points it at a data dir.
     ledger: in_flight_temps::Ledger,
@@ -388,6 +391,7 @@ impl EngineStores {
     fn new() -> Self {
         Self {
             previews: Arc::new(scan_cache::ScanPreviews::new()),
+            conflict_checks: Arc::default(),
             ledger: in_flight_temps::Ledger::new(),
             ledger_claimed: std::sync::atomic::AtomicBool::new(false),
             outages: Arc::new(transfer::volume_outage::Outages::new()),
@@ -421,6 +425,11 @@ impl EngineStores {
     /// Takes the ledger's one claim: `true` the first time, `false` ever after.
     pub(crate) fn take_ledger_claim(&self) -> bool {
         !self.ledger_claimed.swap(true, std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// The transfer dialog's conflict checks in flight.
+    pub(crate) fn conflict_checks(&self) -> &Arc<conflict_checks::ConflictChecks> {
+        &self.conflict_checks
     }
 
     /// Every scan preview this engine knows about, in flight or settled.

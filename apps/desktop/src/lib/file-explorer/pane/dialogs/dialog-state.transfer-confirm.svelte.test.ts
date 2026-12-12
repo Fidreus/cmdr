@@ -32,6 +32,15 @@ import { createDialogState } from './dialog-state.svelte'
 import type { TransferConfirmPayload, TransferConfirmer } from './dialog-props'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import type { FilePaneAPI } from '../types'
+import { pinMintedIds, unpinMintedIds } from '#lib/file-operations/test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/tauri-commands/index.js')>()),
@@ -40,11 +49,11 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   getVolumeSpace: vi.fn(() => Promise.resolve({ data: null, timedOut: false })),
   startScanPreview: vi.fn(),
   cancelScanPreview: vi.fn(() => Promise.resolve()),
-  checkScanPreviewStatus: vi.fn(() => Promise.resolve(null)),
   onScanPreviewProgress: vi.fn(),
   onScanPreviewComplete: vi.fn(),
   onScanPreviewError: vi.fn(),
   onScanPreviewCancelled: vi.fn(),
+  cancelConflictCheck: vi.fn(() => Promise.resolve()),
   scanVolumeForConflicts: vi.fn(() => Promise.resolve([])),
   pathExistsChecked: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
@@ -307,7 +316,7 @@ describe('an MCP confirm on the transfer dialog', () => {
     for (const unlisten of unlistens) expect(unlisten).toHaveBeenCalledOnce()
   })
 
-  it('waits for a preview id still on its way, and hands it over uncancelled', async () => {
+  it('waits for a preview start still on its way, and hands the dialog’s id over uncancelled', async () => {
     const preview = deferred<{ previewId: string }>()
     vi.mocked(commands.startScanPreview).mockReturnValue(preview.promise)
     registrations.resolve(undefined)
@@ -325,7 +334,7 @@ describe('an MCP confirm on the transfer dialog', () => {
 
     expect(rejections).toEqual([])
     expect(onDismissAll).not.toHaveBeenCalled()
-    expect(dialogs.transferProgressProps?.previewId).toBe('preview-late')
+    expect(dialogs.transferProgressProps?.previewId).toBe('preview-1')
     expect(commands.cancelScanPreview).not.toHaveBeenCalled()
   })
 
@@ -359,7 +368,7 @@ describe('an MCP confirm on the transfer dialog', () => {
     registrations.resolve(undefined)
     const { dialogs, target } = openTransferDialog('compress')
     await vi.waitFor(() => {
-      expect(commands.checkScanPreviewStatus).toHaveBeenCalledWith('preview-1')
+      expect(commands.startScanPreview).toHaveBeenCalled()
     })
 
     confirmFromMcp(dialogs)
@@ -373,7 +382,7 @@ describe('an MCP confirm on the transfer dialog', () => {
     registrations.resolve(undefined)
     const { dialogs, target, onDismissAll } = openTransferDialog()
     await vi.waitFor(() => {
-      expect(commands.checkScanPreviewStatus).toHaveBeenCalledWith('preview-1')
+      expect(commands.startScanPreview).toHaveBeenCalled()
     })
 
     target.querySelector<HTMLButtonElement>('.btn-primary')?.click()
@@ -397,7 +406,7 @@ describe('an MCP confirm on the transfer dialog', () => {
     registrations.resolve(undefined)
     const { dialogs, target, onDismissAll } = openTransferDialog()
     await vi.waitFor(() => {
-      expect(commands.checkScanPreviewStatus).toHaveBeenCalledWith('preview-1')
+      expect(commands.startScanPreview).toHaveBeenCalled()
     })
     // Catches a progress dialog that mounts and unmounts between two checks.
     let progressDialogSeen = false

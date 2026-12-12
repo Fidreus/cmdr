@@ -2,12 +2,17 @@
 import { vi, expect, beforeEach, afterEach } from 'vitest'
 import { mount, unmount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { VolumeConflictInfo } from '#lib/tauri-commands/index.js'
 import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 
 export const startScanPreviewMock = vi.mocked(commands.startScanPreview)
 export const cancelScanPreviewMock = vi.mocked(commands.cancelScanPreview)
+export const cancelConflictCheckMock = vi.mocked(commands.cancelConflictCheck)
+
+/** The id the dialog mints for its preview in these tests (`../test-minted-ids.ts`). */
+export const MINTED_ID = 'preview-1'
 export const estimateOperationCostMock = vi.mocked(commands.estimateOperationCost)
 
 // Captured scan-preview-complete callback, so a test can decide WHEN the
@@ -97,12 +102,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
   getVolumeSpace: vi.fn(() => Promise.resolve({ data: { totalBytes: 1_073_741_824, availableBytes: 524_288_000 } })),
-  startScanPreview: vi.fn(() => Promise.resolve({ previewId: 'preview-1' })),
+  // Echoes the caller's id, as the backend does.
+  startScanPreview: vi.fn((previewId: string) => Promise.resolve({ previewId })),
   cancelScanPreview: vi.fn(() => Promise.resolve()),
-  // Returns null so the dialog keeps waiting on the (captured) complete event
-  // instead of hydrating from cached totals — lets a test hold the byte scan
-  // open while the conflict check resolves.
-  checkScanPreviewStatus: vi.fn(() => Promise.resolve(null)),
+  cancelConflictCheck: vi.fn(() => Promise.resolve()),
   onScanPreviewProgress: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewComplete: vi.fn((cb: (e: ScanCompleteEvent) => void) => {
     scanCompleteCb = cb
@@ -113,6 +116,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onScanPreviewError: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
   scanVolumeForConflicts: (
+    _checkId: string,
     volumeId: string,
     sourceItems: unknown[],
     destPath: string,
@@ -318,14 +322,17 @@ beforeEach(() => {
   localMoveIsRenameMock.mockReset()
   localMoveIsRenameMock.mockResolvedValue(false)
   startScanPreviewMock.mockClear()
-  startScanPreviewMock.mockResolvedValue({ previewId: 'preview-1' })
+  startScanPreviewMock.mockImplementation((previewId) => Promise.resolve({ previewId }))
   cancelScanPreviewMock.mockClear()
+  cancelConflictCheckMock.mockClear()
+  pinMintedIds(MINTED_ID)
   document.body.innerHTML = ''
 })
 
 afterEach(async () => {
   await Promise.all(cleanupDialogs.splice(0).map((cleanup) => cleanup()))
   document.body.innerHTML = ''
+  unpinMintedIds()
 })
 
 /** A promise plus its resolver, so a test decides exactly when an async

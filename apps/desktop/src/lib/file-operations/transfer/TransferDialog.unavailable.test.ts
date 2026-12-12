@@ -10,11 +10,20 @@
  * conflicts" is what the same UI says when the destination is genuinely empty.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 const startScanPreviewMock = vi.mocked(commands.startScanPreview)
 
@@ -45,6 +54,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     })
   }),
   onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
+  cancelConflictCheck: vi.fn(() => Promise.resolve()),
   scanVolumeForConflicts: () => scanVolumeForConflictsMock(),
   pathExistsChecked: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),

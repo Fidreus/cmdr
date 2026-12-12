@@ -23,6 +23,11 @@
  * them the filter goes inert, the count comes back, and the radios with it —
  * pinned by `transfer-conflict-check.svelte.test.ts`.
  *
+ * A check nobody wants any more is STOPPED on the backend, not only ignored: `reset()` (the
+ * target changed) and `cancel()` (the dialog closed) cancel the live check by the id this side
+ * minted for it (`cancelConflictCheck`). A closed dialog's check over 200,000 sources used to
+ * keep stating them for 10.9 s beside the next dialog's (#1950).
+ *
  * The factory takes its reactive inputs via getter callbacks (matching the
  * codebase's factory pattern) and exposes state through getters the dialog reads
  * in its markup.
@@ -30,6 +35,7 @@
 
 import {
   scanVolumeForConflicts,
+  cancelConflictCheck,
   type KnownClash,
   type SourceItemInput,
   type VolumeConflictInfo,
@@ -98,9 +104,30 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
   let status = $state<'idle' | 'checking' | 'answered' | 'unknown'>('idle')
 
   let checkSeq = 0
+  /** The id of the check the backend is running for us, or `null`. */
+  let liveCheckId: string | null = null
+
+  /** Stops the backend's live check, if any. Its answer (`cancelled`) is ignored by `checkSeq`. */
+  function stopLiveCheck(): void {
+    if (liveCheckId === null) return
+    void cancelConflictCheck(liveCheckId)
+    liveCheckId = null
+  }
+
+  /** The check under `checkId` answered (or threw): nothing is left to stop. */
+  function forgetLiveCheck(checkId: string): void {
+    if (liveCheckId === checkId) liveCheckId = null
+  }
+
+  /** Stops the check for good: the dialog is closing. */
+  function cancel(): void {
+    checkSeq++
+    stopLiveCheck()
+  }
 
   function reset(): void {
     checkSeq++
+    stopLiveCheck()
     totalConflictCount = 0
     mergeFolderCount = 0
     hasTypeMismatchConflict = false
@@ -114,6 +141,8 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
     if (deps.getDestroyed() || status !== 'idle') return
 
     const seq = ++checkSeq
+    const checkId = crypto.randomUUID()
+    liveCheckId = checkId
     status = 'checking'
     // Build source item info from the source paths. We extract the
     // filename from each path for name matching. The real per-item
@@ -139,6 +168,7 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
       // unambiguously as "the call never came back".
       foundConflicts = await withTimeout(
         scanVolumeForConflicts(
+          checkId,
           deps.getSelectedVolumeId(),
           sourceItems,
           deps.getEditedPath(),
@@ -149,6 +179,9 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
         null,
       )
     } catch (err) {
+      forgetLiveCheck(checkId)
+      // Stopped on purpose (`reset` / `cancel`): nobody wants the answer, and nothing went wrong.
+      if (seq !== checkSeq || deps.getDestroyed()) return
       // The volume couldn't answer: slow, disconnected, or refusing. It doesn't
       // block the transfer (the backend arbitrates every clash it meets at write
       // time), but it must NOT be recorded as an answer: "no conflicts found" and
@@ -156,9 +189,10 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
       // their files. The dialog says so on screen, so this is a warn: at error
       // level, every unreachable volume filed an error report.
       deps.log.warn('Could not check for conflicts: {error}', { error: err })
-      if (seq === checkSeq && !deps.getDestroyed()) status = 'unknown'
+      status = 'unknown'
       return
     }
+    forgetLiveCheck(checkId)
     if (seq !== checkSeq || deps.getDestroyed()) return
     if (foundConflicts === null) {
       deps.log.warn('The conflict check did not come back within {ms}ms', { ms: CONFLICT_CHECK_TIMEOUT_MS })
@@ -213,6 +247,7 @@ export function createTransferConflictCheck(deps: TransferConflictCheckDeps) {
   return {
     check,
     reset,
+    cancel,
     get totalConflictCount() {
       return totalConflictCount
     },

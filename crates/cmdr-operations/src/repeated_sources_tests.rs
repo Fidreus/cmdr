@@ -11,6 +11,7 @@ use std::time::Duration;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, wait_until_async};
 use cmdr_operation_log::types::Initiator;
+use uuid::Uuid;
 
 use super::event_sinks::{CollectorEventSink, CollectorScanPreviewSink, OperationEventSink, ScanPreviewEventSink};
 use super::testing::{TestOperations, app_path_of, app_paths_of};
@@ -150,6 +151,7 @@ async fn the_preview_counts_a_repeated_path_once() {
     let started = engine
         .start_scan_preview(
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
+            Uuid::new_v4().to_string(),
             app_paths_of(repeated(&files)),
             None,
             "root".into(),
@@ -184,6 +186,7 @@ async fn the_conflict_check_reports_a_repeated_item_once() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             cmdr_fs::deadline::Deadline::new(WAIT),
+            String::from("test-check"),
             "root".into(),
             vec![
                 item("a.eml"),

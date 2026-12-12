@@ -156,11 +156,11 @@ describe('commands.cancelWriteOperation', () => {
 })
 
 describe('commands.scanVolumeForConflicts', () => {
-  // Five positional args, the last two added to let the backend resolve real
+  // Six positional args (the check's own id first), the last two added to let the backend resolve real
   // per-item types/sizes from the source volume. Pin the ordering so a future
   // arg swap (sourceVolumeId ↔ sourcePaths, or either landing in destPath)
   // fails loudly rather than silently degrading the dir-merge classification.
-  it('sends all five args in order with the source-resolution pair populated', async () => {
+  it('sends all six args in order with the source-resolution pair populated', async () => {
     const ipc = installIpcMock()
     ipc.mock('scan_volume_for_conflicts', () => [])
 
@@ -170,9 +170,10 @@ describe('commands.scanVolumeForConflicts', () => {
     const sourceVolumeId = 'root'
     const sourcePaths = ['/Users/test/photos']
 
-    await commands.scanVolumeForConflicts(volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths)
+    await commands.scanVolumeForConflicts('check-1', volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths)
 
     expect(ipc.lastCall('scan_volume_for_conflicts')?.payload).toEqual({
+      checkId: 'check-1',
       volumeId,
       sourceItems,
       destPath,
@@ -185,9 +186,10 @@ describe('commands.scanVolumeForConflicts', () => {
     const ipc = installIpcMock()
     ipc.mock('scan_volume_for_conflicts', () => [])
 
-    await commands.scanVolumeForConflicts('ext', [], '/dest', null, null)
+    await commands.scanVolumeForConflicts('check-1', 'ext', [], '/dest', null, null)
 
     expect(ipc.lastCall('scan_volume_for_conflicts')?.payload).toEqual({
+      checkId: 'check-1',
       volumeId: 'ext',
       sourceItems: [],
       destPath: '/dest',

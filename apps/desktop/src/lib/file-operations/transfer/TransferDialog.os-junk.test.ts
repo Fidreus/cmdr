@@ -6,13 +6,22 @@
  * unit-tested in `os-junk-files.test.ts`; which names match is the backend's.
  */
 
-import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
+import { describe, it, expect, vi, beforeEach, onTestFinished, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import type { TransferConfirmPayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import * as commands from '#lib/tauri-commands/index.js'
 import type { openSettingsWindow } from '#lib/settings/settings-window.js'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 const settingsState: { osJunk: unknown } = { osJunk: 'ask' }
 const setSettingMock = vi.fn<(id: string, value: unknown) => void>()
@@ -37,6 +46,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onScanPreviewComplete: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewError: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
+  cancelConflictCheck: vi.fn(() => Promise.resolve()),
   scanVolumeForConflicts: vi.fn(() => Promise.resolve([])),
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationWriteAccess: vi.fn(() => Promise.resolve({ kind: 'unknown' })),
@@ -117,7 +127,7 @@ function confirmButton(target: HTMLElement): HTMLButtonElement {
 
 /** The `osJunkFiles` argument of every `startScanPreview` call so far. */
 function walkedWith(): unknown[] {
-  return startScanPreviewMock.mock.calls.map((call) => call[4])
+  return startScanPreviewMock.mock.calls.map((call) => call[5])
 }
 
 beforeEach(() => {

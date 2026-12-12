@@ -288,6 +288,9 @@ pub async fn destination_root_echo(dest_volume_id: String, dest_path: String) ->
 #[tauri::command]
 #[specta::specta]
 pub async fn scan_volume_for_conflicts(
+    // Minted by the dialog, so it can stop this check by id (`cancel_conflict_check`)
+    // when it closes or its target changes, even before this call arrives.
+    check_id: String,
     volume_id: String,
     source_items: Vec<SourceItemInput>,
     dest_path: String,
@@ -311,6 +314,7 @@ pub async fn scan_volume_for_conflicts(
     engine
         .scan_volume_for_conflicts_within(
             Deadline::new(CONFLICT_CHECK_BUDGET),
+            check_id,
             volume_id,
             source_items,
             dest_path,
@@ -318,6 +322,18 @@ pub async fn scan_volume_for_conflicts(
             source_paths,
         )
         .await
+}
+
+/// Stops the dialog's conflict check under `check_id`: the dialog closed, or its
+/// target changed and a new check replaced it. A check still on its way stops
+/// as it arrives.
+#[tauri::command]
+#[specta::specta]
+pub fn cancel_conflict_check(check_id: String) {
+    // Before `install` no check can be running.
+    if let Ok(engine) = operations() {
+        engine.cancel_conflict_check(&check_id);
+    }
 }
 
 #[cfg(test)]

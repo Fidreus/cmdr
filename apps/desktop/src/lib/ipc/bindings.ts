@@ -1840,6 +1840,7 @@ export const commands = {
    *  (enabling MTP and other non-local volumes). Otherwise, uses `std::fs` for local scanning.
    */
   startScanPreview: (
+    previewId: string,
     sources: string[],
     sourceVolumeId: string | null,
     progressIntervalMs: number | null,
@@ -1855,38 +1856,16 @@ export const commands = {
       | null,
   ) =>
     typedError<ScanPreviewStartResult, ScanPreviewRefusal>(
-      __TAURI_INVOKE('start_scan_preview', { sources, sourceVolumeId, progressIntervalMs, purpose, osJunkFiles }),
+      __TAURI_INVOKE('start_scan_preview', {
+        previewId,
+        sources,
+        sourceVolumeId,
+        progressIntervalMs,
+        purpose,
+        osJunkFiles,
+      }),
     ),
   cancelScanPreview: (previewId: string) => __TAURI_INVOKE<void>('cancel_scan_preview', { previewId }),
-  /**
-   *  Returns the cached totals from a completed scan preview, or `null` while the
-   *  scan is still running / cancelled / errored. The FE uses the presence of a
-   *  value both as a "scan done" signal and to repopulate display state when its
-   *  listeners missed the events (a watcher-backed oracle can finish before the
-   *  FE finishes the `startScanPreview()` IPC round-trip).
-   */
-  checkScanPreviewStatus: (previewId: string) =>
-    __TAURI_INVOKE<{
-      filesTotal: number
-      dirsTotal: number
-      bytesTotal: number
-      /**
-       *  `du`-equivalent source footprint (hardlinks counted once). See
-       *  `ScanPreviewCompleteEvent::dedup_bytes_total`.
-       */
-      dedupBytesTotal: number
-      /**
-       *  Estimated compressed size, mirroring
-       *  `ScanPreviewCompleteEvent::estimated_compressed_bytes`, so the recovery
-       *  path (`check_scan_preview_status`) hydrates the estimate too when the FE
-       *  missed the complete event. `None` for non-compress or remote scans.
-       */
-      estimatedCompressedBytes?: CompressedSizeEstimate | null
-      // Mirrors `ScanPreviewCompleteEvent::name_portability`.
-      namePortability?: NamePortabilityTally | null
-      // Mirrors `ScanPreviewCompleteEvent::unknown_length_files`.
-      unknownLengthFiles?: number
-    } | null>('check_scan_preview_status', { previewId }),
   /**
    *  In Stop mode, the operation pauses on conflict and waits for this call to
    *  proceed. The `write-conflict` event reaches every webview, so several
@@ -2317,6 +2296,7 @@ export const commands = {
    *  which is what a test hands a budget it can wait out.
    */
   scanVolumeForConflicts: (
+    checkId: string,
     volumeId: string,
     sourceItems: SourceItemInput[],
     destPath: string,
@@ -2324,8 +2304,21 @@ export const commands = {
     sourcePaths: string[] | null,
   ) =>
     typedError<ScanConflict[], VolumeScanError>(
-      __TAURI_INVOKE('scan_volume_for_conflicts', { volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths }),
+      __TAURI_INVOKE('scan_volume_for_conflicts', {
+        checkId,
+        volumeId,
+        sourceItems,
+        destPath,
+        sourceVolumeId,
+        sourcePaths,
+      }),
     ),
+  /**
+   *  Stops the dialog's conflict check under `check_id`: the dialog closed, or its
+   *  target changed and a new check replaced it. A check still on its way stops
+   *  as it arrives.
+   */
+  cancelConflictCheck: (checkId: string) => __TAURI_INVOKE<void>('cancel_conflict_check', { checkId }),
   /**
    *  Whether the transfer dialog's destination folder takes writes, for the notice
    *  under its path box. Resolved and anchored the way the copy op does it
@@ -22582,35 +22575,6 @@ export type ScanPreviewStartResult = {
   previewId: string
 }
 
-/**
- *  Cached scan-preview totals, returned by `check_scan_preview_status` when the
- *  scan has already completed. Lets the FE recover from a race where events
- *  fired between IPC dispatch and listener registration (the watcher-backed
- *  oracle can finish a scan in ~5 ms, so the FE sometimes registers its
- *  listeners too late and never sees the progress/complete events).
- */
-export type ScanPreviewTotals = {
-  filesTotal: number
-  dirsTotal: number
-  bytesTotal: number
-  /**
-   *  `du`-equivalent source footprint (hardlinks counted once). See
-   *  `ScanPreviewCompleteEvent::dedup_bytes_total`.
-   */
-  dedupBytesTotal: number
-  /**
-   *  Estimated compressed size, mirroring
-   *  `ScanPreviewCompleteEvent::estimated_compressed_bytes`, so the recovery
-   *  path (`check_scan_preview_status`) hydrates the estimate too when the FE
-   *  missed the complete event. `None` for non-compress or remote scans.
-   */
-  estimatedCompressedBytes?: CompressedSizeEstimate | null
-  // Mirrors `ScanPreviewCompleteEvent::name_portability`.
-  namePortability?: NamePortabilityTally | null
-  // Mirrors `ScanPreviewCompleteEvent::unknown_length_files`.
-  unknownLengthFiles?: number
-}
-
 // Progress event during scanning phase (emitted in dry-run mode).
 export type ScanProgressEvent = {
   operationId: string
@@ -29492,6 +29456,11 @@ export type VolumeScanError =
    *  cancelled: the deadline bounds the dialog's wait, not the scan.
    */
   | { type: 'timedOut' }
+  /**
+   *  The dialog stopped the check (it closed, or its target changed), so
+   *  nobody wants the answer (`Operations::cancel_conflict_check`).
+   */
+  | { type: 'cancelled' }
   // The scan task panicked, so no answer is coming.
   | {
       type: 'unexpected'

@@ -395,7 +395,6 @@ export {
   listen,
   startScanPreview,
   cancelScanPreview,
-  checkScanPreviewStatus,
   onScanPreviewProgress,
   onScanPreviewComplete,
   onScanPreviewError,
@@ -860,6 +859,7 @@ export {
   renameByMove,
   compressFiles,
   scanVolumeForConflicts,
+  cancelConflictCheck,
   destinationWriteAccess,
   destinationRootEcho,
 } from './mtp'

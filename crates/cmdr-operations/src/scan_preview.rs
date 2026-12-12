@@ -43,16 +43,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use uuid::Uuid;
-
 use super::Operations;
 use super::event_sinks::ScanPreviewEventSink;
 use super::scan_cache::{ScanOutcome, ScanPreviews};
 use super::scan_watchdog::{SCAN_INACTIVITY_LIMIT, ScanTarget, ScanWatchdog};
 use super::state::ScanPreviewState;
 use super::types::{
-    ScanPreviewErrorEvent, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, ScanPreviewTotals,
-    WriteOperationError,
+    ScanPreviewErrorEvent, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, WriteOperationError,
 };
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::Volume;
@@ -73,7 +70,12 @@ pub(super) use volume::run_volume_scan_preview;
 
 impl Operations {
     /// Starts a scan preview for the Copy dialog, reporting through `events`.
-    /// Returns a preview_id that can be used to cancel or to pass to copy_files.
+    /// Returns the preview_id, which the operation names to consume the walk.
+    ///
+    /// `preview_id` is the CALLER's: the dialog mints it before it asks, so its
+    /// Cancel can free the preview by id while this call is still on its way
+    /// (`cancel_scan_preview`). A cancel that lands first leaves a tombstone, and
+    /// this start then walks nothing (`ScanPreviews::register_preview`).
     ///
     /// When `source_volume` is provided, uses `Volume::scan_for_copy()` instead of `std::fs`,
     /// enabling MTP and other non-local volumes to produce scan previews.
@@ -93,11 +95,12 @@ impl Operations {
     /// when the person flips it. A delete passes `Include`.
     #[allow(
         clippy::too_many_arguments,
-        reason = "the IPC command's arguments, one each: what to walk, where, how often to report, and what for"
+        reason = "the IPC command's arguments, one each: which preview, what to walk, where, how often to report, and what for"
     )]
     pub fn start_scan_preview(
         &self,
         events: Arc<dyn ScanPreviewEventSink>,
+        preview_id: String,
         sources: Vec<AppPathBuf>,
         source_volume: Option<Arc<dyn Volume>>,
         source_volume_id: String,
@@ -119,7 +122,6 @@ impl Operations {
                 relation: hit.relation,
             });
         }
-        let preview_id = Uuid::new_v4().to_string();
         let preview_id_clone = preview_id.clone();
         // `None` means "walk the local disk". A host with no local disk (the browser
         // demo) walks the volume its id names instead.
@@ -138,9 +140,19 @@ impl Operations {
             os_junk,
         });
 
-        self.stores()
+        if !self
+            .stores()
             .previews()
-            .register_preview(preview_id.clone(), Arc::clone(&state));
+            .register_preview(preview_id.clone(), Arc::clone(&state))
+        {
+            // Cancelled before it got here (the dialog closed while this call was
+            // in flight): there's nobody to walk for.
+            log::debug!(
+                target: "cmdr_operations",
+                "scan preview {preview_id} was cancelled before it started; walking nothing"
+            );
+            return Ok(ScanPreviewStartResult { preview_id });
+        }
 
         // Bounds the walk by INACTIVITY and narrates it in the log. Started here,
         // before either worker spawns, so a walk that wedges on its very first
@@ -226,12 +238,11 @@ impl Operations {
     }
 
     /// Returns the cached totals from a completed scan preview, or `None` if the
-    /// scan is still running, was cancelled, or errored. The FE uses this both to
-    /// know whether the scan is done AND to recover its display state when the
-    /// scan-preview events fired before listeners were attached (a real race
-    /// surfaced by the watcher-backed oracle, which can complete a scan in
-    /// ~5 ms — faster than the FE's `await startScanPreview()` IPC round-trip).
-    pub fn get_scan_preview_totals(&self, preview_id: &str) -> Option<ScanPreviewTotals> {
+    /// scan is still running, was cancelled, or errored. Test-only: the dialog
+    /// mints its preview id before the start, so its listeners never miss an
+    /// event and need no recovery read.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn get_scan_preview_totals(&self, preview_id: &str) -> Option<super::types::ScanPreviewTotals> {
         self.stores().previews().cached_scan_totals(preview_id)
     }
 
@@ -256,6 +267,11 @@ impl Operations {
                 target: "cmdr_operations",
                 "scan preview {preview_id} is owned by operation {owner}; leaving it to its operation"
             );
+            return;
+        }
+        // Nothing registered yet: the start is still on its way (the dialog mints
+        // the id before it asks). Leave a tombstone so it walks nothing.
+        if previews.cancel_unregistered(preview_id) {
             return;
         }
         if let Some(state) = previews.in_flight_state(preview_id) {

@@ -22,6 +22,15 @@ import type { OperationSnapshot } from '#lib/ipc/bindings.js'
 import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
 import { startScanPreview } from '#lib/tauri-commands/index.js'
 import DeleteDialog from './DeleteDialog.svelte'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 const { scanProgress, queueRows } = vi.hoisted(() => ({
   scanProgress: { emit: null as ((event: Record<string, unknown>) => void) | null },

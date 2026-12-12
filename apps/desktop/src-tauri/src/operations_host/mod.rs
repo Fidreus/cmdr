@@ -181,8 +181,8 @@ pub(crate) fn refuse_instant_not_installed(_: NotInstalled) -> cmdr_operations::
 /// couldn't start), so it never spins.
 pub(crate) fn refuse_scan_preview_not_installed(
     events: &dyn cmdr_operations::ScanPreviewEventSink,
+    preview_id: String,
 ) -> cmdr_operations::ScanPreviewStartResult {
-    let preview_id = uuid::Uuid::new_v4().to_string();
     events.emit_error(cmdr_operations::ScanPreviewErrorEvent {
         preview_id: preview_id.clone(),
         message: "the write engine isn't ready yet".to_string(),

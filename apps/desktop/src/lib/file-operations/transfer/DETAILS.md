@@ -851,30 +851,38 @@ human can't select `skip` while the check is running — the policy radios live 
 preset waits for those radios too. Only a `dialog_confirm` naming `skip_all` can get there first, and it costs that
 operation the head start.
 
-**What still gets awaited on every path:** `scan.scanStarted`. Dropping it is a three-part failure, not a missing id.
-The operation would dispatch with nothing to claim, fall into the backend's miss case, and re-walk the tree CONCURRENTLY
-with the preview this dialog already started — the exact contention the backend's wait exists to prevent, and worst on
-MTP and SMB. The orphaned preview would also have no owner and nothing to cancel it, because the `confirmed` guard keeps
-`handleCancel` away from `freeAndCleanup()`, so its result would sit until a TTL sweep. `DeleteDialog` awaits its own
-`scanStarted` for the same three reasons. The IPC only mints a UUID, registers the preview, and spawns the walk on a
-background thread (`crates/cmdr-operations/src/scan_preview.rs`), so it never waits on the walk or a wedged share. It
-still grows with the selection: every source path rides the argument and is checked per path, so at 200,000 paths it
-took roughly 4–8 s on a busy machine (2026-12-12 QA, #1946), which is why a confirm can sit pending for that long.
+**What still gets awaited on every path:** `scan.scanStarted`, so the backend holds the preview before an operation
+names it. Dispatching sooner, the operation would find nothing to claim, fall into the backend's miss case, and re-walk
+the tree CONCURRENTLY with the preview this dialog already started: the exact contention the backend's wait exists to
+prevent, and worst on MTP and SMB. `DeleteDialog` awaits its own `scanStarted` for the same reason. The IPC registers
+the preview and spawns the walk on a background thread (`crates/cmdr-operations/src/scan_preview.rs`), but it carries
+every source path, so at 200,000 paths it took roughly 4–8 s on a busy machine (2026-12-12 QA, #1946).
 
-**The honest pending state.** `confirmPending` (a `$state`, unlike the plain `confirmed`) disables BOTH footer buttons
+**The preview id is the dialog's own.** `startScan` mints it (`crypto.randomUUID()`) and sets `previewId` BEFORE the
+IPC, so the listeners match the walk's events from the first one (no recovery read after the IPC returns), and a Cancel
+can free the preview by id while the start is still on its way. The backend reads a cancel that beat its start as a
+tombstone, and the late start walks nothing (`ScanPreviews::register_preview`).
+
+**Cancel, ×, and Escape stay live while a confirm is pending.** `handleCancel` sets `cancelled`, frees the preview, and
+closes; the pending confirm wakes from `scanStarted`, sees `cancelled` (or `destroyed`), and dispatches NOTHING. ❌ A
+cancelled confirm never dispatches: that's the data-safety line. Only `dispatched` (set right before `onConfirm`) makes
+`handleCancel` a no-op and teardown keep the preview, because the operation owns it from then on. `confirmed` only stops
+a second confirm and keeps the scan effects from restarting a walk.
+
+**The honest pending state.** `confirmPending` (a `$state`, unlike the plain `confirmed`) disables the confirm buttons
 and renders a decorative `<Spinner size="sm" />` next to the unchanged `confirmLabel` for however long a path does
-await. The spinner carries no `label`, so it's `aria-hidden` and the button's accessible name stays exactly the label —
-deliberately, so the pending state costs no new catalog key, no nine-locale translation, and no a11y assertion.
+await. The spinner carries no `label`, so it's `aria-hidden` and the button's accessible name stays exactly the label:
+the pending state costs no new catalog key and no a11y assertion. Cancel is never disabled by it.
 
-**`handleCancel` returns early when `confirmed`.** Disabling the footer's Cancel is cosmetic, not the protection: the
-`×` in the dialog chrome and the Escape key both reach `ModalDialog`'s `onclose` (= `handleCancel`) whatever the footer
-looks like. Without the guard, closing during an in-flight confirm runs `scan.freeAndCleanup()` and cancels the preview
-out from under the pending `onConfirm` — the progress dialog then opens onto a dead preview. The test drives the `×` for
-exactly that reason; asserting through the disabled Cancel would cover nothing.
+**The conflict check is stopped, not only ignored.** Each check mints an id; `reset()` (the target changed) and
+`cancel()` (teardown) send `cancelConflictCheck(id)`, and the backend's check answers `cancelled` at its next leg and
+stops fanning out source stats (`crates/cmdr-operations/src/conflict_checks.rs`). A closed dialog's 200k-path check used
+to run on for 10.9 s beside the next one.
 
 Pinned by `TransferDialog.test.ts` § "confirm without waiting for the conflict check": a pending check doesn't block a
 `stop`-policy confirm or a same-volume move, `skip` still waits and still forwards the names, the button disables and
-shows a spinner while genuinely pending, and Cancel during a pending confirm frees nothing.
+shows a spinner while genuinely pending, and Cancel, ×, or Escape during a pending confirm closes and dispatches
+nothing.
 
 ### `data-scan-state` marker on the tallies element
 

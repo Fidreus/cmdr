@@ -7,12 +7,21 @@
  * unit-tested in `remembered-conflict-policy.test.ts`.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import TransferDialog from './TransferDialog.svelte'
 import type { VolumeConflictInfo } from '#lib/tauri-commands/index.js'
 import type { ConflictResolution } from '#lib/file-explorer/types.js'
 import type { TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 const POLICY_SETTING = 'fileOperations.defaultConflictPolicy'
 
@@ -39,6 +48,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onScanPreviewComplete: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewError: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewCancelled: vi.fn(() => Promise.resolve(() => {})),
+  cancelConflictCheck: vi.fn(() => Promise.resolve()),
   scanVolumeForConflicts: () => scanVolumeForConflictsMock(),
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationWriteAccess: vi.fn(() => Promise.resolve({ kind: 'unknown' })),
