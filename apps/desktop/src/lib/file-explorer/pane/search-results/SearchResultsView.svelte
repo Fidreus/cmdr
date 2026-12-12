@@ -40,6 +40,7 @@
     import { boundShortcuts } from '#lib/shortcuts/index.js'
     import type { SearchResultEntry } from '#lib/ipc/bindings.js'
     import type { ListViewAPI } from '../types'
+    import type { SelectionReader } from '../../selection/index-selection.svelte'
 
     interface Props {
         /** Full pane path, expected shape `search-results://<id>`. */
@@ -51,7 +52,7 @@
          * `FilePane.selection` state with normal panes; indices are 0-based (no `..`
          * row). Drives source-side copy / move / cut / delete.
          */
-        selectedIndices?: Set<number>
+        selectedIndices?: SelectionReader
         /** Called when the user activates a row (Enter / double-click). */
         onNavigate: (entry: FileEntry) => void
         /**

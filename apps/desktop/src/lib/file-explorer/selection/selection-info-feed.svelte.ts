@@ -54,6 +54,8 @@ export interface SelectionInfoFeedDeps {
   getSelectedIndices: () => number[]
   /** How many rows are selected. The stats refetch tracks this, not the indices. */
   getSelectionSize: () => number
+  /** Every row is selected (⌘A): the stats IPC gets a flag instead of every index. */
+  getIsAllSelected?: () => boolean
   /** Push pane state to MCP (debounced by the caller) after a cursor move. */
   syncMcp: () => void
   /**
@@ -193,6 +195,10 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
     }
 
     try {
+      if (deps.getIsAllSelected?.() === true) {
+        stats = await getListingStats(listingId, deps.getIncludeHidden(), undefined, true)
+        return
+      }
       // Convert selected indices to backend indices (adjust for ".." entry)
       const hasParent = deps.getHasParent()
       const selected = deps.getSelectedIndices()

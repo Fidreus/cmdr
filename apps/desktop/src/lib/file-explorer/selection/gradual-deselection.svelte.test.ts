@@ -14,12 +14,18 @@ import {
   endForegroundClaim,
   setForegroundOperationId,
 } from '#lib/file-operations/foreground-operation.svelte.js'
-import { initListingDiffSync, type ListingDiffSyncDeps } from '../pane/listing/listing-diff-sync.svelte'
+import {
+  GRADUAL_DESELECT_BATCH_MS,
+  initListingDiffSync,
+  type ListingDiffSyncDeps,
+} from '../pane/listing/listing-diff-sync.svelte'
 import { createPaneRowState } from '../pane/listing/pane-row-state'
 
 const ipc = vi.hoisted(() => ({
   sourceDone: null as ((event: WriteSourceItemDoneEvent) => void) | null,
-  findFileIndex: vi.fn((_listingId: string, name: string) => Promise.resolve(name === 'a.txt' ? 3 : null)),
+  findFileIndex: vi.fn((_listingId: string, name: string) =>
+    Promise.resolve(name === 'a.txt' ? 3 : /^f(\d+)\.txt$/.test(name) ? Number(name.slice(1, -4)) : null),
+  ),
   getSelectionSnapshot: vi.fn(() => Promise.resolve({ paths: [], fileCount: 0, folderCount: 0 })),
 }))
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -48,12 +54,15 @@ afterEach(() => {
  */
 function pane(snapshot: 'names' | 'all' = 'names') {
   const selected = new SvelteSet(snapshot === 'all' ? [1, 2, 3, 4] : [3])
+  const removeIndices = vi.fn((indices: Iterable<number>) => {
+    for (const i of indices) selected.delete(i)
+  })
   const rows = createPaneRowState({ getListingId: () => 'L', getLoading: () => false, getOperationActive: () => true })
   rows.initialize()
   const names = snapshot === 'all' ? 'all' : ['a.txt']
   const deps = {
     rowState: rows,
-    selection: { selectedIndices: selected, getSelectedIndices: () => [...selected] },
+    selection: { selectedIndices: selected, getSelectedIndices: () => [...selected], removeIndices },
     rename: { active: false },
     renameFlow: { pendingCursorName: null },
     getListingId: () => 'L',
@@ -65,16 +74,18 @@ function pane(snapshot: 'names' | 'all' = 'names') {
     initListingDiffSync(deps)
   })
   flushSync()
-  return selected
+  return Object.assign(selected, { removeIndices })
 }
 
-function done(operationId: string): void {
+function done(operationId: string, sourcePath = '/src/a.txt'): void {
   if (!ipc.sourceDone) throw new Error('the listener never registered')
-  ipc.sourceDone({ operationId, sourcePath: '/src/a.txt', outcome: 'done', sourceRemoved: false, skipReason: null })
+  ipc.sourceDone({ operationId, sourcePath, outcome: 'done', sourceRemoved: false, skipReason: null })
 }
 
+/** Past the IPC round trips and the batch window (`GRADUAL_DESELECT_BATCH_MS`). */
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => setTimeout(resolve, GRADUAL_DESELECT_BATCH_MS + 5))
   flushSync()
 }
 
@@ -93,6 +104,17 @@ describe('gradual deselection', () => {
     done('op-mine')
     await settle()
     expect([...selected].sort()).toEqual([1, 2, 4])
+  })
+
+  it('a burst of finished sources leaves the selection in one write', async () => {
+    setForegroundOperationId('op-mine')
+    const selected = pane('all')
+    done('op-mine', '/src/f1.txt')
+    done('op-mine', '/src/f2.txt')
+    done('op-mine', '/src/f4.txt')
+    await settle()
+    expect([...selected]).toEqual([3])
+    expect(selected.removeIndices).toHaveBeenCalledTimes(1)
   })
 
   it('leaves a same-named row alone when another operation finishes its own', async () => {

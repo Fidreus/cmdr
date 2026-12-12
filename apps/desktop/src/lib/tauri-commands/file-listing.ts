@@ -362,6 +362,9 @@ export async function setListingNameFilter(
  */
 export const refreshListing = forwardIpc(() => commands.refreshListing)
 
+/** Re-enriches cached listing entries with fresh drive index data (recursive_size). */
+export const refreshListingIndexSizes = unwrapVoidIpc(() => commands.refreshListingIndexSizes)
+
 /**
  * Gets statistics about a cached listing.
  * Returns total file/dir counts and sizes. If selectedIndices is provided,
@@ -369,16 +372,15 @@ export const refreshListing = forwardIpc(() => commands.refreshListing)
  * @param listingId - The listing ID from listDirectoryStart.
  * @param includeHidden - Whether to include hidden files in calculations.
  * @param selectedIndices - Optional indices of selected files to calculate selection stats.
+ * @param allSelected - Every row is selected: the selection's stats are the totals, no indices shipped.
  */
-/** Re-enriches cached listing entries with fresh drive index data (recursive_size). */
-export const refreshListingIndexSizes = unwrapVoidIpc(() => commands.refreshListingIndexSizes)
-
 export async function getListingStats(
   listingId: string,
   includeHidden: boolean,
   selectedIndices?: number[],
+  allSelected?: boolean,
 ): Promise<ListingStats> {
-  const res = await commands.getListingStats(listingId, includeHidden, selectedIndices ?? null)
+  const res = await commands.getListingStats(listingId, includeHidden, selectedIndices ?? null, allSelected ?? null)
   if (res.status === 'error') throwListingLookupError(res.error)
   return res.data
 }

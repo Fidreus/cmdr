@@ -2341,10 +2341,20 @@ export const commands = {
       // The box's text with the repeated root folder taken off (`/photos`).
       stripped: string
     } | null>('destination_root_echo', { destVolumeId, destPath }),
-  // Returns total file/dir counts and sizes, plus selection stats if `selected_indices` is given.
-  getListingStats: (listingId: string, includeHidden: boolean, selectedIndices: number[] | null) =>
+  /**
+   *  Returns total file/dir counts and sizes, plus selection stats if `selected_indices` is given.
+   *
+   *  `all_selected` stands for "every row is selected" (the pane's ⌘A), so a select-all over
+   *  200k rows ships a flag rather than 200k indices; the selection's numbers are the totals.
+   */
+  getListingStats: (
+    listingId: string,
+    includeHidden: boolean,
+    selectedIndices: number[] | null,
+    allSelected: boolean | null,
+  ) =>
     typedError<ListingStats, ListingLookupError>(
-      __TAURI_INVOKE('get_listing_stats', { listingId, includeHidden, selectedIndices }),
+      __TAURI_INVOKE('get_listing_stats', { listingId, includeHidden, selectedIndices, allSelected }),
     ),
   /**
    *  Re-enriches cached listing entries with fresh drive index data.
@@ -23262,7 +23272,15 @@ export type SelectedRows =
    *  pane applied them in: a watcher insert renumbers rows, and the old numbers
    *  would hand a service the neighbor.
    */
-  | { kind: 'listing'; listingId: string; indices: number[]; includeHidden: boolean; sequence: number }
+  | {
+      kind: 'listing'
+      listingId: string
+      indices: number[]
+      // Every row is selected (⌘A); `indices` is then empty and ignored.
+      allSelected: boolean
+      includeHidden: boolean
+      sequence: number
+    }
   /**
    *  Paths by value. The search-results snapshot keeps its rows in the frontend
    *  and has no cached listing to index into.

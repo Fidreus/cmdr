@@ -20,6 +20,7 @@ import { registerFocusHome } from '#lib/ui/focus-restore.js'
 import { dirEntry, fileEntry } from './test-full-list'
 import type { FileEntry } from '../types'
 import type { RenameSessionId, RenameState } from '../rename/rename-state.svelte'
+import type { SelectionReader } from '../selection/index-selection.svelte'
 
 /** The props every case may change after mount; both views take them. */
 interface LiveListProps {
@@ -40,7 +41,7 @@ interface ListProps {
   hasParent: boolean
   parentPath: string
   totalCount: number
-  selectedIndices: Set<number>
+  selectedIndices: SelectionReader
   listLabel: string
   onCursorRowLanded: () => void
   renameState: RenameState | null

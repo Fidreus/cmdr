@@ -37,6 +37,11 @@ export interface ServicesSelectionArgs {
   cursorPath: string | null
   /** The pane's selected row indices, `..` offset included, as the pane holds them. */
   selectedIndices: readonly number[]
+  /**
+   * Every row of a listing pane is selected (⌘A): the push carries the flag, and
+   * `selectedIndices` may be left empty so a 200k-row folder costs no index copy.
+   */
+  allSelected?: boolean
   rows: PaneRowSource
 }
 
@@ -50,7 +55,11 @@ export function servicesSelectionForPane(args: ServicesSelectionArgs): ServicesS
   return { cursorPath: args.cursorPath ?? '', rows: selectedRows(args) }
 }
 
-function selectedRows({ selectedIndices, rows }: ServicesSelectionArgs): ServicesSelection['rows'] {
+function selectedRows({ selectedIndices, allSelected, rows }: ServicesSelectionArgs): ServicesSelection['rows'] {
+  if (rows.kind === 'listing' && allSelected === true && rows.listingId) {
+    const { listingId, includeHidden, sequence } = rows
+    return { kind: 'listing', listingId, indices: [], allSelected: true, includeHidden, sequence }
+  }
   if (selectedIndices.length === 0) return null
   if (rows.kind === 'snapshot') {
     // Out-of-range indices are dropped rather than carried: a selection left over
@@ -67,6 +76,7 @@ function selectedRows({ selectedIndices, rows }: ServicesSelectionArgs): Service
     kind: 'listing',
     listingId: rows.listingId,
     indices,
+    allSelected: false,
     includeHidden: rows.includeHidden,
     sequence: rows.sequence,
   }

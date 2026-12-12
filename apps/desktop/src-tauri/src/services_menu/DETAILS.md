@@ -117,8 +117,9 @@ that moved since: a watcher insert renumbers them, and the old numbers would han
 diff re-pushes (`FilePane.svelte`'s effect depends on `softRefreshTick`), so a stale revision lasts one debounce.
 
 Carrying INDICES rather than paths is what makes the push affordable. Selection changes are continuous (a held ⇧↓),
-so the expensive half belongs at the ask. A select-all over a 500k-row folder is a listing id and an index array here;
-as resolved paths it would be several MB of JSON per debounce window. The frontend builds the payload **inside** its
+so the expensive half belongs at the ask. A select-all over a 500k-row folder is a listing id and the `all_selected`
+flag here (`indices` empty; the rows are counted at the ask); as resolved paths it would be several MB of JSON per
+debounce window. The frontend builds the payload **inside** its
 debounce for the same reason, and triggers off `createSelectionState`'s exact `onChanged` (which fires once per real
 mutation) rather than an effect on `selectedIndices.size`, which would miss a gesture that swaps which rows are
 selected without changing how many.

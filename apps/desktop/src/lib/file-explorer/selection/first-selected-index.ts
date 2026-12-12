@@ -19,3 +19,13 @@ export function firstSelectedIndex(idxs: number[], hasParent: boolean): number |
   }
   return null
 }
+
+/**
+ * The lowest selected index (the drag preview's icon row), or `null` when nothing is selected.
+ * A loop, ❌ never `Math.min(...rows)`: spreading 200k indices into arguments overflows the stack.
+ */
+export function lowestIndex(rows: Iterable<number>): number | null {
+  let lowest: number | null = null
+  for (const i of rows) if (lowest === null || i < lowest) lowest = i
+  return lowest
+}

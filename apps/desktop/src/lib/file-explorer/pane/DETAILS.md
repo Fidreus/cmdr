@@ -1981,9 +1981,8 @@ survive the rebuild on the Rust side, so they aren't in that list.
   `pane-row-state.ts` tokens plus backend revision validation (see Compare directories below).
 - **Parent offset.** When `hasParent`, frontend cursor index = backend index + 1. `toFrontendIndices` applies this; the
   type-to-jump match callback applies it manually. Forgetting it lands the cursor one row off on every match.
-- **Selection's `SvelteSet` requires mutations, not reassignment.** `selectionState.selectedIndices.add(i)` works;
-  `state.selectedIndices = new SvelteSet([i])` breaks reactivity. The header comment in `selection-state.svelte.ts` pins
-  this.
+- **Selection writes go through the gestures** (`selection-state.svelte.ts`), one reactive write each; `selectedIndices`
+  is read-only. `../DETAILS.md` § Selection store.
 - **Volume tint old-WebKit branch.** On Safari < 16.2 (macOS 12), `color-mix()` doesn't parse, so `volume-tint` reads
   live CSS vars via `getComputedStyle` and mixes in sRGB. A reactive `mediaTick` re-fires `$derived` callers when
   `prefers-color-scheme` flips or the `<html>` class list changes (Increase contrast); without it, dark-mode swaps

@@ -26,7 +26,7 @@ export interface SnapshotRow {
 export function snapshotContextMenuPaths(
   clickedPath: string,
   rows: readonly SnapshotRow[],
-  selectedIndices: ReadonlySet<number>,
+  selectedIndices: Pick<ReadonlySet<number>, 'has'>,
 ): string[] {
   const targets = snapshotContextMenuRows(clickedPath, rows, selectedIndices)
   // A clicked path that isn't in `rows` at all still gets a menu aimed at itself: the
@@ -47,7 +47,7 @@ export function snapshotContextMenuPaths(
 export function snapshotContextMenuRows<Row extends SnapshotRow>(
   clickedPath: string,
   rows: readonly Row[],
-  selectedIndices: ReadonlySet<number>,
+  selectedIndices: Pick<ReadonlySet<number>, 'has'>,
 ): Row[] {
   const selected: Row[] = []
   let clickedRow: Row | undefined

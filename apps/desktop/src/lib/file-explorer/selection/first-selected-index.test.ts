@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { firstSelectedIndex } from './first-selected-index'
+import { firstSelectedIndex, lowestIndex } from './first-selected-index'
 import { createSelectionState } from './selection-state.svelte'
 
 describe('firstSelectedIndex', () => {
@@ -76,5 +76,21 @@ describe('applyIndices post-select cursor jump (integration)', () => {
     const setCursorIndex = vi.fn()
     runApplyIndices([0], 'add', true, setCursorIndex) // only `..`, which is skipped
     expect(setCursorIndex).not.toHaveBeenCalled()
+  })
+})
+
+describe('lowestIndex', () => {
+  it('returns the smallest index, whatever the order', () => {
+    expect(lowestIndex(new Set([5, 2, 9]))).toBe(2)
+  })
+
+  it('returns null for an empty selection', () => {
+    expect(lowestIndex(new Set())).toBeNull()
+  })
+
+  it('handles 200k indices without overflowing the stack', () => {
+    const big = new Set<number>()
+    for (let i = 200_000; i > 0; i--) big.add(i)
+    expect(lowestIndex(big)).toBe(1)
   })
 })

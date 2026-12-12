@@ -13,7 +13,11 @@ export interface MarkRunEdges {
  * rows per column, where a run ends at the column's foot; Full view leaves it unbounded.
  * Meaningful only for a marked row.
  */
-export function markRunEdges(index: number, marked: ReadonlySet<number>, columnSize = Infinity): MarkRunEdges {
+export function markRunEdges(
+  index: number,
+  marked: Pick<ReadonlySet<number>, 'has'>,
+  columnSize = Infinity,
+): MarkRunEdges {
   const row = index % columnSize
   return {
     isRunStart: row === 0 || !marked.has(index - 1),

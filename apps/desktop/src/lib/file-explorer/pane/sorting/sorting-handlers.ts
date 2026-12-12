@@ -26,8 +26,9 @@ export function collectSortState(paneRef: FilePaneAPI | undefined): {
   hasParent: boolean
 } {
   const cursorFilename = paneRef?.getFilenameUnderCursor()
-  const frontendIndices = paneRef?.getSelectedIndices()
   const allSelected = paneRef?.isAllSelected()
+  // Under ⌘A the flag says it all: no 200k-index copy and sort.
+  const frontendIndices = allSelected === true ? [] : paneRef?.getSelectedIndices()
   const hasParent = paneRef?.hasParentEntry() ?? false
 
   const backendSelectedIndices = frontendIndices ? toBackendIndices(frontendIndices, hasParent) : undefined

@@ -34,6 +34,7 @@
     import { markRunEdges } from './mark-run'
     import { createGitStatusColumn } from './full-list-git-column.svelte'
     import { planRowMouseDown } from './full-list-mouse'
+    import type { SelectionReader } from '../selection/index-selection.svelte'
     import { rowSelectPayload } from './row-click'
     import { createRowActivation } from './row-activation'
     import type { PressedPane } from '../pane/listing/pressed-rows'
@@ -135,7 +136,7 @@
         indexStatusMap?: Record<string, FileIndexState>
         /** Per-folder image-index coverage, keyed by folder path (folder-icon overlay). */
         folderCoverageMap?: Record<string, FolderCoverage>
-        selectedIndices?: Set<number>
+        selectedIndices?: SelectionReader
         hasParent: boolean
         parentPath: string
         /** Path of the directory currently being listed (used to show its total on the ".." row). */

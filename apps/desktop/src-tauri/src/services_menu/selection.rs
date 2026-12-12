@@ -6,10 +6,10 @@
 //! lock the instant it's asked, which is what this module stores.
 //!
 //! The frontend pushes the CHEAP shape it already holds (a listing id plus the
-//! selected indices), never the resolved paths: a select-all over a 500k-row
-//! folder is four numbers and an id here, against 500k strings across IPC on every
-//! keystroke of a held ⇧↓. The paths are read out of the listing cache only when a
-//! service actually asks, which happens once, at the click.
+//! selected indices, or the `all_selected` flag after ⌘A), never the resolved paths:
+//! a select-all over a 500k-row folder is a flag and an id here, against 500k strings
+//! across IPC. The paths are read out of the listing cache only when a service
+//! actually asks, which happens once, at the click.
 //!
 //! Nothing here touches AppKit, so all of it is unit-testable.
 
@@ -38,6 +38,8 @@ pub enum SelectedRows {
     Listing {
         listing_id: String,
         indices: Vec<usize>,
+        /// Every row is selected (⌘A); `indices` is then empty and ignored.
+        all_selected: bool,
         include_hidden: bool,
         sequence: u64,
     },
@@ -131,19 +133,35 @@ pub fn resolve() -> Vec<PathBuf> {
         SelectedRows::Listing {
             listing_id,
             indices,
+            all_selected,
             include_hidden,
             sequence,
-        } => crate::listing_host::listings()
-            .selection_snapshot(
-                &cmdr_listing::ListingId::new(listing_id.clone()),
-                *include_hidden,
-                indices,
-                *sequence,
-            )
-            .map(|snapshot| native_rows(&snapshot.paths))
-            .unwrap_or_default(),
+        } => {
+            let listings = crate::listing_host::listings();
+            let id = cmdr_listing::ListingId::new(listing_id.clone());
+            let rows = rows_to_resolve(indices, *all_selected, || {
+                listings
+                    .stats(&id, *include_hidden, None)
+                    .map(|stats| stats.total_files + stats.total_dirs)
+                    .unwrap_or(0)
+            });
+            listings
+                .selection_snapshot(&id, *include_hidden, &rows, *sequence)
+                .map(|snapshot| native_rows(&snapshot.paths))
+                .unwrap_or_default()
+        }
         SelectedRows::Paths { paths } => native_rows(paths),
     })
+}
+
+/// The backend rows a listing selection names: every row under `all_selected`, counted
+/// only then (at the click), else the pushed indices.
+fn rows_to_resolve(indices: &[usize], all_selected: bool, row_count: impl FnOnce() -> usize) -> Vec<usize> {
+    if all_selected {
+        (0..row_count()).collect()
+    } else {
+        indices.to_vec()
+    }
 }
 
 /// The right-clicked row wins while a context menu is up; otherwise Finder's rule
@@ -192,6 +210,7 @@ mod tests {
         SelectedRows::Listing {
             listing_id: "listing-1".to_string(),
             indices: indices.to_vec(),
+            all_selected: false,
             include_hidden: false,
             sequence: 0,
         }
@@ -205,6 +224,15 @@ mod tests {
             }
             SelectedRows::Paths { paths } => native_rows(paths),
         }
+    }
+
+    #[test]
+    fn a_select_all_names_every_row_counting_them_only_then() {
+        assert_eq!(rows_to_resolve(&[], true, || 4), vec![0, 1, 2, 3]);
+        assert_eq!(
+            rows_to_resolve(&[2, 5], false, || unreachable!("counted without ⌘A")),
+            vec![2, 5]
+        );
     }
 
     #[test]

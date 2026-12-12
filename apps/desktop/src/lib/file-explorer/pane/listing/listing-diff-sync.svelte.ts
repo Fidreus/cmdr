@@ -35,6 +35,13 @@ const log = getAppLogger('fileExplorer')
 export const INDEX_LISTING_UPDATE_MIN_INTERVAL_MS = 250
 
 /**
+ * How long finished sources gather before they leave the selection in ONE write. An
+ * operation over 200k files reports each source on its own, and a reactive write per
+ * source re-walks every visible row each time; a frame's worth per write is invisible.
+ */
+export const GRADUAL_DESELECT_BATCH_MS = 16
+
+/**
  * Pure reconciliation of cursor + selection against a directory diff. Backend
  * indices are this pane's rows (the backend leaves out what the pane hides); the
  * frontend offsets by 1 for the `..` row when `hasParent`. Off-by-one here lands
@@ -170,6 +177,9 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
 
     let scrollCursor = false
     deps.rowState.setBatchApplier((diff) => {
+      // Finished sources found in the rows this batch is about to renumber leave first, so
+      // the reconciliation below carries the selection they left.
+      flushDeselections()
       const listingId = deps.getListingId()
 
       // If a rename is active and the file being renamed was removed
@@ -257,9 +267,32 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
   // is still pending, so the operation has no name here yet) waits for it.
   //
   // A ⌘A snapshot (`'all'`) deselects the same way: each finished source finds its own
-  // row by filename, so the snapshot's names are never needed, only its presence. The
-  // selection itself is always an explicit index set, so leaving "all" is one O(1) delete.
+  // row by filename, so the snapshot's names are never needed, only its presence. Leaving
+  // "all" is one O(1) exclusion in the selection store's all-except shape.
+  //
+  // Found rows gather for `GRADUAL_DESELECT_BATCH_MS` and leave in one write
+  // (`flushDeselections`), and a diff batch flushes them before it renumbers the rows.
   let unnamed: WriteSourceItemDoneEvent[] = []
+  let pendingDeselect: { token: ReturnType<PaneRowState['capture']>; index: number; endWork: () => void }[] = []
+  let deselectTimer: ReturnType<typeof setTimeout> | null = null
+
+  function flushDeselections(): void {
+    if (deselectTimer !== null) {
+      clearTimeout(deselectTimer)
+      deselectTimer = null
+    }
+    if (pendingDeselect.length === 0) return
+    const batch = pendingDeselect
+    pendingDeselect = []
+    // A row found under rows that changed since (a re-sort, a filter) names a different file now.
+    const indices = batch.filter((item) => deps.rowState.matches(item.token)).map((item) => item.index)
+    if (indices.length > 0) deps.selection.removeIndices(indices)
+    for (const item of batch) item.endWork()
+  }
+
+  $effect(() => () => {
+    flushDeselections()
+  })
 
   const hasOperationSnapshot = () => deps.getOperationSelectedNames() !== null
 
@@ -304,15 +337,21 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
     const endWork = deps.rowState.beginAsyncWork()
     const filename = extractFilename(payload.sourcePath)
     const includeHidden = deps.getIncludeHidden()
+    let queued = false
     void findFileIndex(token.listingId, filename, includeHidden)
       .then(async (backendIndex) => {
         await getSelectionSnapshot(token.listingId, includeHidden, [], token.sequence)
         if (backendIndex === null || !deps.rowState.matches(token) || deps.getOperationSelectedNames() !== names) return
         const frontendIndex = deps.getHasParent() ? backendIndex + 1 : backendIndex
-        deps.selection.selectedIndices.delete(frontendIndex)
+        // The row stays "work in progress" until its batch lands, so readiness waits for it.
+        pendingDeselect.push({ token, index: frontendIndex, endWork })
+        queued = true
+        deselectTimer ??= setTimeout(flushDeselections, GRADUAL_DESELECT_BATCH_MS)
       })
       .catch(() => {})
-      .finally(endWork)
+      .finally(() => {
+        if (!queued) endWork()
+      })
   }
 
   // Listen for listing-respelled events: after the kernel mount hands a share to a

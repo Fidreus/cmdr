@@ -15,9 +15,10 @@ Dual-pane file explorer with keyboard-driven navigation, file selection, sorting
 
 ## Must-knows
 
-- **Selection's `SvelteSet` needs mutation, not reassignment.** `selectedIndices.add(i)` works;
-  `selectedIndices = new SvelteSet([i])` breaks reactivity. Selection state is a `SvelteSet<number>` in
-  `selection/selection-state.svelte.ts`.
+- **Selection writes are ONE reactive write per gesture.** The store (`selection/index-selection.svelte.ts`) is a plain
+  `Set` plus one `$state` version, bumped once per `mutate`; views get it read-only (`SelectionReader`). ❌ Never a
+  per-row write loop outside `mutate`, and ❌ never `Math.min(...selection)` (200k overflows the stack): `lowestIndex`.
+  ⌘A is O(1) (an "all except" shape). `DETAILS.md` § Selection store.
 - **Parent offset**: when `hasParent`, frontend indices = backend indices + 1 (index 0 is the synthetic `..`). Selection
   diff/cursor/type-to-jump code all apply this; forgetting it lands the cursor or selection one row off.
 - **The selection snapshot for an operation happens at CONFIRM, not when the progress dialog opens.** Same-FS moves are

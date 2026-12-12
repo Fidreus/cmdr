@@ -1,9 +1,9 @@
-import { SvelteSet } from 'svelte/reactivity'
+import { IndexSelection, type SelectionDraft, type SelectionReader } from './index-selection.svelte'
 
-// SAFETY CONTRACT: selectedIndices is the single source of truth for what files are selected.
-// Both the UI (via props) and file operations (via getSelectedIndices()) read from this same Set.
-// CRITICAL: Always use mutations (.add(), .delete(), .clear()) - never reassign.
-// SvelteSet only tracks mutations for reactivity.
+// SAFETY CONTRACT: `rows` is the single source of truth for what files are selected.
+// Both the UI (via props, read-only) and file operations (via getSelectedIndices()) read it.
+// Every write goes through `rows.mutate`, ONE reactive write per gesture: ❌ never a per-row
+// write loop outside it (`index-selection.svelte.ts` says why).
 
 export interface SelectionStateOptions {
   onChanged?: () => void
@@ -46,7 +46,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
   const selectable = (index: number, hasParent: boolean) =>
     !(hasParent && index === 0) && index < (options?.getSelectableEnd?.() ?? Number.POSITIVE_INFINITY)
 
-  const selectedIndices: SvelteSet<number> = new SvelteSet()
+  const rows = new IndexSelection()
   let selectionAnchorIndex = $state<number | null>(null)
   let selectionEndIndex = $state<number | null>(null)
   let isDeselecting = $state(false)
@@ -69,7 +69,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
   // Apply range selection from anchor to end.
   // Handles both selection and deselection modes, including range shrinking.
   // When cursor returns to anchor (newEnd === anchor), nothing is selected.
-  function applyRangeSelection(newEnd: number, hasParent: boolean) {
+  function applyRangeSelection(selectedIndices: SelectionDraft, newEnd: number, hasParent: boolean) {
     if (selectionAnchorIndex === null) return
 
     // When cursor returns to anchor, range is empty (nothing selected)
@@ -88,14 +88,17 @@ export function createSelectionState(options?: SelectionStateOptions) {
       }
     }
 
-    // Handle range shrinking: if old range was larger, clear the difference
+    // Handle range shrinking: if old range was larger, clear the difference.
+    // A bounds test, ❌ not `newRange.includes`: that made a Shift+click across a big folder quadratic.
+    const anchor = selectionAnchorIndex
+    const inNewRange = (i: number) => !rangeIsEmpty && i >= Math.min(anchor, newEnd) && i <= Math.max(anchor, newEnd)
     if (selectionEndIndex !== null) {
       const oldRange =
         selectionEndIndex === selectionAnchorIndex
           ? []
           : getIndicesInRange(selectionAnchorIndex, selectionEndIndex, hasParent)
       for (const i of oldRange) {
-        if (!newRange.includes(i)) {
+        if (!inNewRange(i)) {
           if (isDeselecting) {
             // In deselect mode, shrinking means we stop deselecting those items.
             // They stay in whatever state they were before this selection action.
@@ -127,7 +130,9 @@ export function createSelectionState(options?: SelectionStateOptions) {
   }
 
   function clearSelection() {
-    selectedIndices.clear()
+    rows.mutate((d) => {
+      d.clear()
+    })
     clearGestures()
     onChanged?.()
   }
@@ -137,14 +142,14 @@ export function createSelectionState(options?: SelectionStateOptions) {
     if (!selectable(index, hasParent)) return false
     keyRun = null
 
-    let result: boolean
-    if (selectedIndices.has(index)) {
-      selectedIndices.delete(index)
-      result = false
-    } else {
-      selectedIndices.add(index)
-      result = true
-    }
+    const result = rows.mutate((d) => {
+      if (d.has(index)) {
+        d.delete(index)
+        return false
+      }
+      d.add(index)
+      return true
+    })
     onChanged?.()
     return result
   }
@@ -159,11 +164,13 @@ export function createSelectionState(options?: SelectionStateOptions) {
     if (selectionAnchorIndex === null) {
       selectionAnchorIndex = cursorIndex
       // Determine if we're in deselect mode (anchor was already selected)
-      isDeselecting = selectedIndices.has(cursorIndex)
+      isDeselecting = rows.mutate((d) => d.has(cursorIndex))
     }
 
     // Apply the range selection
-    applyRangeSelection(newIndex, hasParent)
+    rows.mutate((d) => {
+      applyRangeSelection(d, newIndex, hasParent)
+    })
     onChanged?.()
   }
 
@@ -174,12 +181,14 @@ export function createSelectionState(options?: SelectionStateOptions) {
     // A press from anywhere but where the run left the cursor (a move without Shift, a
     // click) isn't part of the run.
     if (keyRun !== null && keyRun.cursor !== move.fromIndex) keyRun = null
-    const landed = keyRun !== null && move.direction !== keyRun.dir ? stepBack(keyRun, move) : startOrGrow(move)
+    const landed = rows.mutate((d) =>
+      keyRun !== null && move.direction !== keyRun.dir ? stepBack(d, keyRun, move) : startOrGrow(d, move),
+    )
     onChanged?.()
     return landed
   }
 
-  function startOrGrow(move: ShiftKeyMove): number {
+  function startOrGrow(selectedIndices: SelectionDraft, move: ShiftKeyMove): number {
     const run = keyRun ?? {
       start: move.fromIndex,
       dir: move.direction,
@@ -189,7 +198,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
       prior: new Map(),
     }
     keyRun = run
-    toggleAndFill(run, move)
+    toggleAndFill(selectedIndices, run, move)
     run.cursor = move.toIndex
     run.onEdge = move.overflow
     return move.toIndex
@@ -203,7 +212,11 @@ export function createSelectionState(options?: SelectionStateOptions) {
   // `..` (index 0 when hasParent) is never selected; when the cursor sits on it,
   // the fill defaults to "select" so Shift+PgDn / Shift+End from `..` selects.
   // Each row's state before the run is kept (first touch wins) for `stepBack`.
-  function toggleAndFill(run: KeyboardRun, { fromIndex, toIndex, overflow, hasParent }: ShiftKeyMove) {
+  function toggleAndFill(
+    selectedIndices: SelectionDraft,
+    run: KeyboardRun,
+    { fromIndex, toIndex, overflow, hasParent }: ShiftKeyMove,
+  ) {
     const oldIsParent = hasParent && fromIndex === 0
     const target = oldIsParent ? true : !selectedIndices.has(fromIndex)
 
@@ -232,7 +245,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
   // row, so a fixed-distance step travels one row less (the first ⇧↑ at the list's end
   // unselects that row in place). Reaching the start ends the run; travel past it starts
   // a new run there, going the other way.
-  function stepBack(run: KeyboardRun, move: ShiftKeyMove): number {
+  function stepBack(selectedIndices: SelectionDraft, run: KeyboardRun, move: ShiftKeyMove): number {
     const landing = run.onEdge && !move.overflow ? move.toIndex + run.dir : move.toIndex
     const nearest = run.onEdge ? move.fromIndex : move.fromIndex - run.dir
     const stop = run.dir > 0 ? Math.max(landing, run.start) : Math.min(landing, run.start)
@@ -249,23 +262,25 @@ export function createSelectionState(options?: SelectionStateOptions) {
     }
     keyRun = null
     if (landing === run.start) return landing
-    return startOrGrow({ ...move, fromIndex: run.start, toIndex: landing })
+    return startOrGrow(selectedIndices, { ...move, fromIndex: run.start, toIndex: landing })
   }
 
   // `skip`: rows an overlay adds beside real files (`overlay-rows.ts`), left out
-  // like `..`, so "select all, copy" means the real files.
+  // like `..`, so "select all, copy" means the real files. O(1) at any size: the
+  // store's all-except shape.
   function selectAll(hasParent: boolean, effectiveTotalCount: number, skip?: ReadonlySet<number>) {
-    selectedIndices.clear()
     const startIndex = hasParent ? 1 : 0 // Skip ".." entry
-    for (let i = startIndex; i < effectiveTotalCount; i++) {
-      if (!skip?.has(i)) selectedIndices.add(i)
-    }
+    rows.mutate((d) => {
+      d.selectRange(startIndex, effectiveTotalCount, skip)
+    })
     clearGestures()
     onChanged?.()
   }
 
   function deselectAll() {
-    selectedIndices.clear()
+    rows.mutate((d) => {
+      d.clear()
+    })
     clearGestures()
     onChanged?.()
   }
@@ -277,12 +292,19 @@ export function createSelectionState(options?: SelectionStateOptions) {
   // `selectAll`: a skipped row ends up unselected.
   function invertSelection(hasParent: boolean, effectiveTotalCount: number, skip?: ReadonlySet<number>) {
     const startIndex = hasParent ? 1 : 0
-    const next: number[] = []
-    for (let i = startIndex; i < effectiveTotalCount; i++) {
-      if (!selectedIndices.has(i) && !skip?.has(i)) next.push(i)
-    }
-    selectedIndices.clear()
-    for (const i of next) selectedIndices.add(i)
+    rows.mutate((d) => {
+      // Inverting nothing is selecting all: keep it O(1).
+      if (d.size === 0) {
+        d.selectRange(startIndex, effectiveTotalCount, skip)
+        return
+      }
+      const next: number[] = []
+      for (let i = startIndex; i < effectiveTotalCount; i++) {
+        if (!d.has(i) && !skip?.has(i)) next.push(i)
+      }
+      d.clear()
+      for (const i of next) d.add(i)
+    })
     clearGestures()
     onChanged?.()
   }
@@ -300,27 +322,29 @@ export function createSelectionState(options?: SelectionStateOptions) {
   // change, so the MCP state sync and `selectedCount`-driven UI tick once.
   function applyIndices(idxs: number[], mode: 'add' | 'remove', hasParent: boolean): void {
     keyRun = null
-    for (const i of idxs) {
-      if (mode === 'add' && !selectable(i, hasParent)) continue
-      if (hasParent && i === 0) continue
-      if (mode === 'add') selectedIndices.add(i)
-      else selectedIndices.delete(i)
-    }
+    rows.mutate((d) => {
+      for (const i of idxs) {
+        if (mode === 'add' && !selectable(i, hasParent)) continue
+        if (hasParent && i === 0) continue
+        if (mode === 'add') d.add(i)
+        else d.delete(i)
+      }
+    })
     onChanged?.()
   }
 
   function selectRange(startIndex: number, endIndex: number, hasParent: boolean) {
     const indices = getIndicesInRange(startIndex, endIndex, hasParent)
-    for (const i of indices) {
-      selectedIndices.add(i)
-    }
+    rows.mutate((d) => {
+      for (const i of indices) d.add(i)
+    })
     clearGestures()
     onChanged?.()
   }
 
   function isAllSelected(hasParent: boolean, effectiveTotalCount: number): boolean {
     const selectableCount = hasParent ? effectiveTotalCount - 1 : effectiveTotalCount
-    return selectedIndices.size === selectableCount && selectableCount > 0
+    return rows.size === selectableCount && selectableCount > 0
   }
 
   function getSelectedIndices(): number[] {
@@ -328,22 +352,34 @@ export function createSelectionState(options?: SelectionStateOptions) {
     // sorted at fetch time). Write ops process this array top-to-bottom, so
     // the user sees files copied/moved/deleted in the order they appear in
     // the pane, regardless of the order they were Cmd+clicked in.
-    return Array.from(selectedIndices).sort((a, b) => a - b)
+    return rows.sorted()
   }
 
   function setSelectedIndices(indices: number[]) {
-    selectedIndices.clear()
-    for (const i of indices) {
-      selectedIndices.add(i)
-    }
+    rows.mutate((d) => {
+      d.replace(indices)
+    })
     clearGestures()
     onChanged?.()
   }
 
+  // Rows that left the selection on their own (gradual deselection as an operation finishes
+  // each source): one write for the batch, gestures untouched.
+  function removeIndices(indices: Iterable<number>) {
+    rows.mutate((d) => {
+      for (const i of indices) d.delete(i)
+    })
+    onChanged?.()
+  }
+
   return {
-    /** The selected indices set. Use .size, .has(), iterate -- but don't reassign. */
-    get selectedIndices() {
-      return selectedIndices
+    /** The selected indices, read-only: `.size`, `.has()`, iterate. Write through the gestures below. */
+    get selectedIndices(): SelectionReader {
+      return rows
+    },
+    /** Reactive writes so far; tests pin "one write per gesture" with it. */
+    get version() {
+      return rows.version
     },
     get anchorIndex() {
       return selectionAnchorIndex
@@ -362,5 +398,6 @@ export function createSelectionState(options?: SelectionStateOptions) {
     isAllSelected,
     getSelectedIndices,
     setSelectedIndices,
+    removeIndices,
   }
 }

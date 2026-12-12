@@ -8,7 +8,9 @@
     import { handleNavigationShortcut } from '../navigation/keyboard-shortcuts'
     import { blocksClickToRename, rowSelectPayload } from './row-click'
     import { rightButtonDrags, startSelectionDragTracking, type DragFileInfo } from '../drag/drag-drop'
-    import { planRowMouseDown } from './full-list-mouse'
+    import { collectFileInfos, planRowMouseDown } from './full-list-mouse'
+    import { lowestIndex } from '../selection/first-selected-index'
+    import type { SelectionReader } from '../selection/index-selection.svelte'
     import type { PressedPane } from '../pane/listing/pressed-rows'
     import {
         computeDragAutoScrollStep,
@@ -129,7 +131,7 @@
         indexStatusMap?: Record<string, FileIndexState>
         /** Per-folder image-index coverage, keyed by folder path (folder-icon overlay). */
         folderCoverageMap?: Record<string, FolderCoverage>
-        selectedIndices?: Set<number>
+        selectedIndices?: SelectionReader
         hasParent: boolean
         parentPath: string
         /** Path of the directory currently being listed (used to show its total on the ".." row). */
@@ -746,16 +748,13 @@
 
             // Always drag the selection (regardless of which file clicked)
             // Find the first selected file's icon for the drag preview
-            const firstSelectedIndex = Math.min(...selectedIndices)
-            const firstSelectedEntry = getEntryAt(firstSelectedIndex)
+            // A loop, ❌ never `Math.min(...selectedIndices)`: 200k selected overflows the stack.
+            const firstSelectedIndex = lowestIndex(selectedIndices)
+            const firstSelectedEntry = firstSelectedIndex === null ? undefined : getEntryAt(firstSelectedIndex)
             const iconId = firstSelectedEntry?.iconId ?? entry.iconId
 
             // Collect file info for the drag image (only from cached/visible entries)
-            const fileInfos: DragFileInfo[] = []
-            for (const idx of selectedIndices) {
-                const e = getEntryAt(idx)
-                if (e) fileInfos.push({ name: e.name, isDirectory: e.isDirectory, iconId: e.iconId })
-            }
+            const fileInfos = collectFileInfos(selectedIndices, getEntryAt)
 
             startSelectionDragTracking(
                 event,

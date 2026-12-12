@@ -16,6 +16,8 @@
 import type { FileEntry } from '../types'
 import { blocksClickToRename } from './row-click'
 import type { PressedPane } from '../pane/listing/pressed-rows'
+import type { SelectionReader } from '../selection/index-selection.svelte'
+import { lowestIndex } from '../selection/first-selected-index'
 // Type-only: keeping the drag module out of this one's runtime graph is what lets
 // the planner be unit-tested without a Tauri environment.
 import type { startSelectionDragTracking, DragFileInfo } from '../drag/drag-drop'
@@ -42,7 +44,7 @@ export interface RowMouseDownInput {
   /** UI index of the pressed row. */
   index: number
   cursorIndex: number
-  selectedIndices: Set<number>
+  selectedIndices: SelectionReader
   /** Resolves a UI index to its entry; rows outside the fetched window return `undefined`. */
   getEntryAt: (globalIndex: number) => FileEntry | undefined
   /** The host pane, read LIVE when a selection drag starts (`readPressedRows`). */
@@ -61,9 +63,9 @@ export interface RowMouseDownInput {
   rightButtonDrags?: boolean
 }
 
-/** The drag preview needs a name + kind + icon per file, for the cached rows we have. */
-function collectFileInfos(
-  selectedIndices: Set<number>,
+/** The drag preview needs a name + kind + icon per file, for the cached rows we have. Brief shares it. */
+export function collectFileInfos(
+  selectedIndices: SelectionReader,
   getEntryAt: (index: number) => FileEntry | undefined,
 ): DragFileInfo[] {
   const infos: DragFileInfo[] = []
@@ -118,7 +120,8 @@ export function planRowMouseDown(input: RowMouseDownInput): RowMouseDownPlan {
   }
 
   // Find the first selected file's icon for the drag preview.
-  const firstSelectedEntry = getEntryAt(Math.min(...selectedIndices))
+  const first = lowestIndex(selectedIndices)
+  const firstSelectedEntry = first === null ? undefined : getEntryAt(first)
   const iconId = firstSelectedEntry?.iconId ?? entry.iconId
   const fileInfos = collectFileInfos(selectedIndices, getEntryAt)
 

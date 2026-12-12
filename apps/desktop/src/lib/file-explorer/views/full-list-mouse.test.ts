@@ -202,3 +202,15 @@ describe('with a selection', () => {
     })
   })
 })
+
+// #1947: `Math.min(...selectedIndices)` overflowed the stack with 200k rows selected, so a
+// mousedown on any row after ⌘A threw.
+describe('a mousedown after ⌘A in a huge folder', () => {
+  it('plans the drag without spreading the selection into arguments', () => {
+    const selectedIndices = new Set<number>()
+    for (let i = 1; i <= 200_000; i++) selectedIndices.add(i)
+    const result = plan({ selectedIndices })
+    expect(result).toMatchObject({ kind: 'drag', selectNow: true })
+    expect(result.kind === 'drag' && result.context.iconId).toBe('icon-a.txt')
+  })
+})

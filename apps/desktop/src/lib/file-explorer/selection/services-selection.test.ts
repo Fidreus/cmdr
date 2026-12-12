@@ -13,8 +13,8 @@ const snapshotRows = { kind: 'snapshot', pathAt: (index: number) => SNAPSHOT_PAT
 
 describe('servicesSelectionForPane', () => {
   it('sends the selection as backend rows with their revision, never as resolved paths', () => {
-    // The whole point of the indices shape: a select-all over a 500k folder is
-    // four numbers here, and the backend reads the paths only when a service asks,
+    // The whole point of the indices shape: no paths cross IPC, and the backend reads
+    // them only when a service asks,
     // refusing them if a watcher insert renumbered the rows since (`sequence`).
     // `..` is pane row 0 here, so pane rows 3 and 7 are backend rows 2 and 6.
     expect(
@@ -26,7 +26,36 @@ describe('servicesSelectionForPane', () => {
       }),
     ).toEqual({
       cursorPath: '/dir/cursor.txt',
-      rows: { kind: 'listing', listingId: 'listing-1', indices: [2, 6], includeHidden: false, sequence: 4 },
+      rows: {
+        kind: 'listing',
+        listingId: 'listing-1',
+        indices: [2, 6],
+        allSelected: false,
+        includeHidden: false,
+        sequence: 4,
+      },
+    })
+  })
+
+  it('sends ⌘A as a flag, never as every index', () => {
+    expect(
+      servicesSelectionForPane({
+        rowsAreOsVisible: true,
+        cursorPath: '/dir/cursor.txt',
+        selectedIndices: [],
+        allSelected: true,
+        rows: listingRows,
+      }),
+    ).toEqual({
+      cursorPath: '/dir/cursor.txt',
+      rows: {
+        kind: 'listing',
+        listingId: 'listing-1',
+        indices: [],
+        allSelected: true,
+        includeHidden: false,
+        sequence: 4,
+      },
     })
   })
 

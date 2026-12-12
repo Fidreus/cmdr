@@ -1512,13 +1512,15 @@
      */
     const debouncedServicesSelection = createDebounce(() => {
         const cursorEntry = selectionInfo.entry
+        const allSelected = !isSearchResultsView && selection.isAllSelected(hasParent, effectiveTotalCount)
         void updateServicesSelection(
             servicesSelectionForPane({
                 rowsAreOsVisible: paneRowsAreOsVisible(caps.kind),
                 // `..` points at the PARENT folder, which is not what the user has
                 // under the cursor in any sense a service should act on.
                 cursorPath: cursorEntry && cursorEntry.name !== '..' ? cursorEntry.path : null,
-                selectedIndices: selection.getSelectedIndices(),
+                selectedIndices: allSelected ? [] : selection.getSelectedIndices(),
+                allSelected,
                 rows: isSearchResultsView
                     ? { kind: 'snapshot', pathAt: (index) => searchSnapshot?.entries[index]?.path }
                     : { kind: 'listing', listingId, includeHidden, hasParent, sequence: rowState.getSequence() },
@@ -1886,7 +1888,8 @@
                 includeHidden,
                 rowState,
                 getSortState: () => ({ cursorFilename: selectionInfo.entry?.name,
-                    backendSelectedIndices: toBackendIndices(selection.getSelectedIndices(), hasParent),
+                    // Under ⌘A the flag says it all: no 200k-index copy.
+                    backendSelectedIndices: isAllSelected() ? [] : toBackendIndices(selection.getSelectedIndices(), hasParent),
                     allSelected: isAllSelected(), hasParent }),
                 applyResult: applyRowResult,
             })
@@ -1989,6 +1992,7 @@
         getSearchSnapshot: () => searchSnapshot,
         getSelectedIndices: () => Array.from(selection.selectedIndices),
         getSelectionSize: () => selection.selectedIndices.size,
+        getIsAllSelected: () => selection.isAllSelected(hasParent, effectiveTotalCount),
         syncMcp: () => {
             debouncedSyncMcp.call()
         },
