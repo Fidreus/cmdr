@@ -866,7 +866,10 @@ async fn a_read_fault_on_an_archive_is_not_an_unreadable_archive() {
     let [Some(error)] = ended.errors.as_slice() else {
         panic!("one listing error: {:?}", ended.errors);
     };
-    assert_ne!(error.reason, ListingErrorReason::ArchiveUnreadable);
+    assert!(
+        !matches!(error.reason, ListingErrorReason::ArchiveUnreadable),
+        "a read fault read as a damaged archive: {error:?}"
+    );
     assert_eq!(ended.analytics, [Some("transient".to_string())]);
 }
 
