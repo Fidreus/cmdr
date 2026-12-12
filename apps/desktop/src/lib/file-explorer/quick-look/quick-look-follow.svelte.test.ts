@@ -1,8 +1,9 @@
 /**
  * Quick Look cursor-follow: while the panel is open, the path under the cursor goes to the
  * backend after the cursor rests. A file inside an archive or on a phone is previewed too
- * (the backend copies it out), so it waits longer, cursoring through a zip asks for the last
- * entry only, and a file over the size limit raises the one too-big toast.
+ * (the backend copies it out): an archive entry keeps the quick pace, a phone's or server's
+ * file waits longer, cursoring through either asks for the last entry only, and a file over
+ * the size limit raises the one too-big toast.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -66,28 +67,30 @@ afterEach(() => {
 })
 
 describe('Quick Look follow', () => {
-  it('re-targets the panel to a file inside an archive once the cursor rests a little longer', () => {
+  it('re-targets the panel to a file inside an archive at the quick pace', () => {
     start()
     vi.advanceTimersByTime(150)
     vi.clearAllMocks()
 
     moveTo('/x/photos.zip/a.jpg')
-    vi.advanceTimersByTime(150)
+    vi.advanceTimersByTime(50)
     expect(quickLookSetPath).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(200)
+    vi.advanceTimersByTime(60)
     expect(quickLookSetPath).toHaveBeenCalledWith('/x/photos.zip/a.jpg', 'root')
   })
 
-  it('asks for the last entry only while the cursor steps through an archive', () => {
+  it('asks for nothing on the way while a held arrow steps through an archive', () => {
     start()
     vi.advanceTimersByTime(150)
     vi.clearAllMocks()
 
+    // Key repeat (~30 ms at the fastest macOS setting, ~83 ms at the default) beats the
+    // 100 ms debounce, so only the entry the cursor rests on is pulled.
     for (const name of ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg']) {
       moveTo(`/x/photos.zip/${name}`)
-      vi.advanceTimersByTime(150)
+      vi.advanceTimersByTime(83)
     }
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(100)
 
     expect(quickLookSetPath).toHaveBeenCalledTimes(1)
     expect(quickLookSetPath).toHaveBeenCalledWith('/x/photos.zip/d.jpg', 'root')
@@ -103,7 +106,7 @@ describe('Quick Look follow', () => {
     expect(quickLookSetPath).toHaveBeenCalledWith('/x/photos.zip', 'root')
   })
 
-  it('waits longer on a phone, since every file there is copied over before it shows', () => {
+  it('waits longer on a phone, since a superseded pull there stops only between windows of up to 8 MiB', () => {
     start('mtp-1:1')
     vi.advanceTimersByTime(350)
     vi.clearAllMocks()
@@ -113,6 +116,18 @@ describe('Quick Look follow', () => {
     expect(quickLookSetPath).not.toHaveBeenCalled()
     vi.advanceTimersByTime(200)
     expect(quickLookSetPath).toHaveBeenCalledWith('/DCIM/IMG_0002.jpg', 'mtp-1:1')
+  })
+
+  it("waits longer on a phone's row in search results, judged by the row's own path", () => {
+    start('search-results')
+    vi.advanceTimersByTime(350)
+    vi.clearAllMocks()
+
+    moveTo('adb://test-device-1/sdcard/DCIM/IMG_0002.jpg')
+    vi.advanceTimersByTime(150)
+    expect(quickLookSetPath).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(200)
+    expect(quickLookSetPath).toHaveBeenCalledWith('adb://test-device-1/sdcard/DCIM/IMG_0002.jpg', 'search-results')
   })
 
   it('says an entry is too big for Quick Look when the backend refuses it', async () => {
@@ -167,7 +182,7 @@ describe('Quick Look follow while the first open is still copying', () => {
     pressQuickLookOn('/x/photos.zip/a.jpg')
 
     moveTo('/x/photos.zip/b.jpg')
-    vi.advanceTimersByTime(150)
+    vi.advanceTimersByTime(50)
     moveTo('/x/photos.zip/c.jpg')
     vi.advanceTimersByTime(350)
     await drain()

@@ -655,6 +655,20 @@ export function rowHasFileOnThisMac(volumeId: string, rowPath: string): boolean 
 }
 
 /**
+ * Whether ONE row lives on a phone or a server that macOS doesn't mount (MTP, ADB,
+ * SFTP, S3, WebDAV, NFS where not OS-mounted): the VOLUME half of `rowIsOsVisible`
+ * alone, plus the path scheme, so a search-results row reading `adb://…` counts too.
+ * An archive entry, a `.git`-portal row, or a restic snapshot row on a local disk or
+ * a mounted share answers false: its container is a file on this Mac.
+ *
+ * Quick Look's cursor-follow paces on it: a pull from such a volume stops only between
+ * transfer windows (up to 8 MiB over MTP), so it waits longer before asking.
+ */
+export function rowIsOnPhoneOrServer(volumeId: string, rowPath: string): boolean {
+  return !isPlainFilesystemPath(rowPath) || !paneRowsAreOsVisible(capabilitiesFor(volumeId).kind)
+}
+
+/**
  * Whether a tag can be stored on one row, the gate on the context menu's tag colors: the
  * volume has to store xattrs, and the row has to be a real entry on it. Not
  * `rowIsOsVisible`: a tag goes through the volume, so a share whose macOS mount is gone

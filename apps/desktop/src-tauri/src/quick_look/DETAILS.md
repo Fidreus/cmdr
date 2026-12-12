@@ -108,9 +108,11 @@ the copy. Decisions:
 - **The copy-out reads the app path** (`resolve_preview_target` takes `&AppPath`), as F3 does, so a phone's or
   server's path (`mtp://…`), which has no native form, needs none. Only a file the OS opens where it is crosses
   (`to_native`, in `decide`), once, for the panel's NSURL.
-- **The frontend debounces harder for a copy-out** (300 ms against 100 ms, `quick-look-follow.svelte.ts`, keyed on
-  `rowHasFileOnThisMac`), so stepping through a zip or a phone's folder asks for the file the cursor rests on, not
-  every one it passes.
+- **The frontend debounces harder on a phone or server** (300 ms against 100 ms, `quick-look-follow.svelte.ts`,
+  keyed on `rowIsOnPhoneOrServer`), so stepping through a phone's folder asks for the file the cursor rests on, not
+  every one it passes: a superseded pull stops only at its next chunk, and an MTP chunk is up to 8 MiB. A file inside
+  an archive keeps the normal 100 ms: a superseded zip pull stops within one 128 KiB chunk, and key repeat (~83 ms at
+  macOS's default rate) beats 100 ms, so a held arrow still pulls nothing on the way.
 
 ## Coexistence with NSOpenPanel
 

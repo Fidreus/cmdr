@@ -21,7 +21,7 @@ import {
   settleQuickLookOutcome,
 } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { rowHasFileOnThisMac } from '../pane/volume/volume-capabilities'
+import { rowIsOnPhoneOrServer } from '../pane/volume/volume-capabilities'
 import type { FilePaneAPI } from '../pane/types'
 
 const log = getAppLogger('fileExplorer')
@@ -29,13 +29,16 @@ const log = getAppLogger('fileExplorer')
 const QUICK_LOOK_FOLLOW_DEBOUNCE_MS = 100
 
 /**
- * A file with no file of its own on this Mac (inside an archive, on a phone or server)
- * costs a copy-out (up to the Quick Look size limit) before the panel can show it, so the
- * cursor has to rest a little longer before we ask: stepping through a zip or a phone's
- * photos shouldn't pull every file on the way. The backend also stops a pull the next
- * request overtakes.
+ * A file on a phone or a server macOS doesn't mount waits longer before we ask, so
+ * stepping through a phone's photos doesn't start a pull per file. The backend stops a
+ * pull the next request overtakes, but only between transfer windows, and an MTP window
+ * is up to 8 MiB: a pull started on the way costs that much before it stops.
+ *
+ * A file inside an archive keeps the quick pace: a superseded zip pull stops within one
+ * 128 KiB chunk, and key repeat (~83 ms at macOS's default rate) beats 100 ms, so a held
+ * arrow still pulls nothing on the way.
  */
-const QUICK_LOOK_FOLLOW_COPY_OUT_DEBOUNCE_MS = 300
+const QUICK_LOOK_FOLLOW_REMOTE_DEBOUNCE_MS = 300
 
 export interface QuickLookFollowDeps {
   getFocusedPane: () => 'left' | 'right'
@@ -61,7 +64,7 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
   // (inside an archive, on a phone or server) out to a temp first, so no skip logic is
   // needed here.
   //
-  // Trailing-edge debounce ~100 ms (300 ms for a copy-out): holding ArrowDown
+  // Trailing-edge debounce ~100 ms (300 ms on a phone or server): holding ArrowDown
   // shouldn't fire `reloadData` 60×/s, nor pull every file it passes.
   $effect(() => {
     if (!quickLookState.isOpen) {
@@ -81,11 +84,10 @@ export function initQuickLookFollow(deps: QuickLookFollowDeps): QuickLookFollow 
     // No path → don't reloadData with stale state; wait for the next $effect fire
     // once the entry resolves (FilePane fetches it on every cursorIndex change).
     if (!path || !volId) return
-    // The row-level answer: a `.zip` or `.docx` row is a real file, so only an entry inside
-    // one waits longer, and so does every row on a volume macOS can't open.
-    const debounceMs = rowHasFileOnThisMac(volId, path)
-      ? QUICK_LOOK_FOLLOW_DEBOUNCE_MS
-      : QUICK_LOOK_FOLLOW_COPY_OUT_DEBOUNCE_MS
+    // Only a row on a volume macOS doesn't mount waits longer; an archive entry doesn't.
+    const debounceMs = rowIsOnPhoneOrServer(volId, path)
+      ? QUICK_LOOK_FOLLOW_REMOTE_DEBOUNCE_MS
+      : QUICK_LOOK_FOLLOW_DEBOUNCE_MS
     const generation = ++quickLookFollowGeneration
     if (quickLookFollowTimer !== null) clearTimeout(quickLookFollowTimer)
     quickLookFollowTimer = setTimeout(() => {
