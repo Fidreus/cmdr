@@ -684,6 +684,8 @@ struct CloudZipRig {
     engine: TestEngine,
     drive_id: String,
     zip_path: String,
+    /// The zip's native spelling, which the engine's crossing gives and the stall names.
+    zip_native: std::path::PathBuf,
     volume: Arc<SilentServerVolume>,
     server: watch::Sender<bool>,
     watch: StallWatch,
@@ -703,7 +705,7 @@ impl CloudZipRig {
             .expect("the zip's path has a native spelling");
         let mounts = FakeMountTable::default()
             .mount("/", "apfs", "/dev/disk3s1s1")
-            .online_only(zip_native, Self::BYTES);
+            .online_only(zip_native.clone(), Self::BYTES);
         let engine = TestEngine::builder().mounts(Arc::new(mounts)).build();
         let drive_id = format!("test-stall-cloud-{}", uuid::Uuid::new_v4());
         let drive = Arc::new(SilentServerVolume::new(
@@ -727,6 +729,7 @@ impl CloudZipRig {
             engine,
             drive_id,
             zip_path,
+            zip_native,
             volume,
             server,
             watch: StallWatch {
@@ -775,7 +778,7 @@ async fn a_listing_inside_a_cloud_only_zip_says_it_is_downloading_within_a_secon
     let cloud_file = rig.wait_for_stall(listing.id()).await;
 
     let file = cloud_file.expect("the stall names the cloud-only file");
-    assert_eq!(file.path, std::path::PathBuf::from(&rig.zip_path));
+    assert_eq!(file.path, rig.zip_native);
     assert_eq!(file.bytes, CloudZipRig::BYTES);
 
     rig.server.send_replace(true);
