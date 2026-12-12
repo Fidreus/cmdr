@@ -4432,5 +4432,12 @@
     "chosen": "ren text",
     "confidence": "high",
     "sources": "macOS Finder KIND_FORMATTER (Plain Text → Ren text); MS TBX says oformaterad text, 2026-12-10"
+  },
+  "cloud": {
+    "chosen": "moln",
+    "confidence": "high",
+    "forms": "in the cloud → på molnet (Finder); from the cloud → från molnet; compounds close up (molnlagring, molntjänst, molnmappar)",
+    "note": "The preposition is the tentative part: macOS Finder's one hit says på molnet, while the Microsoft TBX hits say i molnet. Cmdr follows Finder.",
+    "sources": "macOS Finder (på molnet, Molnlagring, molntjänst); Microsoft TBX moln; Dolphin Moln"
   }
 }

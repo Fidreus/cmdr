@@ -5271,5 +5271,12 @@
       }
     ],
     "note": "Names both modes so it reads apart from the Тема picker in the same card."
+  },
+  "cloud": {
+    "chosen": "хмара",
+    "accept": ["хмар"],
+    "confidence": "high",
+    "forms": "in the cloud → у хмарі (в хмарі after a vowel); from the cloud → із хмари; adjective → хмарний (Хмарне сховище)",
+    "sources": "macOS Finder (у хмарі, Хмарне сховище, хмарний сервіс); Microsoft TBX хмара; Dolphin Хмара"
   }
 }

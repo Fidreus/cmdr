@@ -75,6 +75,18 @@
   "@viewer.pull.progressUnknownTotal": {
     "sourceHash": "548095e"
   },
+  "viewer.pull.cloudTitle": "正在從 {provider} 下載「{fileName}」",
+  "@viewer.pull.cloudTitle": {
+    "sourceHash": "60d504d"
+  },
+  "viewer.pull.cloudTitleUnknownProvider": "正在從雲端下載「{fileName}」",
+  "@viewer.pull.cloudTitleUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "viewer.pull.cloudDetail": "{size}。關閉這個視窗不會停止下載。",
+  "@viewer.pull.cloudDetail": {
+    "sourceHash": "bacefde"
+  },
   "viewer.content.ariaLabel": "檔案內容：{fileName}",
   "@viewer.content.ariaLabel": {
     "sourceHash": "57b8613"

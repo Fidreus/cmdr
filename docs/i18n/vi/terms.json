@@ -4264,5 +4264,11 @@
     "chosen": "văn bản thuần túy",
     "confidence": "high",
     "sources": "macOS Finder (KIND_FORMATTER_4_1 Plain Text → Văn bản thuần túy); ms TBX (plain text → văn bản thuần)"
+  },
+  "cloud": {
+    "chosen": "đám mây",
+    "confidence": "high",
+    "forms": "in the cloud → trên đám mây; from the cloud → từ đám mây",
+    "sources": "macOS Finder (trên đám mây, Bộ lưu trữ đám mây, dịch vụ đám mây); Microsoft TBX đám mây"
   }
 }

@@ -684,6 +684,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "Baixando {fileName} do serviço {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "Baixando {fileName} da nuvem",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "O arquivo só está na nuvem, então primeiro ele é baixado ({size}). Ele abre assim que chegar, ou volte e abra-o mais tarde.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Tentar novamente",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

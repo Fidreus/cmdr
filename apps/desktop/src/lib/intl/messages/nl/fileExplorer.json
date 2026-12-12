@@ -690,6 +690,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "{fileName} downloaden van {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "{fileName} downloaden uit de cloud",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "Het bestand staat alleen in de cloud, dus het wordt eerst gedownload ({size}). Het gaat open zodra het er is, of ga terug en open het later.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Probeer opnieuw",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

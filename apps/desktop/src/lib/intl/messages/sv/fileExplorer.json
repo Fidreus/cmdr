@@ -684,6 +684,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "Hämtar ”{fileName}” från {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "Hämtar ”{fileName}” från molnet",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "Filen finns bara på molnet, så den hämtas först ({size}). Den öppnas så snart den är här, eller gå tillbaka och öppna den senare.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Försök igen",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

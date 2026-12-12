@@ -5150,5 +5150,11 @@
     ],
     "sources": "dark-mode ruling 深色模式 / 淺色模式 (MS zh-Hant TBX); mirrors zh 浅色或深色模式 and the fr/es/hu/ru/sv/nl/uk/vi split from theme",
     "note": "Names both modes so it reads apart from the 主題 picker in the same card."
+  },
+  "cloud": {
+    "chosen": "雲端",
+    "confidence": "high",
+    "forms": "in the cloud → 在雲端 / 存放在雲端; from the cloud → 從雲端",
+    "sources": "macOS zh-TW Finder (在雲端儲存, 雲端儲存空間, 雲端服務); Microsoft TBX 雲端; Dolphin 雲端"
   }
 }

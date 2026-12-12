@@ -683,6 +683,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "Stahuje se soubor {fileName} ze služby {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "Stahuje se soubor {fileName} z cloudu",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "Soubor je jen v cloudu, takže se nejdřív stáhne ({size}). Otevře se, jakmile tu bude, nebo přejděte zpět a otevřete ho později.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Zkusit znovu",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

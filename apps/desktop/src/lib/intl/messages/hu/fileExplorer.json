@@ -683,6 +683,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "{fileName} letöltése innen: {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "{fileName} letöltése a felhőből",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "Csak a felhőben van meg, ezért először letöltődik ({size}). Amint ideér, megnyílik, vagy lépj vissza, és nyisd meg később.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Próbáld újra",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

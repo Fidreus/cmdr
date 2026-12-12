@@ -4673,5 +4673,17 @@
     "confidence": "high",
     "sources": "fr/microsoft-terminology/FRENCH.tbx (plain text → texte brut); fr/kde-dolphin/dolphin.po (Plain Text → Texte brut); catalog settings.theme.problem.notText",
     "note": "macOS’s Format texte is a file-kind label (Finder KIND_FORMATTER_4_1), not prose; texte brut reads naturally in a sentence."
+  },
+  "cloud": {
+    "chosen": "cloud",
+    "confidence": "high",
+    "forms": "in the cloud → dans le cloud; from the cloud → depuis le cloud",
+    "avoid": [
+      {
+        "form": "nuage",
+        "why": "one Microsoft TBX alternative only; macOS Finder and Dolphin say cloud"
+      }
+    ],
+    "sources": "macOS Finder (dans le cloud, Stockage dans le cloud, service de cloud); Microsoft TBX cloud; Dolphin Cloud"
   }
 }

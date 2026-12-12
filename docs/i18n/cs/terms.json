@@ -504,7 +504,7 @@
   },
   "download": {
     "chosen": "stáhnout",
-    "accept": ["stáh", "stahov", "stažen"],
+    "accept": ["stáh", "stahov", "stažen", "stahuj"],
     "forms": "button → Stáhnout; progress → Stahování…; the Downloads folder → Stahování (Finder Go menu)",
     "confidence": "high",
     "sources": "macOS SystemSettings/AppKit (Stáhnout), Finder (Downloads → Stahování); MS (stáhnout, stahování)"
@@ -5024,5 +5024,11 @@
     "forms": "m.: isn't plain text → není prostý text",
     "confidence": "high",
     "sources": "macOS Finder (Plain Text → Prostý text); MS terminology (plain text → prostý text); Dolphin, Double Commander (Prostý text)"
+  },
+  "cloud": {
+    "chosen": "cloud",
+    "confidence": "high",
+    "forms": "in the cloud → v cloudu; from the cloud → z cloudu; adjective → cloudový (Cloudové úložiště)",
+    "sources": "macOS Finder (ukládání … do cloudu, Cloudové úložiště, cloudovou službu); Microsoft TBX cloud; Dolphin Cloud"
   }
 }

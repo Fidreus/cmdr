@@ -6706,5 +6706,12 @@
     "confidence": "tentative",
     "sources": "macOS live sweep (Dark Mode → Темный режим, Light Mode → Светлый режим); MS (dark mode → темный режим); cs/es/fr/hu name both modes the same way",
     "note": "Names both modes so it reads apart from the «Тема» picker in the same card."
+  },
+  "cloud": {
+    "chosen": "облако",
+    "accept": ["облак", "облач"],
+    "confidence": "high",
+    "forms": "in the cloud → в облаке; from the cloud → из облака; adjective → облачный (Облачное хранилище)",
+    "sources": "macOS Finder (в облаке, Облачное хранилище, облачный сервис); Microsoft TBX облако; Dolphin Облако"
   }
 }

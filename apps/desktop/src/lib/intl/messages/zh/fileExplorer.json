@@ -681,6 +681,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "正在从 {provider} 下载“{fileName}”",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "正在从云端下载“{fileName}”",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "这个文件只存放在云端，所以要先下载（{size}）。一下载完就会打开，你也可以先返回，之后再打开。",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "重试",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

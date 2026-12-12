@@ -4883,5 +4883,11 @@
     "forms": "isn't plain text → ist kein reiner Text",
     "confidence": "high",
     "sources": "de/macOS/Finder/LocalizableMerged.json (Plain Text → Reiner Text, Plain Text Document → Reines Textdokument); catalog settings.theme.problem.notText"
+  },
+  "cloud": {
+    "chosen": "Cloud",
+    "confidence": "high",
+    "forms": "in the cloud → in der Cloud; from the cloud → aus der Cloud; compounds couple with a hyphen (Cloud-Speicher, Cloud-Dienst)",
+    "sources": "macOS Finder (in der Cloud, Cloud-Speicher, Cloud-Dienst wählen); Microsoft TBX Cloud; Dolphin Cloud"
   }
 }

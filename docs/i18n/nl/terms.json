@@ -4710,5 +4710,17 @@
     "accept": ["Platte tekst"],
     "confidence": "high",
     "sources": "macOS Finder (Plain Text → Platte tekst); Dolphin, Double Commander (Platte tekst)"
+  },
+  "cloud": {
+    "chosen": "cloud",
+    "confidence": "high",
+    "forms": "in the cloud → in de cloud; from the cloud → uit de cloud; compounds close up (cloudopslag, cloudmappen)",
+    "avoid": [
+      {
+        "form": "wolk",
+        "why": "Dolphin's folder-colour label only; macOS and Microsoft say cloud"
+      }
+    ],
+    "sources": "macOS Finder (Cloudopslag, cloudvoorziening); Microsoft TBX cloud; GNOME cloudaccounts"
   }
 }
