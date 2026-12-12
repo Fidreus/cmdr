@@ -7,8 +7,8 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
 
-use super::super::copy_cache::SharedCopies;
 use super::{PreviewTarget, PullTickets, resolve_preview_target_in};
+use crate::file_viewer::copy_cache::SharedCopies;
 use crate::quick_look::QuickLookOutcome;
 
 /// Registers a real local-FS "root" volume so the archive route finds a parent.
@@ -404,4 +404,73 @@ fn a_request_a_newer_one_took_over_answers_superseded_even_with_a_kept_copy() {
         matches!(got, PreviewTarget::Refused(QuickLookOutcome::Superseded)),
         "got {got:?}"
     );
+}
+
+// Quick Look and F3 share the kept copies (`file_viewer/copy_cache.rs`). These go through the
+// process-wide cache and the app's one viewer, so each pulls into the extract dir F3 uses.
+
+#[test]
+fn f3_opens_the_copy_quick_look_kept_without_pulling() {
+    use crate::file_viewer::copy_cache::COPIES;
+    let path = a_file_on_a_volume_macos_cant_open("ql-then-f3", "notes.txt", b"from the phone\n");
+    let extract = crate::test_support::TestDir::new("ql_then_f3");
+    crate::file_viewer::init_materialize_dir(extract.to_path_buf());
+    let shown = preview_then_leave(&path, "ql-then-f3", &extract, 1_000, &COPIES);
+
+    let opened = crate::file_viewer::app_viewer()
+        .open_session(&path, "ql-then-f3")
+        .expect("F3 opens");
+
+    assert_eq!(opened.initial_lines.rows[0].text, "from the phone");
+    assert_eq!(entries_in(&extract), 1, "F3 pulled nothing of its own");
+    assert!(shown.exists());
+    crate::file_viewer::app_viewer()
+        .close_session(&opened.session_id)
+        .expect("close");
+    COPIES.run_out_the_clock();
+    assert_eq!(entries_in(&extract), 0);
+}
+
+#[test]
+fn quick_look_shows_the_copy_f3_kept_without_pulling() {
+    use crate::file_viewer::copy_cache::COPIES;
+    let path = a_file_on_a_volume_macos_cant_open("f3-then-ql", "notes.txt", b"from the phone\n");
+    let extract = crate::test_support::TestDir::new("f3_then_ql");
+    crate::file_viewer::init_materialize_dir(extract.to_path_buf());
+    let opened = crate::file_viewer::app_viewer()
+        .open_session(&path, "f3-then-ql")
+        .expect("F3 opens");
+    crate::file_viewer::app_viewer()
+        .close_session(&opened.session_id)
+        .expect("close");
+
+    let shown = preview_then_leave(&path, "f3-then-ql", &extract, 1_000, &COPIES);
+
+    assert_eq!(std::fs::read(&shown).expect("on disk"), b"from the phone\n");
+    assert_eq!(entries_in(&extract), 1, "Quick Look pulled nothing of its own");
+}
+
+#[test]
+fn quick_looks_lower_limit_still_refuses_a_file_f3_kept() {
+    use crate::file_viewer::copy_cache::COPIES;
+    let path = a_file_on_a_volume_macos_cant_open("f3-then-ql-limit", "big.txt", &[b'x'; 500]);
+    let extract = crate::test_support::TestDir::new("f3_then_ql_limit");
+    crate::file_viewer::init_materialize_dir(extract.to_path_buf());
+    let opened = crate::file_viewer::app_viewer()
+        .open_session(&path, "f3-then-ql-limit")
+        .expect("F3 opens under its own cap");
+
+    let tickets = PullTickets::new();
+    let got = resolve_preview_target_in(&path, "f3-then-ql-limit", &extract, 100, &tickets.begin(), &COPIES);
+
+    assert!(
+        matches!(
+            got,
+            PreviewTarget::Refused(QuickLookOutcome::TooLarge { size: 500, limit: 100 })
+        ),
+        "got {got:?}"
+    );
+    crate::file_viewer::app_viewer()
+        .close_session(&opened.session_id)
+        .expect("close");
 }

@@ -46,9 +46,10 @@ fn request(left_path: String, left_volume_id: &str, right_path: String) -> Compa
 }
 
 /// While a side pulls, the window hears that side's bytes arriving; the open then
-/// diffs, and closing the compare removes the pulled temp.
+/// diffs, and closing the compare lets go of the pulled temp, which goes once its two
+/// minutes in the kept copies run out.
 #[tokio::test]
-async fn a_compare_reports_a_pulling_sides_progress_and_frees_its_temp_on_close() {
+async fn a_compare_reports_a_pulling_sides_progress_and_lets_go_of_its_temp_on_close() {
     let extract = crate::test_support::TestDir::new("compare_pull_emit");
     file_viewer::init_materialize_dir(extract.to_path_buf());
     let len = 6 * 64 * 1024;
@@ -91,9 +92,10 @@ async fn a_compare_reports_a_pulling_sides_progress_and_frees_its_temp_on_close(
     assert!(cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 1));
 
     compare_close(opened.session_id.clone()).expect("closes");
+    file_viewer::copy_cache::COPIES.run_out_the_clock();
     assert!(
         cmdr_fs::dir_read::read_dir(&extract).is_ok_and(|entries| entries.count() == 0),
-        "closing the compare removed the temp"
+        "closing the compare let go of the temp"
     );
     // A second close is a no-op, and the closed compare is gone.
     compare_close(opened.session_id.clone()).expect("closes again");

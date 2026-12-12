@@ -238,8 +238,8 @@ impl Viewer {
     }
 
     /// The temp copy of `path` on `volume_id` that `window_label`'s current session holds,
-    /// if it holds one. Scoped to the window on purpose: another window on the same file
-    /// pulls its own copy, and a fresh open re-pulls, so only a view switch skips the pull.
+    /// if it holds one. Scoped to the window on purpose: any other open asks the host's
+    /// `pulls`, which may hand back a copy it kept (the app's kept copies) or pull afresh.
     fn reusable_temp(&self, window_label: &str, path: &AppPath, volume_id: &str) -> Option<Arc<PreviewTemp>> {
         if window_label.is_empty() {
             return None;

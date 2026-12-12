@@ -208,9 +208,10 @@ pub fn on_run_event(app: &AppHandle<Wry>, event: tauri::RunEvent) {
                 log::warn!("Failed to restore ptpcamerad on exit: {}", e);
             }
 
-            // Quick Look's kept copies go with the app; a crash leaves them to the viewer's
-            // startup reaper.
-            crate::quick_look::platform::forget_copies(app);
+            // The kept copies (F3's and Quick Look's) go with the app, the one the panel shows
+            // included; a crash leaves them to the viewer's startup reaper.
+            crate::quick_look::platform::release_shown_copy(app);
+            file_viewer::copy_cache::forget_all();
 
             stop_background_services();
 

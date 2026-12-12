@@ -78,29 +78,18 @@ that isn't there. `superseded` keeps it: the newer request answers for the panel
 
 A file inside a zip opened as a folder (or a blob in a repo's `.git` trees), and a file on a volume whose paths aren't
 OS-visible (a phone over MTP or ADB; an SFTP, S3, or WebDAV server; NFS where not OS-mounted), has no file of its own,
-so `apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the viewer's
-materializer (`stat_for_pull` then `StatedPull::pull`, `file_viewer/materialize.rs`: the same locate, stat, and
-stream F3 and `inspect_file` take) and hands the panel the copy. Decisions:
+so `apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the kept copies F3
+shares (`SharedCopies::copy_out`, `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Kept copies": the same locate, stat, and stream F3 and
+`inspect_file` take) and hands the panel the copy. Decisions:
 
 - **The viewer's temp family, reaper, and cleanup**: the copy is a `PreviewTemp` in `.cmdr-viewer-*`, held by the
-  controller (`hold_copy`, as a `ShownCopy`) while the panel shows it, let go on the next show or on close
+  controller (`hold_copy`, a lease on the kept copy) while the panel shows it, let go on the next show or on close
   (`mark_closed`), and reaped at startup after a crash. No second temp family.
-- **Kept two minutes for going back** (`platform/macos/copy_cache.rs`): letting go of a copy starts its two minutes,
-  timed per copy from its LAST use; showing it again resets them, and a copy on screen never expires (each live
-  `ShownCopy` is a holder). One timer, aimed at the next deadline, removes expired copies; quit removes them all
-  (`forget_copies`, from `app_lifecycle.rs`'s `Exit`), and a crash leaves them to the reaper.
-  - **Keyed on what it's a copy of**: volume id, app path, and a `SourceStamp` (`platform/macos/source_stamp.rs`):
-    size and modified time, plus the archive FILE's size and modified time for an entry inside one (the leftmost
-    archive in the path, which any edit inside rewrites). A phone or server file with no modified time, a `.git`-portal
-    blob, and a restic snapshot file get no stamp and are pulled every time (a branch tip moves under the same path).
-    Not `cmdr_fs::volume::SourceVersion`: that's named by an open read stream, the cost a reuse skips. Modified times
-    are whole seconds, so a same-size rewrite within one second still matches (the trade every size+mtime check makes).
-  - **Stat, then the limit, then the cache, then the pull** (`resolve_with` in `platform/macos/preview_target.rs`): a hit skips the
-    copy-out but still answers `tooLarge` under a lowered limit, still answers `superseded` for a stale ticket (the
-    stat checks the cancel flag), and still shows only through the main-thread ticket check.
-  - **Capped** at the smaller of 1% of the temp dir's drive and 10% of its free space (`cmdr_local::live_space`, on
-    each new copy); past it the least recently used idle copy goes. A copy bigger than the whole cap isn't kept, and a
-    copy on screen is never evicted.
+- **Kept two minutes for going back, shared with F3** (`apps/desktop/src-tauri/src/file_viewer/copy_cache.rs`, canonical in
+  `apps/desktop/src-tauri/src/file_viewer/DETAILS.md` § "Kept copies"): letting go of a copy starts its two minutes, a copy on screen never
+  expires, and going back to a file (or F3 on it, or Quick Look on a file F3 just showed) skips the pull while its
+  `SourceStamp` matches. The panel's main-thread ticket check still gates a hit, and Quick Look's own (lower) limit
+  still refuses a big file F3 kept: `copy_out` checks the caller's limit before the cache.
 - **Its own size limit, 50 MB by default** (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`, decimal MB, `advanced.quickLookSizeLimitMb`), far under
   the viewer's 256 MiB: cursor-follow previews whatever the cursor rests on, and a person waits on F3 but not on a
   cursor move. Refused from the declared size (an archive's central directory, a phone's or server's stat) before a
@@ -178,5 +167,4 @@ The state-machine refactor in step 1 is the load-bearing one; the IPC and fronte
 
 External: `objc2`, `objc2-app-kit`, `objc2-foundation`, `objc2-quick-look-ui` (all macOS-only). Internal:
 `tauri::AppHandle`, `crate::file_system::volume::manager::get_volume_manager` (the volume gate in `preview_target`),
-`crate::file_viewer::materialize` (a copied-out file's temp copy and its `SourceStamp`), `cmdr_local::live_space` (the
-kept copies' cap).
+`crate::file_viewer::copy_cache` (a copied-out file's kept copy, shared with F3).

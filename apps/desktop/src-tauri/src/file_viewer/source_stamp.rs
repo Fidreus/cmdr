@@ -1,10 +1,10 @@
-//! Which version of a source a Quick Look copy holds, so a kept copy (`copy_cache.rs`) is
+//! Which version of a source a copied-out file holds, so a kept copy (`copy_cache.rs`) is
 //! reused only while its source is unchanged.
 
 use cmdr_fs::app_path::AppPath;
 
+use super::materialize::StatedPull;
 use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
-use crate::file_viewer::materialize::StatedPull;
 
 /// The file's size and modified time (Unix seconds), plus, for an entry inside an archive,
 /// the archive file's own size and modified time.

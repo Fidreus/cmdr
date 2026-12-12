@@ -44,7 +44,7 @@ fn temps_in(dir: &Path) -> usize {
 }
 
 #[test]
-fn two_entries_of_one_zip_compare_and_closing_the_window_frees_both_temps() {
+fn two_entries_of_one_zip_compare_and_closing_the_window_lets_go_of_both_temps() {
     ensure_root_volume();
     let extract = crate::test_support::TestDir::new("compare_zip_extract");
     init_materialize_dir(extract.to_path_buf());
@@ -86,5 +86,11 @@ fn two_entries_of_one_zip_compare_and_closing_the_window_frees_both_temps() {
 
     // The titlebar close: the window's `Destroyed` handler frees it by label.
     viewer().close_session_for_window("compare-zip-test");
-    assert_eq!(temps_in(&extract), 0, "closing the window removed both temps");
+    assert_eq!(
+        temps_in(&extract),
+        2,
+        "closing the window keeps both copies for a while"
+    );
+    super::copy_cache::COPIES.run_out_the_clock();
+    assert_eq!(temps_in(&extract), 0, "both go once their two minutes run out");
 }

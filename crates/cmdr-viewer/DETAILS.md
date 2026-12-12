@@ -290,8 +290,9 @@ order, and none of them names a backend, so a new volume gets all of this by imp
    SFTP, NFS, WebDAV, MTP, ADB): `RangeReader` stats the file, the head decides, and media stays on the volume. Anything
    else drops this open and carries on to the temp. A sniff the volume can't answer (no `read_range`, no size, a read
    refused) reads as "not media", so the pull still gets its say and its typed errors.
-3. **The temp** (`materialize_for_viewer`): a route (zip, `.git`, restic) or a volume with neither. The bytes are a
-   local file by the time anyone classifies them, so they render through the local path, under `PREVIEW_CAP_BYTES`.
+3. **The temp** (the host's `pulls`; the app's goes through its kept copies): a route (zip, `.git`, restic) or a volume
+   with neither. The bytes are a local file by the time anyone classifies them, so they render through the local path,
+   under `PREVIEW_CAP_BYTES`.
 
 A dead DFS link (`VolumeError::LinkTargetUnreachable`, and `LinkNeedsConsent`) and a file open somewhere else
 (`VolumeError::FileInUse`, cmdr-reports#110) are the open refusals that skip ways 2 and 3 and any mount fallback

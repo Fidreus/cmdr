@@ -20,21 +20,19 @@
 //! would drift. The only thing that reads the kind is the error mapping, where the
 //! archive family has its own frontend copy and nothing else does.
 //!
-//! [`materialize_for_viewer`] is the viewer's entry, [`materialize_for_inspect`] the
-//! agent's, and [`stat_for_pull`] then [`StatedPull::pull`] Quick Look's, under its own size
-//! limit and with its kept copies in between
-//! (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`); all three
-//! cover both kinds through one locate step (`locate_pull`). The inspector's route-first pipeline also takes the routed pull alone
-//! ([`extract_if_routed_for_inspect`]).
+//! [`stat_for_pull`] then [`StatedPull::pull`] is the viewer's and Quick Look's pull, taken
+//! apart by the kept copies (`copy_cache.rs`) so each can refuse past its own limit or reuse
+//! a recent copy between the two; [`materialize_for_inspect`] is the agent's. All of them
+//! cover both kinds through one locate step (`locate_pull`). The inspector's route-first
+//! pipeline also takes the routed pull alone ([`extract_if_routed_for_inspect`]). The
+//! byte-streaming half lives in `materialize_stream.rs`.
 //!
 //! Discipline this module owns:
 //!
-//! - **One temp per window's file.** A fresh open pulls; a view switch in the same
-//!   window shares the copy its session already holds ([`PreviewTemp`], behind an
-//!   `Arc`), and the temp goes when the last session holding it closes. The second
-//!   caller, the agent's `inspect_file` (`tools/read/inspect/`), owns its
-//!   temp for one read and removes it in a `Drop` guard; the contract is the same:
-//!   whoever receives a [`MaterializedFile`] removes `cleanup_dir`.
+//! - **Whoever receives a [`MaterializedFile`] removes `cleanup_dir`.** The viewer and
+//!   Quick Look hand theirs to the kept copies, which remove it two minutes after its last
+//!   holder lets go; the agent's `inspect_file` (`tools/read/inspect/`) owns its temp for
+//!   one read and removes it in a `Drop` guard.
 //! - **Bounded, refuse-before-extract.** The volume reports the file's size UP
 //!   FRONT (an archive from its central directory, the portal from the blob header,
 //!   a phone or server from its stat), so an oversize file is refused with a typed
@@ -53,7 +51,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
 
-use crate::file_system::volume::{Volume, VolumeReadStream};
+use crate::file_system::volume::Volume;
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
 use super::ViewerError;
@@ -62,6 +60,13 @@ use super::pending_open::PendingOpen;
 use super::volume_error::map_volume_error;
 use crate::file_system::volume::RoutedKind;
 use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
+
+// Draining a volume's read stream into the temp, under the cap.
+#[path = "materialize_stream.rs"]
+mod stream;
+
+use stream::stream_to_file;
+pub(crate) use stream::{StreamedMember, stream_member_to_temp_in};
 
 /// Max bytes to materialize for a single preview. Above this the open is refused
 /// (typed) before any extraction, which doubles as the zip-bomb guard.
@@ -92,27 +97,14 @@ pub(crate) struct MaterializedFile {
     /// viewer shows the right title and classifies media by the right extension.
     pub(crate) temp_file: PathBuf,
     /// The `.cmdr-viewer-<uuid>/` subdir wrapping `temp_file`. Whoever receives this
-    /// removes it: the viewer by wrapping it in a [`PreviewTemp`], the agent's
-    /// `inspect_file` in its own `Drop` guard.
+    /// removes it: the viewer and Quick Look by handing it to the kept copies
+    /// (`copy_cache.rs`), the agent's `inspect_file` in its own `Drop` guard.
     pub(crate) cleanup_dir: PathBuf,
 }
 
-/// The viewer's temp copy of `materialized`, a copy of `source_path` on `volume_id`,
-/// which takes ownership of the subdir: it goes when the last session holding the copy
-/// drops it.
-pub(crate) fn preview_temp(materialized: MaterializedFile, source_path: AppPathBuf, volume_id: &str) -> PreviewTemp {
-    PreviewTemp::new(
-        materialized.temp_file,
-        source_path,
-        volume_id,
-        Box::new(RemoveSubdir {
-            cleanup_dir: materialized.cleanup_dir,
-        }),
-    )
-}
-
-/// [`preview_temp`] for a copy no view switch reuses (Quick Look's, a document's picture,
-/// downloaded bytes): `PreviewTemp::unkeyed`.
+/// A temp that owns `materialized`'s subdir and removes it on drop, matched by no view
+/// switch (`PreviewTemp::unkeyed`): what the kept copies hold, a document's picture, and
+/// downloaded bytes.
 pub(crate) fn unkeyed_preview_temp(materialized: MaterializedFile) -> PreviewTemp {
     PreviewTemp::unkeyed(
         materialized.temp_file,
@@ -245,20 +237,6 @@ pub(super) fn extract_routed_into(
     .map_err(|error| RoutedPullFailure { routed, error })
 }
 
-/// What the viewer opens for `requested`: a bounded temp copy when the OS can't open
-/// the path (a route serves it, or its volume's paths aren't OS-visible), else
-/// `Ok(None)` and the caller opens `requested` directly.
-///
-/// `open` watches the pull: it records progress there and stops once `open` is
-/// abandoned. Blocking: run it inside `spawn_blocking`, not on the IPC thread.
-pub(crate) fn materialize_for_viewer(
-    requested: &AppPath,
-    volume_id: &str,
-    open: &PendingOpen,
-) -> Result<Option<MaterializedFile>, ViewerError> {
-    materialize_for_viewer_with(requested, volume_id, &materialize_dir(), PREVIEW_CAP_BYTES, open)
-}
-
 /// Whether opening `requested` may pull it into a temp first, so `viewer_open` can
 /// grant the materialization budget. No I/O and no route confirm: it's a heuristic,
 /// so over-granting to a mislabeled `.zip` is harmless.
@@ -303,7 +281,8 @@ pub(super) fn write_preview_temp(name: &str, bytes: &[u8]) -> Result<PreviewTemp
     Ok(unkeyed_preview_temp(MaterializedFile { temp_file, cleanup_dir }))
 }
 
-/// [`materialize_for_viewer`] with an explicit dir + cap, for tests.
+/// An uncached viewer pull into `dir` under `cap`, for tests.
+#[cfg(test)]
 pub(crate) fn materialize_for_viewer_with(
     requested: &AppPath,
     volume_id: &str,
@@ -392,8 +371,8 @@ fn locate_pull(requested: &AppPath, volume_id: &str) -> Option<PullSource> {
 }
 
 /// A file the OS can't open, located and stat'ed before a byte of it is pulled. Every pull
-/// here takes these two steps; Quick Look takes them apart, so it can refuse an oversize file
-/// and reuse a copy it kept (`quick_look/platform/macos/copy_cache.rs`) before pulling.
+/// here takes these two steps; the kept copies take them apart, so a caller can refuse past its
+/// own limit and reuse a recent copy (`copy_cache.rs`) before pulling.
 pub(crate) struct StatedPull {
     /// Where the bytes come from, and which route (if any) serves them.
     pub(crate) source: PullSource,
@@ -484,7 +463,7 @@ pub(crate) fn extract_if_routed_with(
     )
 }
 
-/// The route half of [`materialize_for_viewer_with`], watched by `open`.
+/// The route half of a pull, watched by `open`.
 fn extract_routed(
     requested: &AppPath,
     volume_id: &str,
@@ -649,129 +628,6 @@ async fn pull_stated(
             Err(e)
         }
     }
-}
-
-/// Streams the file into `temp_file`, enforcing the byte-cap as a backstop against a
-/// reported size that understates the real one. Records progress on `open` against
-/// `declared_size` after every chunk, and stops once the viewer open is abandoned or
-/// the inspector's per-path deadline flips `cancel`.
-///
-/// The abandon check sits BETWEEN chunks, ❌ never as a race that drops an in-flight
-/// `next_chunk`: an MTP window read is a USB transaction, and dropping it mid-flight
-/// is what wedges a phone. Returning drops the stream, which is the backend's cancel
-/// (a network producer stops on it; see `ChannelReadStream`), so a close costs at most
-/// the one chunk already on the wire: 64 KiB on ADB, 8 MiB on MTP.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "one pull's inputs; a struct would exist only to pass them here"
-)]
-async fn stream_to_file(
-    volume: &dyn Volume,
-    entry_path: &AppPath,
-    temp_file: &Path,
-    cap: u64,
-    declared_size: Option<u64>,
-    routed: Option<RoutedKind>,
-    open: &PendingOpen,
-    cancel: Option<&AtomicBool>,
-) -> Result<(), ViewerError> {
-    open.record_pull(0, declared_size);
-    let stream = volume
-        .open_read_stream(entry_path)
-        .await
-        .map_err(|e| map_volume_error(e, routed, entry_path))?;
-    let pull = StreamPull {
-        entry_path,
-        cap,
-        declared_size,
-        routed,
-        open,
-        cancel,
-    };
-    write_stream(stream, temp_file, &pull).await
-}
-
-/// What one pull's chunk loop checks against: the cap, the progress it records, and the
-/// two ways it stops.
-struct StreamPull<'a> {
-    entry_path: &'a AppPath,
-    cap: u64,
-    declared_size: Option<u64>,
-    routed: Option<RoutedKind>,
-    open: &'a PendingOpen,
-    cancel: Option<&'a AtomicBool>,
-}
-
-/// The chunk loop of [`stream_to_file`]: drains `stream` into `temp_file` under the cap,
-/// stopping between chunks.
-async fn write_stream(
-    mut stream: Box<dyn VolumeReadStream>,
-    temp_file: &Path,
-    pull: &StreamPull<'_>,
-) -> Result<(), ViewerError> {
-    use std::io::Write as _;
-
-    let mut file = std::fs::File::create(temp_file)?;
-    let mut written: u64 = 0;
-    while let Some(chunk) = stream.next_chunk().await {
-        let chunk = chunk.map_err(|e| map_volume_error(e, pull.routed, pull.entry_path))?;
-        written = written.saturating_add(chunk.len() as u64);
-        if written > pull.cap {
-            return Err(ViewerError::TooLargeToPreview {
-                size: written,
-                cap: pull.cap,
-            });
-        }
-        file.write_all(&chunk)?;
-        pull.open.record_pull(written, pull.declared_size);
-        if let Some(stopped) = stopped_error(pull.open, pull.cancel) {
-            return Err(stopped);
-        }
-    }
-    file.flush()?;
-    Ok(())
-}
-
-/// One member of `inspect_file`'s one-pass read of a sequential archive
-/// (`tools/read/inspect/one_pass.rs`): `stream` (the member's bytes, already open on the
-/// shared decode) written to a fresh viewer temp named after `name`, at most `cap`, stopped
-/// at its next chunk when `cancel` flips. The same temp family, cap, and cleanup contract as
-/// a single routed pull; the caller checked the size against `cap` before asking.
-pub(crate) async fn stream_member_to_temp_in(
-    stream: Box<dyn VolumeReadStream>,
-    member: StreamedMember<'_>,
-    dir: &Path,
-    cap: u64,
-    cancel: &AtomicBool,
-) -> Result<MaterializedFile, ViewerError> {
-    let cleanup_dir = dir.join(format!("{TEMP_SUBDIR_PREFIX}{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&cleanup_dir)?;
-    let temp_file = cleanup_dir.join(temp_basename(member.name));
-    let open = PendingOpen::new();
-    let pull = StreamPull {
-        entry_path: member.entry_path,
-        cap,
-        declared_size: Some(member.size),
-        routed: Some(RoutedKind::Archive),
-        open: &open,
-        cancel: Some(cancel),
-    };
-    match write_stream(stream, &temp_file, &pull).await {
-        Ok(()) => Ok(MaterializedFile { temp_file, cleanup_dir }),
-        Err(e) => {
-            let _ = cmdr_fs::dir_read::remove_dir_all(&cleanup_dir);
-            Err(e)
-        }
-    }
-}
-
-/// Which member a [`stream_member_to_temp_in`] stream carries: its path on the archive volume
-/// (for the error mapping), its listed name (the temp's), and its declared size.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct StreamedMember<'a> {
-    pub(crate) entry_path: &'a AppPath,
-    pub(crate) name: &'a str,
-    pub(crate) size: u64,
 }
 
 /// The refusal for a pull of `needed` bytes onto a disk with `available` free, if it

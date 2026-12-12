@@ -7,11 +7,11 @@ The app's host for the viewer, whose core is `crates/cmdr-viewer` (read its `CLA
 
 - `app_host.rs`: the app's one `Viewer` (`app_viewer()`) and its answers to the core's seams. `events.rs`: the Tauri
   events for the core's facts. `mod.rs` re-exports the core.
-- `media_protocol.rs`: the `cmdr-media://` scheme, over the core's `media_serve.rs`. `materialize.rs`: pulling a file
-  the OS can't open into a bounded temp, reused by "Open with" (`open_with_extract.rs`) and Quick Look
-  (`apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs`). `pull_watch.rs`: the stall rule both
-  share. `markdown_image_fetch.rs`: a
-  document's pictures. `analytics.rs`: `viewer_opened`; ❌ never a filename or extension.
+- `media_protocol.rs`: the `cmdr-media://` scheme, over the core's `media_serve.rs`. `materialize.rs` (+
+  `materialize_stream.rs`): pulling a file the OS can't open into a bounded temp, reused by "Open with"
+  (`open_with_extract.rs`). `copy_cache.rs` + `source_stamp.rs`: the copies F3 and Quick Look share for two minutes,
+  and `SharedCopies::copy_out`, the one pull both go through; `platform/` sizes their budget. `pull_watch.rs`: the stall rule both share.
+  `markdown_image_fetch.rs`: a document's pictures. `analytics.rs`: `viewer_opened`; ❌ never a filename or extension.
 
 ## Must-knows
 
@@ -26,7 +26,10 @@ The app's host for the viewer, whose core is `crates/cmdr-viewer` (read its `CLA
   `bindings.ts` derive from them.
 - **Pulls stop between chunks, ❌ never by dropping an in-flight `next_chunk`** (that wedges MTP). Viewer pulls use a
   45 s stall rule; `inspect_file` uses its five-second path budget. `DETAILS.md` § "Watching a pull".
-- **Never `std::fs`-open a path the OS can't open**: `materialize_for_viewer` is what the core's `pulls` seam reaches.
+- **Never `std::fs`-open a path the OS can't open**: `COPIES.copy_out` is what the core's `pulls` seam reaches.
   ❌ Never an archive-only check, nor `supports_local_fs_access`.
+- **A viewer or Quick Look temp is a lease on a kept copy**: dropping it starts the copy's two minutes, it doesn't
+  delete. ❌ Don't pull around `copy_out` (no cache, no limit-before-reuse); open-with copies stay out on purpose.
+  `DETAILS.md` § "Kept copies".
 
 The host's flows and decisions: `DETAILS.md`. Read it before any non-trivial work here.

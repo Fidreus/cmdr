@@ -36,5 +36,5 @@ pub(crate) fn set_size_limit_mb(_mb: u64) {}
 /// Nothing is copied out to preview.
 pub(crate) fn apply_saved_limit(_saved_mb: Option<u64>) {}
 
-/// Nothing is copied out to preview.
-pub(crate) fn forget_copies(_app: &AppHandle) {}
+/// No panel shows a copy.
+pub(crate) fn release_shown_copy(_app: &AppHandle) {}

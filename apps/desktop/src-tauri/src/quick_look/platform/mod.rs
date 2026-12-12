@@ -18,7 +18,7 @@ mod unsupported;
 const _: fn() -> QuickLookState = init_state;
 const _: fn(u64) = set_size_limit_mb;
 const _: fn(Option<u64>) = apply_saved_limit;
-const _: fn(&AppHandle) = forget_copies;
+const _: fn(&AppHandle) = release_shown_copy;
 // An `async fn` doesn't coerce to a fn pointer, so these pins name each one's arguments and the
 // output its future resolves to.
 const _: fn(AppHandle) = |app| {
@@ -54,10 +54,6 @@ pub(crate) use imp::set_size_limit_mb;
 /// unset). Read on every OS, so the setting's field is never dead where there's no panel.
 pub(crate) use imp::apply_saved_limit;
 
-/// Removes every copy Quick Look keeps for going back (`macos/copy_cache.rs`), on quit. A no-op
-/// where there's no panel.
-pub(crate) use imp::forget_copies;
-
-/// What the macOS panel holds while it shows a copied-out file.
-#[cfg(target_os = "macos")]
-pub(crate) use imp::ShownCopy;
+/// Lets go of the copy the panel shows, on quit, so the kept copies (`file_viewer/copy_cache.rs`)
+/// can all go. A no-op where there's no panel.
+pub(crate) use imp::release_shown_copy;

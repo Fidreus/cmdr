@@ -1,5 +1,5 @@
 //! The desktop app's viewer ([`app_viewer`]) and its answers to the host seams (`host/`): the volume manager,
-//! the materializer, the Markdown image fetches, analytics, and the Tauri events and
+//! the materializer (through the kept copies, `copy_cache.rs`), the Markdown image fetches, analytics, and the Tauri events and
 //! opener a viewer window hears through.
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -15,6 +15,7 @@ use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_v
 use cmdr_fs::app_path::AppPath;
 
 use super::Viewer;
+use super::copy_cache::COPIES;
 use super::host::ViewerHost;
 use super::host::analytics::ViewerAnalytics;
 use super::host::events::{FileChange, ViewerEvents};
@@ -95,8 +96,16 @@ impl ViewerPulls for AppPulls {
         volume_id: &str,
         open: &PendingOpen,
     ) -> Result<Option<PreviewTemp>, ViewerError> {
-        Ok(materialize::materialize_for_viewer(requested, volume_id, open)?
-            .map(|file| materialize::preview_temp(file, requested.to_owned(), volume_id)))
+        // Through the kept copies, so a copy Quick Look (or another window) made recently
+        // opens with no pull, and this one stays for them.
+        COPIES.copy_out(
+            requested,
+            volume_id,
+            &materialize::materialize_dir(),
+            materialize::PREVIEW_CAP_BYTES,
+            open,
+            None,
+        )
     }
 }
 

@@ -4,16 +4,16 @@
 //! volume macOS can see goes to the panel as it is. A path only a ROUTE serves (a file
 //! inside a zip opened as a folder, a blob in a repo's `.git` trees) or on a volume whose
 //! paths aren't OS-visible (a phone over MTP or ADB, an SFTP, S3, or WebDAV server) has no
-//! file behind it, so it's copied out to the viewer's bounded temp
-//! (`file_viewer/materialize.rs`) under the Quick Look size limit (`size_limit.rs`), and
-//! the panel previews the copy.
+//! file behind it, so it's copied out to the viewer's bounded temp under the Quick Look size
+//! limit (`size_limit.rs`), through the kept copies F3 shares
+//! (`file_viewer/copy_cache.rs`), and the panel previews the copy.
 //!
 //! Cursor-follow can ask for a new entry every few hundred ms, so each request takes a
 //! [`PullTicket`] from [`PULLS`]: taking one stops the previous request's pull at its
 //! next chunk, and the main-thread hop shows a result only while its ticket is still
 //! the latest. The copy lives as long as the panel shows it (the controller holds its
-//! [`ShownCopy`]), then stays two minutes in Quick Look's kept copies (`copy_cache.rs`), so
-//! going back to it skips the pull; a crash leaves it to the viewer's startup reaper, since
+//! [`PreviewTemp`], a lease on the kept copy), then stays two minutes, so going back to it
+//! (or F3 on it) skips the pull; a crash leaves it to the viewer's startup reaper, since
 //! it's the same `.cmdr-viewer-*` family.
 
 use std::path::PathBuf;
@@ -22,12 +22,10 @@ use std::sync::{Arc, Mutex};
 
 use cmdr_fs::app_path::AppPath;
 
-use crate::file_viewer::materialize::{StatedPull, stat_for_pull, unkeyed_preview_temp};
+use crate::file_viewer::copy_cache::{COPIES, SharedCopies};
+use crate::file_viewer::host::pulls::PreviewTemp;
 use crate::file_viewer::{PendingOpen, ViewerError};
 use crate::ignore_poison::IgnorePoison;
-
-use super::copy_cache::{COPIES, CopyKey, SharedCopies, ShownCopy};
-use super::source_stamp::stamp_of;
 
 use crate::quick_look::QuickLookOutcome;
 
@@ -36,8 +34,8 @@ use crate::quick_look::QuickLookOutcome;
 pub(crate) enum PreviewTarget {
     /// The path itself: a file macOS can open where it is.
     Path(PathBuf),
-    /// A temp copy of a file the OS can't open, fresh or kept from a recent show.
-    Copy(ShownCopy),
+    /// A temp copy of a file the OS can't open, fresh or kept from a recent show or F3.
+    Copy(PreviewTemp),
     /// Nothing to show, and why.
     Refused(QuickLookOutcome),
 }
@@ -45,10 +43,10 @@ pub(crate) enum PreviewTarget {
 impl PreviewTarget {
     /// The file to hand the panel and the copy to keep alive while it shows it, or the
     /// refusal to answer the frontend with.
-    pub(crate) fn into_shown(self) -> Result<(PathBuf, Option<ShownCopy>), QuickLookOutcome> {
+    pub(crate) fn into_shown(self) -> Result<(PathBuf, Option<PreviewTemp>), QuickLookOutcome> {
         match self {
             Self::Path(path) => Ok((path, None)),
-            Self::Copy(copy) => Ok((copy.temp_file().to_path_buf(), Some(copy))),
+            Self::Copy(copy) => Ok((copy.temp_file.clone(), Some(copy))),
             Self::Refused(outcome) => Err(outcome),
         }
     }
@@ -83,9 +81,10 @@ fn resolve_preview_target_in(
     resolve_with(path, volume_id, dir, limit, &PendingOpen::new(), ticket, copies)
 }
 
-/// Stat first, then the size limit, then a kept copy, and only then a pull: a hit skips the
-/// copy-out entirely, yet still answers `tooLarge` past a limit lowered since it was kept,
-/// and still shows only while its ticket is current (the show checks that, hit or not).
+/// The kept copies' one entry point (`SharedCopies::copy_out`): stat, then the size limit,
+/// then a kept copy, and only then a pull. A hit skips the copy-out entirely, yet still
+/// answers `tooLarge` past this limit (lower than F3's, or lowered since), and still shows
+/// only while its ticket is current (the show checks that, hit or not).
 fn resolve_with(
     path: &AppPath,
     volume_id: &str,
@@ -95,29 +94,11 @@ fn resolve_with(
     ticket: &PullTicket,
     copies: &'static SharedCopies,
 ) -> PreviewTarget {
-    let stated = match stat_for_pull(path, volume_id, open, Some(&ticket.cancel)) {
-        Ok(Some(stated)) => stated,
-        Ok(None) => return show_in_place(path, volume_id, || paths_are_os_visible(volume_id)),
-        Err(e) => return refusal(path, e),
-    };
-    let size = stated.entry.size.unwrap_or(0);
-    if size > limit {
-        return refusal(path, ViewerError::TooLargeToPreview { size, cap: limit });
-    }
-    let key = copy_key(&stated, path, volume_id);
-    if let Some(kept) = key.as_ref().and_then(|key| copies.take(key)) {
-        return PreviewTarget::Copy(kept);
-    }
-    match stated.pull(dir, limit, open, Some(&ticket.cancel)) {
-        Ok(file) => PreviewTarget::Copy(copies.keep(key, unkeyed_preview_temp(file))),
+    match copies.copy_out(path, volume_id, dir, limit, open, Some(&ticket.cancel)) {
+        Ok(Some(copy)) => PreviewTarget::Copy(copy),
+        Ok(None) => show_in_place(path, volume_id, || paths_are_os_visible(volume_id)),
         Err(e) => refusal(path, e),
     }
-}
-
-/// The key a copy of `stated` is kept under, or `None` when its source has no stamp.
-fn copy_key(stated: &StatedPull, path: &AppPath, volume_id: &str) -> Option<CopyKey> {
-    let stamp = stamp_of(stated, path, volume_id)?;
-    Some(CopyKey::new(volume_id, &path.wire(), stamp))
 }
 
 /// A path the pull doesn't copy: the panel opens the file where it is, the one crossing to

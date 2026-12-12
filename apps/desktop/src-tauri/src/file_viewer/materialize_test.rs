@@ -167,7 +167,7 @@ fn directory_entry_in_zip_is_rejected() {
 }
 
 #[test]
-fn text_file_in_zip_round_trips_and_temp_is_deleted_on_close() {
+fn text_file_in_zip_round_trips_and_its_temp_goes_after_close() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     ensure_root_volume();
     let extract = tempfile::tempdir().expect("extract dir");
@@ -205,20 +205,14 @@ fn text_file_in_zip_round_trips_and_temp_is_deleted_on_close() {
         "extracted bytes must match"
     );
 
-    // Closing the session deletes the temp subdir (both close paths funnel here).
+    // Closing the session (both close paths funnel here) keeps the copy two minutes for the
+    // next open, then it goes.
     viewer().close_session(&result.session_id).expect("close");
-    let after: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
-        .expect("read extract dir")
-        .flatten()
-        .collect();
-    assert!(
-        after.is_empty(),
-        "temp must be deleted on session close, found {after:?}"
-    );
+    assert_kept_then_gone(extract.path());
 }
 
 #[test]
-fn image_in_zip_opens_as_media_and_temp_is_deleted_on_close() {
+fn image_in_zip_opens_as_media_and_its_temp_goes_after_close() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     ensure_root_volume();
     let extract = tempfile::tempdir().expect("extract dir");
@@ -247,16 +241,9 @@ fn image_in_zip_opens_as_media_and_temp_is_deleted_on_close() {
     );
     assert_eq!(result.file_name, "logo.png");
 
-    // Closing deletes the extracted temp (the media session inherited the cleanup).
+    // The media session inherited the lease: closing it starts the copy's two minutes.
     viewer().close_session(&result.session_id).expect("close");
-    let after: Vec<_> = cmdr_fs::dir_read::read_dir(extract.path())
-        .expect("read extract dir")
-        .flatten()
-        .collect();
-    assert!(
-        after.is_empty(),
-        "media temp must be deleted on session close, found {after:?}"
-    );
+    assert_kept_then_gone(extract.path());
 }
 
 /// Registers a volume whose paths the OS can't open (standing in for a phone over
@@ -306,11 +293,7 @@ fn a_file_on_a_volume_the_os_cant_open_is_pulled_into_a_temp_and_its_lines_read(
     assert_eq!(subdirs.len(), 1, "one temp subdir expected, found {subdirs:?}");
 
     viewer().close_session(&opened.session_id).expect("close");
-    let after: Vec<_> = cmdr_fs::dir_read::read_dir(&extract)
-        .expect("read extract dir")
-        .flatten()
-        .collect();
-    assert!(after.is_empty(), "the temp goes on close, found {after:?}");
+    assert_kept_then_gone(&extract);
 }
 
 /// A file past the cap on such a volume answers the typed `TooLargeToPreview` the
@@ -638,11 +621,21 @@ fn temps_in(dir: &Path) -> Vec<cmdr_fs::dir_read::DirEntry> {
         .collect()
 }
 
+/// A closed session's copy stays in the kept copies (`copy_cache.rs`) for the next open,
+/// then goes once its two minutes run out.
+fn assert_kept_then_gone(dir: &Path) {
+    let kept = temps_in(dir);
+    assert_eq!(kept.len(), 1, "one copy kept for the next open, found {kept:?}");
+    super::copy_cache::COPIES.run_out_the_clock();
+    let left = temps_in(dir);
+    assert!(left.is_empty(), "the copy goes once its time runs out, found {left:?}");
+}
+
 /// Switching an open file's view ("View as text", or back to the image) reopens it
 /// for the same window. When that window's session already holds a temp copy of the
 /// file, the new session shares it: the switch reads nothing from the phone, and the
-/// temp lives until the last session using it closes. Pre-fix every switch pulled the
-/// whole file again.
+/// temp's two minutes start only once the last session using it closes. Pre-fix every
+/// switch pulled the whole file again.
 #[test]
 fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_phone() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -700,20 +693,23 @@ fn switching_the_view_mode_reuses_the_windows_temp_and_reads_nothing_from_the_ph
     let temps = temps_in(&extract);
     assert_eq!(temps.len(), 1, "one temp, shared rather than copied, found {temps:?}");
 
+    assert_eq!(
+        super::copy_cache::COPIES.next_deadline(),
+        None,
+        "no countdown while a session still holds it"
+    );
+
     viewer()
         .close_session(&second.session_id)
         .expect("close the second session");
-    let left = temps_in(&extract);
-    assert!(
-        left.is_empty(),
-        "the temp goes with the last session using it, found {left:?}"
-    );
+    assert_kept_then_gone(&extract);
 }
 
-/// Reuse is per window: a second viewer window on the same file pulls its own copy,
-/// so closing one window never takes the file out from under the other.
+/// A second viewer window on the same file opens the copy the first one holds (the kept
+/// copies, `copy_cache.rs`), and closing one window never takes the file out from under
+/// the other.
 #[test]
-fn another_window_on_the_same_file_pulls_its_own_copy() {
+fn another_window_on_the_same_file_shares_the_kept_copy() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let extract = crate::test_support::TestDir::new("viewer_two_windows");
     init_materialize_dir(extract.to_path_buf());
@@ -742,8 +738,8 @@ fn another_window_on_the_same_file_pulls_its_own_copy() {
         .expect("the second window's open");
     assert_eq!(
         chunks_served.load(Ordering::SeqCst),
-        after_first * 2,
-        "a second window pulls its own copy"
+        after_first,
+        "a second window reads nothing from the phone"
     );
 
     viewer()
@@ -760,8 +756,7 @@ fn another_window_on_the_same_file_pulls_its_own_copy() {
     viewer()
         .close_session(&second.session_id)
         .expect("close the second window's session");
-    let left = temps_in(&extract);
-    assert!(left.is_empty(), "both temps go, found {left:?}");
+    assert_kept_then_gone(&extract);
 }
 
 /// The cap fires for a `.zip` entry AND for a blob in a repo's virtual `.git`

@@ -11,8 +11,8 @@ keys keep navigating the file list while the panel tracks the cursor.
   (data source + delegate + close observer), `define_class!` glue, key-event translation, and state-machine unit tests.
 - **`platform/macos/`**: the panel's arm. `preview_target.rs` decides what the panel shows for a path (itself, or a
   temp copy of an archive entry or of a file on a phone or server) and holds `PULLS`, the tickets that let a newer
-  request stop an older pull; `copy_cache.rs` keeps each copy two minutes after the panel leaves it;
-  `size_limit.rs` holds the copy-out limit (`advanced.quickLookSizeLimitMb`).
+  request stop an older pull; `size_limit.rs` holds the copy-out limit (`advanced.quickLookSizeLimitMb`). Copies are
+  F3's kept copies (`apps/desktop/src-tauri/src/file_viewer/copy_cache.rs`).
 
 The three Tauri commands (`quick_look_open`, `quick_look_set_path`, `quick_look_close`) live in `commands/quick_look.rs`, one
 each, over `platform/`. Two events flow out: `quick-look-key` (keyboard events the panel didn't want, payload
