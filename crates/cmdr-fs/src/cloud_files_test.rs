@@ -4,6 +4,11 @@
 
 use super::*;
 
+#[cfg(unix)] // Its callers read POSIX native paths.
+fn app(path: &str) -> &AppPath {
+    AppPath::from_normalized(path).expect("a canonical app path")
+}
+
 const DIRECTORY: u32 = 0x10;
 const ARCHIVE: u32 = 0x20;
 const OFFLINE: u32 = 0x1000;
@@ -132,10 +137,14 @@ mod windows {
 #[test]
 fn the_file_behind_a_path_inside_an_archive_is_the_archive() {
     let mut asked = Vec::new();
-    let file = online_only_file_behind_with(Path::new("/test_cloud/backups/backup.zip/photos/2020"), |native| {
-        asked.push(native.to_path_buf());
-        Some(4_096)
-    });
+    let file = online_only_file_behind(
+        app("/test_cloud/backups/backup.zip/photos/2020"),
+        AppPath::native_if_any,
+        |native| {
+            asked.push(native.to_path_buf());
+            Some(4_096)
+        },
+    );
 
     assert_eq!(asked, [PathBuf::from("/test_cloud/backups/backup.zip")]);
     assert_eq!(
@@ -150,15 +159,15 @@ fn the_file_behind_a_path_inside_an_archive_is_the_archive() {
 #[cfg(unix)] // The paths here are POSIX native paths.
 #[test]
 fn the_file_behind_a_plain_path_is_its_own_and_a_local_one_has_none() {
-    let path = Path::new("/test_cloud/notes/big.log");
+    let path = app("/test_cloud/notes/big.log");
     assert_eq!(
-        online_only_file_behind_with(path, |_| Some(12)),
+        online_only_file_behind(path, AppPath::native_if_any, |_| Some(12)),
         Some(OnlineOnlyFile {
             path: PathBuf::from("/test_cloud/notes/big.log"),
             bytes: 12,
         })
     );
-    assert_eq!(online_only_file_behind_with(path, |_| None), None);
+    assert_eq!(online_only_file_behind(path, AppPath::native_if_any, |_| None), None);
 }
 
 #[cfg(unix)] // The paths here are POSIX native paths.

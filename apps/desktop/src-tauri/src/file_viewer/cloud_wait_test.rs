@@ -20,7 +20,7 @@ const HOME: &str = "/Users/test_user_1";
 #[test]
 fn a_cloud_only_file_waits_and_names_its_provider_and_size() {
     let native = "/Users/test_user_1/Library/CloudStorage/OneDrive-Personal/big.log";
-    let behind = |_: &Path| {
+    let behind = |_: &AppPath| {
         Some(OnlineOnlyFile {
             path: PathBuf::from(native),
             bytes: 400_000_000,
@@ -47,7 +47,7 @@ fn a_cloud_only_file_waits_and_names_its_provider_and_size() {
 #[test]
 fn an_entry_inside_a_cloud_only_archive_names_the_archive() {
     let zip = "/Users/test_user_1/Library/CloudStorage/OneDrive-Personal/backup.zip";
-    let behind = |_: &Path| {
+    let behind = |_: &AppPath| {
         Some(OnlineOnlyFile {
             path: PathBuf::from(zip),
             bytes: 3_000_000_000,
@@ -65,7 +65,7 @@ fn an_entry_inside_a_cloud_only_archive_names_the_archive() {
 #[cfg(unix)] // The app path here is a POSIX native path.
 #[test]
 fn a_cloud_only_file_in_an_unknown_place_waits_without_a_provider() {
-    let behind = |_: &Path| {
+    let behind = |_: &AppPath| {
         Some(OnlineOnlyFile {
             path: PathBuf::from("/Volumes/test_share/big.log"),
             bytes: 1,
@@ -91,7 +91,7 @@ fn a_file_that_holds_its_bytes_opens_the_ordinary_way() {
 fn a_path_with_no_file_here_is_never_asked_about() {
     let news = cloud_download_for(
         app("sftp://testnas.local/home/big.log"),
-        |_: &Path| panic!("a remote path must not reach the metadata check"),
+        |_: &AppPath| panic!("a remote path must not reach the metadata check"),
         Some(Path::new(HOME)),
     );
 

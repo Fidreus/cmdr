@@ -696,9 +696,14 @@ impl CloudZipRig {
         let (server, server_back) = watch::channel(false);
         let volume = Arc::new(SilentServerVolume::new(server_back, script).playing_an_archive());
         let zip_path = format!("{LOCAL_ROOT}backup.zip");
+        // The native spelling the engine's crossing gives (`\\?\C:\backup.zip` on Windows).
+        let zip_native = AppPath::from_normalized(&zip_path)
+            .expect("the zip's path is an app path")
+            .to_native()
+            .expect("the zip's path has a native spelling");
         let mounts = FakeMountTable::default()
             .mount("/", "apfs", "/dev/disk3s1s1")
-            .online_only(&zip_path, Self::BYTES);
+            .online_only(zip_native, Self::BYTES);
         let engine = TestEngine::builder().mounts(Arc::new(mounts)).build();
         let drive_id = format!("test-stall-cloud-{}", uuid::Uuid::new_v4());
         let drive = Arc::new(SilentServerVolume::new(

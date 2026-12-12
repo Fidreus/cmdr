@@ -19,7 +19,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use cmdr_fs::app_path::PathArithmetic;
-use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
 use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
 
@@ -487,9 +486,8 @@ impl FakeMountTable {
     }
 
     /// Makes the native file at `path`, `bytes` long, only in the cloud.
-    pub fn online_only(mut self, path: &str, bytes: u64) -> Self {
-        // allowed-native-text: a test names the native file it makes cloud-only.
-        self.online_only.push((PathBuf::from(path), bytes));
+    pub fn online_only(mut self, path: PathBuf, bytes: u64) -> Self {
+        self.online_only.push((path, bytes));
         self
     }
 }
@@ -506,12 +504,10 @@ impl MountTable for FakeMountTable {
             })
     }
 
-    fn online_only_file_behind(&self, path: &Path) -> Option<OnlineOnlyFile> {
-        cmdr_fs::cloud_files::online_only_file_behind_with(path, |native| {
-            self.online_only
-                .iter()
-                .find(|(stub, _)| stub == native)
-                .map(|(_, bytes)| *bytes)
-        })
+    fn online_only_size(&self, path: &Path) -> Option<u64> {
+        self.online_only
+            .iter()
+            .find(|(stub, _)| stub == path)
+            .map(|(_, bytes)| *bytes)
     }
 }

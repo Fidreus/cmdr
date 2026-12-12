@@ -59,13 +59,13 @@ Each entry: the question, what the engine does with the answer, the no-op, and C
   reaches the next sort; the engine caches one collator per tag. No-op `NoLocale`: `"en"`. Cmdr: `AppLocale` over
   `intl::active_locale`.
 - **`MountTable`: what a filesystem path lives on**, for a stalled listing's wording and timing.
-  `online_only_file_behind(path)` names the cloud-only file a read inside an archive waits on
-  (`cmdr_fs::cloud_files::online_only_file_behind`, one `stat`, which the engine runs off-thread and bounded; the fake
-  scripts it with `FakeMountTable::online_only`). `mount_of(path)`, a lexical lookup ❌ never a `statfs` (it blocks on
-  the mount that stalled). The engine asks lexically, and only when the answer was a local disk resolves symlinks on the
-  blocking pool under a 500 ms bound and asks again. The network-type allowlist and the backend-kind mapping stay in the
-  engine (`stalled_on.rs`). No-op `NoMountTable`: `StalledOn::Unknown`. Cmdr: `getfsstat(MNT_NOWAIT)` on macOS,
-  `/proc/mounts` on Linux.
+  `online_only_size(native)` says how much a cloud-only file downloads, `None` when it holds its bytes
+  (`cmdr_fs::cloud_files::online_only_size_at`, one `stat`, which the engine runs off-thread and bounded after splitting
+  the archive off the app path; the fake scripts it with `FakeMountTable::online_only`, keyed by the native spelling).
+  `mount_of(path)`, a lexical lookup ❌ never a `statfs` (it blocks on the mount that stalled). The engine asks
+  lexically, and only when the answer was a local disk resolves symlinks on the blocking pool under a 500 ms bound and
+  asks again. The network-type allowlist and the backend-kind mapping stay in the engine (`stalled_on.rs`). No-op
+  `NoMountTable`: `StalledOn::Unknown`. Cmdr: `getfsstat(MNT_NOWAIT)` on macOS, `/proc/mounts` on Linux.
 
 ## Overlays
 

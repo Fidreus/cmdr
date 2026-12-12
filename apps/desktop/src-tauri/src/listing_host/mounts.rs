@@ -3,8 +3,6 @@
 
 use std::path::Path;
 
-use cmdr_fs::cloud_files::OnlineOnlyFile;
-
 use cmdr_listing::host::{MountFacts, MountTable};
 
 /// Reads the OS mount table (`getfsstat` on macOS, `/proc/mounts` on Linux), lexically, by path
@@ -17,8 +15,8 @@ impl MountTable for AppMountTable {
         crate::volumes::mount_type_and_source_for(path).map(|(fs_type, source)| MountFacts { fs_type, source })
     }
 
-    fn online_only_file_behind(&self, path: &Path) -> Option<OnlineOnlyFile> {
-        cmdr_fs::cloud_files::online_only_file_behind(path)
+    fn online_only_size(&self, path: &Path) -> Option<u64> {
+        cmdr_fs::cloud_files::online_only_size_at(path)
     }
 }
 

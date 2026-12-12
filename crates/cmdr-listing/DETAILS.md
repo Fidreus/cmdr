@@ -1148,9 +1148,11 @@ back included, until the download ended (getcmdr/cmdr#1934, a tester's OneDrive 
 
 **A listing inside a cloud-only archive says so at once, and keeps one read** (getcmdr/cmdr#1934). Its first read waits
 while the provider downloads the archive's whole file, minutes for a large one, so nothing is stuck. Before the read
-starts, `stalled_on::cloud_file_behind` asks the host (`MountTable::online_only_file_behind`, one `stat` of the
-archive's own file, metadata only so asking downloads nothing, off-thread and bounded at 500 ms) whether an `Archive`
-backend's file is only in the cloud. If it is, `read_until_answered`:
+starts, `stalled_on::cloud_file_behind` splits the archive off the app path
+(`cmdr_fs::cloud_files::online_only_file_behind`, crossing at `native_of`) and asks the host its size
+(`MountTable::online_only_size`, one `stat` of the archive's own file, metadata only so asking downloads nothing,
+off-thread and bounded at 500 ms) whether an `Archive` backend's file is only in the cloud. If it is,
+`read_until_answered`:
 
 - reports the stall after `CLOUD_DOWNLOAD_NOTICE_AFTER` (1 s, the viewer's `PULL_BAR_DELAY_MS`) instead of
   `stall_after`, and the report (`ListingEvents::stalled`'s `cloud_file`) carries the file and its size, which the host

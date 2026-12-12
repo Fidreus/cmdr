@@ -22,6 +22,8 @@ mod platform;
 
 use std::path::{Path, PathBuf};
 
+use crate::app_path::AppPath;
+
 use serde::{Deserialize, Serialize};
 
 /// `FILE_ATTRIBUTE_REPARSE_POINT`: the item carries a reparse point, whose tag says whose.
@@ -115,22 +117,27 @@ pub struct OnlineOnlyFile {
     pub bytes: u64,
 }
 
-/// The online-only file a read of native `path` makes its cloud provider download first:
-/// `path`'s own file, or for a path inside an archive (`backup.zip/photos`), the archive's,
-/// since an archive's read loads its whole file. `None` when that file holds its bytes or
-/// can't be read. Metadata only, so asking downloads nothing, but it's a `stat`: ask off the
-/// async threads, bounded, since a hung network mount blocks one.
-pub fn online_only_file_behind(path: &Path) -> Option<OnlineOnlyFile> {
-    online_only_file_behind_with(path, online_only_size_at)
-}
-
-/// [`online_only_file_behind`] with its metadata read (`size_of`, [`online_only_size_at`]) a
-/// stand-in, since only a cloud provider can make a stub.
-pub fn online_only_file_behind_with(path: &Path, size_of: impl FnOnce(&Path) -> Option<u64>) -> Option<OnlineOnlyFile> {
-    let file = crate::archive_format::archive_boundary_candidate(path)
-        .map_or_else(|| path.to_path_buf(), |(archive, _inner)| archive);
-    let bytes = size_of(&file)?;
-    Some(OnlineOnlyFile { path: file, bytes })
+/// The online-only file a read of `path` makes its cloud provider download first: `path`'s
+/// own file, or for a path inside an archive (`backup.zip/photos`), the archive's, since an
+/// archive's read loads its whole file. `None` when that file holds its bytes, can't be read,
+/// or has no native path (a server's, a phone's).
+///
+/// The archive is split off the APP path, whose grammar is the same on every OS (a Windows
+/// native path, `\\?\C:\backup.zip\photos`, has no `/` for a native split to find). Then
+/// only the file crosses, through `to_native`: the caller's own door to the OS. `size_of` reads
+/// its metadata ([`online_only_size_at`], or a stand-in, since only a cloud provider can make
+/// a stub), so asking downloads nothing, but it's a `stat`: ask off the async threads,
+/// bounded, since a hung network mount blocks one.
+pub fn online_only_file_behind(
+    path: &AppPath,
+    to_native: impl FnOnce(&AppPath) -> Option<PathBuf>,
+    size_of: impl FnOnce(&Path) -> Option<u64>,
+) -> Option<OnlineOnlyFile> {
+    let file = crate::archive_format::archive_boundary_candidate_at(path)
+        .map_or_else(|| path.to_owned(), |(archive, _inner)| archive);
+    let native = to_native(&file)?;
+    let bytes = size_of(&native)?;
+    Some(OnlineOnlyFile { path: native, bytes })
 }
 
 /// A file its cloud provider downloads before Cmdr can read it, as the viewer's wait and a

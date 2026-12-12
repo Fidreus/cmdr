@@ -3,8 +3,6 @@
 
 use std::path::Path;
 
-use cmdr_fs::cloud_files::OnlineOnlyFile;
-
 /// One mount-table row, as the kernel lists it.
 pub struct MountFacts {
     /// The filesystem type (`"smbfs"`, `"apfs"`, `"nfs4"`).
@@ -22,11 +20,11 @@ pub trait MountTable: Send + Sync {
     /// The mount `path` lives on, or `None` when the table can't say.
     fn mount_of(&self, path: &Path) -> Option<MountFacts>;
 
-    /// The cloud-only file a read of native `path` makes its provider download first
-    /// (`cmdr_fs::cloud_files::online_only_file_behind`): an archive's own file, for a
-    /// listing inside it. Metadata only, so asking downloads nothing, but it's a `stat`: the
-    /// engine asks off-thread and bounded (getcmdr/cmdr#1934).
-    fn online_only_file_behind(&self, path: &Path) -> Option<OnlineOnlyFile>;
+    /// How many bytes reading the native file at `path` makes its cloud provider download,
+    /// `None` when it holds its bytes (`cmdr_fs::cloud_files::online_only_size_at`). Metadata
+    /// only, so asking downloads nothing, but it's a `stat`: the engine asks off-thread and
+    /// bounded (getcmdr/cmdr#1934).
+    fn online_only_size(&self, path: &Path) -> Option<u64>;
 }
 
 /// No mount table: every folder's mount is unknown, and no file is cloud-only.
@@ -37,7 +35,7 @@ impl MountTable for NoMountTable {
         None
     }
 
-    fn online_only_file_behind(&self, _path: &Path) -> Option<OnlineOnlyFile> {
+    fn online_only_size(&self, _path: &Path) -> Option<u64> {
         None
     }
 }

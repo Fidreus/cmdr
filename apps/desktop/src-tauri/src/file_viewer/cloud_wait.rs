@@ -31,13 +31,13 @@ const CHECK_TIMEOUT: Duration = Duration::from_millis(500);
 /// check, a stand-in in tests; `home` is where the cloud folders live, naming the provider.
 pub(crate) fn cloud_download_for(
     path: &AppPath,
-    file_behind: impl FnOnce(&Path) -> Option<OnlineOnlyFile>,
+    file_behind: impl FnOnce(&AppPath) -> Option<OnlineOnlyFile>,
     home: Option<&Path>,
 ) -> Option<ViewerCloudDownload> {
-    // Through the app's one text door (`app_text::native`), ❌ never a crossing of our own:
-    // a scheme path (a server's, a phone's) has no native file and answers `None`.
-    let native = path.to_text().ok().and_then(|text| crate::app_text::native(&text))?;
-    let file = file_behind(&native)?;
+    // A scheme path (a server's, a phone's) has no native file, so it's never asked about.
+    // Asked through the app's one text door (`app_text::native`), ❌ never a crossing of our own.
+    path.to_text().ok().and_then(|text| crate::app_text::native(&text))?;
+    let file = file_behind(path)?;
     Some(ViewerCloudDownload {
         download: CloudDownload::of(&file, home),
     })
@@ -51,7 +51,13 @@ pub(crate) async fn cloud_download_of(path: &AppPath) -> Option<ViewerCloudDownl
     cmdr_fs::deadline::blocking_with_timeout(CHECK_TIMEOUT, None, move || {
         cloud_download_for(
             &path,
-            cmdr_fs::cloud_files::online_only_file_behind,
+            |path| {
+                cmdr_fs::cloud_files::online_only_file_behind(
+                    path,
+                    |file| file.to_text().ok().and_then(|text| crate::app_text::native(&text)),
+                    cmdr_fs::cloud_files::online_only_size_at,
+                )
+            },
             dirs::home_dir().as_deref(),
         )
     })

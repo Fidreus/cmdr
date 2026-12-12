@@ -96,8 +96,10 @@ pub(crate) async fn cloud_file_behind(
     if volume.backend_kind() != BackendKind::Archive {
         return None;
     }
-    let (mounts, native) = (Arc::clone(mounts), native_of(path)?);
-    let asked = runtime.spawn_blocking(move || mounts.online_only_file_behind(&native));
+    let (mounts, path) = (Arc::clone(mounts), path.to_owned());
+    let asked = runtime.spawn_blocking(move || {
+        cmdr_fs::cloud_files::online_only_file_behind(&path, native_of, |native| mounts.online_only_size(native))
+    });
     crate::rt::time::timeout(RESOLVE_TIMEOUT, asked).await.ok()?.ok()?
 }
 
