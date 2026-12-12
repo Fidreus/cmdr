@@ -100,6 +100,7 @@
     import type { RenameAsMoveRequest } from '../rename/rename-flow.svelte'
     import { createClipboardOperations } from './file-operations/clipboard-operations'
     import { createFileOperationCommands } from './file-operations/file-operation-commands'
+    import { createPendingPressKeys } from './file-operations/pending-press-keys'
     import { createPaneCommands, type MultiRenameSelection } from './pane-commands'
     import type { SelectedPathsRead } from '../selection/selected-paths-read'
     import type { SelectionAttachmentsRead } from '../selection/selection-attachments-read'
@@ -299,7 +300,9 @@
     }
 
     const clipboardOps = createClipboardOperations(paneAccess, dialogs)
-    const fileOps = createFileOperationCommands(paneAccess, dialogs)
+    // F5/F6 holds the Enter or Escape typed while it waits; the key dispatch below feeds it.
+    const pendingPressKeys = createPendingPressKeys()
+    const fileOps = createFileOperationCommands(paneAccess, dialogs, pendingPressKeys)
     const paneCommands = createPaneCommands(paneAccess, dialogs)
     const sortOps = createSortOperations({
         getPaneRef,
@@ -351,6 +354,7 @@
         getPaneRef,
         getFocusedPane: () => focusedPane,
         getContainerElement: () => containerElement,
+        pendingPressKeys,
     })
 
     // "Copy path from <source> to <target> pane": mirror location + network state

@@ -2357,6 +2357,15 @@ is worded per mode and promises no more than that.
   (`PaneRowState.unsettledBy`: `loading`, `viewChange`, `asyncWork`, `operation`, `diffGap`, …), because ERR-VC6Q7's
   five refused F6 presses came with an idle backend and nothing said which condition never cleared. Duplicate,
   Multi-rename, and the selected-paths read still return quietly on unsettled rows.
+- **A key typed during that wait goes to the dialog, ❌ never to the pane.** "F6, Enter" is Total Commander muscle
+  memory, and ERR-MESYQ's Enter landed while F6 waited, so the pane OPENED the selected files. Now
+  `file-operations/pending-press-keys.ts` holds a bare Enter or Escape for a person's waiting press (not an agent's, and
+  not a guarded one): `key-dispatch.ts` hands it there first and claims it, so neither the pane nor the global
+  `nav.open` sees it. At most one key; Escape beats Enter whichever came first. The opener takes the key only past the
+  home-folder guard, so it can't answer that alert, and drops it when no dialog opens. `TransferDialog` acts on
+  `queuedKey` at mount: Escape closes it before the scan starts; Enter waits for the destination check's first answer
+  (`whenAnswered`), then goes the way a person's Enter does, so a folder that takes no writes stops it at the red
+  notice. One `PendingPressKeys` per explorer, made in `DualPaneExplorer` and handed to both sides.
 - **Async continuations are not row installations.** Operation name and pending rename lookups hold async-work leases,
   capture listing/generation/revision/work tokens, and validate the backend revision before writing. Compare selections,
   clearing an operation snapshot, reconfiguration, and disposal invalidate old work. Pending rename still allows the

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { FilePaneAPI } from '../types'
 import { createKeyDispatch, isTypingInInput, type KeyDispatchDeps } from './key-dispatch'
 import { focusActivePane } from '../active-pane-focus'
+import { createPendingPressKeys, type PendingPressKeys } from '../file-operations/pending-press-keys'
 
 function makePaneRef(overrides: Record<string, unknown> = {}) {
   return {
@@ -30,11 +31,16 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function setup(refs: Partial<Record<'left' | 'right', ReturnType<typeof makePaneRef>>>, container?: HTMLElement) {
+function setup(
+  refs: Partial<Record<'left' | 'right', ReturnType<typeof makePaneRef>>>,
+  container?: HTMLElement,
+  pendingPressKeys: PendingPressKeys = createPendingPressKeys(),
+) {
   const deps: KeyDispatchDeps = {
     getPaneRef: (p) => refs[p] as unknown as FilePaneAPI | undefined,
     getFocusedPane: () => 'left',
     getContainerElement: () => container,
+    pendingPressKeys,
   }
   return createKeyDispatch(deps)
 }
@@ -65,6 +71,38 @@ describe('createKeyDispatch', () => {
     expect(left.handleCancelLoading).toHaveBeenCalled()
     expect(e.preventDefaultSpy).toHaveBeenCalled()
     expect(left.handleKeyDown).not.toHaveBeenCalled()
+  })
+
+  // ERR-MESYQ: "F6, Enter" opened the selected files while F6 waited for its rows.
+  it('claims Enter and Escape for a waiting F5/F6, so neither reaches the pane or the global shortcuts', () => {
+    const left = makePaneRef({ isLoading: vi.fn(() => true) })
+    const keys = createPendingPressKeys()
+    const finish = keys.begin()
+    const kd = setup({ left }, undefined, keys)
+
+    const enter = keyEvent('Enter')
+    kd.handleKeyDown(enter)
+    const escape = keyEvent('Escape')
+    kd.handleKeyDown(escape)
+
+    expect(enter.preventDefaultSpy).toHaveBeenCalled()
+    expect(enter.stopPropagationSpy).toHaveBeenCalled()
+    expect(escape.stopPropagationSpy).toHaveBeenCalled()
+    expect(left.handleKeyDown).not.toHaveBeenCalled()
+    // Escape went to the waiting press, not to cancelling the pane's load.
+    expect(left.handleCancelLoading).not.toHaveBeenCalled()
+    expect(finish()).toBe('Escape')
+  })
+
+  it('leaves other keys to the pane while an F5/F6 waits', () => {
+    const left = makePaneRef()
+    const keys = createPendingPressKeys()
+    keys.begin()
+    const kd = setup({ left }, undefined, keys)
+
+    kd.handleKeyDown(keyEvent('ArrowDown'))
+
+    expect(left.handleKeyDown).toHaveBeenCalled()
   })
 
   // The switcher's own keys never reach here (its `Menu` catches them on a document capture
@@ -290,6 +328,7 @@ describe('createKeyDispatch', () => {
         getPaneRef: (p) => ({ left, right })[p] as unknown as FilePaneAPI,
         getFocusedPane: focusedPane,
         getContainerElement: () => container,
+        pendingPressKeys: createPendingPressKeys(),
       })
       container.addEventListener('focusin', kd.handleFocusGuard)
       container.addEventListener('keydown', kd.handleKeyDown)

@@ -965,8 +965,10 @@ Two niceties on top:
   before it writes and refuses with the typed `destination_not_writable` error anyway, so an enabled button led only to
   that refusal in an extra dialog. ❗ The gate sits in `confirmFromUser`, ❌ never `handleConfirm`: an MCP confirm goes
   through `handleConfirm` and meets the backend's typed refusal, where a refused confirm would leave its round trip
-  waiting. `unknown` shows nothing and blocks nothing. The phone case this exists for: copying onto a Pixel's `/`
-  surfaced only after confirm, as "Not enough space".
+  waiting. `unknown` shows nothing and blocks nothing. A `queuedKey` Enter (typed while F5/F6 waited, `pane/DETAILS.md`
+  § "A key typed during that wait") awaits the probe's first answer (`whenAnswered`) before it reaches
+  `confirmFromUser`, so the notice stops it too. The phone case this exists for: copying onto a Pixel's `/` surfaced
+  only after confirm, as "Not enough space".
 - **Yellow "this path repeats the place's folder" warning (#164).** The same debounced probe asks `destinationRootEcho`
   (the `destination_root_echo` command over `cmdr_fs::volume::root_echo`, whose rule and why live in
   `crates/cmdr-fs/DETAILS.md` § "`root_anchored`"). On a place rooted at a server folder, `/srv/data/photos` reads two

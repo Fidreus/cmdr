@@ -196,6 +196,7 @@
                     presetOnConflict={shownTransferProps.presetOnConflict}
                     startedBy={startedByWhenGuarded(shownTransferProps.initiator, shownTransferProps.guard)}
                     newName={shownTransferProps.newName}
+                    queuedKey={shownTransferProps.queuedKey}
                     onConfirm={onTransferConfirm}
                     registerConfirmer={registerTransferConfirmer}
                     onCancel={onTransferCancel}

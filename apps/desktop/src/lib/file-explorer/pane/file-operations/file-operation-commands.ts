@@ -27,6 +27,7 @@ import { readCursorRow, readPressedRows, type PressedRows } from '../listing/pre
 import { duplicateInPlace } from './duplicate-command'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import { openRenameAsMove } from './rename-as-move'
+import type { PendingPressKeys } from './pending-press-keys'
 import type { RenameAsMoveRequest } from '../../rename/rename-flow.svelte'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type {
@@ -96,8 +97,13 @@ type DialogState = ReturnType<typeof createDialogState>
  * are headless-testable. Reads pane state through `PaneAccess`; opens dialogs
  * through the explorer's dialog state.
  */
-export function createFileOperationCommands(access: PaneAccess, dialogs: DialogState) {
-  const { openUnifiedTransferDialog } = createTransferDialogOpener(access, dialogs)
+export function createFileOperationCommands(
+  access: PaneAccess,
+  dialogs: DialogState,
+  /** Shared with the explorer's key dispatch, which feeds it (`pending-press-keys.ts`). */
+  pendingPressKeys: PendingPressKeys,
+) {
+  const { openUnifiedTransferDialog } = createTransferDialogOpener(access, dialogs, pendingPressKeys)
 
   /**
    * The read-only refusal alert for a write action on the focused pane, or `null`

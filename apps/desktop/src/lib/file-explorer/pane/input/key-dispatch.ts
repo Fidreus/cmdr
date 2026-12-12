@@ -5,6 +5,9 @@
  * to the focused pane and enforce the focus guard.
  *
  * `handleKeyDown` dispatch order is load-bearing:
+ *   0. A bare Enter or Escape while an F5/F6 waits for its rows goes to that press, which
+ *      hands it to the transfer dialog once it opens (`pending-press-keys.ts`). First, so
+ *      neither opens the selected files nor cancels anything behind the press.
  *   1. A key pressed on pane chrome (`pane-chrome.ts`) stays there: Escape goes back
  *      to the list, arrows/Home/End move between the controls, and nothing reaches
  *      the pane or type-to-jump. Enter and Space keep their default (activate the button).
@@ -27,11 +30,14 @@ import { claimKey } from '#lib/shortcuts/claim-key.js'
 import { isPaneChromeTarget, movePaneChromeFocus } from '../chrome/pane-chrome'
 import { releaseTypingKey, routeTypingKey } from '../type-to-jump/type-to-jump-keys'
 import type { FilePaneAPI } from '../types'
+import type { PendingPressKeys } from '../file-operations/pending-press-keys'
 
 export interface KeyDispatchDeps {
   getPaneRef: (pane: 'left' | 'right') => FilePaneAPI | undefined
   getFocusedPane: () => 'left' | 'right'
   getContainerElement: () => HTMLElement | undefined
+  /** The Enter or Escape a waiting F5/F6 press holds for its dialog. */
+  pendingPressKeys: PendingPressKeys
 }
 
 export interface KeyDispatch {
@@ -135,6 +141,11 @@ export function createKeyDispatch(deps: KeyDispatchDeps): KeyDispatch {
   }
 
   function handleKeyDown(e: KeyboardEvent): void {
+    if (deps.pendingPressKeys.take(e)) {
+      claimKey(e)
+      return
+    }
+
     if (isPaneChromeTarget(e.target)) {
       handleChromeKeyDown(e)
       return

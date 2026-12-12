@@ -73,6 +73,12 @@ export function createTransferDestExistsCheck(deps: TransferDestExistsCheckDeps)
   // Monotonic guard: only the newest probe may write the state above.
   let checkSeq = 0
 
+  // Settles once the first probe has written its answer, whatever it was (`whenAnswered`).
+  let markAnswered: () => void = () => {}
+  const firstAnswer = new Promise<void>((resolve) => {
+    markAnswered = resolve
+  })
+
   async function run(): Promise<void> {
     const seq = ++checkSeq
     const path = deps.getEditedPath()
@@ -83,6 +89,7 @@ export function createTransferDestExistsCheck(deps: TransferDestExistsCheckDeps)
       targetExists = false
       refusal = null
       rootEcho = null
+      markAnswered()
       return
     }
     try {
@@ -107,6 +114,7 @@ export function createTransferDestExistsCheck(deps: TransferDestExistsCheckDeps)
       targetExists = !result.timedOut && result.data
       refusal = access?.kind === 'unwritable' ? access.reason : null
       rootEcho = echo
+      markAnswered()
     } catch (err) {
       if (seq !== checkSeq) return
       targetMissing = false
@@ -114,6 +122,7 @@ export function createTransferDestExistsCheck(deps: TransferDestExistsCheckDeps)
       refusal = null
       rootEcho = null
       deps.log.debug('Destination existence check failed: {error}', { error: err })
+      markAnswered()
     }
   }
 
@@ -140,6 +149,13 @@ export function createTransferDestExistsCheck(deps: TransferDestExistsCheckDeps)
     /** Both readings of a path that repeats the place's own root folder, or `null`. */
     get rootEcho() {
       return rootEcho
+    },
+    /**
+     * Resolves once the first probe has answered, so a confirm nobody saw the dialog for (an
+     * Enter typed before it opened) meets the same red notice a person would have seen.
+     */
+    whenAnswered() {
+      return firstAnswer
     },
     /** Cancels a pending debounced probe (call on dialog destroy). */
     cancel() {

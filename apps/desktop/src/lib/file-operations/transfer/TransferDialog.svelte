@@ -4,6 +4,7 @@
     import { getHomeFolder, getVolumeSpace, DEFAULT_VOLUME_ID, type SpaceInfo } from '#lib/tauri-commands/index.js'
     import type { ConflictResolution, TransferOperationType } from '#lib/file-explorer/types.js'
     import type { ConfirmOptions, TransferConfirmPayload, TransferConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+    import type { QueuedPressKey } from '#lib/file-explorer/pane/file-operations/pending-press-keys.js'
     import { isStillConnecting } from '#lib/adb/device-readiness.js'
     import StartInBackgroundButton from '../StartInBackgroundButton.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
@@ -106,6 +107,11 @@
          * Copy/Move/Compress toggle is gone, and confirm splits the box back.
          */
         newName?: string
+        /**
+         * The Enter or Escape typed while the F5/F6 that opened this waited for its rows
+         * (`pending-press-keys.ts`). Acted on once, as soon as the dialog can take it.
+         */
+        queuedKey?: QueuedPressKey
         onConfirm: (payload: TransferConfirmPayload) => void
         /** Takes this dialog's own confirm for as long as it's mounted, so an MCP
          *  `dialog_confirm` presses the same button a person does. Returns the
@@ -131,6 +137,7 @@
         presetOnConflict,
         startedBy,
         newName,
+        queuedKey,
         onConfirm,
         registerConfirmer,
         onCancel,
@@ -654,6 +661,11 @@
         // own reads would throw. `../DETAILS.md` § "A dialog's async start can
         // outlive it".
         if (destroyed) return
+        // An Escape typed while the press waited closes this before any scan starts.
+        if (queuedKey === 'Escape') {
+            handleCancel()
+            return
+        }
         pathInputRef?.focus()
         pathInputRef?.select()
 
@@ -672,6 +684,15 @@
         // are meaningless — it skips the check and uses the dest-exists affordance.
         if (activeOperationType !== 'compress' && !isRenameMode && !pathError) {
             conflictCheckPromise ??= conflicts.check()
+        }
+
+        // An Enter typed while the press waited is the person's confirm: the same road as the
+        // Enter key, once the destination check has answered, so a folder that takes no writes
+        // stops it at the red notice like it would stop a person's Enter.
+        if (queuedKey === 'Enter') {
+            await destExists.whenAnswered()
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- `onDestroy` sets it during the await; TS keeps the narrowing from the check above
+            if (!destroyed) confirmFromUser()
         }
     })
 

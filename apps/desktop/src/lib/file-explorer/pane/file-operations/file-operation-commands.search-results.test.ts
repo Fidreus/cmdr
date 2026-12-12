@@ -65,6 +65,7 @@ vi.mock('#lib/logging/logger.js', async () => {
 })
 
 import { createFileOperationCommands } from './file-operation-commands'
+import { createPendingPressKeys } from './pending-press-keys'
 import {
   spies,
   buildAccess,
@@ -79,7 +80,11 @@ import {
 const { addToast: addToastSpy, getSnapshot: getSnapshotSpy, trashRoutingForPaths: trashRoutingSpy } = spies
 
 function create(access: ReturnType<typeof buildAccess>, dialogs: DialogsStub) {
-  return createFileOperationCommands(access, dialogs as unknown as Parameters<typeof createFileOperationCommands>[1])
+  return createFileOperationCommands(
+    access,
+    dialogs as unknown as Parameters<typeof createFileOperationCommands>[1],
+    createPendingPressKeys(),
+  )
 }
 
 beforeEach(() => {

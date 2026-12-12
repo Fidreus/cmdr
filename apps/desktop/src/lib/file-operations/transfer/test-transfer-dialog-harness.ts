@@ -246,6 +246,8 @@ interface MountOpts {
   sourcePaths?: string[]
   /** Takes the dialog's own confirm, as the MCP `dialog_confirm` does. */
   registerConfirmer?: (confirm: TransferConfirmer) => () => void
+  /** The Enter or Escape typed while the opening F5/F6 waited (`pending-press-keys.ts`). */
+  queuedKey?: 'Enter' | 'Escape'
 }
 
 export type ConfirmFn = (payload: TransferConfirmPayload) => void
@@ -271,6 +273,7 @@ export function mountDialog(opts: MountOpts = {}): HTMLDivElement {
       newName: opts.newName,
       onConfirm: opts.onConfirm ?? (() => {}),
       registerConfirmer: opts.registerConfirmer,
+      queuedKey: opts.queuedKey,
       onCancel: opts.onCancel ?? (() => {}),
     },
   })

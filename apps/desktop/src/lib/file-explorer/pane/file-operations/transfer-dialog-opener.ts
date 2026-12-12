@@ -15,8 +15,12 @@ import type { FilePaneAPI, OpenTransferDialogArgs } from '../types'
 import type { TransferOperationType } from '../../types'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
+import type { PendingPressKeys, QueuedPressKey } from './pending-press-keys'
 
 type DialogState = ReturnType<typeof createDialogState>
+
+/** Answers the Enter or Escape the person pressed while the press waited, once (`pending-press-keys.ts`). */
+type TakeHeldKey = () => QueuedPressKey | undefined
 
 /**
  * The last step of every transfer entry from the keyboard, the menu, and MCP: read what the
@@ -27,6 +31,7 @@ type DialogState = ReturnType<typeof createDialogState>
 export function createTransferDialogOpener(
   access: PaneAccess,
   dialogs: Pick<DialogState, 'showTransfer' | 'showHomeFolderRefusal'>,
+  pendingPressKeys: PendingPressKeys,
 ) {
   /** Builds a TransferContext from pane state. */
   function buildTransferContext(pane: 'left' | 'right', mcpRequestId?: string): TransferContext {
@@ -104,7 +109,11 @@ export function createTransferDialogOpener(
    *  opens the dialog. A MOVE of the person's own home folder (or a folder holding it) is
    *  asked about first and refused in its place, so its confirm UI never shows
    *  (`home-folder-guard.ts`). Answers whether the dialog opened. */
-  async function showWithTrigger(props: TransferDialogPropsDraft, trigger: OpenTransferDialogArgs): Promise<boolean> {
+  async function showWithTrigger(
+    props: TransferDialogPropsDraft,
+    trigger: OpenTransferDialogArgs,
+    takeHeldKey: TakeHeldKey | undefined,
+  ): Promise<boolean> {
     if (props.operationType === 'move') {
       const request = {
         sources: props.sourcePaths,
@@ -119,12 +128,16 @@ export function createTransferDialogOpener(
     // other trigger does: an agent's copy has no business pulling focus into a text
     // field in front of whoever is watching, where the next keystroke edits a name.
     const duplicateFollowUp: DuplicateFollowUp = trigger.initiator === 'user' ? 'openRenameEditor' : 'nothing'
+    // Taken only now, past the home-folder guard: a key held for a dialog must never answer
+    // that guard's alert instead. A refusal there leaves it to the opener's finish, which drops it.
+    const queuedKey = takeHeldKey?.()
     dialogs.showTransfer({
       ...props,
       presetOnConflict: trigger.onConflict,
       initiator: trigger.initiator,
       guard: trigger.guard,
       duplicateFollowUp,
+      ...(queuedKey ? { queuedKey } : {}),
     })
     return true
   }
@@ -179,6 +192,25 @@ export function createTransferDialogOpener(
     pane: 'left' | 'right',
     trigger: OpenTransferDialogArgs,
   ): Promise<boolean> {
+    // A person's own press holds the Enter or Escape they type while it waits, for the
+    // dialog (ERR-MESYQ: "F6, Enter" opened the files). Nobody types behind an agent's or a
+    // guarded press. Whatever is still held when the press ends without a dialog is dropped.
+    const personAtKeyboard = trigger.initiator === 'user' && trigger.mcpRequestId === undefined && !trigger.guard
+    const takeHeldKey = personAtKeyboard ? pendingPressKeys.begin() : undefined
+    try {
+      return await openWithHeldKey(operationType, sourcePaneRef, pane, trigger, takeHeldKey)
+    } finally {
+      takeHeldKey?.()
+    }
+  }
+
+  async function openWithHeldKey(
+    operationType: TransferOperationType,
+    sourcePaneRef: FilePaneAPI | undefined,
+    pane: 'left' | 'right',
+    trigger: OpenTransferDialogArgs,
+    takeHeldKey: TakeHeldKey | undefined,
+  ): Promise<boolean> {
     const { mcpRequestId } = trigger
 
     // Snapshot source pane: no backend listing exists, so the listing-id-driven
@@ -190,7 +222,7 @@ export function createTransferDialogOpener(
     if (!capabilitiesForPane(access.getPaneVolumeId(pane), access.getPanePath(pane)).hasBackendListing) {
       const snapshotProps = buildSnapshotTransferProps(operationType, sourcePaneRef, pane)
       if (!snapshotProps) return false
-      return showWithTrigger(snapshotProps, trigger)
+      return showWithTrigger(snapshotProps, trigger, takeHeldKey)
     }
     if (!sourcePaneRef) return false
 
@@ -211,7 +243,7 @@ export function createTransferDialogOpener(
       if (!built) return false
       const { props, listingId, generation } = built
       if (transferSourceIsCurrent({ ref: sourcePaneRef, pane, listingId, generation })) {
-        return showWithTrigger(props, trigger)
+        return showWithTrigger(props, trigger, takeHeldKey)
       }
       // The pane itself was swapped out (a tab switch), so the press belonged to rows that
       // are gone: dropping it is right. Otherwise the same rows moved; build again.

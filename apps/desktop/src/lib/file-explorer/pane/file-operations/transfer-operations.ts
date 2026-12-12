@@ -2,6 +2,7 @@ import { getSelectionSnapshot, type Initiator } from '#lib/tauri-commands/index.
 import { readPressedRows, type PressedPane } from '../listing/pressed-rows'
 import type { TransferOperationType, VolumeInfo } from '../../types'
 import type { DuplicateFollowUp } from './duplicate-rename'
+import type { QueuedPressKey } from './pending-press-keys'
 
 export interface TransferContext {
   showHiddenFiles: boolean
@@ -55,6 +56,11 @@ export interface TransferDialogPropsData {
   sourceDisplay?: string
   /** The drop folder a promised drop's files sit in, released if this dialog is cancelled. */
   promiseDropId?: string
+  /**
+   * The Enter or Escape the person typed while their F5/F6 waited for its rows, which the
+   * dialog acts on once it opens: Enter confirms, Escape closes (`pending-press-keys.ts`).
+   */
+  queuedKey?: QueuedPressKey
 }
 
 /**
@@ -65,7 +71,10 @@ export interface TransferDialogPropsData {
  * duplicate should end in the rename editor. Leaving those fields out here is what
  * makes each call site state them, rather than inheriting a default nobody chose.
  */
-export type TransferDialogPropsDraft = Omit<TransferDialogPropsData, 'duplicateFollowUp' | 'initiator' | 'guard'>
+export type TransferDialogPropsDraft = Omit<
+  TransferDialogPropsData,
+  'duplicateFollowUp' | 'initiator' | 'guard' | 'queuedKey'
+>
 
 /**
  * The transfer of what the press names: the pane's selection, or with
