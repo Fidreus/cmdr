@@ -304,15 +304,16 @@ different calls or ended differently until the named fix.
   and the remote zip reap (zip steps). The outage give-up memory (`Outage::gave_up_at`) is the real clock, which in a
   short run always reads "just now": deterministic within an input, never virtual time.
 - **Zip edits on the blocking pool** (bit): the apply runs in `spawn_blocking`, and a remote-backed archive reads its
-  parent there too (`cmdr-archive`'s `volume_streams.rs` `block_on`s `read_range` from a pool thread), side by side with
-  the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is parked, and holds
-  that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's `on_thread_park` /
-  `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on every run. And a
-  pause releases on the gate's park as well as on its timer (§ "Interrupts"). Two pool threads waiting at one park are
-  admitted in the order they arrive, which three-wide extracts were suspected to reorder: measured, they don't (seeded
-  build, 2026-12-04: 528 three-wide copies and moves out of a remote archive, 160 of them under an interrupt at calls
-  0–39, run seven and four times each, eight processes side by side; plus 650 zip-heavy random programs with most steps
-  extracting three items, run twice each; every digest equal), so the determinism cell runs them too.
+  parent there too (`cmdr-archive`'s `volume_remote_source.rs` `block_on`s the parent's reads from a pool thread), side
+  by side with the runtime. Two fixes. The trace admits a pool thread's call only while the runtime's one thread is
+  parked, and holds that thread parked until the call is recorded (`scripted_volume.rs::Turnstile`, on the runtime's
+  `on_thread_park` / `on_thread_unpark`): the runtime parks only once every task it could run has run, the same point on
+  every run. And a pause releases on the gate's park as well as on its timer (§ "Interrupts"). Two pool threads waiting
+  at one park are admitted in the order they arrive, which three-wide extracts were suspected to reorder: measured, they
+  don't (seeded build, 2026-12-04: 528 three-wide copies and moves out of a remote archive, 160 of them under an
+  interrupt at calls 0–39, run seven and four times each, eight processes side by side; plus 650 zip-heavy random
+  programs with most steps extracting three items, run twice each; every digest equal), so the determinism cell runs
+  them too.
 - **Wall-clock dates from the archive engine** (bit, fixed): the mutator dates the folder entries it adds by
   `cmdr_fs::rt::wall_now()`, and a rewritten archive and the folders extracted from it took those dates, so a nested
   archive's bytes (and its deflated size, by a byte) differed run to run. `run_program` freezes that clock at the

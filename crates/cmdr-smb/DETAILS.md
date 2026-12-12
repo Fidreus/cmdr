@@ -188,16 +188,17 @@ on", not by watching a number.
   as chunks), `write_stream` (a stream written into a file), `checkpointed_write` (the streamed upload a long outage
   carries on, § "Carrying an upload on"; `write_stream` calls down into it, never the reverse), `write_carries` (the
   values both pass around: what a write carries onto its file and learns closing it, a leaf so that edge stays one-way),
-  `random_reader` (one held-open `FileReader` read by offset, which the file viewer keeps for a whole session, #303),
-  `resume` (how a held handle waits for the session after the one it lost), `scan`, `scan_pool`, `transfer_session` (the
-  extra session byte-moving calls ride), `dfs_links` (any call through a DFS link inside the share), `link_watch` (a
-  shown link's own watch), `watcher`, `foreground_yield`, `links` (what a stat reads as through a link), `slow_calls`
-  (the rolled-up `warn` for a metadata call the server held over a second), `space_refusal` (§ "A share that refuses the
-  space query"), `attributes` (Hidden and Locked by path), `xattrs` (`Volume`'s xattr methods, over named streams),
-  `apple_double` (a deleted file's `._` sidecar), and the stateless `mapping`. Splitting further needs a responsibility
-  you can name the same way; a line count is not one. `e5ea10d02` reverted four splits invented to satisfy the counter,
-  and every one of them had widened a visibility or torn a struct from its trait impl to do it. These carry the same
-  `pub(super)` the crate already used and leave no module reaching into another's internals.
+  `random_reader` (one held-open `FileReader` read by offset, which the file viewer keeps for a whole session, #303, and
+  a remote archive's byte source for one parse or entry read), `resume` (how a held handle waits for the session after
+  the one it lost), `scan`, `scan_pool`, `transfer_session` (the extra session byte-moving calls ride), `dfs_links` (any
+  call through a DFS link inside the share), `link_watch` (a shown link's own watch), `watcher`, `foreground_yield`,
+  `links` (what a stat reads as through a link), `slow_calls` (the rolled-up `warn` for a metadata call the server held
+  over a second), `space_refusal` (§ "A share that refuses the space query"), `attributes` (Hidden and Locked by path),
+  `xattrs` (`Volume`'s xattr methods, over named streams), `apple_double` (a deleted file's `._` sidecar), and the
+  stateless `mapping`. Splitting further needs a responsibility you can name the same way; a line count is not one.
+  `e5ea10d02` reverted four splits invented to satisfy the counter, and every one of them had widened a visibility or
+  torn a struct from its trait impl to do it. These carry the same `pub(super)` the crate already used and leave no
+  module reaching into another's internals.
 - **`volume/foreground_yield.rs` answers "should a background transfer stand aside?" from the WORK, not the transport.**
   MTP has an explicit holder for its single scarce USB pipe; SMB frames just interleave over a connection, so there is
   nothing on the transport to count. It survives the transfer session because the copy and the pane still share the link
@@ -402,9 +403,10 @@ hooks close that, both funneling through the ONE reconnect path (`do_attempt_rec
 ### Carrying a handle across a reconnect
 
 A handle outlives the call that opened it in two places: the random reader (`random_reader.rs`, held by the viewer for a
-whole session and by restic per pack) and a streaming download's producer (`read_stream.rs`). Before smb2 0.43 a
-reconnect killed both: every later `read_at` failed, and a copy failed its file and the transfer engine ran it again
-from byte 0. Now each carries on, on the next session, from where it was (`resume.rs`).
+whole session, by restic per pack, and by a remote archive's byte source per entry read) and a streaming download's
+producer (`read_stream.rs`). Before smb2 0.43 a reconnect killed both: every later `read_at` failed, and a copy failed
+its file and the transfer engine ran it again from byte 0. Now each carries on, on the next session, from where it was
+(`resume.rs`).
 
 - **Same funnel, then wait.** The loss goes through `note_smb_error` / `note_error` with the handle's own generation
   like any call's, which marks its session lost. Then `Reattach` hands out tries on `REATTACH_BACKOFF` (at once, then 1,

@@ -1,7 +1,7 @@
 //! How fast ONE entry comes out of a zip on an SMB share (a direct `SmbVolume`
-//! parent), against the same zip on local disk, and against prototype byte
-//! sources that keep one SMB handle open, with and without a read-ahead window.
-//! The numbers it produced: `docs/notes/performance/zip-on-smb-extraction-bench.md`.
+//! parent), against the same zip on local disk, through the product's remote
+//! byte source (`src/volume_remote_source.rs`). The numbers it produced:
+//! `docs/notes/performance/zip-on-smb-extraction-bench.md`.
 //!
 //! ```text
 //! SMB_PASSWORD=$(security find-internet-password -s <host> -w) \
@@ -9,9 +9,10 @@
 //!   <host> <share> <user> <dir in share holding bench.zip> <local bench.zip> <entry>...
 //! ```
 //!
-//! Read-only on the share. The prototypes live entirely here: a wrapper parent
-//! volume whose `read_range` goes through one held `open_random_reader` handle
-//! (plus an optional read-ahead window), so `ArchiveVolume` itself is unchanged.
+//! Read-only on the share. The parent is a counting wrapper around the SMB
+//! volume, in one of two modes: handing out the share's held handle (what an
+//! SMB parent does), or refusing one so every read goes by `read_range` (what
+//! a parent without held handles gets, with the same read-ahead windows).
 
 #![allow(
     clippy::disallowed_methods,
@@ -40,29 +41,40 @@ fn say(line: &str) {
     std::io::Write::write_all(&mut std::io::stdout(), format!("{line}\n").as_bytes()).expect("stdout");
 }
 
-/// How the wrapper serves a `read_range`.
+/// What the wrapper offers the archive.
 #[derive(Clone, Copy)]
 enum Mode {
-    /// Straight to the parent's `read_range`: what ships (open, read, close per call).
-    Shipped,
-    /// One held `open_random_reader` handle; each call is one positioned read.
-    Held,
-    /// The held handle, reading at least `window` bytes per backend read and
-    /// serving later calls from that buffer.
-    HeldReadAhead(usize),
+    /// The inner volume's held handle (`open_random_reader`), as SMB offers.
+    HeldHandle,
+    /// No held handle: every backend read is a `read_range`.
+    RangeOnly,
 }
 
-/// A parent volume that delegates to `inner`, counts the archive's `read_range`
-/// calls and sizes, and serves them per [`Mode`].
+/// Every backend read the archive made, by either route.
+#[derive(Default)]
+struct Stats {
+    opens: AtomicU64,
+    closes: AtomicU64,
+    sizes: Mutex<Vec<usize>>,
+}
+
+impl Stats {
+    fn note(&self, len: usize) {
+        self.sizes.lock().expect("lock").push(len);
+    }
+
+    fn reset(&self) {
+        self.opens.store(0, Ordering::Relaxed);
+        self.closes.store(0, Ordering::Relaxed);
+        self.sizes.lock().expect("lock").clear();
+    }
+}
+
+/// A parent volume that delegates to `inner` and counts every backend read.
 struct BenchParent {
     inner: Arc<dyn Volume>,
     mode: Mode,
-    calls: AtomicU64,
-    asked_bytes: AtomicU64,
-    backend_reads: AtomicU64,
-    sizes: Mutex<Vec<usize>>,
-    reader: tokio::sync::Mutex<Option<Box<dyn VolumeRandomReader>>>,
-    window: Mutex<Option<(u64, Arc<Vec<u8>>)>>,
+    stats: Arc<Stats>,
 }
 
 impl BenchParent {
@@ -70,59 +82,28 @@ impl BenchParent {
         Self {
             inner,
             mode,
-            calls: AtomicU64::new(0),
-            asked_bytes: AtomicU64::new(0),
-            backend_reads: AtomicU64::new(0),
-            sizes: Mutex::new(Vec::new()),
-            reader: tokio::sync::Mutex::new(None),
-            window: Mutex::new(None),
+            stats: Arc::new(Stats::default()),
         }
     }
+}
 
-    async fn held_read(&self, path: &AppPath, offset: u64, len: usize) -> Result<Vec<u8>, VolumeError> {
-        let mut guard = self.reader.lock().await;
-        if guard.is_none() {
-            *guard = Some(self.inner.open_random_reader(path).await?);
-        }
-        self.backend_reads.fetch_add(1, Ordering::Relaxed);
-        guard.as_ref().expect("opened").read_at(offset, len).await
+/// The inner volume's held reader, counted.
+struct CountingReader {
+    inner: Box<dyn VolumeRandomReader>,
+    stats: Arc<Stats>,
+}
+
+impl VolumeRandomReader for CountingReader {
+    fn size(&self) -> u64 {
+        self.inner.size()
     }
-
-    async fn serve(&self, path: &AppPath, offset: u64, len: usize) -> Result<Vec<u8>, VolumeError> {
-        match self.mode {
-            Mode::Shipped => {
-                self.backend_reads.fetch_add(1, Ordering::Relaxed);
-                self.inner.read_range(path, offset, len).await
-            }
-            Mode::Held => self.held_read(path, offset, len).await,
-            Mode::HeldReadAhead(window) => {
-                if let Some((start, buf)) = self.window.lock().expect("lock").clone() {
-                    let end = start + buf.len() as u64;
-                    if offset >= start && offset + len as u64 <= end {
-                        let from = (offset - start) as usize;
-                        return Ok(buf[from..from + len].to_vec());
-                    }
-                }
-                let data = Arc::new(self.held_read(path, offset, len.max(window)).await?);
-                let out = data[..len.min(data.len())].to_vec();
-                *self.window.lock().expect("lock") = Some((offset, data));
-                Ok(out)
-            }
-        }
+    fn read_at(&self, offset: u64, len: usize) -> Fut<'_, Result<Vec<u8>, VolumeError>> {
+        self.stats.note(len);
+        self.inner.read_at(offset, len)
     }
-
-    fn reset_counts(&self) {
-        self.calls.store(0, Ordering::Relaxed);
-        self.asked_bytes.store(0, Ordering::Relaxed);
-        self.backend_reads.store(0, Ordering::Relaxed);
-        self.sizes.lock().expect("lock").clear();
-    }
-
-    async fn close(&self) {
-        if let Some(reader) = self.reader.lock().await.take() {
-            reader.close().await.expect("close");
-        }
-        *self.window.lock().expect("lock") = None;
+    fn close(self: Box<Self>) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send>> {
+        self.stats.closes.fetch_add(1, Ordering::Relaxed);
+        self.inner.close()
     }
 }
 
@@ -161,10 +142,24 @@ impl Volume for BenchParent {
         self.inner.parent_for_dot_dot(path)
     }
     fn read_range<'a>(&'a self, path: &'a AppPath, offset: u64, len: usize) -> Fut<'a, Result<Vec<u8>, VolumeError>> {
-        self.calls.fetch_add(1, Ordering::Relaxed);
-        self.asked_bytes.fetch_add(len as u64, Ordering::Relaxed);
-        self.sizes.lock().expect("lock").push(len);
-        Box::pin(self.serve(path, offset, len))
+        self.stats.note(len);
+        self.inner.read_range(path, offset, len)
+    }
+    fn open_random_reader<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Fut<'a, Result<Box<dyn VolumeRandomReader>, VolumeError>> {
+        Box::pin(async move {
+            if matches!(self.mode, Mode::RangeOnly) {
+                return Err(VolumeError::NotSupported);
+            }
+            let inner = self.inner.open_random_reader(path).await?;
+            self.stats.opens.fetch_add(1, Ordering::Relaxed);
+            Ok(Box::new(CountingReader {
+                inner,
+                stats: Arc::clone(&self.stats),
+            }) as Box<dyn VolumeRandomReader>)
+        })
     }
     fn scan_for_copy<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<CopyScanResult, VolumeError>> {
         self.inner.scan_for_copy(path)
@@ -237,18 +232,16 @@ fn size_pattern(sizes: &[usize]) -> String {
 
 async fn bench(label: &str, parent: Arc<BenchParent>, zip: &str, entry: &str) {
     let (mut parse, mut drain) = (Vec::new(), Vec::new());
-    let mut last = (0, 0, 0, Vec::new(), 0);
+    let mut last = (0, 0, Vec::new(), 0);
     for _ in 0..RUNS {
-        parent.reset_counts();
+        parent.stats.reset();
         let (p, d, bytes) = one_run(Arc::clone(&parent) as Arc<dyn Volume>, zip, entry).await;
-        parent.close().await;
         parse.push(p);
         drain.push(d);
         last = (
-            parent.calls.load(Ordering::Relaxed),
-            parent.asked_bytes.load(Ordering::Relaxed),
-            parent.backend_reads.load(Ordering::Relaxed),
-            parent.sizes.lock().expect("lock").clone(),
+            parent.stats.opens.load(Ordering::Relaxed),
+            parent.stats.closes.load(Ordering::Relaxed),
+            parent.stats.sizes.lock().expect("lock").clone(),
             bytes,
         );
     }
@@ -260,16 +253,17 @@ async fn bench(label: &str, parent: Arc<BenchParent>, zip: &str, entry: &str) {
     say(&format!(
         "{entry} | {label} | extract {} | {:.1} MB/s of entry | parse {}",
         stats(drain),
-        last.4 as f64 / 1e6 / total_ms,
+        last.3 as f64 / 1e6 / total_ms,
         stats(parse)
     ));
-    if last.0 > 0 {
+    if !last.2.is_empty() {
         say(&format!(
-            "    read_range calls {} asking {} bytes, backend reads {}; sizes: {}",
+            "    handles opened {}, closed {}; backend reads {} ({} bytes); sizes: {}",
             last.0,
             last.1,
-            last.2,
-            size_pattern(&last.3)
+            last.2.len(),
+            last.2.iter().sum::<usize>(),
+            size_pattern(&last.2)
         ));
     }
 }
@@ -303,16 +297,14 @@ async fn main() {
     for entry in entries {
         bench(
             "local",
-            Arc::new(BenchParent::new(Arc::clone(&local), Mode::Shipped)),
+            Arc::new(BenchParent::new(Arc::clone(&local), Mode::HeldHandle)),
             local_zip,
             entry,
         )
         .await;
         for (label, mode) in [
-            ("smb shipped", Mode::Shipped),
-            ("smb held handle", Mode::Held),
-            ("smb held + 1 MiB read-ahead", Mode::HeldReadAhead(1 << 20)),
-            ("smb held + 4 MiB read-ahead", Mode::HeldReadAhead(4 << 20)),
+            ("smb held handle (product)", Mode::HeldHandle),
+            ("smb by range (no held handle)", Mode::RangeOnly),
         ] {
             bench(
                 label,

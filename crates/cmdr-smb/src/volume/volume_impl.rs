@@ -683,13 +683,12 @@ impl Volume for SmbVolume {
                 len
             );
 
-            // One open -> one positioned read -> close per call. `smb2::FileReader`
-            // itself serves many `read_at`s per open, but `Volume::read_range` is
-            // stateless (no handle persists across calls), so opening per call is
-            // the simple, correct shape for now: a remote-zip browse issues only a
-            // handful of ranged reads (the `TailCachedSource` collapses the
-            // central-directory parse to ~1). Caching an open `FileReader` per path
-            // is the future optimization; see the archive backend DETAILS.
+            // One open -> one positioned read -> close per call: `read_range` is
+            // stateless, so it suits a one-off read (a boundary sniff). A caller
+            // that reads one file many times holds `open_random_reader` instead
+            // (the viewer, restic, a remote archive's byte source), which pays
+            // the CREATE and CLOSE once: per call they cost ~2x on a 3.5 ms link
+            // (`docs/notes/performance/zip-on-smb-extraction-bench.md`).
             let SessionLease { tree, conn, generation } = self.clone_session().await?;
             let first = tree.open_file_reader(conn, &smb_path);
             let opened = self

@@ -7,7 +7,11 @@ disk and a plain `smb2 get`.
 (verified on macOS 27.2.1, QNAP TS-464 over Tailscale direct on the home LAN,
 `crates/cmdr-archive/examples/zip_on_smb_bench.rs`, 2026-12-12)
 
-## Verdict
+The "before" sections below measured the shipped path and prototypes of the fix; § "After" measures the fix as it
+shipped (`crates/cmdr-archive/src/volume_remote_source.rs`): one held handle per byte source and read-ahead windows that
+double from the decoder's ask up to 4 MiB.
+
+## Verdict (before)
 
 - The hypothesis held. As shipped, a 20 MB stored entry comes out at ~10 MB/s, a third of what the pipe carries.
 - Half the cost is the per-call open and close: `SmbVolume::read_range` does CREATE + READ + CLOSE for each of the ~79
@@ -19,7 +23,7 @@ disk and a plain `smb2 get`.
 - The parse (`index()`: one metadata call plus one tail read through `TailCachedSource`) costs ~25–30 ms on SMB in every
   mode, so it isn't the bottleneck.
 
-## Setup
+## Setup (before)
 
 - Client: MacBook, macOS 27.2.1, release build.
 - Server: QNAP TS-464 ("Naspolya"), share `naspi`, reached at `100.127.48.122` over Tailscale, which routed direct over
@@ -31,7 +35,7 @@ disk and a plain `smb2 get`.
   - `small.txt`: the first 2,000,000 bytes of the same text, deflated to 76,070 bytes.
 - Plus `same-size.bin` (20,000,000 random bytes) for the raw download baseline.
 
-## Method
+## Method (before)
 
 - Each run builds a fresh `ArchiveVolume` (cold parse, as on a first Quick Look), times `index()` (parse), then times
   opening and draining `open_read_stream` for the entry (extract). Five runs per row, median plus min/max. One
@@ -47,7 +51,7 @@ disk and a plain `smb2 get`.
 - Baseline: `smb2 get` (smb2-cli 0.8.1) of the whole zip and of `same-size.bin`, wall time including process start,
   keychain lookup, and connect. `smb2 stat` of one file measures that fixed part at ~214 ms.
 
-## Results
+## Results (before)
 
 Extract time of the one entry (median, min–max, ms), then the entry's effective rate.
 
@@ -95,12 +99,38 @@ Extract time of the one entry (median, min–max, ms), then the entry's effectiv
 - Not measured: a background prefetch of the next window (would overlap decode with I/O; likely small here since decode
   is ~1% of the time), and windows above 4 MiB.
 
+## After
+
+(verified on macOS 27.2.1, same QNAP and Tailscale route, `ping` avg 3.8 ms, fresh zip built the same way,
+`crates/cmdr-archive/examples/zip_on_smb_bench.rs` at the fix's commit, 2026-12-12)
+
+- The bench now drives the product path. Its parent wrapper only counts: "held handle" hands out the share's
+  `open_random_reader` (what an SMB parent does), "by range" refuses one, so the same windows go through `read_range`
+  (what an MTP, ADB, or restic parent gets).
+- Each run does `index()` then the entry read, so it opens two handles (the parse's, closed after the parse, and the
+  entry's, closed at the entry's end). Both closed every run.
+- `photo.jpg` (20 MB stored): 591 ms (540–693), 33.8 MB/s, from 2,017 ms before (3.4x). Nine backend reads: 256 KiB, 512
+  KiB, 1, 2, then four 4 MiB windows, plus the tail. By range: 661 ms (643–771).
+- `text.txt` (748 KB deflated): 58 ms (51–65), from 136 ms (2.3x). Four backend reads. By range: 78 ms.
+- `small.txt` (76 KB deflated): 30 ms (26–32), from 35 ms. Two backend reads (the entry, then the tail the fresh source
+  re-reads) plus the open; the prototypes' 7–8 ms reused a handle and window kept open across runs, which the product
+  rightly doesn't. By range: 41 ms.
+- `smb2 get` of the whole zip the same hour: median 830 ms (750–1,170) wall, so the 20 MB entry now comes out about as
+  fast as a raw download after its ~214 ms connect.
+- The doubling ramp against a jump straight to 4 MiB, or a 1 MiB first read after a seek: within run-to-run noise on all
+  three entries (`photo.jpg` 591–705 ms across the variants and repeats), so the ramp stays for its bounded overshoot
+  past a small entry's end. A background prefetch of the next window wasn't built: decode is ~0.5% of the extract (3 ms
+  of 591 locally), so there's little to overlap.
+- Not changed: the archive's parent `get_metadata` runs once per `index()` and once per entry read (~one round trip,
+  under 1% of a big entry). Reusing one across calls would key the index cache on a stat that may be stale.
+
 ## Rerun
 
 1. Make the zip: `head -c 20000000 /dev/urandom > photo.jpg`, a 20 MB text file as `text.txt`, its first 2 MB as
    `small.txt`, then `zip -0 bench.zip photo.jpg && zip -9 bench.zip text.txt small.txt`.
 2. Upload: `smb2 mkdir //<host>/<share>/tmp-cmdr-zip-bench` and
-   `smb2 put bench.zip //<host>/<share>/tmp-cmdr-zip-bench/` (credentials: the smb2-cli note in David's vault).
+   `smb2 put bench.zip //<host>/<share>/tmp-cmdr-zip-bench/` (credentials: the smb2-cli note in David's vault). The
+   bench's prototype modes from the "before" runs are gone; the commit that added this note has them.
 3. Run:
    `SMB_PASSWORD=$(security find-internet-password -s <host> -w) cargo run --release -p cmdr-archive --example zip_on_smb_bench -- <host> <share> <user> tmp-cmdr-zip-bench <local bench.zip> photo.jpg text.txt small.txt`.
 4. Baseline: time `smb2 get` of `bench.zip` and of a same-size file; `smb2 stat` for the fixed connect cost; `ping` for

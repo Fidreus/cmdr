@@ -16,7 +16,7 @@
 //! A non-canonical path (a row door's spelling: a trailing `/`, a `/./`) reads at its
 //! canonical twin; one with none (relative text, the root as `""`) names no entry.
 
-use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, Namer, PathArithmetic, is_escape};
 use cmdr_fs::volume::VolumeError;
 
 /// The archive-inner path the index keys on for `path` (`/`-separated, no
@@ -99,4 +99,17 @@ impl EntryPath {
             },
         }
     }
+}
+
+/// `name`'s path beside the archive at `path`, by app-path arithmetic. `name` is
+/// native text, generated from the archive's own native name: text with no
+/// escape-range character spells itself in the app, and one with such a
+/// character is refused (`InvalidInput`), ❌ never read as an escape.
+pub(super) fn sibling_path(path: &AppPath, name: &str) -> std::io::Result<AppPathBuf> {
+    let refused = || std::io::Error::from(std::io::ErrorKind::InvalidInput);
+    if name.chars().any(is_escape) {
+        return Err(refused());
+    }
+    let name = AppName::from_app_spelling(name).map_err(|_| refused())?;
+    path.with_file_name(name).map_err(std::io::Error::other)
 }
