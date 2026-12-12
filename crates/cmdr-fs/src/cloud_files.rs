@@ -150,7 +150,7 @@ pub struct CloudDownload {
 
 impl CloudDownload {
     /// The wait for `file`, its provider read off the folder it sits in under `home`
-    /// ([`crate::cloud_provider::locate`], no I/O). No `home`, no provider.
+    /// (macOS's `cloud_provider::locate`, no I/O). No `home`, no provider.
     pub fn of(file: &OnlineOnlyFile, home: Option<&Path>) -> Self {
         Self {
             file_name: file
@@ -158,12 +158,24 @@ impl CloudDownload {
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_default(),
-            provider: home
-                .and_then(|home| crate::cloud_provider::locate(home, &file.path))
-                .map(|found| found.provider.display_name().to_string()),
+            provider: provider_name(home, &file.path),
             bytes: file.bytes,
         }
     }
+}
+
+/// Who holds `path`, read off the folder it sits in under `home`. Only macOS knows its cloud
+/// folders (`crate::cloud_provider`); elsewhere no provider is named.
+#[cfg(target_os = "macos")]
+fn provider_name(home: Option<&Path>, path: &Path) -> Option<String> {
+    home.and_then(|home| crate::cloud_provider::locate(home, path))
+        .map(|found| found.provider.display_name().to_string())
+}
+
+/// Who holds `path`: only macOS knows its cloud folders, so nobody here.
+#[cfg(not(target_os = "macos"))]
+fn provider_name(_home: Option<&Path>, _path: &Path) -> Option<String> {
+    None
 }
 
 #[cfg(test)]
