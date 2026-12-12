@@ -49,6 +49,7 @@ import {
   paneFolderIsPolledForDeletion,
   paneRowsAreOsVisible,
   rowIsOsVisible,
+  rowIsOnPhoneOrServer,
 } from './volume-capabilities'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
@@ -1047,6 +1048,25 @@ describe('rowIsOsVisible — the per-ROW share gate', () => {
   it('says no on a phone, whatever the row looks like', () => {
     volumes.list = [vol({ id: 'mtp-1:1', category: 'mobile_device' })]
     expect(rowIsOsVisible('mtp-1:1', '/DCIM/IMG_0001.jpg')).toBe(false)
+  })
+})
+
+describe('rowIsOnPhoneOrServer — a row on a volume macOS does not mount', () => {
+  it('says no for an entry inside an archive on a local disk', () => {
+    // Its container is a file on this Mac, though the entry itself isn't.
+    volumes.list = [vol({ id: 'disk1', category: 'main_volume' })]
+    expect(rowIsOnPhoneOrServer('disk1', '/Users/me/trip.zip/IMG_0001.jpg')).toBe(false)
+  })
+
+  it('says yes on a phone', () => {
+    volumes.list = [vol({ id: 'mtp-1:1', category: 'mobile_device' })]
+    expect(rowIsOnPhoneOrServer('mtp-1:1', '/DCIM/IMG_0001.jpg')).toBe(true)
+  })
+
+  it("says yes for a phone's row in search results, from its path", () => {
+    volumes.list = []
+    expect(rowIsOnPhoneOrServer('search-results', 'adb://test-device-1/sdcard/a.jpg')).toBe(true)
+    expect(rowIsOnPhoneOrServer('search-results', '/Users/me/a.jpg')).toBe(false)
   })
 })
 

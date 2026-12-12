@@ -7,6 +7,7 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::{app_path_of_native, app_path_of_wire};
 
+use super::super::copy_cache::SharedCopies;
 use super::{PreviewTarget, PullTickets, resolve_preview_target_in};
 use crate::quick_look::QuickLookOutcome;
 
@@ -56,6 +57,7 @@ fn a_file_of_its_own_previews_as_itself() {
         extract.path(),
         1_000,
         &tickets.begin(),
+        SharedCopies::leaked(),
     );
 
     assert!(matches!(&got, PreviewTarget::Path(p) if p == &plain), "got {got:?}");
@@ -77,6 +79,7 @@ fn an_entry_inside_a_zip_previews_as_a_temp_copy_that_goes_with_the_preview() {
         extract.path(),
         1_000,
         &tickets.begin(),
+        SharedCopies::leaked(),
     );
 
     let (shown, copy) = got.into_shown().expect("an entry under the limit shows");
@@ -87,7 +90,7 @@ fn an_entry_inside_a_zip_previews_as_a_temp_copy_that_goes_with_the_preview() {
     );
     assert_eq!(std::fs::read(&shown).expect("the copy is on disk"), b"hello");
     drop(copy);
-    assert_eq!(entries_in(extract.path()), 0, "letting go of the copy removes its temp");
+    assert_eq!(entries_in(extract.path()), 1, "kept for going back");
 }
 
 #[test]
@@ -105,6 +108,7 @@ fn an_entry_over_the_limit_is_refused_with_its_size_before_anything_is_copied() 
         extract.path(),
         1_000,
         &tickets.begin(),
+        SharedCopies::leaked(),
     );
 
     assert!(
@@ -137,6 +141,7 @@ fn a_request_a_newer_one_took_over_copies_nothing() {
         extract.path(),
         1_000,
         &stale,
+        SharedCopies::leaked(),
     );
 
     assert!(
@@ -175,7 +180,14 @@ fn a_file_on_a_phone_or_server_previews_as_a_temp_copy_that_goes_with_the_previe
     let extract = tempfile::tempdir().expect("extract dir");
     let tickets = PullTickets::new();
 
-    let got = resolve_preview_target_in(&path, "ql-phone-copy", extract.path(), 1_000, &tickets.begin());
+    let got = resolve_preview_target_in(
+        &path,
+        "ql-phone-copy",
+        extract.path(),
+        1_000,
+        &tickets.begin(),
+        SharedCopies::leaked(),
+    );
 
     let (shown, copy) = got.into_shown().expect("a file under the limit shows");
     assert_eq!(
@@ -185,7 +197,7 @@ fn a_file_on_a_phone_or_server_previews_as_a_temp_copy_that_goes_with_the_previe
     );
     assert_eq!(std::fs::read(&shown).expect("the copy is on disk"), b"hello");
     drop(copy);
-    assert_eq!(entries_in(extract.path()), 0, "letting go of the copy removes its temp");
+    assert_eq!(entries_in(extract.path()), 1, "kept for going back");
 }
 
 #[test]
@@ -194,7 +206,14 @@ fn a_file_on_a_phone_or_server_over_the_limit_is_refused_with_its_size_before_an
     let extract = tempfile::tempdir().expect("extract dir");
     let tickets = PullTickets::new();
 
-    let got = resolve_preview_target_in(&path, "ql-phone-big", extract.path(), 1_000, &tickets.begin());
+    let got = resolve_preview_target_in(
+        &path,
+        "ql-phone-big",
+        extract.path(),
+        1_000,
+        &tickets.begin(),
+        SharedCopies::leaked(),
+    );
 
     assert!(
         matches!(
@@ -217,7 +236,14 @@ fn a_pull_from_a_phone_or_server_a_newer_request_took_over_copies_nothing() {
     let stale = tickets.begin();
     let _newer = tickets.begin();
 
-    let got = resolve_preview_target_in(&path, "ql-phone-stale", extract.path(), 1_000, &stale);
+    let got = resolve_preview_target_in(
+        &path,
+        "ql-phone-stale",
+        extract.path(),
+        1_000,
+        &stale,
+        SharedCopies::leaked(),
+    );
 
     assert!(
         matches!(got, PreviewTarget::Refused(QuickLookOutcome::Superseded)),
@@ -260,4 +286,122 @@ fn a_refused_row_stands_in_by_its_name_at_a_path_that_never_exists() {
             "nothing creates the stand-ins' folder"
         );
     }
+}
+
+/// Previews `path` and lets the panel move off it, answering where its copy was.
+fn preview_then_leave(
+    path: &AppPathBuf,
+    volume_id: &str,
+    extract: &Path,
+    limit: u64,
+    copies: &'static SharedCopies,
+) -> std::path::PathBuf {
+    let tickets = PullTickets::new();
+    let got = resolve_preview_target_in(path, volume_id, extract, limit, &tickets.begin(), copies);
+    let (shown, copy) = got.into_shown().expect("shows");
+    drop(copy);
+    shown
+}
+
+#[test]
+fn going_back_to_an_entry_inside_a_zip_reuses_its_copy() {
+    ensure_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("bundle.zip");
+    build_zip(&zip, &[("photo.txt", b"hello")]);
+    let extract = tempfile::tempdir().expect("extract dir");
+    let copies = SharedCopies::leaked();
+    let entry = app_path_of_native(&zip.join("photo.txt"));
+
+    let first = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+    let again = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+
+    assert_eq!(first, again, "the same copy, no second pull");
+    assert_eq!(entries_in(extract.path()), 1);
+}
+
+#[test]
+fn a_rewritten_archive_is_pulled_again() {
+    ensure_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("bundle.zip");
+    build_zip(&zip, &[("photo.txt", b"hello")]);
+    let extract = tempfile::tempdir().expect("extract dir");
+    let copies = SharedCopies::leaked();
+    let entry = app_path_of_native(&zip.join("photo.txt"));
+    let first = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+
+    // Same entry name and size, new bytes, and the archive's date moves.
+    build_zip(&zip, &[("photo.txt", b"HELLO")]);
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+    std::fs::File::options()
+        .write(true)
+        .open(&zip)
+        .and_then(|file| file.set_modified(later))
+        .expect("move the archive's date");
+    let again = preview_then_leave(&entry, "root", extract.path(), 1_000, copies);
+
+    assert_ne!(first, again, "a fresh copy");
+    assert_eq!(std::fs::read(&again).expect("on disk"), b"HELLO");
+}
+
+#[test]
+fn a_kept_copy_still_answers_too_large_once_the_limit_drops_below_it() {
+    let path = a_file_on_a_volume_macos_cant_open("ql-phone-limit", "photo.txt", &[7u8; 500]);
+    let extract = tempfile::tempdir().expect("extract dir");
+    let copies = SharedCopies::leaked();
+    preview_then_leave(&path, "ql-phone-limit", extract.path(), 1_000, copies);
+
+    let tickets = PullTickets::new();
+    let got = resolve_preview_target_in(&path, "ql-phone-limit", extract.path(), 100, &tickets.begin(), copies);
+
+    assert!(
+        matches!(
+            got,
+            PreviewTarget::Refused(QuickLookOutcome::TooLarge { size: 500, limit: 100 })
+        ),
+        "got {got:?}"
+    );
+}
+
+#[test]
+fn going_back_to_a_file_on_a_phone_reuses_its_copy_and_a_changed_one_is_pulled_again() {
+    use crate::file_system::volume::manager::get_volume_manager;
+    use cmdr_fs::app_path::AppPath;
+
+    let path = a_file_on_a_volume_macos_cant_open("ql-phone-reuse", "photo.txt", b"hello");
+    let extract = tempfile::tempdir().expect("extract dir");
+    let copies = SharedCopies::leaked();
+
+    let first = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
+    let again = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
+    assert_eq!(first, again, "the same copy, no second pull");
+
+    let volume = get_volume_manager().get("ql-phone-reuse").expect("registered");
+    let wire = path.wire().into_owned();
+    let at = AppPath::from_normalized(&wire).expect("a canonical app path");
+    tauri::async_runtime::block_on(volume.delete(at)).expect("remove the old one");
+    tauri::async_runtime::block_on(volume.create_file(at, b"a longer photo")).expect("write a new one");
+    let changed = preview_then_leave(&path, "ql-phone-reuse", extract.path(), 1_000, copies);
+
+    assert_ne!(first, changed, "a fresh copy");
+    assert_eq!(std::fs::read(&changed).expect("on disk"), b"a longer photo");
+}
+
+#[test]
+fn a_request_a_newer_one_took_over_answers_superseded_even_with_a_kept_copy() {
+    let path = a_file_on_a_volume_macos_cant_open("ql-phone-kept-stale", "a.txt", b"a");
+    let extract = tempfile::tempdir().expect("extract dir");
+    let copies = SharedCopies::leaked();
+    preview_then_leave(&path, "ql-phone-kept-stale", extract.path(), 1_000, copies);
+
+    let tickets = PullTickets::new();
+    let stale = tickets.begin();
+    let _newer = tickets.begin();
+    let got = resolve_preview_target_in(&path, "ql-phone-kept-stale", extract.path(), 1_000, &stale, copies);
+
+    assert!(
+        matches!(got, PreviewTarget::Refused(QuickLookOutcome::Superseded)),
+        "got {got:?}"
+    );
 }

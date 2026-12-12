@@ -189,6 +189,8 @@ async fn copy_outs_stuck_on_a_phone_give_up_and_free_their_slots() {
         .expect("a file on a phone that answers previews");
     assert_eq!(std::fs::read(&resolved.shown).expect("the copy is on disk"), b"hello");
     drop(resolved);
+    // The ready phone's copy is kept for going back; only the stuck pulls' temps are at issue.
+    super::copy_cache::forget_all();
 
     gate.add_permits(1);
     crate::test_support::wait_until_async(Duration::from_secs(5), "the stuck pulls to remove their temps", || {

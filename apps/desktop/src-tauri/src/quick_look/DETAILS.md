@@ -79,12 +79,28 @@ that isn't there. `superseded` keeps it: the newer request answers for the panel
 A file inside a zip opened as a folder (or a blob in a repo's `.git` trees), and a file on a volume whose paths aren't
 OS-visible (a phone over MTP or ADB; an SFTP, S3, or WebDAV server; NFS where not OS-mounted), has no file of its own,
 so `apps/desktop/src-tauri/src/quick_look/platform/macos/preview_target.rs` copies it out through the viewer's
-`materialize_cancellable` (`file_viewer/materialize.rs`, the same pull F3 and `inspect_file` take) and hands the panel
-the copy. Decisions:
+materializer (`stat_for_pull` then `StatedPull::pull`, `file_viewer/materialize.rs`: the same locate, stat, and
+stream F3 and `inspect_file` take) and hands the panel the copy. Decisions:
 
 - **The viewer's temp family, reaper, and cleanup**: the copy is a `PreviewTemp` in `.cmdr-viewer-*`, held by the
-  controller (`hold_copy`) while the panel shows it, dropped (and removed) on the next show or on close
-  (`mark_closed`), and reaped at startup after a crash. No second temp lifecycle.
+  controller (`hold_copy`, as a `ShownCopy`) while the panel shows it, let go on the next show or on close
+  (`mark_closed`), and reaped at startup after a crash. No second temp family.
+- **Kept two minutes for going back** (`platform/macos/copy_cache.rs`): letting go of a copy starts its two minutes,
+  timed per copy from its LAST use; showing it again resets them, and a copy on screen never expires (each live
+  `ShownCopy` is a holder). One timer, aimed at the next deadline, removes expired copies; quit removes them all
+  (`forget_copies`, from `app_lifecycle.rs`'s `Exit`), and a crash leaves them to the reaper.
+  - **Keyed on what it's a copy of**: volume id, app path, and a `SourceStamp` (`platform/macos/source_stamp.rs`):
+    size and modified time, plus the archive FILE's size and modified time for an entry inside one (the leftmost
+    archive in the path, which any edit inside rewrites). A phone or server file with no modified time, a `.git`-portal
+    blob, and a restic snapshot file get no stamp and are pulled every time (a branch tip moves under the same path).
+    Not `cmdr_fs::volume::SourceVersion`: that's named by an open read stream, the cost a reuse skips. Modified times
+    are whole seconds, so a same-size rewrite within one second still matches (the trade every size+mtime check makes).
+  - **Stat, then the limit, then the cache, then the pull** (`resolve_with` in `platform/macos/preview_target.rs`): a hit skips the
+    copy-out but still answers `tooLarge` under a lowered limit, still answers `superseded` for a stale ticket (the
+    stat checks the cancel flag), and still shows only through the main-thread ticket check.
+  - **Capped** at the smaller of 1% of the temp dir's drive and 10% of its free space (`cmdr_local::live_space`, on
+    each new copy); past it the least recently used idle copy goes. A copy bigger than the whole cap isn't kept, and a
+    copy on screen is never evicted.
 - **Its own size limit, 50 MB by default** (`apps/desktop/src-tauri/src/quick_look/platform/macos/size_limit.rs`, decimal MB, `advanced.quickLookSizeLimitMb`), far under
   the viewer's 256 MiB: cursor-follow previews whatever the cursor rests on, and a person waits on F3 but not on a
   cursor move. Refused from the declared size (an archive's central directory, a phone's or server's stat) before a
@@ -108,9 +124,11 @@ the copy. Decisions:
 - **The copy-out reads the app path** (`resolve_preview_target` takes `&AppPath`), as F3 does, so a phone's or
   server's path (`mtp://…`), which has no native form, needs none. Only a file the OS opens where it is crosses
   (`to_native`, in `decide`), once, for the panel's NSURL.
-- **The frontend debounces harder for a copy-out** (300 ms against 100 ms, `quick-look-follow.svelte.ts`, keyed on
-  `rowHasFileOnThisMac`), so stepping through a zip or a phone's folder asks for the file the cursor rests on, not
-  every one it passes.
+- **The frontend debounces harder on a phone or server** (300 ms against 100 ms, `quick-look-follow.svelte.ts`,
+  keyed on `rowIsOnPhoneOrServer`), so stepping through a phone's folder asks for the file the cursor rests on, not
+  every one it passes: a superseded pull stops only at its next chunk, and an MTP chunk is up to 8 MiB. A file inside
+  an archive keeps the normal 100 ms: a superseded zip pull stops within one 128 KiB chunk, and key repeat (~83 ms at
+  macOS's default rate) beats 100 ms, so a held arrow still pulls nothing on the way.
 
 ## Coexistence with NSOpenPanel
 
@@ -160,4 +178,5 @@ The state-machine refactor in step 1 is the load-bearing one; the IPC and fronte
 
 External: `objc2`, `objc2-app-kit`, `objc2-foundation`, `objc2-quick-look-ui` (all macOS-only). Internal:
 `tauri::AppHandle`, `crate::file_system::volume::manager::get_volume_manager` (the volume gate in `preview_target`),
-`crate::file_viewer::materialize` (a copied-out file's temp copy).
+`crate::file_viewer::materialize` (a copied-out file's temp copy and its `SourceStamp`), `cmdr_local::live_space` (the
+kept copies' cap).

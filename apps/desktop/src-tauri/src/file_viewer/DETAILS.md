@@ -21,7 +21,8 @@ Must-knows: `CLAUDE.md`.
 - `media_protocol.rs`: the `cmdr-media://` scheme handler, a Tauri shell over the core's `media_serve.rs` (§ "Media
   rendering" in the core's docs has the token model and the `Range` rules).
 - `materialize.rs` + the core's `pending_open.rs`: pulling a file the OS can't open into a bounded temp. § "Preview of a
-  routed file".
+  routed file". Every pull is `stat_for_pull` then `StatedPull::pull`; Quick Look takes the two apart to
+  refuse or reuse a kept copy between them (`quick_look/DETAILS.md` § Copied-out files).
 - `markdown_image_fetch.rs`: `VolumeImage` and `RemoteImage`, how a rendered document's pictures are reached.
 - `open_with_extract.rs`, `open_with_copies.rs`: "Open with" on a routed file. § "Open with on a routed file".
 - `analytics.rs`: `viewer_opened`, ❌ never a filename or extension.
