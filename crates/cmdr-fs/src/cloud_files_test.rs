@@ -170,7 +170,7 @@ fn the_file_behind_a_plain_path_is_its_own_and_a_local_one_has_none() {
     assert_eq!(online_only_file_behind(path, AppPath::native_if_any, |_| None), None);
 }
 
-#[cfg(unix)] // The paths here are POSIX native paths.
+#[cfg(target_os = "macos")] // Only macOS knows its cloud folders, so only it names a provider.
 #[test]
 fn a_cloud_download_names_its_file_and_the_provider_of_its_folder() {
     let home = Path::new("/Users/test_user_1");

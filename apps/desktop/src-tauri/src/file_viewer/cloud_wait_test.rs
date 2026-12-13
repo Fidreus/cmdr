@@ -5,9 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::cloud_files::{CloudDownload, OnlineOnlyFile};
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 
-use super::ViewerCloudDownload;
 use super::cloud_wait::cloud_download_for;
 
 fn app(path: &str) -> &AppPath {
@@ -16,9 +15,12 @@ fn app(path: &str) -> &AppPath {
 
 const HOME: &str = "/Users/test_user_1";
 
-#[cfg(unix)] // The app path here is a POSIX native path.
+#[cfg(target_os = "macos")] // Only macOS knows its cloud folders, so only it names a provider.
 #[test]
 fn a_cloud_only_file_waits_and_names_its_provider_and_size() {
+    use super::ViewerCloudDownload;
+    use cmdr_fs::cloud_files::CloudDownload;
+
     let native = "/Users/test_user_1/Library/CloudStorage/OneDrive-Personal/big.log";
     let behind = |_: &AppPath| {
         Some(OnlineOnlyFile {

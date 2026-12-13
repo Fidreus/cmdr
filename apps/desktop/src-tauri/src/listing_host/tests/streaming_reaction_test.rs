@@ -1026,7 +1026,7 @@ fn a_progress_tick_carries_its_phase_to_the_wire() {
 /// getcmdr/cmdr#1934: a listing inside a cloud-only archive tells the pane which file
 /// downloads, from whom, and how big it is, so it says "Downloading backup.zip from OneDrive"
 /// rather than that a drive isn't answering. Any other stall carries no download.
-#[cfg(unix)] // The native paths here are POSIX ones.
+#[cfg(target_os = "macos")] // Only macOS knows its cloud folders, so only it names a provider.
 #[test]
 fn a_stall_on_a_cloud_only_archive_names_the_download_for_the_pane() {
     use crate::listing_host::events::stalled_event;
