@@ -1,4 +1,5 @@
 import { IndexSelection, type SelectionDraft, type SelectionReader } from './index-selection.svelte'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 
 // SAFETY CONTRACT: `rows` is the single source of truth for what files are selected.
 // Both the UI (via props, read-only) and file operations (via getSelectedIndices()) read it.

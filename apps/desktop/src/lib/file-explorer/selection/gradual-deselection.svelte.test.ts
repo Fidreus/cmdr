@@ -123,7 +123,7 @@ describe('gradual deselection', () => {
   it('resolves a whole batch with one lookup and one fence, never one round trip per source', async () => {
     setForegroundOperationId('op-mine')
     const selected = pane('all')
-    for (const n of [1, 2, 4]) done('op-mine', `/src/f${n}.txt`)
+    for (const n of [1, 2, 4]) done('op-mine', `/src/f${String(n)}.txt`)
     await settle()
     expect(ipc.findFileIndices).toHaveBeenCalledTimes(1)
     expect(ipc.findFileIndices).toHaveBeenCalledWith('L', ['f1.txt', 'f2.txt', 'f4.txt'], true)

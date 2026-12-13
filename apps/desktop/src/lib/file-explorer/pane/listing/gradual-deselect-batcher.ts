@@ -81,7 +81,7 @@ export function createDeselectBatcher(deps: DeselectBatcherDeps) {
         batch.map((item) => item.name),
         token.includeHidden,
       )
-      const hits = batch.filter((item) => found[item.name] !== undefined)
+      const hits = batch.filter((item) => Object.hasOwn(found, item.name))
       try {
         // Answers only if the backend rows are still the ones `found` was read from.
         await getSelectionSnapshot(token.listingId, token.includeHidden, [], token.sequence)
