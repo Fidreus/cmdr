@@ -62,6 +62,23 @@ export function createTransferPaneEffects(
     return paneRef.getCurrentPath() === props.sourceFolderPath
   }
 
+  /** A copy's or move's half of `refreshPanesAfterTransfer`: the destination, plus the source when it changed. */
+  function refreshCopyOrMovePanes(props: TransferProgressPropsData | null, sourceUnchanged: boolean): void {
+    const destPaneRef = props?.direction === 'right' ? deps.getRightPaneRef() : deps.getLeftPaneRef()
+    const sourcePaneRef = props?.direction === 'right' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
+
+    // Force backend to re-read directories and emit diffs. The file watcher may
+    // not have fired yet (common for instant renames on Linux), leaving stale cache.
+    refreshPaneListing(destPaneRef)
+    // A same-folder copy changes the source listing too; its rename follow-up
+    // must not depend on a watcher that may still be arming after navigation.
+    const opType = props?.operationType
+    const copiedIntoSource = opType === 'copy' && sourcePaneRef?.getCurrentPath() === props?.destinationPath
+    if ((opType === 'move' && !sourceUnchanged) || copiedIntoSource) {
+      refreshPaneListing(sourcePaneRef)
+    }
+  }
+
   return {
     /** Takes the source pane's selection snapshot for the operation about to run. */
     snapshotSourcePaneSelection(): void {
@@ -110,9 +127,8 @@ export function createTransferPaneEffects(
     refreshPanesAfterTransfer({ sourceUnchanged = false }: { sourceUnchanged?: boolean } = {}): void {
       const props = getBirthProps()
       const opType = props?.operationType
-      const isDeleteOrTrash = opType === 'delete' || opType === 'trash'
 
-      if (isDeleteOrTrash) {
+      if (opType === 'delete' || opType === 'trash') {
         // Delete/trash: refresh both panes (both might show the affected directory),
         // unless it removed nothing.
         if (!sourceUnchanged) {
@@ -120,18 +136,7 @@ export function createTransferPaneEffects(
           refreshPaneListing(deps.getRightPaneRef())
         }
       } else {
-        const destPaneRef = props?.direction === 'right' ? deps.getRightPaneRef() : deps.getLeftPaneRef()
-        const sourcePaneRef = props?.direction === 'right' ? deps.getLeftPaneRef() : deps.getRightPaneRef()
-
-        // Force backend to re-read directories and emit diffs. The file watcher may
-        // not have fired yet (common for instant renames on Linux), leaving stale cache.
-        refreshPaneListing(destPaneRef)
-        // A same-folder copy changes the source listing too; its rename follow-up
-        // must not depend on a watcher that may still be arming after navigation.
-        const copiedIntoSource = opType === 'copy' && sourcePaneRef?.getCurrentPath() === props?.destinationPath
-        if ((opType === 'move' && !sourceUnchanged) || copiedIntoSource) {
-          refreshPaneListing(sourcePaneRef)
-        }
+        refreshCopyOrMovePanes(props, sourceUnchanged)
       }
 
       // Refresh disk space on both panes (both might be on the same volume)
