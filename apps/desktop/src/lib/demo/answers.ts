@@ -139,6 +139,9 @@ export const appAnswers = {
     nameLimit: { max: 255, unit: 'bytes' },
     pathLimit: null,
   }),
+  // The demo's one volume is one in-memory filesystem: a move within it renames in place,
+  // so the Move dialog skips the scan preview, as the desktop does on one disk.
+  localMoveIsRename: on,
   getIsolatedStorePath: none,
   whatsNewDevOverride: none,
   // The viewer window's native-menu plumbing: a panel has no native menu to sync.

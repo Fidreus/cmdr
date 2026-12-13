@@ -38,6 +38,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   // The disk-backed dialogs: scan preview, space, conflict lookups, suggestions.
   startScanPreview: vi.fn(() => Promise.resolve({ previewId: 'gallery-scan', cached: false })),
   cancelScanPreview: vi.fn(() => Promise.resolve()),
+  localMoveIsRename: vi.fn(() => Promise.resolve(false)),
   checkScanPreviewStatus: vi.fn(() => Promise.resolve(null)),
   onScanPreviewProgress: vi.fn(() => Promise.resolve(() => {})),
   onScanPreviewComplete: vi.fn(() => Promise.resolve(() => {})),

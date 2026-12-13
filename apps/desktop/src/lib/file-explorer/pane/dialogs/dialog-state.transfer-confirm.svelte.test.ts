@@ -50,6 +50,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   destinationExists: vi.fn(() => Promise.resolve({ data: true, timedOut: false })),
   destinationWriteAccess: vi.fn(() => Promise.resolve({ kind: 'unknown' })),
   destinationRootEcho: vi.fn(() => Promise.resolve(null)),
+  localMoveIsRename: vi.fn(() => Promise.resolve(false)),
   copyBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'copy' })),
 }))
 

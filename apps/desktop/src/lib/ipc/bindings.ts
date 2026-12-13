@@ -1114,6 +1114,16 @@ export const commands = {
       __TAURI_INVOKE('move_files', { sources, destination, config, initiator }),
     ),
   /**
+   *  Whether a same-`root` move from `source_folders` (the distinct folders HOLDING the
+   *  sources, so a 200,000-file selection sends one path) into `destination` (the Move
+   *  dialog's box, as `move_files` takes it) renames in place: every folder on the
+   *  filesystem of the destination's nearest existing folder. A hint: the move still picks
+   *  its engine per source. `false` on any doubt (an unreadable path, a timeout, a spent
+   *  budget), which keeps the scan.
+   */
+  localMoveIsRename: (sourceFolders: string[], destination: string) =>
+    __TAURI_INVOKE<boolean>('local_move_is_rename', { sourceFolders, destination }),
+  /**
    *  Recursively deletes files and directories. Same events as `move_files`.
    *  When `volume_id` is provided and is not "root", routes through the Volume trait.
    */

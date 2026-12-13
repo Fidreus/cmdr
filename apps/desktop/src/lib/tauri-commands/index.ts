@@ -405,6 +405,7 @@ export {
   trashFiles,
   trashRoutingForPaths,
   checkHomeFolderGuard,
+  localMoveIsRename,
   cancelWriteOperation,
   resolveWriteConflict,
   onWriteProgress,

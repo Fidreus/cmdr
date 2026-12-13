@@ -252,7 +252,7 @@ fn tilde_expanded_checked(sources: &[String]) -> Result<Vec<AppPathBuf>, WriteOp
 /// on Windows that root is `C:/`, so `/Users/x` is `C:/Users/x`; on macOS and Linux it's `/`,
 /// and the path is the one sent. With no boot volume registered (a test), the text as sent,
 /// tilde expanded. A `..` in it was resolved before this (`wire_path::transfer_destination`).
-fn same_root_destination(text: &str) -> Result<AppPathBuf, WriteOperationError> {
+pub(super) fn same_root_destination(text: &str) -> Result<AppPathBuf, WriteOperationError> {
     same_root_destination_on(get_volume_manager().get(cmdr_fs::volume::DEFAULT_VOLUME_ID), text)
 }
 

@@ -33,7 +33,7 @@ use super::validation::{
     ensure_destination_dir, validate_destination_not_inside_source, validate_destination_writable,
     validate_landings_are_distinct, validate_sources,
 };
-use super::{OperationEventSink, Operations, journal, path_summary, scan_bridge, transfer_sides};
+use super::{OperationEventSink, Operations, journal, path_summary, rename_probe, scan_bridge, transfer_sides};
 
 // ============================================================================
 // The starters
@@ -364,6 +364,9 @@ impl Operations {
             config.dry_run
         );
 
+        let config = self
+            .free_preview_a_rename_never_reads(config, &sources, &destination)
+            .await;
         let lanes = lanes.unwrap_or_else(|| local_lanes(&volume_ids));
         let summary = path_summary(&sources, Some(&destination), config.source_kinds);
         self.start_write_operation(
@@ -405,6 +408,37 @@ impl Operations {
             },
         )
         .await
+    }
+
+    /// Frees the scan preview a local move was handed when the move will rename in
+    /// place (`rename_probe.rs`): the same-filesystem engine builds its tree from the
+    /// sources and never reads one, so waiting on its walk only delays the rename (#1949).
+    /// Asked of the folders holding the sources, before registration, so nothing has
+    /// claimed it yet. A hint, ❌ never the engine's choice: a move that turns out to cross
+    /// filesystems finds no preview and walks for itself.
+    async fn free_preview_a_rename_never_reads(
+        &self,
+        mut config: WriteOperationConfig,
+        sources: &[PathBuf],
+        destination: &Path,
+    ) -> WriteOperationConfig {
+        let Some(preview_id) = config.preview_id.clone() else {
+            return config;
+        };
+        let folders = rename_probe::holding_folders(sources);
+        let destination = destination.to_path_buf();
+        let renames = self
+            .host()
+            .runtime()
+            .spawn_blocking(move || rename_probe::folders_share_destination_filesystem(&folders, &destination))
+            .await
+            .unwrap_or(false);
+        if renames {
+            log::debug!("move renames in place; freeing scan preview {preview_id} it would never read");
+            self.cancel_scan_preview(&preview_id);
+            config.preview_id = None;
+        }
+        config
     }
 
     /// The local half of [`Self::delete_files_start`]: a delete on the local

@@ -22,9 +22,9 @@
  * factory body (the `initListingDiffSync` pattern, landmine L3) so it lands in
  * the component's effect-tracking context — it must NOT move into `start()`.
  *
- * The `DEFAULT_VOLUME_ID` exclusion that defines `isSameVolumeMove` is owned by
- * the dialog (it's a derivation over props), not this factory; the factory only
- * reacts to the boolean.
+ * What makes a move a rename (one non-default volume, or the local disk's
+ * `localMoveIsRename` answer) is the dialog's `isSameVolumeMove`, not this
+ * factory's; the factory only reacts to the boolean.
  */
 
 import { untrack } from 'svelte'
@@ -51,10 +51,9 @@ export interface TransferScanStateDeps {
   /** Real source volume id, forwarded so the scan stats the right volume. */
   getSourceVolumeId: () => string
   /**
-   * Whether the active operation is a same-volume move (server-side rename, zero
-   * bytes). Reactive: read inside the toggle `$effect` so a Copy/Move flip
-   * (re)starts or cancels the preview. The `DEFAULT_VOLUME_ID` exclusion is
-   * folded into this boolean by the dialog.
+   * Whether the active operation is a move that renames in place (zero bytes).
+   * Reactive: read inside the toggle `$effect` so a Copy/Move flip, a new
+   * destination, or the rename probe's answer (re)starts or cancels the preview.
    */
   getIsSameVolumeMove: () => boolean
   /** Whether the user has confirmed (so the toggle effect doesn't restart a scan mid-confirm). */

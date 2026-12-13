@@ -21,6 +21,7 @@ import {
   destinationExistsMock,
   destinationWriteAccessMock,
   destinationRootEchoMock,
+  localMoveIsRenameMock,
   makeConflict,
   flushMicrotasks,
   settleExistsCheck,
@@ -380,16 +381,15 @@ describe('TransferDialog same-volume move scan gating', () => {
 })
 
 /* ------------------------------------------------------------------------- */
-/* Local→local move: the same-volume fast path must NOT apply, or the         */
-/* Copy→Move toggle zeroes the dialog counters                                */
+/* Local→local move the backend can't prove a rename (another filesystem, or */
+/* a doubt): it scans, and the Copy→Move toggle keeps the counters            */
 /* ------------------------------------------------------------------------- */
 
 describe('TransferDialog local→local move scan gating', () => {
-  it('starts the deep scan for a local→local move (default volume is NOT a same-volume move)', async () => {
-    // Both source and dest are the default local volume (root → root). The
-    // backend has a real local move path that consumes the preview cache, so the
-    // deep scan MUST run — the same-volume rename fast path is only for
-    // non-default volumes (one SMB share / one MTP device).
+  it('starts the deep scan for a local→local move the backend says crosses filesystems', async () => {
+    // Both ends are the local volume (root → root), but the harness's rename probe
+    // answers "no" (a mount under a folder is another filesystem): the backend's
+    // staging move consumes the preview cache, so the deep scan MUST run.
     mountDialog({ operationType: 'move', sourceVolumeId: 'root', currentVolumeId: 'root' })
     await flushMicrotasks()
 
@@ -459,6 +459,138 @@ describe('TransferDialog local→local move scan gating', () => {
     expect(captured.previewId, 'local→local move must carry the previewId so the BE consumes the cache').toBe(
       'preview-1',
     )
+  })
+})
+
+/* ------------------------------------------------------------------------- */
+/* Local→local move that renames in place (#1949): no scan, no preview        */
+/* ------------------------------------------------------------------------- */
+
+describe('TransferDialog local move that renames in place', () => {
+  function pressEnter(target: HTMLElement): void {
+    const dialog = target.querySelector<HTMLElement>('[role="dialog"], dialog') ?? target
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  }
+
+  it('asks the backend once per holding folder, never per source', async () => {
+    localMoveIsRenameMock.mockResolvedValue(true)
+    mountDialog({
+      operationType: 'move',
+      // Siblings, a second folder, and an item right under the root (a search-results pane).
+      sourcePaths: ['/Users/test/a.txt', '/Users/test/b.txt', '/Users/other/c', '/Users/test/d', '/e.txt'],
+    })
+    await flushMicrotasks()
+
+    expect(localMoveIsRenameMock).toHaveBeenCalledWith({
+      sourceFolders: ['/Users/test', '/Users/other', '/'],
+      destination: '/Users/test/dest',
+    })
+  })
+
+  it("starts no deep scan, shows the selection's own counts, and dispatches with no preview", async () => {
+    localMoveIsRenameMock.mockResolvedValue(true)
+    let previewId: string | null | undefined
+    const target = mountDialog({
+      operationType: 'move',
+      fileCount: 200_000,
+      folderCount: 0,
+      onConfirm: (payload) => {
+        previewId = payload.previewId
+      },
+    })
+    await flushMicrotasks()
+
+    expect(startScanPreviewMock, 'a rename reads no preview, so none starts').not.toHaveBeenCalled()
+    expect(scanState(target)).toBe('skipped')
+    const stats = target.querySelector('.scan-stats')?.textContent ?? ''
+    expect(stats, "the pane's own top-level counts stand in for a walk").toContain('200,000')
+
+    pressEnter(target)
+    await flushMicrotasks()
+    expect(previewId, 'no preview for the backend to wait on').toBeNull()
+  })
+
+  it('still scans a Copy, and drops the scan on the flip to Move', async () => {
+    localMoveIsRenameMock.mockResolvedValue(true)
+    const target = mountDialog({ operationType: 'copy' })
+    await flushMicrotasks()
+    expect(startScanPreviewMock, 'a copy writes bytes, so it scans').toHaveBeenCalledTimes(1)
+
+    clickToggle(target, 'Move')
+    await flushMicrotasks()
+    expect(cancelScanPreviewMock, 'the move renames, so its preview goes').toHaveBeenCalled()
+    expect(scanState(target)).toBe('skipped')
+  })
+
+  it('a destination on another filesystem (a mount under a folder) scans and carries the preview', async () => {
+    localMoveIsRenameMock.mockImplementation(({ destination }) =>
+      Promise.resolve(!destination.startsWith('/Users/test/nas')),
+    )
+    let previewId: string | null | undefined
+    const target = mountDialog({
+      operationType: 'move',
+      destinationPath: '/Users/test/nas/inbox',
+      onConfirm: (payload) => {
+        previewId = payload.previewId
+      },
+    })
+    await flushMicrotasks()
+
+    expect(startScanPreviewMock, 'a move that copies across filesystems scans').toHaveBeenCalledTimes(1)
+    pressEnter(target)
+    await flushMicrotasks()
+    expect(previewId, 'the staging move consumes the preview').toBe('preview-1')
+  })
+
+  it('re-asks at confirm, so an edit onto another filesystem never dispatches as a rename', async () => {
+    localMoveIsRenameMock.mockImplementation(({ destination }) =>
+      Promise.resolve(!destination.startsWith('/Users/test/nas')),
+    )
+    let previewId: string | null | undefined = 'unset'
+    const target = mountDialog({
+      operationType: 'move',
+      onConfirm: (payload) => {
+        previewId = payload.previewId
+      },
+    })
+    await flushMicrotasks()
+    expect(startScanPreviewMock).not.toHaveBeenCalled()
+
+    // Typed onto the mount and confirmed before the debounced re-ask could land.
+    const input = pathInput(target)
+    input.value = '/Users/test/nas/inbox'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    pressEnter(target)
+    await flushMicrotasks()
+
+    expect(localMoveIsRenameMock).toHaveBeenLastCalledWith({
+      sourceFolders: ['/Users/test'],
+      destination: '/Users/test/nas/inbox',
+    })
+    expect(startScanPreviewMock, 'the copy across filesystems gets its scan').toHaveBeenCalledTimes(1)
+    expect(previewId, 'and the move carries it').toBe('preview-1')
+  })
+
+  it('a probe that never answers holds nothing: the scan starts once it gives up', async () => {
+    vi.useFakeTimers()
+    try {
+      localMoveIsRenameMock.mockReturnValue(new Promise(() => {}))
+      mountDialog({ operationType: 'move' })
+      await vi.advanceTimersByTimeAsync(100)
+      expect(startScanPreviewMock, 'still waiting on the probe').not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(startScanPreviewMock, 'a doubt scans').toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never asks off the local disk', async () => {
+    mountDialog({ operationType: 'move', sourceVolumeId: 'ext', currentVolumeId: 'ext', destinationPath: EXT_DEST })
+    await flushMicrotasks()
+
+    expect(localMoveIsRenameMock).not.toHaveBeenCalled()
   })
 })
 
