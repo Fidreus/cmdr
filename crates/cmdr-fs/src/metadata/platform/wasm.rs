@@ -82,6 +82,20 @@ pub(crate) fn removal_lock_of(_path: &Path, _lstat: &Metadata) -> RemovalLock {
     RemovalLock::Free
 }
 
+/// No ACL makes a lock here, so nothing reads one in bulk.
+pub(crate) fn folder_acls(
+    _folder: &Path,
+    _max_entries: usize,
+    _stop: &dyn Fn() -> bool,
+) -> Option<std::collections::HashMap<OsString, bool>> {
+    None
+}
+
+/// [`removal_lock_of`]: no ACL makes a lock here.
+pub(crate) fn removal_lock_given_acl(_path: &Path, _lstat: &Metadata, _wears_acl: bool) -> RemovalLock {
+    RemovalLock::Free
+}
+
 pub(crate) fn open_parent_folder(_child: &Path) -> ParentOpening {
     ParentOpening::NothingToOpen
 }

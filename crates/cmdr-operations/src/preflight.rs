@@ -54,6 +54,12 @@ impl<'a> Preflight<'a> {
         }
     }
 
+    /// Whether the person stopped the operation: a check for a long read inside the pass
+    /// (a folder's ACLs in bulk), which the next [`Self::passed`] then acts on.
+    pub(crate) fn stop_requested(&self) -> bool {
+        self.state.intent().is_cancelled()
+    }
+
     /// `done` sources are read. A stop ends the operation here, its `write-cancelled`
     /// already out: nothing was touched, so there's nothing to put back.
     fn passed(&mut self, done: usize) -> Result<(), WriteOperationError> {
@@ -69,31 +75,38 @@ impl<'a> Preflight<'a> {
             });
         }
         if crate::rt::since(self.last_tick) >= self.state.progress_interval {
-            self.state.emit_progress_via_sink(
-                self.events,
-                WriteProgressEvent::new(
-                    self.operation_id.to_string(),
-                    self.operation_type,
-                    WriteOperationPhase::Preparing,
-                    None,
-                    done,
-                    self.total,
-                    0,
-                    0,
-                ),
-            );
-            self.state.scope().status().update(
-                self.operation_id,
+            self.report(done);
+        }
+        Ok(())
+    }
+
+    /// Reports `Preparing`, `done` sources of all of them, now: the interval's tick, and
+    /// the pass's first word before a long read inside it (a folder's ACLs in bulk), so
+    /// the dialog names the phase rather than sitting on the start's zeros.
+    pub(crate) fn report(&mut self, done: usize) {
+        self.state.emit_progress_via_sink(
+            self.events,
+            WriteProgressEvent::new(
+                self.operation_id.to_string(),
+                self.operation_type,
                 WriteOperationPhase::Preparing,
                 None,
                 done,
                 self.total,
                 0,
                 0,
-            );
-            self.last_tick = crate::rt::now();
-        }
-        Ok(())
+            ),
+        );
+        self.state.scope().status().update(
+            self.operation_id,
+            WriteOperationPhase::Preparing,
+            None,
+            done,
+            self.total,
+            0,
+            0,
+        );
+        self.last_tick = crate::rt::now();
     }
 }
 

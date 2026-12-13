@@ -198,7 +198,7 @@ pub(crate) struct TrashItemError {
 ///
 /// # Arguments
 /// * `events` - Event sink for `write-progress`, `write-complete`, `write-cancelled`,
-///   `write-error`, and `write-source-item-done` emits. Production wraps a Tauri AppHandle
+///   `write-error`, and `source_item_done` emits. Production wraps a Tauri AppHandle
 ///   in `TauriEventSink`; tests use `CollectorEventSink`.
 /// * `operation_id` - Unique operation ID for event correlation
 /// * `state` - Shared state with cancellation flag and progress interval

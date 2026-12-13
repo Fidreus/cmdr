@@ -353,7 +353,7 @@ async fn test_concurrent_copy_cancellation_mid_batch() {
 /// turn; the alternative copies later sources, and the prompts arrive out of
 /// order. The source already in the window lands AND is recorded while the
 /// prompt is up (`ConcurrentDriver::prepare_while_draining`), so its
-/// `write-source-item-done` doesn't wait on the person's answer.
+/// `source_item_done` doesn't wait on the person's answer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_top_level_conflict_prompt_holds_back_its_source_and_every_later_one() {
     let engine = TestOperations::new();

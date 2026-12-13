@@ -4,10 +4,10 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the decision detail lives
 
 ## Volume-delete internals
 
-**Each top-level source reports `write-source-item-done` once its last entry is gone** (`SourceCountdown`, keyed on the
-scan's entries, a folder's own included), as the local walker's `SourceItemTracker` does over its file list. A folder
-the best-effort directory pass left standing reports `source_removed: false`. Without it a volume delete reported no
-source at all, and an approved AI suggestion's ops stayed `pending` with their files gone. Regression anchor:
+**Each top-level source reports `source_item_done` once its last entry is gone** (`SourceCountdown`, keyed on the scan's
+entries, a folder's own included), as the local walker's `SourceItemTracker` does over its file list. A folder the
+best-effort directory pass left standing reports `source_removed: false`. Without it a volume delete reported no source
+at all, and an approved AI suggestion's ops stayed `pending` with their files gone. Regression anchor:
 `volume_source_done_tests.rs`.
 
 `delete_volume_files_with_progress_probed` (the walk; tests enter through the `_inner` wrapper, gated
@@ -242,7 +242,7 @@ for.
   HEAD (a folder, a listing too) the cost estimate doesn't count
   (`s3_integration_the_engine_sends_what_the_estimate_counts_*`). Only a POSITIVE `NotFound` counts; "we couldn't look"
   stays in the batch, so the engine's typed error says what happened (a dead mount must never read as "already gone").
-- **What it reports**: each gone source gets a `Skipped` `write-source-item-done` with `source_removed: true` (so search
+- **What it reports**: each gone source gets a `Skipped` `source_item_done` with `source_removed: true` (so search
   snapshots drop it, and an approved suggestion's op isn't recorded as deleted: a moved-away file still exists), and the
   completion carries `already_gone: Some(AlreadyGone { item_count, total_count, name })`, `name` only for a single one.
   All gone: a completion with nothing done (`complete_all_gone`). Some gone: `AlreadyGoneSink` wraps the sink and stamps
@@ -390,8 +390,8 @@ what happened rather than what was asked for.
 `search_only` leaves are persisted only on a successful `move_to_trash_sync`, so a refused item leaves no row: a
 rollback restores what really moved, and a search snapshot never reports a trash that never happened. `items_done`
 likewise counts successes alone, so `files_processed` and `bytes_processed` describe what landed. Beyond the summary,
-every refused item also emits its own `Failed` `write-source-item-done` event, since the terminal event speaks for the
-batch and not for any one source. Pinned by `a_partly_refused_batch_reports_what_it_left_behind` and
+every refused item also emits its own `Failed` `source_item_done` event, since the terminal event speaks for the batch
+and not for any one source. Pinned by `a_partly_refused_batch_reports_what_it_left_behind` and
 `a_batch_the_os_took_in_full_reports_nothing_left_behind` in `trash_tests.rs`.
 
 Frontend counterpart (which toast, at which level): `apps/desktop/src/lib/file-operations/delete/DETAILS.md` § Edge

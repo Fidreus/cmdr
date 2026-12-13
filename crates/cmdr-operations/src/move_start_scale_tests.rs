@@ -7,6 +7,7 @@
 //! `CMDR_SCALE_FILES` sets the count. Every log record is rendered and written
 //! to a file the way the app's Debug file target does (a debug line per source
 //! is a real cost there), and the `move start:` timing lines also go to stderr.
+//! The engine journals into a real operation log, as the app's does (#1968).
 #![cfg(unix)] // The local POSIX disk the starts run on.
 #![expect(
     clippy::print_stderr,
@@ -24,7 +25,7 @@ use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::conflict_slot::ArmedConflict;
 use super::event_sinks::OperationEventSink;
-use super::testing::{TestOperations, app_path_of, app_paths_of};
+use super::testing::{TestOperationLog, TestOperations, app_path_of, app_paths_of};
 use super::types::{
     ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
     WriteErrorEvent, WriteOperationConfig, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
@@ -151,6 +152,8 @@ async fn wait_settled(timings: &Timings) {
 }
 
 fn report(label: &str, timings: &Timings, returned: Duration, cancel_at: Option<Duration>) {
+    // The logger is leaked, so nothing flushes its buffer at exit.
+    log::logger().flush();
     let ms = |d: Option<&Duration>| d.map_or("-".to_owned(), |d| format!("{:.0} ms", d.as_secs_f64() * 1000.0));
     let (terminal_at, terminal) = timings.terminal.get().copied().unwrap_or_default();
     eprintln!(
@@ -170,10 +173,13 @@ fn report(label: &str, timings: &Timings, returned: Duration, cancel_at: Option<
     }
 }
 
-fn engine() -> TestOperations {
-    let engine = TestOperations::new();
+/// An engine journaling into a real database, as the app's does: the journal
+/// row per moved item is part of what a move costs.
+fn engine() -> (TestOperations, TestOperationLog) {
+    let log = TestOperationLog::new("move_start_scale_log");
+    let engine = TestOperations::journaling_into(&log);
     engine.register_local_root();
-    engine
+    (engine, log)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -181,7 +187,7 @@ fn engine() -> TestOperations {
 async fn move_start_scale_runs_to_the_end() {
     install_logger();
     let (_dir, files, dest) = flat_folder(file_count());
-    let engine = engine();
+    let (engine, _log) = engine();
     let timings = Arc::new(Timings::new());
     let started = engine
         .move_files_start(
@@ -208,7 +214,7 @@ async fn move_start_scale_runs_to_the_end() {
 async fn move_start_scale_cancelled_right_after_the_start() {
     install_logger();
     let (_dir, files, dest) = flat_folder(file_count());
-    let engine = engine();
+    let (engine, _log) = engine();
     let timings = Arc::new(Timings::new());
     let started = engine
         .move_files_start(

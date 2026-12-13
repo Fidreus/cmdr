@@ -116,6 +116,59 @@ mod macos {
         assert_eq!(removal_lock(&fixture.join("missing")), RemovalLock::Free);
     }
 
+    #[test]
+    fn a_folder_read_in_bulk_sees_each_acl_and_agrees_with_the_one_by_one_answer() {
+        let fixture = MetadataFixture::new("metadata_folder_acls");
+        let locked = fixture.locked_file("locked.txt");
+        let acl = fixture.deny_delete_file("acl.txt");
+        let plain = fixture.rich_file("plain.txt");
+        let inheriting = fixture.join("inheriting");
+        std::fs::create_dir(&inheriting).expect("mkdir");
+        crate::testing::metadata_fixture::add_acl_entry(&inheriting, "everyone deny delete,only_inherit,file_inherit");
+        let link = fixture.join("link");
+        crate::testing::symlink(&locked, &link).expect("symlink");
+        let folder = locked.parent().expect("the fixture folder").to_path_buf();
+
+        let read = platform::folder_acls(&folder, 100, &|| false).expect("an APFS folder reads in bulk");
+        let wears = |path: &Path| read.get(path.file_name().expect("a name")).copied();
+        assert_eq!(wears(&acl), Some(true));
+        assert_eq!(wears(&inheriting), Some(true), "an inherit-only entry is still an ACL");
+        assert_eq!(wears(&plain), Some(false), "no ACL reads as none, ❌ never as unknown");
+        assert_eq!(wears(&locked), Some(false));
+        assert_eq!(wears(&link), Some(false));
+
+        let acls = FolderAcls::read(&folder, 100, &|| false).expect("the same read");
+        for path in [&locked, &acl, &plain, &inheriting, &link] {
+            let lstat = std::fs::symlink_metadata(path).expect("lstat");
+            assert_eq!(
+                acls.removal_lock_of(path, &lstat),
+                removal_lock(path),
+                "{} reads the same either way",
+                path.display()
+            );
+        }
+        let elsewhere = fixture.join("not-listed.txt");
+        std::fs::write(&elsewhere, b"").expect("write");
+        crate::testing::metadata_fixture::add_acl_entry(&elsewhere, "everyone deny delete");
+        let lstat = std::fs::symlink_metadata(&elsewhere).expect("lstat");
+        assert_eq!(
+            acls.removal_lock_of(&elsewhere, &lstat),
+            RemovalLock::Locked,
+            "a name the read never saw asks the disk, ❌ never assumes Free"
+        );
+    }
+
+    #[test]
+    fn a_folder_read_gives_up_past_its_entry_cap_or_when_told_to_stop() {
+        let fixture = MetadataFixture::new("metadata_folder_acls_cap");
+        let first = fixture.rich_file("a.txt");
+        fixture.rich_file("b.txt");
+        fixture.rich_file("c.txt");
+        let folder = first.parent().expect("the fixture folder").to_path_buf();
+        assert!(platform::folder_acls(&folder, 2, &|| false).is_none());
+        assert!(platform::folder_acls(&folder, 100, &|| true).is_none());
+    }
+
     /// A non-root test can't set `schg`, so the system arm is read off the word.
     #[test]
     fn a_system_flag_outranks_the_users_lock() {

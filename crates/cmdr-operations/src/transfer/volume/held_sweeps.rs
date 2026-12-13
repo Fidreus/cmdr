@@ -45,7 +45,7 @@ pub(super) struct HeldSource {
     /// Where it landed: the original's own name after an overwrite, a folder's
     /// destination root otherwise.
     pub(super) landed: AppPathBuf,
-    /// The verdict its first `write-source-item-done` already gave.
+    /// The verdict its first `source_item_done` already gave.
     pub(super) verdict: SourceItemOutcome,
     /// The files and folders the copy created, for the journal.
     pub(super) created_files: Vec<WrittenFile<AppPathBuf>>,

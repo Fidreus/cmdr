@@ -89,7 +89,7 @@
 //!   owned by the caller. They produce the inputs the driver needs (`total_files`, `total_bytes`,
 //!   `pre_skip_paths`).
 //! - **`SourceItemTracker`**: local-FS-only. The sync driver's closure threads it through itself
-//!   (it's `!Sync` and lives on the serial path only) and reports every `write-source-item-done`.
+//!   (it's `!Sync` and lives on the serial path only) and reports every `source_item_done`.
 //!   The async driver reports the verdicts it decides itself (`DriverConfig::report_source_outcomes`).
 //! - **`CopyTransaction`** (rollback bookkeeping): local-FS-only. The closure captures `&mut
 //!   transaction`; the driver never sees it. On a non-Ok `TransferLoopOutcome.intent`, the caller
@@ -207,7 +207,7 @@ pub(super) type TransferFut<'a> =
 pub(super) struct TransferContext<'a, P: ?Sized = Path> {
     /// Event sink for emitting progress / conflict / source-item-done events
     /// from within the closure (used by sync local-copy for mid-flight conflict
-    /// events and for `write-source-item-done`).
+    /// events and for `source_item_done`).
     pub events: &'a dyn OperationEventSink,
     /// Operation state (cancellation flag, ETA estimator, conflict channel).
     pub state: &'a Arc<WriteOperationState>,
@@ -451,7 +451,7 @@ pub(super) struct DriverConfig {
     /// driver.
     pub skip_ledger: Option<Arc<LeafProgressLedger>>,
     /// Whether the ASYNC driver reports the per-source verdicts IT decides on
-    /// `write-source-item-done`: `Skipped` for a bulk pre-skip, a top-level
+    /// `source_item_done`: `Skipped` for a bulk pre-skip, a top-level
     /// Skip, or a closure's `Skipped`, and `Failed` for a closure's error (❌
     /// never a cancel). The closure reports `Done` itself, because only it
     /// knows whether anything landed and whether the source is gone. `true`
@@ -466,7 +466,7 @@ pub(super) struct DriverConfig {
     pub leaves: TransferLeaves,
 }
 
-/// One `write-source-item-done`: how a top-level source ended. The LAST one a
+/// One `source_item_done`: how a top-level source ended. The LAST one a
 /// source gets is its verdict (`../../../DETAILS.md` § "Per-source outcomes").
 pub(super) fn emit_source_outcome(
     events: &dyn OperationEventSink,

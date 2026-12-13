@@ -3,7 +3,7 @@
 //! A scan hands back one flat list of files; the drivers report progress and
 //! outcomes per top-level source the user actually selected. `SourceItemTracker`
 //! is the bridge: it counts down each source's files and says when one is
-//! finished and with what verdict, so `write-source-item-done` fires once per
+//! finished and with what verdict, so `source_item_done` fires once per
 //! source rather than once per file.
 //!
 //! ❗ A source's identity here is `source_root` + the first component of the
@@ -55,7 +55,7 @@ pub(super) fn top_level_source_path(file_info: &FileInfo) -> PathBuf {
 /// decides per-file Skips inside `copy_single_item`, after the driver's
 /// pre-flight skip pass has run, so returning "done" for both outcomes is what
 /// let a refused item be counted as copied: the toast said "Copied 2 files."
-/// having copied one, and `write-source-item-done` said `Done`.
+/// having copied one, and `source_item_done` said `Done`.
 ///
 /// ⚠️ It says what the POLICY decided, ❌ never what is on disk. A caller
 /// authorizing a destructive act — a cross-FS move deciding whether to delete

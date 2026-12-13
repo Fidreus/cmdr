@@ -760,9 +760,10 @@ A stored snapshot outlives the pane that opened it and the operation that emptie
 `search-results://sr-3` in any window, hours later, and its rows must not name files that were moved, deleted, trashed,
 or renamed away meanwhile. `snapshot-purge.ts` keeps it honest, subscribed once per window from `(main)/+page.svelte`.
 
-**Its input is the `write-source-item-done` stream, which is outcome and not intent.** A top-level source item emits
-once it is finished with, carrying `sourceRemoved` beside its `outcome`; the purge acts on THAT FLAG and ignores
-everything else, including the outcome. So:
+**Its input is the `write-source-items-done` stream, which is outcome and not intent.** Each top-level source item
+appears once it is finished with (the backend sends them a frame's worth per event, as `items`), carrying
+`sourceRemoved` beside its `outcome`; the purge acts on THAT FLAG and ignores everything else, including the outcome.
+So:
 
 - A **skipped** item keeps its row, because a skip reports `sourceRemoved: false` — the file is still on disk. The one
   exception proves the flag is the right thing to steer by: an operation that skipped a source BECAUSE it had vanished

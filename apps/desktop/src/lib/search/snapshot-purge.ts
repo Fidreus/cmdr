@@ -6,9 +6,9 @@
  * rows must not name files that were moved, deleted, trashed, or renamed away in
  * the meantime.
  *
- * **The input is outcome, not intent.** `write-source-item-done` fires once per
- * top-level source item, as it finishes, carrying whether that path is GONE. So a
- * skipped item keeps its row, an item a cancel never reached emits nothing, and a
+ * **The input is outcome, not intent.** `write-source-items-done` reports each
+ * top-level source item as it finishes (a frame's worth per event), carrying
+ * whether that path is GONE. So a skipped item keeps its row, an item a cancel never reached emits nothing, and a
  * cross-FS move's staging pass reports `sourceRemoved: false` until its
  * source-delete phase runs. Reading the operation's `sourcePaths` instead was
  * wrong in exactly those three ways.
@@ -19,13 +19,13 @@
  * as stale as one a delete removed.
  *
  * **A gone path takes its subtree.** `removeEntryFromAllSnapshots` drops every row
- * under the path too, because one event covers one TOP-LEVEL item and a directory
+ * under the path too, because one entry covers one TOP-LEVEL item and a directory
  * that is gone took its contents with it. That rests on the flag being honest
- * about a directory, so both move sweeps answer it with an `lstat` rather than
- * assuming they took the item: a same-FS merge and a cross-FS sweep stepping
- * around a skipped descendant each leave the source standing.
+ * about a directory: a same-FS merge and a cross-FS sweep stepping around a
+ * skipped descendant each leave the source standing, so both answer it with an
+ * `lstat` (a plain rename took the whole item and needs none).
  *
- * **It costs one event per top-level item and no state.** Putting the vanished
+ * **It costs one entry per top-level item and no state.** Putting the vanished
  * paths on the completion event was the obvious alternative and is not available:
  * a 500k-file move would ship 500k strings to every webview.
  *
@@ -38,7 +38,7 @@
  * `DETAILS.md` § "Snapshot store".
  */
 
-import { onWriteSourceItemDone } from '#lib/tauri-commands/index.js'
+import { onWriteSourceItemsDone } from '#lib/tauri-commands/index.js'
 import { removeEntryFromAllSnapshots } from './snapshot-store.svelte'
 import { getAppLogger } from '#lib/logging/logger.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -56,14 +56,16 @@ let subscribing: Promise<void> | null = null
  */
 export async function initSnapshotPurge(): Promise<void> {
   if (unlisten) return
-  subscribing ??= onWriteSourceItemDone((event) => {
-    if (!event.sourceRemoved) return
-    const mutated = removeEntryFromAllSnapshots(event.sourcePath)
-    if (mutated.length > 0) {
-      log.debug('Dropped {path} from {count} search snapshot(s)', {
-        path: event.sourcePath,
-        count: mutated.length,
-      })
+  subscribing ??= onWriteSourceItemsDone((event) => {
+    for (const item of event.items) {
+      if (!item.sourceRemoved) continue
+      const mutated = removeEntryFromAllSnapshots(item.sourcePath)
+      if (mutated.length > 0) {
+        log.debug('Dropped {path} from {count} search snapshot(s)', {
+          path: item.sourcePath,
+          count: mutated.length,
+        })
+      }
     }
   })
     .then((fn) => {

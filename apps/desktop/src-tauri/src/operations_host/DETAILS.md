@@ -46,6 +46,8 @@ wrappers sit in front of it (archive move-out's `SuppressTerminalsSink` withhold
 agent's `ProposalReportingSink` adds a write and forwards everything, the defaulted `emit_sources_gone` and `emit_locked_sources` included), so a
 side effect added here reaches the person only through what each wrapper forwards.
 
+**The per-item `source_item_done` events leave in batches** (`write-source-items-done`, § "Batched per-item events").
+
 The four terminal emits carry app side effects in a pinned order (`terminal_effects.rs`, pinned by
 `terminal_effects_tests.rs` with a recorder):
 
@@ -66,6 +68,27 @@ The ring and the retained failure land BEFORE the frontend hears: MCP's `await o
 the event arrives, and a backgrounded op that fails while the queue window is closed can still say why. Completion
 analytics are categorical only (op kind, a count bucket, a bool), and an instant op has no completion category: it never
 emits `write-complete` and reports an `InstantMutationFact` instead.
+
+## Batched per-item events
+
+`SourceItemBatch` (`source_item_batch.rs`) gathers one operation's `source_item_done` events into a
+`WriteSourceItemsDoneEvent` (one operation id, its items in finishing order; the engine's wire type,
+`crates/cmdr-operations/src/types/source_items.rs`), and `TauriEventSink` sends what it hands back. The browser demo
+sends a batch of one per item (`WriteSourceItemsDoneEvent::of_one`), which its few items need no window for.
+
+- **Decision: the engine stays per item, the app's sink batches.** Why: a same-disk move of 200,000 files finishes them in
+  ~25 s, and 200,000 events crossing to every webview cost more there than the move cost here (#1968). Batching in the
+  sink leaves `OperationEventSink` per item, so a decorator (the agent bridge's), a collector sink, and ~60 tests see
+  exactly what they did, and the one wire shape lives in the engine (`crates/cmdr-operations/src/types/source_items.rs`), so the demo sends it too.
+- **The sink's half, each part load-bearing**: arm a flush `WINDOW` (16 ms, a frame) after a batch opens
+  (`SourceItemAdded::arm_flush`), or an item finished right before the operation parks on a person (a pause, a
+  conflict prompt) waits for the next event to show; send a full batch at once (`MAX_ITEMS`, 512, so a burst crosses
+  in pieces a webview handles inside a frame); and take and send the open batch BEFORE every other event of the
+  operation, so no consumer sees an item after its terminal event or progress running ahead of the items behind it.
+- **An item of another operation closes the open batch** rather than joining it under the wrong id (a sink serves one
+  operation, but nothing in the type enforces it).
+- Pinned by `source_item_batch_tests.rs`; the consumers (gradual deselection, the search-snapshot purge) loop over
+  `items` (`gradual-deselection.svelte.test.ts`, `snapshot-purge.test.ts`).
 
 ## The wire (`wire.rs`)
 

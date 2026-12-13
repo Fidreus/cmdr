@@ -3,7 +3,7 @@
  *
  * A stored snapshot can outlive the files it lists, in any window, long after
  * the operation that removed them ended. The purge keeps it honest, and its
- * input is the per-path `write-source-item-done` stream: a top-level item emits
+ * input is the per-path `write-source-items-done` stream: a top-level item emits
  * once it's fully processed, carrying `sourceRemoved`, so a skipped item and one
  * a cancel never reached both emit nothing at all.
  *
@@ -14,22 +14,22 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { initSnapshotPurge, destroySnapshotPurge } from './snapshot-purge'
 import { getOrCreate, getSnapshot, getMutationTick, _resetForTesting } from './snapshot-store.svelte'
-import type { WriteSourceItemDoneEvent } from '#lib/ipc/bindings.js'
+import type { WriteSourceItemsDoneEvent } from '#lib/ipc/bindings.js'
 import type { SearchResultEntry } from '#lib/ipc/bindings.js'
 
-const { onWriteSourceItemDone, unlisten } = vi.hoisted(() => ({
-  onWriteSourceItemDone: vi.fn(),
+const { onWriteSourceItemsDone, unlisten } = vi.hoisted(() => ({
+  onWriteSourceItemsDone: vi.fn(),
   unlisten: vi.fn(),
 }))
 
-vi.mock('#lib/tauri-commands/index.js', () => ({ onWriteSourceItemDone }))
+vi.mock('#lib/tauri-commands/index.js', () => ({ onWriteSourceItemsDone }))
 
 const FOLDER = '/Users/me/photos'
 const A = `${FOLDER}/a.jpg`
 const B = `${FOLDER}/b.jpg`
 
 /** The handler the purge registered, so a test can play the backend. */
-let emit: (event: WriteSourceItemDoneEvent) => void
+let emit: (event: WriteSourceItemsDoneEvent) => void
 
 function entry(path: string, name: string): SearchResultEntry {
   return {
@@ -62,14 +62,14 @@ function seedSnapshot(): void {
   })
 }
 
-/** What a source item's completion looks like on the wire. */
-function done(sourcePath: string, sourceRemoved: boolean): WriteSourceItemDoneEvent {
-  return { operationId: 'op-1', sourcePath, sourceRemoved, outcome: 'done', skipReason: null }
+/** What a source item's completion looks like on the wire: a batch of one. */
+function done(sourcePath: string, sourceRemoved: boolean): WriteSourceItemsDoneEvent {
+  return { operationId: 'op-1', items: [{ sourcePath, sourceRemoved, outcome: 'done', skipReason: null }] }
 }
 
 /** A source the operation deliberately left alone, but which is gone anyway. */
-function skipped(sourcePath: string, sourceRemoved: boolean): WriteSourceItemDoneEvent {
-  return { operationId: 'op-1', sourcePath, sourceRemoved, outcome: 'skipped', skipReason: null }
+function skipped(sourcePath: string, sourceRemoved: boolean): WriteSourceItemsDoneEvent {
+  return { operationId: 'op-1', items: [{ sourcePath, sourceRemoved, outcome: 'skipped', skipReason: null }] }
 }
 
 const remainingPaths = () => getSnapshot('sr-1')?.entries.map((e) => e.path)
@@ -78,7 +78,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
   _resetForTesting()
   seedSnapshot()
-  onWriteSourceItemDone.mockImplementation((handler: (event: WriteSourceItemDoneEvent) => void) => {
+  onWriteSourceItemsDone.mockImplementation((handler: (event: WriteSourceItemsDoneEvent) => void) => {
     emit = handler
     return Promise.resolve(unlisten)
   })
@@ -113,6 +113,20 @@ describe('an item the operation skipped', () => {
     // an approved operation skips a source it can no longer find, and that row
     // is as stale as one a delete removed.
     emit(skipped(A, true))
+
+    expect(remainingPaths()).toEqual([B])
+  })
+})
+
+describe('a batch of finished items', () => {
+  it('drops each removed one and keeps each that stayed', () => {
+    emit({
+      operationId: 'op-1',
+      items: [
+        { sourcePath: A, sourceRemoved: true, outcome: 'done', skipReason: null },
+        { sourcePath: B, sourceRemoved: false, outcome: 'skipped', skipReason: null },
+      ],
+    })
 
     expect(remainingPaths()).toEqual([B])
   })
@@ -183,7 +197,7 @@ describe('lifecycle', () => {
   it('subscribes once, however many times it is initialized', async () => {
     await initSnapshotPurge()
 
-    expect(onWriteSourceItemDone).toHaveBeenCalledTimes(1)
+    expect(onWriteSourceItemsDone).toHaveBeenCalledTimes(1)
   })
 
   it('drops the listener on teardown', () => {

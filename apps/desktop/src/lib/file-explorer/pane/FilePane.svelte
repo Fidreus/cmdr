@@ -2013,7 +2013,7 @@
     })
 
     // File-watcher sync: directory-diff reconciliation (cursor + selection),
-    // write-source-item-done gradual deselection, and directory-deleted fallback.
+    // write-source-items-done gradual deselection, and directory-deleted fallback.
     // Registered once during init; deps pass reactive reads via getters and the
     // few mutations back via setters/callbacks (see `listing-diff-sync.svelte.ts`).
     initListingDiffSync({

@@ -137,6 +137,7 @@ fn a_file_record_decodes_every_requested_attribute() {
             owner_id: Some(501),
             group_id: Some(20),
             access_mask: Some(0o100_644),
+            extended_security_len: None,
             flags: Some(libc::UF_HIDDEN),
             file_id: Some(4242),
             added_time: Some(Timespec {

@@ -581,6 +581,15 @@ pub(crate) fn classify_of(path: &Path, lstat: &std::fs::Metadata) -> RemovalLock
     cmdr_fs::metadata::removal_lock_of(path, lstat)
 }
 
+/// [`classify_of`] for an item of a folder whose ACLs were read in bulk.
+pub(crate) fn classify_in(acls: &cmdr_fs::metadata::FolderAcls, path: &Path, lstat: &std::fs::Metadata) -> RemovalLock {
+    #[cfg(all(test, target_os = "macos"))]
+    if test_seam::is_system_locked(path) {
+        return RemovalLock::SystemLocked;
+    }
+    acls.removal_lock_of(path, lstat)
+}
+
 /// Lets a test call an item system-locked. A static because the volume engine
 /// classifies on a blocking-pool thread; each test names paths under its own
 /// temp folder, so parallel tests never see each other's.

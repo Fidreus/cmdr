@@ -302,7 +302,7 @@ impl<'a> ConcurrentDriver<'a> {
     /// clash, or on the conflict-dispatch mutex while another task's prompt is
     /// up. The tasks don't need the driver to move (they're spawned), but their
     /// bookkeeping does: a source that lands meanwhile gets its
-    /// `write-source-item-done`, its journal rows, and its files-axis tick now,
+    /// `source_item_done`, its journal rows, and its files-axis tick now,
     /// not minutes later when the person answers. Pinned by
     /// `copy_concurrent_tests.rs::a_top_level_conflict_prompt_holds_back_its_source_and_every_later_one`.
     ///

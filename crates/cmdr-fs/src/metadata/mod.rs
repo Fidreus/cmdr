@@ -88,6 +88,35 @@ pub fn removal_lock_of(path: &Path, lstat: &std::fs::Metadata) -> RemovalLock {
     platform::removal_lock_of(path, lstat)
 }
 
+/// Which entries of one folder wear an ACL, read for all of them in one pass, so a
+/// Locked check over many of its items pays no per-item ACL read: at 200,000 items
+/// that read was ~30% of a move's pre-flight (#1968). macOS only (`getattrlistbulk`);
+/// no other OS reads an ACL for a lock, so [`FolderAcls::read`] is `None` there.
+#[derive(Debug)]
+pub struct FolderAcls(std::collections::HashMap<std::ffi::OsString, bool>);
+
+impl FolderAcls {
+    /// `folder`'s entries, or `None` when the read isn't worth it or can't be trusted:
+    /// the folder holds more than `max_entries` (a caller passes a multiple of the
+    /// items it asks about, so a few items in a huge folder never list all of it), it
+    /// can't be read in bulk, or `stop` says so between batches.
+    pub fn read(folder: &Path, max_entries: usize, stop: &dyn Fn() -> bool) -> Option<Self> {
+        platform::folder_acls(folder, max_entries, stop).map(Self)
+    }
+
+    /// [`removal_lock_of`] for `path`, an item of this folder: one the read saw wear no
+    /// ACL costs no syscall. One the read didn't see (its record errored, or its name's
+    /// bytes differ from the listing's) takes [`removal_lock_of`]'s own read, ❌ never a
+    /// guess: a missed lock would meet `rename(2)`'s refusal mid-move instead of the
+    /// question before it.
+    pub fn removal_lock_of(&self, path: &Path, lstat: &std::fs::Metadata) -> RemovalLock {
+        match path.file_name().and_then(|name| self.0.get(name)) {
+            Some(&wears_acl) => platform::removal_lock_given_acl(path, lstat, wears_acl),
+            None => platform::removal_lock_of(path, lstat),
+        }
+    }
+}
+
 /// Opens the folder holding `child` so `child` can leave it: clears its own
 /// `uchg`/`uappnd`, strips its ACL (a `deny delete_child` refuses the unlink),
 /// and adds owner write and search when it lacks them (a `0500` folder refuses

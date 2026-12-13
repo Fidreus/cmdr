@@ -103,7 +103,7 @@ export interface WriteOperationStartResult {
 }
 
 // The write-operations event payload types (`WriteProgressEvent`,
-// `WriteCompleteEvent`, `WriteErrorEvent`, `WriteSourceItemDoneEvent`,
+// `WriteCompleteEvent`, `WriteErrorEvent`, `WriteSourceItemsDoneEvent`,
 // `WriteCancelledEvent`, `WriteSettledEvent`, `WriteConflictEvent`,
 // `ScanProgressEvent`, `ConflictInfo`, `DryRunResult`) plus the scan-preview
 // event payloads (`ScanPreviewProgressEvent` / `Complete` / `Error` /

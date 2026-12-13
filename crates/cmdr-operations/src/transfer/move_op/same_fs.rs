@@ -188,11 +188,43 @@ pub(super) fn move_with_rename(
                 None
             };
 
+            // The rename goes FIRST, with no probe of the destination: it refuses an
+            // occupied name in the same syscall (`rename_onto_free_name`), so the
+            // common case, a free name, costs no `lstat` of `dest_path` (at 200,000
+            // items that probe was ~4% of the loop, #1968). A refusal with something
+            // at `dest_path` is a clash, settled below exactly as a probe that found
+            // it would have; any other refusal fails the item, as it always did. An
+            // occupant that appears between a probe and the rename now meets the
+            // clash prompt instead of failing the operation.
+            state.scope().host().announce(source);
+            let free_landing = state.scope().host().announce(&dest_path);
+            let unlocked = locked.unlock(source);
+            let clashed = match rename_onto_free_name(source, free_landing) {
+                Ok(()) => {
+                    state.placed.note(&dest_path);
+                    unlocked.landed_at(&dest_path);
+                    move_tx.record(
+                        source.clone(),
+                        WrittenFile::local_stat(dest_path.clone(), source_meta.as_ref()),
+                    );
+                    false
+                }
+                // Back on where it was: the clash branch unlocks it again for its own act.
+                Err(_) if path_exists_or_is_symlink(&dest_path) => {
+                    drop(unlocked);
+                    true
+                }
+                // A locked source is the one refusal `rename(2)`'s errno can't side on its own.
+                Err(e) => {
+                    return Err(e).with_path(source).map_err(|e| e.sided_by_locked_source(source));
+                }
+            };
+
             // When both source and dest are real directories, merge recursively
             // instead of replacing (which would destroy dest-only files). A
             // symlink on either side is a leaf and takes the conflict branch.
             // `source_is_dir` is this item's fresh `lstat`, the one the ledger keeps.
-            if source_is_dir && is_real_directory(&dest_path) {
+            if clashed && source_is_dir && is_real_directory(&dest_path) {
                 // Same-FS merge operates on the original tree directly, so a
                 // skipped child just leaves the source non-empty; no skip-set
                 // bookkeeping is needed (there's no later source-delete phase).
@@ -222,7 +254,7 @@ pub(super) fn move_with_rename(
                     cmdr_operation_log::types::NotRollbackableReason::DirectoryMerge,
                 );
                 source_node_landed = false;
-            } else if path_exists_or_is_symlink(&dest_path) {
+            } else if clashed {
                 // File-to-file (or type mismatch) conflict
                 match resolve_conflict(
                     source,
@@ -268,21 +300,6 @@ pub(super) fn move_with_rename(
                         continue;
                     }
                 }
-            } else {
-                // No conflict, so just rename
-                state.scope().host().announce(source);
-                let landing = state.scope().host().announce(&dest_path);
-                let unlocked = locked.unlock(source);
-                // A locked source is the one refusal `rename(2)`'s errno can't side on its own.
-                rename_onto_free_name(source, landing)
-                    .with_path(source)
-                    .map_err(|e| e.sided_by_locked_source(source))?;
-                state.placed.note(&dest_path);
-                unlocked.landed_at(&dest_path);
-                move_tx.record(
-                    source.clone(),
-                    WrittenFile::local_stat(dest_path.clone(), source_meta.as_ref()),
-                );
             }
 
             // Journal the top-level moved item as the rollback unit: one
@@ -353,11 +370,11 @@ pub(super) fn move_with_rename(
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
                 source_path: crate::wire_paths::engine_text(source),
-                // Usually true (the rename took the whole item), but a directory
-                // MERGE whose children were partly skipped leaves the source dir
-                // standing. One `lstat` per top-level item is cheap next to the
-                // move itself, and it's the only honest answer.
-                source_removed: !path_exists_or_is_symlink(source),
+                // A rename took the whole item, so its source is gone. Only a
+                // directory MERGE whose children were partly skipped leaves the
+                // source dir standing, so only a merge asks the disk (an `lstat`
+                // per item was ~2.5% of a 200,000-item loop, #1968).
+                source_removed: source_node_landed || !path_exists_or_is_symlink(source),
                 outcome: SourceItemOutcome::Done,
                 skip_reason: None,
             });

@@ -418,7 +418,7 @@ export {
   onWriteSettled,
   onWriteConflict,
   onWriteConflictResolved,
-  onWriteSourceItemDone,
+  onWriteSourceItemsDone,
   onLeftoversKept,
 } from './write-operations'
 export type { Event, UnlistenFn } from './write-operations'
@@ -510,7 +510,7 @@ export type {
   WriteOperationStartResult,
   WriteProgressEvent,
   WriteSettledEvent,
-  WriteSourceItemDoneEvent,
+  WriteSourceItemsDoneEvent,
   ProgressAtStop,
   ConflictId,
   ConflictInfo,

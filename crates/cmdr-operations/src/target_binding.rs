@@ -109,7 +109,7 @@ fn field_holds<T: PartialEq>(expected: Option<&T>, live: Option<&T>) -> bool {
 ///
 /// It also keeps the reason each clash it turned into a Skip was skipped, so the
 /// operation that owns it can report that reason on the item's
-/// `write-source-item-done` ([`Self::skip_reason_for`]).
+/// `source_item_done` ([`Self::skip_reason_for`]).
 #[derive(Debug)]
 pub(crate) struct ExpectedTargets {
     by_landing: HashMap<AppPathBuf, TargetExpectation>,

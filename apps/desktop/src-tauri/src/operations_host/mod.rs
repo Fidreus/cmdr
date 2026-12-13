@@ -34,6 +34,7 @@ mod name_order;
 mod own_writes;
 mod pacing;
 mod sinks;
+mod source_item_batch;
 pub(crate) mod terminal_effects;
 mod volumes;
 // Which app side effects each terminal event fires, and in what order around its emit.

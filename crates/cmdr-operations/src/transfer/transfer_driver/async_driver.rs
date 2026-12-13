@@ -92,7 +92,7 @@ where
     let mut bytes_skipped = 0u64;
     let mut last_progress_time = crate::rt::now();
     // The verdicts this driver decides: a whole source skipped, or a source the
-    // closure failed on. Its rows in the tree, and its `write-source-item-done`
+    // closure failed on. Its rows in the tree, and its `source_item_done`
     // when the caller asked for those. Neither one feeds back into the loop.
     let tree = state.transfer_tree.reporter();
     // The tree keys the source by the app path the scan recorded; the event keeps its

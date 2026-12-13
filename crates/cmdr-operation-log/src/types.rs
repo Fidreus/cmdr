@@ -271,7 +271,7 @@ token_enum! {
         /// A synchronize run left the item alone because its DESTINATION isn't what the
         /// person reviewed: something appeared where nothing was, or the file there changed
         /// or became a folder (`cmdr_operations`' target binding). Only a sync's
-        /// `write-source-item-done` carries it; no rollback stores it.
+        /// `source_item_done` carries it; no rollback stores it.
         TargetChanged => "target_changed",
     }
 }

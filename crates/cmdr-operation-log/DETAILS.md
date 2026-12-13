@@ -345,7 +345,12 @@ it in the operation's scope (`OpScope`, `crates/cmdr-operations/src/scope.rs`) f
   only on a real drop, so it's rare.
 
 The `WriterJournal` also **batches** rows (a per-op buffer flushed at `RECORD_BATCH` or finalize, so a huge op coalesces
-into batched writer transactions) and **auto-assigns `seq`** in recording order, so record points never track it.
+into batched writer transactions) and **auto-assigns `seq`** in recording order, so record points never track it. A row
+costs the op a buffer push, never a transaction: at 200,000 moved items the journal was ~1.6% of the rename loop's
+thread, the rest the writer's own (`docs/notes/move-start-200k-2026-12-13.md`, #1968). **A crash mid-batch loses the
+unsent tail and nothing else**: the next launch finds whole committed batches only, and ends the op as rollbackable as
+missing rows allow (§ "Operations a crash interrupted": a move never, a plain copy for what it kept). Pinned by
+`capture/tests.rs::a_crash_mid_batch_keeps_whole_batches_and_no_move_claims_a_rollback`.
 
 ### Why a reader waits for `write-settled`
 

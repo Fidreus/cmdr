@@ -273,7 +273,7 @@ fn one_skip_answers_for_the_whole_incoming_folder() {
 /// Refusing quietly is its own bug. The local copy engine decides these skips
 /// mid-flight inside `copy_single_item`, which used to `record_file_done` them
 /// and return, so the driver counted a skip as a copy: the toast said "Copied 1
-/// file." for an operation that copied nothing, and `write-source-item-done`
+/// file." for an operation that copied nothing, and `source_item_done`
 /// said `Done`. The refusal only protects the user if the report is honest.
 #[test]
 fn a_refused_cross_type_item_reports_as_skipped_not_copied() {

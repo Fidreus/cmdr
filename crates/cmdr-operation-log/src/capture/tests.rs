@@ -385,3 +385,61 @@ fn writer_journal_note_coverage_downgrade_reaches_finalize() {
     assert_eq!(row.search_coverage, SearchCoverage::TopLevelOnly);
     assert_eq!(row.search_coverage_reason, Some(SearchCoverageReason::Capped));
 }
+
+// ── A crash mid-batch ────────────────────────────────────────────────────────
+
+/// The journal batches an op's rows ([`RECORD_BATCH`] a writer transaction), so a crash
+/// loses the unsent tail: the next launch finds whole batches only, ❌ never part of one,
+/// and ends each op only as rollbackable as rows that might be missing allow (#1968).
+/// A move can't vouch for the rows it lost (a merge or a staged conflict is a note it
+/// never got to write), so it ends unreversible; a copy reverses exactly what it kept,
+/// since every inverse rechecks before it acts.
+#[test]
+fn a_crash_mid_batch_keeps_whole_batches_and_no_move_claims_a_rollback() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = operation_log_db_path(dir.path());
+    drop(crate::store::OperationLogStore::open(&path, &|_| None).expect("store"));
+    let writer = OperationLogWriter::spawn(&path).expect("spawn writer");
+    let journal = WriterJournal::new(writer.clone());
+    let reached = RECORD_BATCH + RECORD_BATCH / 2;
+    for (op_id, kind) in [("op-move", OpKind::Move), ("op-copy", OpKind::Copy)] {
+        journal.open(open_op(op_id, kind));
+        // One row per item, the way the engine records them.
+        for i in 0..reached {
+            journal.record_items(&op_id.into(), vec![leaf(0, &format!("f-{i}.txt"), false)]);
+        }
+    }
+    // The crash: the first batch reached the writer, the buffered half never did, and
+    // nothing finalized.
+    writer.flush_blocking().expect("flush");
+    drop(journal);
+    writer.shutdown();
+
+    let relaunched = crate::OperationLog::detached();
+    relaunched
+        .open(&path, &|_| None)
+        .expect("the next launch opens the journal");
+
+    let conn = open_read_connection(&path).expect("read conn");
+    let rows = |op_id: &str| -> usize {
+        conn.query_row(
+            "SELECT COUNT(*) FROM operation_items WHERE op_id = ?1",
+            [op_id],
+            |row| row.get(0),
+        )
+        .expect("count")
+    };
+    for op_id in ["op-move", "op-copy"] {
+        assert_eq!(rows(op_id), RECORD_BATCH, "{op_id}: the committed batch, whole");
+        let op = read_operation(&conn, op_id).expect("read").expect("row");
+        assert_eq!(op.execution_status, ExecutionStatus::Failed, "{op_id}");
+    }
+    let moved = read_operation(&conn, "op-move").expect("read").expect("row");
+    assert_eq!(moved.rollback_state, RollbackState::NotRollbackable);
+    assert_eq!(
+        moved.not_rollbackable_reason,
+        Some(NotRollbackableReason::JournalIncomplete)
+    );
+    let copied = read_operation(&conn, "op-copy").expect("read").expect("row");
+    assert_eq!(copied.rollback_state, RollbackState::Rollbackable);
+}

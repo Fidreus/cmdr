@@ -17,7 +17,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   ...ipc,
   onDirectoryDeleted: () => Promise.resolve(() => {}),
   onListingRespelled: () => Promise.resolve(() => {}),
-  onWriteSourceItemDone: () => Promise.resolve(() => {}),
+  onWriteSourceItemsDone: () => Promise.resolve(() => {}),
 }))
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))

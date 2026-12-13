@@ -1,6 +1,6 @@
 /**
  * Gradual deselection: each source of the operation this pane started leaves the
- * selection as it finishes (`write-source-item-done`), and only that operation's.
+ * selection as it finishes (`write-source-items-done`), and only that operation's.
  * The queue runs operations on other lanes at once, and one of them finishing a
  * same-named file must not deselect this pane's row.
  */
@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync } from 'svelte'
 import { SvelteSet } from 'svelte/reactivity'
-import type { WriteSourceItemDoneEvent } from '#lib/tauri-commands/index.js'
+import type { WriteSourceItemsDoneEvent } from '#lib/tauri-commands/index.js'
 import {
   beginForegroundClaim,
   endForegroundClaim,
@@ -19,7 +19,7 @@ import { GRADUAL_DESELECT_BATCH_MS, GRADUAL_DESELECT_TRIES } from '../pane/listi
 import { createPaneRowState } from '../pane/listing/pane-row-state'
 
 const ipc = vi.hoisted(() => ({
-  sourceDone: null as ((event: WriteSourceItemDoneEvent) => void) | null,
+  sourceDone: null as ((event: WriteSourceItemsDoneEvent) => void) | null,
   findFileIndices: vi.fn((_listingId: string, names: string[]) =>
     Promise.resolve(Object.fromEntries(names.flatMap((name) => (rowOf(name) === null ? [] : [[name, rowOf(name)]])))),
   ),
@@ -29,7 +29,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onDirectoryDiff: () => Promise.resolve(() => {}),
   onDirectoryDeleted: () => Promise.resolve(() => {}),
   onListingRespelled: () => Promise.resolve(() => {}),
-  onWriteSourceItemDone: (callback: (event: WriteSourceItemDoneEvent) => void) => {
+  onWriteSourceItemsDone: (callback: (event: WriteSourceItemsDoneEvent) => void) => {
     ipc.sourceDone = callback
     return Promise.resolve(() => {})
   },
@@ -82,7 +82,7 @@ function pane(snapshot: 'names' | 'all' = 'names') {
 
 function done(operationId: string, sourcePath = '/src/a.txt'): void {
   if (!ipc.sourceDone) throw new Error('the listener never registered')
-  ipc.sourceDone({ operationId, sourcePath, outcome: 'done', sourceRemoved: false, skipReason: null })
+  ipc.sourceDone({ operationId, items: [{ sourcePath, outcome: 'done', sourceRemoved: false, skipReason: null }] })
 }
 
 /** Past the IPC round trips and the batch window (`GRADUAL_DESELECT_BATCH_MS`). */
@@ -118,6 +118,20 @@ describe('gradual deselection', () => {
     await settle()
     expect([...selected]).toEqual([3])
     expect(selected.removeIndices).toHaveBeenCalledTimes(1)
+  })
+
+  it('deselects every source one backend batch carries', async () => {
+    setForegroundOperationId('op-mine')
+    const selected = pane('all')
+    const item = (sourcePath: string) => ({
+      sourcePath,
+      outcome: 'done' as const,
+      sourceRemoved: true,
+      skipReason: null,
+    })
+    ipc.sourceDone?.({ operationId: 'op-mine', items: [item('/src/f1.txt'), item('/src/f4.txt')] })
+    await settle()
+    expect([...selected].sort()).toEqual([2, 3])
   })
 
   it('resolves a whole batch with one lookup and one fence, never one round trip per source', async () => {

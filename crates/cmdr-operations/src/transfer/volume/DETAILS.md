@@ -674,9 +674,9 @@ represent the case. Only the same-volume path can reach one at all: `move_betwee
 FIRST, the both-local branch hands off to `local_move_start` (whose own rule lives in `../DETAILS.md`), and a genuine
 cross-volume move names two different volumes, so no two paths there name one item. Without the drop a folder reaches
 `rename_merge_directory`, which merges the destination into itself level by level and renames every leaf onto itself or
-shuffles it aside to `name (1)`. Dropped items still emit `write-source-item-done` as `Done` with
-`source_removed: false`, and they count in `files_total` and `files_processed` so the tally matches what was asked for.
-Pinned by `self_collision_tests.rs`.
+shuffles it aside to `name (1)`. Dropped items still emit `source_item_done` as `Done` with `source_removed: false`, and
+they count in `files_total` and `files_processed` so the tally matches what was asked for. Pinned by
+`self_collision_tests.rs`.
 
 **Dir-vs-dir is NEVER a conflict — it always merges, silently.** `resolve_volume_conflict`'s first check after the
 self-collision one, and still before any policy lookup or `write-conflict` emit, is "are both sides directories?" — if
@@ -1160,11 +1160,11 @@ Two rules keep that queue from wedging or re-asking:
   waited on itself: the person's answer landed in the slot, the merge never woke to read it, and Cancel had nothing to
   wake either (ERR-8MEX6, 21 minutes with no I/O). While it prepares, the driver still records what the window hands
   back (`copy_concurrent.rs::prepare_while_draining`), so a source that lands during a prompt gets its
-  `write-source-item-done`, journal rows, and files-axis tick at once; that's bookkeeping, not liveness (later failures
-  record too: the first error stands). Preparing has no cancel arm on purpose: dropping a resolver mid-answer can strand
-  a reserved name or a set-aside destination, and a cancel ends preparation anyway (it abandons the prompt, and a
-  resolver checks the intent once it holds the mutex). So a top-level prompt holds back its own source and every later
-  one, while the sources already in flight run on, exactly as they do during a deep prompt.
+  `source_item_done`, journal rows, and files-axis tick at once; that's bookkeeping, not liveness (later failures record
+  too: the first error stands). Preparing has no cancel arm on purpose: dropping a resolver mid-answer can strand a
+  reserved name or a set-aside destination, and a cancel ends preparation anyway (it abandons the prompt, and a resolver
+  checks the intent once it holds the mutex). So a top-level prompt holds back its own source and every later one, while
+  the sources already in flight run on, exactly as they do during a deep prompt.
 - **The resolver takes the op-wide latch CELL, ❌ never a copy.** It reads the cell up front, re-reads it under the
   mutex, and records the answer into it the moment it lands. Callers used to copy the latch out, run the resolver on the
   copy, and store it back: a prompt queued behind another task's "Skip all" re-checked a stale copy and asked again, and
@@ -1468,7 +1468,7 @@ chain proves it). The local walks: `local_deep_tree_tests.rs`, `../move_op/move_
 
 ## What the drivers report while they run
 
-Every driver reports each file's transfer-tree row and each top-level source's verdict on `write-source-item-done`, both
+Every driver reports each file's transfer-tree row and each top-level source's verdict on `source_item_done`, both
 observation only. Who reports what: `../../transfer_tree/DETAILS.md` § "How drivers report" and `../../../DETAILS.md` §
 "Per-source outcomes". Pinned by `copy_tree_rows_tests.rs` (several files in flight across folders under the concurrent
 driver, skip-all, a mid-walk skip, a failure naming its file, a cancel leaving rows waiting, and each driver's

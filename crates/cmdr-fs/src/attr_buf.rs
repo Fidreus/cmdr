@@ -56,6 +56,9 @@ pub enum Attr {
     AccessMask,
     /// `ATTR_CMN_FLAGS`: the `st_flags` word (`UF_HIDDEN`, `SF_FIRMLINK`, ...).
     Flags,
+    /// `ATTR_CMN_EXTENDED_SECURITY`: the entry's `kauth_filesec` (its ACL), decoded
+    /// as its byte length only: 0 or absent means it wears no ACL.
+    ExtendedSecurity,
     /// `ATTR_CMN_FILEID`: the inode number.
     FileId,
     /// `ATTR_CMN_ADDEDTIME`: when the entry landed in its folder.
@@ -90,7 +93,7 @@ enum Width {
 }
 
 /// Every attribute, in packing order.
-const PACKING_ORDER: [Attr; 15] = [
+const PACKING_ORDER: [Attr; 16] = [
     Attr::Error,
     Attr::Name,
     Attr::ObjType,
@@ -100,6 +103,7 @@ const PACKING_ORDER: [Attr; 15] = [
     Attr::GrpId,
     Attr::AccessMask,
     Attr::Flags,
+    Attr::ExtendedSecurity,
     Attr::FileId,
     Attr::AddedTime,
     Attr::DirMountStatus,
@@ -121,6 +125,7 @@ impl Attr {
             Self::GrpId => (Group::Common, libc::ATTR_CMN_GRPID, Width::U32),
             Self::AccessMask => (Group::Common, libc::ATTR_CMN_ACCESSMASK, Width::U32),
             Self::Flags => (Group::Common, libc::ATTR_CMN_FLAGS, Width::U32),
+            Self::ExtendedSecurity => (Group::Common, libc::ATTR_CMN_EXTENDED_SECURITY, Width::Reference),
             Self::FileId => (Group::Common, libc::ATTR_CMN_FILEID, Width::U64),
             Self::AddedTime => (Group::Common, libc::ATTR_CMN_ADDEDTIME, Width::Timespec),
             Self::DirMountStatus => (Group::Dir, libc::ATTR_DIR_MOUNTSTATUS, Width::U32),
@@ -240,6 +245,9 @@ pub struct Record<'a> {
     pub access_mask: Option<u32>,
     /// The `st_flags` word.
     pub flags: Option<u32>,
+    /// The byte length of the entry's `kauth_filesec`: `Some(0)` or `None` when it
+    /// wears no ACL. Only the length is read, so the bytes never leave the buffer.
+    pub extended_security_len: Option<u32>,
     /// The inode number.
     pub file_id: Option<u64>,
     /// When the entry landed in its folder.
@@ -267,6 +275,7 @@ impl Record<'_> {
             group_id: None,
             access_mask: None,
             flags: None,
+            extended_security_len: None,
             file_id: None,
             added_time: None,
             mount_status: None,
@@ -415,6 +424,7 @@ fn decode_at<'a>(bytes: &'a [u8], req: &Request) -> Result<(Record<'a>, usize), 
             Attr::GrpId => out.group_id = u32_slot(),
             Attr::AccessMask => out.access_mask = u32_slot(),
             Attr::Flags => out.flags = u32_slot(),
+            Attr::ExtendedSecurity => out.extended_security_len = u32_at(record, slot + 4),
             Attr::FileId => out.file_id = u64_slot(),
             Attr::AddedTime => out.added_time = time_slot(),
             Attr::DirMountStatus => out.mount_status = u32_slot(),

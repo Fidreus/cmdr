@@ -34,7 +34,7 @@ impl crate::Operations {
     /// Every item is re-checked right before it acts, against what the plan saw:
     /// a copy's source against its fingerprint and its landing against its
     /// expectation, a delete's item against its expectation. A mismatch skips that
-    /// item (`write-source-item-done` with its typed `skip_reason`) and the run
+    /// item (`source_item_done` with its typed `skip_reason`) and the run
     /// goes on. One terminal event and one `write-settled` end it.
     ///
     /// # Errors

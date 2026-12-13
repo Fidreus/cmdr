@@ -7480,7 +7480,7 @@ export const events = {
   writeLockedSources: makeEvent<WriteLockedSourcesEvent>('write-locked-sources'),
   writeProgress: makeEvent<WriteProgressEvent>('write-progress'),
   writeSettled: makeEvent<WriteSettledEvent>('write-settled'),
-  writeSourceItemDone: makeEvent<WriteSourceItemDoneEvent>('write-source-item-done'),
+  writeSourceItemsDone: makeEvent<WriteSourceItemsDoneEvent>('write-source-items-done'),
   writeSourcesGone: makeEvent<WriteSourcesGoneEvent>('write-sources-gone'),
 }
 
@@ -24747,7 +24747,7 @@ export type SkipReason =
    *  A synchronize run left the item alone because its DESTINATION isn't what the
    *  person reviewed: something appeared where nothing was, or the file there changed
    *  or became a folder (`cmdr_operations`' target binding). Only a sync's
-   *  `write-source-item-done` carries it; no rollback stores it.
+   *  `source_item_done` carries it; no rollback stores it.
    */
   | 'targetChanged'
 
@@ -24976,6 +24976,26 @@ export type SortOrder =
   | 'ascending'
   // High to low.
   | 'descending'
+
+/**
+ *  One top-level source item a [`WriteSourceItemsDoneEvent`] reports: a
+ *  [`WriteSourceItemDoneEvent`] without the operation id the batch carries once.
+ *  Each field means exactly what it means there; read `source_removed`'s warnings
+ *  on [`WriteSourceItemDoneEvent::source_removed`].
+ */
+export type SourceItemDone = {
+  sourcePath: string
+  /**
+   *  Whether `source_path` is GONE from its original location now. Not "is
+   *  this a move or a delete" (a cross-FS move's staging pass reports `false`),
+   *  and not implied by `outcome` (a source skipped because it vanished reports
+   *  `skipped` AND `true`): anything acting on a vanished file reads this flag.
+   */
+  sourceRemoved: boolean
+  outcome: SourceItemOutcome
+  // Why a `skipped` item was left alone, when the engine knows a typed reason.
+  skipReason: SkipReason | null
+}
 
 // Input type for source item information (used by `scan_volume_for_conflicts`).
 export type SourceItemInput = {
@@ -31021,42 +31041,16 @@ export type WriteSettledEvent = {
 }
 
 /**
- *  Emitted when a top-level source item is FINISHED WITH, whichever way it ended:
- *  carried out, deliberately skipped, or failed. So this is the per-path OUTCOME
- *  stream, not a restatement of intent, and it costs one event per top-level item
- *  rather than one list per operation. An item the operation never reached before a
- *  cancel still emits nothing — nothing was decided about it.
- *
- *  The frontend uses it for gradual deselection during an operation, and
- *  `source_removed` additionally drives the search-snapshot purge
- *  (`#lib/search/snapshot-purge.ts`). Why the outcome rides on this event rather
- *  than a sibling one, and where each non-`Done` verdict comes from: `DETAILS.md`
- *  § "Per-source outcomes".
+ *  The [`WriteSourceItemDoneEvent`]s one operation emitted in a short window,
+ *  in order: what reaches the frontend (`write-source-items-done`). The app's
+ *  sink gathers them (`operations_host/source_item_batch.rs`), so a 200,000-item
+ *  move sends a few thousand events instead of 200,000 (#1968). A consumer handles
+ *  every item of a batch, the way it handled one event per item.
  */
-export type WriteSourceItemDoneEvent = {
+export type WriteSourceItemsDoneEvent = {
   operationId: string
-  sourcePath: string
-  /**
-   *  Whether `source_path` is GONE from its original location now.
-   *
-   *  ⚠️ Not "is this a move or a delete": a cross-FS move emits once when the
-   *  item finishes STAGING (the source is still there, and a Skip in the
-   *  rename phase may mean it stays) and again when the source-delete phase
-   *  removes it. Anything that acts on a vanished file must read this flag,
-   *  not infer removal from the operation type. ⚠️ Nor is it implied by
-   *  `outcome`: a source skipped because it vanished under us reports
-   *  `Skipped` AND `source_removed: true`.
-   */
-  sourceRemoved: boolean
-  // How the item ended. See [`SourceItemOutcome`].
-  outcome: SourceItemOutcome
-  /**
-   *  Why a `Skipped` item was left alone, when the engine knows a typed reason:
-   *  a reviewed batch's re-check right before acting (a source that drifted, a
-   *  destination that changed). `None` for every other outcome, and for a skip
-   *  whose reason isn't recorded (a conflict policy's Skip).
-   */
-  skipReason: SkipReason | null
+  // At least one, in the order the operation finished them.
+  items: SourceItemDone[]
 }
 
 /**

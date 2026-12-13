@@ -25,6 +25,7 @@ mod kept_aside;
 mod known_size;
 mod leftovers;
 mod queue_row;
+mod source_items;
 mod transfer_leaves;
 pub use archive_password::{ArchivePassword, CompressEncryption};
 pub(crate) use archive_password::{CompressFormat, CompressSettings};
@@ -34,6 +35,7 @@ pub(crate) use kept_aside::*;
 pub use known_size::KnownSize;
 pub(crate) use leftovers::*;
 pub use queue_row::*;
+pub use source_items::{SourceItemOutcome, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent};
 pub use transfer_leaves::TransferLeaves;
 
 // ============================================================================
@@ -722,6 +724,7 @@ pub enum ScanPreviewRefusal {
 /// reads them back: what a test asserts the walk cached. Never on the wire: the
 /// dialogs mint their preview id before the start, so they read the complete
 /// event and need no recovery read.
+#[cfg(any(test, feature = "testing"))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanPreviewTotals {
     /// Files the walk counted.

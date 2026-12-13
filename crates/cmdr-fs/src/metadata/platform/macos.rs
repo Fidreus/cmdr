@@ -166,6 +166,77 @@ pub(crate) fn removal_lock_of(path: &Path, lstat: &Metadata) -> RemovalLock {
     lock_of(lstat.st_flags(), || acl_denies_removal(path))
 }
 
+/// [`removal_lock_of`] for an item a [`folder_acls`] read covered: one that wears no ACL
+/// pays no ACL read at all.
+pub(crate) fn removal_lock_given_acl(path: &Path, lstat: &Metadata, wears_acl: bool) -> RemovalLock {
+    use std::os::macos::fs::MetadataExt as _;
+    lock_of(lstat.st_flags(), || wears_acl && acl_denies_removal(path))
+}
+
+/// Each entry's name and an ACL's presence, nothing else.
+const ACL_PRESENCE: crate::attr_buf::Request = crate::attr_buf::Request::new(&[
+    crate::attr_buf::Attr::Error,
+    crate::attr_buf::Attr::Name,
+    crate::attr_buf::Attr::ExtendedSecurity,
+]);
+
+/// Which entries of `folder` wear an ACL, in one `getattrlistbulk` pass (a few calls for
+/// 200,000 entries, where `exacl::getfacl` is three syscalls an item). `None` when the folder
+/// can't be read that way, holds more than `max_entries`, a record is in doubt, or `stop`
+/// says so between batches. An entry whose record errored is left out, so its caller asks
+/// it alone.
+pub(crate) fn folder_acls(
+    folder: &Path,
+    max_entries: usize,
+    stop: &dyn Fn() -> bool,
+) -> Option<std::collections::HashMap<OsString, bool>> {
+    use std::os::fd::AsRawFd as _;
+    use std::os::unix::ffi::OsStrExt as _;
+    use std::os::unix::fs::OpenOptionsExt as _;
+
+    let dir = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY)
+        .open(folder)
+        .ok()?;
+    // 64 KiB, in `u64`s so the allocation is 8-aligned (`cmdr-local`'s bulk lister measured it).
+    let mut buf = vec![0u64; 64 * 1024 / 8];
+    let mut wears = std::collections::HashMap::new();
+    loop {
+        if stop() {
+            return None;
+        }
+        let mut attrlist = ACL_PRESENCE.attrlist();
+        // SAFETY: `dir` is an open directory fd for the call's duration (the `File` owns it);
+        // `attrlist` is a valid `struct attrlist` we own; `buf` is writable for exactly the
+        // byte length passed, and the kernel writes no more.
+        let count = unsafe {
+            libc::getattrlistbulk(
+                dir.as_raw_fd(),
+                (&raw mut attrlist).cast(),
+                buf.as_mut_ptr().cast(),
+                size_of_val(buf.as_slice()),
+                u64::from(libc::FSOPT_PACK_INVAL_ATTRS),
+            )
+        };
+        let count = usize::try_from(count).ok()?;
+        if count == 0 {
+            return Some(wears);
+        }
+        for record in crate::attr_buf::records(crate::attr_buf::words_as_bytes(&buf), count, &ACL_PRESENCE) {
+            let record = record.ok()?;
+            let name = record.name?;
+            if record.error == 0 {
+                let wears_acl = record.extended_security_len.is_some_and(|len| len > 0);
+                wears.insert(std::ffi::OsStr::from_bytes(name).to_owned(), wears_acl);
+            }
+        }
+        if wears.len() > max_entries {
+            return None;
+        }
+    }
+}
+
 fn acl_denies_removal(path: &Path) -> bool {
     exacl::getfacl(path, exacl::AclOption::SYMLINK_ACL)
         .map(|entries| entries.iter().any(denies_removal))

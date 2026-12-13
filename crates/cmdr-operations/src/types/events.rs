@@ -17,7 +17,6 @@
 use serde::{Deserialize, Serialize};
 
 use cmdr_operation_log::rollback::SkipBreakdown;
-use cmdr_operation_log::types::SkipReason;
 
 use super::{
     ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers, TransferActivity,
@@ -497,68 +496,6 @@ pub enum SourcesGoneNext {
     /// Every source is gone. The operation has completed with nothing to do;
     /// this event only says why.
     NothingLeft,
-}
-
-/// How one top-level source item ENDED.
-///
-/// `Done` is not "every byte moved": a directory merge that skipped three of a
-/// hundred children still lands as `Done`, because the source as a whole was
-/// carried out. `Skipped` means the operation deliberately left the item alone
-/// and wrote nothing for it; `Failed` means it tried and couldn't.
-///
-/// ⚠️ **The LAST event a source gets is its verdict**, because a cross-filesystem
-/// move speaks twice for one source and staging succeeding says nothing about where
-/// the item ended up. A consumer recording a per-source status overwrites rather
-/// than accumulating.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub enum SourceItemOutcome {
-    Done,
-    Skipped,
-    Failed,
-}
-
-/// Emitted when a top-level source item is FINISHED WITH, whichever way it ended:
-/// carried out, deliberately skipped, or failed. So this is the per-path OUTCOME
-/// stream, not a restatement of intent, and it costs one event per top-level item
-/// rather than one list per operation. An item the operation never reached before a
-/// cancel still emits nothing — nothing was decided about it.
-///
-/// The frontend uses it for gradual deselection during an operation, and
-/// `source_removed` additionally drives the search-snapshot purge
-/// (`#lib/search/snapshot-purge.ts`). Why the outcome rides on this event rather
-/// than a sibling one, and where each non-`Done` verdict comes from: `DETAILS.md`
-/// § "Per-source outcomes".
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct WriteSourceItemDoneEvent {
-    pub operation_id: String,
-    pub source_path: String,
-    /// Whether `source_path` is GONE from its original location now.
-    ///
-    /// ⚠️ Not "is this a move or a delete": a cross-FS move emits once when the
-    /// item finishes STAGING (the source is still there, and a Skip in the
-    /// rename phase may mean it stays) and again when the source-delete phase
-    /// removes it. Anything that acts on a vanished file must read this flag,
-    /// not infer removal from the operation type. ⚠️ Nor is it implied by
-    /// `outcome`: a source skipped because it vanished under us reports
-    /// `Skipped` AND `source_removed: true`.
-    pub source_removed: bool,
-    /// How the item ended. See [`SourceItemOutcome`].
-    pub outcome: SourceItemOutcome,
-    /// Why a `Skipped` item was left alone, when the engine knows a typed reason:
-    /// a reviewed batch's re-check right before acting (a source that drifted, a
-    /// destination that changed). `None` for every other outcome, and for a skip
-    /// whose reason isn't recorded (a conflict policy's Skip).
-    pub skip_reason: Option<SkipReason>,
 }
 
 /// How much of what a cancelled operation had written got undone.

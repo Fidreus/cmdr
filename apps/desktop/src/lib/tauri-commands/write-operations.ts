@@ -40,7 +40,7 @@ import type {
   WriteErrorEvent,
   WriteProgressEvent,
   WriteSettledEvent,
-  WriteSourceItemDoneEvent,
+  WriteSourceItemsDoneEvent,
 } from '#lib/ipc/bindings.js'
 
 export type { Event, UnlistenFn }
@@ -60,7 +60,7 @@ export type {
   WriteOperationStartResult,
   WriteProgressEvent,
   WriteSettledEvent,
-  WriteSourceItemDoneEvent,
+  WriteSourceItemsDoneEvent,
   ConflictId,
   ConflictInfo,
   ConflictResolutionOutcome,
@@ -268,4 +268,4 @@ export const onWriteConflict = listenEvent(() => events.writeConflict)
 export const onWriteConflictResolved = listenEvent(() => events.writeConflictResolved)
 
 /** Emitted as each top-level source item finishes, for gradual deselection. */
-export const onWriteSourceItemDone = listenEvent(() => events.writeSourceItemDone)
+export const onWriteSourceItemsDone = listenEvent(() => events.writeSourceItemsDone)

@@ -32,7 +32,7 @@ the engine-wide facts, the per-op sinks, and what a terminal event does besides 
 ## Module map
 
 - `mod.rs`: `install`, `claim_ledger`, `operations()`, the `refuse_*_not_installed` answers, `test_engine` (+
-  `_journaling_into`), `app_engine`. `events.rs` (`TauriEngineEvents`), `sinks.rs` (the two Tauri sinks),
+  `_journaling_into`), `app_engine`. `events.rs` (`TauriEngineEvents`), `sinks.rs` (the two Tauri sinks; `source_item_batch.rs` batches the per-item events),
   `terminal_effects.rs` + `analytics.rs` (terminal side effects), `wire.rs` (payloads as Tauri events).
 - One adapter per seam: `volumes.rs`, `own_writes.rs`, `index.rs`, `pacing.rs`, `name_order.rs`. `backend_suites/`:
   every backend's cells through the app's engine.

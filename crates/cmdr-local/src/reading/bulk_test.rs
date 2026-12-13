@@ -67,6 +67,7 @@ fn file_record(name: &[u8]) -> Record<'_> {
         group_id: Some(4_000_001),
         access_mask: Some(0o100_604),
         flags: Some(0),
+        extended_security_len: None,
         file_id: Some(777),
         added_time: ts(1_333_333_333),
         mount_status: None,
@@ -221,6 +222,7 @@ fn a_record_missing_a_required_attribute_takes_its_own_lstat() {
             "flags",
             Record {
                 flags: None,
+                extended_security_len: None,
                 ..file_record(plain)
             },
         ),
@@ -329,6 +331,7 @@ fn a_mount_point_or_firmlink_record_is_its_restat() {
     };
     let firmlink = Record {
         flags: Some(SF_FIRMLINK),
+        extended_security_len: None,
         ..dir_record(b"folder")
     };
     let restat = get_single_entry(&dir.join("folder")).expect("re-stat");

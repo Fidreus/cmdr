@@ -22,7 +22,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   },
   onDirectoryDeleted: () => Promise.resolve(() => {}),
   onListingRespelled: () => Promise.resolve(() => {}),
-  onWriteSourceItemDone: () => Promise.resolve(() => {}),
+  onWriteSourceItemsDone: () => Promise.resolve(() => {}),
   getTotalCount: ipc.getTotalCount,
   findFileIndex: ipc.findFileIndex,
   findFileIndices: ipc.findFileIndices,

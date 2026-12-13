@@ -5,8 +5,8 @@ import {
   onDirectoryDeleted,
   onDirectoryDiff,
   onListingRespelled,
-  onWriteSourceItemDone,
-  type WriteSourceItemDoneEvent,
+  onWriteSourceItemsDone,
+  type WriteSourceItemsDoneEvent,
 } from '#lib/tauri-commands/index.js'
 import { resolveParentOfDeleted } from '../../navigation/path-resolution'
 import { movesByPreviousIndex, remapIndicesAcrossDiff } from '../../operations/adjust-selection-indices'
@@ -140,7 +140,7 @@ export interface ListingDiffSyncDeps {
 /**
  * Registers the three file-watcher listeners that keep a `FilePane` in sync with
  * external directory changes: the `directory-diff` reconciliation (cursor +
- * selection), the `write-source-item-done` gradual deselection during the write op
+ * selection), the `write-source-items-done` gradual deselection during the write op
  * this pane started (filtered by its id),
  * and the `directory-deleted` navigate-to-parent fallback.
  *
@@ -250,7 +250,8 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
   })
 
   // Gradual deselection: each source of the operation THIS pane started leaves the
-  // selection as `write-source-item-done` reports it finished. Only the pane holding an
+  // selection as `write-source-items-done` reports it finished (the backend sends the
+  // finished sources a frame's worth at a time, `operations_host/sinks.rs`). Only the pane holding an
   // operation snapshot listens, and that operation is the one its foreground progress
   // dialog owns, so its id is `getForegroundOperationId()`. ❌ Never unfiltered: the queue
   // runs operations on other lanes at once, and one finishing a same-named file would
@@ -263,7 +264,7 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
   //
   // Finished sources gather and leave a batch at a time: one lookup, one fence, one write
   // (`gradual-deselect-batcher.ts`). A diff mid-lookup sends the batch's names round again.
-  let unnamed: WriteSourceItemDoneEvent[] = []
+  let unnamed: WriteSourceItemsDoneEvent[] = []
   const deselectBatcher = createDeselectBatcher({
     rowState: deps.rowState,
     getOperationSelectedNames: deps.getOperationSelectedNames,
@@ -279,7 +280,7 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
 
   const hasOperationSnapshot = () => deps.getOperationSelectedNames() !== null
 
-  function deselectFinished(payload: WriteSourceItemDoneEvent): void {
+  function deselectFinished(payload: WriteSourceItemsDoneEvent): void {
     if (!hasOperationSnapshot()) return
     const owner = getForegroundOperationId()
     if (payload.operationId !== owner) {
@@ -303,7 +304,7 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
   })
 
   $effect(() => {
-    const listenerPromise = onWriteSourceItemDone(deselectFinished)
+    const listenerPromise = onWriteSourceItemsDone(deselectFinished)
 
     return () => {
       void listenerPromise
@@ -314,8 +315,8 @@ export function initListingDiffSync(deps: ListingDiffSyncDeps): void {
     }
   })
 
-  function deselectSource(payload: WriteSourceItemDoneEvent): void {
-    deselectBatcher.queue(extractFilename(payload.sourcePath))
+  function deselectSource(payload: WriteSourceItemsDoneEvent): void {
+    for (const item of payload.items) deselectBatcher.queue(extractFilename(item.sourcePath))
   }
 
   // Listen for listing-respelled events: after the kernel mount hands a share to a

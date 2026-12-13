@@ -4,7 +4,7 @@
  *
  * A normal pane gets this for free: the backend emits `directory-diff`, and
  * `listing-diff-sync.svelte.ts` remaps both across it (plus the per-item
- * deselection off `write-source-item-done`). A snapshot pane has no backend
+ * deselection off `write-source-items-done`). A snapshot pane has no backend
  * listing and no listing id, so none of that runs for it — and the selection is
  * a set of INDICES into an array `snapshot-store::removeEntryFromAllSnapshots`
  * replaces with a shorter one. Delete rows 2 and 3 of five and the selection

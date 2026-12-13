@@ -1,4 +1,4 @@
-//! A volume delete reports each top-level source as it finishes (`write-source-item-done`), the
+//! A volume delete reports each top-level source as it finishes (`source_item_done`), the
 //! way the local walker does.
 //!
 //! Regression anchor: the volume walker emitted nothing per source, so a caller tracking

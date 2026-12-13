@@ -20,8 +20,8 @@ pub(crate) const WRITE_ERROR: &str = "write-error";
 pub(crate) const WRITE_CONFLICT: &str = "write-conflict";
 /// `WriteConflictResolvedEvent`.
 pub(crate) const WRITE_CONFLICT_RESOLVED: &str = "write-conflict-resolved";
-/// `WriteSourceItemDoneEvent`.
-pub(crate) const WRITE_SOURCE_ITEM_DONE: &str = "write-source-item-done";
+/// `WriteSourceItemsDoneEvent`.
+pub(crate) const WRITE_SOURCE_ITEMS_DONE: &str = "write-source-items-done";
 /// `WriteSourcesGoneEvent`.
 pub(crate) const WRITE_SOURCES_GONE: &str = "write-sources-gone";
 /// `WriteLockedSourcesEvent`.

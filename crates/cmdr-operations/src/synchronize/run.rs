@@ -341,7 +341,7 @@ impl Runner {
         self.state.emit_progress_via_sink(&*self.events, frame);
     }
 
-    /// Reports one step's verdict on `write-source-item-done`.
+    /// Reports one step's verdict on `source_item_done`.
     fn report(&mut self, path: &AppPath, outcome: SourceItemOutcome, source_removed: bool, reason: Option<SkipReason>) {
         match outcome {
             SourceItemOutcome::Done => self.tally.done += 1,

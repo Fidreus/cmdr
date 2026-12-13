@@ -65,7 +65,7 @@ Pre-flight scans reuse cached listings when the source volume reports `WatchCove
   carries, and `OverwriteSmaller`/`Older` `Skip`. ❌ Never reduce a conditional before it. What ARRIVES is the caller's
   word (`IncomingItem`).
 - **Emit through `OperationEventSink`** (spawns: `src/host/`); `write-settled` fires once, AFTER the terminal event. A
-  cross-FS move speaks TWICE per source on `write-source-item-done`, so the LAST wins.
+  cross-FS move speaks TWICE per source on `source_item_done`, so the LAST wins.
 - **EVERY local write lands via `overwrite::stage_and_land_file`** (temp+rename, rename-aside when replacing); announce
   each destination BEFORE the syscall: the writers take it as `host::Announced` (a rename's SOURCE too, by hand).
   Leftovers carry a KIND (❌ only a `temp` goes on sight); ❌ only the installed engine's `claim_ledger` opens the
@@ -204,10 +204,10 @@ The full top-level inventory is here:
   checkpoints, and the authoritative-listing fast path. It names no operation type. `scan.rs` turns a local walk into
   totals (`scan_sources`); `scan_oracle.rs` totals one subtree on any volume (`scan_subtree_with_oracle`).
   `scan_source_tracker.rs` is the per-TOP-LEVEL-source bookkeeping over a flat result (`SourceItemTracker`,
-  `FileVerdict`, `top_level_source_path`), which is what makes `write-source-item-done` fire once per source rather than
-  once per file. `scan_dry_run.rs` is the preview that writes nothing. They're flat siblings rather than a `scan/`
-  directory, matching `scan_preview.rs` / `scan_cache.rs` / `scan_bridge.rs` / `scan_watchdog.rs` — and because
-  `pub(super)` here means "visible to `cmdr-operations`", which a directory would silently narrow.
+  `FileVerdict`, `top_level_source_path`), which is what makes `source_item_done` fire once per source rather than once
+  per file. `scan_dry_run.rs` is the preview that writes nothing. They're flat siblings rather than a `scan/` directory,
+  matching `scan_preview.rs` / `scan_cache.rs` / `scan_bridge.rs` / `scan_watchdog.rs` — and because `pub(super)` here
+  means "visible to `cmdr-operations`", which a directory would silently narrow.
 
   The one thing the walk carries for a caller that isn't a write operation: `WalkContext::online_only`, an
   `OnlineOnlyWatch` the delete confirmation's preview arms when its sources reach into a cloud drive. It answers whether
@@ -1101,7 +1101,10 @@ question takes its answer from that read (`SourceEntry`: the `lstat`, or why it 
 gone versus unreadable (`already_gone`), real folder or link, the device (`shares_filesystem`, the destination read
 once), the destination-inside-source guard (`validate_destination_not_inside_sources`), and a move's Locked flags
 (`cmdr_fs::metadata::removal_lock_of`, so only the ACL is a second syscall). A move asks its two extras in the same pass
-(`src/transfer/move_op/preflight.rs`: the self-landing probe and the lock).
+(`src/transfer/move_op/preflight.rs`: the self-landing probe and the lock). A folder holding 256+ of the sources has its
+entries' ACL presence read in ONE `getattrlistbulk` pass first (`cmdr_fs::metadata::FolderAcls`, capped at eight entries
+per source so a few items in a huge folder ask one by one, and stopped by a cancel between batches), so a source that
+wears no ACL costs no ACL read: at 200,000 sources that read was ~30% of the pass (#1968).
 
 - **Why**: at 200,000 sources a move ran seven such passes, each 2–4 s, with no cancel check and no event, so the dialog
   sat on zeros and a Cancel took ~13–25 s to land. One pass now takes ~3 s and a Cancel ~3 ms
@@ -1110,8 +1113,10 @@ once), the destination-inside-source guard (`validate_destination_not_inside_sou
   own `write-cancelled`: nothing was touched) and emits `Preparing`, sources checked of all of them, on the progress
   interval. The rename loop reports its own count (`Copying`, items) the same way.
 - **❌ No second per-source pass before the work**: a new pre-flight question takes its answer from the `SourceEntry`,
-  or joins the pass. The work itself still re-reads each item right before acting on it (the ledger's identity, the
-  landing probe): that's a fresh answer the pass can't give.
+  or joins the pass. The work itself still re-reads each item right before acting on it (the ledger's identity and the
+  journal row's size and mtime): that's a fresh answer the pass can't give, and an undo or a cancel's reversal checks
+  the landed item against it. A same-disk move asks nothing else per item: its rename refuses an occupied name itself
+  (`transfer/DETAILS.md` § "A move's landings refuse an occupied name").
 - **The destination-inside-source guard asks file identity, on every OS**: each existing level of the canonical
   destination is read for its id, and a source folder is inside exactly when its id is one of them. It sees through a
   link, a firmlink, and a Windows share beside its drive (#1639), and costs a file source nothing; a folder whose
@@ -1639,8 +1644,10 @@ the host's test surface, never a promise to a shipped build.
   (`{ operations: OperationSnapshot[] }`), NOT 200 ms progress. See [Operation manager](#operation-manager).
 - **`write-locked-sources`**: A move found Locked items in what it moves and waits for an answer before any byte moves.
   See [Moving Locked items](#moving-locked-items).
-- **`write-source-item-done`**: A top-level source item is finished with, and how (for gradual deselection). Every
-  transfer engine reports it, the volume ones included. See [Per-source outcomes](#per-source-outcomes).
+- **`write-source-items-done`**: Top-level source items are finished with, and how (for gradual deselection and the
+  search-snapshot purge). Every engine emits one `source_item_done` per item (`OperationEventSink`), the volume ones
+  included; the app's sink sends them a frame's worth per event (`apps/desktop/src-tauri/src/operations_host/DETAILS.md`
+  § "Batched per-item events"). See [Per-source outcomes](#per-source-outcomes).
 - **`dry-run-complete`**: `config.dry_run == true` (returns `DryRunResult`)
 - **`scan-preview-progress`**: During `start_scan_preview`
 - **`scan-preview-complete`**: Preview scan finished
@@ -2564,7 +2571,7 @@ reached it; a caller that binds the native engines adds the gate there first.
 - **All-or-nothing, like sources**: a clash at a landing the binding doesn't name is unverifiable and skips.
 - **A skip keeps its typed reason** (`SkipReason::TargetChanged`, or `UnverifiablePrecondition` for an unnamed or
   unreadable landing) in the binding, keyed by landing, so the operation that owns it can put the reason on the item's
-  `write-source-item-done` (`skip_reason`). The reason vocabulary is the rollback's `SkipReason`, extended, ❌ never a
+  `source_item_done` (`skip_reason`). The reason vocabulary is the rollback's `SkipReason`, extended, ❌ never a
   parallel enum: a person meets one set of "why we left it" answers. The source binding's own skip reports `Drift`.
 - **Dir onto dir never reaches the gate**: it merges without a clash (`transfer/volume/CLAUDE.md`), and every clash
   inside the merge is at a landing the binding doesn't name, so it skips. Whoever holds a folder to `Absent` re-checks
@@ -2835,7 +2842,7 @@ including the move keeping each skipped source), plus `transfer/copy/copy_tests.
 
 ## Per-source outcomes
 
-`write-source-item-done` carries a `SourceItemOutcome` (`Done` / `Skipped` / `Failed`) beside `source_removed`, and a
+`source_item_done` carries a `SourceItemOutcome` (`Done` / `Skipped` / `Failed`) beside `source_removed`, and a
 `skip_reason` (the rollback's `SkipReason` vocabulary) where a re-check right before acting held the item back: the
 source binding's `Drift`, and a synchronize run's `Drift`, `TargetChanged`, or `UnverifiablePrecondition`. `None` for
 every other skip.

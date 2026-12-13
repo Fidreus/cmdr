@@ -20,8 +20,8 @@ resolution into the sync driver without moving the closure's `&mut` state with i
 
 ## The async driver reports the verdicts it decides
 
-With `DriverConfig::report_source_outcomes` (every volume transfer), the async driver emits `write-source-item-done` for
-the per-source outcomes only IT decides: `Skipped` for a bulk pre-skip, a top-level Skip, and a closure's `Skipped`, and
+With `DriverConfig::report_source_outcomes` (every volume transfer), the async driver emits `source_item_done` for the
+per-source outcomes only IT decides: `Skipped` for a bulk pre-skip, a top-level Skip, and a closure's `Skipped`, and
 `Failed` for an error on that source (the destination probe, the resolver, or the closure). A `Cancelled` gets nothing
 (nothing was decided) and neither does `SourceNotRemoved` (the move's copy landed and its closure already said `Done`).
 The closure reports `Done`, because only it knows whether anything landed and whether the source is gone. The same

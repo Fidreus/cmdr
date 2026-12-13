@@ -1,6 +1,6 @@
 //! What the volume drivers report while they run: every file's row in the
 //! operation's transfer tree (`transfer_tree/`), and every top-level source's
-//! verdict on `write-source-item-done`, so a copy to or from a share deselects
+//! verdict on `source_item_done`, so a copy to or from a share deselects
 //! its sources one by one.
 //!
 //! Both are observation only. These cells pin what a person sees; the copy's
@@ -35,7 +35,7 @@ fn rows(state: &WriteOperationState) -> Vec<String> {
         .expect("the tree is on")
 }
 
-/// Every `write-source-item-done`, in order: `(source, outcome, removed)`.
+/// Every `source_item_done`, in order: `(source, outcome, removed)`.
 fn verdicts(events: &CollectorEventSink) -> Vec<(String, SourceItemOutcome, bool)> {
     events
         .source_items_done

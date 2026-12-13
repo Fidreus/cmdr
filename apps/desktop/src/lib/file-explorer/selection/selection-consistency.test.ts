@@ -103,7 +103,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onMtpDeviceConnected: vi.fn().mockResolvedValue(() => {}),
   onMtpDeviceDisconnected: vi.fn().mockResolvedValue(() => {}),
   onVolumeSpaceChanged: vi.fn().mockResolvedValue(() => {}),
-  onWriteSourceItemDone: vi.fn().mockResolvedValue(() => {}),
+  onWriteSourceItemsDone: vi.fn().mockResolvedValue(() => {}),
   onDirectoryDiff: vi.fn((handler: (payload: unknown) => void) => {
     emitDirectoryDiff = handler
     return Promise.resolve(() => {})

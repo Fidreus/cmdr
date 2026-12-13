@@ -1154,6 +1154,17 @@ macOS 27.0, APFS, with a C helper replaying each syscall sequence, 2026-10-11).
   away, so it can ask the person before any byte moves (`crates/cmdr-operations/DETAILS.md` § "Moving Locked items"). On
   Windows the three answer for a FILE's read-only attribute (Locked; `add_flags` puts it back), and a folder's read-only
   bit, Explorer's customization marker, is never a lock.
+- **`removal_lock_of` answers off an `lstat` the caller already holds**, so a pass over 200,000 sources stats each once
+  (#1952): the flags come with the stat, and only an item whose flags don't decide pays the ACL read (`exacl::getfacl`,
+  three syscalls on macOS). **`FolderAcls` drops that read too** (#1968): one `getattrlistbulk` pass over the folder
+  asks each entry for `ATTR_CMN_EXTENDED_SECURITY` alone, and only an entry that wears an ACL is read with `exacl` (its
+  deny entries decide). An entry the bulk read didn't see (an errored record, or name bytes that differ from the
+  caller's) takes `removal_lock_of`'s own read, ❌ never a guess of Free: a missed lock meets `rename(2)`'s refusal
+  mid-move instead of the question before it. `read` takes an entry cap (a caller passes a multiple of the items it asks
+  about, so a few items in a huge folder never list all of it) and a stop check between batches; it's `None` off macOS,
+  where no ACL makes a lock. A file with no ACL reads with no extended security, and one with any ACL (an inherit-only
+  one included) with some (verified on macOS 27.2 APFS,
+  `metadata/tests.rs::a_folder_read_in_bulk_sees_each_acl_and_agrees_with_the_one_by_one_answer`, 2026-12-13).
 - **Windows' flags are two attributes** (`src/metadata/platform/windows_attributes.rs`, pure arithmetic every OS's tests
   pin): a FILE's read-only attribute is Locked and the hidden attribute is Hidden, on files and folders. `flags_of`
   reads them off the source's stat, so a copy carries them like Finder's (#1352), and `add_flags` adds them in one
@@ -1510,6 +1521,8 @@ The layout rules, each one a bug a hand-rolled parser had:
   `OBJTYPE` nobody knows which group was packed, so neither is decoded (and a request with a group attribute always asks
   for the type).
 - **An errored record decodes its name and error only**: what else it packs is unspecified.
+- **`Attr::ExtendedSecurity` decodes its length only** (`extended_security_len`): the `kauth_filesec` bytes stay in the
+  buffer, since its one caller (`metadata::FolderAcls`) only asks whether an entry wears an ACL.
 - **Every read is a bounds-checked `from_ne_bytes`**: the kernel packs to 4 bytes, so no aligned cast, no panicking
   index. A record whose length is under the 24-byte header or past the buffer, whose name points outside it, or whose
   implied slots run past it is a `BadRecord`, and a bulk caller distrusts the rest of that buffer.

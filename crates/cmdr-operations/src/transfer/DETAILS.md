@@ -800,8 +800,8 @@ which threads `dest_dir` down through recursion and would self-merge the tree (e
 getting shuffled aside to `name (1)`, depending on policy). `move_with_staging` is reachable for a self-colliding source
 only in a mixed batch where another source sits on a different filesystem, and there it is destructive: Phase 3 lands
 the staged copy over the original and Phase 4 then deletes that source, which is now the landed file. Dropped items
-still emit `write-source-item-done` as `Done` with `source_removed: false`, and both engines add them to
-`files_processed` so the completion tally matches what the user asked for.
+still emit `source_item_done` as `Done` with `source_removed: false`, and both engines add them to `files_processed` so
+the completion tally matches what the user asked for.
 
 **The pre-flight scan has to give the same answer, or the feature is unreachable.** `TransferDialog` runs a top-level
 conflict check before confirm (`scan_volume_for_conflicts`), a single destination listing matched by NAME, so a
@@ -843,12 +843,12 @@ out of a folder the user never selected (`~/work/app/node_modules -> ~/shared/no
 `<dest>/<link>` lands the user's files wherever the link points, outside the destination they chose.
 
 **Where the one question lives, locally.** `validation.rs::is_real_directory` (`symlink_metadata` + `is_dir`), asked at
-all four sites that could descend: `same_fs.rs`'s top-level dir-vs-dir test, `move_op/mod.rs::merge_move_directory`'s
-per-child test, `cross_fs.rs`'s phase-3 test against the STAGED tree (a staged link is still a link), and
-`move_op/mod.rs::move_resolved_into_place`, whose source/dest type split decides between a plain rename and the
-`safe_overwrite_dir` type-mismatch dance. `conflict.rs`'s `is_file_to_folder` classification asks the same question of
-the entries with `symlink_metadata`, so the apply-to-all latch buckets a link as the leaf it is. Pinned by
-`move_op/move_symlink_tests.rs`.
+all four sites that could descend: `same_fs.rs`'s top-level dir-vs-dir test (asked once its rename found the name
+taken), `move_op/mod.rs::merge_move_directory`'s per-child test, `cross_fs.rs`'s phase-3 test against the STAGED tree (a
+staged link is still a link), and `move_op/mod.rs::move_resolved_into_place`, whose source/dest type split decides
+between a plain rename and the `safe_overwrite_dir` type-mismatch dance. `conflict.rs`'s `is_file_to_folder`
+classification asks the same question of the entries with `symlink_metadata`, so the apply-to-all latch buckets a link
+as the leaf it is. Pinned by `move_op/move_symlink_tests.rs`.
 
 **And on the volume side.** The same-volume rename-merge can't stat: it decides from the LISTING, and `cmdr-local`'s
 `reading.rs` reports a link-to-directory as `is_directory: true` (`metadata.is_dir() || target_is_dir`).
@@ -946,10 +946,12 @@ and an `lstat` one, plus the cross-volume move, which must also keep the unlande
 
 **Decision.** Every rename a move makes onto a name it believes is FREE goes through
 `move_op/mod.rs::rename_onto_free_name`, which is `overwrite::rename_no_replace` (`renamex_np(RENAME_EXCL)` on macOS,
-`renameat2(RENAME_NOREPLACE)` on Linux). Three sites: `same_fs`'s top-level no-conflict branch, `merge_move_directory`'s
-per-child one, and `cross_fs`'s staging-to-final rename. The inline rename (`../rename.rs`, the local branch) does the
-same, keeping its `force` bypass for the caller who asked to replace and for a case-only self-rename that folds onto its
-own target.
+`renameat2(RENAME_NOREPLACE)` on Linux). Three sites: `same_fs`'s top-level rename, `merge_move_directory`'s per-child
+one, and `cross_fs`'s staging-to-final rename. `same_fs` renames FIRST and probes nothing: a refusal with something at
+the destination is the clash (merge or conflict prompt) a probe would have found, so an occupant that appears in the
+window meets the prompt instead of failing the move, and a free name costs no `lstat` (#1968). The inline rename
+(`../rename.rs`, the local branch) does the same, keeping its `force` bypass for the caller who asked to replace and for
+a case-only self-rename that folds onto its own target.
 
 **Why.** "Is this name taken?" and "take it" are two operations, and a plain POSIX `rename` replaces its target without
 a word. A file another process creates in that window is destroyed with no prompt, no conflict entry, and no backup: the
@@ -957,10 +959,10 @@ exact loss the conflict machinery exists to prevent, reached by walking around i
 this is rare rather than theoretical — and the fix is the primitive every copy landing and bulk rename already used.
 Refusing fails the item and leaves both copies on disk, which the user can still sort out.
 
-**What the refusal looks like.** An `AlreadyExists` from the three transfer sites rides out as the engine's ordinary
-`IoError` and fails the operation. `../rename.rs` maps it to `MutationError::AlreadyExists { name }` (❌ never a
-sentence — the frontend words it in ten locales) exactly as its volume branch does. Pinned by
-`move_op/move_race_tests.rs` and
+**What the refusal looks like.** An `AlreadyExists` from `merge_move_directory` and `cross_fs` rides out as the engine's
+ordinary `IoError` and fails the operation (`same_fs` settles it as a clash, above). `../rename.rs` maps it to
+`MutationError::AlreadyExists { name }` (❌ never a sentence — the frontend words it in ten locales) exactly as its
+volume branch does. Pinned by `move_op/move_race_tests.rs` and
 `rename/tests.rs::{rename_managed_local_conflict_without_force_is_transparent, rename_managed_local_force_overwrites}`.
 
 ### An item the batch itself placed
@@ -1135,9 +1137,9 @@ own, on both engines.
 
 ## What a transfer says about each top-level source
 
-Every engine, local and volume, emits `write-source-item-done` per top-level source, carrying an outcome as well as
-`source_removed` (`../../DETAILS.md` § "Per-source outcomes", which also says which volume code reports which verdict).
-Three of the local engine's four emit points are non-obvious:
+Every engine, local and volume, emits a `source_item_done` per top-level source (the app sends them in batches,
+`write-source-items-done`), carrying an outcome as well as `source_removed` (`../../DETAILS.md` § "Per-source outcomes",
+which also says which volume code reports which verdict). Three of the local engine's four emit points are non-obvious:
 
 - **A copy bulk-skipped by a pre-known conflict** emits `Skipped` from the bulk-skip prelude, before `SourceItemTracker`
   is built. Those sources are removed from `scan_result.files` up front, so nothing later in the run would ever speak
@@ -1145,9 +1147,11 @@ Three of the local engine's four emit points are non-obvious:
 - **A cross-filesystem move emits TWICE for one source**: `Done` with `source_removed: false` when it finishes staging,
   then either `Done` with `true` from the source-delete phase or `Skipped` when the rename phase left the source
   standing. Staging succeeding says nothing about where the item ended up, which is why the LAST event is the verdict.
-- **A same-filesystem move's `source_removed` is an `lstat`, not an inference.** A directory MERGE whose children were
+- **A same-filesystem merge's `source_removed` is an `lstat`, not an inference.** A directory MERGE whose children were
   partly skipped leaves the source directory on disk, so the flag is read rather than derived from the operation type.
-  Pinned by `move_op_tests.rs`'s `a_same_fs_merge_that_skipped_a_child_reports_the_source_still_there`.
+  Every other landing renamed the source node away, so it reports `true` without asking (that `lstat` per item was ~2.5%
+  of a 200,000-item loop, #1968). Pinned by `move_op_tests.rs`'s
+  `a_same_fs_merge_that_skipped_a_child_reports_the_source_still_there`.
 
 ## OS junk files a transfer leaves out
 
@@ -1371,7 +1375,7 @@ ETA's barrier time (`durable/tests.rs::time_spent_leaves_the_passs_file_syncs_ou
     original stayed), the cause mapped as the DESTINATION's. Earlier batches stay swept.
   - A sweep that refuses one original stops there with `SourceNotRemoved` for that item; the rest of its batch stays.
   - A cancel (before or during a batch) sweeps nothing more: every held source stays in both places, its last
-    `write-source-item-done` the copy's `source_removed: false`, and `write-cancelled` counts them in
+    `source_item_done` the copy's `source_removed: false`, and `write-cancelled` counts them in
     `originals_still_in_place`. ❌ A cancel never runs a barrier or a delete it didn't have to (a stop means stop).
   - A loop that FAILS on something else (a full destination, one unreadable file) still runs the closing barrier and
     sweeps the held batch, best effort: those copies had nothing to do with the failure, and leaving them in both places
@@ -1380,7 +1384,7 @@ ETA's barrier time (`durable/tests.rs::time_spent_leaves_the_passs_file_syncs_ou
     nothing unproven goes). A failure that IS a held source's (`SourceNotRemoved`) isn't retried, so its report stays
     true. What a failure still leaves held carries no count on the error: `WriteFailure` holds only the error, and the
     one count on the wire (`ProgressAtStop::sources_left`) means every original still standing, a different number.
-    Their last `write-source-item-done` still says `source_removed: false`.
+    Their last `source_item_done` still says `source_removed: false`.
   - Between a batch's barrier and its first delete, the sweeps ask the mount table the local move's question ("The
     destination-listed gate", below) about each side that is a local mount (`volume/local_mounts.rs`, through
     `TransferSide::has_left`). A destination that left keeps the whole batch, and so does a source that left; either
@@ -1398,8 +1402,8 @@ ETA's barrier time (`durable/tests.rs::time_spent_leaves_the_passs_file_syncs_ou
     isn't reported removed).
   - Pause parks the driver with the batch held, and the next due barrier takes it.
   - Per source, the post-sweep steps run in one order (`left_in_source`, `displaced.landed_under`, the closing
-    `write-source-item-done`, the journal rows), and sources keep copy order, so the journal's `seq` and the "last event
-    is the verdict" rule hold. Across sources, a batch's first words all come before its last ones.
+    `source_item_done`, the journal rows), and sources keep copy order, so the journal's `seq` and the "last event is
+    the verdict" rule hold. Across sources, a batch's first words all come before its last ones.
   - The trade: an original whose copy hasn't met its barrier can stay up to one interval (plus one source's copy)
     longer, so a save over it in that window is caught by the same `SourceStamp` check as before
     (`move_source_drift_tests.rs::an_original_saved_over_while_its_sweep_is_held_survives`). The move runs only through

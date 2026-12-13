@@ -1404,7 +1404,7 @@ array instead, `snapshot-selection-sync.svelte.ts` above. Two consequences, both
 
 **❌ No dialog handler purges a search snapshot, in either family.** A dialog holds what the operation was ASKED to do,
 and the purge needs what it DID; a snapshot also outlives every pane and dialog, in every window. So it is a
-window-level subscription to the per-path `write-source-item-done` stream, `#lib/search/snapshot-purge.ts`, and an
+window-level subscription to the per-path `write-source-items-done` stream, `#lib/search/snapshot-purge.ts`, and an
 adopted view's snapshots stay correct without the view knowing anything. Why that stream and not `directory-diff` or a
 fatter completion event: `#lib/search/DETAILS.md` § "Cross-snapshot purge". Both families are pinned against reaching
 for the store in `dialog-state.foreground.svelte.test.ts`.

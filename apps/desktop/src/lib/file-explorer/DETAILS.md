@@ -143,7 +143,7 @@ fallback contract, and the snapshot-pane note.
   followed row can land off-screen, so that case (and only that case, `cursorFollowedMove`) also scrolls it back into
   view; an ordinary index shift leaves the row where it already was on screen. Rust's side of the contract:
   `src-tauri/src/file_system/DETAILS.md` § "Reordered rows".
-- **Source-item-done deselection**: `write-source-item-done` events individually deselect completed items (for copy and
+- **Source-item-done deselection**: each item a `write-source-items-done` batch carries deselects its row (for copy and
   other ops that don't trigger diffs), but only the events of the operation this pane started: the one its foreground
   progress dialog owns (`getForegroundOperationId()`), the only operation a pane snapshot exists for. **Why**: the queue
   runs operations on other lanes at once, and one finishing a same-named file deselected this pane's row. An event that

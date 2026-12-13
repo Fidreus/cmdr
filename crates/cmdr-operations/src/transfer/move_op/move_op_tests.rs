@@ -427,7 +427,7 @@ fn a_local_move_never_acts_on_a_preview_of_a_different_selection() {
 }
 
 // ============================================================================
-// `write-source-item-done`: `source_removed` is the vanished-path contract
+// `source_item_done`: `source_removed` is the vanished-path contract
 // ============================================================================
 //
 // The frontend's search-snapshot purge acts on this flag alone

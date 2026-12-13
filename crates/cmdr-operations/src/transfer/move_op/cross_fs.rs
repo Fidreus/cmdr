@@ -774,7 +774,7 @@ pub(super) fn move_with_staging(
         appeared_during_move: leftovers.appeared_during_move(),
         // The STAGING phase's verdict, which is where a conflict is resolved.
         // A source phase 3 later declines to rename into place re-reports
-        // itself on `write-source-item-done`; this summary is written once.
+        // itself on `source_item_done`; this summary is written once.
         top_level_skipped: Some(staging_skipped),
         refused: None,
         metadata_left_behind: None,

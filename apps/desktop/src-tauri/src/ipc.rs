@@ -1162,7 +1162,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             wire::WriteError,
             wire::WriteConflict,
             wire::WriteConflictResolved,
-            wire::WriteSourceItemDone,
+            wire::WriteSourceItemsDone,
             wire::WriteSourcesGone,
             wire::WriteLockedSources,
             wire::ScanProgress,

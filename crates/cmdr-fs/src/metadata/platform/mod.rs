@@ -46,6 +46,10 @@ const _: fn(&Path, UserFlags) -> ClassOutcome = add_flags;
 const _: fn(&Path) -> Unblock = clear_blockers;
 const _: fn(&Path) -> RemovalLock = removal_lock;
 const _: fn(&Path, &Metadata) -> RemovalLock = removal_lock_of;
+const _: fn(&Path, &Metadata, bool) -> RemovalLock = removal_lock_given_acl;
+/// Each entry's name, and whether it wears an ACL (`folder_acls`).
+type AclsByName = std::collections::HashMap<OsString, bool>;
+const _: fn(&Path, usize, &dyn Fn() -> bool) -> Option<AclsByName> = folder_acls;
 const _: fn(&Path) -> ParentOpening = open_parent_folder;
 const _: bool = CREATED_SETTABLE;
 const _: MetadataCaps = LOCAL_DISK_CAPS;
@@ -72,6 +76,8 @@ pub(super) use imp::carries_xattr;
 pub(super) use imp::clear_blockers;
 /// The user flags a stat shows.
 pub(super) use imp::flags_of;
+/// Which entries of a folder wear an ACL, in one pass (macOS); `None` elsewhere.
+pub(super) use imp::folder_acls;
 /// The names of those xattrs, each with an empty value.
 pub(super) use imp::local_xattr_names;
 /// The xattrs worth carrying off the open `file`. A file with none costs one `flistxattr`.
@@ -86,6 +92,8 @@ pub(super) use imp::probe_umask;
 pub(super) use imp::read_acl;
 /// Whether `path` itself wears a removal lock (`blockers.rs`).
 pub(super) use imp::removal_lock;
+/// [`removal_lock_of`] for an item a [`folder_acls`] read covered.
+pub(super) use imp::removal_lock_given_acl;
 pub(super) use imp::removal_lock_of;
 /// Birth, mtime, and atime in one call.
 pub(super) use imp::set_dates;
