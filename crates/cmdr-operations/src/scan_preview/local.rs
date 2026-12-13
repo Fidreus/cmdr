@@ -65,7 +65,6 @@ pub(crate) fn run_scan_preview(
     // hardlink context. See `walk_dir_recursive`.
     let mut total_bytes = 0u64;
     let mut dedup_bytes = 0u64;
-    let mut last_progress_time = crate::rt::now();
     let mut visited = HashSet::new();
     // Shared across sources so hardlinks crossing source roots count once,
     // matching `indexing/scanner.rs`'s dir_stats aggregation policy.
@@ -73,17 +72,25 @@ pub(crate) fn run_scan_preview(
 
     // Index-derived expected totals: lets the UI render a real progress bar
     // from the first scan event instead of an indeterminate spinner. `None`
-    // when any source isn't covered by the index.
+    // when any source isn't covered by the index. Costs per distinct parent
+    // folder, not per source (`expected_totals.rs`).
     let expected = host.index().expected_totals(&sources);
 
-    // Online-only tally, armed only when the sources reach into a cloud drive we
-    // know by name. A selected FOLDER can't carry `SF_DATALESS` itself, so this
-    // walk is what tells the delete confirmation whether a trash there would pull
-    // the whole subtree back down from the provider. Everywhere else it stays
-    // `None` and the walk is byte-for-byte what it was.
+    // Online-only tally, armed only for a delete or trash whose sources reach
+    // into a cloud drive we know by name: only the delete confirmation reads
+    // `online_only_found`. A selected FOLDER can't carry `SF_DATALESS` itself, so
+    // this walk is what tells that confirmation whether a trash there would pull
+    // the whole subtree back down from the provider. Everywhere else it stays off
+    // and the walk is byte-for-byte what it was.
     // See `delete/cloud_trash.rs` for why the download, not the refusal, is the reason.
     let online_only_seen = AtomicBool::new(false);
-    let watch_online_only = super::super::delete::cloud_trash::selection_touches_known_cloud_drive(&sources);
+    let watch_online_only = purpose == ScanPreviewPurpose::Delete
+        && super::super::delete::cloud_trash::selection_touches_known_cloud_drive(&sources);
+
+    // The first tick is one interval after the WALK starts, ❌ not after the
+    // passes above: those can take seconds at 200k sources, and a clock started
+    // before them reads as a walk that went quiet.
+    let mut last_progress_time = crate::rt::now();
 
     // Compress-size estimator: a budget-capped worker samples file heads OFF the walk
     // thread so the sampling CPU never lands on the scan's critical path. The

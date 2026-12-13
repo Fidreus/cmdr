@@ -19,6 +19,7 @@
 //!     └── file chain
 //!           .level(Debug)                      // always, regardless of RUST_LOG/verbose
 //!           .level_for("mdns_sd", Info)        // its dumps were most of the file
+//!           .level_for("exacl", Warn)          // one line per file with no ACL
 //!           .chain(<LiveStorage writer>)       // 50 MB per file, KeepN read live
 //! ```
 //!
@@ -257,13 +258,16 @@ fn guarded_root(chains: fern::Dispatch) -> fern::Dispatch {
 /// The file chain: Debug and up, plain text, into `writer`. The test dispatch builds it too, so
 /// the tests assert the line shape and levels that actually ship.
 ///
-/// `mdns_sd` is the one crate held at Info here: its debug output was ~60% of a bundle's lines
-/// and of the log's disk use, and an error report never ships it anyway (`provenance.rs`).
+/// Two crates are held back here, and an error report never ships their debug lines anyway
+/// (`provenance.rs`): `mdns_sd` at Info (its debug output was ~60% of a bundle's lines and of the
+/// log's disk use), and `exacl` at Warn (one `debug` line per file with no ACL: 200,000 lines, 40.6 MB,
+/// for one 200k-file move, rotating the log mid-run).
 fn file_chain(writer: Box<dyn Write + Send>) -> fern::Dispatch {
     fern::Dispatch::new()
         .format(write_file_line)
         .level(log::LevelFilter::Debug)
         .level_for("mdns_sd", log::LevelFilter::Info)
+        .level_for("exacl", log::LevelFilter::Warn)
         .chain(writer)
 }
 
@@ -368,6 +372,8 @@ fn default_noise_overrides() -> Vec<(&'static str, log::LevelFilter)> {
         ("tracing::span", log::LevelFilter::Warn),
         ("smb2", log::LevelFilter::Warn),
         ("tao", log::LevelFilter::Warn),
+        // One `debug` line per file with no ACL; see `file_chain`.
+        ("exacl", log::LevelFilter::Warn),
         // genai warns `EMPTY CHOICE CONTENT` for any streamed delta carrying neither content,
         // nor reasoning, nor a tool call — which includes the opening `{"role":"assistant"}`
         // chunk of EVERY response, so a normal turn prints several. Nothing is wrong; upstream

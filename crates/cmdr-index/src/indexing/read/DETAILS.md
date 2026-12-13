@@ -196,10 +196,12 @@ why such a drive reports `off` rather than inheriting `root`'s freshness. The MC
 ## Expected totals (`expected_totals.rs`)
 
 `expected_totals_for_sources()` returns the index-derived `(file count, byte total)` for a set of source paths so a
-write operation (copy/move/delete) can render a real scan-phase progress bar before the foolproof re-scan completes. Per
-source: `resolve_path` → `get_entry_by_id` → if a dir use `dir_stats`, if a file use the entry's `logical_size`. Uses
-the same `ReadPool` as enrichment for lock-free reads. Used by `scan_preview.rs` and `scan.rs` in
-`crates/cmdr-operations/src/`.
+write operation (copy/move/delete) can render a real scan-phase progress bar before the foolproof re-scan completes. It
+groups the sources by parent folder and resolves each parent ONCE; a crowded group (32+ names, folder at most 4× the
+pick) lists the folder in one query, a sparse one looks each name up. Folders then read `dir_stats` in batches, files
+their `logical_size`. Why per parent: ⌘A on 200,000 siblings paid ~10 reads each before the scan preview could walk
+(#1951); `siblings_cost_per_parent_not_per_source` counts the statements. Uses the same `ReadPool` as enrichment for
+lock-free reads. Used by `scan_preview.rs` and `scan.rs` in `crates/cmdr-operations/src/`.
 
 **It returns `None` if ANY source isn't covered by the index** — no pool, no entry, no `dir_stats`, no `logical_size`,
 OR (via `per_source_contribution`) a directory whose subtree is incomplete (`min_subtree_epoch == 0`). A partial or

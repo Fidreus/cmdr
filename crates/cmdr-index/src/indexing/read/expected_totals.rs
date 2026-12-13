@@ -7,14 +7,21 @@
 //!
 //! Returns `None` if the index isn't covering all sources: partial totals
 //! would be misleading.
+//!
+//! The cost is per distinct PARENT folder, not per source: a selection is
+//! usually siblings, and ⌘A on 200,000 files paid ~10 SQLite reads each (a
+//! `resolve_path` walk plus a row read) before the scan preview's walk could
+//! start (#1951). Each parent resolves once; a crowded one lists its children
+//! in one query, a sparse one looks its few names up.
 
 use crate::indexing::paths::app_text::native_text;
-use std::path::{Path, PathBuf};
+use std::collections::HashMap;
+use std::path::PathBuf;
 
 use rusqlite::Connection;
 
 use super::enrichment::get_read_pool;
-use crate::indexing::store::{self, EntryRow, IndexStore};
+use crate::indexing::store::{self, EntryRow, IndexStore, normalize_for_comparison};
 use cmdr_fs::firmlinks;
 
 /// Aggregate "what the scan is expected to find" totals, sourced from the
@@ -26,6 +33,18 @@ pub struct ExpectedTotals {
     /// How many logical bytes they contain, in total.
     pub bytes: u64,
 }
+
+/// Below this many sources in one folder, look each name up; at or above it,
+/// list the folder once (when the folder isn't much bigger than the selection).
+const LIST_CHILDREN_FROM: usize = 32;
+
+/// List a folder's children only when it holds at most this many times the
+/// selected names: picking 100 files out of a 1M-entry folder must not read
+/// 1M rows.
+const LIST_CHILDREN_MAX_RATIO: usize = 4;
+
+/// `dir_stats` reads per batch query, well under SQLite's bound-parameter cap.
+const DIR_STATS_BATCH: usize = 500;
 
 /// Look up index-derived expected totals for a set of source paths.
 ///
@@ -47,38 +66,111 @@ pub(crate) fn sum_expected_totals(conn: &Connection, sources: &[PathBuf]) -> Opt
         return None;
     }
     let mut totals = ExpectedTotals::default();
-    for source in sources {
-        let contribution = per_source_contribution(conn, source)?;
-        totals.files = totals.files.checked_add(contribution.files)?;
-        totals.bytes = totals.bytes.checked_add(contribution.bytes)?;
+    let mut directories: Vec<i64> = Vec::new();
+    for (parent, names) in group_by_parent(sources) {
+        let Some(parent) = parent else {
+            // The volume root itself, which has no parent to group under.
+            directories.push(store::resolve_path(conn, "/").ok().flatten()?);
+            continue;
+        };
+        for entry in entries_named(conn, &parent, &names)? {
+            if entry.is_directory && !entry.is_symlink {
+                directories.push(entry.id);
+            } else {
+                // File or symlink: count as one item. Symlinks contribute their
+                // own size, never the target's, matching what the walker does.
+                totals = add(
+                    totals,
+                    ExpectedTotals {
+                        files: 1,
+                        bytes: entry.logical_size?,
+                    },
+                )?;
+            }
+        }
+    }
+    for chunk in directories.chunks(DIR_STATS_BATCH) {
+        for stats in IndexStore::get_dir_stats_batch_by_ids(conn, chunk).ok()? {
+            let stats = stats?;
+            // A source whose subtree is incomplete (`min_subtree_epoch == 0`) only
+            // has a lower-bound size, not a real total. Treat it like an unindexed
+            // source and return `None`, so write-op progress denominators never use
+            // a lower bound and overshoot 100%.
+            if stats.min_subtree_epoch == 0 {
+                return None;
+            }
+            totals = add(
+                totals,
+                ExpectedTotals {
+                    files: stats.recursive_file_count,
+                    bytes: stats.recursive_logical_size,
+                },
+            )?;
+        }
     }
     Some(totals)
 }
 
-fn per_source_contribution(conn: &Connection, source: &Path) -> Option<ExpectedTotals> {
-    let normalized = firmlinks::normalize_path(&native_text(source));
-    let entry_id = store::resolve_path(conn, &normalized).ok().flatten()?;
-    let entry: EntryRow = IndexStore::get_entry_by_id(conn, entry_id).ok().flatten()?;
+fn add(a: ExpectedTotals, b: ExpectedTotals) -> Option<ExpectedTotals> {
+    Some(ExpectedTotals {
+        files: a.files.checked_add(b.files)?,
+        bytes: a.bytes.checked_add(b.bytes)?,
+    })
+}
 
-    if entry.is_directory && !entry.is_symlink {
-        let stats = IndexStore::get_dir_stats_by_id(conn, entry_id).ok().flatten()?;
-        // A source whose subtree is incomplete (`min_subtree_epoch == 0`) only
-        // has a lower-bound size, not a real total. Treat it like an unindexed
-        // source and return `None`, so write-op progress denominators never use
-        // a lower bound and overshoot 100%.
-        if stats.min_subtree_epoch == 0 {
-            return None;
+/// The sources' normalized index paths, grouped by parent folder (`None` for
+/// the root itself), each group's names in source order. A repeated source
+/// stays repeated, so it counts as often as it was given.
+fn group_by_parent(sources: &[PathBuf]) -> HashMap<Option<String>, Vec<String>> {
+    let mut groups: HashMap<Option<String>, Vec<String>> = HashMap::new();
+    for source in sources {
+        let normalized = firmlinks::normalize_path(&native_text(source));
+        let trimmed = normalized.trim_end_matches('/');
+        match trimmed.rsplit_once('/') {
+            Some((parent, name)) if !name.is_empty() => {
+                let parent = if parent.is_empty() { "/" } else { parent };
+                groups
+                    .entry(Some(parent.to_string()))
+                    .or_default()
+                    .push(name.to_string());
+            }
+            // `/` (trimmed to ""), or a relative path the index can't hold: the
+            // root, or nothing. A relative name resolves to nothing below.
+            _ if trimmed.is_empty() => groups.entry(None).or_default().push(String::new()),
+            _ => groups.entry(Some(String::new())).or_default().push(trimmed.to_string()),
         }
-        Some(ExpectedTotals {
-            files: stats.recursive_file_count,
-            bytes: stats.recursive_logical_size,
-        })
-    } else {
-        // File or symlink: count as one item. Symlinks contribute their own
-        // size, never the target's, matching what the walker does.
-        let size = entry.logical_size?;
-        Some(ExpectedTotals { files: 1, bytes: size })
     }
+    groups
+}
+
+/// The index rows for `names` in the folder at `parent`, or `None` when the
+/// folder or any one name isn't indexed.
+fn entries_named(conn: &Connection, parent: &str, names: &[String]) -> Option<Vec<EntryRow>> {
+    if parent.is_empty() {
+        return None;
+    }
+    let parent_id = store::resolve_path(conn, parent).ok().flatten()?;
+    if names.len() >= LIST_CHILDREN_FROM {
+        let cap = names.len().saturating_mul(LIST_CHILDREN_MAX_RATIO);
+        let probe = i64::try_from(cap.saturating_add(1)).unwrap_or(i64::MAX);
+        if IndexStore::count_children_capped(parent_id, conn, probe).ok()? <= cap {
+            let mut by_name: HashMap<String, EntryRow> = HashMap::new();
+            for row in IndexStore::list_children_on(parent_id, conn).ok()? {
+                by_name.entry(normalize_for_comparison(&row.name)).or_insert(row);
+            }
+            return names
+                .iter()
+                .map(|name| by_name.get(&normalize_for_comparison(name)).cloned())
+                .collect();
+        }
+    }
+    names
+        .iter()
+        .map(|name| {
+            let id = IndexStore::resolve_component(conn, parent_id, name).ok().flatten()?;
+            IndexStore::get_entry_by_id(conn, id).ok().flatten()
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -216,6 +308,108 @@ mod tests {
 
         let totals = sum_expected_totals(&conn, &[PathBuf::from("/Users/test_user_4")]);
         assert_eq!(totals, None);
+    }
+
+    /// Counts every statement `conn` runs from here on.
+    fn count_statements(conn: &mut Connection) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let count = std::sync::Arc::new(AtomicUsize::new(0));
+        let seen = std::sync::Arc::clone(&count);
+        conn.trace_v2(
+            rusqlite::trace::TraceEventCodes::SQLITE_TRACE_STMT,
+            Some(move |_: rusqlite::trace::TraceEvent<'_>| {
+                seen.fetch_add(1, Ordering::Relaxed);
+            }),
+        )
+        .unwrap();
+        count
+    }
+
+    /// ⌘A on 200,000 siblings used to cost ~10 reads each before the walk could
+    /// start (#1951). The cost is per parent folder: a crowded one is one listing.
+    #[test]
+    fn siblings_cost_per_parent_not_per_source() {
+        let (mut conn, _dir) = open_test_conn();
+        let users_id = insert_dir(&conn, ROOT_ID, "Users");
+        let big_id = insert_dir(&conn, users_id, "big");
+        let sources: Vec<PathBuf> = (0..2_000)
+            .map(|i| {
+                insert_file(&conn, big_id, &format!("file-{i}.txt"), Some(10));
+                PathBuf::from(format!("/Users/big/file-{i}.txt"))
+            })
+            .collect();
+
+        let count = count_statements(&mut conn);
+        let totals = sum_expected_totals(&conn, &sources).unwrap();
+        assert_eq!(
+            totals,
+            ExpectedTotals {
+                files: 2_000,
+                bytes: 20_000
+            }
+        );
+        let statements = count.load(std::sync::atomic::Ordering::Relaxed);
+        assert!(
+            (1..10).contains(&statements),
+            "{statements} statements for 2,000 siblings"
+        );
+    }
+
+    /// A few names picked out of a crowded folder don't read the whole folder.
+    #[test]
+    fn a_sparse_pick_in_a_crowded_folder_looks_names_up() {
+        let (conn, _dir) = open_test_conn();
+        let users_id = insert_dir(&conn, ROOT_ID, "Users");
+        let big_id = insert_dir(&conn, users_id, "big");
+        for i in 0..1_000 {
+            insert_file(&conn, big_id, &format!("file-{i}.txt"), Some(1));
+        }
+        // Above the listing threshold, but the folder is 25× the pick.
+        let sources: Vec<PathBuf> = (0..40)
+            .map(|i| PathBuf::from(format!("/Users/big/file-{i}.txt")))
+            .collect();
+        assert_eq!(
+            sum_expected_totals(&conn, &sources),
+            Some(ExpectedTotals { files: 40, bytes: 40 })
+        );
+    }
+
+    /// One unindexed name among many listed siblings still makes the whole answer unknown.
+    #[test]
+    fn a_listed_folder_missing_one_name_returns_none() {
+        let (conn, _dir) = open_test_conn();
+        let users_id = insert_dir(&conn, ROOT_ID, "Users");
+        let mut sources = Vec::new();
+        for i in 0..100 {
+            insert_file(&conn, users_id, &format!("f-{i}"), Some(1));
+            sources.push(PathBuf::from(format!("/Users/f-{i}")));
+        }
+        sources.push(PathBuf::from("/Users/not-indexed"));
+        assert_eq!(sum_expected_totals(&conn, &sources), None);
+    }
+
+    /// More folders than one `dir_stats` batch holds, across two parents.
+    #[test]
+    fn many_folders_sum_across_batches() {
+        let (conn, _dir) = open_test_conn();
+        let a_id = insert_dir(&conn, ROOT_ID, "a");
+        let b_id = insert_dir(&conn, ROOT_ID, "b");
+        let mut sources = Vec::new();
+        for (parent_id, parent) in [(a_id, "a"), (b_id, "b")] {
+            for i in 0..(DIR_STATS_BATCH / 2 + 10) {
+                let id = insert_dir(&conn, parent_id, &format!("d-{i}"));
+                upsert_stats(&conn, id, 2, 3);
+                sources.push(PathBuf::from(format!("/{parent}/d-{i}")));
+            }
+        }
+        let n = sources.len() as u64;
+        assert_eq!(
+            sum_expected_totals(&conn, &sources),
+            Some(ExpectedTotals {
+                files: 2 * n,
+                bytes: 3 * n
+            })
+        );
     }
 
     #[test]

@@ -16,7 +16,8 @@ root Dispatch (level Trace: pure ceiling, per-chain filters do real gating)
     │     .chain(io::stderr())
     └── file chain (always installed; writes nothing while advanced.maxLogStorageMb = 0)
           .level(Debug)                      // always, regardless of RUST_LOG/verbose
-          .level_for("mdns_sd", Info)        // the one crate held back (below)
+          .level_for("mdns_sd", Info)        // held back (below)
+          .level_for("exacl", Warn)          // held back (below)
           .chain(CoalescingWriter(LiveStorage(RotatingFile(50 MB, KeepN)))) // N = ceil(cap_mb / 50), read live
 ```
 
@@ -27,7 +28,10 @@ error reports). Two independent chains avoid the tradeoff.
 The root also drops every crate in `NEVER_LOGGED`, so no chain and no `RUST_LOG` can bring it back: `rmcp` (it logs passwords; `../mcp/DETAILS.md` § Authentication) and `jiff`. jiff logs from inside its time zone database's `OnceLock` initializer, and both formatters stamp lines through `TimeZone::system()`, which waits on that lock, so one jiff line reaching a formatter deadlocks the thread. It hung the app on its first log line on Linux (2026-11-17, `gdb`: `jiff::tz::db::db` → `fern` → `file_timestamp` → `jiff::tz::db::db`). The root filter runs before any formatter, which is why the drop lives there. jiff's `logging` feature comes from `rustic_core`, so it can't be turned off at the source. The same filter drops genai's adapter streamers (`genai::adapter::adapters::<adapter>::streamer`): they log a failed stream's raw provider body at Error, and a gateway that echoes the request's headers puts an AI key or a custom header value in it. Cmdr logs its own copy of that error, scrubbed (`ai/DETAILS.md` § Custom headers); genai's other lines still log.
 
 `mdns_sd` stays at Info in the file: its debug output was ~60% of a bundle's lines and of the log's disk use, and a
-report never ships a third-party crate's debug output anyway (next section).
+report never ships a third-party crate's debug output anyway (next section). `exacl` stays at Warn in both chains (stdout
+via `default_noise_overrides`, which `RUST_LOG=exacl=debug` still overrides): its `failx` logs one `debug` line per file
+with no ACL (macOS answers ENOENT), and a 200,000-file move wrote 200,000 of them, 40.6 MB, rotating `cmdr.log` mid-run
+(dev build, 2026-12-12, #1951).
 
 Both chains write a record's text through `dispatch.rs::message_text`, which takes every S3 app path's access key id out
 (`cmdr_fs::volume::without_s3_key_ids`: `s3://AKIA…@host:443/b` → `s3://host:443/b`, #706). It runs on the whole line,

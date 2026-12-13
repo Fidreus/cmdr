@@ -122,8 +122,10 @@ pub(crate) fn routing_with(
     let mut online_only = 0usize;
     let mut rest = 0usize;
     let mut folder_may_hold_online_only = false;
+    let mut resolver = SiblingResolver::default();
     for path in paths {
-        let facts = resolve_through_symlinks(path)
+        let facts = resolver
+            .resolve(path)
             .filter(|resolved| is_inside_known_cloud_drive(home, resolved))
             .and_then(|resolved| facts_for(&resolved));
         match facts {
@@ -167,18 +169,58 @@ pub fn routing_for_selection(paths: &[PathBuf]) -> TrashRoutingAnswer {
 
 /// Whether any of `paths` reaches into a cloud drive we know by name.
 ///
-/// The scan preview asks this to decide whether to tally online-only files as it
-/// walks, which is what keeps that tally off every ordinary scan. Path-only, no
-/// disk beyond the symlink resolution the routing does anyway.
+/// The delete preview asks this to decide whether to tally online-only files as
+/// it walks, which is what keeps that tally off every ordinary scan. Path-only, no
+/// disk beyond the symlink resolution the routing does anyway: one `realpath` per
+/// distinct parent folder ([`SiblingResolver`]), so 200,000 siblings cost one.
 pub(crate) fn selection_touches_known_cloud_drive(paths: &[PathBuf]) -> bool {
     let Some(home) = dirs::home_dir() else {
         return false;
     };
     let home = std::fs::canonicalize(&home).unwrap_or(home);
+    touches_known_cloud_drive_under(&home, paths, &mut SiblingResolver::default())
+}
+
+/// [`selection_touches_known_cloud_drive`] against an injected `home` and resolver.
+fn touches_known_cloud_drive_under(home: &Path, paths: &[PathBuf], resolver: &mut SiblingResolver) -> bool {
     paths
         .iter()
-        .filter_map(|path| resolve_through_symlinks(path))
-        .any(|resolved| is_inside_known_cloud_drive(&home, &resolved))
+        .filter_map(|path| resolver.resolve(path))
+        .any(|resolved| is_inside_known_cloud_drive(home, &resolved))
+}
+
+/// [`resolve_through_symlinks`], memoized per parent folder.
+///
+/// A selection is usually siblings: ⌘A on 200,000 files in one folder resolved
+/// the same parent 200,000 times, ~45 µs a `realpath`, ~9 s before the scan
+/// preview's walk could start (dev build, 2026-12-12, #1951). The leaf is never
+/// canonicalized (see [`resolve_through_symlinks`]), so a path's answer is its
+/// parent's answer plus its own name, and siblings share the parent's.
+#[derive(Default)]
+struct SiblingResolver {
+    parents: std::collections::HashMap<PathBuf, Option<PathBuf>>,
+}
+
+impl SiblingResolver {
+    fn resolve(&mut self, path: &Path) -> Option<PathBuf> {
+        let name = path.file_name()?;
+        let parent = path.parent()?;
+        let resolved_parent = self.parents.entry(parent.to_path_buf()).or_insert_with(|| {
+            // An existing parent IS the nearest existing ancestor; a missing one
+            // walks up exactly as `resolve_through_symlinks(path)` would.
+            std::fs::canonicalize(parent)
+                .ok()
+                .or_else(|| resolve_through_symlinks(parent))
+        });
+        // allowed-std-join: trash runs on the local `root` disk only
+        Some(resolved_parent.as_ref()?.join(name))
+    }
+
+    /// How many distinct parents were resolved on disk.
+    #[cfg(test)]
+    fn parents_resolved(&self) -> usize {
+        self.parents.len()
+    }
 }
 
 /// Resolves `path` through symlinks without requiring the path itself to exist.
@@ -404,6 +446,55 @@ mod tests {
             routing_with(&home, &[home.join("Dropbox/Work/report.pdf")], &all_evicted).routing,
             TrashRouting::PermanentDeleteAllOnlineOnly
         );
+    }
+
+    /// ⌘A on 200,000 siblings used to resolve their one parent 200,000 times
+    /// (~9 s of `realpath` before the walk, #1951). The cost is per parent folder.
+    #[test]
+    fn siblings_resolve_their_parent_once() {
+        let scratch = TestDir::new("cloud_trash_siblings");
+        let home = fs::canonicalize(&*scratch).expect("canonical scratch home");
+        fs::create_dir_all(home.join("a")).expect("folder a");
+        fs::create_dir_all(home.join("b")).expect("folder b");
+        let mut paths: Vec<PathBuf> = (0..1_000).map(|i| home.join(format!("a/file-{i}.txt"))).collect();
+        paths.extend((0..1_000).map(|i| home.join(format!("b/file-{i}.txt"))));
+
+        let mut resolver = SiblingResolver::default();
+        assert!(!touches_known_cloud_drive_under(&home, &paths, &mut resolver));
+        assert_eq!(resolver.parents_resolved(), 2, "one resolution per distinct parent");
+    }
+
+    /// The memo answers exactly what the unmemoized walk does: through a linked
+    /// parent, under a missing parent, and for a path with no parent to resolve.
+    #[test]
+    fn the_sibling_resolver_matches_the_plain_resolution() {
+        let scratch = TestDir::new("cloud_trash_resolver_parity");
+        let home = fs::canonicalize(&*scratch).expect("canonical scratch home");
+        let drive = home.join("Library/CloudStorage/Dropbox");
+        fs::create_dir_all(drive.join("Work")).expect("cloud drive");
+        cmdr_fs::testing::symlink(&drive, home.join("Dropbox")).expect("the provider's home link");
+
+        let mut resolver = SiblingResolver::default();
+        for path in [
+            home.join("Dropbox/Work/report.pdf"),
+            home.join("Dropbox/Work/other.pdf"),
+            home.join("Dropbox/gone/deeper/x.pdf"),
+            home.join("Dropbox/gone/deeper/y.pdf"),
+            PathBuf::from("/"),
+            PathBuf::from("relative.txt"),
+        ] {
+            assert_eq!(
+                resolver.resolve(&path),
+                resolve_through_symlinks(&path),
+                "{}",
+                path.display()
+            );
+        }
+        assert!(touches_known_cloud_drive_under(
+            &home,
+            &[home.join("Dropbox/Work/report.pdf")],
+            &mut SiblingResolver::default()
+        ));
     }
 
     /// Trashing a symlink acts on the LINK, which lives outside the cloud drive

@@ -551,11 +551,14 @@ symlink unfollowed, matching the rule below.
 
 **A selected FOLDER is answered by the walk the dialog already runs.** `SF_DATALESS` lives on files, so a folder never
 carries it. `routing_for` reports `folder_may_hold_online_only` instead, and the confirmation's scan preview tallies
-evicted entries as it descends (`scan_walker.rs`'s `OnlineOnlyWatch`, armed by `selection_touches_known_cloud_drive`),
-publishing `online_only_found` on `scan-preview-progress` and `-complete`. ❌ Never a second walk, and ❌ never a walk
-for a plain-file selection: one `symlink_metadata` per selected item is the whole cost there. The arming gate is what
-keeps every ordinary scan byte-for-byte what it was, including the extra `lstat` the oracle-served (cached-listing) path
-needs, since a cached `FileEntry` carries no `st_flags`. One hit ends the probing.
+evicted entries as it descends (`scan_walker.rs`'s `OnlineOnlyWatch`, armed only for a `Delete`-purpose preview, by
+`selection_touches_known_cloud_drive`), publishing `online_only_found` on `scan-preview-progress` and `-complete`. ❌
+Never a second walk, and ❌ never a walk for a plain-file selection: one `symlink_metadata` per selected item is the
+whole cost there. The arming gate is what keeps every ordinary scan byte-for-byte what it was, including the extra
+`lstat` the oracle-served (cached-listing) path needs, since a cached `FileEntry` carries no `st_flags`. One hit ends
+the probing. Both the gate and the routing resolve symlinks once per distinct PARENT folder (`SiblingResolver`): per
+source, ⌘A on 200,000 siblings spent ~9 s in `realpath` before the walk started, and a transfer paid it too for a flag
+nothing reads (#1951).
 
 **All or nothing across the selection.** One online-only item routes the whole gesture. ❌ Not per item: splitting one
 keystroke into "these go to the Trash, those get deleted permanently" is two mental models in one confirmation, and no

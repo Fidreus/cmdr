@@ -172,6 +172,21 @@ fn mdns_sd_debug_stays_out_of_the_file() {
     assert!(f.contains("mdns-warning"), "{f}");
 }
 
+/// `exacl` logs one `debug` line per file that carries no ACL (macOS answers ENOENT): a move of
+/// 200,000 files wrote 200,000 of them, 40.6 MB, and rotated `cmdr.log` mid-run. Its warnings stay.
+#[test]
+fn exacl_debug_stays_out_of_both_chains() {
+    let _g = test_lock();
+    let d = build_dispatch_for_test(Some("debug"), true, false);
+    let exacl = "exacl::failx";
+    dispatch_from(&*d.logger, log::Level::Debug, exacl, exacl, "exacl-no-acl");
+    dispatch_from(&*d.logger, log::Level::Warn, exacl, exacl, "exacl-warning");
+    for (chain, text) in [("terminal", buf_to_string(&d.stdout)), ("file", buf_to_string(&d.file))] {
+        assert!(!text.contains("exacl-no-acl"), "{chain}: {text:?}");
+    }
+    assert!(buf_to_string(&d.file).contains("exacl-warning"));
+}
+
 /// `genai`'s adapter streamers log a failed stream's raw body, which a header-echoing gateway fills
 /// with the key and custom header values. Cmdr logs its own scrubbed copy, so theirs reach nothing.
 #[test]

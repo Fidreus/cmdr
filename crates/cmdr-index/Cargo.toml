@@ -185,8 +185,9 @@ tempfile = "3"
 # is how the writer-batching test COUNTS SQLite's own commits instead of trusting our
 # bookkeeping. Declared here rather than in `[dependencies]` so the hook machinery
 # stays out of every shipped build; the resolver only unifies dev-dependency features
-# when a dev target is being built.
-rusqlite = { version = "0.43", features = ["hooks"] }
+# when a dev target is being built. `trace` (also empty) for `Connection::trace_v2`, which
+# is how the expected-totals cost test COUNTS the statements a lookup runs.
+rusqlite = { version = "0.43", features = ["hooks", "trace"] }
 # Property-based testing for the algorithmic cores: path resolution, aggregate
 # roll-up, and the importance scorer, where the input space is too large for
 # example tests to cover meaningfully.
