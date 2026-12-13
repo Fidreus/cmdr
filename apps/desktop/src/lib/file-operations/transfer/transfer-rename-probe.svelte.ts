@@ -48,8 +48,10 @@ export interface TransferRenameProbeDeps {
  *  up to the last `/` share a parent, so the grammar runs once per such group: 200,000
  *  siblings cost one `parentOrRoot`, not 200,000 (that was ~140 ms under Vitest). */
 function holdingFolders(sourcePaths: readonly string[]): string[] {
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local scratch map inside one call, never rendered
   const byPrefix = new Map<string, string>()
   for (const path of sourcePaths) {
+    // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- only a grouping KEY, never used as a path: `parentOrRoot` names the folder
     const slash = path.lastIndexOf('/')
     const prefix = slash < 0 ? path : path.slice(0, slash)
     if (!byPrefix.has(prefix)) byPrefix.set(prefix, parentOrRoot(path))

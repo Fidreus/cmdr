@@ -1118,8 +1118,8 @@ export const commands = {
    *  sources, so a 200,000-file selection sends one path) into `destination` (the Move
    *  dialog's box, as `move_files` takes it) renames in place: every folder on the
    *  filesystem of the destination's nearest existing folder. A hint: the move still picks
-   *  its engine per source. `false` on any doubt (an unreadable path, a timeout, no engine
-   *  yet), which keeps the scan.
+   *  its engine per source. `false` on any doubt (an unreadable path, a timeout, a spent
+   *  budget), which keeps the scan.
    */
   localMoveIsRename: (sourceFolders: string[], destination: string) =>
     __TAURI_INVOKE<boolean>('local_move_is_rename', { sourceFolders, destination }),
