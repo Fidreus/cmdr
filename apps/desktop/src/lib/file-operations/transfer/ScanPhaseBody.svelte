@@ -1,13 +1,10 @@
 <script lang="ts">
     import Size from '#lib/ui/Size.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
-    import ProgressBar from '#lib/ui/ProgressBar.svelte'
+    import ScanRateLine from '../ScanRateLine.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
-    import { formatDuration, formatFilesPerSecond, seconds } from '#lib/units/index.js'
-    import { scanProgress } from '../scan-progress'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
-    import Trans from '#lib/intl/Trans.svelte'
     import { t, tString } from '#lib/intl/messages.svelte.js'
     import type { TransferWaitLine } from './transfer-stall'
 
@@ -58,37 +55,10 @@
 
     const isCompact = $derived(density === 'compact')
 
-    /** The walk's speed, through the one files-per-second policy the transfer
-     *  bars use, so a slow scan reads "0.4 files/s" instead of the "0 files/s" a
-     *  bare `Math.round` produced. `null` once it rounds to nothing, which is
-     *  also what hides the whole line. */
-    const scanRate = $derived(scanFilesPerSec === null ? null : formatFilesPerSecond(scanFilesPerSec))
 
     /** The volume the operation waits on to come back, when it does. The
      *  spinner goes with it, like a pause's: nothing is being counted. */
     const reconnectingTo = $derived(waitLine?.kind === 'reconnecting' ? waitLine.volumeName : null)
-
-    /** The bar and the time left, both only with a known total. The ETA goes
-     *  wherever the rate does (a pause or a person's wait drops the rate). */
-    const progress = $derived(
-        scanProgress({ filesFound: scanFilesFound, total: fileTotal, filesPerSecond: scanFilesPerSec }),
-    )
-    const etaText = $derived(
-        progress.etaSeconds === null || paused || reconnectingTo !== null
-            ? null
-            : tString('fileOperations.transferProgress.etaRemaining', {
-                  duration: formatDuration(seconds(progress.etaSeconds)),
-              }),
-    )
-    const valueText = $derived(
-        fileTotal === null
-            ? undefined
-            : tString('fileOperations.transferProgress.fileProgressValueText', {
-                  doneText: formatNumber(scanFilesFound),
-                  totalText: formatNumber(fileTotal),
-                  count: fileTotal,
-              }),
-    )
 </script>
 
 <!-- Source path -->
@@ -126,47 +96,20 @@
     {/if}
 </div>
 
-<!-- Counting bar: only against a known total (index or a files-only pick).
-     Small, under the tallies and the spinner, so it reads as the count's
-     progress, not as the write already under way. -->
-{#if progress.fraction !== null}
-    <div class="scan-bar" class:compact={isCompact}>
-        <ProgressBar
-            value={progress.fraction}
-            size="sm"
-            animated={!paused && reconnectingTo === null}
-            ariaLabel={tString('fileOperations.shared.scanningTooltip')}
-            ariaValuetext={valueText}
-        />
-    </div>
-{/if}
-
 {#if reconnectingTo !== null}
     <div class="scan-waiting type-small-note" role="status">
         {tString('fileOperations.transferProgress.waitingForVolume', { volume: reconnectingTo })}
     </div>
 {/if}
 
-<!-- Throughput -->
-{#if scanRate !== null}
-    <div class="scan-throughput type-fine-print">
-        <span class="scan-throughput-value"
-            >{tString('fileOperations.shared.fileRate', {
-                count: scanRate.value,
-                rateText: scanRate.text,
-            })}</span
-        >
-        {#if scanBytesPerSec !== null && scanBytesPerSec > 0}
-            <span class="scan-throughput-sep" aria-hidden="true">·</span>
-            <span class="scan-throughput-value"><Trans key="fileOperations.shared.byteRate" snippets={{ size }} /></span
-            >
-        {/if}
-        {#if etaText !== null}
-            <span class="scan-throughput-sep" aria-hidden="true">·</span>
-            <span class="scan-throughput-value">{etaText}</span>
-        {/if}
-    </div>
-{/if}
+<ScanRateLine
+    filesFound={scanFilesFound}
+    filesPerSecond={scanFilesPerSec}
+    bytesPerSecond={scanBytesPerSec}
+    {fileTotal}
+    moving={!paused && reconnectingTo === null}
+    compact={isCompact}
+/>
 
 <!-- Current directory + filename -->
 {#if scanCurrentDir && !isCompact}
@@ -175,8 +118,6 @@
 {#if currentFile && !isCompact}
     <div class="current-file type-hint" use:useShortenMiddle={{ text: currentFile, preferBreakAt: '/' }}></div>
 {/if}
-
-{#snippet size(children: import('svelte').Snippet)}<Size bytes={scanBytesPerSec ?? 0} />{@render children()}{/snippet}
 
 <style>
     .source-path {
@@ -222,29 +163,6 @@
        same, slightly stronger, tone. */
     .scan-waiting {
         text-align: center;
-    }
-
-    .scan-bar {
-        display: flex;
-        padding: 0 var(--spacing-xl);
-    }
-
-    .scan-bar.compact {
-        padding: 0;
-    }
-
-    .scan-throughput {
-        display: flex;
-        justify-content: center;
-        gap: var(--spacing-xs);
-    }
-
-    .scan-throughput-value {
-        font-variant-numeric: tabular-nums;
-    }
-
-    .scan-throughput-sep {
-        opacity: 0.6;
     }
 
     .scan-current-dir {

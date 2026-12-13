@@ -180,8 +180,10 @@ its `progress.phase` is still `scanning`.
 
 - **No dual bar.** `filesTotal` and `bytesTotal` mean "what the scan concluded", and during the scan there is no such
   thing: both stay 0, and the index-derived expectation rides `expectedFilesTotal` / `expectedBytesTotal` as the hint it
-  is. Letting the expectation populate the totals is the tempting shortcut — it turns the bars on — and it is wrong
-  twice: the bar would be measured against a guess, and the number would jump when the real totals landed.
+  is. Letting the expectation populate the totals is the tempting shortcut (it turns the bars on), and it is wrong
+  twice: the bar would be measured against a guess, and the number would jump when the real totals landed. The scan line
+  draws its own small counting bar from it instead (`ScanPhaseBody`'s `fileTotal`, index total only: a row has no
+  selection counts).
 - **The compact `ScanPhaseBody` instead**, the same component and the same catalog keys the progress dialog uses at
   comfortable density, so the two surfaces can't drift on what a scanning operation looks like. It drops the "From:"
   line and the current dir/file boxes, which the row already says or has no height for.

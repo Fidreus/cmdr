@@ -28,6 +28,7 @@ Umbrella-level files:
   alongside the barrel.
 - `TransferProgressReadout.svelte`: the dual-bar readout shared by the progress dialog and the queue rows (§ below).
 - `scan-throughput.ts`: the rolling-window scan-rate estimator (§ below).
+- `scan-progress.ts`: the scan phase's bar and time left, only against an honestly known file total (§ below).
 - `foreground-operation.svelte.ts`: two module-scoped slots naming what the foreground owns — the operation its progress
   dialog is running, and the failure its error dialog is showing — plus the claim marking a dispatch whose operation has
   no name yet, so ambient main-window surfaces stay quiet about all three (§ below).
@@ -678,6 +679,16 @@ not the scan-preview pipeline, so the frontend computes its own scan-phase rate.
 number for the user to read, not a forecast. It returns nulls until two samples have arrived, drops samples older than
 the window (always keeping the most recent so a long pause still has a baseline), clamps negative rates to zero, and
 resets cleanly between scans.
+
+## `scan-progress.ts`
+
+The progress rule for every wait (umbrella #1946): always a running count and a rate; a bar and an ETA only when the
+total is honestly known, ❌ never a fake bar. `scanFileTotal` is the ONE place that decides the denominator: the index's
+`expectedFilesTotal` (covers folders, `None` unless every source is fully indexed), else the selection's top-level file
+count when it holds no folders (each source is then exactly one file the walk will count), else `null`. `scanProgress`
+turns it into a capped fraction and a whole-second ETA at the `ScanThroughput` rate, dropping the ETA once the walk
+passes the total (junk files or a changed folder can push it over). `ScanPhaseBody` renders both (progress dialog, queue
+row); the setup dialogs feed their own tallies through the same two functions.
 
 ## A dialog's async start can outlive it
 

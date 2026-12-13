@@ -129,8 +129,8 @@ async start can outlive it".
 **Who consumes the walk.** A permanent delete waits for it in the BACKEND (`scan_bridge::await_claimed_preview`) and
 consumes the cached result rather than re-walking. Trash consumes nothing: `trashItemAtURL` is atomic per top-level
 item, so `trash_files_start` frees the preview outright rather than leaving an ownerless walk running. Scan events still
-carry index-derived `expectedFilesTotal` / `expectedBytesTotal`, but the frontend renders no progress bar from them: it
-read as "already deleting" while the scan was still counting.
+carry index-derived `expectedFilesTotal` / `expectedBytesTotal`; the scan phase turns a known total into a small
+counting bar and a time left (`../scan-progress.ts`), never a write-phase-sized bar, which read as "already deleting".
 
 ## Edge cases
 

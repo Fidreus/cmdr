@@ -315,9 +315,10 @@ destinations".
      source path, running tallies (`bytesFound / filesFound / dirsFound`), FE-computed throughput from `ScanThroughput`
      (`../scan-throughput.ts`), and a spinner. Current directory (`event.currentDir`) renders above the filename so the
      user sees where in the tree the walker is. Title is reframed per operation: "Verifying before copy…", "Counting
-     items to delete…", etc. The backend still emits `expectedFilesTotal` / `expectedBytesTotal` on scan events but the
-     FE ignores them — the bar this used to drive was visually indistinguishable from the destructive-phase bar and read
-     as "already deleting".
+     items to delete…", etc. A small counting bar and a time left join the rate ONLY when the file total is honestly
+     known (`../scan-progress.ts`: the index's `expectedFilesTotal`, else the pane's file count for a selection with no
+     folders), per umbrella #1946's rule: always a count and a rate, a bar and ETA never against a guess. It stays `sm`,
+     under the tallies and the spinner, because an earlier full-size bar here read as "already deleting".
    - Conflict resolution inline (if using `Stop` mode instead of dry-run). The per-file dialog has a 2-column grid: left
      column is the single-file action (`Skip` / `Rename` / `Overwrite`), right column is the apply-to-all variant
      (`Skip all` / `Rename all` / `Overwrite all`). A 4th row holds the two conditional bulk actions
