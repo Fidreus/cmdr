@@ -212,9 +212,18 @@
     // Volume space info
     let volumeSpace = $state<SpaceInfo | null>(null)
 
-    // Whether the user confirmed (so we don't cancel the scan on destroy)
+    // Whether a confirm has started (so a second can't, and the scan effects don't restart a walk).
     let confirmed = false
+    // Whether `onConfirm` ran: from then on the operation owns the preview, so teardown and
+    // Cancel leave it alone. Separate from `confirmed` because a confirm awaits the scan's start
+    // first, and Cancel stays live through that wait.
+    let dispatched = false
+    // Whether the person backed out (Cancel, ×, Escape), possibly while a confirm was pending.
+    // A pending confirm that wakes to this dispatches NOTHING: the data-safety line of #1950.
+    let cancelled = false
     let destroyed = false
+    /** Read through a call: an await may have flipped either flag, which TS's narrowing can't see. */
+    const backedOut = (): boolean => cancelled || destroyed
     // Whether a confirm is mid-flight, still awaiting something before it can
     // dispatch. Reactive (unlike `confirmed`) because the confirm button reads it
     // to disable itself and show a spinner: a button that looks live while the
@@ -714,16 +723,18 @@
         unregisterConfirmer?.()
         destExists.cancel()
         renameProbe.cancel()
-        // Free the scan preview unless the user confirmed (then the
+        conflicts.cancel()
+        // Free the scan preview unless the confirm dispatched (then the
         // TransferProgressDialog / the started op takes over the same scan and
         // consumes the cached result). We call this regardless of `isScanning`:
         // `cancelScanPreview` also evicts the cached `CachedScanResult`, so a
         // dialog dismissed AFTER the scan completed doesn't leak the cache until
-        // quit.
-        if (!confirmed) {
+        // quit. A confirm still pending when the dialog goes sees `destroyed` and
+        // dispatches nothing, so its preview is ours to free too.
+        if (!dispatched) {
             scan.freeAndCleanup()
         } else {
-            // Confirmed: the progress dialog consumes the scan, so only drop our
+            // Dispatched: the progress dialog consumes the scan, so only drop our
             // listeners without cancelling the (still-needed) preview.
             scan.cleanup()
         }
@@ -757,7 +768,7 @@
         // Asked afresh for the destination being confirmed: a debounced answer may still
         // be for the path before the last edit. A no-op (no round trip) off the local disk.
         await renameProbe.checkNow()
-        if (pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
+        if (backedOut() || pathError || scan.sourceRefusal || confirmed || compressPasswordBlocksConfirm) return false
         // Taken NOW: a field edited while the confirm awaits the scan must never unprotect an archive.
         const compressFields = compress.forConfirm(activeOperationType === 'compress')
         confirmed = true
@@ -769,6 +780,7 @@
         // source that is itself a mount point), its engine walks for itself.
         if (isSameVolumeMove) {
             scan.cancelPreview()
+            dispatched = true
             confirmTransfer({ previewId: null, startInBackground, confirmRequestId, compressFields })
             return true
         }
@@ -778,10 +790,11 @@
         // preview to claim, fall into the backend's miss case, and re-walk the
         // tree CONCURRENTLY with the preview this dialog already started — the
         // exact contention the wait exists to prevent, and worst on MTP and SMB.
-        // The orphan would also have no owner and nothing to cancel it, because
-        // the `confirmed` guard keeps `handleCancel` away from `freeAndCleanup`,
-        // so its result would sit until a TTL sweep. The IPC only mints an id
-        // and spawns the walk, so it returns promptly even on a wedged share.
+        // The IPC carries every source path, so at 200k files it takes seconds;
+        // Cancel, ×, and Escape stay live meanwhile (`handleCancel`), and a
+        // confirm that wakes to `cancelled` (or a closed dialog) dispatches
+        // nothing. The preview id is the dialog's own, so that Cancel frees it
+        // even before the backend has it (`transfer-scan-state.svelte.ts`).
         // The conflict check does NOT gate a confirm: it's a dest listing that can
         // take minutes on a big remote dir. Nobody reaches `skip` while it's running
         // (the radios only render once it's done, and a remembered or preset one
@@ -789,6 +802,9 @@
         // the backend reads under that one policy, so an MCP `dialog_confirm` naming
         // `skip_all` early costs a little time, never safety.
         await scan.scanStarted
+        // ❌ Never dispatch past this line after a cancel: the preview is freed and the person said no.
+        if (backedOut()) return false
+        dispatched = true
         confirmTransfer({ previewId: scan.previewId, startInBackground, confirmRequestId, compressFields })
         return true
     }
@@ -841,12 +857,16 @@
         return (await handleConfirm(options)) ? 'pressed' : 'notStarted'
     })
 
+    /**
+     * Cancel, ×, and Escape. Live even while a confirm waits for the scan's start (#1950): it
+     * marks the dialog `cancelled`, so the pending confirm dispatches nothing, then frees the
+     * preview and closes. Only once `onConfirm` ran does it do nothing: the operation owns the
+     * preview then, and freeing it would pull the scan from under it.
+     */
     function handleCancel() {
-        // A confirm already committed and is only waiting to dispatch: the pending
-        // `onConfirm` owns the preview now. Freeing it here (Cancel, Escape, or the
-        // dialog's own close path) would cancel the scan out from under that
-        // dispatch, and the progress dialog would open onto a dead preview.
-        if (confirmed) return
+        if (dispatched || cancelled) return
+        cancelled = true
+        confirmPending = false
         // Free the scan preview (cancels an in-flight scan and evicts any cached
         // result). Regardless of `isScanning`, so a dismiss after the scan
         // completed doesn't leak the cache.
@@ -1156,10 +1176,9 @@
     </div>
 
     {#snippet footer()}
-        <!-- Cancel goes inert for the same window: the confirm has committed, so a
-             press could only look like it did something (`handleCancel` refuses to
-             free a preview the pending dispatch is about to consume). -->
-        <Button variant="secondary" onclick={handleCancel} disabled={confirmPending}
+        <!-- Cancel stays live while a confirm is pending: backing out then stops the
+             confirm before it dispatches (`handleCancel`). -->
+        <Button variant="secondary" onclick={handleCancel}
             >{tString('fileOperations.button.cancel')}</Button
         >
         <!-- A pending confirm disables and grows a spinner beside the SAME label: the

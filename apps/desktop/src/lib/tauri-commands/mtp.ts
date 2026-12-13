@@ -329,6 +329,7 @@ export const destinationRootEcho = forwardIpc(() => commands.destinationRootEcho
  * classify dir-vs-dir collisions as silent merges. Omit them for the legacy
  * name-only check.
  *
+ * @param checkId - The caller's own id, so `cancelConflictCheck(checkId)` stops the check, even before it arrives
  * @param volumeId - ID of the destination volume to scan
  * @param sourceItems - List of source items to check
  * @param destPath - Destination directory path on the volume
@@ -337,6 +338,7 @@ export const destinationRootEcho = forwardIpc(() => commands.destinationRootEcho
  * @returns List of conflicts found
  */
 export async function scanVolumeForConflicts(
+  checkId: string,
   volumeId: string,
   sourceItems: SourceItemInput[],
   destPath: string,
@@ -344,6 +346,7 @@ export async function scanVolumeForConflicts(
   sourcePaths?: string[],
 ): Promise<VolumeConflictInfo[]> {
   const res = await commands.scanVolumeForConflicts(
+    checkId,
     volumeId,
     sourceItems,
     destPath,
@@ -353,3 +356,5 @@ export async function scanVolumeForConflicts(
   if (res.status === 'error') throwIpcError(res.error)
   return res.data
 }
+
+export const cancelConflictCheck = forwardIpc(() => commands.cancelConflictCheck)

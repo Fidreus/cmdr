@@ -9,8 +9,8 @@ use cmdr_operations::{
     ConflictId, ConflictResolution, ConflictResolutionOutcome, HomeFolderAction, LockedSourcesAnswer,
     LockedSourcesAnswerOutcome, MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled,
     OperationEventSink, ReadOnlySide, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult,
-    ScanPreviewTotals, SourcesGoneAnswerOutcome, TrashRoutingAnswer, WriteOperationConfig, WriteOperationError,
-    WriteOperationStartResult, reply_within, trash_routing_for_selection,
+    SourcesGoneAnswerOutcome, TrashRoutingAnswer, WriteOperationConfig, WriteOperationError, WriteOperationStartResult,
+    reply_within, trash_routing_for_selection,
 };
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -457,6 +457,8 @@ pub fn cancel_write_operation(operation_id: String, rollback: bool) {
 #[specta::specta]
 pub async fn start_scan_preview(
     app: tauri::AppHandle,
+    // The dialog's own, so its Cancel frees the preview before this answers.
+    preview_id: String,
     sources: Vec<String>,
     source_volume_id: Option<String>,
     progress_interval_ms: Option<u64>,
@@ -479,10 +481,11 @@ pub async fn start_scan_preview(
     let progress_interval = progress_interval_ms.unwrap_or(500);
     let events = Arc::new(TauriScanPreviewSink::new(app));
     let Ok(engine) = operations() else {
-        return Ok(refuse_scan_preview_not_installed(&*events));
+        return Ok(refuse_scan_preview_not_installed(&*events, preview_id));
     };
     engine.start_scan_preview(
         events,
+        preview_id,
         sources,
         source_volume,
         volume_id,
@@ -499,17 +502,6 @@ pub fn cancel_scan_preview(preview_id: String) {
     if let Ok(engine) = operations() {
         engine.cancel_scan_preview(&preview_id);
     }
-}
-
-/// Returns the cached totals from a completed scan preview, or `null` while the
-/// scan is still running / cancelled / errored. The FE uses the presence of a
-/// value both as a "scan done" signal and to repopulate display state when its
-/// listeners missed the events (a watcher-backed oracle can finish before the
-/// FE finishes the `startScanPreview()` IPC round-trip).
-#[tauri::command]
-#[specta::specta]
-pub fn check_scan_preview_status(preview_id: String) -> Option<ScanPreviewTotals> {
-    operations().ok()?.get_scan_preview_totals(&preview_id)
 }
 
 /// In Stop mode, the operation pauses on conflict and waits for this call to

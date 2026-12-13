@@ -5,7 +5,7 @@
  * the factory's own contract without mounting anything.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest'
 import * as commands from '#lib/tauri-commands/index.js'
 import type {
   ScanPreviewCancelledEvent,
@@ -15,6 +15,15 @@ import type {
 } from '#lib/ipc/bindings.js'
 import { holdOperationStartReply } from '../transfer/transfer-dispatch'
 import { createDeleteScanState } from './delete-scan-state.svelte'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   startScanPreview: vi.fn(),

@@ -12,11 +12,20 @@
  * pressed before it lands doesn't settle the question by luck.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
 import type { ScanPreviewCompleteEvent, ScanPreviewProgressEvent } from '#lib/ipc/bindings.js'
 import type { DeleteConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
+import { pinMintedIds, unpinMintedIds } from '../test-minted-ids'
+
+// The dialog mints its own preview id; the scan events these tests emit name it.
+beforeEach(() => {
+  pinMintedIds('preview-1')
+})
+afterEach(() => {
+  unpinMintedIds()
+})
 
 /** Scan-event listeners the mounted dialog registered, so a test can drive the walk. */
 const listeners = {

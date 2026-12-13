@@ -102,11 +102,16 @@ tallies and throughput, `scanStarted`, and the online-only answer (`onlineOnlyFo
 `transfer-scan-state.svelte.ts` shape. `DeleteDialog` keeps `handleConfirm`, Shift-hold, and the `confirmed` flag, so
 only the dialog decides whether teardown frees the preview (`scan.freePreview()`).
 
-**Why confirm awaits `startScanPreview`.** Three reasons, all the same shape as `TransferDialog`'s own `scanStarted`
-await. A null `previewId` gives the operation nothing to claim, so it re-walks the tree concurrently with the walk the
-preview's `startScan` already began; that orphan has no owner and nothing to cancel it, because teardown's cleanup is
-gated on `!confirmed`. The IPC itself only mints an id and spawns the walk, so it answers promptly even on a wedged
-share, which is what makes awaiting it safe.
+**Why confirm awaits `startScanPreview`.** The same shape as `TransferDialog`'s own `scanStarted` await: an operation
+dispatched before the backend holds the preview finds nothing to claim, so it re-walks the tree concurrently with the
+walk `startScan` already began. The preview id is the dialog's own (`crypto.randomUUID()`, minted before the IPC), so
+the listeners match the walk from its first event.
+
+**Cancel, ×, and Escape stay live while a confirm waits** (#1950). The IPC carries every source path, so a huge
+selection takes seconds. `handleCancel` sets `cancelled`, frees the preview by its id (the backend tombstones one it
+hasn't registered yet), and closes; the waiting confirm sees `cancelled` or `destroyed` and deletes NOTHING. Only once
+`confirmed` (set right before `onConfirm`) does `handleCancel` do nothing. Pinned by
+`DeleteDialog.cancel-pending.svelte.test.ts`.
 
 **A walk that stopped says so** (`countStopped`, #1358). A scan error (the watchdog's timeout included) or a refusal
 other than the home folder's leaves the tallies short of the selection. With nothing counted, the dialog shows

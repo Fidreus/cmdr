@@ -1,6 +1,4 @@
 import type {
-  CompressedSizeEstimate,
-  NamePortabilityTally,
   DeviceReadiness,
   FavoriteTarget,
   GitEntryMeta,
@@ -547,23 +545,4 @@ export interface ListingStats {
 /** Result of starting a scan preview. */
 export interface ScanPreviewStartResult {
   previewId: string
-}
-
-/** Cached scan-preview totals (returned by `checkScanPreviewStatus`). Mirrors the
- *  generated `ScanPreviewTotals` binding. */
-export interface ScanPreviewTotals {
-  filesTotal: number
-  dirsTotal: number
-  bytesTotal: number
-  /** `du`-equivalent source footprint (hardlinks counted once). */
-  dedupBytesTotal: number
-  /** Estimated compressed size (Compress mode, local sources only); `null`
-   *  otherwise. Mirrors `ScanPreviewCompleteEvent.estimatedCompressedBytes`. */
-  estimatedCompressedBytes?: CompressedSizeEstimate | null
-  /** A transfer's names Windows can't use as they are; `null` otherwise. Mirrors
-   *  `ScanPreviewCompleteEvent.namePortability`. */
-  namePortability?: NamePortabilityTally | null
-  /** Files whose length shows only at their end, which `bytesTotal` counts as
-   *  nothing. Mirrors `ScanPreviewCompleteEvent.unknownLengthFiles`. */
-  unknownLengthFiles?: number
 }

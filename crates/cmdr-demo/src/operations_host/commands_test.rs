@@ -649,7 +649,7 @@ async fn the_home_folder_and_its_holders_refuse_delete() {
         let preview = demo
             .invoke(
                 "start_scan_preview",
-                json!({ "sources": [source], "sourceVolumeId": "root", "purpose": "delete" }),
+                json!({ "previewId": "test-preview", "sources": [source], "sourceVolumeId": "root", "purpose": "delete" }),
             )
             .await
             .expect_err("the delete dialog's preview refuses");

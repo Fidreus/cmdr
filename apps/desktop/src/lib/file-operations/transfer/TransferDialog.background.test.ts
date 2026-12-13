@@ -103,13 +103,11 @@ describe('F2 in the transfer dialog', () => {
 
     pressKey(target, { key: 'F2' })
     await flushMicrotasks()
-    expect(onConfirm, 'nothing goes before the preview has an id').not.toHaveBeenCalled()
+    expect(onConfirm, 'nothing goes before the backend holds the preview').not.toHaveBeenCalled()
 
-    scanStart.resolve({ previewId: 'preview-late' })
+    scanStart.resolve({ previewId: 'preview-1' })
     await flushMicrotasks()
-    expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ previewId: 'preview-late', startInBackground: true }),
-    )
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ previewId: 'preview-1', startInBackground: true }))
   })
 
   it('is refused while the destination refuses writes, and the button reads disabled', async () => {

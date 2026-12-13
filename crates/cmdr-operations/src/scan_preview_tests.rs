@@ -92,6 +92,7 @@ async fn a_transfer_scan_counts_the_names_windows_cant_use() {
     let started = engine
         .start_scan_preview(
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
+            Uuid::new_v4().to_string(),
             vec![crate::testing::app_path_of(&source)],
             None,
             "root".into(),
@@ -124,4 +125,123 @@ fn get_scan_preview_totals_returns_none_for_unknown_preview() {
     let engine = TestOperations::new();
     let unknown = format!("nonexistent-{}", Uuid::new_v4());
     assert!(engine.get_scan_preview_totals(&unknown).is_none());
+}
+
+/// The dialog mints the preview id before it asks, so its Cancel can land
+/// BEFORE the start (the start's IPC carries every source path; at 200k files
+/// it takes seconds). That cancel leaves a tombstone, and the late start walks
+/// nothing: no in-flight state, no totals, no events.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_that_beats_its_start_means_the_start_walks_nothing() {
+    use super::event_sinks::CollectorScanPreviewSink;
+    use crate::types::ScanPreviewPurpose;
+    use cmdr_fs::testing::TestDir;
+    use std::sync::Arc;
+
+    let engine = TestOperations::new();
+    engine.register_local_root();
+    let dir = TestDir::new("scan_cancel_before_start");
+    std::fs::write(dir.join("a.txt"), b"x").expect("a file");
+    let preview_id = Uuid::new_v4().to_string();
+
+    engine.cancel_scan_preview(&preview_id);
+    let sink = Arc::new(CollectorScanPreviewSink::new());
+    let started = engine
+        .start_scan_preview(
+            Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
+            preview_id.clone(),
+            vec![crate::testing::app_path_of(&dir.join("a.txt"))],
+            None,
+            "root".into(),
+            50,
+            ScanPreviewPurpose::Transfer,
+            cmdr_fs::os_junk_files::OsJunkFiles::Include,
+        )
+        .expect("the start answers");
+
+    assert_eq!(started.preview_id, preview_id, "the start echoes the caller's id");
+    // Nothing registered, so no walk was spawned to emit anything.
+    assert!(engine.stores().previews().in_flight_state(&preview_id).is_none());
+    assert!(
+        sink.complete.lock().expect("collector mutex").is_empty(),
+        "nothing walked"
+    );
+    assert!(engine.get_scan_preview_totals(&preview_id).is_none());
+
+    // The dialog's late free (its overtaken start frees what it gets back) drops
+    // the tombstone, so nothing lingers.
+    engine.cancel_scan_preview(&preview_id);
+    assert!(
+        engine.stores().previews().cancel_unregistered(&preview_id),
+        "the id is vacant again"
+    );
+    engine.stores().previews().release_preview(&preview_id);
+}
+
+/// A start runs under the id its caller minted, so the dialog's listeners match
+/// the walk's events from the first one, with no id to wait for.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_walks_under_the_callers_id() {
+    use super::event_sinks::CollectorScanPreviewSink;
+    use crate::types::ScanPreviewPurpose;
+    use cmdr_fs::testing::{TestDir, wait_until_async};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    let engine = TestOperations::new();
+    engine.register_local_root();
+    let dir = TestDir::new("scan_callers_id");
+    std::fs::write(dir.join("a.txt"), b"x").expect("a file");
+    let preview_id = format!("dialog-{}", Uuid::new_v4());
+    let sink = Arc::new(CollectorScanPreviewSink::new());
+    engine
+        .start_scan_preview(
+            Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
+            preview_id.clone(),
+            vec![crate::testing::app_path_of(&dir.join("a.txt"))],
+            None,
+            "root".into(),
+            50,
+            ScanPreviewPurpose::Transfer,
+            cmdr_fs::os_junk_files::OsJunkFiles::Include,
+        )
+        .expect("the scan starts");
+    wait_until_async(Duration::from_secs(10), "the scan's complete event", || {
+        !sink.complete.lock().expect("collector mutex").is_empty()
+    })
+    .await;
+
+    assert_eq!(sink.complete.lock().expect("collector mutex")[0].preview_id, preview_id);
+    assert_eq!(
+        engine.get_scan_preview_totals(&preview_id).map(|t| t.files_total),
+        Some(1)
+    );
+    engine.cancel_scan_preview(&preview_id);
+}
+
+/// A second start under a live id is refused, ❌ never overwritten: replacing
+/// the entry would orphan the running walk and hand its consumer the wrong one.
+#[test]
+fn a_live_preview_id_is_never_registered_twice() {
+    use super::state::ScanPreviewState;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    let engine = TestOperations::new();
+    let previews = engine.stores().previews();
+    let state = || {
+        Arc::new(ScanPreviewState {
+            cancelled: AtomicBool::new(false),
+            progress_interval: std::time::Duration::from_millis(50),
+            os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+        })
+    };
+    let first = state();
+    assert!(previews.register_preview("p".into(), Arc::clone(&first)));
+    assert!(!previews.register_preview("p".into(), state()));
+    let live = previews.in_flight_state("p").expect("still in flight");
+    assert!(Arc::ptr_eq(&live, &first), "the first walk's state stays");
+    previews.release_preview("p");
 }

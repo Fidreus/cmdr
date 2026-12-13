@@ -48,14 +48,23 @@ const scanVolumeForConflictsMock = vi.fn(
   },
 )
 
+const cancelConflictCheckMock = vi.fn((_checkId: string) => Promise.resolve())
+/** The id each check was sent under, in order. */
+let checkIds: string[] = []
+
 vi.mock('#lib/tauri-commands/index.js', () => ({
+  cancelConflictCheck: (checkId: string) => cancelConflictCheckMock(checkId),
   scanVolumeForConflicts: (
+    checkId: string,
     volumeId: string,
     sourceItems: SourceItemInput[],
     destPath: string,
     sourceVolumeId?: string,
     sourcePaths?: string[],
-  ) => scanVolumeForConflictsMock(volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths),
+  ) => {
+    checkIds.push(checkId)
+    return scanVolumeForConflictsMock(volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths)
+  },
 }))
 
 const log = {
@@ -79,6 +88,8 @@ function makeCheck(sourcePaths: string[], destPath: string) {
 
 beforeEach(() => {
   scanVolumeForConflictsMock.mockClear()
+  cancelConflictCheckMock.mockClear()
+  checkIds = []
   log.warn.mockClear()
   log.error.mockClear()
   namesAtDestination = ['photo.jpg', 'notes.txt']
@@ -211,6 +222,60 @@ it('discards a slow conflict answer after the destination changes', async () => 
   expect(check.conflictCheckComplete).toBe(true)
   expect(check.totalConflictCount).toBe(0)
   expect(check.conflictNames).toEqual([])
+})
+
+// #1950: a check nobody wants is STOPPED on the backend, by the id this side minted for it,
+// not only ignored when it answers. A closed dialog's 200k-path check ran on for 10.9 s.
+describe('stopping a check nobody wants', () => {
+  function pendingCheck() {
+    scanVolumeForConflictsMock.mockImplementationOnce(() => new Promise<VolumeConflictInfo[]>(() => {}))
+    const check = makeCheck(['/backup/photo.jpg'], '/photos')
+    void check.check()
+    return check
+  }
+
+  it('stops the running check when the target changes', () => {
+    const check = pendingCheck()
+    check.reset()
+    expect(cancelConflictCheckMock).toHaveBeenCalledExactlyOnceWith(checkIds[0])
+  })
+
+  it('stops the running check when the dialog closes', () => {
+    const check = pendingCheck()
+    check.cancel()
+    expect(cancelConflictCheckMock).toHaveBeenCalledExactlyOnceWith(checkIds[0])
+  })
+
+  it('stops nothing once the check answered, and a stopped check isn’t logged as a failure', async () => {
+    const answered = makeCheck(['/backup/photo.jpg'], '/photos')
+    await answered.check()
+    answered.cancel()
+    expect(cancelConflictCheckMock).not.toHaveBeenCalled()
+
+    let reject!: (reason: unknown) => void
+    scanVolumeForConflictsMock.mockImplementationOnce(
+      () =>
+        new Promise<VolumeConflictInfo[]>((_resolve, rejectWith) => {
+          reject = rejectWith
+        }),
+    )
+    const stopped = makeCheck(['/backup/photo.jpg'], '/photos')
+    const running = stopped.check()
+    stopped.cancel()
+    reject(new Error('cancelled'))
+    await running
+    expect(log.warn).not.toHaveBeenCalled()
+    expect(stopped.conflictCheckUnknown).toBe(false)
+  })
+
+  it('mints a fresh id per check', async () => {
+    const check = makeCheck(['/backup/photo.jpg'], '/photos')
+    await check.check()
+    check.reset()
+    await check.check()
+    expect(checkIds).toHaveLength(2)
+    expect(checkIds[0]).not.toBe(checkIds[1])
+  })
 })
 
 describe('a named target that is an existing folder', () => {

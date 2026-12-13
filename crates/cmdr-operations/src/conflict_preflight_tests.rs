@@ -42,6 +42,7 @@ async fn a_check_against_volumes_that_never_answer_gives_up_inside_its_budget() 
         Duration::from_secs(5),
         engine.scan_volume_for_conflicts_within(
             Deadline::new(budget),
+            String::from("test-check"),
             String::from("wedged-dest"),
             vec![SourceItemInput {
                 name: String::from("holiday.mov"),
@@ -101,6 +102,7 @@ async fn a_source_that_never_answers_still_lets_the_destination_answer() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(budget),
+            String::from("test-check"),
             String::from("starving-dest"),
             vec![input("photo.jpg")],
             dest_dir.path().to_string_lossy().into_owned(),
@@ -143,6 +145,7 @@ async fn a_same_folder_copy_finds_no_conflicts() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan"),
             vec![input("photo.jpg"), input("docs")],
             dir.path().to_string_lossy().into_owned(),
@@ -190,6 +193,7 @@ async fn a_different_file_of_the_same_name_is_still_a_conflict() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan-dest"),
             vec![input("photo.jpg")],
             dest_dir.path().to_string_lossy().into_owned(),
@@ -232,6 +236,7 @@ async fn a_source_reached_through_a_symlinked_parent_finds_no_conflicts() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan-symlink"),
             vec![input("photo.jpg")],
             real.to_string_lossy().into_owned(),
@@ -271,6 +276,7 @@ async fn a_same_folder_copy_on_a_remote_volume_finds_no_conflicts() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan-device"),
             vec![input("photo.jpg")],
             String::from("/photos"),
@@ -317,6 +323,7 @@ async fn a_source_from_a_case_differing_folder_is_still_a_conflict() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan-case-parent"),
             vec![input("photo.jpg")],
             String::from("/photos"),
@@ -353,6 +360,7 @@ async fn the_same_path_on_two_volumes_is_still_a_conflict() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("self-collision-scan-two-dest"),
             vec![input("photo.jpg")],
             String::from("/photos"),
@@ -403,6 +411,7 @@ async fn source_stats_come_from_the_watched_pane_they_were_picked_in() {
     let conflicts = engine
         .scan_volume_for_conflicts_within(
             Deadline::new(Duration::from_secs(5)),
+            String::from("test-check"),
             String::from("pane-stat-dest"),
             vec![input("a.jpg"), input("Burst")],
             String::from("/"),
@@ -507,4 +516,72 @@ fn a_named_target_keeps_its_original_sources_type_and_size() {
     let stats = vec![stat("/src/original-folder", true, 999)];
     merge_source_types_from_stats(&mut items, &stats, Some(app_path!("/src/original-folder")));
     assert!(items[0].is_directory);
+}
+
+/// A dialog that closes (or retargets) stops its check: the check answers
+/// `Cancelled` at once instead of waiting out its legs. A closed dialog's
+/// 200,000-path check used to run on for 10.9 s beside the next one (#1950).
+#[tokio::test]
+async fn a_cancelled_check_answers_cancelled_without_waiting_out_its_legs() {
+    let engine = TestOperations::new();
+    engine.volumes().register(
+        "wedged-source",
+        Arc::new(WedgedVolume::new("WedgedSource")) as Arc<dyn Volume>,
+    );
+    engine.volumes().register(
+        "wedged-dest",
+        Arc::new(WedgedVolume::new("WedgedDest")) as Arc<dyn Volume>,
+    );
+    let cancelling: crate::Operations = (*engine).clone();
+    tokio::spawn(async move {
+        // allowed-test-sleep: the canceller's head start, so the check is mid-leg when the cancel lands.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        cancelling.cancel_conflict_check("dialog-check");
+    });
+
+    let started = std::time::Instant::now();
+    let outcome = engine
+        .scan_volume_for_conflicts_within(
+            Deadline::new(Duration::from_secs(30)),
+            String::from("dialog-check"),
+            String::from("wedged-dest"),
+            vec![input("holiday.mov")],
+            String::from("/incoming"),
+            Some(String::from("wedged-source")),
+            Some(crate::testing::app_paths_of([String::from("/media/holiday.mov")])),
+        )
+        .await;
+
+    assert!(matches!(outcome, Err(VolumeScanError::Cancelled)), "got {outcome:?}");
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
+}
+
+/// The dialog mints the check's id, so its cancel can land before the check's
+/// IPC (which carries every source path). The late check stops at once.
+#[tokio::test]
+async fn a_check_whose_cancel_arrived_first_stops_at_once() {
+    let engine = TestOperations::new();
+    engine.volumes().register(
+        "wedged-dest",
+        Arc::new(WedgedVolume::new("WedgedDest")) as Arc<dyn Volume>,
+    );
+    engine.cancel_conflict_check("early");
+
+    let outcome = engine
+        .scan_volume_for_conflicts_within(
+            Deadline::new(Duration::from_secs(30)),
+            String::from("early"),
+            String::from("wedged-dest"),
+            vec![input("holiday.mov")],
+            String::from("/incoming"),
+            None,
+            None,
+        )
+        .await;
+
+    assert!(matches!(outcome, Err(VolumeScanError::Cancelled)), "got {outcome:?}");
 }

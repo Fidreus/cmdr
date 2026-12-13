@@ -162,10 +162,10 @@
         refusalText ? 'delete-refusal-text' : hasWarningBanner ? 'delete-warning-text' : undefined,
     )
 
-    // True once the user confirms. On confirm the delete/trash op (or the
-    // progress dialog) takes over the same scan and consumes the cached result,
-    // so teardown must NOT free it then.
+    // True once a confirm dispatched: the op then consumes the scan, so teardown must NOT free it.
     let confirmed = false
+    /** Backed out (Cancel, ×, Escape), maybe mid-confirm: that confirm then deletes NOTHING. */
+    let cancelled = false
     /** True while a confirm is waiting on the online-only answer below. Shows the
      *  spinner in the confirm button and swallows a second press. */
     let confirming = $state(false)
@@ -230,13 +230,25 @@
         unregisterConfirmer?.()
         // Nothing may await an answer that can no longer arrive.
         scan.settleOnlineOnlyAnswer()
-        // Free the scan preview unless the user confirmed (the op then consumes
-        // the cached result). Regardless of `isScanning`: freeing also evicts the
-        // cached `CachedScanResult`, so a dismiss AFTER the scan completed
-        // doesn't leak the cache until quit.
+        // Free the scan preview unless a confirm dispatched (the op consumes it). Regardless of
+        // `isScanning`: freeing also evicts the cached result, so a late dismiss doesn't leak it.
         if (!confirmed) scan.freePreview()
         cleanup()
     })
+
+    /** A selected folder in a cloud drive: the walk decides trash or delete, and a press before it
+     *  answers must not settle it by luck. `false` stops the confirm: the dialog closed, or the answer
+     *  turned "Move to trash" into the delete nothing undoes, so the dialog is handed back, saying so
+     *  (it stays open, and silence reads as a dead button). Everywhere else it allows at once. */
+    async function onlineOnlyVerdictAllows(mcpRequestId: string | undefined): Promise<boolean> {
+        if (!cloudFolderMayHoldOnlineOnly || routedForOnlineOnly) return true
+        await scan.awaitOnlineOnlyAnswer(mcpRequestId)
+        if (backedOut()) return false
+        if (scan.onlineOnlyFoundByWalk === null) return true
+        confirming = false
+        handedBackForOnlineOnly = true
+        return false
+    }
 
     /** Resolves `true` once the press reached `onConfirm` / `onConfirmInBackground`,
      *  `false` when a guard stopped it (an MCP `dialog_confirm` answers the agent
@@ -252,32 +264,15 @@
             count: sourceItems.length,
             inBackground: startInBackground,
         })
-        // The scan-preview IPC only mints an id and spawns the walk, so it
-        // answers promptly even on a wedged share. See `scan.scanStarted`.
+        // Seconds on a huge selection (the IPC carries every path); Cancel stays live meanwhile.
         await scan.scanStarted
-        // Refused for the home folder's sake: there's nothing to confirm, only Close.
-        if (scan.homeFolderRefusal) {
+        // ❌ Never delete past here after a cancel or a close; a home-folder refusal has only Close.
+        if (backedOut() || scan.homeFolderRefusal) {
             confirming = false
             return false
         }
 
-        if (cloudFolderMayHoldOnlineOnly && !routedForOnlineOnly) {
-            // A selected folder in a cloud drive: the walk decides whether this is
-            // a trash or a delete, and pressing before it answers must not settle
-            // it by luck. Everywhere else this block never runs.
-            await scan.awaitOnlineOnlyAnswer(mcpRequestId)
-            if (destroyed) return false
-            if (scan.onlineOnlyFoundByWalk !== null) {
-                // The answer just turned this button from "Move to trash" into a
-                // permanent delete, and the banner beside it changed too. Hand the
-                // dialog back rather than run the one operation nothing can undo
-                // off a press that meant something else, and say so: the dialog
-                // stays open either way, so silence reads as a dead button.
-                confirming = false
-                handedBackForOnlineOnly = true
-                return false
-            }
-        }
+        if (!(await onlineOnlyVerdictAllows(mcpRequestId))) return false
 
         if (startInBackground) {
             // Asked again after the awaits: Shift could have gone down meanwhile.
@@ -307,9 +302,13 @@
         return (await handleConfirm(options)) ? 'pressed' : 'notStarted'
     })
 
+    const backedOut = (): boolean => cancelled || destroyed // a call: TS can't see an await flip them
+
+    /** Live even while a confirm waits (#1950). Once it dispatched, the op owns the preview. */
     function handleCancel() {
-        // Free the scan preview (cancels an in-flight scan and evicts any cached
-        // result). Regardless of `isScanning`.
+        if (confirmed || cancelled) return
+        cancelled = true
+        // Frees (cancels the walk, evicts any cached result), regardless of `isScanning`.
         scan.freePreview()
         cleanup()
         onCancel()

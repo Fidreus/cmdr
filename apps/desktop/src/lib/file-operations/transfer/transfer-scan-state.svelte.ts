@@ -31,7 +31,6 @@ import { untrack } from 'svelte'
 import {
   startScanPreview,
   cancelScanPreview,
-  checkScanPreviewStatus,
   onScanPreviewProgress,
   onScanPreviewComplete,
   onScanPreviewError,
@@ -113,11 +112,11 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
   let sourceRefusal = $state<ScanPreviewRefusal | null>(null)
   let unlisteners: UnlistenFn[] = []
 
-  // Promise that resolves once startScanPreview IPC has returned and previewId is set.
-  // handleConfirm awaits this to guarantee previewId is non-null when passed to
-  // TransferProgressDialog, otherwise a fast confirm races with IPC and leaves the
-  // progress dialog stuck in "Scanning 0 files" forever. Kept outside $state — it's a
-  // handle the confirm path awaits, not a rendered value.
+  // Promise that resolves once the startScanPreview IPC has returned, so the backend has
+  // registered the preview before an operation names it. handleConfirm awaits this; a
+  // confirm that dispatched sooner would find no preview to claim and re-walk the tree
+  // beside the one already running. Kept outside $state: it's a handle the confirm path
+  // awaits, not a rendered value.
   let scanStarted: Promise<void> = Promise.resolve()
 
   /** Cleans up event listeners for scan preview. */
@@ -130,10 +129,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
 
   /** Accepts the event if it belongs to our scan, filtering stale events from previous scans. */
   function isOurScanEvent(eventPreviewId: string): boolean {
-    // Don't accept events until we know our previewId from the IPC return.
-    // This prevents adopting stale events from previous orphaned scans.
-    if (!previewId) return false
-    return eventPreviewId === previewId
+    return previewId !== null && eventPreviewId === previewId
   }
 
   /** Bumped by every start and by `cancelPreview()`, so a start can tell it was overtaken. */
@@ -149,7 +145,12 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
    * props, both parents (`DialogManager`, `DialogGallery`) null their props object on close, and
    * a prop read after that throws. Past each await, an overtaken start keeps nothing: late
    * listeners go straight back, no scan starts, and a preview whose id lands late is freed here,
-   * since whatever overtook the start had no id to free.
+   * since a cancel can cross the start on its way to the backend.
+   *
+   * The id is minted HERE, before the IPC, and set as `previewId` at once: the listeners match
+   * the walk's events from the first one (no "events before the id came back" window), and a
+   * Cancel can free the preview by id while the start is still on its way. The backend reads a
+   * cancel that beat its start as "walk nothing" (`ScanPreviews::register_preview`).
    */
   async function startScan() {
     const generation = ++startGeneration
@@ -209,43 +210,31 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     isScanning = true
     scanFailure = null
     sourceRefusal = null
+    const mintedId = crypto.randomUUID()
+    previewId = mintedId
     const progressIntervalMs = getSetting('fileOperations.progressUpdateInterval')
-    const result = await startScanPreview(sourcePaths, purpose, progressIntervalMs, sourceVolumeId, osJunkFiles)
+    const result = await startScanPreview(
+      mintedId,
+      sourcePaths,
+      purpose,
+      progressIntervalMs,
+      sourceVolumeId,
+      osJunkFiles,
+    )
     if ('refusal' in result) {
       // Nothing started, so there's nothing to free and no event to wait for.
       if (!isOvertaken()) {
+        previewId = null
         isScanning = false
         sourceRefusal = result.refusal
       }
       return
     }
     if (isOvertaken()) {
-      // The backend leaves a preview an operation already claimed alone, so this frees only an orphan.
-      void cancelScanPreview(result.previewId)
-      return
-    }
-    previewId = result.previewId
-
-    // Check if the scan already completed while we were awaiting the IPC return.
-    // Events that arrived before previewId was set were dropped (isOurScanEvent returned false),
-    // so we need to read the backend's cached totals and hydrate the dialog from them.
-    // Without this, the watcher-backed oracle (a ~5 ms scan) lands its events
-    // before we register listeners and the dialog shows "✓ 0 files" forever.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- may have changed during await
-    if (isScanning) {
-      const totals = await checkScanPreviewStatus(previewId)
-      // Overtaken meanwhile: whatever overtook it already freed this preview and reset the tallies.
-      if (totals && !isOvertaken()) {
-        filesFound = totals.filesTotal
-        dirsFound = totals.dirsTotal
-        bytesFound = totals.bytesTotal
-        dedupBytesFound = totals.dedupBytesTotal
-        unknownLengthFiles = totals.unknownLengthFiles ?? 0
-        estimatedBytes = totals.estimatedCompressedBytes ?? null
-        namePortability = totals.namePortability ?? null
-        isScanning = false
-        scanComplete = true
-      }
+      // Whatever overtook this start freed the id already, but that cancel may have reached the
+      // backend first and left a tombstone; this second free drops it. The backend leaves a
+      // preview an operation already claimed alone, so this frees only an orphan.
+      void cancelScanPreview(mintedId)
     }
   }
 
@@ -358,7 +347,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     /** Drops the scan-preview listeners WITHOUT cancelling the preview. Used on
      *  destroy after the user confirmed: the progress dialog consumes the scan. */
     cleanup,
-    /** Awaitable handle: resolves once `startScanPreview` IPC has returned and `previewId` is set. */
+    /** Awaitable handle: resolves once the `startScanPreview` IPC has returned (the backend holds the preview). */
     get scanStarted() {
       return scanStarted
     },

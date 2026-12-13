@@ -81,9 +81,15 @@ pub(super) struct CachedScanResult {
     /// costs a round trip and a source wrongly absent costs a wrong answer.
     /// Keyed typed, as `sources` is.
     per_path: Vec<(AppPathBuf, CopyScanResult)>,
-    /// Compressed-size estimate for a compress-mode local scan, carried so the
-    /// recovery path (`get_scan_preview_totals`) can hand it back when the FE
-    /// missed the complete event. `None` for copy/move and remote scans.
+    /// Compressed-size estimate for a compress-mode local scan, for the totals
+    /// read (`get_scan_preview_totals`). `None` for copy/move and remote scans.
+    #[cfg_attr(
+        not(any(test, feature = "testing")),
+        expect(
+            dead_code,
+            reason = "read only by the test-only totals read; removal tracked in #1955"
+        )
+    )]
     estimated_compressed_bytes: Option<super::types::CompressedSizeEstimate>,
     /// Every file's size and date from a volume scan whose backend keeps them
     /// (S3, `BatchScanResult::files`), for a cost estimate. `None` otherwise.
@@ -96,11 +102,25 @@ pub(super) struct CachedScanResult {
     /// leaves out something else isn't a hit: its totals and file list would
     /// name files it won't write, or miss ones it will.
     os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
-    /// A transfer's names Windows can't use as they are, for the recovery path
+    /// A transfer's names Windows can't use as they are, for the totals read
     /// (`get_scan_preview_totals`). `None` for a delete's or a compress's walk.
+    #[cfg_attr(
+        not(any(test, feature = "testing")),
+        expect(
+            dead_code,
+            reason = "read only by the test-only totals read; removal tracked in #1955"
+        )
+    )]
     name_portability: Option<super::types::NamePortabilityTally>,
-    /// Files the walk can't size, for the recovery path
+    /// Files the walk can't size, for the totals read
     /// (`ScanPreviewTotals::unknown_length_files`).
+    #[cfg_attr(
+        not(any(test, feature = "testing")),
+        expect(
+            dead_code,
+            reason = "read only by the test-only totals read; removal tracked in #1955"
+        )
+    )]
     unknown_length_files: usize,
 }
 
@@ -114,6 +134,7 @@ impl CachedScanResult {
     }
 
     /// How many files the walk can't size.
+    #[cfg(any(test, feature = "testing"))]
     pub(super) fn unknown_length_files(&self) -> usize {
         self.unknown_length_files
     }
@@ -127,6 +148,7 @@ impl CachedScanResult {
     }
 
     /// What the walk's name tally counted.
+    #[cfg(any(test, feature = "testing"))]
     pub(super) fn name_portability(&self) -> Option<&super::types::NamePortabilityTally> {
         self.name_portability.as_ref()
     }

@@ -30,8 +30,6 @@ import {
   scanState,
   deferred,
   confirmButton,
-  cancelButton,
-  closeButton,
   clickToggle,
   pathInput,
   type ConfirmFn,
@@ -109,8 +107,8 @@ describe('TransferDialog source-volume forwarding', () => {
     await flushMicrotasks()
 
     expect(startScanPreviewMock).toHaveBeenCalledTimes(1)
-    // args: (sourcePaths, purpose, progressIntervalMs, sourceVolumeId)
-    expect(startScanPreviewMock.mock.calls[0][3]).toBe('mtp-dev:65538')
+    // args: (previewId, sourcePaths, purpose, progressIntervalMs, sourceVolumeId)
+    expect(startScanPreviewMock.mock.calls[0][4]).toBe('mtp-dev:65538')
   })
 })
 
@@ -1125,41 +1123,6 @@ describe('TransferDialog confirm without waiting for the conflict check', () => 
     expect(onConfirm, 'still waiting on the preview id').not.toHaveBeenCalled()
     expect(confirmButton(target).disabled, 'a pending confirm must not look clickable').toBe(true)
     expect(confirmButton(target).querySelector('.spinner'), 'a pending confirm shows a spinner').not.toBeNull()
-
-    pendingScan.resolve({ previewId: 'preview-1' })
-    await flushMicrotasks()
-
-    expect(onConfirm).toHaveBeenCalledTimes(1)
-  })
-
-  it('Cancel during a pending confirm leaves the scan preview alone', async () => {
-    // A confirm waits on the preview id, which gives us a real in-flight confirm to
-    // fire Cancel against.
-    const pendingScan = deferred<{ previewId: string }>()
-    startScanPreviewMock.mockReturnValue(pendingScan.promise)
-
-    const onConfirm = vi.fn<ConfirmFn>()
-    const onCancel = vi.fn()
-    const target = mountDialog({ onConfirm, onCancel })
-    await flushMicrotasks()
-    confirmButton(target).click()
-    await flushMicrotasks()
-    expect(onConfirm).not.toHaveBeenCalled()
-
-    // The footer's Cancel goes inert alongside the confirm button, so its click alone
-    // would prove nothing.
-    expect(cancelButton(target).disabled, 'Cancel reads as unavailable while a confirm is pending').toBe(true)
-    cancelButton(target).click()
-
-    // The × stays live whatever the footer does (Escape lands on the same handler), so
-    // it's the route the `confirmed` guard in `handleCancel` actually has to hold.
-    closeButton(target).click()
-    await flushMicrotasks()
-
-    // Freeing here pulls the preview out from under the pending dispatch, and the
-    // progress dialog then opens onto a cancelled preview.
-    expect(cancelScanPreviewMock, 'a confirmed dialog must not free its preview').not.toHaveBeenCalled()
-    expect(onCancel, 'the confirm already committed; Cancel is a no-op').not.toHaveBeenCalled()
 
     pendingScan.resolve({ previewId: 'preview-1' })
     await flushMicrotasks()
