@@ -21,7 +21,9 @@
 //!   path through a symlinked folder, another letter case on a case-insensitive
 //!   volume, and a firmlink twin (`/System/Volumes/Data/Users`). `lstat`, so a
 //!   symlink POINTING AT the home folder stays deletable: removing it removes
-//!   the link, never the folder.
+//!   the link, never the folder. A source's own `lstat` runs only when its parent
+//!   folder (one `stat` per distinct parent) is a folder above the home
+//!   (`ParentVerdicts`), so 200,000 siblings cost one `stat`.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -29,7 +31,9 @@ use super::Operations;
 use super::mutation_error::MutationError;
 use super::types::{HomeFolderAction, HomeFolderRelation, WriteOperationError};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::file_identity::FileId;
+use cmdr_fs::file_identity::{FileId, Follow};
+
+mod platform;
 
 /// A source that names the home folder, or a folder holding it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,9 +69,11 @@ impl Operations {
     }
 
     /// The typed refusal `action` on `sources` (on `volume_id`) would meet for the
-    /// home folder's sake, or `None` when it may go ahead. Cheap: a lexical
-    /// compare, plus an `lstat` per source and a `stat` per folder above the home
-    /// on the local disk. The frontend asks it before any confirm UI renders.
+    /// home folder's sake, or `None` when it may go ahead. A lexical compare per
+    /// source, plus on the local disk a `stat` per folder above the home, a `stat`
+    /// per distinct parent, and an `lstat` per source whose parent is a folder above
+    /// the home. Blocking: the app asks it off the main thread. The frontend asks it
+    /// before any confirm UI renders.
     pub fn home_folder_guard(
         &self,
         volume_id: &str,
@@ -117,6 +123,7 @@ fn typed_home_hit(home: &AppPath, source: &AppPath) -> Option<HomeFolderHit> {
 pub(crate) fn home_folder_hit(home: &Path, sources: &[PathBuf], on_disk: bool) -> Option<HomeFolderHit> {
     let lexical_home = lexical(&without_verbatim(home));
     let identities = on_disk.then(|| HomeIdentities::of(home));
+    let mut parents = ParentVerdicts::new();
 
     sources.iter().find_map(|source| {
         // A typed source crosses down verbatim on Windows (`\\?\D:\…`), the home folder
@@ -129,7 +136,10 @@ pub(crate) fn home_folder_hit(home: &Path, sources: &[PathBuf], on_disk: bool) -
         } else if lexical_home.starts_with(&lexical_source) {
             Some(HomeFolderRelation::HoldsHome)
         } else {
-            identities.as_ref().and_then(|ids| ids.relation_of(&expanded))
+            identities
+                .as_ref()
+                .filter(|ids| parents.may_hold(ids, &expanded))
+                .and_then(|ids| ids.relation_of(&expanded))
         }?;
         Some(HomeFolderHit {
             path: crate::wire_paths::engine_text(&expanded),
@@ -203,7 +213,9 @@ fn lexical(path: &Path) -> PathBuf {
 
 /// The file ids of the home folder and of every folder above it, under each
 /// spelling the disk gives it. Empty where the OS gives no file id, which leaves
-/// the lexical check alone.
+/// the lexical check alone. Every id here is read BY PATH (`FileId::at`): `std`'s
+/// metadata carries none on Windows, where reading it off a `Metadata` left the
+/// whole identity check silently off.
 struct HomeIdentities {
     home: Vec<FileId>,
     holders: Vec<FileId>,
@@ -212,16 +224,16 @@ struct HomeIdentities {
 impl HomeIdentities {
     fn of(home: &Path) -> Self {
         let canonical = std::fs::canonicalize(home).unwrap_or_else(|_| lexical(home));
-        let twin = data_volume_twin(&canonical);
+        let twin = platform::data_volume_twin(&canonical);
         let spellings: Vec<PathBuf> = std::iter::once(canonical).chain(twin).collect();
         let mut home_ids = Vec::new();
         let mut holders = Vec::new();
         for spelling in &spellings {
-            if let Some(id) = identity(std::fs::metadata(spelling)) {
+            if let Some(id) = FileId::at(spelling, Follow::Links) {
                 home_ids.push(id);
             }
             for ancestor in spelling.ancestors().skip(1) {
-                if let Some(id) = identity(std::fs::metadata(ancestor)) {
+                if let Some(id) = FileId::at(ancestor, Follow::Links) {
                     holders.push(id);
                 }
             }
@@ -232,10 +244,17 @@ impl HomeIdentities {
         }
     }
 
+    /// Whether `folder` (followed, as a path through it is) is a folder above the home
+    /// folder, under any spelling. A `stat` that fails answers `true`: the doubt goes to
+    /// the per-source check.
+    fn holds_home(&self, folder: &Path) -> bool {
+        FileId::at(folder, Follow::Links).is_none_or(|id| self.holders.contains(&id))
+    }
+
     fn relation_of(&self, source: &Path) -> Option<HomeFolderRelation> {
-        // `lstat`: a symlink to the home folder is its own file, and deleting it
-        // removes only the link.
-        let id = identity(std::fs::symlink_metadata(source))?;
+        // The link itself (`lstat`): a symlink to the home folder is its own file, and
+        // deleting it removes only the link.
+        let id = FileId::at(source, Follow::NotLinks)?;
         if self.home.contains(&id) {
             Some(HomeFolderRelation::IsHome)
         } else if self.holders.contains(&id) {
@@ -246,26 +265,47 @@ impl HomeIdentities {
     }
 }
 
-/// macOS: `/System/Volumes/Data` is the data volume's own root, and `/Users`
-/// lives on it through a firmlink. Its folders above `/Users` aren't ancestors of
-/// `/Users/me` by any path, yet deleting them deletes the home folder. `None`
-/// elsewhere.
-fn data_volume_twin(canonical: &Path) -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let relative = canonical.strip_prefix("/").ok()?;
-        // allowed-std-join: the home folder's native path
-        Some(Path::new("/System/Volumes/Data").join(relative))
-    }
-    #[cfg(any(target_os = "linux", target_os = "windows", target_family = "wasm"))]
-    {
-        let _ = canonical;
-        None
-    }
+/// Which parent folders can hold a source that is (or holds) the home folder, asked
+/// once per distinct parent: a source of 200,000 siblings costs one `stat`, not
+/// 200,000 `lstat`s on the main path (#1948, 5 s at 200k).
+///
+/// Why one parent answers for its children: a folder that IS the home folder has a
+/// folder above the home as its parent, and a folder HOLDING it has one too (`/` has
+/// no parent and is caught lexically). A folder has one parent, as folders aren't hard
+/// linked (APFS, HFS+, ext4, NTFS), so a child of any other folder is never either.
+/// The parent is compared by identity, `stat` followed, so a symlinked, case-folded,
+/// or firmlinked spelling of it still qualifies.
+///
+/// ❌ Not where `platform::FOLDER_HAS_ONE_PARENT` is false (Linux: a bind mount shows
+/// the home folder, or a folder above it, at an unrelated path with the same identity,
+/// under a parent that holds nothing). There every source keeps its own `lstat`.
+struct ParentVerdicts {
+    by_parent: std::collections::HashMap<PathBuf, bool>,
 }
 
-fn identity(meta: std::io::Result<std::fs::Metadata>) -> Option<FileId> {
-    FileId::of(&meta.ok()?)
+impl ParentVerdicts {
+    fn new() -> Self {
+        Self {
+            by_parent: std::collections::HashMap::new(),
+        }
+    }
+
+    /// Whether `source`'s own identity is worth an `lstat`.
+    fn may_hold(&mut self, identities: &HomeIdentities, source: &Path) -> bool {
+        if !platform::FOLDER_HAS_ONE_PARENT {
+            return true;
+        }
+        // No file name (a trailing `..`): its parent isn't the folder above it.
+        let (Some(parent), Some(_)) = (source.parent(), source.file_name()) else {
+            return true;
+        };
+        if let Some(&verdict) = self.by_parent.get(parent) {
+            return verdict;
+        }
+        let verdict = identities.holds_home(parent);
+        self.by_parent.insert(parent.to_path_buf(), verdict);
+        verdict
+    }
 }
 
 #[cfg(test)]

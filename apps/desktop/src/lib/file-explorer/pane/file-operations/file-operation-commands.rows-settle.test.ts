@@ -256,7 +256,12 @@ describe('openTransferDialog: Enter or Escape pressed while the press waits', ()
   })
 
   it("drops the held key when the home-folder guard refuses, so it can't answer the alert", async () => {
-    buildFromCursorSpy.mockResolvedValue({ operationType: 'move', sourcePaths: ['/Users/me'], sourceVolumeId: 'root' })
+    buildFromCursorSpy.mockResolvedValue({
+      operationType: 'move',
+      sourcePaths: ['/Users/me'],
+      sourceVolumeId: 'root',
+      folderCount: 1,
+    })
     homeGuardSpy.mockResolvedValue({ type: 'home_folder', path: '/Users/me', relation: 'isHome', action: 'move' })
     const access = buildAccess({ focusedPane: 'left', volumes: [volume()] })
     const dialogs = buildDialogs()

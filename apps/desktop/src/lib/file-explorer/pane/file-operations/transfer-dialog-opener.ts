@@ -120,6 +120,8 @@ export function createTransferDialogOpener(
         volumeId: props.sourceVolumeId,
         action: 'move' as const,
         mcpRequestId: trigger.mcpRequestId,
+        // Both builders this opener uses count kinds from the rows, so the count is exact.
+        holdsFolders: props.folderCount > 0,
       }
       if (!(await passesHomeFolderGuard(dialogs, request))) return false
     }

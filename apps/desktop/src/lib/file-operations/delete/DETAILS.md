@@ -77,6 +77,9 @@ Deleting, trashing, moving, or renaming the person's own home folder, or a folde
   editor (`rename-flow.svelte.ts`'s `activateWhenNotHome`, which waits for the answer; a file opens at once). Refused,
   the error dialog opens in the confirm dialog's place (`DialogState.showHomeFolderRefusal`), or an MCP request gets a
   typed `homeFolder` refusal. So the confirm view never renders, and no Enter can act before the answer.
+- **Files alone skip the question** (`holdsFolders: false`): a file is never the home folder, and a symlink to it isn't
+  refused either. Only the openers whose rows carry real kinds pass it (the listing and search-results delete and move
+  openers); a drop's kinds can be unknown, so it always asks. At 200,000 files the question cost seconds (#1948).
 - **The words** are `errors.write.homeFolder*` (one family per action: `homeFolder` for delete, `homeFolderMove`,
   `homeFolderRename`), built by `homeFolderMessage` (`../transfer/transfer-error-messages.ts`), the same the error
   dialog shows when a start skipped every dialog (MCP, an AI suggestion). The path renders in `<code>`, escaped. An

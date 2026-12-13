@@ -1227,9 +1227,12 @@ export const commands = {
    *  The refusal a delete, move, or rename of `sources` would meet for the person's
    *  own home folder's sake, or `None` when it may go ahead (`cmdr-operations`'
    *  `home_folder.rs`). Asked before a confirm dialog or the rename editor opens,
-   *  so no confirm UI ever shows for one the engine would refuse. Cheap: a path
-   *  compare plus a few `stat`s. Before `install` there's no engine, so nothing
-   *  to refuse with yet; the start itself refuses then. A `..` row refuses.
+   *  so no confirm UI ever shows for one the engine would refuse. A path compare
+   *  per source plus a `stat` per distinct parent folder, off the main thread: at
+   *  200,000 sources the sync version held it 5 s (#1948). Before `install` there's
+   *  no engine, so nothing to refuse with yet; the start itself refuses then. A `..`
+   *  row refuses. A timeout or a spent budget answers `None`: the start refuses the
+   *  same way, so a lost answer only costs the early word.
    */
   checkHomeFolderGuard: (sources: string[], volumeId: string | null, action: HomeFolderAction) =>
     __TAURI_INVOKE<
