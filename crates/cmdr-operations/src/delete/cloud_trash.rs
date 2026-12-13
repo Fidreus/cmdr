@@ -217,8 +217,8 @@ impl SiblingResolver {
         Some(resolved_parent.as_ref()?.join(name))
     }
 
-    /// How many distinct parents were resolved on disk.
-    #[cfg(test)]
+    /// How many distinct parents were resolved on disk (the macOS-only tests read it).
+    #[cfg(all(test, target_os = "macos"))]
     fn parents_resolved(&self) -> usize {
         self.parents.len()
     }
