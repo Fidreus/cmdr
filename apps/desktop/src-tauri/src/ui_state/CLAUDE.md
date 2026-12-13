@@ -3,8 +3,8 @@
 What the UI knows, mirrored for the backend. The frontend and the listing and write hosts push in; tools and `cmdr://`
 resources read.
 
-- `pane_state.rs`: each pane's tabs, listing window, cursor, and selection. `pane_selection.rs`: that selection as rows
-  or "a range except these" (⌘A at 200k rows is a few numbers); readers ask `len` / `contains` / `iter_within`, ❌ never
+- `pane_state.rs`: each pane's tabs, listing window, cursor, and selection. `cmdr_listing::PaneSelection`: that
+  selection as rows or "a range except these" (⌘A at 200k rows is a few numbers); readers ask `len` / `contains` / `iter_within`, ❌ never
   expand it.
 - `dialog_state.rs`: which soft dialogs are open, plus the known-dialog list.
 - `archive_password.rs`: what the encrypted-archive prompt is asking, so `unlock` can answer it.

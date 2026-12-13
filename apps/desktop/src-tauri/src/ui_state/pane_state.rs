@@ -3,7 +3,7 @@
 //! Stores the current state of both panes so MCP tools can access it.
 
 use crate::ignore_poison::RwLockIgnorePoison;
-pub use crate::ui_state::pane_selection::PaneSelection;
+pub use cmdr_listing::PaneSelection;
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -108,7 +108,7 @@ pub struct PaneState {
     /// 0-based.
     pub cursor_index: usize,
     pub view_mode: String,
-    /// The selected rows, in the shape the frontend found shorter (`pane_selection.rs`).
+    /// The selected rows, in the shape the frontend found shorter (`cmdr_listing::PaneSelection`).
     #[serde(default)]
     pub selection: PaneSelection,
     #[serde(default)]

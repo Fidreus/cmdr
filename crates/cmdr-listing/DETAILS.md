@@ -595,7 +595,7 @@ at `i` GOES. Applying the un-inverted permutation scrambles the whole listing wi
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 42 root promises, 49 `Listings` methods, one public module (`host`), and 20
+`index-crate-isolation` holds this crate to 43 root promises, 49 `Listings` methods, one public module (`host`), and 20
 public items inside it. The numbers are exactly what the crate exposes, with no headroom, so an addition has to be
 argued for. Everything counted exists for a named caller:
 
@@ -603,8 +603,11 @@ argued for. Everything counted exists for a named caller:
   are two of the 48 methods), `ListingId`, `ListingRequest`, and the `host` module.
 - **Named arguments** (root): `PaneMarks` (a pane's cursor and selection, for `resort`, `set_include_hidden`, and
   `set_name_filter_guarded`), `RowSpan` (`file_range`'s start and count), and `OnNoMatch` (the quick filter's refusal).
-  Each replaces a confusable positional `usize` or `bool` pair; the IPC commands keep their wire params and build them
-  at the boundary, so `bindings.ts` doesn't move.
+  `PaneSelection` (the 43rd root promise, #1969) is a pane's selection as rows or "every row in a range except these",
+  in the sender's row numbers: `stats` takes it, and the app's pane-state mirror and Services push carry it, so ⌘A plus
+  a deselection travels as a range and its exceptions, never 200k indices. It lives here rather than in the app so the
+  stats tally walks the range without the app expanding it. Each replaces a confusable positional `usize` or `bool`
+  pair; the IPC commands keep their wire params and build them at the boundary, so `bindings.ts` doesn't move.
 - **A pane opening, reading, and closing a listing** (the IPC pass-throughs in `commands/file_system/listing.rs`): the
   `start` / `cancel` / `end` / `keep_alive` methods, the 14 row-space reads (`file_range` through `with_rows`, plus
   `compare_directories` and `fuzzy_find_first_match`), the five pane settings (`resort`, `set_include_hidden`,

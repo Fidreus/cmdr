@@ -7,6 +7,7 @@ import {
   type CompareDirectoriesResult,
   type Initiator,
   type NameFilterResult,
+  type PaneSelection,
   type RowBeside,
 } from '#lib/ipc/bindings.js'
 import type {
@@ -399,20 +400,19 @@ export const refreshListingIndexSizes = unwrapVoidIpc(() => commands.refreshList
 
 /**
  * Gets statistics about a cached listing.
- * Returns total file/dir counts and sizes. If selectedIndices is provided,
- * also returns statistics for the selected items.
+ * Returns total file/dir counts and sizes. If `selection` is given, also returns
+ * statistics for the selected rows.
  * @param listingId - The listing ID from listDirectoryStart.
  * @param includeHidden - Whether to include hidden files in calculations.
- * @param selectedIndices - Optional indices of selected files to calculate selection stats.
- * @param allSelected - Every row is selected: the selection's stats are the totals, no indices shipped.
+ * @param selection - The selection in BACKEND rows (`toBackendSelection`), in the shape
+ *   `IndexSelection.toMirror()` chose: ⌘A plus some deselections is a range and its exceptions.
  */
 export async function getListingStats(
   listingId: string,
   includeHidden: boolean,
-  selectedIndices?: number[],
-  allSelected?: boolean,
+  selection?: PaneSelection,
 ): Promise<ListingStats> {
-  const res = await commands.getListingStats(listingId, includeHidden, selectedIndices ?? null, allSelected ?? null)
+  const res = await commands.getListingStats(listingId, includeHidden, selection ?? null)
   if (res.status === 'error') throwListingLookupError(res.error)
   return res.data
 }

@@ -11,7 +11,7 @@ use crate::fuzzy_jump::FuzzyJumpError;
 use crate::listing_id::ListingId;
 use crate::stats::ListingStats;
 use crate::visible_rows::VisibleRows;
-use crate::{DeleteSelection, ListingLookupError, RowBeside, RowSpan, SelectionSnapshot};
+use crate::{DeleteSelection, ListingLookupError, PaneSelection, RowBeside, RowSpan, SelectionSnapshot};
 
 use super::Listings;
 
@@ -68,12 +68,12 @@ impl Listings {
         self.inner.get_file_at(id.as_str(), row, include_hidden)
     }
 
-    /// The pane's totals, and the selection's when `selected` names rows.
+    /// The pane's totals, and the selection's when `selected` is given (in backend rows).
     pub fn stats(
         &self,
         id: &ListingId,
         include_hidden: bool,
-        selected: Option<&[usize]>,
+        selected: Option<&PaneSelection>,
     ) -> Result<ListingStats, ListingLookupError> {
         self.inner.get_listing_stats(id.as_str(), include_hidden, selected)
     }

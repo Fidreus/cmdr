@@ -1,6 +1,7 @@
 //! Tests for `get_listing_stats()`: total/visible counts, sizes, and selection sums.
 
 use super::testing::{TestEngine, TestListing, TestListingGuard};
+use crate::PaneSelection;
 use cmdr_fs::entry::FileEntry;
 
 /// Creates a test entry with configurable sizes.
@@ -123,7 +124,7 @@ fn test_stats_with_selection() {
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[0, 2]))
+        .get_listing_stats(listing.id(), true, Some(&PaneSelection::rows([0, 2])))
         .unwrap();
 
     // Totals cover all entries
@@ -189,7 +190,7 @@ fn test_stats_selection_with_out_of_bounds_index_is_ignored() {
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[0, 99]))
+        .get_listing_stats(listing.id(), true, Some(&PaneSelection::rows([0, 99])))
         .unwrap();
 
     // Only the valid index should be counted
@@ -215,7 +216,7 @@ fn an_entry_without_an_on_disk_size_counts_its_content_size_toward_the_physical_
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[1, 2]))
+        .get_listing_stats(listing.id(), true, Some(&PaneSelection::rows([1, 2])))
         .unwrap();
 
     assert_eq!(stats.total_physical_size, 7 + 7 + 9);
@@ -237,7 +238,7 @@ fn a_selection_of_dataless_files_stays_within_the_folders_smart_total() {
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[1, 2]))
+        .get_listing_stats(listing.id(), true, Some(&PaneSelection::rows([1, 2])))
         .unwrap();
 
     assert_eq!(stats.selected_smart_size, Some(1_000_000));
@@ -257,7 +258,13 @@ fn a_row_named_twice_in_the_selection_counts_once() {
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[0, 0, 0, 1]))
+        .get_listing_stats(
+            listing.id(),
+            true,
+            Some(&PaneSelection::Rows {
+                indices: vec![0, 0, 0, 1],
+            }),
+        )
         .unwrap();
 
     assert_eq!(stats.selected_files, Some(2));
@@ -277,7 +284,7 @@ fn test_stats_entries_without_sizes() {
     let stats = listing
         .engine()
         .inner
-        .get_listing_stats(listing.id(), true, Some(&[0, 1]))
+        .get_listing_stats(listing.id(), true, Some(&PaneSelection::rows([0, 1])))
         .unwrap();
 
     assert_eq!(stats.total_dirs, 1);
@@ -286,4 +293,51 @@ fn test_stats_entries_without_sizes() {
     assert_eq!(stats.total_physical_size, 0);
     assert_eq!(stats.selected_size, Some(0));
     assert_eq!(stats.selected_physical_size, Some(0));
+}
+
+/// ⌘A, then one row deselected: the frontend sends "every row in a range except these", and the
+/// selection's numbers come from the range without the frontend naming each row (#1969).
+#[test]
+fn a_range_minus_exceptions_counts_every_row_in_it_but_the_exceptions() {
+    let entries = vec![
+        make_entry("dir", true, Some(1_000), Some(1_000)),
+        make_entry("a.txt", false, Some(10), Some(10)),
+        make_entry("b.txt", false, Some(20), Some(20)),
+        make_entry("c.txt", false, Some(40), Some(40)),
+    ];
+    let listing = insert_test_listing("stats-range", entries);
+    let stats = |selection: PaneSelection| {
+        listing
+            .engine()
+            .inner
+            .get_listing_stats(listing.id(), true, Some(&selection))
+            .unwrap()
+    };
+
+    let all_but_b = stats(PaneSelection::Range {
+        start: 0,
+        end: 4,
+        except: vec![2],
+    });
+    assert_eq!(all_but_b.selected_dirs, Some(1));
+    assert_eq!(all_but_b.selected_files, Some(2));
+    assert_eq!(all_but_b.selected_size, Some(1_050));
+
+    // A range past the last row, or exceptions outside it and named twice, count only real rows once.
+    let tail = stats(PaneSelection::Range {
+        start: 1,
+        end: 99,
+        except: vec![3, 3, 0, 50],
+    });
+    assert_eq!(tail.selected_dirs, Some(0));
+    assert_eq!(tail.selected_files, Some(2));
+    assert_eq!(tail.selected_size, Some(30));
+
+    let whole = stats(PaneSelection::Range {
+        start: 0,
+        end: 4,
+        except: vec![],
+    });
+    assert_eq!(whole.selected_files, Some(whole.total_files));
+    assert_eq!(whole.selected_size, Some(whole.total_size));
 }

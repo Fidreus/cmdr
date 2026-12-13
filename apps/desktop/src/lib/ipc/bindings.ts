@@ -2369,19 +2369,40 @@ export const commands = {
       stripped: string
     } | null>('destination_root_echo', { destVolumeId, destPath }),
   /**
-   *  Returns total file/dir counts and sizes, plus selection stats if `selected_indices` is given.
+   *  Returns total file/dir counts and sizes, plus selection stats if `selection` is given.
    *
-   *  `all_selected` stands for "every row is selected" (the pane's ⌘A), so a select-all over
-   *  200k rows ships a flag rather than 200k indices; the selection's numbers are the totals.
+   *  `selection` is in backend rows and in the shape the frontend found shorter
+   *  (`cmdr_listing::PaneSelection`), so ⌘A over 200k rows, with or without some rows taken
+   *  out since, ships a range and its exceptions rather than 200k indices (#1969).
    */
   getListingStats: (
     listingId: string,
     includeHidden: boolean,
-    selectedIndices: number[] | null,
-    allSelected: boolean | null,
+    selection:
+      // Exactly these rows.
+      | {
+          kind: 'rows'
+          // The selected rows; ascending and unique once `normalized`.
+          indices: number[]
+        }
+      /**
+       *  Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
+       *  then some rows deselected). `except` is ascending, unique, and inside the range once
+       *  `normalized`.
+       */
+      | {
+          kind: 'range'
+          // The range's first row.
+          start: number
+          // One past the range's last row.
+          end: number
+          // The rows in the range that aren't selected.
+          except: number[]
+        }
+      | null,
   ) =>
     typedError<ListingStats, ListingLookupError>(
-      __TAURI_INVOKE('get_listing_stats', { listingId, includeHidden, selectedIndices, allSelected }),
+      __TAURI_INVOKE('get_listing_stats', { listingId, includeHidden, selection }),
     ),
   /**
    *  Re-enriches cached listing entries with fresh drive index data.
@@ -15905,15 +15926,15 @@ export type ListingStats = {
   totalPhysicalSize: number
   // Total of each row's "smart" size.
   totalSmartSize: number
-  // Present only if `selected_indices` was provided.
+  // Present only if a selection was given.
   selectedFiles: number | null
-  // Present only if `selected_indices` was provided.
+  // Present only if a selection was given.
   selectedDirs: number | null
-  // Content size of the selected rows. Present only if `selected_indices` was provided.
+  // Content size of the selected rows. Present only if a selection was given.
   selectedSize: number | null
-  // On-disk size of the selected rows. Present only if `selected_indices` was provided.
+  // On-disk size of the selected rows. Present only if a selection was given.
   selectedPhysicalSize: number | null
-  // "Smart" size of the selected rows. Present only if `selected_indices` was provided.
+  // "Smart" size of the selected rows. Present only if a selection was given.
   selectedSmartSize: number | null
 }
 
@@ -19475,16 +19496,28 @@ export type PaneListing =
   // The pane shows an error screen for this folder (`recentErrors` says why).
   | 'error'
 
-// Which rows of a pane are selected, in the pane's GLOBAL row numbers (`..` included).
+// Which rows of a pane are selected, in the sender's row numbers (see the module doc).
 export type PaneSelection =
   // Exactly these rows.
-  | { kind: 'rows'; indices: number[] }
+  | {
+      kind: 'rows'
+      // The selected rows; ascending and unique once `normalized`.
+      indices: number[]
+    }
   /**
    *  Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
    *  then some rows deselected). `except` is ascending, unique, and inside the range once
    *  `normalized`.
    */
-  | { kind: 'range'; start: number; end: number; except: number[] }
+  | {
+      kind: 'range'
+      // The range's first row.
+      start: number
+      // One past the range's last row.
+      end: number
+      // The rows in the range that aren't selected.
+      except: number[]
+    }
 
 // Which pane a header menu was opened over.
 export type PaneSide = 'left' | 'right'
@@ -19498,7 +19531,7 @@ export type PaneState = {
   // 0-based.
   cursorIndex: number
   viewMode: string
-  // The selected rows, in the shape the frontend found shorter (`pane_selection.rs`).
+  // The selected rows, in the shape the frontend found shorter (`cmdr_listing::PaneSelection`).
   selection?: PaneSelection
   sortField?: string
   sortOrder?: string
@@ -23332,9 +23365,8 @@ export type SelectedRows =
   | {
       kind: 'listing'
       listingId: string
-      indices: number[]
-      // Every row is selected (⌘A); `indices` is then empty and ignored.
-      allSelected: boolean
+      // Backend rows, in the shape the frontend found shorter (`toBackendSelection`).
+      selection: PaneSelection
       includeHidden: boolean
       sequence: number
     }

@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vite
 import { flushSync } from 'svelte'
 import { toCanonical, type CanonicalPath } from '#lib/path/canonical.js'
 import type { SearchSnapshot } from '#lib/search/snapshot-store.svelte.js'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 
 const { ipc, listUtils, announceSpy } = vi.hoisted<{
   ipc: { getFileAt: Mock; getListingStats: Mock; getSelectionEntries: Mock }
@@ -112,6 +113,7 @@ describe('createSelectionInfoFeed', () => {
       isSearchResultsView?: boolean
       searchSnapshot?: SearchSnapshot | undefined
       selectedIndices?: number[]
+      mirrorSelection?: PaneSelection
       sequence?: number
     } = {},
   ) {
@@ -143,6 +145,8 @@ describe('createSelectionInfoFeed', () => {
         getSearchSnapshot: () => searchSnapshot,
         getSelectedIndices: () => selectedIndices,
         getSelectionSize: () => selectedIndices.length,
+        getMirrorSelection: () =>
+          opts.mirrorSelection ?? { kind: 'rows', indices: [...selectedIndices].sort((a, b) => a - b) },
         syncMcp,
         onCursorRow,
         getLastSequence: () => sequence,
@@ -318,7 +322,24 @@ describe('createSelectionInfoFeed', () => {
     it('converts selected indices to backend indices across the `..` row', async () => {
       const { feed } = create({ hasParent: true, selectedIndices: [1, 2, 4] })
       await feed.fetchStats()
-      expect(ipc.getListingStats).toHaveBeenCalledWith('listing-1', true, [0, 1, 3])
+      expect(ipc.getListingStats).toHaveBeenCalledWith('listing-1', true, { kind: 'rows', indices: [0, 1, 3] })
+    })
+
+    it('sends ⌘A plus one deselection as a range and one exception, not every index (#1969)', async () => {
+      // 200k files under a `..` row, all selected, then row 7 taken out.
+      const { feed } = create({
+        hasParent: true,
+        mirrorSelection: { kind: 'range', start: 0, end: 200_001, except: [0, 7] },
+      })
+      await feed.fetchStats()
+      expect(ipc.getListingStats).toHaveBeenCalledWith('listing-1', true, {
+        kind: 'range',
+        start: 0,
+        end: 200_000,
+        except: [6],
+      })
+      const sent = ipc.getListingStats.mock.calls[0][2] as PaneSelection
+      expect(JSON.stringify(sent).length).toBeLessThan(100)
     })
 
     it('clears stats when the pane has no listing', async () => {

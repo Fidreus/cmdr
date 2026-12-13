@@ -117,9 +117,11 @@ fallback contract, and the snapshot-pane note.
 - **All-except shape**: `selectAll` stores `[start, end)` minus `skip` (overlay rows) minus `excluded` (deselected
   since), so it's O(1) at any size; invert of an empty selection takes the same path. Adding an index outside the range
   turns it back into an explicit set. `isAllSelected` is `size === selectable count`, O(1) either way.
-- **`allSelected` on the wire**: when `isAllSelected`, the stats IPC (`get_listing_stats`' `all_selected`), the Services
-  push (`SelectedRows::Listing.all_selected`), and the re-sort / hidden-files resync carry the flag and skip the index
-  copy. The MCP pane mirror still ships every index (a 300 ms debounce; its Rust readers all take a list).
+- **The selection on the wire**: the MCP pane mirror, the stats IPC (`get_listing_stats`' `selection`), and the Services
+  push (`SelectedRows::Listing.selection`) carry `IndexSelection.toMirror()`'s shape (`PaneSelection`: a range minus
+  exceptions, or the rows, whichever is shorter; the latter two in backend rows via `toBackendSelection`), so ⌘A plus
+  any deselections costs a few numbers (#1969). The re-sort / hidden-files resync still carry an `allSelected` flag when
+  `isAllSelected`, and every index otherwise.
 - **Draft reads are untracked**: a gesture that reads the selection (`toggleAt`'s `has`) inside an effect subscribes to
   nothing, and the bump writes from a plain counter, so it never reads its own signal.
 - **Views take `SelectionReader`** (`size`, `has`, iterable), which a plain `Set` satisfies, so view tests pass a `Set`.

@@ -80,3 +80,5 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "test-util"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 # The stall probe's symlink cells need a real directory to resolve through.
 tempfile = "3"
+# `PaneSelection` pins the JSON shapes the frontend sends.
+serde_json = "1"

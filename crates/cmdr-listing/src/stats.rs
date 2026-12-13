@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Inner;
 use crate::ListingLookupError;
+use crate::PaneSelection;
 use crate::visible_rows::VisibleRows;
 
 /// Statistics about a directory listing.
@@ -26,31 +27,31 @@ pub struct ListingStats {
     pub total_physical_size: u64,
     /// Total of each row's "smart" size.
     pub total_smart_size: u64,
-    /// Present only if `selected_indices` was provided.
+    /// Present only if a selection was given.
     pub selected_files: Option<usize>,
-    /// Present only if `selected_indices` was provided.
+    /// Present only if a selection was given.
     pub selected_dirs: Option<usize>,
-    /// Content size of the selected rows. Present only if `selected_indices` was provided.
+    /// Content size of the selected rows. Present only if a selection was given.
     pub selected_size: Option<u64>,
-    /// On-disk size of the selected rows. Present only if `selected_indices` was provided.
+    /// On-disk size of the selected rows. Present only if a selection was given.
     pub selected_physical_size: Option<u64>,
-    /// "Smart" size of the selected rows. Present only if `selected_indices` was provided.
+    /// "Smart" size of the selected rows. Present only if a selection was given.
     pub selected_smart_size: Option<u64>,
 }
 
 impl Inner {
     /// Gets statistics about a cached listing.
     ///
-    /// Returns total file/dir counts and sizes. If `selected_indices` is provided,
-    /// also returns statistics for the selected items.
+    /// Returns total file/dir counts and sizes. If `selected` is given, also returns
+    /// statistics for the selected rows.
     pub(crate) fn get_listing_stats(
         &self,
         listing_id: &str,
         include_hidden: bool,
-        selected_indices: Option<&[usize]>,
+        selected: Option<&PaneSelection>,
     ) -> Result<ListingStats, ListingLookupError> {
         self.with_listing(listing_id, |listing| {
-            listing_stats(listing.rows(include_hidden), selected_indices)
+            listing_stats(listing.rows(include_hidden), selected)
         })
     }
 }
@@ -75,26 +76,13 @@ impl Tally {
 }
 
 /// The counting half of `get_listing_stats`, over one snapshot of the pane's rows.
-fn listing_stats(visible: VisibleRows<'_>, selected_indices: Option<&[usize]>) -> ListingStats {
+fn listing_stats(visible: VisibleRows<'_>, selected: Option<&PaneSelection>) -> ListingStats {
     let mut total = Tally::default();
     for entry in visible.iter() {
         total.add(entry);
     }
 
-    let selected = selected_indices.map(|indices| {
-        // A row counts once however often it's named, so the selection stays a subset of
-        // the total (#1357). A bitmap over the rows: one pass, no sort.
-        let mut seen = vec![false; visible.len()];
-        let mut selected = Tally::default();
-        for &idx in indices {
-            let Some(entry) = visible.get(idx) else { continue };
-            if std::mem::replace(&mut seen[idx], true) {
-                continue;
-            }
-            selected.add(entry);
-        }
-        selected
-    });
+    let selected = selected.map(|selection| selection_tally(&visible, selection));
 
     ListingStats {
         total_files: total.files,
@@ -108,4 +96,41 @@ fn listing_stats(visible: VisibleRows<'_>, selected_indices: Option<&[usize]>) -
         selected_physical_size: selected.as_ref().map(|s| s.sizes.physical),
         selected_smart_size: selected.as_ref().map(|s| s.sizes.smart),
     }
+}
+
+/// The selected rows' tally. A row counts once however often it's named, so the selection
+/// stays a subset of the total (#1357): a bitmap over the rows, one pass, no sort, so an
+/// unnormalized selection from the wire is as safe as a normalized one. A range is walked
+/// row by row here, never expanded into a list.
+fn selection_tally(visible: &VisibleRows<'_>, selection: &PaneSelection) -> Tally {
+    let mut tally = Tally::default();
+    match selection {
+        PaneSelection::Rows { indices } => {
+            let mut seen = vec![false; visible.len()];
+            for &idx in indices {
+                let Some(entry) = visible.get(idx) else { continue };
+                if !std::mem::replace(&mut seen[idx], true) {
+                    tally.add(entry);
+                }
+            }
+        }
+        PaneSelection::Range { start, end, except } => {
+            let end = (*end).min(visible.len());
+            let mut excluded = vec![false; end.saturating_sub(*start)];
+            for &idx in except {
+                if let Some(slot) = idx.checked_sub(*start).and_then(|i| excluded.get_mut(i)) {
+                    *slot = true;
+                }
+            }
+            for (offset, &skip) in excluded.iter().enumerate() {
+                if skip {
+                    continue;
+                }
+                if let Some(entry) = visible.get(start + offset) {
+                    tally.add(entry);
+                }
+            }
+        }
+    }
+    tally
 }

@@ -460,8 +460,7 @@ impl Demo {
             }
             "get_listing_stats" => {
                 let a: StatsArgs = parse(command, args)?;
-                let selected = a.selected_indices.as_deref();
-                answer(l.stats(&ListingId::new(a.listing_id), a.include_hidden, selected))
+                answer(l.stats(&ListingId::new(a.listing_id), a.include_hidden, a.selection.as_ref()))
             }
             "refresh_listing_index_sizes" => {
                 let a: IdArgs = parse(command, args)?;
@@ -783,5 +782,5 @@ struct FontIdArgs {
 struct StatsArgs {
     listing_id: String,
     include_hidden: bool,
-    selected_indices: Option<Vec<usize>>,
+    selection: Option<cmdr_listing::PaneSelection>,
 }

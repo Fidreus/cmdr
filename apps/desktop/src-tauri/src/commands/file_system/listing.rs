@@ -6,7 +6,7 @@ use cmdr_fs::entry::FileEntry;
 use cmdr_listing::{
     CompareDirectoriesError, CompareDirectoriesMode, CompareDirectoriesResult, DeleteSelection, DirectorySortMode,
     FuzzyJumpError, ListingId, ListingLookupError, ListingRequest, ListingStats, NameFilterResult, OnNoMatch,
-    PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
+    PaneMarks, PaneSelection, ResortResult, RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
 };
 use serde::{Deserialize, Serialize};
 use tokio::time::Duration;
@@ -617,37 +617,19 @@ async fn refresh_listing_within(listing_id: String, force: bool, wait: Duration)
     TimedOut { data: (), timed_out }
 }
 
-/// Returns total file/dir counts and sizes, plus selection stats if `selected_indices` is given.
+/// Returns total file/dir counts and sizes, plus selection stats if `selection` is given.
 ///
-/// `all_selected` stands for "every row is selected" (the pane's ⌘A), so a select-all over
-/// 200k rows ships a flag rather than 200k indices; the selection's numbers are the totals.
+/// `selection` is in backend rows and in the shape the frontend found shorter
+/// (`cmdr_listing::PaneSelection`), so ⌘A over 200k rows, with or without some rows taken
+/// out since, ships a range and its exceptions rather than 200k indices (#1969).
 #[tauri::command]
 #[specta::specta]
 pub async fn get_listing_stats(
     listing_id: String,
     include_hidden: bool,
-    selected_indices: Option<Vec<usize>>,
-    all_selected: Option<bool>,
+    selection: Option<PaneSelection>,
 ) -> Result<ListingStats, ListingLookupError> {
-    let id = ListingId::new(listing_id);
-    if all_selected.unwrap_or(false) {
-        return listings()
-            .stats(&id, include_hidden, None)
-            .map(with_everything_selected);
-    }
-    listings().stats(&id, include_hidden, selected_indices.as_deref())
-}
-
-/// The stats of a pane whose every row is selected: the selection's numbers are the totals.
-fn with_everything_selected(stats: ListingStats) -> ListingStats {
-    ListingStats {
-        selected_files: Some(stats.total_files),
-        selected_dirs: Some(stats.total_dirs),
-        selected_size: Some(stats.total_size),
-        selected_physical_size: Some(stats.total_physical_size),
-        selected_smart_size: Some(stats.total_smart_size),
-        ..stats
-    }
+    listings().stats(&ListingId::new(listing_id), include_hidden, selection.as_ref())
 }
 
 /// Re-enriches cached listing entries with fresh drive index data.
@@ -688,30 +670,3 @@ pub fn benchmark_log(message: String) {
 #[cfg(test)]
 #[path = "refresh_listing_test.rs"]
 mod refresh_listing_test;
-
-#[cfg(test)]
-mod all_selected_stats_tests {
-    use super::*;
-
-    #[test]
-    fn everything_selected_reports_the_totals_as_the_selection() {
-        let totals = ListingStats {
-            total_files: 200_000,
-            total_dirs: 3,
-            total_size: 10,
-            total_physical_size: 20,
-            total_smart_size: 30,
-            selected_files: None,
-            selected_dirs: None,
-            selected_size: None,
-            selected_physical_size: None,
-            selected_smart_size: None,
-        };
-        let stats = with_everything_selected(totals);
-        assert_eq!(stats.selected_files, Some(200_000));
-        assert_eq!(stats.selected_dirs, Some(3));
-        assert_eq!(stats.selected_size, Some(10));
-        assert_eq!(stats.selected_physical_size, Some(20));
-        assert_eq!(stats.selected_smart_size, Some(30));
-    }
-}

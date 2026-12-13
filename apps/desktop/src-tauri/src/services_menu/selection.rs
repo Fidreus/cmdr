@@ -5,10 +5,10 @@
 //! over" when the user picks a service. So the answer has to be readable from a
 //! lock the instant it's asked, which is what this module stores.
 //!
-//! The frontend pushes the CHEAP shape it already holds (a listing id plus the
-//! selected indices, or the `all_selected` flag after ⌘A), never the resolved paths:
-//! a select-all over a 500k-row folder is a flag and an id here, against 500k strings
-//! across IPC. The paths are read out of the listing cache only when a service
+//! The frontend pushes the CHEAP shape it already holds (a listing id plus a
+//! `PaneSelection`: the selected rows, or "every row in a range except these" after
+//! ⌘A), never the resolved paths: a select-all over a 500k-row folder, even with some
+//! rows taken out since, is a range and an id here, against 500k strings across IPC. The paths are read out of the listing cache only when a service
 //! actually asks, which happens once, at the click.
 //!
 //! Nothing here touches AppKit, so all of it is unit-testable.
@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::sync::RwLock;
 
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
+use cmdr_listing::PaneSelection;
 
 /// A pane's rows (app text) as the native files a service receives as file URLs. A row with
 /// no native file (a phone's, a server's) has nothing to hand over and drops out.
@@ -37,9 +38,8 @@ pub enum SelectedRows {
     /// would hand a service the neighbor.
     Listing {
         listing_id: String,
-        indices: Vec<usize>,
-        /// Every row is selected (⌘A); `indices` is then empty and ignored.
-        all_selected: bool,
+        /// Backend rows, in the shape the frontend found shorter (`toBackendSelection`).
+        selection: PaneSelection,
         include_hidden: bool,
         sequence: u64,
     },
@@ -83,7 +83,11 @@ static SELECTION: RwLock<Option<ServicesSelection>> = RwLock::new(None);
 static CONTEXT_TARGET: RwLock<Option<Vec<PathBuf>>> = RwLock::new(None);
 
 /// Replaces what the Services menu acts on. Called from the IPC push.
-pub fn set(selection: ServicesSelection) {
+pub fn set(mut selection: ServicesSelection) {
+    // Normalized once here, so the click-time expansion can trust the lists.
+    if let Some(SelectedRows::Listing { selection: rows, .. }) = selection.rows.as_mut() {
+        *rows = std::mem::take(rows).normalized();
+    }
     *SELECTION.write_ignore_poison() = Some(selection);
 }
 
@@ -132,36 +136,24 @@ pub fn resolve() -> Vec<PathBuf> {
     resolve_target(context_target.as_deref(), selection.as_ref(), |rows| match rows {
         SelectedRows::Listing {
             listing_id,
-            indices,
-            all_selected,
+            selection,
             include_hidden,
             sequence,
         } => {
-            let listings = crate::listing_host::listings();
-            let id = cmdr_listing::ListingId::new(listing_id.clone());
-            let rows = rows_to_resolve(indices, *all_selected, || {
-                listings
-                    .stats(&id, *include_hidden, None)
-                    .map(|stats| stats.total_files + stats.total_dirs)
-                    .unwrap_or(0)
-            });
-            listings
-                .selection_snapshot(&id, *include_hidden, &rows, *sequence)
+            // Expanded only here, at the click: the service needs every selected path anyway.
+            let rows = selection.to_indices();
+            crate::listing_host::listings()
+                .selection_snapshot(
+                    &cmdr_listing::ListingId::new(listing_id.clone()),
+                    *include_hidden,
+                    &rows,
+                    *sequence,
+                )
                 .map(|snapshot| native_rows(&snapshot.paths))
                 .unwrap_or_default()
         }
         SelectedRows::Paths { paths } => native_rows(paths),
     })
-}
-
-/// The backend rows a listing selection names: every row under `all_selected`, counted
-/// only then (at the click), else the pushed indices.
-fn rows_to_resolve(indices: &[usize], all_selected: bool, row_count: impl FnOnce() -> usize) -> Vec<usize> {
-    if all_selected {
-        (0..row_count()).collect()
-    } else {
-        indices.to_vec()
-    }
 }
 
 /// The right-clicked row wins while a context menu is up; otherwise Finder's rule
@@ -209,8 +201,7 @@ mod tests {
     fn listing(indices: &[usize]) -> SelectedRows {
         SelectedRows::Listing {
             listing_id: "listing-1".to_string(),
-            indices: indices.to_vec(),
-            all_selected: false,
+            selection: PaneSelection::rows(indices.iter().copied()),
             include_hidden: false,
             sequence: 0,
         }
@@ -219,20 +210,37 @@ mod tests {
     /// Stands in for the listing cache: index N becomes `/dir/N.txt`.
     fn fake_listing(rows: &SelectedRows) -> Vec<PathBuf> {
         match rows {
-            SelectedRows::Listing { indices, .. } => {
-                indices.iter().map(|i| PathBuf::from(format!("/dir/{i}.txt"))).collect()
-            }
+            SelectedRows::Listing { selection, .. } => selection
+                .to_indices()
+                .into_iter()
+                .map(|i| PathBuf::from(format!("/dir/{i}.txt")))
+                .collect(),
             SelectedRows::Paths { paths } => native_rows(paths),
         }
     }
 
     #[test]
-    fn a_select_all_names_every_row_counting_them_only_then() {
-        assert_eq!(rows_to_resolve(&[], true, || 4), vec![0, 1, 2, 3]);
+    fn a_select_all_minus_a_row_travels_as_a_range_and_lands_normalized() {
+        // ⌘A, then one row deselected: the push carries the range and one exception, and the
+        // store normalizes it so the click-time expansion can trust the lists (#1969).
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let payload = r#"{"cursorPath":"","rows":{"kind":"listing","listingId":"l","selection":{"kind":"range","start":0,"end":200000,"except":[7,3,3]},"includeHidden":false,"sequence":4}}"#;
+        let pushed: ServicesSelection = serde_json::from_str(payload).unwrap();
+        set(pushed);
+        let stored = SELECTION.read_ignore_poison().clone().unwrap();
+        let Some(SelectedRows::Listing { selection, .. }) = stored.rows else {
+            panic!("a listing selection")
+        };
         assert_eq!(
-            rows_to_resolve(&[2, 5], false, || unreachable!("counted without ⌘A")),
-            vec![2, 5]
+            selection,
+            PaneSelection::Range {
+                start: 0,
+                end: 200_000,
+                except: vec![3, 7]
+            }
         );
+        assert_eq!(selection.len(), 199_998);
+        set(ServicesSelection::default());
     }
 
     #[test]
