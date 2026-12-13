@@ -491,8 +491,9 @@ export async function expectAndDismissQuickLookHint(tauriPage: PageLike): Promis
  * a string is matched whole, a RegExp is `.test()`-ed against the whole cell.
  */
 export interface ExpectedDialogCounters {
-  /** Exact byte string the FE renders (e.g. "1.02 kB"), or a RegExp to match it. Omit to skip the byte assertion. */
-  bytes?: string | RegExp
+  /** Exact byte string the FE renders (e.g. "1.02 kB"), or a RegExp to match it; `null` asserts NO size shows (a
+   *  rename measures nothing). Omit to skip the byte assertion. */
+  bytes?: string | RegExp | null
   /** Exact top-level file count. */
   files: number
   /** Exact top-level directory count. */
@@ -500,7 +501,7 @@ export interface ExpectedDialogCounters {
   /**
    * Accept the `skipped` scan state (no deep scan runs because the move renames in
    * place: a same-volume server-side rename, or a move within one local filesystem;
-   * the file and folder tallies are the selection's top-level counts, the size zero).
+   * the file and folder tallies are the selection's top-level counts, and no size shows).
    * When set, the helper waits for `done` OR `skipped`; otherwise only `done`.
    */
   allowSkipped?: boolean
@@ -509,29 +510,31 @@ export interface ExpectedDialogCounters {
 /**
  * Reads the three live counter cells out of the transfer dialog's tallies
  * element and returns them as `{ scanState, bytes, files, dirs }` (or `null`
- * when the dialog isn't open). `bytes` is the rendered cell text (`"1.02 kB"`);
+ * when the dialog isn't open). `bytes` is the rendered cell text (`"1.02 kB"`),
+ * or `null` when the dialog shows no size (a rename);
  * `files` / `dirs` are the parsed integer counts. Used internally by
  * {@link expectDialogCounters}; exposed for the rare test that wants the raw
  * snapshot.
  */
 export async function readDialogCounters(
   tauriPage: PageLike,
-): Promise<{ scanState: string; bytes: string; files: number; dirs: number } | null> {
-  return tauriPage.evaluate<{ scanState: string; bytes: string; files: number; dirs: number } | null>(
+): Promise<{ scanState: string; bytes: string | null; files: number; dirs: number } | null> {
+  return tauriPage.evaluate<{ scanState: string; bytes: string | null; files: number; dirs: number } | null>(
     `(function(){
         var stats = document.querySelector('${TRANSFER_DIALOG} .scan-stats');
         if (!stats) return null;
-        var cells = stats.querySelectorAll('.scan-stat');
-        if (cells.length < 3) return null;
-        function valueOf(cell){
-            var v = cell.querySelector('.scan-value');
-            return v ? (v.textContent || '').trim() : '';
+        function valueOf(stat){
+            var v = stats.querySelector('[data-stat="' + stat + '"] .scan-value');
+            return v ? (v.textContent || '').trim() : null;
         }
-        var filesText = valueOf(cells[1]).replace(/,/g, '');
-        var dirsText = valueOf(cells[2]).replace(/,/g, '');
+        var filesText = valueOf('files');
+        var dirsText = valueOf('folders');
+        if (filesText === null || dirsText === null) return null;
+        filesText = filesText.replace(/,/g, '');
+        dirsText = dirsText.replace(/,/g, '');
         return {
             scanState: stats.getAttribute('data-scan-state') || '',
-            bytes: valueOf(cells[0]),
+            bytes: valueOf('size'),
             files: parseInt(filesText, 10),
             dirs: parseInt(dirsText, 10),
         };
@@ -585,11 +588,11 @@ export async function expectDialogCounters(
   expect(snapshot.dirs, `top-level dir count (state=${snapshot.scanState})`).toBe(expected.dirs)
 
   if (expected.bytes !== undefined) {
-    if (typeof expected.bytes === 'string') {
+    if (expected.bytes === null || typeof expected.bytes === 'string') {
       expect(snapshot.bytes, 'rendered byte total').toBe(expected.bytes)
     } else {
       expect(
-        expected.bytes.test(snapshot.bytes),
+        snapshot.bytes !== null && expected.bytes.test(snapshot.bytes),
         `rendered byte total "${snapshot.bytes}" matches ${String(expected.bytes)}`,
       ).toBe(true)
     }

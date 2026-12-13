@@ -894,8 +894,10 @@ the counter line, so an assertion never fires against a partial in-flight tally.
 
 - `done` → the deep scan finished; the tallies are final. `done` wins over `skipped` (a same-volume COPY still scans).
 - `skipped` → no deep scan runs (the move renames in place, zero bytes), so the file and folder tallies show the
-  selection's own top-level counts and the size reads zero. The helper only accepts this state when the caller opts in
-  with `allowSkipped`.
+  selection's own top-level counts and the size cell HIDES: "0 bytes" would be a number nothing measured (umbrella
+  #1946's honest-progress rule). The helper only accepts this state when the caller opts in with `allowSkipped`, and
+  reads a missing size as `bytes: null`; it finds each cell by `data-stat` (`size`, `files`, `folders`), ❌ never by
+  position.
 - `counting` → a scan is in flight or about to start on mount.
 - `unavailable` → the scan stopped without an answer. The tallies stay on screen as a FLOOR, with the notice below
   saying so; see "When the dialog can't find out".

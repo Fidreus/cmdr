@@ -128,8 +128,8 @@ test.describe('Move round-trip', () => {
 
     // Both panes sit on one filesystem, so the move renames in place (#1949): no deep
     // scan runs (state `skipped`), the counter line reports the selection's own one
-    // file, and the size reads the zero bytes a rename moves.
-    await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 1, dirs: 0, allowSkipped: true })
+    // file, and no size shows (nothing measured one).
+    await expectDialogCounters(tauriPage, { bytes: null, files: 1, dirs: 0, allowSkipped: true })
     const snapshot = await readDialogCounters(tauriPage)
     expect(snapshot?.scanState, 'a move within one filesystem skips the scan').toBe('skipped')
 

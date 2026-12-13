@@ -502,6 +502,7 @@ describe('TransferDialog local move that renames in place', () => {
     expect(scanState(target)).toBe('skipped')
     const stats = target.querySelector('.scan-stats')?.textContent ?? ''
     expect(stats, "the pane's own top-level counts stand in for a walk").toContain('200,000')
+    expect(target.querySelector('[data-stat="size"]'), 'a rename measures no size, so none shows').toBeNull()
 
     pressEnter(target)
     await flushMicrotasks()

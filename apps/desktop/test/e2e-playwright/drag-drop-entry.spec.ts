@@ -111,9 +111,9 @@ test.describe('Programmatic drop entry (local)', () => {
       .poll(async () => tauriPage.textContent(`${TRANSFER_DIALOG} h2`), { timeout: waitBudget(3000) })
       .toContain('Move')
 
-    // …the scan is skipped, the one file still counts, and the size reads the zero
-    // bytes a rename moves.
-    await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 1, dirs: 0, allowSkipped: true })
+    // …the scan is skipped, the one file still counts, and no size shows (nothing
+    // measured one).
+    await expectDialogCounters(tauriPage, { bytes: null, files: 1, dirs: 0, allowSkipped: true })
     const snapshot = await readDialogCounters(tauriPage)
     expect(snapshot?.scanState, 'a move within one filesystem skips the scan').toBe('skipped')
 

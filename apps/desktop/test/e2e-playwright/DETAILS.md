@@ -681,12 +681,13 @@ counter line ("1.02 kB / 1 file / 0 folders") race-free. It polls the `data-scan
 assertion never fires mid-scan. Call it right after `waitForSelector(TRANSFER_DIALOG, …)` and after any Copy/Move toggle
 (the toggle restarts the scan; the poll re-synchronises). `files` / `dirs` are exact RECURSIVE totals; `bytes` is the
 FE-rendered string (`<Size>` dynamic mode, e.g. `"1.02 kB"`, `"50 bytes"` — NOT a raw byte count), passed as an exact
-string or a RegExp, or omitted. For selections that drag in the `bulk/` tree, compute the counts off disk with
-`countTree(absPaths)` rather than hardcoding the ~23-file / ~170 MB shape.
+string or a RegExp, `null` for "no size shows" (a rename), or omitted. For selections that drag in the `bulk/` tree,
+compute the counts off disk with `countTree(absPaths)` rather than hardcoding the ~23-file / ~170 MB shape.
 
-`data-scan-state` reads `skipped` only when no deep scan runs — a same-non-default-volume move's server-side rename
-(zero bytes), so the tallies legitimately stay at 0. The marker is derived from existing dialog state, no new wire
-event; see `file-operations/transfer/DETAILS.md` § "`data-scan-state` marker".
+`data-scan-state` reads `skipped` only when no deep scan runs — a same-non-default-volume move's server-side rename or a
+move within one local filesystem: the tallies are the selection's top-level counts and no size shows. The marker is
+derived from existing dialog state, no new wire event; see `file-operations/transfer/DETAILS.md` § "`data-scan-state`
+marker".
 
 **`triggerFileDrop(tauriPage, paths, targetPane, { targetFolderPath?, operation?, recordedIdentity? })`** (helpers.ts)
 drives the native drag-and-drop ENTRY path programmatically — real OS drag can't be synthesized in Playwright. It emits

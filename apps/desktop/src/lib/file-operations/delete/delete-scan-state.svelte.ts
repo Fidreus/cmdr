@@ -23,7 +23,6 @@ import {
   type UnlistenFn,
 } from '#lib/tauri-commands/index.js'
 import { getSetting } from '#lib/settings/index.js'
-import { formatFilesPerSecond } from '#lib/units/index.js'
 import { withTimeout } from '#lib/utils/timing.js'
 import { ScanThroughput } from '../scan-throughput'
 import { holdOperationStartReply } from '../transfer/transfer-dispatch'
@@ -99,12 +98,9 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
   const throughput = new ScanThroughput()
   let filesPerSec = $state<number | null>(null)
   let bytesPerSec = $state<number | null>(null)
-
-  /** The walk's speed, through the one files-per-second policy the transfer
-   *  bars use, so a slow scan reads "0.4 files/s" instead of the "0 files/s" a
-   *  bare `Math.round` produced. `null` once it rounds to nothing, which is
-   *  also what hides the line. */
-  const scanRate = $derived(filesPerSec === null ? null : formatFilesPerSecond(filesPerSec))
+  /** The index's file total for these sources, or `null` when it doesn't cover
+   *  them all: a denominator for `scanFileTotal` (`../scan-progress.ts`). */
+  let expectedFilesTotal = $state<number | null>(null)
   let unlisteners: UnlistenFn[] = []
 
   /** Accepts the event if it belongs to our scan, filtering stale events from other scans. */
@@ -145,6 +141,7 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
         dirsFound = event.dirsFound
         bytesFound = event.bytesFound
         currentDir = event.currentDir ?? null
+        expectedFilesTotal = event.expectedFilesTotal ?? null
         if (event.onlineOnlyFound) {
           onlineOnlyFoundByWalk = 'mixed'
           settleOnlineOnlyAnswer()
@@ -297,8 +294,12 @@ export function createDeleteScanState(deps: DeleteScanStateDeps) {
     get currentDir() {
       return currentDir
     },
-    get scanRate() {
-      return scanRate
+    /** `ScanThroughput`'s rate, or `null` until it has two samples. */
+    get filesPerSec() {
+      return filesPerSec
+    },
+    get expectedFilesTotal() {
+      return expectedFilesTotal
     },
     get bytesPerSec() {
       return bytesPerSec

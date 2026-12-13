@@ -265,8 +265,8 @@ test.describe('MTP same-volume move conflicts', () => {
     await waitForConflictPolicy(tauriPage)
     // A same-volume MTP move is a server-side rename (zero bytes), so the deep
     // scan is legitimately skipped (marker `skipped`): the tallies are the
-    // selection's own top-level counts (one file), and the size stays at zero.
-    await expectDialogCounters(tauriPage, { bytes: '0 bytes', files: 1, dirs: 0, allowSkipped: true })
+    // selection's own top-level counts (one file), and no size shows.
+    await expectDialogCounters(tauriPage, { bytes: null, files: 1, dirs: 0, allowSkipped: true })
     await selectConflictPolicy(tauriPage, 'overwrite')
     await clickTransferStart(tauriPage)
     await waitForDialogsToClose(tauriPage, 30000)

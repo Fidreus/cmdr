@@ -32,6 +32,8 @@
     import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
     import S3CostLine from '../S3CostLine.svelte'
+    import ScanRateLine from '../ScanRateLine.svelte'
+    import { scanFileTotal } from '../scan-progress'
     import { costRequestFor } from '../s3-cost-line'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
@@ -455,7 +457,7 @@
      *  `isSameVolumeMove` state surfaced to the DOM):
      *   - `done`     → the deep scan finished; the tallies are final.
      *   - `skipped`  → no deep scan runs (the move renames in place, zero bytes), so
-     *                  the tallies are the selection's own top-level counts (size zero).
+     *                  the tallies are the selection's own top-level counts, and no size shows.
      *   - `counting` → a scan is in flight (or about to start on mount).
      *   - `unavailable` → the scan stopped without an answer; the tallies are a
      *                  floor, and the notice under them says so. Also a preview
@@ -465,7 +467,7 @@
         scanComplete ? 'done' : scan.scanFailure || scan.sourceRefusal ? 'unavailable' : isSameVolumeMove ? 'skipped' : 'counting',
     )
     // A rename walks nothing, so the file and folder tallies are what the person selected (the
-    // pane's top-level counts); the size stays at the zero bytes a rename moves.
+    // pane's top-level counts); the size cell hides, since nothing measured one.
     const shownFiles = $derived(scanState === 'skipped' ? fileCount : filesFound)
     const shownDirs = $derived(scanState === 'skipped' ? folderCount : dirsFound)
 
@@ -1059,17 +1061,20 @@
 
         <!-- Scan stats (live counting) -->
         <div class="scan-stats type-small" data-scan-state={scanState}>
-            <div class="scan-stat">
-                <span class="scan-value">
-                    {#if unknownLengthFiles > 0}<Trans
-                            key="fileOperations.transferDialog.scanSizeFloor"
-                            params={{ known: bytesFound > 0 ? 'yes' : 'no' }}
-                            snippets={{ size: knownSize }}
-                        />{:else}<Size bytes={bytesFound} />{/if}
-                </span>
-            </div>
-            <span class="scan-divider">/</span>
-            <div class="scan-stat">
+            <!-- A rename measures nothing, so it shows no size: "0 bytes" would be a number nobody measured. -->
+            {#if scanState !== 'skipped'}
+                <div class="scan-stat" data-stat="size">
+                    <span class="scan-value">
+                        {#if unknownLengthFiles > 0}<Trans
+                                key="fileOperations.transferDialog.scanSizeFloor"
+                                params={{ known: bytesFound > 0 ? 'yes' : 'no' }}
+                                snippets={{ size: knownSize }}
+                            />{:else}<Size bytes={bytesFound} />{/if}
+                    </span>
+                </div>
+                <span class="scan-divider">/</span>
+            {/if}
+            <div class="scan-stat" data-stat="files">
                 <span class="scan-value">{formatNumber(shownFiles)}</span>
                 <span class="scan-label">{t('fileOperations.transferDialog.scanFile', { count: shownFiles })}</span>
                 <span class="conflict-check-status">
@@ -1079,7 +1084,7 @@
                 </span>
             </div>
             <span class="scan-divider">/</span>
-            <div class="scan-stat">
+            <div class="scan-stat" data-stat="folders">
                 <span class="scan-value">{formatNumber(shownDirs)}</span>
                 <span class="scan-label">{t('fileOperations.transferDialog.scanDir', { count: shownDirs })}</span>
             </div>
@@ -1094,6 +1099,14 @@
                 </span>
             {/if}
         </div>
+        {#if isScanning}
+            <ScanRateLine
+                {filesFound}
+                filesPerSecond={scan.filesPerSecond}
+                bytesPerSecond={scan.bytesPerSecond}
+                fileTotal={scanFileTotal({ indexed: scan.expectedFilesTotal, fileCount, folderCount })}
+            />
+        {/if}
         <S3CostLine request={costRequest} />
 
         <!-- The size scan couldn't finish. Said plainly, because the tallies

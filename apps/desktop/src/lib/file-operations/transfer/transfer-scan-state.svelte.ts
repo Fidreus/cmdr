@@ -43,6 +43,7 @@ import {
 } from '#lib/tauri-commands/index.js'
 import type { NamePortabilityTally } from '#lib/ipc/bindings.js'
 import { getSetting } from '#lib/settings/index.js'
+import { ScanThroughput } from '../scan-throughput'
 
 export interface TransferScanStateDeps {
   /** Source paths to scan (static prop). */
@@ -96,6 +97,12 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
   // destination-blind: the dialog asks the destination which classes it warns about. `null`
   // while scanning and for a compress's or delete's walk.
   let namePortability = $state<NamePortabilityTally | null>(null)
+  // The honest-progress extras (`../scan-progress.ts`): the walk's rate while it
+  // counts, and the index's file total when it covers every source.
+  let filesPerSecond = $state<number | null>(null)
+  let bytesPerSecond = $state<number | null>(null)
+  let expectedFilesTotal = $state<number | null>(null)
+  const throughput = new ScanThroughput()
   let isScanning = $state(false)
   let scanComplete = $state(false)
   // Why the scan stopped without an answer, or `null` while all is well. A scan
@@ -171,6 +178,10 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
         filesFound = event.filesFound
         dirsFound = event.dirsFound
         bytesFound = event.bytesFound
+        expectedFilesTotal = event.expectedFilesTotal ?? null
+        const rates = throughput.push({ timestampMs: Date.now(), files: event.filesFound, bytes: event.bytesFound })
+        filesPerSecond = rates.filesPerSecond
+        bytesPerSecond = rates.bytesPerSecond
       }),
     )
     keepListener(
@@ -185,12 +196,14 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
         namePortability = event.namePortability ?? null
         isScanning = false
         scanComplete = true
+        clearRates()
       }),
     )
     keepListener(
       await onScanPreviewError((event) => {
         if (!isOurScanEvent(event.previewId)) return
         isScanning = false
+        clearRates()
         // Keep whatever stats we have, and record WHY they stopped: the dialog
         // owes the user the difference between "that's all of it" and "I lost
         // the volume partway through".
@@ -201,6 +214,7 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
       await onScanPreviewCancelled((event) => {
         if (!isOurScanEvent(event.previewId)) return
         isScanning = false
+        clearRates()
       }),
     )
 
@@ -208,6 +222,8 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
 
     // Start the scan
     isScanning = true
+    clearRates()
+    expectedFilesTotal = null
     scanFailure = null
     sourceRefusal = null
     const mintedId = crypto.randomUUID()
@@ -258,9 +274,18 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     unknownLengthFiles = 0
     estimatedBytes = null
     namePortability = null
+    clearRates()
+    expectedFilesTotal = null
     scanFailure = null
     sourceRefusal = null
     scanStarted = Promise.resolve()
+  }
+
+  /** A walk that isn't moving has no rate, and the next one starts from fresh samples. */
+  function clearRates() {
+    throughput.reset()
+    filesPerSecond = null
+    bytesPerSecond = null
   }
 
   /** Walks the source again after a scan that couldn't finish. The old preview
@@ -359,6 +384,17 @@ export function createTransferScanState(deps: TransferScanStateDeps) {
     },
     get dirsFound() {
       return dirsFound
+    },
+    /** `ScanThroughput`'s rate while the walk counts, else `null`. */
+    get filesPerSecond() {
+      return filesPerSecond
+    },
+    get bytesPerSecond() {
+      return bytesPerSecond
+    },
+    /** The index's file total for these sources, or `null` when it doesn't cover them all. */
+    get expectedFilesTotal() {
+      return expectedFilesTotal
     },
     get bytesFound() {
       return bytesFound

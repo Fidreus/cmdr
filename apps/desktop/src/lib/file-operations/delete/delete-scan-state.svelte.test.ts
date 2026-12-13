@@ -129,6 +129,15 @@ describe('createDeleteScanState', () => {
     expect(scan.currentDir).toBe('/cloud/folder')
   })
 
+  it('carries the index file total, the denominator for the counting bar', async () => {
+    const scan = create()
+    scan.start()
+    await scan.scanStarted
+    expect(scan.expectedFilesTotal).toBeNull()
+    onProgress({ ...progress('preview-1', false), expectedFilesTotal: 40 })
+    expect(scan.expectedFilesTotal).toBe(40)
+  })
+
   it('keeps waiting through ticks that find nothing, and answers on the completion', async () => {
     const scan = create()
     scan.start()

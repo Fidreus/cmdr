@@ -202,4 +202,47 @@ describe('createTransferScanState', () => {
       expect(scan.previewId).toBe(currentId)
     })
   })
+
+  // Umbrella #1946's rule: always a count and a rate, and the index total for a bar when it has one.
+  describe('honest progress', () => {
+    it('tracks the walk rate and the index total while counting, and drops the rate once done', async () => {
+      type Listener = (event: Record<string, unknown>) => void
+      const listeners: Record<string, Listener> = {}
+      for (const [name, register] of [
+        ['progress', commands.onScanPreviewProgress],
+        ['complete', commands.onScanPreviewComplete],
+      ] as const) {
+        vi.mocked(register).mockImplementation((callback) => {
+          listeners[name] = callback as unknown as Listener
+          return Promise.resolve(vi.fn())
+        })
+      }
+      const now = vi.spyOn(Date, 'now')
+      scan.start()
+      registrations.resolve(undefined)
+      await settle()
+      const previewId = scan.previewId
+      const tick = (atMs: number, filesFound: number): void => {
+        now.mockReturnValue(atMs)
+        listeners.progress({
+          previewId,
+          filesFound,
+          dirsFound: 0,
+          bytesFound: 0,
+          currentPath: null,
+          expectedFilesTotal: 200_000,
+        })
+      }
+
+      tick(1_000, 0)
+      expect(scan.filesPerSecond, 'one sample is no rate').toBeNull()
+      expect(scan.expectedFilesTotal).toBe(200_000)
+      tick(2_000, 10_000)
+      expect(scan.filesPerSecond).toBe(10_000)
+
+      listeners.complete({ previewId, filesTotal: 200_000, dirsTotal: 0, bytesTotal: 0, dedupBytesTotal: 0 })
+      expect(scan.filesPerSecond, 'a finished walk has no rate').toBeNull()
+      now.mockRestore()
+    })
+  })
 })

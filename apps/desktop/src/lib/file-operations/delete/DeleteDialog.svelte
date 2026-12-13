@@ -21,6 +21,8 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import S3CostLine from '../S3CostLine.svelte'
+    import ScanRateLine from '../ScanRateLine.svelte'
+    import { scanFileTotal } from '../scan-progress'
     import S3VersionsNote from './S3VersionsNote.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
@@ -142,6 +144,12 @@
     )
 
     const dialogTitle = $derived(generateDeleteTitle(sourceItems, isFromCursor))
+    /** The selection's top-level files and real folders, the walk's denominator when no folder is in it. A link to a
+     *  folder counts as a file: the walk counts the link, never descends. */
+    const selectionCounts = $derived.by(() => {
+        const folderCount = sourceItems.filter((item) => item.isDirectory && !item.isSymlink).length
+        return { fileCount: sourceItems.length - folderCount, folderCount }
+    })
     const abbreviatedPath = $derived(abbreviatePath(sourceFolderPath))
     const symlinkNotice = $derived(getSymlinkNotice(sourceItems))
 
@@ -524,22 +532,15 @@
         {/if}
         <S3CostLine request={costRequest} />
 
-        <!-- Throughput -->
-        {#if scan.isScanning && scan.scanRate !== null}
-            <div class="scan-throughput type-fine-print">
-                <span class="scan-throughput-value"
-                    >{tString('fileOperations.shared.fileRate', {
-                        count: scan.scanRate.value,
-                        rateText: scan.scanRate.text,
-                    })}</span
-                >
-                {#if scan.bytesPerSec !== null && scan.bytesPerSec > 0}
-                    <span class="scan-throughput-sep" aria-hidden="true">·</span>
-                    <span class="scan-throughput-value"
-                        ><Trans key="fileOperations.shared.byteRate" snippets={{ size }} /></span
-                    >
-                {/if}
-            </div>
+        <!-- Rate, plus a bar and the time left when the file total is known -->
+        {#if scan.isScanning}
+            <ScanRateLine
+                filesFound={scan.filesFound}
+                filesPerSecond={scan.filesPerSec}
+                bytesPerSecond={scan.bytesPerSec}
+                fileTotal={scanFileTotal({ indexed: scan.expectedFilesTotal, ...selectionCounts })}
+                align="end"
+            />
         {/if}
 
         <!-- Current directory being scanned -->
@@ -589,7 +590,6 @@
     {/snippet}
 </ModalDialog>
 
-{#snippet size(children: import('svelte').Snippet)}<Size bytes={scan.bytesPerSec ?? 0} />{@render children()}{/snippet}
 {#snippet strong(children: import('svelte').Snippet)}<strong>{@render children()}</strong>{/snippet}
 
 <style>
@@ -771,20 +771,6 @@
         align-items: center;
         margin-right: var(--spacing-xs);
         vertical-align: text-bottom;
-    }
-
-    .scan-throughput {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--spacing-xs);
-    }
-
-    .scan-throughput-value {
-        font-variant-numeric: tabular-nums;
-    }
-
-    .scan-throughput-sep {
-        opacity: 0.6;
     }
 
     .scan-current-dir {

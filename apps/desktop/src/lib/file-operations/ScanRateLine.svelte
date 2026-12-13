@@ -28,9 +28,20 @@
         moving?: boolean
         /** The queue row's one line: no side padding on the bar. */
         compact?: boolean
+        /** Where the rate line sits: centred under the progress dialog's
+         *  tallies, flush right in the delete dialog's. */
+        align?: 'center' | 'end'
     }
 
-    const { filesFound, filesPerSecond, bytesPerSecond, fileTotal, moving = true, compact = false }: Props = $props()
+    const {
+        filesFound,
+        filesPerSecond,
+        bytesPerSecond,
+        fileTotal,
+        moving = true,
+        compact = false,
+        align = 'center',
+    }: Props = $props()
 
     /** Through the one files-per-second policy the transfer bars use, so a slow
      *  scan reads "0.4 files/s" instead of "0 files/s". `null` hides the line. */
@@ -69,7 +80,7 @@
 {/if}
 
 {#if rate !== null}
-    <div class="scan-throughput type-fine-print">
+    <div class="scan-throughput type-fine-print" class:end={align === 'end'}>
         <span class="scan-throughput-value"
             >{tString('fileOperations.shared.fileRate', { count: rate.value, rateText: rate.text })}</span
         >
@@ -100,6 +111,10 @@
         display: flex;
         justify-content: center;
         gap: var(--spacing-xs);
+    }
+
+    .scan-throughput.end {
+        justify-content: flex-end;
     }
 
     .scan-throughput-value {
