@@ -3,6 +3,7 @@
 //! Stores the current state of both panes so MCP tools can access it.
 
 use crate::ignore_poison::RwLockIgnorePoison;
+pub use crate::ui_state::pane_selection::PaneSelection;
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -107,8 +108,9 @@ pub struct PaneState {
     /// 0-based.
     pub cursor_index: usize,
     pub view_mode: String,
+    /// The selected rows, in the shape the frontend found shorter (`pane_selection.rs`).
     #[serde(default)]
-    pub selected_indices: Vec<usize>,
+    pub selection: PaneSelection,
     #[serde(default)]
     pub sort_field: String,
     #[serde(default)]
@@ -169,6 +171,22 @@ pub struct PaneState {
     /// as `totalFiles: 0` with no rows.
     #[serde(default)]
     pub listing: PaneListing,
+}
+
+impl PaneState {
+    /// The selected rows, read from the loaded window, or `None` when any selected row sits
+    /// outside it: a partial list would read as the whole selection. The selection is in
+    /// GLOBAL indices and `files` starts at `loaded_start`, so this does the conversion. A
+    /// ⌘A range is checked without expanding it; only the window's ≤100 rows are walked.
+    pub fn selected_window_rows(&self) -> Option<Vec<&PaneFileEntry>> {
+        let (start, end) = (self.loaded_start, self.loaded_start + self.files.len());
+        self.selection.is_within(start, end).then(|| {
+            self.selection
+                .iter_within(start, end)
+                .filter_map(|index| self.files.get(index - start))
+                .collect()
+        })
+    }
 }
 
 /// Which date a pane's file list shows (`displayed-date.ts`'s `DateColumn`).
@@ -365,6 +383,7 @@ pub fn update_left_pane_state(app: AppHandle, state: PaneState) {
         let tabs = store.left.read_ignore_poison().tabs.clone();
         let mut state = state;
         state.tabs = tabs;
+        state.selection = state.selection.normalized();
         store.set_left(state);
     }
 }
@@ -378,6 +397,7 @@ pub fn update_right_pane_state(app: AppHandle, state: PaneState) {
         let tabs = store.right.read_ignore_poison().tabs.clone();
         let mut state = state;
         state.tabs = tabs;
+        state.selection = state.selection.normalized();
         store.set_right(state);
     }
 }
@@ -430,7 +450,7 @@ mod tests {
             }],
             cursor_index: 0,
             view_mode: "brief".to_string(),
-            selected_indices: vec![],
+            selection: PaneSelection::rows(vec![]),
             sort_field: "name".to_string(),
             sort_order: "asc".to_string(),
             sort_fallback: None,

@@ -291,7 +291,7 @@ fn test_build_pane_yaml() {
         ],
         cursor_index: 0,
         view_mode: "brief".to_string(),
-        selected_indices: vec![1],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![1]),
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
@@ -420,7 +420,7 @@ fn test_brief_cursor_detail_respects_loaded_window() {
         ],
         cursor_index: 101, // global; window-relative index 1
         view_mode: "brief".to_string(),
-        selected_indices: vec![],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![]),
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,

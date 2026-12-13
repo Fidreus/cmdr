@@ -80,7 +80,7 @@ function deps(overrides: Partial<PaneMcpSyncDeps> = {}): PaneMcpSyncDeps {
     getVolumeName: () => 'Macintosh HD',
     getCursorIndex: () => TOTAL_COUNT - 1,
     getViewMode: () => 'full',
-    getSelectedIndices: () => [],
+    getSelection: () => ({ kind: 'rows', indices: [] }),
     getSortBy: () => 'name',
     getSortOrder: () => 'ascending',
     getEffectiveSortBy: () => 'name',
@@ -354,7 +354,7 @@ describe('a search-results snapshot pane', () => {
       getVisibleRangeStart: () => 0,
       getVisibleRangeEnd: () => 100,
       getCursorIndex: () => 1,
-      getSelectedIndices: () => [],
+      getSelection: () => ({ kind: 'rows', indices: [] }),
       ...overrides,
     })
   }
@@ -398,12 +398,12 @@ describe('a search-results snapshot pane', () => {
   })
 
   it('carries the live selection, which is what an MCP delete acts on', async () => {
-    const sync = createPaneMcpSync(snapshotDeps({ getSelectedIndices: () => [0, 2] }))
+    const sync = createPaneMcpSync(snapshotDeps({ getSelection: () => ({ kind: 'rows', indices: [0, 2] }) }))
 
     await sync.syncPaneStateToMcp()
 
-    const state = updateLeftPaneState.mock.calls[0][0] as { selectedIndices: number[] }
-    expect(state.selectedIndices).toEqual([0, 2])
+    const state = updateLeftPaneState.mock.calls[0][0] as { selection: unknown }
+    expect(state.selection).toEqual({ kind: 'rows', indices: [0, 2] })
   })
 
   it('follows the visible range rather than serializing the whole result set', async () => {

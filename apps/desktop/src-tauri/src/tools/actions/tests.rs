@@ -73,7 +73,7 @@ fn pane_state_with(files: Vec<(&str, bool)>, cursor_index: usize, selected: Vec<
             })
             .collect(),
         cursor_index,
-        selected_indices: selected,
+        selection: crate::ui_state::pane_state::PaneSelection::rows(selected),
         total_files: 0,
         ..Default::default()
     }
@@ -83,6 +83,30 @@ fn pane_state_with(files: Vec<(&str, bool)>, cursor_index: usize, selected: Vec<
 fn test_empty_operation_error_selection_wins() {
     let mut state = pane_state_with(vec![("..", true), ("a.txt", false)], 0, vec![1]);
     state.total_files = 2;
+    assert!(file_ops::empty_operation_error(&state, "left", "delete").is_none());
+}
+
+#[test]
+fn a_select_all_range_resolves_through_the_window_or_refuses_honestly() {
+    use crate::ui_state::pane_state::PaneSelection;
+    let files = vec![("..", true), ("a.txt", false), ("b.txt", false), ("c.txt", false)];
+    let mut state = pane_state_with(files, 0, vec![]);
+    state.selection = PaneSelection::Range {
+        start: 1,
+        end: 4,
+        except: vec![2],
+    };
+    assert_eq!(
+        resolve_pane_target_paths(&state, None).expect("inside the window"),
+        vec!["/test/a.txt", "/test/c.txt"]
+    );
+    // ⌘A over a folder far bigger than the mirrored window: refused, never half-resolved.
+    state.selection = PaneSelection::Range {
+        start: 1,
+        end: 200_001,
+        except: vec![],
+    };
+    assert!(resolve_pane_target_paths(&state, None).is_err());
     assert!(file_ops::empty_operation_error(&state, "left", "delete").is_none());
 }
 
@@ -892,7 +916,7 @@ fn acting_on_a_selection_refuses_a_pane_with_none() {
         assert!(err.message.contains("right pane"), "{}", err.message);
     }
 
-    state.selected_indices = vec![1];
+    state.selection = crate::ui_state::pane_state::PaneSelection::rows(vec![1]);
     assert!(refuse_without_selection(&state, "right", "copy").is_ok());
 }
 

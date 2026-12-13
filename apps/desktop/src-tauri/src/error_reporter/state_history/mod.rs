@@ -224,11 +224,11 @@ fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot {
                 EntryRole::File
             },
         });
+    // Only the loaded window's rows have a kind here, so only they're counted.
     let (selected_files, selected_folders) = pane
-        .selected_indices
-        .iter()
-        .filter_map(|index| index.checked_sub(pane.loaded_start))
-        .filter_map(|index| pane.files.get(index))
+        .selection
+        .iter_within(pane.loaded_start, pane.loaded_start + pane.files.len())
+        .filter_map(|index| pane.files.get(index - pane.loaded_start))
         .fold((0usize, 0usize), |(files, folders), entry| {
             if entry.is_directory {
                 (files, folders + 1)
@@ -250,7 +250,7 @@ fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot {
         loaded_count: pane.files.len(),
         cursor_index: pane.cursor_index,
         cursor,
-        selected_count: pane.selected_indices.len(),
+        selected_count: pane.selection.len(),
         selected_files,
         selected_folders,
         tab_count: pane.tabs.len(),
@@ -485,7 +485,7 @@ pub(super) fn privacy_fixture_for_test(redaction: &RedactionContext) -> Vec<Diag
         ],
         cursor_index: 0,
         view_mode: "full".to_string(),
-        selected_indices: vec![0, 1],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0, 1]),
         sort_field: "size".to_string(),
         sort_order: "desc".to_string(),
         total_files: 91,

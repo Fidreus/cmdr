@@ -115,7 +115,7 @@ pub(super) fn empty_operation_error(
     if state.path.is_empty() {
         return None; // No state push has landed yet; the FE is the authority.
     }
-    if !state.selected_indices.is_empty() {
+    if !state.selection.is_empty() {
         return None;
     }
     let window_index = state.cursor_index.checked_sub(state.loaded_start);

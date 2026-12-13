@@ -112,23 +112,23 @@ pub struct AppStateSnapshot {
 /// Flatten one pane's live state. Pure, so cursor/selection reporting is testable
 /// without an app handle.
 pub(crate) fn pane_snapshot(state: &PaneState) -> PaneSnapshot {
-    // `selected_indices` and `cursor_index` are GLOBAL listing indices while `files` holds
+    // The selection and `cursor_index` are GLOBAL listing indices while `files` holds
     // only the loaded window from `loaded_start`, so every lookup converts first (the same
     // `checked_sub` conversion `tools::actions` uses). Reading the window with a global index
     // hands back the row sitting at that offset inside the window: silently the wrong file.
     let window_row = |index: usize| index.checked_sub(state.loaded_start).and_then(|i| state.files.get(i));
-    let selected_entries = state
-        .selected_indices
-        .iter()
-        .map(|&index| {
-            window_row(index).map(|entry| SelectedEntrySnapshot {
+    // Anything selected outside the window can't be named from here, so the list is dropped
+    // whole (`OutsideWindow`), never sent partial.
+    let selected_entries = state.selected_window_rows().map(|rows| {
+        rows.into_iter()
+            .map(|entry| SelectedEntrySnapshot {
                 name: entry.name.clone(),
                 path: entry.path.clone(),
                 is_directory: entry.is_directory,
                 unaddressable: holds_escape(&entry.path) || holds_escape(&entry.name),
             })
-        })
-        .collect::<Option<Vec<_>>>();
+            .collect::<Vec<_>>()
+    });
     // A selection of thousands of files would serialize to more than any prompt budget, and
     // a partial list here would read as the whole selection (a scoped proposal built on it
     // would silently drop rows). So drop it entirely and say why: `list_pane_files` is the
@@ -152,7 +152,7 @@ pub(crate) fn pane_snapshot(state: &PaneState) -> PaneSnapshot {
         volume_id: state.volume_id.clone(),
         volume_name: state.volume_name.clone(),
         cursor_item,
-        selected_count: state.selected_indices.len(),
+        selected_count: state.selection.len(),
         selected_entries,
         selected_entries_omitted,
         total_files: state.total_files,
@@ -218,7 +218,7 @@ mod tests {
             volume_name: Some("Macintosh HD".to_string()),
             files: vec![file("a"), file("2024"), file("c")],
             cursor_index: 1,
-            selected_indices: vec![0, 2],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0, 2]),
             total_files: 3,
             view_mode: "brief".to_string(),
             ..Default::default()
@@ -247,7 +247,7 @@ mod tests {
                 file("plain"),
             ],
             cursor_index: 0,
-            selected_indices: vec![0, 1],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0, 1]),
             total_files: 2,
             ..Default::default()
         };
@@ -280,7 +280,7 @@ mod tests {
         let state = PaneState {
             path: "/big".to_string(),
             files: vec![file("only-loaded")],
-            selected_indices: vec![0, 5_000],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0, 5_000]),
             total_files: 1_000_000,
             ..Default::default()
         };
@@ -289,6 +289,43 @@ mod tests {
         assert_eq!(snapshot.selected_count, 2);
         assert_eq!(snapshot.selected_entries, None);
         assert_eq!(snapshot.selected_entries_omitted, Some(SelectionOmitted::OutsideWindow));
+    }
+
+    #[test]
+    fn a_select_all_range_counts_honestly_and_lists_only_when_it_fits_the_window() {
+        use crate::ui_state::pane_state::PaneSelection;
+        // ⌘A over 200k rows arrives as a range, never as 200k indices.
+        let big = PaneState {
+            path: "/big".to_string(),
+            files: vec![file(".."), file("a"), file("b")],
+            selection: PaneSelection::Range {
+                start: 1,
+                end: 200_001,
+                except: vec![7],
+            },
+            total_files: 200_001,
+            ..Default::default()
+        };
+        let snapshot = pane_snapshot(&big);
+        assert_eq!(snapshot.selected_count, 199_999);
+        assert_eq!(snapshot.selected_entries_omitted, Some(SelectionOmitted::OutsideWindow));
+
+        let small = PaneState {
+            selection: PaneSelection::Range {
+                start: 1,
+                end: 3,
+                except: vec![],
+            },
+            total_files: 3,
+            ..big
+        };
+        let names: Vec<_> = pane_snapshot(&small)
+            .selected_entries
+            .expect("fits the window")
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect();
+        assert_eq!(names, vec!["a", "b"]);
     }
 
     #[test]
@@ -301,7 +338,7 @@ mod tests {
             .collect();
         let state = PaneState {
             path: "/shots".to_string(),
-            selected_indices: (0..20_000).collect(),
+            selection: crate::ui_state::pane_state::PaneSelection::rows(0..20_000),
             total_files: files.len(),
             files,
             ..Default::default()
@@ -318,7 +355,7 @@ mod tests {
         let state = PaneState {
             path: "/shots".to_string(),
             files: vec![file("a"), file("b")],
-            selected_indices: vec![0, 1],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0, 1]),
             total_files: 2,
             ..Default::default()
         };
@@ -342,7 +379,7 @@ mod tests {
             loaded_start: 10,
             loaded_end: 14,
             cursor_index: 12,
-            selected_indices: vec![11, 13],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![11, 13]),
             total_files: 5_000,
             ..Default::default()
         };

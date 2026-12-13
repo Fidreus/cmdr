@@ -14,17 +14,14 @@ import {
   endForegroundClaim,
   setForegroundOperationId,
 } from '#lib/file-operations/foreground-operation.svelte.js'
-import {
-  GRADUAL_DESELECT_BATCH_MS,
-  initListingDiffSync,
-  type ListingDiffSyncDeps,
-} from '../pane/listing/listing-diff-sync.svelte'
+import { initListingDiffSync, type ListingDiffSyncDeps } from '../pane/listing/listing-diff-sync.svelte'
+import { GRADUAL_DESELECT_BATCH_MS, GRADUAL_DESELECT_TRIES } from '../pane/listing/gradual-deselect-batcher'
 import { createPaneRowState } from '../pane/listing/pane-row-state'
 
 const ipc = vi.hoisted(() => ({
   sourceDone: null as ((event: WriteSourceItemDoneEvent) => void) | null,
-  findFileIndex: vi.fn((_listingId: string, name: string) =>
-    Promise.resolve(name === 'a.txt' ? 3 : /^f(\d+)\.txt$/.test(name) ? Number(name.slice(1, -4)) : null),
+  findFileIndices: vi.fn((_listingId: string, names: string[]) =>
+    Promise.resolve(Object.fromEntries(names.flatMap((name) => (rowOf(name) === null ? [] : [[name, rowOf(name)]])))),
   ),
   getSelectionSnapshot: vi.fn(() => Promise.resolve({ paths: [], fileCount: 0, folderCount: 0 })),
 }))
@@ -36,9 +33,15 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     ipc.sourceDone = callback
     return Promise.resolve(() => {})
   },
-  findFileIndex: ipc.findFileIndex,
+  findFileIndices: ipc.findFileIndices,
   getSelectionSnapshot: ipc.getSelectionSnapshot,
 }))
+/** Where the fake listing keeps a name: `a.txt` at row 3, `fN.txt` at row N. */
+function rowOf(name: string): number | null {
+  if (name === 'a.txt') return 3
+  return /^f(\d+)\.txt$/.test(name) ? Number(name.slice(1, -4)) : null
+}
+
 vi.mock('#lib/logging/logger.js', () => ({ getAppLogger: () => ({ info: vi.fn() }) }))
 
 let dispose = () => {}
@@ -117,13 +120,46 @@ describe('gradual deselection', () => {
     expect(selected.removeIndices).toHaveBeenCalledTimes(1)
   })
 
+  it('resolves a whole batch with one lookup and one fence, never one round trip per source', async () => {
+    setForegroundOperationId('op-mine')
+    const selected = pane('all')
+    for (const n of [1, 2, 4]) done('op-mine', `/src/f${n}.txt`)
+    await settle()
+    expect(ipc.findFileIndices).toHaveBeenCalledTimes(1)
+    expect(ipc.findFileIndices).toHaveBeenCalledWith('L', ['f1.txt', 'f2.txt', 'f4.txt'], true)
+    expect(ipc.getSelectionSnapshot).toHaveBeenCalledTimes(1)
+    expect(selected.removeIndices).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends a batch round again when the rows moved under its lookup', async () => {
+    setForegroundOperationId('op-mine')
+    const selected = pane()
+    ipc.getSelectionSnapshot.mockRejectedValueOnce(new Error('changed'))
+    done('op-mine')
+    await settle()
+    await settle()
+    expect(ipc.findFileIndices).toHaveBeenCalledTimes(2)
+    expect(selected.has(3)).toBe(false)
+  })
+
+  it('gives up on a row after a bounded number of tries and leaves it selected', async () => {
+    setForegroundOperationId('op-mine')
+    const selected = pane()
+    ipc.getSelectionSnapshot.mockRejectedValue(new Error('changed'))
+    done('op-mine')
+    for (let i = 0; i <= GRADUAL_DESELECT_TRIES; i++) await settle()
+    expect(ipc.findFileIndices).toHaveBeenCalledTimes(GRADUAL_DESELECT_TRIES)
+    expect(selected.has(3)).toBe(true)
+    ipc.getSelectionSnapshot.mockImplementation(() => Promise.resolve({ paths: [], fileCount: 0, folderCount: 0 }))
+  })
+
   it('leaves a same-named row alone when another operation finishes its own', async () => {
     setForegroundOperationId('op-mine')
     const selected = pane()
     done('op-other-lane')
     await settle()
     expect(selected.has(3)).toBe(true)
-    expect(ipc.findFileIndex).not.toHaveBeenCalled()
+    expect(ipc.findFileIndices).not.toHaveBeenCalled()
   })
 
   it('holds an event that beats the start command’s answer until the operation is named', async () => {
@@ -138,6 +174,6 @@ describe('gradual deselection', () => {
     endForegroundClaim()
     await settle()
     expect(selected.has(3)).toBe(false)
-    expect(ipc.findFileIndex).toHaveBeenCalledTimes(1)
+    expect(ipc.findFileIndices).toHaveBeenCalledTimes(1)
   })
 })

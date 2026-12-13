@@ -144,10 +144,12 @@ fallback contract, and the snapshot-pane note.
   runs operations on other lanes at once, and one finishing a same-named file deselected this pane's row. An event that
   beats the start command's answer (`isForegroundClaimPending()`) waits for the name, then is kept or dropped
   (`pane/listing/listing-diff-sync.svelte.ts`). A ⌘A operation (`'all'` sentinel) deselects the same way: each event
-  finds its own row by filename, so the snapshot only has to exist. Found rows gather for `GRADUAL_DESELECT_BATCH_MS`
-  (16 ms) and leave in one `removeIndices` write; a diff batch flushes them first, before it renumbers the rows, and a
-  row found under rows that changed since is dropped. **Why**: a 200k-file operation reports each source alone, and a
-  write per source re-walks every visible row.
+  finds its own row by filename, so the snapshot only has to exist. Finished names gather for
+  `GRADUAL_DESELECT_BATCH_MS` (16 ms), then ONE `findFileIndices`, ONE `getSelectionSnapshot` revision fence, and ONE
+  `removeIndices` write take the whole batch, with at most one lookup out at a time
+  (`pane/listing/gradual-deselect-batcher.ts`). Rows found under a revision that moved mid-lookup go round again, up to
+  `GRADUAL_DESELECT_TRIES`; a name queued in rows the pane has since left is dropped. **Why**: a 200k-file operation
+  reports each source alone; a lookup per source was 400k IPC calls, and a write per source re-walks every visible row.
 - **Clear on complete/error**: safety net clears all selection on the source pane
 - **Cancel behavior**: selection reflects survivors. For `'all'` sentinel: calls `selectAll()` (move/delete/trash) or
   leaves untouched (copy), so a cancelled ⌘A copy keeps its unfinished items selected, same as a hand selection

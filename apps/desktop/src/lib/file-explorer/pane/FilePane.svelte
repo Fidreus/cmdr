@@ -1471,7 +1471,7 @@
         getVolumeName: () => volumeName,
         getCursorIndex: () => cursorIndex,
         getViewMode: () => viewMode,
-        getSelectedIndices: () => selection.getSelectedIndices(),
+        getSelection: () => selection.getMirrorSelection(),
         getSortBy: () => sortBy,
         getSortOrder: () => sortOrder,
         getShowHiddenFiles: () => showHiddenFiles,

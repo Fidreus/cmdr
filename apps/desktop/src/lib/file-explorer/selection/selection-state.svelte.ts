@@ -355,6 +355,11 @@ export function createSelectionState(options?: SelectionStateOptions) {
     return rows.sorted()
   }
 
+  /** The selection in the backend mirror's shape (`IndexSelection.toMirror`): never 200k indices for a ⌘A. */
+  function getMirrorSelection(): PaneSelection {
+    return rows.toMirror()
+  }
+
   function setSelectedIndices(indices: number[]) {
     rows.mutate((d) => {
       d.replace(indices)
@@ -397,6 +402,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
     applyIndices,
     isAllSelected,
     getSelectedIndices,
+    getMirrorSelection,
     setSelectedIndices,
     removeIndices,
   }

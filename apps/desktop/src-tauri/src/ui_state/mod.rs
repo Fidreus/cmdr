@@ -8,6 +8,7 @@
 pub mod archive_password;
 pub mod dialog_state;
 pub mod listing_errors;
+pub mod pane_selection;
 pub mod pane_state;
 pub mod terminal_ops;
 

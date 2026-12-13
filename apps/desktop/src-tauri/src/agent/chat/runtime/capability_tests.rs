@@ -102,7 +102,7 @@ fn pane_holding(dir: &str, names: &[&str]) -> PaneState {
     PaneState {
         path: dir.to_string(),
         files: names.iter().map(|name| file(dir, name)).collect(),
-        selected_indices: vec![0],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![0]),
         ..Default::default()
     }
 }
