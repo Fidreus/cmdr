@@ -358,7 +358,6 @@ fn a_local_copy_never_acts_on_a_preview_of_a_different_selection() {
                     top_level_created_at: None,
                 },
             )],
-            None,
         ),
     );
 

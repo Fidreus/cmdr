@@ -714,36 +714,21 @@ pub enum ScanPreviewRefusal {
     HomeFolder { path: String, relation: HomeFolderRelation },
 }
 
-/// Cached scan-preview totals, returned by `check_scan_preview_status` when the
-/// scan has already completed. Lets the FE recover from a race where events
-/// fired between IPC dispatch and listener registration (the watcher-backed
-/// oracle can finish a scan in ~5 ms, so the FE sometimes registers its
-/// listeners too late and never sees the progress/complete events).
-#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
+/// A settled scan preview's cached totals, as `Operations::get_scan_preview_totals`
+/// reads them back: what a test asserts the walk cached. Never on the wire: the
+/// dialogs mint their preview id before the start, so they read the complete
+/// event and need no recovery read.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanPreviewTotals {
+    /// Files the walk counted.
     pub files_total: usize,
+    /// Folders the walk counted.
     pub dirs_total: usize,
+    /// Write footprint (un-dedup'd).
     pub bytes_total: u64,
     /// `du`-equivalent source footprint (hardlinks counted once). See
     /// `ScanPreviewCompleteEvent::dedup_bytes_total`.
     pub dedup_bytes_total: u64,
-    /// Estimated compressed size, mirroring
-    /// `ScanPreviewCompleteEvent::estimated_compressed_bytes`, so the recovery
-    /// path (`check_scan_preview_status`) hydrates the estimate too when the FE
-    /// missed the complete event. `None` for non-compress or remote scans.
-    #[serde(default)]
-    pub estimated_compressed_bytes: Option<CompressedSizeEstimate>,
-    /// Mirrors `ScanPreviewCompleteEvent::name_portability`.
-    #[serde(default)]
-    pub name_portability: Option<NamePortabilityTally>,
-    /// Mirrors `ScanPreviewCompleteEvent::unknown_length_files`.
-    #[serde(default)]
-    pub unknown_length_files: usize,
 }
 
 /// The names a transfer's scan found that Windows can't use as they are, per

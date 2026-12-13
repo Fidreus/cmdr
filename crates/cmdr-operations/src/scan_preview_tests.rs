@@ -53,7 +53,6 @@ fn get_scan_preview_totals_returns_cached_counts_after_complete() {
                     top_level_created_at: None,
                 },
             )],
-            None,
         ),
     );
 
@@ -113,8 +112,6 @@ async fn a_transfer_scan_counts_the_names_windows_cant_use() {
     assert_eq!(tally.windows_characters.count, 2, "{tally:?}");
     assert_eq!(tally.reserved_names.examples, ["con.txt"]);
     assert_eq!(tally.ends_with_space_or_period.examples, ["trail."]);
-    let totals = engine.get_scan_preview_totals(&started.preview_id).expect("the totals");
-    assert_eq!(totals.name_portability, Some(tally));
     engine.cancel_scan_preview(&started.preview_id);
 }
 

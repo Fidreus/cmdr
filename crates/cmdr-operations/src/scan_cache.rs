@@ -81,16 +81,6 @@ pub(super) struct CachedScanResult {
     /// costs a round trip and a source wrongly absent costs a wrong answer.
     /// Keyed typed, as `sources` is.
     per_path: Vec<(AppPathBuf, CopyScanResult)>,
-    /// Compressed-size estimate for a compress-mode local scan, for the totals
-    /// read (`get_scan_preview_totals`). `None` for copy/move and remote scans.
-    #[cfg_attr(
-        not(any(test, feature = "testing")),
-        expect(
-            dead_code,
-            reason = "read only by the test-only totals read; removal tracked in #1955"
-        )
-    )]
-    estimated_compressed_bytes: Option<super::types::CompressedSizeEstimate>,
     /// Every file's size and date from a volume scan whose backend keeps them
     /// (S3, `BatchScanResult::files`), for a cost estimate. `None` otherwise.
     scanned_files: Option<Vec<ScannedFile>>,
@@ -102,57 +92,9 @@ pub(super) struct CachedScanResult {
     /// leaves out something else isn't a hit: its totals and file list would
     /// name files it won't write, or miss ones it will.
     os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
-    /// A transfer's names Windows can't use as they are, for the totals read
-    /// (`get_scan_preview_totals`). `None` for a delete's or a compress's walk.
-    #[cfg_attr(
-        not(any(test, feature = "testing")),
-        expect(
-            dead_code,
-            reason = "read only by the test-only totals read; removal tracked in #1955"
-        )
-    )]
-    name_portability: Option<super::types::NamePortabilityTally>,
-    /// Files the walk can't size, for the totals read
-    /// (`ScanPreviewTotals::unknown_length_files`).
-    #[cfg_attr(
-        not(any(test, feature = "testing")),
-        expect(
-            dead_code,
-            reason = "read only by the test-only totals read; removal tracked in #1955"
-        )
-    )]
-    unknown_length_files: usize,
 }
 
 impl CachedScanResult {
-    /// Carries how many files the walk can't size (a single `.gz`).
-    pub(super) fn with_unknown_length_files(self, unknown_length_files: usize) -> Self {
-        Self {
-            unknown_length_files,
-            ..self
-        }
-    }
-
-    /// How many files the walk can't size.
-    #[cfg(any(test, feature = "testing"))]
-    pub(super) fn unknown_length_files(&self) -> usize {
-        self.unknown_length_files
-    }
-
-    /// Carries what the walk's name tally counted.
-    pub(super) fn with_name_portability(self, name_portability: Option<super::types::NamePortabilityTally>) -> Self {
-        Self {
-            name_portability,
-            ..self
-        }
-    }
-
-    /// What the walk's name tally counted.
-    #[cfg(any(test, feature = "testing"))]
-    pub(super) fn name_portability(&self) -> Option<&super::types::NamePortabilityTally> {
-        self.name_portability.as_ref()
-    }
-
     /// Records what the walk left out.
     pub(super) fn leaving_out(self, os_junk: cmdr_fs::os_junk_files::OsJunkFiles) -> Self {
         Self { os_junk, ..self }
@@ -170,16 +112,12 @@ impl CachedScanResult {
 
     /// The LOCAL `std::fs` walk's shape (`run_scan_preview`): a per-file
     /// `FileInfo` list, the directories it found, one `CopyScanResult` per
-    /// top-level source, and possibly a compressed-size estimate.
+    /// top-level source.
     ///
     /// `file_count` is derived from `files`: a caller passing it is one more
     /// thing to get wrong. The walk's sources and per-source results come back
     /// typed through the store's one read-back (`previews::stored_key`), the way back from the
     /// `start_native` crossing that handed the walk its `std::path` sources.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "one argument per field of the walk's shape; a struct for them would be this struct again"
-    )]
     pub(super) fn from_local_walk(
         purpose: ScanPreviewPurpose,
         sources: Vec<PathBuf>,
@@ -188,7 +126,6 @@ impl CachedScanResult {
         total_bytes: u64,
         dedup_bytes: u64,
         per_path: Vec<(PathBuf, CopyScanResult)>,
-        estimated_compressed_bytes: Option<super::types::CompressedSizeEstimate>,
     ) -> Self {
         // A source with no key (none a start crossed) leaves the entry keyed by nothing, a miss.
         let sources = previews::stored_keys(&sources).unwrap_or_default();
@@ -213,19 +150,15 @@ impl CachedScanResult {
             total_bytes,
             dedup_bytes,
             per_path,
-            estimated_compressed_bytes,
             scanned_files: None,
             tree: None,
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
-            name_portability: None,
-            unknown_length_files: 0,
         }
     }
 
     /// The VOLUME batch scan's shape (`run_volume_scan_preview`, SMB / MTP): no
     /// per-file list at all (consumers read `per_path`, and a delete that needs
-    /// paths recurses itself), aggregate counters, and never an estimate
-    /// (remote sources don't sample).
+    /// paths recurses itself), and aggregate counters.
     pub(super) fn from_volume_batch(
         purpose: ScanPreviewPurpose,
         sources: Vec<AppPathBuf>,
@@ -243,12 +176,9 @@ impl CachedScanResult {
             total_bytes,
             dedup_bytes,
             per_path,
-            estimated_compressed_bytes: None,
             scanned_files: None,
             tree: None,
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
-            name_portability: None,
-            unknown_length_files: 0,
         }
     }
 }

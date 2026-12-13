@@ -1199,12 +1199,12 @@ format, with the host's path API limit and, on Windows, never weaker than Win32'
 - **A transfer keeps its sources' names, and warns about them upfront.** The scan preview's walk counts the names
   Windows can't use (`src/scan_preview/name_tally.rs`: three counters and a few examples per class, ❌ never a list, so
   a million names cost three counters; the local walk counts over the file list it already holds after the walk, the
-  volume walk through its `ScanRecorder`, which forwards to the tree's). The tally rides `ScanPreviewCompleteEvent` and
-  `ScanPreviewTotals`, destination-blind; the dialog reads it against the destination's rules. A subtree the volume walk
-  counts without listing (the fresh-listing oracle) contributes only its own name: an undercount, never an invention. A
-  name the destination's rules REFUSE is refused per item before any write (§ "A name the destination refuses", "Refused
-  by the rules"); the transfer's own pre-check otherwise refuses only a name past every filesystem's limit
-  (`over_every_name_limit`) or a local path past the host's.
+  volume walk through its `ScanRecorder`, which forwards to the tree's). The tally rides `ScanPreviewCompleteEvent` only
+  (the preview cache keeps no copy), destination-blind; the dialog reads it against the destination's rules. A subtree
+  the volume walk counts without listing (the fresh-listing oracle) contributes only its own name: an undercount, never
+  an invention. A name the destination's rules REFUSE is refused per item before any write (§ "A name the destination
+  refuses", "Refused by the rules"); the transfer's own pre-check otherwise refuses only a name past every filesystem's
+  limit (`over_every_name_limit`) or a local path past the host's.
 - **❌ Not `supports_local_fs_access`** for "probe this path": it defaults to `true`, so an in-memory or demo volume
   would statfs a path that isn't there (and a paused-clock test times out on the blocking hop). `local_path` says it.
 

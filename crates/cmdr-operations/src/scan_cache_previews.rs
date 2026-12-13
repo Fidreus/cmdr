@@ -655,9 +655,6 @@ impl ScanPreviews {
             dirs_total: cached.dirs.len(),
             bytes_total: cached.total_bytes,
             dedup_bytes_total: cached.dedup_bytes,
-            estimated_compressed_bytes: cached.estimated_compressed_bytes.clone(),
-            name_portability: cached.name_portability().cloned(),
-            unknown_length_files: cached.unknown_length_files(),
         })
     }
 
@@ -685,12 +682,9 @@ impl ScanPreviews {
             total_bytes,
             dedup_bytes: total_bytes,
             per_path: Vec::new(),
-            estimated_compressed_bytes: None,
             scanned_files: None,
             tree: None,
             os_junk: OsJunkFiles::Include,
-            name_portability: None,
-            unknown_length_files: 0,
         };
         self.write().insert(
             preview_id,

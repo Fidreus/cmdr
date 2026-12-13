@@ -73,7 +73,6 @@ fn publish_local_preview(engine: &TestOperations, preview_id: &str, sources: &[P
             total_bytes,
             dedup_bytes,
             per_path,
-            None,
         ),
     );
 }

@@ -53,7 +53,6 @@ fn seed_preview(engine: &TestOperations, preview_id: &str, source: &Path, files:
                     top_level_created_at: None,
                 },
             )],
-            None,
         ),
     );
 }

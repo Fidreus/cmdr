@@ -125,7 +125,6 @@ fn copy_batch_whose_second_item_fails(engine: &TestOperations, preview_id: &str)
             total_bytes,
             total_bytes,
             per_source,
-            None,
         ),
     );
 
@@ -260,7 +259,6 @@ fn folder_over_file_copy_whose_second_leaf_fails(
                     top_level_created_at: None,
                 },
             )],
-            None,
         ),
     );
 

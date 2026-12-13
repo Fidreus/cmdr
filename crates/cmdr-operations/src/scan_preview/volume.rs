@@ -251,8 +251,6 @@ pub(crate) async fn run_volume_scan_preview(
                     )
                     .keeping_files(batch.files)
                     .with_tree(tree)
-                    .with_name_portability(name_portability.clone())
-                    .with_unknown_length_files(unknown_length_files)
                     .leaving_out(state.os_junk),
                 ),
             );

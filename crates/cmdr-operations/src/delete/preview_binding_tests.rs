@@ -93,7 +93,6 @@ fn local_preview_of(
         total,
         total,
         per_path,
-        None,
     )
 }
 

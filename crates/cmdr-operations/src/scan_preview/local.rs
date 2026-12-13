@@ -312,10 +312,8 @@ pub(crate) fn run_scan_preview(
                         total_bytes,
                         dedup_bytes,
                         per_path,
-                        estimate.clone(),
                     )
                     .with_tree(tree)
-                    .with_name_portability(name_portability.clone())
                     .leaving_out(state.os_junk),
                 ),
             );

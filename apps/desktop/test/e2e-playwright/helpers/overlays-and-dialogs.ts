@@ -593,7 +593,7 @@ export async function expectDialogCounters(
     } else {
       expect(
         snapshot.bytes !== null && expected.bytes.test(snapshot.bytes),
-        `rendered byte total "${snapshot.bytes}" matches ${String(expected.bytes)}`,
+        `rendered byte total "${snapshot.bytes ?? '(none)'}" matches ${String(expected.bytes)}`,
       ).toBe(true)
     }
   }

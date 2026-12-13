@@ -269,7 +269,6 @@ fn a_local_delete_carries_on_past_a_file_that_vanished_after_the_scan() {
                 top_level_created_at: None,
             },
         )],
-        None,
     );
     let preview_id = "already-gone-race-preview".to_string();
     engine

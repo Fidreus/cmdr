@@ -283,7 +283,6 @@ fn the_canary_leaves_the_legitimate_shapes_alone() {
             0,
             0,
             Vec::new(),
-            None,
         ),
     );
     assert!(
@@ -317,7 +316,6 @@ fn from_local_walk_derives_its_file_count_from_the_files_it_walked() {
         10,
         10,
         vec![(PathBuf::from("/src"), one_file(10))],
-        None,
     );
 
     assert_eq!(cached.file_count, 1);
@@ -347,7 +345,6 @@ fn from_local_walk_refuses_to_build_a_walk_that_found_files_but_no_sources() {
         10,
         10,
         Vec::new(),
-        None,
     );
 }
 
@@ -367,7 +364,6 @@ fn from_volume_batch_carries_no_file_list_and_no_estimate() {
 
     assert!(cached.files.is_empty());
     assert!(cached.dirs.is_empty());
-    assert!(cached.estimated_compressed_bytes.is_none());
     assert_eq!(cached.file_count, 4);
 }
 
@@ -458,7 +454,6 @@ fn cost_facts_of_a_local_walk_list_every_files_size_undated() {
         12,
         12,
         vec![(PathBuf::from("/src"), folder(2, 1, 12))],
-        None,
     );
     engine
         .stores()

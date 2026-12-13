@@ -85,7 +85,6 @@ fn completed_result(sources: Vec<PathBuf>, files: &[PathBuf], source_root: &std:
         total,
         total,
         per_path,
-        None,
     )
 }
 

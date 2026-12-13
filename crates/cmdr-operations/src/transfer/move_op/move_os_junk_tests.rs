@@ -188,7 +188,6 @@ fn a_source_folder_kept_by_a_newcomer_keeps_its_os_junk_files() {
                     top_level_created_at: None,
                 },
             )],
-            None,
         )
         .leaving_out(OsJunkFiles::Skip),
     );
