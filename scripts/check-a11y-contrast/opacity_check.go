@@ -135,7 +135,7 @@ var opacityDecorativeAllowlist = []opacityDecorativeEntry{
 	{"RepoChip.svelte", ".sep", `aria-hidden "·" divider, no informational content`},
 	{"IndexingStatusBody.svelte", ".step-pending .step-marker", "wraps a <Spinner>/<Icon>, aria-hidden"},
 	{"FileIcon.svelte", ".icon-wrapper.is-dimmed", `holds an alt="" <img> plus badge glyphs, no text; the row's name carries the meaning`},
-	{"ScanPhaseBody.svelte", ".scan-throughput-sep", `aria-hidden "·" divider, no informational content`},
+	{"ScanRateLine.svelte", ".scan-throughput-sep", `aria-hidden "·" divider, no informational content`},
 	{"DeleteDialog.svelte", ".scan-throughput-sep", `aria-hidden "·" divider, no informational content`},
 	{"NewFolderDialog.svelte", ".suggestion-pending", `aria-hidden pulsing "…" placeholder, no informational content`},
 }

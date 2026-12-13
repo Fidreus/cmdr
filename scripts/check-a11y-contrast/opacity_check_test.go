@@ -107,7 +107,7 @@ func TestAnalyzeOpacity_DecorativeExempt(t *testing.T) {
 		// row's own name carrying the meaning. It is the one allowlisted entry
 		// that exists to make something LESS visible on purpose, so pin it.
 		{File: "apps/desktop/src/lib/file-explorer/selection/FileIcon.svelte", Line: 142, Selector: ".icon-wrapper.is-dimmed", Classes: []string{"icon-wrapper", "is-dimmed"}, Opacity: 0.5, HasOpacity: true},
-		{File: "apps/desktop/src/lib/file-operations/transfer/ScanPhaseBody.svelte", Line: 172, Selector: ".scan-throughput-sep", Classes: []string{"scan-throughput-sep"}, Opacity: 0.6, HasOpacity: true},
+		{File: "apps/desktop/src/lib/file-operations/ScanRateLine.svelte", Line: 109, Selector: ".scan-throughput-sep", Classes: []string{"scan-throughput-sep"}, Opacity: 0.6, HasOpacity: true},
 		{File: "apps/desktop/src/lib/file-operations/delete/DeleteDialog.svelte", Line: 612, Selector: ".scan-throughput-sep", Classes: []string{"scan-throughput-sep"}, Opacity: 0.6, HasOpacity: true},
 		{File: "apps/desktop/src/lib/file-operations/mkdir/NewFolderDialog.svelte", Line: 295, Selector: ".suggestion-pending", Classes: []string{"suggestion-item", "suggestion-pending"}, Opacity: 0.5, HasOpacity: true},
 	}

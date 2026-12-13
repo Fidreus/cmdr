@@ -351,7 +351,7 @@ mod tests {
         let statements = count.load(std::sync::atomic::Ordering::Relaxed);
         assert!(
             (1..10).contains(&statements),
-            "{statements} statements for 2,000 siblings"
+            "{statements} statements for 2,000 siblings" // allowed-pluralize-noun: always several, the bound is 1..10
         );
     }
 

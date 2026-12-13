@@ -196,6 +196,7 @@ fn touches_known_cloud_drive_under(home: &Path, paths: &[PathBuf], resolver: &mu
 /// preview's walk could start (dev build, 2026-12-12, #1951). The leaf is never
 /// canonicalized (see [`resolve_through_symlinks`]), so a path's answer is its
 /// parent's answer plus its own name, and siblings share the parent's.
+// DEFAULT-OK: an empty memo is truthful: it has resolved nothing yet, and claims nothing about the disk.
 #[derive(Default)]
 struct SiblingResolver {
     parents: std::collections::HashMap<PathBuf, Option<PathBuf>>,

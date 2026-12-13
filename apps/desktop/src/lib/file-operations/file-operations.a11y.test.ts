@@ -83,6 +83,7 @@ import LockedSourcesPrompt from './LockedSourcesPrompt.svelte'
 import ToolRollbackDialog from './ToolRollbackDialog.svelte'
 import { dismissToolRollback, raiseToolRollback } from './tool-rollback.svelte'
 import TransferProgressReadout from './TransferProgressReadout.svelte'
+import ScanRateLine from './ScanRateLine.svelte'
 import NewEntryNameField from './NewEntryNameField.svelte'
 import S3CostLine from './S3CostLine.svelte'
 import StillCreatingNotice from './StillCreatingNotice.svelte'
@@ -399,6 +400,25 @@ describe('LockedSourcesPrompt a11y', () => {
     const dialog = target.querySelector('[role="dialog"]')
     expect(dialog?.getAttribute('aria-describedby')).toBe('locked-sources-message')
     expect(target.querySelector('#locked-sources-message')?.textContent).toContain('6 items you’re moving are locked')
+  })
+})
+
+describe('ScanRateLine a11y', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    fileSizeFormat = 'decimal'
+  })
+
+  it('the counting bar with its rate and time left has no a11y violations', async () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    mount(ScanRateLine, {
+      target: host,
+      props: { filesFound: 50_000, filesPerSecond: 10_000, bytesPerSecond: 2_000_000, fileTotal: 200_000 },
+    })
+    await tick()
+    expect(host.querySelector('[role="progressbar"]')).not.toBeNull()
+    await expectNoA11yViolations(host)
   })
 })
 
