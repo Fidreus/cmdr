@@ -101,8 +101,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
           order,
           state.cursorFilename,
           token.includeHidden,
-          state.backendSelectedIndices,
-          state.allSelected,
+          state.backendSelection,
           getDirectorySortMode(),
           token.sequence,
         )

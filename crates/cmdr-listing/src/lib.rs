@@ -64,6 +64,7 @@ mod refresh;
 mod reread;
 mod rt;
 mod search_rows;
+mod selection_remap;
 mod settle;
 mod sorting;
 mod stall;
@@ -337,6 +338,8 @@ mod read_generation_test;
 mod reread_patch_race_test;
 #[cfg(test)]
 mod row_beside_test;
+#[cfg(test)]
+mod selection_remap_test;
 #[cfg(test)]
 mod selection_test;
 #[cfg(test)]

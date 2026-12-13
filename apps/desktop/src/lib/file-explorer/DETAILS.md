@@ -74,7 +74,9 @@ fallback contract, and the snapshot-pane note.
 
 - **State**: `IndexSelection` (`selection/index-selection.svelte.ts`), owned by `selection-state.svelte.ts`, created in
   `FilePane.svelte`. See § Selection store below.
-- **Preserved on sort/filter**: `resort_listing` accepts `selectedIndices[]`, returns `newSelectedIndices[]`
+- **Preserved on sort/filter**: `resort_listing` and `set_listing_include_hidden` take a `selection` and return
+  `newSelection`, both `PaneSelection` (see § The selection on the wire); the quick filter still sends and returns
+  indices
 - **Write operations receive indices**: backend resolves to paths from cached listing
 - **Visible-index ascending order**: `selection-state.svelte.ts::getSelectedIndices()` sorts ascending before returning,
   so write ops process selections top-to-bottom in pane sort order regardless of Cmd+click sequence. The store itself
@@ -120,8 +122,9 @@ fallback contract, and the snapshot-pane note.
 - **The selection on the wire**: the MCP pane mirror, the stats IPC (`get_listing_stats`' `selection`), and the Services
   push (`SelectedRows::Listing.selection`) carry `IndexSelection.toMirror()`'s shape (`PaneSelection`: a range minus
   exceptions, or the rows, whichever is shorter; the latter two in backend rows via `toBackendSelection`), so ⌘A plus
-  any deselections costs a few numbers (#1969). The re-sort / hidden-files resync still carry an `allSelected` flag when
-  `isAllSelected`, and every index otherwise.
+  any deselections costs a few numbers (#1969). The re-sort and the hidden-files resync send it too
+  (`collectSortState`), and the backend answers in the shorter shape (`PaneSelection::compact`), which
+  `setMirrorSelection` installs as the store's all-except shape after `toFrontendSelection` (#1972).
 - **Draft reads are untracked**: a gesture that reads the selection (`toggleAt`'s `has`) inside an effect subscribes to
   nothing, and the bump writes from a plain counter, so it never reads its own signal.
 - **Views take `SelectionReader`** (`size`, `has`, iterable), which a plain `Set` satisfies, so view tests pass a `Set`.
@@ -240,7 +243,8 @@ Full history-stack contract and the volume-breadcrumb detail live in `navigation
 ### Gotchas
 
 - **A and B cleared after sort**: range selection anchor/end reset (sorting is "new context")
-- **Selected indices remapped**: backend returns `newSelectedIndices[]`, frontend updates `Set`
+- **Selection remapped**: backend returns `newSelection` (a range plus exceptions, or rows), frontend installs it with
+  `setMirrorSelection`
 - **Dir size = `recursive_size`**: for sorting, dirs use `recursive_size` (from drive index), not `size` (always None)
 
 ## Command palette (`../command-palette/`)

@@ -45,7 +45,7 @@
     import SmbLinkConsentDialog from '../network/SmbLinkConsentDialog.svelte'
     import ErrorPane from './alt-views/ErrorPane.svelte'
     import ListingStalledView from './alt-views/ListingStalledView.svelte'
-    import type { ListingPhase, NfsMountSource } from '#lib/ipc/bindings.js'
+    import type { ListingPhase, NfsMountSource, PaneSelection } from '#lib/ipc/bindings.js'
     import VolumeUnreachableBanner from './alt-views/VolumeUnreachableBanner.svelte'
     import SearchResultsView from './search-results/SearchResultsView.svelte'
     import type {
@@ -74,7 +74,7 @@
     import { createPaneMcpSync, paneListingOf } from './mcp/pane-mcp-sync.svelte'
     import { initListingDiffSync } from './listing/listing-diff-sync.svelte'
     import { createPaneRowState } from './listing/pane-row-state'
-    import { toBackendIndices, toFrontendIndices } from './sorting/sorting-handlers'
+    import { toBackendSelection, toFrontendSelection } from '../selection/backend-selection'
     import { createRenameState } from '../rename/rename-state.svelte'
     import { type ListingDirectorySortMode } from '#lib/settings/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
@@ -1071,9 +1071,14 @@
         totalCount = result.totalCount
         hiddenCount = result.hiddenCount
         effectiveSortBy = result.effectiveSortBy
-        if (result.newSelectedIndices !== null) selection.setSelectedIndices(toFrontendIndices(result.newSelectedIndices, hasParent))
+        if (result.newSelection !== null) selection.setMirrorSelection(toFrontendSelection(result.newSelection, hasParent))
         cursorIndex = result.newCursorIndex === null ? trailing.cursorAcrossRebuild({ cursorIndex, previousEntryRows }) : result.newCursorIndex + (hasParent ? 1 : 0)
         return () => { void setCursorIndex(cursorIndex); refreshView() }
+    }
+
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically
+    export function getMirrorSelection(): PaneSelection {
+        return selection.getMirrorSelection()
     }
 
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
@@ -1885,10 +1890,8 @@
                 listingId,
                 includeHidden,
                 rowState,
-                getSortState: () => ({ cursorFilename: selectionInfo.entry?.name,
-                    // Under ⌘A the flag says it all: no 200k-index copy.
-                    backendSelectedIndices: isAllSelected() ? [] : toBackendIndices(selection.getSelectedIndices(), hasParent),
-                    allSelected: isAllSelected(), hasParent }),
+                getSortState: () => ({ cursorFilename: selectionInfo.entry?.name, hasParent,
+                    backendSelection: toBackendSelection(selection.getMirrorSelection(), hasParent) }),
                 applyResult: applyRowResult,
             })
         }

@@ -10,9 +10,9 @@ Tauri-free; Cmdr hosts it from `apps/desktop/src-tauri/src/listing_host/`.
 - Read: **streaming.rs**, **stall.rs**, **pipeline.rs**, **reread.rs**, **read_generation.rs**, **patch_log.rs** +
   **settle.rs** (patches during a re-read), **refresh.rs**, **foreign_path.rs**. Cache: **cached_listing.rs**,
   **caching.rs** (lookups, change intake), **mutate.rs**, **authoritative.rs**, **operations.rs**. Rows:
-  **visible_rows.rs**, **path_index.rs**, **quick_filter.rs**, **diff.rs**, **diff_emitter.rs**. Sort: **sorting.rs**,
-  **search_rows.rs** (a results pane's order) (names collate through `cmdr-collation`; the vocabulary is `cmdr-sort`'s,
-  re-exported).
+  **visible_rows.rs**, **selection_remap.rs** (a selection across a re-sort or hidden toggle), **path_index.rs**,
+  **quick_filter.rs**, **diff.rs**, **diff_emitter.rs**. Sort: **sorting.rs**, **search_rows.rs** (a results pane's
+  order) (names collate through `cmdr-collation`; the vocabulary is `cmdr-sort`'s, re-exported).
 
 ## Must-knows
 

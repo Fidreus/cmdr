@@ -8,6 +8,7 @@
 //! first. The rows here are that shape, built in memory, so the cells run on
 //! every OS.
 
+use super::PaneSelection;
 use cmdr_fs::entry::FileEntry;
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
@@ -65,14 +66,13 @@ fn resort(
             DirectorySortMode::LikeFiles,
             cursor,
             true,
-            Some(selected),
-            false,
+            Some(&PaneSelection::rows(selected.iter().copied())),
             None,
         )
         .expect("the listing is cached");
     (
         result.new_cursor_index,
-        result.new_selected_indices.expect("a selection was passed"),
+        result.new_selection.expect("a selection was passed").to_indices(),
     )
 }
 

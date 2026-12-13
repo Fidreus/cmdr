@@ -9,6 +9,26 @@ describe('createSelectionState', () => {
     expect(state.getSelectedIndices()).toEqual([])
   })
 
+  describe('setMirrorSelection', () => {
+    it('keeps a range and its exceptions in the all-except shape, in one write', () => {
+      const state = createSelectionState()
+      const before = state.version
+      state.setMirrorSelection({ kind: 'range', start: 1, end: 200_001, except: [7] })
+      expect(state.version).toBe(before + 1)
+      expect(state.selectedIndices.size).toBe(199_999)
+      expect(state.selectedIndices.has(7)).toBe(false)
+      expect(state.selectedIndices.has(8)).toBe(true)
+      // What the next re-sort sends: the same few numbers, not 200k indices.
+      expect(state.getMirrorSelection()).toEqual({ kind: 'range', start: 1, end: 200_001, except: [7] })
+    })
+
+    it('installs rows as exactly those rows', () => {
+      const state = createSelectionState()
+      state.setMirrorSelection({ kind: 'rows', indices: [2, 5] })
+      expect(state.getSelectedIndices()).toEqual([2, 5])
+    })
+  })
+
   describe('toggleAt', () => {
     it('selects an unselected index', () => {
       const state = createSelectionState()

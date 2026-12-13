@@ -56,15 +56,36 @@ export const commands = {
    *  Tells the backend the pane showing `listing_id` now shows (or hides) hidden
    *  files. Its `directory-diff` events speak that pane's rows, and skip changes
    *  to rows it doesn't show, so the pane calls this before re-reading its rows
-   *  after the hidden-files toggle.
+   *  after the hidden-files toggle. `selection` is in backend rows and the shape the
+   *  frontend found shorter, and comes back in the shorter shape too (#1972).
    */
   setListingIncludeHidden: (
     listingId: string,
     includeHidden: boolean,
     expectedSequence: number | null,
     cursorFilename: string | null,
-    selectedIndices: number[] | null,
-    allSelected: boolean | null,
+    selection:
+      // Exactly these rows.
+      | {
+          kind: 'rows'
+          // The selected rows; ascending and unique once `normalized`.
+          indices: number[]
+        }
+      /**
+       *  Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
+       *  then some rows deselected). `except` is ascending, unique, and inside the range once
+       *  `normalized`.
+       */
+      | {
+          kind: 'range'
+          // The range's first row.
+          start: number
+          // One past the range's last row.
+          end: number
+          // The rows in the range that aren't selected.
+          except: number[]
+        }
+      | null,
   ) =>
     typedError<ResortResult, ListingLookupError>(
       __TAURI_INVOKE('set_listing_include_hidden', {
@@ -72,8 +93,7 @@ export const commands = {
         includeHidden,
         expectedSequence,
         cursorFilename,
-        selectedIndices,
-        allSelected,
+        selection,
       }),
     ),
   /**
@@ -900,8 +920,28 @@ export const commands = {
       | null,
     cursorFilename: string | null,
     includeHidden: boolean,
-    selectedIndices: number[] | null,
-    allSelected: boolean | null,
+    selection:
+      // Exactly these rows.
+      | {
+          kind: 'rows'
+          // The selected rows; ascending and unique once `normalized`.
+          indices: number[]
+        }
+      /**
+       *  Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
+       *  then some rows deselected). `except` is ascending, unique, and inside the range once
+       *  `normalized`.
+       */
+      | {
+          kind: 'range'
+          // The range's first row.
+          start: number
+          // One past the range's last row.
+          end: number
+          // The rows in the range that aren't selected.
+          except: number[]
+        }
+      | null,
     expectedSequence: number | null,
   ) =>
     typedError<ResortResult, ListingLookupError>(
@@ -912,8 +952,7 @@ export const commands = {
         directorySortMode,
         cursorFilename,
         includeHidden,
-        selectedIndices,
-        allSelected,
+        selection,
         expectedSequence,
       }),
     ),
@@ -2374,6 +2413,9 @@ export const commands = {
    *  `selection` is in backend rows and in the shape the frontend found shorter
    *  (`cmdr_listing::PaneSelection`), so ⌘A over 200k rows, with or without some rows taken
    *  out since, ships a range and its exceptions rather than 200k indices (#1969).
+   *
+   *  On the blocking pool: the tally walks every row, so it grows with the folder, and a
+   *  200k-row count held on an async worker starves every other future scheduled there.
    */
   getListingStats: (
     listingId: string,
@@ -21311,10 +21353,11 @@ export type ResortResult = {
    */
   newCursorIndex: number | null
   /**
-   *  New indices of previously selected files after re-sorting.
-   *  None if no selected_indices were provided.
+   *  Where the previously selected rows landed, in the shorter shape
+   *  (`PaneSelection::compact`): ⌘A plus a deselection comes back as a range and one
+   *  exception. None if no selection was passed.
    */
-  newSelectedIndices: number[] | null
+  newSelection: PaneSelection | null
   /**
    *  The column the rows are ordered by: the requested one, or Modified when
    *  it's a date the listing's volume doesn't record. The requested column is

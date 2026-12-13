@@ -94,7 +94,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
     getTotalCount: vi.fn().mockResolvedValue(0),
     setListingIncludeHidden: vi
       .fn()
-      .mockResolvedValue({ sequence: 0, totalCount: 0, newCursorIndex: null, newSelectedIndices: null }),
+      .mockResolvedValue({ sequence: 0, totalCount: 0, newCursorIndex: null, newSelection: null }),
     refreshListingIndexSizes: vi.fn().mockResolvedValue(undefined),
     openFile: vi.fn().mockResolvedValue(undefined),
     getIcons: vi.fn().mockResolvedValue({ data: {}, timedOut: false }),

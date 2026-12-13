@@ -1,7 +1,7 @@
 import type { SortColumn, SortOrder } from '../../types'
 import { defaultSortOrders } from '../../types'
-import { toBackendIndices } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
-export { toBackendIndices }
+import type { PaneSelection } from '#lib/ipc/bindings.js'
+import { toBackendSelection } from '../../selection/backend-selection'
 import type { FilePaneAPI } from '../types'
 
 /** Determines the new sort order when clicking a column header. */
@@ -12,25 +12,24 @@ export function getNewSortOrder(newColumn: SortColumn, currentColumn: SortColumn
   return defaultSortOrders[newColumn]
 }
 
-/** Converts backend indices to frontend indices (adding 1 for ".." entry). */
-export function toFrontendIndices(backendIndices: number[], hasParent: boolean): number[] {
-  if (!hasParent) return backendIndices
-  return backendIndices.map((i) => i + 1)
+/** What a re-sort or the hidden-files toggle sends: the cursor's name and the selection in backend rows. */
+export interface SortState {
+  cursorFilename: string | undefined
+  /**
+   * The selection in BACKEND rows, in the shape `IndexSelection.toMirror()` chose: ⌘A plus some
+   * deselections is a range and its exceptions, never every row. `undefined` with no pane.
+   */
+  backendSelection: PaneSelection | undefined
+  hasParent: boolean
 }
 
-/** Collects current sort-relevant state from a pane ref, with selection indices converted to backend space. */
-export function collectSortState(paneRef: FilePaneAPI | undefined): {
-  cursorFilename: string | undefined
-  backendSelectedIndices: number[] | undefined
-  allSelected: boolean | undefined
-  hasParent: boolean
-} {
-  const cursorFilename = paneRef?.getFilenameUnderCursor()
-  const allSelected = paneRef?.isAllSelected()
-  // Under ⌘A the flag says it all: no 200k-index copy and sort.
-  const frontendIndices = allSelected === true ? [] : paneRef?.getSelectedIndices()
+/** Collects current sort-relevant state from a pane ref, with the selection in backend rows. */
+export function collectSortState(paneRef: FilePaneAPI | undefined): SortState {
   const hasParent = paneRef?.hasParentEntry() ?? false
-
-  const backendSelectedIndices = frontendIndices ? toBackendIndices(frontendIndices, hasParent) : undefined
-  return { cursorFilename, backendSelectedIndices, allSelected, hasParent }
+  const mirror = paneRef?.getMirrorSelection()
+  return {
+    cursorFilename: paneRef?.getFilenameUnderCursor(),
+    backendSelection: mirror ? toBackendSelection(mirror, hasParent) : undefined,
+    hasParent,
+  }
 }

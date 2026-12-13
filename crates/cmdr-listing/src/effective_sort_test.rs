@@ -50,8 +50,7 @@ async fn list_sorted_by(engine: &TestEngine, volume_id: &str, column: SortColumn
 fn no_marks() -> PaneMarks<'static> {
     PaneMarks {
         cursor_filename: None,
-        selected: None,
-        all_selected: false,
+        selection: None,
     }
 }
 

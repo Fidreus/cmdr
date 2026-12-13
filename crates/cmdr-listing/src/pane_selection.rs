@@ -8,8 +8,8 @@
 //! that needs every selected row's path anyway (a Services hand-off, at the click).
 //!
 //! Row numbers are the SENDER's: the pane-state mirror sends the pane's global rows (`..`
-//! included), while `get_listing_stats` and the Services push send backend rows (`..` taken
-//! out by the frontend's `toBackendSelection`).
+//! included), while `get_listing_stats`, the Services push, the re-sort, and the hidden-files
+//! toggle send backend rows (`..` taken out by the frontend's `toBackendSelection`).
 
 use serde::{Deserialize, Serialize};
 
@@ -126,6 +126,34 @@ impl PaneSelection {
     pub fn is_within(&self, lo: usize, hi: usize) -> bool {
         self.count_within(lo, hi) == self.len()
     }
+
+    /// The same selection over rows `[0, len)`, in whichever shape lists fewer rows, the way
+    /// the frontend's `toMirror` picks: a range and its exceptions while the exceptions are
+    /// no more than the selected rows, else the rows. What a re-sort or the hidden-files
+    /// toggle answers with, so ⌘A plus a deselection stays a few numbers on the way back.
+    /// Trusts `normalized` lists inside `[0, len)`.
+    pub fn compact(self, len: usize) -> Self {
+        match self {
+            Self::Rows { indices } if !indices.is_empty() && len.saturating_sub(indices.len()) <= indices.len() => {
+                let mut except = Vec::with_capacity(len.saturating_sub(indices.len()));
+                let mut selected = indices.iter().copied().peekable();
+                for row in 0..len {
+                    if selected.next_if_eq(&row).is_none() {
+                        except.push(row);
+                    }
+                }
+                Self::Range {
+                    start: 0,
+                    end: len,
+                    except,
+                }
+            }
+            Self::Range { ref except, .. } if except.len() > self.len() => Self::Rows {
+                indices: self.to_indices(),
+            },
+            other => other,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -190,6 +218,23 @@ mod tests {
             }
         );
         assert_eq!(selection.len(), 9);
+    }
+
+    #[test]
+    fn compact_picks_the_shorter_shape_for_the_same_rows() {
+        // Most rows selected: a range and the few left out.
+        let mostly = PaneSelection::rows((0..10).filter(|&i| i != 4)).compact(10);
+        assert_eq!(mostly, range(0, 10, &[4]));
+        // Few rows selected: stays rows.
+        assert_eq!(PaneSelection::rows([2, 5]).compact(10), PaneSelection::rows([2, 5]));
+        // A range whose exceptions outnumber its rows turns into those rows.
+        assert_eq!(
+            range(0, 10, &[0, 1, 2, 3, 4, 5, 6]).compact(10),
+            PaneSelection::rows([7, 8, 9])
+        );
+        // A short range stays as it is, and nothing selected stays empty rows.
+        assert_eq!(range(0, 200_000, &[7]).compact(200_000), range(0, 200_000, &[7]));
+        assert_eq!(PaneSelection::default().compact(0), PaneSelection::default());
     }
 
     #[test]

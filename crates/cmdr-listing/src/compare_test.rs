@@ -1,6 +1,7 @@
 //! Compare directories (⇧F2): which rows each pane marks against the other.
 
 use super::Listings;
+use super::PaneSelection;
 use super::compare::CompareDirectoriesMode;
 use super::host::ScratchVisibility;
 use super::sorting_test_support::sort_entries;
@@ -97,7 +98,6 @@ fn safety_revision_changes_on_resort_without_a_watcher_event() {
             None,
             false,
             None,
-            false,
             None,
         )
         .unwrap();
@@ -173,8 +173,7 @@ fn safety_stale_sort_hidden_and_consumption_refuse_without_mutating() {
             DirectorySortMode::LikeFiles,
             Some("a"),
             false,
-            Some(&[0]),
-            false,
+            Some(&PaneSelection::rows([0])),
             Some(0),
         )
         .unwrap();
@@ -182,7 +181,7 @@ fn safety_stale_sort_hidden_and_consumption_refuse_without_mutating() {
         (changed.sequence, changed.total_count, changed.new_cursor_index),
         (1, 2, Some(1))
     );
-    assert_eq!(changed.new_selected_indices, Some(vec![1]));
+    assert_eq!(changed.new_selection.map(|s| s.to_indices()), Some(vec![1]));
     let before = left.entry_names();
     assert!(matches!(
         left.engine().inner.resort_listing(
@@ -192,16 +191,19 @@ fn safety_stale_sort_hidden_and_consumption_refuse_without_mutating() {
             DirectorySortMode::LikeFiles,
             None,
             false,
-            Some(&[0]),
-            false,
+            Some(&PaneSelection::rows([0])),
             Some(0)
         ),
         Err(ListingLookupError::Changed { .. })
     ));
     assert!(matches!(
-        left.engine()
-            .inner
-            .set_listing_include_hidden(left.id(), true, Some(0), Some("a"), Some(&[0]), false),
+        left.engine().inner.set_listing_include_hidden(
+            left.id(),
+            true,
+            Some(0),
+            Some("a"),
+            Some(&PaneSelection::rows([0]))
+        ),
         Err(ListingLookupError::Changed { .. })
     ));
     assert!(matches!(
@@ -276,7 +278,6 @@ fn safety_replacement_diffs_current_rows_against_its_final_sorted_entries() {
             None,
             false,
             None,
-            false,
             Some(0),
         )
         .unwrap();
@@ -325,33 +326,43 @@ fn safety_hidden_toggle_preserves_exact_surviving_identities() {
     let shown = left
         .engine()
         .inner
-        .set_listing_include_hidden(left.id(), true, Some(0), Some("b"), Some(&[0, 1]), true)
+        .set_listing_include_hidden(
+            left.id(),
+            true,
+            Some(0),
+            Some("b"),
+            Some(&PaneSelection::Range {
+                start: 0,
+                end: 2,
+                except: vec![],
+            }),
+        )
         .unwrap();
     assert_eq!(
         (shown.sequence, shown.total_count, shown.new_cursor_index),
         (1, 3, Some(2))
     );
     assert_eq!(
-        shown.new_selected_indices,
+        shown.new_selection.map(|s| s.to_indices()),
         Some(vec![1, 2]),
         "newly shown hidden files were not selected"
     );
     let same = left
         .engine()
         .inner
-        .set_listing_include_hidden(left.id(), true, Some(1), Some("b"), Some(&[1, 2]), false)
+        .set_listing_include_hidden(left.id(), true, Some(1), Some("b"), Some(&PaneSelection::rows([1, 2])))
         .unwrap();
     assert_eq!(same.sequence, 1);
     let hidden = left
         .engine()
         .inner
-        .set_listing_include_hidden(left.id(), false, Some(1), Some("b"), Some(&[0, 2]), false)
+        .set_listing_include_hidden(left.id(), false, Some(1), Some("b"), Some(&PaneSelection::rows([0, 2])))
         .unwrap();
     assert_eq!(
         (hidden.sequence, hidden.total_count, hidden.new_cursor_index),
         (2, 2, Some(1))
     );
-    assert_eq!(hidden.new_selected_indices, Some(vec![1]));
+    assert_eq!(hidden.new_selection.map(|s| s.to_indices()), Some(vec![1]));
 }
 
 #[test]
@@ -380,7 +391,6 @@ fn safety_sort_discards_queued_batches_but_cannot_restamp_a_drained_batch() {
             None,
             false,
             None,
-            false,
             Some(2),
         )
         .unwrap();
@@ -441,17 +451,22 @@ fn stable_scratch_allows_guarded_consumption_and_comparison() {
             DirectorySortMode::LikeFiles,
             None,
             false,
-            Some(&[0]),
-            false,
+            Some(&PaneSelection::rows([0])),
             Some(0),
         )
         .unwrap();
     assert_eq!(sorted.total_count, 2);
-    assert_eq!(sorted.new_selected_indices, Some(vec![1]));
+    assert_eq!(sorted.new_selection.map(|s| s.to_indices()), Some(vec![1]));
     let shown = left
         .engine()
         .inner
-        .set_listing_include_hidden(left.id(), true, Some(sorted.sequence), None, Some(&[1]), false)
+        .set_listing_include_hidden(
+            left.id(),
+            true,
+            Some(sorted.sequence),
+            None,
+            Some(&PaneSelection::rows([1])),
+        )
         .unwrap();
     assert_eq!(shown.total_count, 2);
     assert_eq!(
@@ -510,20 +525,19 @@ fn scratch_owner_expiry_refuses_each_stale_guard_then_allows_retry() {
                         DirectorySortMode::LikeFiles,
                         None,
                         false,
-                        Some(&[1]),
-                        false,
+                        Some(&PaneSelection::rows([1])),
                         Some(revision),
                     )
                     .map(|s| {
-                        assert_eq!(s.new_selected_indices, Some(vec![1]));
+                        assert_eq!(s.new_selection.map(|s| s.to_indices()), Some(vec![1]));
                         vec![format!("{L}/b")]
                     }),
                 _ => left
                     .engine()
                     .inner
-                    .set_listing_include_hidden(left.id(), true, Some(revision), None, Some(&[1]), false)
+                    .set_listing_include_hidden(left.id(), true, Some(revision), None, Some(&PaneSelection::rows([1])))
                     .map(|s| {
-                        assert_eq!(s.new_selected_indices, Some(vec![1]));
+                        assert_eq!(s.new_selection.map(|s| s.to_indices()), Some(vec![1]));
                         vec![format!("{L}/b")]
                     }),
             }

@@ -21,7 +21,7 @@ use cmdr_fs::volume::{ResolvedVolume, Volume};
 use cmdr_listing::host::{ListingVolumes, Unregistered};
 use cmdr_listing::{
     CompareDirectoriesError, CompareDirectoriesMode, DirectorySortMode, ListingId, ListingRequest, Listings, OnNoMatch,
-    PaneMarks, RefreshOutcome, RowBeside, RowSpan, SortColumn, SortOrder,
+    PaneMarks, PaneSelection, RefreshOutcome, RowBeside, RowSpan, SortColumn, SortOrder,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -329,8 +329,7 @@ impl Demo {
                     a.include_hidden,
                     PaneMarks {
                         cursor_filename: a.cursor_filename.as_deref(),
-                        selected: a.selected_indices.as_deref(),
-                        all_selected: a.all_selected.unwrap_or(false),
+                        selection: a.selection.map(PaneSelection::normalized).as_ref(),
                     },
                     a.expected_sequence,
                 ))
@@ -399,8 +398,7 @@ impl Demo {
                     a.expected_sequence,
                     PaneMarks {
                         cursor_filename: a.cursor_filename.as_deref(),
-                        selected: a.selected_indices.as_deref(),
-                        all_selected: a.all_selected.unwrap_or(false),
+                        selection: a.selection.map(PaneSelection::normalized).as_ref(),
                     },
                 ))
             }
@@ -440,8 +438,7 @@ impl Demo {
                     a.include_hidden,
                     PaneMarks {
                         cursor_filename: a.cursor_filename.as_deref(),
-                        selected: Some(&a.selected_indices),
-                        all_selected: false,
+                        selection: Some(&PaneSelection::rows(a.selected_indices)),
                     },
                     if a.refuse_empty {
                         OnNoMatch::Refuse
@@ -649,8 +646,7 @@ struct ResortArgs {
     directory_sort_mode: Option<DirectorySortMode>,
     cursor_filename: Option<String>,
     include_hidden: bool,
-    selected_indices: Option<Vec<usize>>,
-    all_selected: Option<bool>,
+    selection: Option<PaneSelection>,
     expected_sequence: Option<u64>,
 }
 
@@ -721,8 +717,7 @@ struct HiddenArgs {
     include_hidden: bool,
     expected_sequence: Option<u64>,
     cursor_filename: Option<String>,
-    selected_indices: Option<Vec<usize>>,
-    all_selected: Option<bool>,
+    selection: Option<PaneSelection>,
 }
 
 #[derive(Deserialize)]
@@ -782,5 +777,5 @@ struct FontIdArgs {
 struct StatsArgs {
     listing_id: String,
     include_hidden: bool,
-    selection: Option<cmdr_listing::PaneSelection>,
+    selection: Option<PaneSelection>,
 }

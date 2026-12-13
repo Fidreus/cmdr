@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { PaneSelection } from '#lib/ipc/bindings.js'
 
-import { isEmptySelection, selectionIndices, toBackendSelection } from './backend-selection'
+import { isEmptySelection, selectionIndices, toBackendSelection, toFrontendSelection } from './backend-selection'
 
 describe('toBackendSelection', () => {
   it('shifts a range and its exceptions past the `..` row, dropping `..` itself', () => {
@@ -18,6 +18,24 @@ describe('toBackendSelection', () => {
   it('passes a pane without a `..` row through unchanged', () => {
     const selection: PaneSelection = { kind: 'range', start: 0, end: 5, except: [2] }
     expect(toBackendSelection(selection, false)).toBe(selection)
+  })
+})
+
+describe('toFrontendSelection', () => {
+  it('puts the `..` row back in front of a range and its exceptions', () => {
+    const answered: PaneSelection = { kind: 'range', start: 0, end: 200_000, except: [6] }
+    expect(toFrontendSelection(answered, true)).toEqual({ kind: 'range', start: 1, end: 200_001, except: [7] })
+  })
+
+  it('round-trips a pane selection that leaves `..` out', () => {
+    const pane: PaneSelection = { kind: 'range', start: 1, end: 9, except: [4] }
+    expect(toFrontendSelection(toBackendSelection(pane, true), true)).toEqual(pane)
+    expect(toFrontendSelection({ kind: 'rows', indices: [2, 7] }, true)).toEqual({ kind: 'rows', indices: [3, 8] })
+  })
+
+  it('passes a pane without a `..` row through unchanged', () => {
+    const selection: PaneSelection = { kind: 'rows', indices: [1] }
+    expect(toFrontendSelection(selection, false)).toBe(selection)
   })
 })
 

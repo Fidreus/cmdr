@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { FilePaneAPI } from '../types'
 import type { ResortResult, SortColumn, SortOrder } from '../../types'
 import type { AppliedSnapshotSort } from '#lib/search/snapshot-store.svelte.js'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 import { createPaneRowState } from '../listing/pane-row-state'
 
 const {
@@ -63,8 +64,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
     // An ordinary folder pane, so the snapshot branch doesn't take.
     getCurrentPath: vi.fn(() => '/Users/test/dir'),
     getFilenameUnderCursor: vi.fn(() => 'cursor.txt'),
-    getSelectedIndices: vi.fn(() => []),
-    isAllSelected: vi.fn(() => false),
+    getMirrorSelection: vi.fn((): PaneSelection => ({ kind: 'rows', indices: [] })),
     hasParentEntry: vi.fn(() => false),
     setCursorIndex: vi.fn(),
     setSelectedIndices: vi.fn(),
@@ -102,7 +102,7 @@ describe('createSortOperations', () => {
     resortListingSpy.mockImplementation((_listingId, column) =>
       Promise.resolve({
         newCursorIndex: null,
-        newSelectedIndices: null,
+        newSelection: null,
         sequence: 1,
         totalCount: 3,
         hiddenCount: 0,
@@ -125,6 +125,19 @@ describe('createSortOperations', () => {
     expect(resortListingSpy.mock.calls[0].at(-1)).toBe(7)
   })
 
+  it('sends ⌘A plus one deselection as a range and one exception, in backend rows', async () => {
+    // 200k files under `..`: pane rows 1…200,000, with pane row 6 deselected.
+    const paneRef = makePaneRef({
+      hasParentEntry: vi.fn(() => true),
+      getMirrorSelection: vi.fn((): PaneSelection => ({ kind: 'range', start: 1, end: 200_001, except: [6] })),
+    })
+    const { deps } = makeDeps(paneRef, { sortBy: 'name', sortOrder: 'ascending' })
+    await createSortOperations(deps).setSort('size', 'desc', 'left')
+    const sent = resortListingSpy.mock.calls[0][5]
+    expect(sent).toEqual({ kind: 'range', start: 0, end: 200_000, except: [5] })
+    expect(JSON.stringify(sent).length).toBeLessThan(100)
+  })
+
   it('never installs a sort answer into a replaced pane', async () => {
     const paneRef = makePaneRef()
     let current = paneRef
@@ -134,7 +147,7 @@ describe('createSortOperations', () => {
       current = makePaneRef()
       return Promise.resolve({
         newCursorIndex: 1,
-        newSelectedIndices: [1],
+        newSelection: { kind: 'rows', indices: [1] },
         sequence: 1,
         totalCount: 3,
         hiddenCount: 0,
@@ -212,8 +225,7 @@ describe('createSortOperations', () => {
       'descending',
       'cursor.txt',
       false,
-      [],
-      false,
+      { kind: 'rows', indices: [] },
       'foldersFirst',
       0,
     )
@@ -319,8 +331,7 @@ describe('createSortOperations', () => {
       'descending',
       'cursor.txt',
       false,
-      [],
-      false,
+      { kind: 'rows', indices: [] },
       'foldersFirst',
       0,
     )
@@ -350,7 +361,7 @@ describe('createSortOperations', () => {
     resortListingSpy.mockImplementation(() =>
       Promise.resolve({
         newCursorIndex: null,
-        newSelectedIndices: null,
+        newSelection: null,
         sequence: 1,
         totalCount: 3,
         hiddenCount: 0,

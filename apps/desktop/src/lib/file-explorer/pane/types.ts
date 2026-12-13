@@ -9,6 +9,7 @@ import type { CursorReadOptions } from './listing/pressed-rows'
 import type { CreatePress } from './dialogs/dialog-props'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 
 /** Options for `startRename`. */
 export interface StartRenameOptions {
@@ -276,6 +277,8 @@ export interface FilePaneAPI {
   selectServerRowWhenListed(rowId: string): void
 
   getSelectedIndices(): number[]
+  /** The selection in the mirror's shape (frontend rows): a range and its exceptions after ⌘A, never every row. */
+  getMirrorSelection(): PaneSelection
   isAllSelected(): boolean
   setSelectedIndices(indices: number[]): void
   clearSelection(): void

@@ -19,8 +19,7 @@ function harness() {
   const install = vi.fn()
   const getSortState = vi.fn(() => ({
     cursorFilename: 'a.txt',
-    backendSelectedIndices: [2],
-    allSelected: false,
+    backendSelection: { kind: 'rows' as const, indices: [2] },
     hasParent: false,
   }))
   return {
@@ -42,7 +41,7 @@ const result: ResortResult = {
   totalCount: 3,
   hiddenCount: 0,
   newCursorIndex: 1,
-  newSelectedIndices: [1],
+  newSelection: { kind: 'rows', indices: [1] },
   effectiveSortBy: 'name',
 }
 
@@ -57,7 +56,10 @@ describe('hidden visibility row transition', () => {
     const done = pane.run()
     expect(pane.rows.isReady()).toBe(false)
     await done
-    expect(ipc.setListingIncludeHidden).toHaveBeenCalledWith('listing-1', true, 7, 'a.txt', [2], false)
+    expect(ipc.setListingIncludeHidden).toHaveBeenCalledWith('listing-1', true, 7, 'a.txt', {
+      kind: 'rows',
+      indices: [2],
+    })
     expect(ipc.getTotalCount).not.toHaveBeenCalled()
     expect(pane.install).toHaveBeenCalledExactlyOnceWith(result)
     expect(pane.rows.getSequence()).toBe(8)
@@ -88,8 +90,7 @@ describe('hidden visibility row transition', () => {
     pane.rows.setBatchApplier(() => {
       pane.getSortState.mockReturnValue({
         cursorFilename: 'a.txt',
-        backendSelectedIndices: [1],
-        allSelected: false,
+        backendSelection: { kind: 'rows' as const, indices: [1] },
         hasParent: false,
       })
     })
@@ -104,7 +105,10 @@ describe('hidden visibility row transition', () => {
     const done = pane.run(false)
     await vi.advanceTimersByTimeAsync(100)
     await done
-    expect(ipc.setListingIncludeHidden).toHaveBeenLastCalledWith('listing-1', false, 8, 'a.txt', [1], false)
+    expect(ipc.setListingIncludeHidden).toHaveBeenLastCalledWith('listing-1', false, 8, 'a.txt', {
+      kind: 'rows',
+      indices: [1],
+    })
     vi.useRealTimers()
   })
 
@@ -127,7 +131,10 @@ describe('hidden visibility row transition', () => {
     expect(ipc.setListingIncludeHidden).toHaveBeenCalledTimes(1)
     finish(result)
     await Promise.all([first, second])
-    expect(ipc.setListingIncludeHidden).toHaveBeenLastCalledWith('listing-1', true, 8, 'a.txt', [2], false)
+    expect(ipc.setListingIncludeHidden).toHaveBeenLastCalledWith('listing-1', true, 8, 'a.txt', {
+      kind: 'rows',
+      indices: [2],
+    })
   })
 
   it.each(['navigate', 'dispose'] as const)('does not install after %s', async (action) => {

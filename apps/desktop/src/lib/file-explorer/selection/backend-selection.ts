@@ -1,6 +1,6 @@
 /**
  * A pane selection in the backend's row numbers, for the commands that read the listing cache
- * (`getListingStats`, the Services push). Keeps the shape `IndexSelection.toMirror()` chose, so
+ * (`getListingStats`, the Services push, a re-sort, the hidden-files toggle). Keeps the shape `IndexSelection.toMirror()` chose, so
  * ⌘A over 200k rows, plus any rows taken out since, still travels as a range and its exceptions.
  */
 
@@ -20,6 +20,22 @@ export function toBackendSelection(selection: PaneSelection, hasParent: boolean)
     start: Math.max(0, selection.start - 1),
     end: Math.max(0, selection.end - 1),
     except: selection.except.filter((i) => i > 0).map((i) => i - 1),
+  }
+}
+
+/**
+ * The inverse of `toBackendSelection`: puts the `..` row back in front when the pane shows one,
+ * for a selection the backend answered with (a re-sort, the hidden-files toggle). Costs the
+ * shorter list, never the range.
+ */
+export function toFrontendSelection(selection: PaneSelection, hasParent: boolean): PaneSelection {
+  if (!hasParent) return selection
+  if (selection.kind === 'rows') return { kind: 'rows', indices: selection.indices.map((i) => i + 1) }
+  return {
+    kind: 'range',
+    start: selection.start + 1,
+    end: selection.end + 1,
+    except: selection.except.map((i) => i + 1),
   }
 }
 

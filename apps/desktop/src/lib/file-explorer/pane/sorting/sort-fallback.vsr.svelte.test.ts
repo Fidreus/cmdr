@@ -39,7 +39,7 @@ beforeEach(() => {
   // The location honors no date: every sort lands in Modified.
   resortListingSpy.mockResolvedValue({
     newCursorIndex: null,
-    newSelectedIndices: null,
+    newSelection: null,
     sequence: 1,
     totalCount: 3,
     hiddenCount: 0,
@@ -70,8 +70,7 @@ function folderPane(): FilePaneAPI {
     getListingId: () => 'listing-1',
     getCurrentPath: () => '/Volumes/USB',
     getFilenameUnderCursor: () => 'a.txt',
-    getSelectedIndices: () => [],
-    isAllSelected: () => false,
+    getMirrorSelection: () => ({ kind: 'rows', indices: [] }),
     hasParentEntry: () => false,
     getRowState: () => rows,
     applyRowResult: () => ({}),

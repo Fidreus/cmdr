@@ -10,6 +10,7 @@ use crate::Inner;
 use crate::ListingLookupError;
 use crate::name_filter::NameFilter;
 use crate::operations::PaneMarks;
+use crate::pane_selection::PaneSelection;
 
 /// What a quick-filter change does with a pattern that matches no row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,8 +78,7 @@ impl Inner {
             include_hidden,
             PaneMarks {
                 cursor_filename,
-                selected: Some(selected_indices),
-                all_selected: false,
+                selection: Some(&PaneSelection::rows(selected_indices.iter().copied())),
             },
             if refuse_empty {
                 OnNoMatch::Refuse
@@ -139,17 +139,15 @@ impl Inner {
             }
             listing.touch();
 
+            // By name: the filter change can show rows the pane didn't, so the selection
+            // can't travel as a range here.
             let selected_names: Vec<String> = {
                 let rows = listing.rows(include_hidden);
-                if marks.all_selected {
-                    rows.iter().map(|entry| entry.listed_name().into_owned()).collect()
-                } else {
-                    marks
-                        .selected
-                        .unwrap_or_default()
-                        .iter()
-                        .filter_map(|&row| rows.get(row).map(|entry| entry.listed_name().into_owned()))
-                        .collect()
+                let name_at = |row: usize| rows.get(row).map(|entry| entry.listed_name().into_owned());
+                match marks.selection {
+                    None => Vec::new(),
+                    Some(PaneSelection::Rows { indices }) => indices.iter().filter_map(|&row| name_at(row)).collect(),
+                    Some(range) => range.iter_within(0, rows.len()).filter_map(name_at).collect(),
                 }
             };
 

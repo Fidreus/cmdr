@@ -66,7 +66,7 @@ fn pane(tag: &str, include_hidden: bool, entries: Vec<FileEntry>) -> TestListing
     listing
         .engine()
         .inner
-        .set_listing_include_hidden(listing.id(), include_hidden, None, None, None, false)
+        .set_listing_include_hidden(listing.id(), include_hidden, None, None, None)
         .expect("the listing is cached");
     listing.engine().inner.diffs.hold(listing.id());
     listing
@@ -278,12 +278,12 @@ fn the_hidden_files_toggle_answers_the_count_for_its_new_setting() {
     let inner = &listing.engine().inner;
 
     let shown = inner
-        .set_listing_include_hidden(listing.id(), true, None, None, None, false)
+        .set_listing_include_hidden(listing.id(), true, None, None, None)
         .expect("cached");
     assert_eq!((shown.total_count, shown.hidden_count), (2, 0));
 
     let hidden = inner
-        .set_listing_include_hidden(listing.id(), false, None, None, None, false)
+        .set_listing_include_hidden(listing.id(), false, None, None, None)
         .expect("cached");
     assert_eq!((hidden.total_count, hidden.hidden_count), (0, 2));
 }
@@ -303,7 +303,6 @@ fn a_resort_answers_the_count() {
             None,
             false,
             None,
-            false,
             None,
         )
         .expect("cached");

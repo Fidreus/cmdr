@@ -9,7 +9,7 @@ use super::name_filter::NameFilter;
 use super::pipeline::Prepared;
 use super::sorting_test_support::sort_entries;
 use super::testing::{TestEngine, TestListing, TestListingGuard, pending_changes, replace_entries};
-use super::{OnNoMatch, PaneMarks};
+use super::{OnNoMatch, PaneMarks, PaneSelection};
 use cmdr_fs::entry::FileEntry;
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
@@ -493,7 +493,7 @@ fn a_filter_change_invalidates_guarded_selection_from_the_previous_rows() {
             listing.id(),
             None,
             false,
-            selecting(&[1]),
+            selecting(&PaneSelection::rows([1])),
             OnNoMatch::Apply,
             Some(0)
         ),
@@ -525,7 +525,7 @@ fn scratch_drift_is_reconciled_before_a_guarded_filter_consumes_selection() {
             listing.id(),
             Some("z"),
             false,
-            selecting(&[0]),
+            selecting(&PaneSelection::rows([0])),
             OnNoMatch::Apply,
             Some(0)
         ),
@@ -538,7 +538,7 @@ fn scratch_drift_is_reconciled_before_a_guarded_filter_consumes_selection() {
             listing.id(),
             Some("z"),
             false,
-            selecting(&[1]),
+            selecting(&PaneSelection::rows([1])),
             OnNoMatch::Apply,
             Some(1),
         )
@@ -549,9 +549,9 @@ fn scratch_drift_is_reconciled_before_a_guarded_filter_consumes_selection() {
 }
 
 /// A pane that selected `rows` and has no cursor.
-fn selecting(rows: &[usize]) -> PaneMarks<'_> {
+fn selecting(selection: &PaneSelection) -> PaneMarks<'_> {
     PaneMarks {
-        selected: Some(rows),
+        selection: Some(selection),
         ..PaneMarks::default()
     }
 }

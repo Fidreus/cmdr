@@ -199,7 +199,13 @@ describe('applied listing rows', () => {
     expect(pane.rows.isReady()).toBe(false)
     await Promise.resolve()
     await pane.rows.changeView({
-      request: () => Promise.resolve({ sequence: 2, totalCount: 2, newCursorIndex: 0, newSelectedIndices: [0] }),
+      request: () =>
+        Promise.resolve({
+          sequence: 2,
+          totalCount: 2,
+          newCursorIndex: 0,
+          newSelection: { kind: 'rows', indices: [0] },
+        }),
       install: () => {},
     })
     finish(0)

@@ -81,7 +81,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
     // The hidden-files resync answers the listing's own count: the shares hide no rows.
     setListingIncludeHidden: vi
       .fn()
-      .mockResolvedValue({ sequence: 0, totalCount: SHARES.length, newCursorIndex: null, newSelectedIndices: null }),
+      .mockResolvedValue({ sequence: 0, totalCount: SHARES.length, newCursorIndex: null, newSelection: null }),
     getSyncStatus: vi.fn().mockResolvedValue({ data: {}, timedOut: false }),
     onMediaEnrichProgress: vi.fn().mockResolvedValue(() => {}),
     onMediaEnrichTerminal: vi.fn().mockResolvedValue(() => {}),

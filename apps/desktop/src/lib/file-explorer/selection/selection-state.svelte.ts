@@ -361,6 +361,24 @@ export function createSelectionState(options?: SelectionStateOptions) {
     return rows.toMirror()
   }
 
+  /**
+   * Installs a selection in the mirror's shape (frontend rows): what a re-sort or the hidden-files
+   * toggle answers with. A range and its exceptions stays the store's all-except shape, so ⌘A plus
+   * a deselection costs the exceptions, not 200k adds.
+   */
+  function setMirrorSelection(next: PaneSelection) {
+    rows.mutate((d) => {
+      if (next.kind === 'rows') {
+        d.replace(next.indices)
+        return
+      }
+      d.selectRange(next.start, next.end)
+      for (const i of next.except) d.delete(i)
+    })
+    clearGestures()
+    onChanged?.()
+  }
+
   function setSelectedIndices(indices: number[]) {
     rows.mutate((d) => {
       d.replace(indices)
@@ -404,6 +422,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
     isAllSelected,
     getSelectedIndices,
     getMirrorSelection,
+    setMirrorSelection,
     setSelectedIndices,
     removeIndices,
   }

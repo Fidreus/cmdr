@@ -31,8 +31,7 @@ impl Listings {
             dir_sort_mode,
             marks.cursor_filename,
             include_hidden,
-            marks.selected,
-            marks.all_selected,
+            marks.selection,
             expected_sequence,
         )
     }
@@ -51,8 +50,7 @@ impl Listings {
             include_hidden,
             expected_sequence,
             marks.cursor_filename,
-            marks.selected,
-            marks.all_selected,
+            marks.selection,
         )
     }
 

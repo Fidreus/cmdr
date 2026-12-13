@@ -604,10 +604,11 @@ argued for. Everything counted exists for a named caller:
 - **Named arguments** (root): `PaneMarks` (a pane's cursor and selection, for `resort`, `set_include_hidden`, and
   `set_name_filter_guarded`), `RowSpan` (`file_range`'s start and count), and `OnNoMatch` (the quick filter's refusal).
   `PaneSelection` (the 43rd root promise, #1969) is a pane's selection as rows or "every row in a range except these",
-  in the sender's row numbers: `stats` takes it, and the app's pane-state mirror and Services push carry it, so ⌘A plus
-  a deselection travels as a range and its exceptions, never 200k indices. It lives here rather than in the app so the
-  stats tally walks the range without the app expanding it. Each replaces a confusable positional `usize` or `bool`
-  pair; the IPC commands keep their wire params and build them at the boundary, so `bindings.ts` doesn't move.
+  in the sender's row numbers: `stats` and `PaneMarks` take it, `ResortResult::new_selection` answers with it, and the
+  app's pane-state mirror and Services push carry it, so ⌘A plus a deselection travels as a range and its exceptions,
+  never 200k indices. It lives here rather than in the app so the stats tally walks the range without the app expanding
+  it. Each replaces a confusable positional `usize` or `bool` pair; the IPC commands build them at the boundary from
+  their wire params (a `selection: PaneSelection` for the re-sort and the hidden toggle).
 - **A pane opening, reading, and closing a listing** (the IPC pass-throughs in `commands/file_system/listing.rs`): the
   `start` / `cancel` / `end` / `keep_alive` methods, the 14 row-space reads (`file_range` through `with_rows`, plus
   `compare_directories` and `fuzzy_find_first_match`), the five pane settings (`resort`, `set_include_hidden`,
@@ -984,12 +985,20 @@ count for that transition. A 50 ms window coalesces transport without flattening
 out of order; clients chain batches by revision rather than treating an event's changes as one transition.
 
 `resort_listing` accepts a final `expected_sequence: Option<u64>` and returns `ResortResult` with `sequence`,
-`totalCount`, `effectiveSortBy`, `newCursorIndex`, and `newSelectedIndices`. It refuses stale revisions before
-interpreting selected rows, commits a revision even for identical ordering, and discards queued old-space batches under
-the cache write lock. Already drained batches retain their older stamps, so the client can discard them.
+`totalCount`, `effectiveSortBy`, `newCursorIndex`, and `newSelection`. It refuses stale revisions before interpreting
+selected rows, commits a revision even for identical ordering, and discards queued old-space batches under the cache
+write lock. Already drained batches retain their older stamps, so the client can discard them.
 `set_listing_include_hidden` takes the expected revision plus optional cursor and selection, remaps exact surviving
 identities from the OLD visibility to the NEW visibility, and returns the same result. An unchanged setting does not
 allocate a revision.
+
+Both carry the selection as a `PaneSelection` and follow its SHORTER list (`selection_remap.rs`, #1972): for a range
+they track only the rows it leaves out and answer `Range { 0, len, except }`, so ⌘A plus one deselection costs one
+exception each way. A re-sort carries names (the entries move; the last row holding a name wins, the lossy twins of
+`non_utf8_names_test.rs`); the hidden toggle carries entry indices (`VisibleRows::entry_index_at`), since both views
+hold the same entries and one contains the other, so a row only the new view shows is unselected. Every answer goes
+through `PaneSelection::compact`, which picks the shape the frontend's `toMirror` would. The quick filter still expands
+a range to names: a filter change can show rows the pane didn't, so "all except" doesn't carry over.
 
 `get_selection_snapshot(listing_id, include_hidden, selected_indices, expected_sequence)` consumes backend-space rows
 under one reconciled read lock, returning `{ paths, fileCount, folderCount }`. Revision or visibility mismatch and

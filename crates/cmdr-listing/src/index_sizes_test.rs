@@ -336,7 +336,6 @@ fn resort_by_size(engine: &Listings) {
             None,
             true,
             None,
-            false,
             None,
         )
         .expect("the resort answers");

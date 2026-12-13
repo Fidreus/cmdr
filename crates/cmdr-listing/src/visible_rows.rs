@@ -327,14 +327,20 @@ impl<'a> VisibleRows<'a> {
     /// count it cached before a `directory-diff` shrank the listing, and asks for
     /// rows that briefly no longer exist.
     pub fn get(&self, row: usize) -> Option<&'a FileEntry> {
+        self.entries.get(self.entry_index_at(row)?)
+    }
+
+    /// The position in the listing's entries of the entry shown at `row`: an identity two
+    /// views of the same entries (hidden files shown and not) agree on.
+    pub(crate) fn entry_index_at(&self, row: usize) -> Option<usize> {
         let ahead = self.live_before(row);
         if let Some(candidate) = self.live.get(ahead)
             && candidate.rows_before as usize + ahead == row
         {
-            return self.entries.get(candidate.entry_index as usize);
+            return Some(candidate.entry_index as usize);
         }
         let entry_index = *self.map().settled.get(row.checked_sub(ahead)?)?;
-        self.entries.get(entry_index as usize)
+        Some(entry_index as usize)
     }
 
     /// How many rows the pane shows above `entries[entry_index]`, whether or not

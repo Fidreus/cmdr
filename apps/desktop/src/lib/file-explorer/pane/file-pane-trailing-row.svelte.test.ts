@@ -73,7 +73,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
     }),
     setListingIncludeHidden: vi
       .fn()
-      .mockResolvedValue({ sequence: 0, totalCount: ROWS.length, newCursorIndex: null, newSelectedIndices: null }),
+      .mockResolvedValue({ sequence: 0, totalCount: ROWS.length, newCursorIndex: null, newSelection: null }),
     getSyncStatus: vi.fn().mockResolvedValue({ data: {}, timedOut: false }),
     onMediaEnrichProgress: vi.fn().mockResolvedValue(() => {}),
     onMediaEnrichTerminal: vi.fn().mockResolvedValue(() => {}),

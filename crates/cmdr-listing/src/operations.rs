@@ -13,6 +13,8 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
 use crate::Inner;
 use crate::cached_listing::CachedListing;
+use crate::pane_selection::PaneSelection;
+use crate::selection_remap::{carry_names, land_names, remap_across_views};
 use crate::visible_rows::VisibleRows;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::log_private::LogPrivate;
@@ -39,14 +41,16 @@ impl Inner {
 
     /// Commits visibility and remaps the cursor and selection under one lock.
     /// The response supersedes queued old-space transitions, including their counts.
+    ///
+    /// Both views hold the same entries, so the cursor and selection move by entry, and a
+    /// range plus its exceptions comes back as one (`selection_remap.rs`).
     pub(crate) fn set_listing_include_hidden(
         &self,
         listing_id: &str,
         include_hidden: bool,
         expected_sequence: Option<u64>,
         cursor_filename: Option<&str>,
-        selected_indices: Option<&[usize]>,
-        all_selected: bool,
+        selection: Option<&PaneSelection>,
     ) -> Result<ResortResult, ListingLookupError> {
         let visibility = self.scratch_visibility();
         let mut cache = self.write_cache();
@@ -55,24 +59,16 @@ impl Inner {
             .ok_or_else(|| ListingLookupError::gone(listing_id))?;
         listing.reconcile_scratch(listing_id, visibility, &publish);
         check_expected(listing_id, listing, expected_sequence)?;
-        let old_rows = listing.pane_rows();
-        let selected_paths = selected_indices.or(all_selected.then_some(&[])).map(|indices| {
-            if all_selected {
-                old_rows.iter().map(|e| e.path.clone()).collect::<Vec<_>>()
-            } else {
-                indices
-                    .iter()
-                    .filter_map(|&i| old_rows.get(i).map(|e| e.path.clone()))
-                    .collect()
-            }
-        });
-        let cursor_path = cursor_filename.and_then(|name| {
-            old_rows
-                .iter()
-                .find(|e| e.listed_name() == name)
-                .map(|e| e.path.clone())
-        });
-        drop(old_rows);
+        let (new_cursor_index, new_selection) = {
+            let old_rows = listing.pane_rows();
+            let new_rows = listing.rows(include_hidden);
+            let cursor = cursor_filename.and_then(|name| {
+                let row = old_rows.iter().position(|e| e.listed_name() == name)?;
+                new_rows.row_of_entry(old_rows.entry_index_at(row)?)
+            });
+            let selection = selection.map(|s| remap_across_views(&old_rows, &new_rows, s));
+            (cursor, selection)
+        };
         if listing.set_include_hidden(include_hidden) {
             listing.advance_sequence();
             publish.drop_pending(listing_id);
@@ -80,21 +76,13 @@ impl Inner {
         listing.touch();
         let total_count = listing.pane_rows().len();
         let hidden_count = listing.report_hidden_count(include_hidden, total_count);
-        let rows = listing.pane_rows();
         Ok(ResortResult {
             sequence: listing.sequence.load(Ordering::Acquire),
             total_count,
             hidden_count,
             effective_sort_by: listing.effective().column(),
-            new_cursor_index: cursor_path.and_then(|path| rows.iter().position(|e| e.path == path)),
-            new_selected_indices: selected_paths.map(|paths| {
-                let paths: std::collections::HashSet<_> = paths.into_iter().collect();
-                rows.iter()
-                    .enumerate()
-                    .filter(|(_, e)| paths.contains(&e.path))
-                    .map(|(i, _)| i)
-                    .collect()
-            }),
+            new_cursor_index,
+            new_selection,
         })
     }
 }
@@ -325,10 +313,9 @@ impl Inner {
 pub struct PaneMarks<'a> {
     /// The name under the cursor.
     pub cursor_filename: Option<&'a str>,
-    /// The selected rows, as the pane numbered them before the change.
-    pub selected: Option<&'a [usize]>,
-    /// Every row is selected (`selected` is then ignored).
-    pub all_selected: bool,
+    /// The selected rows, as the pane numbered them before the change, in the shape the
+    /// frontend found shorter. Expected `normalized`.
+    pub selection: Option<&'a PaneSelection>,
 }
 
 /// A run of a pane's rows: `count` rows from row `start`.
@@ -354,9 +341,10 @@ pub struct ResortResult {
     /// New index of the file that was at the cursor position before re-sorting.
     /// None if the filename wasn't provided or wasn't found.
     pub new_cursor_index: Option<usize>,
-    /// New indices of previously selected files after re-sorting.
-    /// None if no selected_indices were provided.
-    pub new_selected_indices: Option<Vec<usize>>,
+    /// Where the previously selected rows landed, in the shorter shape
+    /// (`PaneSelection::compact`): ⌘A plus a deselection comes back as a range and one
+    /// exception. None if no selection was passed.
+    pub new_selection: Option<PaneSelection>,
     /// The column the rows are ordered by: the requested one, or Modified when
     /// it's a date the listing's volume doesn't record. The requested column is
     /// the caller's own; this never replaces it.
@@ -379,8 +367,7 @@ impl Inner {
         dir_sort_mode: DirectorySortMode,
         cursor_filename: Option<&str>,
         include_hidden: bool,
-        selected_indices: Option<&[usize]>,
-        all_selected: bool,
+        selection: Option<&PaneSelection>,
         expected_sequence: Option<u64>,
     ) -> Result<ResortResult, ListingLookupError> {
         // All three before the lock, since each asks the host. Sorting by size needs
@@ -408,19 +395,8 @@ impl Inner {
             asked.write_to(listing);
         }
 
-        // Collect filenames of selected files before re-sorting
-        let selected_filenames: Option<Vec<String>> = if all_selected {
-            // All files selected - we'll rebuild the full set after sort
-            None
-        } else {
-            selected_indices.map(|indices| {
-                let rows = listing.rows(include_hidden);
-                indices
-                    .iter()
-                    .filter_map(|&idx| rows.get(idx).map(|e| e.listed_name().into_owned()))
-                    .collect()
-            })
-        };
+        // The names the selection stands on, before the rows move: the shorter list.
+        let carried = selection.map(|selection| carry_names(&listing.rows(include_hidden), selection));
 
         // Record the REQUESTED sort, then re-sort by what it resolves to on this
         // listing's volume.
@@ -436,22 +412,7 @@ impl Inner {
         // Find the new cursor position
         let new_cursor_index = cursor_filename.and_then(|name| rows.row_of(name));
 
-        // Find new indices of selected files
-        let new_selected_indices = if all_selected {
-            Some((0..rows.len()).collect())
-        } else {
-            selected_filenames.map(|filenames| {
-                let names_to_rows: HashMap<std::borrow::Cow<'_, str>, usize> = rows
-                    .iter()
-                    .enumerate()
-                    .map(|(row, entry)| (entry.listed_name(), row))
-                    .collect();
-                filenames
-                    .iter()
-                    .filter_map(|name| names_to_rows.get(name.as_str()).copied())
-                    .collect()
-            })
-        };
+        let new_selection = carried.as_ref().map(|carried| land_names(&rows, carried));
 
         Ok(ResortResult {
             sequence: listing.sequence.load(Ordering::Acquire),
@@ -459,7 +420,7 @@ impl Inner {
             hidden_count,
             effective_sort_by: listing.effective().column(),
             new_cursor_index,
-            new_selected_indices,
+            new_selection,
         })
     }
 }

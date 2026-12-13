@@ -1,13 +1,13 @@
 import { setListingIncludeHidden } from '#lib/tauri-commands/index.js'
 import type { ResortResult } from '../../types'
 import type { PaneRowState } from './pane-row-state'
-import type { collectSortState } from '../sorting/sorting-handlers'
+import type { SortState } from '../sorting/sorting-handlers'
 
 export interface HiddenFilesResyncInput {
   listingId: string
   includeHidden: boolean
   rowState: PaneRowState
-  getSortState: () => ReturnType<typeof collectSortState>
+  getSortState: () => SortState
   applyResult: (result: ResortResult) => undefined | (() => void)
 }
 
@@ -26,8 +26,7 @@ export function createHiddenFilesResync(getPaneListingId: () => string) {
           input.includeHidden,
           token.sequence,
           state.cursorFilename ?? null,
-          state.backendSelectedIndices ?? null,
-          state.allSelected ?? null,
+          state.backendSelection ?? null,
         )
       },
       install: input.applyResult,

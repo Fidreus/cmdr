@@ -101,8 +101,8 @@ export const cancelListing = forwardIpc(() => commands.cancelListing)
  * @param sortOrder - Ascending or descending.
  * @param cursorFilename - Optional filename to track; returns its new index after sorting.
  * @param includeHidden - Whether to include hidden files when calculating cursor index.
- * @param selectedIndices - Optional indices of selected files to track through re-sort.
- * @param allSelected - If true, all files are selected (optimization).
+ * @param selection - The selection to track through the re-sort, in BACKEND rows and the shape
+ *   `IndexSelection.toMirror()` chose; the result's `newSelection` comes back in the shorter shape.
  * @param directorySortMode - Where directories go: first (like files, or always by name), or mixed with files.
  * @public
  */
@@ -112,8 +112,7 @@ export async function resortListing(
   sortOrder: SortOrder,
   cursorFilename: string | undefined,
   includeHidden: boolean,
-  selectedIndices?: number[],
-  allSelected?: boolean,
+  selection?: PaneSelection,
   directorySortMode?: ListingDirectorySortMode,
   expectedSequence: number | null = null,
 ): Promise<ResortResult> {
@@ -124,8 +123,7 @@ export async function resortListing(
     directorySortMode ?? null,
     cursorFilename ?? null,
     includeHidden,
-    selectedIndices ?? null,
-    allSelected ?? null,
+    selection ?? null,
     expectedSequence,
   )
   if (res.status === 'error') throwListingLookupError(res.error)
