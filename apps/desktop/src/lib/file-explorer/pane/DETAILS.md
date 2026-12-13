@@ -2599,7 +2599,10 @@ What this directory owns is the payload, built by the pure `services-selection.t
   keystroke. The search-results snapshot is the exception: its rows live here, so they travel as paths, resolved through
   a `pathAt` accessor so the cost is per SELECTED row rather than per row.
 - **The payload is built inside the debounce, not at the trigger**, so the index-array copy happens on the timer.
-  `syncPaneStateToMcp` reads its indices the same way and for the same reason.
+  `syncPaneStateToMcp` reads its selection the same way and for the same reason, and ships it as a `PaneSelection`
+  (`IndexSelection.toMirror`: a range minus exceptions, or the rows, whichever is shorter), so a ⌘A over 200k rows costs
+  a few numbers per push. Rust readers ask `len` / `contains` / `iter_within` and never expand it
+  (`apps/desktop/src-tauri/src/ui_state/pane_selection.rs`).
 - **The trigger is `createSelectionState`'s `onChanged`**, which fires once per real mutation. ❌ Not a `$effect` on
   `selectedIndices.size`: a gesture that swaps WHICH rows are selected without changing HOW MANY would push nothing, and
   a service would then act on the previous set. Everything else the payload reads (focus, cursor entry, listing id,

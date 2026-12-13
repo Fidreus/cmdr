@@ -150,3 +150,42 @@ describe('replace', () => {
     expect(s.version).toBe(before + 1)
   })
 })
+
+describe('toMirror', () => {
+  it('ships ⌘A over 200k rows as a range, not 200k indices', () => {
+    const s = new IndexSelection()
+    s.mutate((d) => {
+      d.selectRange(0, 200_001, new Set([0]))
+    })
+    expect(s.toMirror()).toEqual({ kind: 'range', start: 0, end: 200_001, except: [0] })
+  })
+
+  it('folds deselected rows into the range, sorted', () => {
+    const s = new IndexSelection()
+    s.mutate((d) => {
+      d.selectRange(1, 100)
+      d.delete(50)
+      d.delete(7)
+    })
+    expect(s.toMirror()).toEqual({ kind: 'range', start: 1, end: 100, except: [7, 50] })
+  })
+
+  it('switches to the rows once they are the shorter list', () => {
+    const s = new IndexSelection()
+    s.mutate((d) => {
+      d.selectRange(0, 10)
+      for (let i = 0; i < 10; i++) if (i !== 3 && i !== 8) d.delete(i)
+    })
+    expect(s.toMirror()).toEqual({ kind: 'rows', indices: [3, 8] })
+  })
+
+  it('ships an explicit selection as its rows, and nothing as no rows', () => {
+    const s = new IndexSelection()
+    expect(s.toMirror()).toEqual({ kind: 'rows', indices: [] })
+    s.mutate((d) => {
+      d.add(9)
+      d.add(2)
+    })
+    expect(s.toMirror()).toEqual({ kind: 'rows', indices: [2, 9] })
+  })
+})

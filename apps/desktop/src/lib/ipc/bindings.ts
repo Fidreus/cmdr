@@ -19475,6 +19475,17 @@ export type PaneListing =
   // The pane shows an error screen for this folder (`recentErrors` says why).
   | 'error'
 
+// Which rows of a pane are selected, in the pane's GLOBAL row numbers (`..` included).
+export type PaneSelection =
+  // Exactly these rows.
+  | { kind: 'rows'; indices: number[] }
+  /**
+   *  Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
+   *  then some rows deselected). `except` is ascending, unique, and inside the range once
+   *  `normalized`.
+   */
+  | { kind: 'range'; start: number; end: number; except: number[] }
+
 // Which pane a header menu was opened over.
 export type PaneSide = 'left' | 'right'
 
@@ -19487,7 +19498,8 @@ export type PaneState = {
   // 0-based.
   cursorIndex: number
   viewMode: string
-  selectedIndices?: number[]
+  // The selected rows, in the shape the frontend found shorter (`pane_selection.rs`).
+  selection?: PaneSelection
   sortField?: string
   sortOrder?: string
   /**

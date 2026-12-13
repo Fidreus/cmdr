@@ -1,4 +1,5 @@
 import { IndexSelection, type SelectionDraft, type SelectionReader } from './index-selection.svelte'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 
 // SAFETY CONTRACT: `rows` is the single source of truth for what files are selected.
 // Both the UI (via props, read-only) and file operations (via getSelectedIndices()) read it.
@@ -355,6 +356,11 @@ export function createSelectionState(options?: SelectionStateOptions) {
     return rows.sorted()
   }
 
+  /** The selection in the backend mirror's shape (`IndexSelection.toMirror`): never 200k indices for a ⌘A. */
+  function getMirrorSelection(): PaneSelection {
+    return rows.toMirror()
+  }
+
   function setSelectedIndices(indices: number[]) {
     rows.mutate((d) => {
       d.replace(indices)
@@ -397,6 +403,7 @@ export function createSelectionState(options?: SelectionStateOptions) {
     applyIndices,
     isAllSelected,
     getSelectedIndices,
+    getMirrorSelection,
     setSelectedIndices,
     removeIndices,
   }

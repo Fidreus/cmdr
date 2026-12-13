@@ -89,23 +89,17 @@ pub(crate) fn build_pane_listing(
         .volume_id
         .clone()
         .ok_or_else(|| ToolError::internal("The focused pane's volume isn't available yet"))?;
-    let (scope, entries) = if state.selected_indices.is_empty() {
+    let (scope, entries) = if state.selection.is_empty() {
         (PaneListingScope::Folder, cached_entries)
     } else {
-        // `selected_indices` are GLOBAL listing indices; `files` is the loaded window from
-        // `loaded_start`. Convert before indexing (as `tools::actions` does) or a scrolled
+        // Resolved through the loaded window with the global-index conversion, or a scrolled
         // pane resolves to the wrong rows, and a rename plan gets built on them.
-        let selected_paths = state
-            .selected_indices
-            .iter()
-            .map(|&index| {
-                index
-                    .checked_sub(state.loaded_start)
-                    .and_then(|i| state.files.get(i))
-                    .map(|entry| entry.path.as_str())
-            })
-            .collect::<Option<HashSet<_>>>()
-            .ok_or_else(|| ToolError::internal("Some selected rows aren't available in the pane cache"))?;
+        let selected_paths: HashSet<_> = state
+            .selected_window_rows()
+            .ok_or_else(|| ToolError::internal("Some selected rows aren't available in the pane cache"))?
+            .into_iter()
+            .map(|entry| entry.path.as_str())
+            .collect();
         let entries: Vec<_> = cached_entries
             .into_iter()
             .filter(|entry| selected_paths.contains(entry.path.as_str()))
@@ -301,7 +295,7 @@ mod tests {
             path: "/shots".to_string(),
             volume_id: Some("root".to_string()),
             files: (0..5).map(pane_file).collect(),
-            selected_indices: vec![1, 3],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![1, 3]),
             ..Default::default()
         };
         let result = build_pane_listing("left".to_string(), &state, (0..5).map(source).collect()).unwrap();
@@ -328,7 +322,7 @@ mod tests {
             files: (100..104).map(pane_file).collect(),
             loaded_start: 100,
             loaded_end: 104,
-            selected_indices: vec![101, 103],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![101, 103]),
             total_files: 5_000,
             ..Default::default()
         };
@@ -350,7 +344,7 @@ mod tests {
             path: "/shots".to_string(),
             volume_id: Some("root".to_string()),
             files: (0..5).map(pane_file).collect(),
-            selected_indices: vec![1, 3],
+            selection: crate::ui_state::pane_state::PaneSelection::rows(vec![1, 3]),
             ..Default::default()
         };
         assert!(build_pane_listing("left".to_string(), &state, vec![source(1)]).is_err());

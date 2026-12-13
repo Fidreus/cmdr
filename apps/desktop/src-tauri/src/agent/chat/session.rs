@@ -484,8 +484,13 @@ pub async fn capture_envelope<R: tauri::Runtime>(
                 store.get_left()
             };
             let path = (!pane.path.is_empty()).then(|| pane.path.clone());
-            let cursor = pane.files.get(pane.cursor_index).map(|f| f.name.clone());
-            (path, cursor, pane.selected_indices.len() as u32)
+            // `cursor_index` is global and `files` the loaded window from `loaded_start`.
+            let cursor = pane
+                .cursor_index
+                .checked_sub(pane.loaded_start)
+                .and_then(|i| pane.files.get(i))
+                .map(|f| f.name.clone());
+            (path, cursor, pane.selection.len() as u32)
         }
         None => (None, None, 0),
     };

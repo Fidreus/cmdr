@@ -33,7 +33,7 @@ fn test_pane_state_store_update_left() {
         }],
         cursor_index: 0,
         view_mode: "brief".to_string(),
-        selected_indices: vec![],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![]),
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
@@ -104,7 +104,7 @@ fn test_pane_state_cursor_index_bounds() {
         }],
         cursor_index: 999, // Out of bounds
         view_mode: "brief".to_string(),
-        selected_indices: vec![],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![]),
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
@@ -262,7 +262,7 @@ fn test_empty_file_list() {
         files: vec![],
         cursor_index: 0,
         view_mode: "brief".to_string(),
-        selected_indices: vec![],
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![]),
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,
@@ -307,7 +307,7 @@ fn test_large_file_count() {
         files,
         cursor_index: 500,
         view_mode: "full".to_string(),
-        selected_indices: vec![1, 5, 10], // Some selected files
+        selection: crate::ui_state::pane_state::PaneSelection::rows(vec![1, 5, 10]), // Some selected files
         sort_field: "name".to_string(),
         sort_order: "asc".to_string(),
         sort_fallback: None,

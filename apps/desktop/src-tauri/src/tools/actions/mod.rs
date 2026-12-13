@@ -235,7 +235,7 @@ pub(super) fn required_pane_param(params: &Value) -> Result<&str, ToolError> {
 /// cursor would aim at whatever the row happens to be: `select` left, `nav_to_path` right, and
 /// `tag clear` wipes the right pane's cursor item, a file nobody asked about.
 pub(super) fn refuse_without_selection(state: &PaneState, pane: &str, verb: &str) -> Result<(), ToolError> {
-    if state.selected_indices.is_empty() {
+    if state.selection.is_empty() {
         return Err(ToolError::invalid_params(format!(
             "Nothing to {verb}: nothing is selected in the {pane} pane. Use select first."
         ))
@@ -289,16 +289,10 @@ pub(super) fn resolve_pane_target_paths(state: &PaneState, names: Option<&[Strin
         return Ok(paths);
     }
 
-    if !state.selected_indices.is_empty() {
-        let mut paths = Vec::new();
-        let mut unresolved = false;
-        for &global in &state.selected_indices {
-            match global.checked_sub(state.loaded_start).and_then(|i| state.files.get(i)) {
-                Some(entry) => paths.push(entry.path.clone()),
-                None => unresolved = true,
-            }
-        }
-        if unresolved || paths.is_empty() {
+    if !state.selection.is_empty() {
+        let rows = state.selected_window_rows().unwrap_or_default();
+        let paths: Vec<String> = rows.iter().map(|entry| entry.path.clone()).collect();
+        if paths.is_empty() {
             return Err(ToolError::invalid_params(
                 "some selected items aren't in the loaded window; pass 'names' explicitly",
             ));

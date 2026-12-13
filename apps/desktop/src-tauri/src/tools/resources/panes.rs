@@ -278,7 +278,7 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
     }
 
     // Selected count
-    lines.push(format!("{}selected: {}", indent, state.selected_indices.len()));
+    lines.push(format!("{}selected: {}", indent, state.selection.len()));
 
     // Quick filter: only while one narrows the pane, which makes every row below
     // a FILTERED row.
@@ -318,13 +318,12 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
         lines.push(format!("{}files:", indent));
 
         let is_full_mode = state.view_mode == "full";
-        let selected_set: std::collections::HashSet<usize> = state.selected_indices.iter().copied().collect();
 
         for (idx, file) in state.files.iter().enumerate() {
             // Convert local index to global index based on loaded_start
             let global_idx = state.loaded_start + idx;
             let is_cursor = global_idx == state.cursor_index;
-            let is_selected = selected_set.contains(&global_idx);
+            let is_selected = state.selection.contains(global_idx);
             // In full mode, include details for all files. In brief mode, only for cursor.
             let include_details = is_full_mode || is_cursor;
             let formatted = format_file_compact(

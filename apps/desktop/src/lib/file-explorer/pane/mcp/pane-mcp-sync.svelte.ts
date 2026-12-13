@@ -8,7 +8,7 @@ import {
 import type { CanonicalPath } from '#lib/path/canonical.js'
 import { parentRowPath } from '../listing/has-parent'
 import type { ViewMode } from '#lib/app-status-store.js'
-import type { MountErrorInfo, PaneListing, SearchResultEntry, SortColumn } from '#lib/ipc/bindings.js'
+import type { MountErrorInfo, PaneListing, PaneSelection, SearchResultEntry, SortColumn } from '#lib/ipc/bindings.js'
 import type { SnapshotSort } from '#lib/search/snapshot-store.svelte.js'
 import { getWalkedGround, isVolumeAggregating } from '#lib/indexing/index-state.svelte.js'
 import { isPathAffectedByWalk } from '#lib/indexing/walked-ground.js'
@@ -97,7 +97,8 @@ export interface PaneMcpSyncDeps {
   getVolumeName: () => string | undefined
   getCursorIndex: () => number
   getViewMode: () => ViewMode
-  getSelectedIndices: () => number[]
+  /** The selection in the mirror's shorter shape (`IndexSelection.toMirror`), ❌ never an index array: ⌘A over 200k rows re-shipped them on every cursor move. */
+  getSelection: () => PaneSelection
   getSortBy: () => SortColumn
   getSortOrder: () => string
   /**
@@ -355,7 +356,7 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
         files,
         cursorIndex: deps.getCursorIndex(),
         viewMode: deps.getViewMode(),
-        selectedIndices: deps.getSelectedIndices(),
+        selection: deps.getSelection(),
         sortField: sort.field,
         sortOrder: sort.order,
         sortFallback: sort.fallback,

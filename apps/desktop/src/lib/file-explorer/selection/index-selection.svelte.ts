@@ -15,6 +15,7 @@
  */
 
 import { dependOn } from '#lib/utils/reactivity.js'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
 
 /** The read side views and helpers take. A plain `Set<number>` satisfies it. */
 export interface SelectionReader extends Iterable<number> {
@@ -117,6 +118,23 @@ export class IndexSelection implements SelectionReader {
     dependOn(this.#version)
     this.#sortedCache ??= this.#all !== null ? Array.from(this.#values()) : Array.from(this.#some).sort((a, b) => a - b)
     return this.#sortedCache.slice()
+  }
+
+  /**
+   * The selection as the backend mirror takes it (`PaneSelection`): "every row in a range except
+   * these" while that list is the shorter one, else the rows themselves. Costs the shorter list,
+   * so ⌘A over 200k rows is a few numbers, and so is each cursor move under it.
+   */
+  toMirror(): PaneSelection {
+    dependOn(this.#version)
+    const all = this.#all
+    if (all !== null && all.skipped + all.excluded.size <= this.#size()) {
+      const except = Array.from(all.excluded)
+      if (all.skip) for (const i of all.skip) if (i >= all.start && i < all.end) except.push(i)
+      except.sort((a, b) => a - b)
+      return { kind: 'range', start: all.start, end: all.end, except }
+    }
+    return { kind: 'rows', indices: this.sorted() }
   }
 
   /** Runs one gesture's writes and bumps the version once, only if something changed. */
