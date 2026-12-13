@@ -20,6 +20,9 @@ mod unix;
 #[cfg(any(target_os = "linux", target_family = "wasm"))]
 mod std_dates;
 
+#[cfg(not(target_os = "macos"))]
+mod no_bulk_acls;
+
 // Compiled into every OS's test run, so the attribute arithmetic is pinned everywhere.
 #[cfg(any(target_os = "windows", test))]
 mod windows_attributes;

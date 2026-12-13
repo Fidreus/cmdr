@@ -264,19 +264,7 @@ pub(crate) fn removal_lock_of(_path: &Path, lstat: &Metadata) -> RemovalLock {
     }
 }
 
-/// No ACL makes a lock here, so nothing reads one in bulk.
-pub(crate) fn folder_acls(
-    _folder: &Path,
-    _max_entries: usize,
-    _stop: &dyn Fn() -> bool,
-) -> Option<std::collections::HashMap<OsString, bool>> {
-    None
-}
-
-/// [`removal_lock_of`]: no ACL makes a lock here.
-pub(crate) fn removal_lock_given_acl(path: &Path, lstat: &Metadata, _wears_acl: bool) -> RemovalLock {
-    removal_lock_of(path, lstat)
-}
+pub(crate) use super::no_bulk_acls::{folder_acls, removal_lock_given_acl};
 
 fn is_locked_file(meta: &Metadata) -> bool {
     meta.is_file() && meta.permissions().readonly()
