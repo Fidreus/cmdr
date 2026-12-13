@@ -289,8 +289,8 @@ impl Operations {
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         log::info!(
-            "copy_files_start: sources={:?}, destination={:?}, dry_run={}",
-            sources.iter().map(LogPrivate::path).collect::<Vec<_>>(),
+            "copy_files_start: sources={}, destination={:?}, dry_run={}",
+            LogPrivate::path_list(&sources),
             LogPrivate::dir_path(&destination),
             config.dry_run
         );
@@ -366,8 +366,8 @@ impl Operations {
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         log::info!(
-            "move_files_start: sources={:?}, destination={:?}, dry_run={}",
-            sources.iter().map(LogPrivate::path).collect::<Vec<_>>(),
+            "move_files_start: sources={}, destination={:?}, dry_run={}",
+            LogPrivate::path_list(&sources),
             LogPrivate::dir_path(&destination),
             config.dry_run
         );

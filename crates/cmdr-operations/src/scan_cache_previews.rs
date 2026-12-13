@@ -532,10 +532,10 @@ impl ScanPreviews {
         if !same_path_set(&cached.sources, requested_sources) {
             log::warn!(
                 target: "cmdr_operations",
-                "scan preview {} describes {:?}, but the operation asked for {:?}; ignoring the cache and rescanning",
+                "scan preview {} describes {}, but the operation asked for {}; ignoring the cache and rescanning",
                 preview_id,
-                cached.sources.iter().map(LogPrivate::path).collect::<Vec<_>>(),
-                requested_sources.iter().map(LogPrivate::path).collect::<Vec<_>>()
+                LogPrivate::path_list(&cached.sources),
+                LogPrivate::path_list(requested_sources)
             );
             return None;
         }

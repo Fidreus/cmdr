@@ -117,8 +117,8 @@ impl Operations {
         let volume_id_str = volume_id.unwrap_or_else(|| "root".to_string());
 
         log::info!(
-            "delete_files_start: sources={:?}, volume={}, dry_run={}",
-            typed_sources.iter().map(LogPrivate::path).collect::<Vec<_>>(),
+            "delete_files_start: sources={}, volume={}, dry_run={}",
+            LogPrivate::path_list(&typed_sources),
             volume_id_str,
             config.dry_run
         );
@@ -194,10 +194,7 @@ impl Operations {
         // A path the list names twice is one item, its size going with it
         // (`wire_paths::distinct_sources_with`).
         let (typed_sources, item_sizes) = distinct_sources_with(sources, item_sizes);
-        log::info!(
-            "trash_files_start: sources={:?}",
-            typed_sources.iter().map(LogPrivate::path).collect::<Vec<_>>()
-        );
+        log::info!("trash_files_start: sources={}", LogPrivate::path_list(&typed_sources));
 
         // Never the person's own home folder, nor a folder holding it
         // (`home_folder.rs`). Before the preview is freed: the dialog that asked

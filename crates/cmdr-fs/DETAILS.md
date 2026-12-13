@@ -1644,6 +1644,8 @@ both sides read (`LogKind`, `CLOSER`, `RESERVED`, and `markers`, the lexer).
   anything `AsRef<OsStr>` and borrows it. `{}` writes opener + the value's `{:?}` body + closer; `{:?}` the same inside
   quotes, so a site keeps its key AND its format spec (`path={:?}` stays `{:?}`) and a reader with no span pass still
   sees a keyed field. Use the neutral kind when the site doesn't know; never guess.
+- **A list of paths logs as `LogPrivate::path_list(&paths)`**: the count and the first `LOGGED_PATHS` (3), each a marked
+  path, never every element (a 200,000-file move's start line was 16 MB and took 945 ms, #1977).
 - **Wrap a whole value**: build the joined path and wrap that, never one side of `"{}/{}"`.
 - **Decision: the body goes through `<str as Debug>` itself**, via a `fmt::Write` adapter that drops the outer quotes
   (`DebugBody`), never `str::escape_debug`, which leaves a grapheme-extend char raw after the first char: an NFD name

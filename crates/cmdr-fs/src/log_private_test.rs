@@ -168,3 +168,28 @@ fn the_body_of_a_concatenation_is_the_concatenation_of_the_bodies() {
     write!(DebugEscaping(&mut escaped), "{}", values.join("|")).expect("writing to a String");
     assert_eq!(escaped, str_debug_body(&values.join("|")));
 }
+
+/// A start's source list logs its count and the first few paths, ❌ never all of them: a
+/// 200,000-file move wrote one 16 MB line and spent 945 ms on it (#1977).
+#[test]
+fn a_path_list_logs_its_count_and_only_the_first_few_paths() {
+    let few = ["/a/one.txt", "/a/two.txt"];
+    assert_eq!(
+        format!("{}", LogPrivate::path_list(&few)),
+        format!("2 [{:?}, {:?}]", LogPrivate::path(few[0]), LogPrivate::path(few[1]))
+    );
+
+    let many: Vec<String> = (0..200_000).map(|i| format!("/a/file-{i:06}.txt")).collect();
+    let line = format!("{}", LogPrivate::path_list(&many));
+    let shown: Vec<String> = many[..LOGGED_PATHS]
+        .iter()
+        .map(|p| format!("{:?}", LogPrivate::path(p)))
+        .collect();
+    assert_eq!(
+        line,
+        format!("200000 [{}, … {} more]", shown.join(", "), 200_000 - LOGGED_PATHS)
+    );
+
+    let none: [&str; 0] = [];
+    assert_eq!(format!("{}", LogPrivate::path_list(&none)), "0 []");
+}

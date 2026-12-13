@@ -367,18 +367,31 @@ fn the_write_engine_lines_ship_each_value_as_one_token_of_its_kind() {
         "/Users/me/Pictures/IMG Lake 0001.jpg",
     ];
     let marked = format!(
-        "{HEAD}copy_files_start: sources={:?}, destination={:?}, dry_run=false",
-        sources.iter().map(LogPrivate::path).collect::<Vec<_>>(),
+        "{HEAD}copy_files_start: sources={}, destination={:?}, dry_run=false",
+        LogPrivate::path_list(&sources),
         LogPrivate::dir_path("/Volumes/Family Photos")
     );
     assert_ships_none(&marked, &["Lake", "House", "Summer", "IMG", "0001", "Family", "Photos"]);
     assert_eq!(
         shape(&marked),
         format!(
-            "{HEAD}copy_files_start: sources=[\"$HOME/Pictures/<dir>\", \"$HOME/Pictures/<file>.jpg\"], destination=\"/Volumes/<volume>\", dry_run=false"
+            "{HEAD}copy_files_start: sources=2 [\"$HOME/Pictures/<dir>\", \"$HOME/Pictures/<file>.jpg\"], destination=\"/Volumes/<volume>\", dry_run=false"
         )
     );
     assert_eq!(hashes(&context().redact_line(&marked)).len(), 3, "{marked}");
+    // A long one logs its first few and a count (#1977), and the count's words survive.
+    let many: Vec<String> = (1..=5).map(|i| format!("/Users/me/Pictures/Lake {i}.jpg")).collect();
+    let marked = format!(
+        "{HEAD}move_files_start: sources={}, dry_run=false",
+        LogPrivate::path_list(&many)
+    );
+    assert_ships_none(&marked, &["Lake"]);
+    assert_eq!(
+        shape(&marked),
+        format!(
+            "{HEAD}move_files_start: sources=5 [\"$HOME/Pictures/<file>.jpg\", \"$HOME/Pictures/<file>.jpg\", \"$HOME/Pictures/<file>.jpg\", … 2 more], dry_run=false"
+        )
+    );
 
     // A dropped share, named as the volume it is.
     let share = "Family Photos";

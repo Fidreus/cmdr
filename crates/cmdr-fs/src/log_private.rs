@@ -91,6 +91,13 @@ impl<'a> LogPrivate<'a> {
         Self::new(LogKind::User, value)
     }
 
+    /// A list of paths (an operation's sources): its count and the first
+    /// [`LOGGED_PATHS`], each marked as [`Self::path`], ❌ never the whole list. A
+    /// 200,000-file move's start line listing every source was 16 MB and took 945 ms.
+    pub fn path_list<V: LogText>(paths: &'a [V]) -> LogPathList<'a, V> {
+        LogPathList(paths)
+    }
+
     /// What the value is.
     pub fn kind(&self) -> LogKind {
         self.kind
@@ -102,6 +109,29 @@ impl<'a> LogPrivate<'a> {
             Value::Native(native) => native.to_string_lossy(),
             Value::Wire(inner, render) => render(inner),
         }
+    }
+}
+
+/// How many paths a [`LogPathList`] writes out before it says how many more there are.
+pub const LOGGED_PATHS: usize = 3;
+
+/// [`LogPrivate::path_list`]'s value: `{count} [{first}, {second}, {third}, … {n} more]`.
+#[must_use = "a LogPathList means something only inside a log macro's arguments"]
+pub struct LogPathList<'a, V>(&'a [V]);
+
+impl<V: LogText> fmt::Display for LogPathList<'_, V> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} [", self.0.len())?;
+        for (i, path) in self.0.iter().take(LOGGED_PATHS).enumerate() {
+            if i > 0 {
+                f.write_str(", ")?;
+            }
+            write!(f, "{:?}", LogPrivate::path(path))?;
+        }
+        if self.0.len() > LOGGED_PATHS {
+            write!(f, ", … {} more", self.0.len() - LOGGED_PATHS)?;
+        }
+        f.write_char(']')
     }
 }
 
