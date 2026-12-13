@@ -297,13 +297,13 @@ export const setListingIncludeHidden = unwrapIpc(() => commands.setListingInclud
  * the pane's applied `expectedSequence` and its own hidden-files setting. A typed
  * `changed` refusal means the rows moved since the pane applied them, so the old
  * row numbers would name other files. Every read of a selection goes through here
- * or `getSelectionEntries`.
+ * or `getSelectionEntries` (or `getDeleteSelection`).
  */
 export const getSelectionSnapshot = unwrapIpc(() => commands.getSelectionSnapshot, throwListingLookupError)
 
 /**
  * The full entries on the selected backend rows, under the same revision guard as
- * `getSelectionSnapshot`: the delete dialog's input, which shows names, sizes, and kinds.
+ * `getSelectionSnapshot`: a cursor row's or attachment's whole entry. F8 reads `getDeleteSelection`.
  */
 export async function getSelectionEntries(
   listingId: string,
@@ -314,6 +314,38 @@ export async function getSelectionEntries(
   const res = await commands.getSelectionEntries(listingId, includeHidden, selectedIndices, expectedSequence)
   if (res.status === 'error') throwListingLookupError(res.error)
   return res.data as FileEntry[]
+}
+
+/** The delete dialog's input: every selected path in selection order, the counts, and only the first `previewLimit` entries whole. */
+export interface DeleteSelection {
+  paths: string[]
+  preview: FileEntry[]
+  fileCount: number
+  folderCount: number
+  symlinkCount: number
+  itemSizes: number[] | null
+}
+
+/**
+ * The delete dialog's input, under the same revision guard as `getSelectionSnapshot`. Costs one path per
+ * selected row and `previewLimit` whole entries, so F8 on 200,000 rows doesn't ship 200,000 entries (#1965).
+ */
+export async function getDeleteSelection(
+  listingId: string,
+  includeHidden: boolean,
+  selectedIndices: number[],
+  expectedSequence: number,
+  previewLimit: number,
+): Promise<DeleteSelection> {
+  const res = await commands.getDeleteSelection(
+    listingId,
+    includeHidden,
+    selectedIndices,
+    expectedSequence,
+    previewLimit,
+  )
+  if (res.status === 'error') throwListingLookupError(res.error)
+  return res.data as DeleteSelection
 }
 
 /**

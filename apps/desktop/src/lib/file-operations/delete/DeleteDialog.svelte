@@ -10,7 +10,9 @@
         abbreviatePath,
         getSymlinkNotice,
         MAX_VISIBLE_ITEMS,
+        deleteItemCount,
         type CloudOnlineOnlyExtent,
+        type DeleteItems,
         type DeleteSourceItem,
     } from './delete-dialog-utils'
     import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
@@ -39,7 +41,9 @@
     const log = getAppLogger('deleteDialog')
 
     interface Props {
-        sourceItems: DeleteSourceItem[]
+        /** The first items whole, plus counts over all of them: never every item (#1965). */
+        items: DeleteItems
+        /** Every path the delete acts on; `items.preview` lines up with its start. */
         sourcePaths: string[]
         sourceFolderPath: string
         isPermanent: boolean
@@ -81,7 +85,7 @@
     }
 
     const {
-        sourceItems,
+        items,
         sourcePaths,
         sourceFolderPath,
         isPermanent: initialIsPermanent,
@@ -143,18 +147,15 @@
             : null,
     )
 
-    const dialogTitle = $derived(generateDeleteTitle(sourceItems, isFromCursor))
-    /** The selection's top-level files and real folders, the walk's denominator when no folder is in it. A link to a
-     *  folder counts as a file: the walk counts the link, never descends. */
-    const selectionCounts = $derived.by(() => {
-        const folderCount = sourceItems.filter((item) => item.isDirectory && !item.isSymlink).length
-        return { fileCount: sourceItems.length - folderCount, folderCount }
-    })
+    const dialogTitle = $derived(generateDeleteTitle(items, isFromCursor))
+    /** The selection's top-level files and real folders, the walk's denominator when no folder is in it. A link to a folder
+     *  counts as a file: the walk counts the link, never descends. */
+    const selectionCounts = $derived({ fileCount: items.fileCount, folderCount: items.folderCount })
     const abbreviatedPath = $derived(abbreviatePath(sourceFolderPath))
-    const symlinkNotice = $derived(getSymlinkNotice(sourceItems))
+    const symlinkNotice = $derived(getSymlinkNotice(items))
 
-    const visibleItems = $derived(sourceItems.slice(0, MAX_VISIBLE_ITEMS))
-    const overflowCount = $derived(Math.max(0, sourceItems.length - MAX_VISIBLE_ITEMS))
+    const visibleItems = $derived(items.preview.slice(0, MAX_VISIBLE_ITEMS))
+    const overflowCount = $derived(Math.max(0, deleteItemCount(items) - visibleItems.length))
 
     const confirmLabel = $derived(
         isPermanent
@@ -269,7 +270,7 @@
         handedBackForOnlineOnly = false
         log.info('Delete confirmed: isPermanent={isPermanent}, items={count}, inBackground={inBackground}', {
             isPermanent,
-            count: sourceItems.length,
+            count: deleteItemCount(items),
             inBackground: startInBackground,
         })
         // Seconds on a huge selection (the IPC carries every path); Cancel stays live meanwhile.
@@ -455,7 +456,7 @@
                         <span class="item-icon" aria-hidden="true">
                             <Icon name={deletesAsFolder(item) ? 'folder' : 'file'} size={14} />
                         </span>
-                        <!-- `sourcePaths` aligns with `sourceItems`: hovering reveals the row's own path. -->
+                        <!-- `sourcePaths` aligns with `items.preview`: hovering reveals the row's own path. -->
                         <span
                             class="item-name"
                             use:tooltip={{ text: displayPath(sourcePaths[index] ?? item.name), overflowOnly: true }}

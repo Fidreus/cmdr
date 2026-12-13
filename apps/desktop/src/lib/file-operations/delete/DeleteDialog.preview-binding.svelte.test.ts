@@ -18,6 +18,7 @@
  * ordering, so the race is the test's rather than the scheduler's.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -81,7 +82,7 @@ function mountDialog(onConfirm: (previewId: string | null, isPermanent: boolean)
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }],
+      items: summarizeDeleteItems([{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }]),
       sourcePaths: [`${FOLDER}/notes.txt`],
       sourceFolderPath: FOLDER,
       isPermanent: true,

@@ -15,6 +15,7 @@
  *    operation snapshot. `pane/DETAILS.md` § "Birth context" argues why.
  */
 
+import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createDialogState } from './dialog-state.svelte'
 import type { AdoptedOperationData, TransferProgressPropsData } from './dialog-props'
@@ -213,7 +214,7 @@ describe('adopting an operation into the progress dialog', () => {
     dialogs.showDeleteConfirmation({
       sourcePaneSide: 'left',
       initiator: 'user',
-      sourceItems: [],
+      items: summarizeDeleteItems([]),
       sourcePaths: [`${SOURCE_FOLDER}/a.jpg`],
       sourceFolderPath: SOURCE_FOLDER,
       isPermanent: false,
@@ -249,7 +250,7 @@ describe('an operation born while an adopted one is showing', () => {
     dialogs.showDeleteConfirmation({
       sourcePaneSide: 'left',
       initiator: 'user',
-      sourceItems: [],
+      items: summarizeDeleteItems([]),
       sourcePaths: [`${SOURCE_FOLDER}/a.jpg`],
       sourceFolderPath: SOURCE_FOLDER,
       isPermanent: true,
@@ -270,7 +271,7 @@ describe('an operation born while an adopted one is showing', () => {
     dialogs.showDeleteConfirmation({
       sourcePaneSide: 'left',
       initiator: 'user',
-      sourceItems: [],
+      items: summarizeDeleteItems([]),
       sourcePaths: [`${SOURCE_FOLDER}/a.jpg`],
       sourceFolderPath: SOURCE_FOLDER,
       isPermanent: true,

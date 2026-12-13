@@ -5,6 +5,7 @@
  * with. The transfer dialog's twin: `pane/dialogs/dialog-state.transfer-confirm.svelte.test.ts`.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -61,7 +62,7 @@ function mountDialog() {
   component = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }],
+      items: summarizeDeleteItems([{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }]),
       sourcePaths: ['/Users/test/notes.txt'],
       sourceFolderPath: '/Users/test',
       isPermanent: false,

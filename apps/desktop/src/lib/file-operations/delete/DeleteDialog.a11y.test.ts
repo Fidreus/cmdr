@@ -10,6 +10,7 @@
  * not per test (`docs/testing.md` § "What a test actually costs").
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { describe, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -50,7 +51,7 @@ describe('DeleteDialog a11y', () => {
     mount(DeleteDialog, {
       target,
       props: {
-        sourceItems: baseItems,
+        items: summarizeDeleteItems(baseItems),
         sourcePaths: ['/Users/test/Screenshot.png', '/Users/test/Documents'],
         sourceFolderPath: '/Users/test',
         isPermanent: false,
@@ -71,7 +72,7 @@ describe('DeleteDialog a11y', () => {
     mount(DeleteDialog, {
       target,
       props: {
-        sourceItems: baseItems,
+        items: summarizeDeleteItems(baseItems),
         sourcePaths: ['/Users/test/Screenshot.png', '/Users/test/Documents'],
         sourceFolderPath: '/Users/test',
         isPermanent: true,
@@ -92,7 +93,7 @@ describe('DeleteDialog a11y', () => {
     mount(DeleteDialog, {
       target,
       props: {
-        sourceItems: baseItems,
+        items: summarizeDeleteItems(baseItems),
         sourcePaths: ['/Volumes/External/file.txt'],
         sourceFolderPath: '/Volumes/External',
         isPermanent: false,
@@ -120,7 +121,7 @@ describe('DeleteDialog a11y', () => {
     mount(DeleteDialog, {
       target,
       props: {
-        sourceItems: manyItems,
+        items: summarizeDeleteItems(manyItems),
         sourcePaths: manyItems.map((it) => `/Users/test/${it.name}`),
         sourceFolderPath: '/Users/test',
         isPermanent: false,

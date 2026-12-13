@@ -6,6 +6,7 @@
  * data-safety line. The preview is freed by the dialog's own id, before the start answers.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -64,7 +65,7 @@ function mountDialog(onConfirm: () => void, onCancel: () => void): HTMLElement {
   dialog = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }],
+      items: summarizeDeleteItems([{ name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 }]),
       sourcePaths: [`${FOLDER}/notes.txt`],
       sourceFolderPath: FOLDER,
       isPermanent: true,

@@ -11,6 +11,7 @@
  * whose id only lands after teardown ran.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import * as commands from '#lib/tauri-commands/index.js'
@@ -51,13 +52,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
 /** What `DialogManager` hands the dialog out of its `deleteDialogProps` slot. */
 type DialogData = Pick<
   DeleteDialogPropsData,
-  | 'sourceItems'
-  | 'sourcePaths'
-  | 'sourceFolderPath'
-  | 'isPermanent'
-  | 'supportsTrash'
-  | 'isFromCursor'
-  | 'sourceVolumeId'
+  'items' | 'sourcePaths' | 'sourceFolderPath' | 'isPermanent' | 'supportsTrash' | 'isFromCursor' | 'sourceVolumeId'
 >
 type DialogProps = DialogData & {
   onConfirm: (previewId: string | null, isPermanent: boolean) => void
@@ -65,7 +60,7 @@ type DialogProps = DialogData & {
 }
 
 const dialogData: DialogData = {
-  sourceItems: [{ name: 'a.txt', isDirectory: false, isSymlink: false, size: 12 }],
+  items: summarizeDeleteItems([{ name: 'a.txt', isDirectory: false, isSymlink: false, size: 12 }]),
   sourcePaths: ['/src/a.txt'],
   sourceFolderPath: '/src',
   isPermanent: false,
@@ -98,8 +93,8 @@ function fromParent<K extends keyof DialogData>(key: K): DialogData[K] {
 
 /** Props shaped like `DialogManager`'s: every value is a live getter into the parent's slot. */
 const propsFromParent: DialogProps = {
-  get sourceItems() {
-    return fromParent('sourceItems')
+  get items() {
+    return fromParent('items')
   },
   get sourcePaths() {
     return fromParent('sourcePaths')

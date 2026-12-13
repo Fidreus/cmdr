@@ -2388,7 +2388,7 @@ is worded per mode and promises no more than that.
   row) through `readPressedRows` within the press's `ROW_SETTLE_BUDGET_MS` (`TransferContext.deadline`), and a refusal
   fails an MCP F5/F6 round-trip (`TransferContext.mcpRequestId`). The caller also rejects replaced/navigated panes.
 - **Every read of a selection is revision-checked; there's no unchecked read by row number.** F5/F6, F8 / ⇧F8
-  (`getSelectionEntries`), ⌘C / ⌘X, a selection drag, the context menu, tags, and copy-path all read the press through
+  (`getDeleteSelection`), ⌘C / ⌘X, a selection drag, the context menu, tags, and copy-path all read the press through
   ONE helper, `pressed-rows.ts::readPressedRows`; Services resolves through `Listings::selection_snapshot` in Rust. Why:
   a watcher insert above the selection reaches the backend before the pane hears the diff, and the old row numbers then
   name the neighbor, so a delete, cut, or drag acts on a file nobody picked. Commands on the CURSOR row read through its

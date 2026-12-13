@@ -22,7 +22,7 @@ import type {
   LockedContainer,
 } from '#lib/ipc/bindings.js'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
-import type { CloudOnlineOnlyExtent, DeleteSourceItem } from '#lib/file-operations/delete/delete-dialog-utils.js'
+import type { CloudOnlineOnlyExtent, DeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import type { TransferOperationType, ConflictResolution, WriteOperationError } from '../../types'
 import type { DuplicateFollowUp } from '../file-operations/duplicate-rename'
 import type { FilePaneAPI } from '../types'
@@ -385,13 +385,17 @@ export interface UnlockPromptPropsData {
 export interface DeleteDialogPropsData {
   /** The pane these items are in, which an MCP caller names and focus doesn't follow. */
   sourcePaneSide: 'left' | 'right'
-  sourceItems: DeleteSourceItem[]
+  /** What the dialog shows: the first items whole, plus counts over all of them, ❌ never every item (#1965). */
+  items: DeleteItems
+  /** Every path the delete acts on, exactly: the confirm sends these. */
   sourcePaths: string[]
   sourceFolderPath: string
   isPermanent: boolean
   supportsTrash: boolean
   isFromCursor: boolean
   sourceVolumeId: string
+  /** Each item's size aligned with `sourcePaths`, for the trash's byte progress; absent unless every item has one. */
+  itemSizes?: number[]
   /**
    * Source is INSIDE a zip. Deleting an archive entry is permanent (there's no
    * Trash inside a zip), so the dialog forces permanent mode and shows an

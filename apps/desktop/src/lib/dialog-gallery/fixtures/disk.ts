@@ -14,14 +14,18 @@
  * areas, so fixture strings never reach the message catalog.
  */
 
-import type { DeleteSourceItem } from '#lib/file-operations/delete/delete-dialog-utils.js'
+import {
+  summarizeDeleteItems,
+  type DeleteItems,
+  type DeleteSourceItem,
+} from '#lib/file-operations/delete/delete-dialog-utils.js'
 import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
 import type { GalleryDiskFixture } from '../gallery-state.svelte'
 
 /** Props of `DeleteDialog.svelte`, minus its callbacks. */
 export interface DeleteFixture {
-  sourceItems: DeleteSourceItem[]
+  items: DeleteItems
   sourcePaths: string[]
   sourceFolderPath: string
   isPermanent: boolean
@@ -89,15 +93,17 @@ function deleteFixture(
 ): DeleteFixture {
   const entries = options.entries ?? sources(disk, count)
   return {
-    sourceItems: entries.map((entry): DeleteSourceItem => ({
-      name: entry.name,
-      size: entry.size,
-      isDirectory: entry.isDirectory,
-      isSymlink: entry.isSymlink,
-      recursiveSize: entry.recursiveSize,
-      recursiveSizeComplete: entry.recursiveSizeComplete,
-      recursiveFileCount: entry.recursiveFileCount,
-    })),
+    items: summarizeDeleteItems(
+      entries.map((entry): DeleteSourceItem => ({
+        name: entry.name,
+        size: entry.size,
+        isDirectory: entry.isDirectory,
+        isSymlink: entry.isSymlink,
+        recursiveSize: entry.recursiveSize,
+        recursiveSizeComplete: entry.recursiveSizeComplete,
+        recursiveFileCount: entry.recursiveFileCount,
+      })),
+    ),
     sourcePaths: entries.map((entry) => entry.path),
     sourceFolderPath: disk.root,
     isPermanent: options.isPermanent,

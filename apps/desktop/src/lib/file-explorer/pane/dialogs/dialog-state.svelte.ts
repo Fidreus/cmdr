@@ -34,6 +34,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import TrashCompleteToastContent from '#lib/file-operations/delete/TrashCompleteToastContent.svelte'
 import { maybeShowAlreadyGoneToast } from '#lib/file-operations/delete/already-gone-toast.js'
+import { deleteItemCount } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { isOperationLogRecording } from '#lib/operation-log/recording.js'
 import {
   rememberTrashForUndo,
@@ -579,25 +580,18 @@ export function createDialogState(deps: DialogStateDeps) {
     origin: ConfirmOrigin | undefined,
   ): TransferProgressPropsData | null {
     if (!deleteDialogProps) return null
-    // Collect per-item sizes for trash progress if available.
-    // Group A wire-format: IPC sends `null` for absent sizes, so reject both null and undefined.
-    const sizes = deleteDialogProps.sourceItems
-      .map((item) => (item.isDirectory ? item.recursiveSize : item.size))
-      .filter((s): s is number => s != null)
-    const itemSizes = sizes.length === deleteDialogProps.sourceItems.length ? sizes : undefined
-    // The split the queue row names ("2 folders and 1 file"), when every path has its item.
-    const items = deleteDialogProps.sourceItems
+    const { items, sourcePaths, itemSizes: sizes } = deleteDialogProps
+    // Per-item sizes for the trash's byte progress, only when they pair with every path by position.
+    const itemSizes = sizes?.length === sourcePaths.length ? sizes : undefined
+    // The split the queue row names ("2 folders and 1 file"), when the counts cover every path.
     const counts =
-      items.length === deleteDialogProps.sourcePaths.length
-        ? {
-            folderCount: items.filter((item) => item.isDirectory).length,
-            fileCount: items.filter((item) => !item.isDirectory).length,
-          }
+      deleteItemCount(items) === sourcePaths.length
+        ? { folderCount: items.folderCount, fileCount: items.fileCount }
         : {}
     return {
       ...counts,
       operationType,
-      sourcePaths: deleteDialogProps.sourcePaths,
+      sourcePaths,
       sourceFolderPath: deleteDialogProps.sourceFolderPath,
       sourcePaneSide: deleteDialogProps.sourcePaneSide,
       previewId,

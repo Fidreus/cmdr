@@ -26,6 +26,7 @@ export const LISTING_ENGINE_COMMANDS = [
   'set_listing_include_hidden',
   'get_selection_snapshot',
   'get_selection_entries',
+  'get_delete_selection',
   'set_listing_name_filter',
   'refresh_listing',
   'get_listing_stats',

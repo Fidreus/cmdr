@@ -11,7 +11,7 @@ use crate::fuzzy_jump::FuzzyJumpError;
 use crate::listing_id::ListingId;
 use crate::stats::ListingStats;
 use crate::visible_rows::VisibleRows;
-use crate::{ListingLookupError, RowBeside, RowSpan, SelectionSnapshot};
+use crate::{DeleteSelection, ListingLookupError, RowBeside, RowSpan, SelectionSnapshot};
 
 use super::Listings;
 
@@ -103,6 +103,20 @@ impl Listings {
     ) -> Result<Vec<FileEntry>, ListingLookupError> {
         self.inner
             .get_selection_entries(id.as_str(), include_hidden, selected, expected_sequence)
+    }
+
+    /// The delete dialog's input (every path, the counts, a short preview), under
+    /// the same guard as [`selection_snapshot`](Self::selection_snapshot).
+    pub fn delete_selection(
+        &self,
+        id: &ListingId,
+        include_hidden: bool,
+        selected: &[usize],
+        expected_sequence: u64,
+        preview_limit: usize,
+    ) -> Result<DeleteSelection, ListingLookupError> {
+        self.inner
+            .get_delete_selection(id.as_str(), include_hidden, selected, expected_sequence, preview_limit)
     }
 
     /// The names on the selected rows (every row with `None`), under the same

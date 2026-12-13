@@ -10,6 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
+import { summarizeDeleteItems } from './delete-dialog-utils'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),
@@ -42,12 +43,14 @@ function mountDialog(paths: string[]): HTMLElement {
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: paths.map((path) => ({
-        name: path.slice(path.lastIndexOf('/') + 1),
-        isDirectory: false,
-        isSymlink: false,
-        size: 6148,
-      })),
+      items: summarizeDeleteItems(
+        paths.map((path) => ({
+          name: path.slice(path.lastIndexOf('/') + 1),
+          isDirectory: false,
+          isSymlink: false,
+          size: 6148,
+        })),
+      ),
       sourcePaths: paths,
       sourceFolderPath: ROOT,
       isPermanent: false,

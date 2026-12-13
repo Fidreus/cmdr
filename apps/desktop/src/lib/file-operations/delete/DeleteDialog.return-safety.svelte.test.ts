@@ -5,6 +5,7 @@
  * selection to the trash.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -44,7 +45,7 @@ async function mountDialog(
   const dialog = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: ITEMS,
+      items: summarizeDeleteItems(ITEMS),
       sourcePaths: ['/Users/test/notes.txt'],
       sourceFolderPath: '/Users/test',
       isPermanent,

@@ -20,6 +20,7 @@ export {
   getArchiveSetFirstPart,
   getSelectionSnapshot,
   getSelectionEntries,
+  getDeleteSelection,
   listDirectoryEnd,
   keepListingsAlive,
   setListingIncludeHidden,
@@ -72,6 +73,7 @@ export type {
   ListingCancelledEvent,
   ParentRowSwitch,
   TopFolderParent,
+  DeleteSelection,
 } from './file-listing'
 // A listing read that found its listing gone, for the pane that shows it to re-list.
 export { onListingGone, ListingLookupFailure, asListingLookupError } from './listing-gone'

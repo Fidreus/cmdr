@@ -405,11 +405,19 @@ var surfaceGuardedCrates = []struct {
 		// and `sort_search_rows`, a search-results pane's order. Both hosts answer
 		// `sort_search_results` (the desktop and the browser demo), and the order is
 		// this crate's comparator, so the rows and the one sort live beside it.
+		//
+		// 49th method and 42nd root promise, 2026-12-13: `delete_selection` and
+		// `DeleteSelection`, F8's guarded read (#1965): every path, the counts, and
+		// only the dialog's preview rows whole, so 200k selected rows no longer clone
+		// and ship 200k entries. ❌ Not a fold into `selection_snapshot` (transfer's
+		// counts count a link to a folder as a folder, delete's as a file, and every
+		// transfer would pay for sizes and a preview it never shows) nor into
+		// `selection_entries` (its callers want every requested row whole).
 		Name:       "cmdr-listing",
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
-			RootPromises:   41,
-			HandleMethods:  48,
+			RootPromises:   42,
+			HandleMethods:  49,
 			PublicModules:  1,
 			SubsystemItems: 20,
 		},

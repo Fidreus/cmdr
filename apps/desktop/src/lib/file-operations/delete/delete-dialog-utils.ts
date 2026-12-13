@@ -7,6 +7,7 @@
 
 import { tString } from '#lib/intl/messages.svelte.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
+import { formatInteger } from '#lib/intl/number-format.js'
 import type { S3BucketVersioning } from '#lib/tauri-commands/index.js'
 
 /**
@@ -63,15 +64,45 @@ export function deletesAsFolder(item: DeleteSourceItem): boolean {
 }
 
 /**
+ * What the delete dialog shows about the items a delete acts on: the first few whole, plus
+ * counts over all of them. The dialog never holds every item: on 200,000 selected rows that
+ * was 200,000 entries read and shipped to list 10 (#1965). What the delete ACTS on is the
+ * separate `sourcePaths`, every path, which these counts describe.
+ */
+export interface DeleteItems {
+  /** The first items, whole, aligned with the start of `sourcePaths`: at most `MAX_VISIBLE_ITEMS`. */
+  preview: DeleteSourceItem[]
+  /** Items the delete removes as one item: files, and links (even to a folder). */
+  fileCount: number
+  /** Items it removes as a folder with everything in it (`deletesAsFolder`). */
+  folderCount: number
+  /** How many items are links. */
+  symlinkCount: number
+}
+
+/** Every item the delete acts on, from its counts. */
+export function deleteItemCount(items: DeleteItems): number {
+  return items.fileCount + items.folderCount
+}
+
+/** `DeleteItems` from a list already in memory (a search-results snapshot, a test). */
+export function summarizeDeleteItems(items: DeleteSourceItem[]): DeleteItems {
+  const folderCount = items.filter(deletesAsFolder).length
+  return {
+    preview: items.slice(0, MAX_VISIBLE_ITEMS),
+    fileCount: items.length - folderCount,
+    folderCount,
+    symlinkCount: countSymlinks(items),
+  }
+}
+
+/**
  * Generates the dialog title based on the selection source and item counts.
  *
  * Selected items:  "Delete 3 selected files and 1 folder"
  * Cursor item:     "Delete 1 file under cursor" / "Delete 1 folder under cursor"
  */
-export function generateDeleteTitle(items: DeleteSourceItem[], isFromCursor: boolean): string {
-  const fileCount = items.filter((i) => !deletesAsFolder(i)).length
-  const folderCount = items.filter(deletesAsFolder).length
-
+export function generateDeleteTitle({ fileCount, folderCount }: DeleteItems, isFromCursor: boolean): string {
   if (isFromCursor) {
     if (folderCount > 0) return tString('fileOperations.delete.titleCursorFolder')
     return tString('fileOperations.delete.titleCursorFile')
@@ -79,10 +110,14 @@ export function generateDeleteTitle(items: DeleteSourceItem[], isFromCursor: boo
 
   const parts: string[] = []
   if (fileCount > 0) {
-    parts.push(tString('fileOperations.delete.selectedFilesPart', { countText: String(fileCount), count: fileCount }))
+    parts.push(
+      tString('fileOperations.delete.selectedFilesPart', { countText: formatInteger(fileCount), count: fileCount }),
+    )
   }
   if (folderCount > 0) {
-    parts.push(tString('fileOperations.delete.foldersPart', { countText: String(folderCount), count: folderCount }))
+    parts.push(
+      tString('fileOperations.delete.foldersPart', { countText: formatInteger(folderCount), count: folderCount }),
+    )
   }
   if (parts.length === 0) return tString('fileOperations.delete.titleFallback')
   const phrase = parts.length === 2 ? tString('fileOperations.shared.andJoin', { a: parts[0], b: parts[1] }) : parts[0]
@@ -114,13 +149,13 @@ export function countSymlinks(items: DeleteSourceItem[]): number {
  *
  * On Windows both read "link": a junction and a symlink look the same in the listing (#1432).
  */
-export function getSymlinkNotice(items: DeleteSourceItem[]): string | null {
-  const count = countSymlinks(items)
+export function getSymlinkNotice(items: DeleteItems): string | null {
+  const count = items.symlinkCount
   if (count === 0) return null
-  if (count === 1 && items.length === 1) {
+  if (count === 1 && deleteItemCount(items) === 1) {
     return tString('fileOperations.delete.symlinkNoticeSingle')
   }
-  return tString('fileOperations.delete.symlinkNoticeMany', { countText: String(count), count })
+  return tString('fileOperations.delete.symlinkNoticeMany', { countText: formatInteger(count), count })
 }
 
 /** Max items to show in the scrollable file list before overflow. */

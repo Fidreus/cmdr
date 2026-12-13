@@ -8,6 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
+import { summarizeDeleteItems } from './delete-dialog-utils'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),
@@ -63,10 +64,10 @@ function mountDialog(folder: string): HTMLElement {
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [
+      items: summarizeDeleteItems([
         { name: LONG_NAME, isDirectory: false, isSymlink: false, size: 385875968 },
         { name: 'notes.txt', isDirectory: false, isSymlink: false, size: 12 },
-      ],
+      ]),
       sourcePaths: [`${folder}/${LONG_NAME}`, `${folder}/notes.txt`],
       sourceFolderPath: folder,
       isPermanent: true,
@@ -119,5 +120,41 @@ describe('DeleteDialog path tooltips', () => {
     setOverflowing(from, false)
 
     expect(hover(from)?.textContent).toBe('/Users/test_user_3/projects-git/vdavid/cmdr')
+  })
+})
+
+describe('DeleteDialog on a huge selection (#1965)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('lists the preview rows and counts the rest, without every item', async () => {
+    const preview = Array.from({ length: 10 }, (_, i) => ({
+      name: `f${String(i)}.txt`,
+      isDirectory: false,
+      isSymlink: false,
+      size: 1,
+    }))
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(DeleteDialog, {
+      target,
+      props: {
+        items: { preview, fileCount: 200_000, folderCount: 0, symlinkCount: 0 },
+        sourcePaths: Array.from({ length: 200_000 }, (_, i) => `/big/f${String(i)}.txt`),
+        sourceFolderPath: '/big',
+        isPermanent: false,
+        supportsTrash: true,
+        isFromCursor: false,
+        sourceVolumeId: 'root',
+        onConfirm: () => {},
+        onCancel: () => {},
+      },
+    })
+    await tick()
+
+    expect(target.querySelectorAll('.file-list-item')).toHaveLength(10)
+    expect(target.querySelector('.file-list-overflow')?.textContent).toContain('199,990')
+    expect(document.body.textContent).toContain('Delete 200,000 selected files')
   })
 })

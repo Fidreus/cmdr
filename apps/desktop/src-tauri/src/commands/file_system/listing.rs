@@ -4,9 +4,9 @@ use crate::listing_host::listings;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_listing::{
-    CompareDirectoriesError, CompareDirectoriesMode, CompareDirectoriesResult, DirectorySortMode, FuzzyJumpError,
-    ListingId, ListingLookupError, ListingRequest, ListingStats, NameFilterResult, OnNoMatch, PaneMarks, ResortResult,
-    RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
+    CompareDirectoriesError, CompareDirectoriesMode, CompareDirectoriesResult, DeleteSelection, DirectorySortMode,
+    FuzzyJumpError, ListingId, ListingLookupError, ListingRequest, ListingStats, NameFilterResult, OnNoMatch,
+    PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
 };
 use serde::{Deserialize, Serialize};
 use tokio::time::Duration;
@@ -454,7 +454,7 @@ pub async fn get_selection_snapshot(
 }
 
 /// The full entries on the selected rows, only while they still name the
-/// committed backend rows: the delete dialog's input.
+/// committed backend rows.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_selection_entries(
@@ -468,6 +468,27 @@ pub async fn get_selection_entries(
         include_hidden,
         &selected_indices,
         expected_sequence,
+    )
+}
+
+/// The delete dialog's input, only while the rows still name the committed
+/// backend rows: every selected path and the counts, but only the first
+/// `preview_limit` entries whole (#1965).
+#[tauri::command]
+#[specta::specta]
+pub async fn get_delete_selection(
+    listing_id: String,
+    include_hidden: bool,
+    selected_indices: Vec<usize>,
+    expected_sequence: u64,
+    preview_limit: usize,
+) -> Result<DeleteSelection, ListingLookupError> {
+    listings().delete_selection(
+        &ListingId::new(listing_id),
+        include_hidden,
+        &selected_indices,
+        expected_sequence,
+        preview_limit,
     )
 }
 

@@ -6,6 +6,7 @@ import type { SearchSnapshot } from '#lib/search/snapshot-store.svelte.js'
 import type { FileEntry, VolumeInfo } from '../../types'
 import type { ToastContent, ToastOptions } from '#lib/ui/toast/toast-store.svelte.js'
 import type { HomeFolderAction, TrashRoutingAnswer } from '#lib/ipc/bindings.js'
+import type { DeleteSelection, getDeleteSelection } from '#lib/tauri-commands/index.js'
 
 /**
  * Shared stubs and fixtures for the `file-operation-commands` specs
@@ -19,10 +20,7 @@ import type { HomeFolderAction, TrashRoutingAnswer } from '#lib/ipc/bindings.js'
  */
 export const spies = {
   getFileAt: vi.fn<() => Promise<FileEntry | null>>(),
-  getSelectionEntries:
-    vi.fn<
-      (listingId: string, includeHidden: boolean, indices: number[], expectedSequence: number) => Promise<FileEntry[]>
-    >(),
+  getDeleteSelection: vi.fn<typeof getDeleteSelection>(),
   trashRoutingForPaths: vi.fn<(sources: string[]) => Promise<TrashRoutingAnswer>>(),
   checkHomeFolderGuard: vi.fn<(sources: string[], volumeId: string, action: HomeFolderAction) => Promise<unknown>>(),
   addToast: vi.fn<(content: ToastContent, options?: ToastOptions) => string>(),
@@ -190,4 +188,22 @@ export function fileEntry(overrides: Partial<FileEntry> = {}): FileEntry {
     recursiveFileCount: undefined,
     ...overrides,
   } as unknown as FileEntry
+}
+
+/**
+ * What the backend's `get_delete_selection` answers for these rows (`cmdr-listing`'s `DeleteSelection::of`):
+ * every path, the first `previewLimit` rows whole, and the counts, a link to a folder counting as a file.
+ */
+export function deleteSelectionOf(entries: FileEntry[], previewLimit = 10): DeleteSelection {
+  const deletesAsFolder = (e: FileEntry) => e.isDirectory && !e.isSymlink
+  const folderCount = entries.filter(deletesAsFolder).length
+  const sizes = entries.map((e) => (deletesAsFolder(e) ? e.recursiveSize : e.size))
+  return {
+    paths: entries.map((e) => e.path),
+    preview: entries.slice(0, previewLimit),
+    fileCount: entries.length - folderCount,
+    folderCount,
+    symlinkCount: entries.filter((e) => e.isSymlink).length,
+    itemSizes: sizes.every((s): s is number => s != null) ? sizes : null,
+  }
 }

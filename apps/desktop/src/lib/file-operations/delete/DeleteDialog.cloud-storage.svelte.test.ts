@@ -12,6 +12,7 @@
  * pressed before it lands doesn't settle the question by luck.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -89,7 +90,7 @@ function mountDialog(overrides: Record<string, unknown>): {
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: 'emclient.pkg', isDirectory: false, isSymlink: false, size: 120 }],
+      items: summarizeDeleteItems([{ name: 'emclient.pkg', isDirectory: false, isSymlink: false, size: 120 }]),
       sourcePaths: [`${FOLDER}/emclient.pkg`],
       sourceFolderPath: FOLDER,
       isPermanent: true,
@@ -177,7 +178,7 @@ describe('DeleteDialog over online-only cloud content', () => {
    *  when one turns up, before anything is pressed. */
   it('flips to the permanent delete when the walk finds an online-only file', async () => {
     const { target } = mountDialog({
-      sourceItems: [{ name: 'Work', isDirectory: true, isSymlink: false }],
+      items: summarizeDeleteItems([{ name: 'Work', isDirectory: true, isSymlink: false }]),
       sourcePaths: [FOLDER],
       isPermanent: false,
       supportsTrash: true,
@@ -202,7 +203,7 @@ describe('DeleteDialog over online-only cloud content', () => {
   /** A fully materialized folder stays exactly as it is today. */
   it('stays a trash when the walk finds nothing evicted', async () => {
     const { target, onConfirm } = mountDialog({
-      sourceItems: [{ name: 'Work', isDirectory: true, isSymlink: false }],
+      items: summarizeDeleteItems([{ name: 'Work', isDirectory: true, isSymlink: false }]),
       sourcePaths: [FOLDER],
       isPermanent: false,
       supportsTrash: true,
@@ -223,7 +224,7 @@ describe('DeleteDialog over online-only cloud content', () => {
    *  is still counting must not run a trash the answer is about to rule out. */
   it('holds a confirm until the walk answers, then hands the dialog back when it says online-only', async () => {
     const { target, onConfirm } = mountDialog({
-      sourceItems: [{ name: 'Work', isDirectory: true, isSymlink: false }],
+      items: summarizeDeleteItems([{ name: 'Work', isDirectory: true, isSymlink: false }]),
       sourcePaths: [FOLDER],
       isPermanent: false,
       supportsTrash: true,
@@ -273,7 +274,7 @@ describe('DeleteDialog over online-only cloud content', () => {
  *  would then start with nobody told its id. So the press asks it to hold. */
 describe('an agent pressing confirm while the walk is still counting', () => {
   const cloudFolder = {
-    sourceItems: [{ name: 'Work', isDirectory: true, isSymlink: false }],
+    items: summarizeDeleteItems([{ name: 'Work', isDirectory: true, isSymlink: false }]),
     sourcePaths: [FOLDER],
     isPermanent: false,
     supportsTrash: true,

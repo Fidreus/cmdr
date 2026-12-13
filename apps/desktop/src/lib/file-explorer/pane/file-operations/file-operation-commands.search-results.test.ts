@@ -419,10 +419,14 @@ describe('openDeleteDialog on a search-results pane', () => {
     expect(dialogs.showDeleteConfirmation).toHaveBeenCalledTimes(1)
     expect(dialogs.showDeleteConfirmation.mock.calls[0][0]).toMatchObject({
       sourcePaths: ['/real/a.txt', '/real/c.txt'],
-      sourceItems: [
-        { name: 'a.txt', size: 1, isDirectory: false },
-        { name: 'c.txt', size: 3, isDirectory: false },
-      ],
+      items: {
+        preview: [
+          { name: 'a.txt', size: 1, isDirectory: false },
+          { name: 'c.txt', size: 3, isDirectory: false },
+        ],
+        fileCount: 2,
+        folderCount: 0,
+      },
       isFromCursor: false,
     })
   })

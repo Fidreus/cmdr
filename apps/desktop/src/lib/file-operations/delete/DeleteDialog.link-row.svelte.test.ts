@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
-import type { DeleteSourceItem } from './delete-dialog-utils'
+import { summarizeDeleteItems, type DeleteSourceItem } from './delete-dialog-utils'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),
@@ -46,7 +46,7 @@ async function row(item: DeleteSourceItem): Promise<{ icon: string; size: string
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [item],
+      items: summarizeDeleteItems([item]),
       sourcePaths: ['C:/Users/test_user_1/w1123/test_junction_1'],
       sourceFolderPath: 'C:/Users/test_user_1/w1123',
       isPermanent: true,

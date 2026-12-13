@@ -82,7 +82,9 @@ pub use foreign_path::{entries_as_stored, stored_spellings};
 pub use fuzzy_jump::FuzzyJumpError;
 pub use index_sizes::IndexSizes;
 pub use listing_id::ListingId;
-pub use operations::{ListingLookupError, PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot};
+pub use operations::{
+    DeleteSelection, ListingLookupError, PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot,
+};
 pub use quick_filter::{NameFilterResult, OnNoMatch};
 pub use reread::{ReadTicket, RefreshOutcome};
 // The sort vocabulary is `cmdr-sort`'s; re-exported so a host names a sort and

@@ -61,6 +61,7 @@ pub const COMMANDS: &[&str] = &[
     "set_listing_include_hidden",
     "get_selection_snapshot",
     "get_selection_entries",
+    "get_delete_selection",
     "set_listing_name_filter",
     "refresh_listing",
     "get_listing_stats",
@@ -421,6 +422,16 @@ impl Demo {
                     a.expected_sequence,
                 ))
             }
+            "get_delete_selection" => {
+                let a: DeleteSelectionArgs = parse(command, args)?;
+                answer(l.delete_selection(
+                    &ListingId::new(a.listing_id),
+                    a.include_hidden,
+                    &a.selected_indices,
+                    a.expected_sequence,
+                    a.preview_limit,
+                ))
+            }
             "set_listing_name_filter" => {
                 let a: FilterArgs = parse(command, args)?;
                 answer(l.set_name_filter_guarded(
@@ -722,6 +733,16 @@ struct SelectionArgs {
     include_hidden: bool,
     selected_indices: Vec<usize>,
     expected_sequence: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DeleteSelectionArgs {
+    listing_id: String,
+    include_hidden: bool,
+    selected_indices: Vec<usize>,
+    expected_sequence: u64,
+    preview_limit: usize,
 }
 
 #[derive(Deserialize)]

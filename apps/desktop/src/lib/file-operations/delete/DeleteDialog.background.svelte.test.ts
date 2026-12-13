@@ -16,6 +16,7 @@
  * the key.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import type { OperationSnapshot } from '#lib/ipc/bindings.js'
@@ -93,7 +94,7 @@ function mountDialog(options: DialogOptions = {}): MountedDialog {
   const component = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: ITEMS,
+      items: summarizeDeleteItems(ITEMS),
       sourcePaths: ['/Users/test/notes.txt'],
       sourceFolderPath: '/Users/test',
       isPermanent: options.isPermanent ?? false,

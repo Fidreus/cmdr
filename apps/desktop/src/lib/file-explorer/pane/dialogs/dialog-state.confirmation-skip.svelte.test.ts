@@ -5,6 +5,7 @@
  * dialog otherwise. Which confirmations qualify: `confirmation-skip.test.ts`.
  */
 
+import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createDialogState } from './dialog-state.svelte'
 import type { DeleteDialogPropsData } from './dialog-props'
@@ -76,7 +77,8 @@ function deleteProps(overrides: Partial<DeleteDialogPropsData> = {}): DeleteDial
   return {
     sourcePaneSide: 'left',
     initiator: 'user',
-    sourceItems: [{ name: 'first.jpg', size: 10, isDirectory: false, isSymlink: false }],
+    items: summarizeDeleteItems([{ name: 'first.jpg', size: 10, isDirectory: false, isSymlink: false }]),
+    itemSizes: [10],
     sourcePaths: [`${SOURCE_FOLDER}/first.jpg`],
     sourceFolderPath: SOURCE_FOLDER,
     isPermanent: false,

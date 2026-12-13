@@ -487,6 +487,51 @@ pub struct SelectionSnapshot {
     pub folder_count: usize,
 }
 
+/// The delete dialog's input, read from one guarded backend row space: what the
+/// delete acts on (`paths`, every selected row) and what the dialog shows (a
+/// short `preview` plus counts over all of them).
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteSelection {
+    /// Every selected row's full path, in selection order: exactly what the delete removes.
+    pub paths: Vec<String>,
+    /// The first rows of `paths`, whole, at most the caller's `preview_limit`.
+    pub preview: Vec<FileEntry>,
+    /// Rows the delete removes as one item: files, and links (even to a folder: only the link goes).
+    pub file_count: usize,
+    /// Rows the delete removes as a folder with everything in it.
+    pub folder_count: usize,
+    /// How many of the rows are links.
+    pub symlink_count: usize,
+    /// Each row's size aligned with `paths` (a folder's drive-index total), or
+    /// `None` when any row has none: the trash pairs sizes with sources by position.
+    pub item_sizes: Option<Vec<u64>>,
+}
+
+impl DeleteSelection {
+    fn of(entries: &[&FileEntry], preview_limit: usize) -> Self {
+        let deletes_as_folder = |entry: &FileEntry| entry.is_directory && !entry.is_symlink;
+        let folder_count = entries.iter().filter(|entry| deletes_as_folder(entry)).count();
+        Self {
+            paths: entries.iter().map(|entry| entry.path.wire().into_owned()).collect(),
+            preview: entries.iter().take(preview_limit).map(|&entry| entry.clone()).collect(),
+            file_count: entries.len() - folder_count,
+            folder_count,
+            symlink_count: entries.iter().filter(|entry| entry.is_symlink).count(),
+            item_sizes: entries
+                .iter()
+                .map(|entry| {
+                    if deletes_as_folder(entry) {
+                        entry.recursive_size
+                    } else {
+                        entry.size
+                    }
+                })
+                .collect(),
+        }
+    }
+}
+
 impl Inner {
     /// Runs `read` over the pane's rows only while they are the committed ones:
     /// the revision the pane applied (`expected_sequence`) and its own
@@ -547,8 +592,7 @@ impl Inner {
     }
 
     /// The full entries on the selected rows, under the same guard as
-    /// [`get_selection_snapshot`](Self::get_selection_snapshot): the delete
-    /// dialog's input, which shows names, sizes, and kinds.
+    /// [`get_selection_snapshot`](Self::get_selection_snapshot).
     pub(crate) fn get_selection_entries(
         &self,
         listing_id: &str,
@@ -561,6 +605,25 @@ impl Inner {
                 .into_iter()
                 .cloned()
                 .collect())
+        })
+    }
+
+    /// What the delete dialog opens on, under the same guard as
+    /// [`get_selection_snapshot`](Self::get_selection_snapshot): every selected
+    /// path, the counts, and only the first `preview_limit` entries whole. A
+    /// whole entry is ~10× a path on the wire, and the dialog lists 10 of them,
+    /// so a 200k selection no longer clones and ships 200k entries (#1965).
+    pub(crate) fn get_delete_selection(
+        &self,
+        listing_id: &str,
+        include_hidden: bool,
+        selected_indices: &[usize],
+        expected_sequence: u64,
+        preview_limit: usize,
+    ) -> Result<DeleteSelection, ListingLookupError> {
+        self.with_guarded_pane_rows(listing_id, include_hidden, expected_sequence, |rows| {
+            let entries = Self::guarded_selected_rows(listing_id, rows, selected_indices)?;
+            Ok(DeleteSelection::of(&entries, preview_limit))
         })
     }
 

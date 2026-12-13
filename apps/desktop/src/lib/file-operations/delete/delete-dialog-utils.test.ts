@@ -2,10 +2,11 @@ import { describe, it, expect, beforeAll, afterAll, onTestFinished } from 'vites
 import { _setLocaleForTests } from '#lib/intl/locale.js'
 import { withPlatform } from '#lib/platform/test-platform.js'
 import {
-  generateDeleteTitle,
+  generateDeleteTitle as titleFromCounts,
   abbreviatePath,
   countSymlinks,
-  getSymlinkNotice,
+  getSymlinkNotice as noticeFromCounts,
+  summarizeDeleteItems,
   MAX_VISIBLE_ITEMS,
   bucketVersionsNoteKey,
   type DeleteSourceItem,
@@ -28,6 +29,11 @@ beforeAll(() => {
 afterAll(() => {
   _setLocaleForTests(null)
 })
+
+// The helpers read counts; these tests state the items the counts describe.
+const generateDeleteTitle = (items: DeleteSourceItem[], isFromCursor: boolean) =>
+  titleFromCounts(summarizeDeleteItems(items), isFromCursor)
+const getSymlinkNotice = (items: DeleteSourceItem[]) => noticeFromCounts(summarizeDeleteItems(items))
 
 function makeItem(overrides: Partial<DeleteSourceItem> = {}): DeleteSourceItem {
   return { name: 'file.txt', size: 1024, isDirectory: false, isSymlink: false, ...overrides }
@@ -181,5 +187,26 @@ describe('getSymlinkNotice', () => {
 describe('MAX_VISIBLE_ITEMS', () => {
   it('is 10', () => {
     expect(MAX_VISIBLE_ITEMS).toBe(10)
+  })
+})
+
+describe('summarizeDeleteItems', () => {
+  it('keeps only the first items whole and counts all of them, a link to a folder as a file', () => {
+    const items = [
+      makeItem({ name: 'dir', isDirectory: true }),
+      makeItem({ name: 'link-to-dir', isDirectory: true, isSymlink: true }),
+      ...Array.from({ length: MAX_VISIBLE_ITEMS + 5 }, (_, i) => makeItem({ name: `f${String(i)}.txt` })),
+    ]
+    const summary = summarizeDeleteItems(items)
+    expect(summary.preview).toEqual(items.slice(0, MAX_VISIBLE_ITEMS))
+    expect(summary).toMatchObject({ fileCount: MAX_VISIBLE_ITEMS + 6, folderCount: 1, symlinkCount: 1 })
+  })
+})
+
+describe('counts in the title and notice', () => {
+  it('group thousands, as every user-facing count does', () => {
+    const counts = { preview: [], fileCount: 200_000, folderCount: 1_500, symlinkCount: 12_000 }
+    expect(titleFromCounts(counts, false)).toBe('Delete 200,000 selected files and 1,500 folders')
+    expect(noticeFromCounts(counts)).toContain('12,000 symlinks')
   })
 })

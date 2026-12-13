@@ -72,6 +72,25 @@ export async function selectionSnapshot(
   return { paths: entries.map((e) => e.path), fileCount: entries.length, folderCount: 0 }
 }
 
+/** `selectionEntries` shaped as the delete opener's read (`getDeleteSelection`), every row in the preview. */
+export async function deleteSelection(
+  listingId: string,
+  includeHidden: boolean,
+  indices: number[],
+  expectedSequence: number,
+): Promise<{
+  paths: string[]
+  preview: FileEntry[]
+  fileCount: number
+  folderCount: number
+  symlinkCount: number
+  itemSizes: null
+}> {
+  const entries = await selectionEntries(listingId, includeHidden, indices, expectedSequence)
+  const paths = entries.map((e) => e.path)
+  return { paths, preview: entries, fileCount: entries.length, folderCount: 0, symlinkCount: 0, itemSizes: null }
+}
+
 /** The backend row `charlie.txt` sits on at `BACKEND_SEQUENCE`, once the pane applied the insert. */
 export const CAUGHT_UP_ROW = 2
 

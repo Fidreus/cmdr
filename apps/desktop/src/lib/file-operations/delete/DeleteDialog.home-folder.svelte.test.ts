@@ -7,6 +7,7 @@
  * size up the whole disk.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -42,7 +43,7 @@ async function mountDialog(path: string, onConfirm = vi.fn(), onCancel = vi.fn()
   mounted = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: path.split('/').pop() ?? path, isDirectory: true, isSymlink: false }],
+      items: summarizeDeleteItems([{ name: path.split('/').pop() ?? path, isDirectory: true, isSymlink: false }]),
       sourcePaths: [path],
       sourceFolderPath: '/',
       isPermanent: false,

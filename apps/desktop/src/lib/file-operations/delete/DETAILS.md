@@ -8,8 +8,12 @@ Depth and rationale. `CLAUDE.md` holds the must-knows; the flow and edge-case ca
    Immediately"). Total Commander users add Shift to the key they trash with.
 2. **Command**: `file.delete` or `file.deletePermanently` in `command-registry.ts`, handled in `+page.svelte`.
 3. **Selection**: `DualPaneExplorer.openDeleteDialog({ permanent })` builds props from selection or cursor item (same
-   pattern as copy/move). Looks up `supportsTrash` from the source volume's `VolumeInfo`.
-4. **Dialog**: `DeleteDialog` opens with the file list; scan preview starts in the background via `startScanPreview()`.
+   pattern as copy/move). Looks up `supportsTrash` from the source volume's `VolumeInfo`. A listing pane reads it in ONE
+   revision-checked `getDeleteSelection`: every path (`sourcePaths`, exactly what the confirm deletes), the counts and
+   per-item sizes, and only `MAX_VISIBLE_ITEMS` entries whole (`DeleteItems.preview`). The dialog lists 10 and counts
+   the rest, so it never holds every item: F8 on 200k rows used to read and ship 200k whole entries first (#1965).
+4. **Dialog**: `DeleteDialog` opens with the preview list plus "and N more"; scan preview starts in the background via
+   `startScanPreview()`.
 5. **Confirm**: `DeleteDialog` passes back the active `isPermanent` (from the switch);
    `dialog-state.svelte.ts::handleDeleteConfirm(previewId, isPermanent)` transitions to `TransferProgressDialog` with
    `operationType: 'trash'` or `'delete'`.

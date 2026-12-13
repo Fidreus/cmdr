@@ -26,11 +26,12 @@ commands, and notable non-obvious placements.
   in `refused`, ❌ never as native text. `no-restricted-imports` sends new callers here; an OS-only path (the adb
   binary, an SFTP key file, a macOS `.app`) opts out with a reasoned disable.
 - **`file-listing.ts`**: virtual-scroll listing API, the revision-checked selection reads `getSelectionSnapshot` (atomic
-  selected paths and counts) and `getSelectionEntries` (full entries, for delete), the only way a selection's row
-  numbers reach the backend (pane protocol in `../file-explorer/pane/DETAILS.md` § Compare directories), `getFileBeside`
-  (the row next to a named one, resolved and read under one backend lock), drag-and-drop, `pathExists`,
-  `createDirectory`, `createFile`, sync status, font metrics, `getBriefColumnTextWidths` (Brief-view column
-  measurement), `setListingIncludeHidden` (the pane's hidden-files setting, which picks its `directory-diff` rows).
+  selected paths and counts), `getSelectionEntries` (full entries), and `getDeleteSelection` (every path, the counts,
+  and only a preview's entries whole: F8's read), the only way a selection's row numbers reach the backend (pane
+  protocol in `../file-explorer/pane/DETAILS.md` § Compare directories), `getFileBeside` (the row next to a named one,
+  resolved and read under one backend lock), drag-and-drop, `pathExists`, `createDirectory`, `createFile`, sync status,
+  font metrics, `getBriefColumnTextWidths` (Brief-view column measurement), `setListingIncludeHidden` (the pane's
+  hidden-files setting, which picks its `directory-diff` rows).
 - **`file-viewer.ts`**: viewer session only: open, seek, search (with `useRegex` / `caseSensitive` modes), close, word
   wrap menu, `viewerSetSearchInputFocused` (the search box's claim on the viewer bar's Edit > Cut / Paste), encoding
   pickers (`viewerSetEncoding` / `viewerGetEncodingOptions`), tail mode (`viewerSetTailMode`), `viewerReload`,

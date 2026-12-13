@@ -5,6 +5,7 @@
  * "0 bytes / 0 files" with nothing saying the walk never ran, which reads as "nothing to delete".
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -50,7 +51,7 @@ async function mountDialog(): Promise<HTMLElement> {
   mounted = mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [{ name: 'photos', isDirectory: true, isSymlink: false }],
+      items: summarizeDeleteItems([{ name: 'photos', isDirectory: true, isSymlink: false }]),
       sourcePaths: ['X:/photos'],
       sourceFolderPath: 'X:/',
       isPermanent: false,

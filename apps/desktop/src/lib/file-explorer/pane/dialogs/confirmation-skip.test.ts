@@ -3,6 +3,7 @@
  * answer a skipped one gives in the dialog's place.
  */
 
+import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, expect, it, vi } from 'vitest'
 import { skippedDeleteConfirmation, skippedTransferConfirmation } from './confirmation-skip'
 import type { DeleteDialogPropsData } from './dialog-props'
@@ -39,7 +40,7 @@ function transferProps(overrides: Partial<TransferDialogPropsData> = {}): Transf
 function deleteProps(overrides: Partial<DeleteDialogPropsData> = {}): DeleteDialogPropsData {
   return {
     sourcePaneSide: 'left',
-    sourceItems: [{ name: 'first.jpg', size: 10, isDirectory: false, isSymlink: false }],
+    items: summarizeDeleteItems([{ name: 'first.jpg', size: 10, isDirectory: false, isSymlink: false }]),
     sourcePaths: ['/Users/me/photos/first.jpg'],
     sourceFolderPath: '/Users/me/photos',
     isPermanent: false,

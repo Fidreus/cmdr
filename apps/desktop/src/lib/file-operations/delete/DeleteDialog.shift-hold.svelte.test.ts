@@ -11,6 +11,7 @@
  * would pass over a dialog that never flips in the real app.
  */
 
+import { summarizeDeleteItems } from './delete-dialog-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
@@ -52,7 +53,7 @@ function mountDialog(options: { isPermanent: boolean; supportsTrash?: boolean })
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: ITEMS,
+      items: summarizeDeleteItems(ITEMS),
       sourcePaths: ['/Users/test/notes.txt'],
       sourceFolderPath: '/Users/test',
       isPermanent: options.isPermanent,
@@ -193,7 +194,7 @@ describe('a delete a tool started', () => {
       mount(DeleteDialog, {
         target,
         props: {
-          sourceItems: ITEMS,
+          items: summarizeDeleteItems(ITEMS),
           sourcePaths: ['/Users/test/notes.txt'],
           sourceFolderPath: '/Users/test',
           isPermanent: false,

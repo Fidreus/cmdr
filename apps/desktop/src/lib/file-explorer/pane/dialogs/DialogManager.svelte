@@ -265,7 +265,7 @@
     {#if showDeleteDialog && deleteDialogProps}
         {#key deleteDialogProps}
             <DeleteDialog
-                sourceItems={deleteDialogProps.sourceItems}
+                items={deleteDialogProps.items}
                 sourcePaths={deleteDialogProps.sourcePaths}
                 sourceFolderPath={deleteDialogProps.sourceFolderPath}
                 isPermanent={deleteDialogProps.isPermanent}

@@ -743,7 +743,7 @@ export const commands = {
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
   /**
    *  The full entries on the selected rows, only while they still name the
-   *  committed backend rows: the delete dialog's input.
+   *  committed backend rows.
    */
   getSelectionEntries: (
     listingId: string,
@@ -763,6 +763,27 @@ export const commands = {
   ) =>
     typedError<SelectionSnapshot, ListingLookupError>(
       __TAURI_INVOKE('get_selection_snapshot', { listingId, includeHidden, selectedIndices, expectedSequence }),
+    ),
+  /**
+   *  The delete dialog's input, only while the rows still name the committed
+   *  backend rows: every selected path and the counts, but only the first
+   *  `preview_limit` entries whole (#1965).
+   */
+  getDeleteSelection: (
+    listingId: string,
+    includeHidden: boolean,
+    selectedIndices: number[],
+    expectedSequence: number,
+    previewLimit: number,
+  ) =>
+    typedError<DeleteSelection, ListingLookupError>(
+      __TAURI_INVOKE('get_delete_selection', {
+        listingId,
+        includeHidden,
+        selectedIndices,
+        expectedSequence,
+        previewLimit,
+      }),
     ),
   /**
    *  Returns the widest filename's text-only width (in px) per Brief-mode column.
@@ -11054,6 +11075,29 @@ export type DeadlineError =
 export type DedupCluster = {
   // The paths in this near-duplicate group (two or more).
   paths: string[]
+}
+
+/**
+ *  The delete dialog's input, read from one guarded backend row space: what the
+ *  delete acts on (`paths`, every selected row) and what the dialog shows (a
+ *  short `preview` plus counts over all of them).
+ */
+export type DeleteSelection = {
+  // Every selected row's full path, in selection order: exactly what the delete removes.
+  paths: string[]
+  // The first rows of `paths`, whole, at most the caller's `preview_limit`.
+  preview: FileEntry[]
+  // Rows the delete removes as one item: files, and links (even to a folder: only the link goes).
+  fileCount: number
+  // Rows the delete removes as a folder with everything in it.
+  folderCount: number
+  // How many of the rows are links.
+  symlinkCount: number
+  /**
+   *  Each row's size aligned with `paths` (a folder's drive-index total), or
+   *  `None` when any row has none: the trash pairs sizes with sources by position.
+   */
+  itemSizes: number[] | null
 }
 
 /**

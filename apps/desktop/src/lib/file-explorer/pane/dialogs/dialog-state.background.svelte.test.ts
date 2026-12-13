@@ -18,6 +18,7 @@
  *   nothing asked.
  */
 
+import { summarizeDeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushSync } from 'svelte'
 import type { WriteOperationError } from '../../types'
@@ -128,7 +129,8 @@ function deleteDialogProps(): DeleteDialogPropsData {
   return {
     sourcePaneSide: 'left',
     initiator: 'user',
-    sourceItems: [{ name: 'a.jpg', isDirectory: false, isSymlink: false, size: 10 }],
+    items: summarizeDeleteItems([{ name: 'a.jpg', isDirectory: false, isSymlink: false, size: 10 }]),
+    itemSizes: [10],
     sourcePaths: [`${SOURCE_FOLDER}/a.jpg`],
     sourceFolderPath: SOURCE_FOLDER,
     isPermanent: false,

@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import DeleteDialog from './DeleteDialog.svelte'
-import type { DeleteSourceItem } from './delete-dialog-utils'
+import { summarizeDeleteItems, type DeleteSourceItem } from './delete-dialog-utils'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   estimateOperationCost: vi.fn(() => Promise.resolve([])),
@@ -51,7 +51,7 @@ async function rowSizeText(item: DeleteSourceItem): Promise<string> {
   mount(DeleteDialog, {
     target,
     props: {
-      sourceItems: [item],
+      items: summarizeDeleteItems([item]),
       sourcePaths: ['/Users/test/Photos'],
       sourceFolderPath: '/Users/test',
       isPermanent: true,
