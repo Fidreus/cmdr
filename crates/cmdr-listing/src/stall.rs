@@ -24,11 +24,12 @@ use tokio_util::sync::CancellationToken;
 use crate::foreign_path::{Listed, list_as_stored};
 use crate::host::MountTable;
 use crate::stalled_on::StalledOn;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::friendly_error::{ErrorCategory, listing_error_at};
-use cmdr_fs::volume::{BackendKind, ListingPhase, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{BackendKind, ListingPhase, ListingProgress, RoutedKind, Volume, VolumeError};
 
 /// When a listing counts as stalled, and how it retries once it has.
 #[derive(Debug, Clone, Copy)]
@@ -56,6 +57,12 @@ impl StallPolicy {
 /// Each one can pin a blocking thread until the kernel lets go. Four leaves room for
 /// a stalled listing's two reads plus a user's Retry while the old ones still hang.
 pub(crate) const MAX_READS_ON_A_HUNG_VOLUME: usize = 4;
+
+/// How soon a listing waiting on a cloud-only file says so: the viewer's one second
+/// (`PULL_BAR_DELAY_MS`), so a small file that downloads at once never flashes the notice,
+/// and a big one says it's downloading long before the ordinary stall window would
+/// (getcmdr/cmdr#1934).
+pub(crate) const CLOUD_DOWNLOAD_NOTICE_AFTER: Duration = Duration::from_secs(1);
 
 /// How many reads one listing keeps in flight once it has stalled, on a volume
 /// whose reads block in the kernel: the stuck one, plus one fresh probe that can
@@ -281,16 +288,40 @@ pub(crate) struct ListingRead<'a> {
     pub runtime: &'a Runtime,
     /// What a stalled folder is mounted on.
     pub mounts: &'a Arc<dyn MountTable>,
-    /// The read went `stall_after` without a new entry, with what the folder lives on.
-    pub on_stalled: &'a (dyn Fn(StalledOn) + Sync),
+    /// The read went `stall_after` without a new entry, with what it waits on.
+    pub on_stalled: &'a (dyn Fn(StalledOn, Option<&OnlineOnlyFile>) + Sync),
     /// A read's running tally, for the pane's "Loaded N files…" line and any
     /// phase it shows before the first entry.
     pub on_progress: Arc<dyn Fn(ListingProgress) + Send + Sync>,
     pub listing_id: &'a str,
     pub volume_id: &'a str,
+    /// What the hung-volume gate counts this read against: the volume that would hang
+    /// with it. `volume_id` for an ordinary folder; the archive for a read inside one,
+    /// which blocks on that one file, never on its drive ([`gate_key_for`]).
+    pub gate_key: &'a str,
     pub volume: &'a Arc<dyn Volume>,
     pub path: &'a AppPath,
+    /// The cloud-only file the read waits on (`stalled_on::cloud_file_behind`), asked before
+    /// it starts. Its read blocks for the whole download, so the listing says so after
+    /// [`CLOUD_DOWNLOAD_NOTICE_AFTER`] and keeps ONE read on it: no retry stacks another
+    /// blocked read on the file, and its provider's late refusal is the answer.
+    pub cloud_file: Option<OnlineOnlyFile>,
     pub cancel: &'a CancellationToken,
+}
+
+/// The key the hung-volume gate counts a listing's reads against. A read inside an
+/// archive blocks on that one file (a large cloud-only zip downloads for minutes, and a
+/// read of it blocks the whole time), not on the drive it sits on, so its hang is the
+/// archive's: counted against the drive, a few tries into the zip held every other folder
+/// on the drive, the way back out included, until the download ended (getcmdr/cmdr#1934).
+/// Every other read is its volume's.
+pub(crate) fn gate_key_for(volume_id: &str, routed: Option<RoutedKind>, volume: &dyn Volume) -> String {
+    match routed {
+        Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => {
+            format!("{volume_id}\u{0}{}", volume.root().wire())
+        }
+        Some(RoutedKind::GitPortal | RoutedKind::Restic) | None => volume_id.to_string(),
+    }
 }
 
 /// Reads `path` until the volume answers, reporting a stall the moment the read
@@ -307,8 +338,14 @@ pub(crate) struct ListingRead<'a> {
 /// to its own end (an MTP transaction dropped mid-flight wedges the phone).
 pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatch) -> ReadOutcome {
     let policy = watch.policy;
+    let downloading = read.cloud_file.is_some();
+    let stall_after = if downloading {
+        policy.stall_after.min(CLOUD_DOWNLOAD_NOTICE_AFTER)
+    } else {
+        policy.stall_after
+    };
     let beat = Arc::new(Beat::new());
-    let probes = read.volume.backend_kind() == BackendKind::Local;
+    let probes = read.volume.backend_kind() == BackendKind::Local && !downloading;
     let mut backoff = Backoff::new(&policy);
     let mut in_flight: FuturesUnordered<AttemptFuture> = FuturesUnordered::new();
     let mut attempts: HashMap<u64, Attempt> = HashMap::new();
@@ -323,7 +360,7 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
     let _stop_attempts_on_return = attempts_cancel.clone().drop_guard();
 
     let spawn_attempt = |in_flight: &mut FuturesUnordered<AttemptFuture>, attempts: &mut HashMap<u64, Attempt>| {
-        let slot = watch.reads.register(read.volume_id);
+        let slot = watch.reads.register(read.gate_key);
         attempts.insert(
             slot.read_id,
             Attempt {
@@ -340,7 +377,7 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
         let stall_check = attempts
             .values()
             .filter(|a| !a.hung)
-            .map(|a| a.started.max(last_moved) + policy.stall_after)
+            .map(|a| a.started.max(last_moved) + stall_after)
             .min();
         let max_in_flight = if ever_stalled && probes {
             MAX_READS_PER_STALLED_LISTING
@@ -358,7 +395,9 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                     Ok(listed) => return ReadOutcome::Listed(listed),
                     Err(error) => error,
                 };
-                if !ever_stalled || !(was_hung || is_transient(&error, read.path)) {
+                // A cloud download's refusal is its provider's answer (offline, signed out),
+                // ❌ never a stale one to ask again: asking would block on the file anew.
+                if !ever_stalled || downloading || !(was_hung || is_transient(&error, read.path)) {
                     return ReadOutcome::Refused(error);
                 }
                 log::debug!(
@@ -376,7 +415,7 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                 // progress line has already replaced the stalled notice.
                 for (read_id, attempt) in attempts.iter_mut().filter(|(_, a)| a.hung) {
                     attempt.hung = false;
-                    watch.reads.set_hung(read.volume_id, *read_id, false);
+                    watch.reads.set_hung(read.gate_key, *read_id, false);
                 }
                 stalled = false;
             }
@@ -384,9 +423,9 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                 let now = crate::rt::time::now();
                 let last_moved = beat.last_moved();
                 for (read_id, attempt) in attempts.iter_mut().filter(|(_, a)| !a.hung) {
-                    if now >= attempt.started.max(last_moved) + policy.stall_after {
+                    if now >= attempt.started.max(last_moved) + stall_after {
                         attempt.hung = true;
-                        watch.reads.set_hung(read.volume_id, *read_id, true);
+                        watch.reads.set_hung(read.gate_key, *read_id, true);
                     }
                 }
                 if !stalled && !attempts.is_empty() && attempts.values().all(|a| a.hung) {
@@ -396,7 +435,7 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                         "listing {} on volume {} stalled: no answer for {:?}, still trying",
                         read.listing_id,
                         read.volume_id,
-                        policy.stall_after,
+                        stall_after,
                     );
                     // Classified once per listing, and only once it stalls: the
                     // answer can't change mid-read, and a listing that never
@@ -411,7 +450,7 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                             on
                         }
                     };
-                    (read.on_stalled)(on);
+                    (read.on_stalled)(on, read.cloud_file.as_ref());
                     if probes && next_attempt_at.is_none() {
                         next_attempt_at = Some(now + backoff.step());
                     }

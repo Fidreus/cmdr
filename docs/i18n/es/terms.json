@@ -4549,5 +4549,11 @@
     "chosen": "texto sin formato",
     "confidence": "high",
     "sources": "macOS Finder KIND_FORMATTER_4_1 Plain Text → Texto sin formato; Microsoft TBX plain text → texto sin formato; Dolphin, Double Commander agree"
+  },
+  "cloud": {
+    "chosen": "nube",
+    "confidence": "high",
+    "forms": "in the cloud → en la nube; from the cloud → desde la nube",
+    "sources": "macOS Finder (en la nube, Almacenamiento en la nube); Microsoft TBX nube; Dolphin Nube"
   }
 }

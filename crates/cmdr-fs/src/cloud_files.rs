@@ -20,7 +20,11 @@
 
 mod platform;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use crate::app_path::AppPath;
+
+use serde::{Deserialize, Serialize};
 
 /// `FILE_ATTRIBUTE_REPARSE_POINT`: the item carries a reparse point, whose tag says whose.
 const REPARSE_POINT: u32 = 0x0000_0400;
@@ -80,6 +84,91 @@ pub fn holds_no_local_bytes(attributes: u32) -> bool {
 /// always on an OS without Cloud Files.
 pub fn placeholder_state_at(path: &Path) -> Option<PlaceholderState> {
     platform::placeholder_state_at(path)
+}
+
+/// Whether the file at native `path` holds no local bytes, so reading it would make its cloud
+/// provider download it: a macOS File Provider stub (`SF_DATALESS`: iCloud Drive, OneDrive,
+/// Dropbox, Box, Google Drive) or a Windows Cloud Files online-only placeholder.
+///
+/// ❗ Metadata only: the macOS flag comes from `symlink_metadata` and the Windows one from the
+/// folder record, so asking never downloads anything. `false` when the item can't be read and
+/// on an OS without cloud stubs.
+pub fn is_online_only_at(path: &Path) -> bool {
+    platform::is_online_only_at(path)
+}
+
+/// How many bytes reading the file at native `path` would make its cloud provider download:
+/// its size when it's online-only ([`is_online_only_at`]), `None` when it holds its bytes,
+/// can't be read, or on an OS without cloud stubs. Metadata only.
+pub fn online_only_size_at(path: &Path) -> Option<u64> {
+    if !is_online_only_at(path) {
+        return None;
+    }
+    std::fs::symlink_metadata(path).ok().map(|meta| meta.len())
+}
+
+/// A file on this machine whose bytes live only in the cloud, so a read of it waits while its
+/// provider downloads all `bytes` (getcmdr/cmdr#1934).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OnlineOnlyFile {
+    /// The file, natively spelled.
+    pub path: PathBuf,
+    /// Its size: what the provider downloads before the read answers.
+    pub bytes: u64,
+}
+
+/// The online-only file a read of `path` makes its cloud provider download first: `path`'s
+/// own file, or for a path inside an archive (`backup.zip/photos`), the archive's, since an
+/// archive's read loads its whole file. `None` when that file holds its bytes, can't be read,
+/// or has no native path (a server's, a phone's).
+///
+/// The archive is split off the APP path, whose grammar is the same on every OS (a Windows
+/// native path, `\\?\C:\backup.zip\photos`, has no `/` for a native split to find). Then
+/// only the file crosses, through `to_native`: the caller's own door to the OS. `size_of` reads
+/// its metadata ([`online_only_size_at`], or a stand-in, since only a cloud provider can make
+/// a stub), so asking downloads nothing, but it's a `stat`: ask off the async threads,
+/// bounded, since a hung network mount blocks one.
+pub fn online_only_file_behind(
+    path: &AppPath,
+    to_native: impl FnOnce(&AppPath) -> Option<PathBuf>,
+    size_of: impl FnOnce(&Path) -> Option<u64>,
+) -> Option<OnlineOnlyFile> {
+    let file = crate::archive_format::archive_boundary_candidate_at(path)
+        .map_or_else(|| path.to_owned(), |(archive, _inner)| archive);
+    let native = to_native(&file)?;
+    let bytes = size_of(&native)?;
+    Some(OnlineOnlyFile { path: native, bytes })
+}
+
+/// A file its cloud provider downloads before Cmdr can read it, as the viewer's wait and a
+/// pane's wait both say it: "Downloading {file_name} from {provider}" and its size. Facts, no
+/// prose: the frontend words them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudDownload {
+    /// The downloading file's name: the archive's, for a folder or an entry inside one.
+    pub file_name: String,
+    /// Who holds it, as the person knows it ("OneDrive", "iCloud Drive"), or `None` where Cmdr
+    /// doesn't know the folder's provider.
+    pub provider: Option<String>,
+    /// Its size: how much downloads.
+    pub bytes: u64,
+}
+
+impl CloudDownload {
+    /// The wait for `file`, its provider read off the folder it sits in under `home`
+    /// (macOS's `cloud_provider::locate`, no I/O). No `home`, no provider.
+    pub fn of(file: &OnlineOnlyFile, home: Option<&Path>) -> Self {
+        Self {
+            file_name: file
+                .path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            provider: home.and_then(|home| platform::provider_name(home, &file.path)),
+            bytes: file.bytes,
+        }
+    }
 }
 
 #[cfg(test)]

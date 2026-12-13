@@ -4587,5 +4587,12 @@
     "forms": "isn’t plain text → 不是纯文本",
     "confidence": "high",
     "sources": "zh/macOS/Finder/LocalizableMerged.json (KIND_FORMATTER_4_1 Plain Text → 纯文本); zh/microsoft-terminology/CHINESE (SIMPLIFIED).tbx; zh/kde-dolphin/dolphin.po; catalog settings.theme.problem.notText"
+  },
+  "cloud": {
+    "chosen": "云端",
+    "accept": ["云"],
+    "confidence": "high",
+    "forms": "in the cloud → 在云端 / 存放在云端; from the cloud → 从云端",
+    "sources": "macOS zh-CN Finder (储存在云端, 云端储存空间, 云服务); Microsoft TBX 云; Dolphin 云服务"
   }
 }

@@ -473,6 +473,8 @@ impl ForegroundLeases for RecordingLeases {
 #[derive(Default)]
 pub struct FakeMountTable {
     mounts: Vec<(PathBuf, String, String)>,
+    /// Native files only in the cloud, with their sizes: only a provider can make a stub.
+    online_only: Vec<(PathBuf, u64)>,
 }
 
 impl FakeMountTable {
@@ -480,6 +482,12 @@ impl FakeMountTable {
     pub fn mount(mut self, mount_point: &str, fs_type: &str, source: &str) -> Self {
         self.mounts
             .push((PathBuf::from(mount_point), fs_type.to_string(), source.to_string()));
+        self
+    }
+
+    /// Makes the native file at `path`, `bytes` long, only in the cloud.
+    pub fn online_only(mut self, path: PathBuf, bytes: u64) -> Self {
+        self.online_only.push((path, bytes));
         self
     }
 }
@@ -494,5 +502,12 @@ impl MountTable for FakeMountTable {
                 fs_type: fs_type.clone(),
                 source: source.clone(),
             })
+    }
+
+    fn online_only_size(&self, path: &Path) -> Option<u64> {
+        self.online_only
+            .iter()
+            .find(|(stub, _)| stub == path)
+            .map(|(_, bytes)| *bytes)
     }
 }

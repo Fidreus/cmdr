@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::AppPath;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -37,7 +38,7 @@ pub(crate) async fn stalled_on(
     }
     // Past the backend split, the path is a filesystem one: the mount table is
     // the OS's, so it reads the native spelling. A path with none can't be named.
-    let Some(native) = path.native_if_any() else {
+    let Some(native) = native_of(path) else {
         return StalledOn::Unknown;
     };
     let path = native.as_path();
@@ -70,6 +71,36 @@ fn stalled_on_backend(backend: BackendKind) -> Option<StalledOn> {
         // A real filesystem, or a view inside a file on one: the mount knows.
         BackendKind::Local | BackendKind::Archive | BackendKind::GitPortal | BackendKind::Restic => None,
     }
+}
+
+/// The native spelling of a filesystem listing's path, which the OS's answers read: this
+/// module's one crossing. `None` for a path with none (a server's, the browser build).
+fn native_of(path: &AppPath) -> Option<PathBuf> {
+    path.native_if_any()
+}
+
+/// The cloud-only file a listing inside an archive waits on: the archive's own file, when
+/// its bytes live only in the cloud, so its first read waits while the provider downloads it
+/// (getcmdr/cmdr#1934). Asked once, before the read starts, so the pane can say so at once.
+/// `None` for every other backend: only an archive's read loads a whole file.
+///
+/// The host's answer is a `stat` (metadata only, so asking downloads nothing), run
+/// off-thread and bounded like the symlink probe: on a working drive it answers at once, and
+/// one that doesn't is a hung mount, whose listing gets the ordinary stall rule.
+pub(crate) async fn cloud_file_behind(
+    runtime: &Runtime,
+    mounts: &Arc<dyn MountTable>,
+    volume: &Arc<dyn Volume>,
+    path: &AppPath,
+) -> Option<OnlineOnlyFile> {
+    if volume.backend_kind() != BackendKind::Archive {
+        return None;
+    }
+    let (mounts, path) = (Arc::clone(mounts), path.to_owned());
+    let asked = runtime.spawn_blocking(move || {
+        cmdr_fs::cloud_files::online_only_file_behind(&path, native_of, |native| mounts.online_only_size(native))
+    });
+    crate::rt::time::timeout(RESOLVE_TIMEOUT, asked).await.ok()?.ok()?
 }
 
 /// Classifies a mount from its filesystem type and source, as the kernel's table lists them.

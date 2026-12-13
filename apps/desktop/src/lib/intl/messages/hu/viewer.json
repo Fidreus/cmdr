@@ -75,6 +75,18 @@
   "@viewer.pull.progressUnknownTotal": {
     "sourceHash": "548095e"
   },
+  "viewer.pull.cloudTitle": "{fileName} letöltése innen: {provider}",
+  "@viewer.pull.cloudTitle": {
+    "sourceHash": "60d504d"
+  },
+  "viewer.pull.cloudTitleUnknownProvider": "{fileName} letöltése a felhőből",
+  "@viewer.pull.cloudTitleUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "viewer.pull.cloudDetail": "{size}. Az ablak bezárása nem állítja le a letöltést.",
+  "@viewer.pull.cloudDetail": {
+    "sourceHash": "bacefde"
+  },
   "viewer.content.ariaLabel": "Fájltartalom: {fileName}",
   "@viewer.content.ariaLabel": {
     "sourceHash": "57b8613"

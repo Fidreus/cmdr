@@ -641,8 +641,8 @@ impl ListingEvents for CancelOnReadComplete {
     fn opening(&self, id: &ListingId) {
         self.inner.opening(id);
     }
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
-        self.inner.stalled(id, on);
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&cmdr_fs::cloud_files::OnlineOnlyFile>) {
+        self.inner.stalled(id, on, cloud_file);
     }
     fn progress(&self, id: &ListingId, progress: ListingProgress) {
         self.inner.progress(id, progress);
@@ -843,6 +843,77 @@ async fn a_damaged_archive_reads_as_unreadable() {
     assert_eq!(ended.analytics, [Some("serious".to_string())]);
 }
 
+/// getcmdr/cmdr#1934: a zip whose read FAILED (a OneDrive stub's first read) read as
+/// "this archive can't be opened", with no Retry. A read fault on a real archive
+/// file takes the generic path now, where its errno decides.
+#[cfg(unix)] // A `libc` errno, which the host's error table reads in its own numbering.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_read_fault_on_an_archive_is_not_an_unreadable_archive() {
+    let scratch = TestDir::new("reaction-archive-read-fault");
+    let archive = scratch.join("photos.zip");
+    std::fs::write(&archive, b"PK\x03\x04").expect("scratch dir is writable");
+    let volume = refused_with(
+        "reaction-archive-read-fault",
+        VolumeError::IoError {
+            message: "Operation timed out".into(),
+            raw_os_error: Some(libc::ETIMEDOUT),
+        },
+    );
+
+    let ended = run_listing(&volume, &crate::test_support::native_app_path(&archive), as_is).await;
+
+    assert_eq!(ended.events, ["opening", "error"]);
+    let [Some(error)] = ended.errors.as_slice() else {
+        panic!("one listing error: {:?}", ended.errors);
+    };
+    assert!(
+        !matches!(error.reason, ListingErrorReason::ArchiveUnreadable),
+        "a read fault read as a damaged archive: {error:?}"
+    );
+    assert_eq!(ended.analytics, [Some("transient".to_string())]);
+}
+
+/// The other half: an archive extension on a file whose first bytes aren't an
+/// archive isn't routed, the parent lists it as a folder, and `ENOTDIR` comes back.
+/// That one IS "this archive can't be opened", as damaged bytes are.
+#[cfg(unix)] // A `libc` errno, which the host's error table reads in its own numbering.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mislabeled_or_damaged_archive_still_reads_as_unreadable() {
+    let scratch = TestDir::new("reaction-archive-mislabeled");
+    let archive = scratch.join("notes.zip");
+    std::fs::write(&archive, b"just some text").expect("scratch dir is writable");
+    for (id, error) in [
+        (
+            "reaction-archive-enotdir",
+            VolumeError::IoError {
+                message: "Not a directory".into(),
+                raw_os_error: Some(libc::ENOTDIR),
+            },
+        ),
+        (
+            "reaction-archive-damaged",
+            VolumeError::ArchiveDamaged("bad crc".into()),
+        ),
+    ] {
+        let volume = refused_with(id, error);
+
+        let ended = run_listing(&volume, &crate::test_support::native_app_path(&archive), as_is).await;
+
+        assert!(
+            matches!(
+                ended.errors.as_slice(),
+                [Some(ListingError {
+                    reason: ListingErrorReason::ArchiveUnreadable,
+                    provider: None,
+                    ..
+                })]
+            ),
+            "{id}: {:?}",
+            ended.errors
+        );
+    }
+}
+
 #[cfg(unix)] // A `libc` errno, which the host's error table reads in its own numbering.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_generic_error_names_the_cloud_provider_behind_the_path() {
@@ -949,5 +1020,37 @@ fn a_progress_tick_carries_its_phase_to_the_wire() {
         *wire.progress.lock_ignore_poison(),
         [(0, Some(loading)), (5, None)],
         "each tick's loaded count and phase, as the frontend hears them"
+    );
+}
+
+/// getcmdr/cmdr#1934: a listing inside a cloud-only archive tells the pane which file
+/// downloads, from whom, and how big it is, so it says "Downloading backup.zip from OneDrive"
+/// rather than that a drive isn't answering. Any other stall carries no download.
+#[cfg(target_os = "macos")] // Only macOS knows its cloud folders, so only it names a provider.
+#[test]
+fn a_stall_on_a_cloud_only_archive_names_the_download_for_the_pane() {
+    use crate::listing_host::events::stalled_event;
+    use cmdr_fs::cloud_files::{CloudDownload, OnlineOnlyFile};
+    use std::path::{Path, PathBuf};
+
+    let home = Path::new("/Users/test_user_1");
+    let zip = OnlineOnlyFile {
+        path: PathBuf::from("/Users/test_user_1/Library/CloudStorage/OneDrive-Personal/backup.zip"),
+        bytes: 3_000_000_000,
+    };
+
+    let event = stalled_event("pane-1", StalledOn::Drive, Some(&zip), Some(home));
+
+    assert_eq!(
+        event.cloud_download,
+        Some(CloudDownload {
+            file_name: "backup.zip".to_string(),
+            provider: Some("OneDrive".to_string()),
+            bytes: 3_000_000_000,
+        })
+    );
+    assert_eq!(
+        stalled_event("pane-1", StalledOn::Server, None, Some(home)).cloud_download,
+        None
     );
 }

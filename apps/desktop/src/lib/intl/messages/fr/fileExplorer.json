@@ -684,6 +684,18 @@
   "@fileExplorer.listingStalled.detailDrive": {
     "sourceHash": "e2f3046"
   },
+  "fileExplorer.listingStalled.titleCloudFile": "Téléchargement de « {fileName} » depuis {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "sourceHash": "60d504d"
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "Téléchargement de « {fileName} » depuis le cloud",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "Ce fichier n’est que dans le cloud, il est donc d’abord téléchargé ({size}). Il s’ouvre dès qu’il est là, ou revenez en arrière et ouvrez-le plus tard.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "sourceHash": "24f9984"
+  },
   "fileExplorer.listingStalled.tryAgain": "Réessayer",
   "@fileExplorer.listingStalled.tryAgain": {
     "sourceHash": "d8b8392"

@@ -4859,5 +4859,12 @@
     "sense": "Cmdr's light, dark, or follow-the-system appearance setting (Settings > Appearance > Colors and formats, the Theme card's “Light or dark mode” row).",
     "distinct": ["theme", "appearance", "dark-mode"],
     "note": "A color theme can carry light colors, dark colors, or both, and this switch picks which side shows, so the two must read apart in one card: name the two modes (fr Mode clair ou sombre) or use the OS's light/dark appearance word (de Erscheinungsbild). Where that OS word equals the Appearance section's name (es Apariencia), name the modes instead, so the row isn't named like its own section."
+  },
+  "cloud": {
+    "en": "the cloud",
+    "match": ["the cloud"],
+    "notMatch": ["the cloud ai"],
+    "distinct": ["cloud-ai", "cloud-provider"],
+    "sense": "Online storage a cloud service (iCloud Drive, OneDrive, Dropbox) keeps a file in, as in a file that's only in the cloud and downloads from it."
   }
 }

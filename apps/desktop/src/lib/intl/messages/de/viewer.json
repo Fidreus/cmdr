@@ -75,6 +75,18 @@
   "@viewer.pull.progressUnknownTotal": {
     "sourceHash": "548095e"
   },
+  "viewer.pull.cloudTitle": "{fileName} wird von {provider} heruntergeladen",
+  "@viewer.pull.cloudTitle": {
+    "sourceHash": "60d504d"
+  },
+  "viewer.pull.cloudTitleUnknownProvider": "{fileName} wird aus der Cloud heruntergeladen",
+  "@viewer.pull.cloudTitleUnknownProvider": {
+    "sourceHash": "32a4f19"
+  },
+  "viewer.pull.cloudDetail": "{size}. Wenn du dieses Fenster schließt, stoppt das den Download nicht.",
+  "@viewer.pull.cloudDetail": {
+    "sourceHash": "bacefde"
+  },
   "viewer.content.ariaLabel": "Dateiinhalt: {fileName}",
   "@viewer.content.ariaLabel": {
     "sourceHash": "57b8613"

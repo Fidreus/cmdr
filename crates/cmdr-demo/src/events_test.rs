@@ -90,6 +90,7 @@ fn every_event_matches_the_generated_bindings() {
     let stalled = ListingStalledEvent {
         listing_id,
         stalled_on: StalledOn::Unknown,
+        cloud_download: None,
     };
     assert_matches("listing-stalled", stalled);
     let read = ListingReadCompleteEvent {

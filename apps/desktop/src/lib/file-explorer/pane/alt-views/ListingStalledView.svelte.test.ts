@@ -7,14 +7,18 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import ListingStalledView from './ListingStalledView.svelte'
-import type { StalledOn } from '#lib/ipc/bindings.js'
+import type { CloudDownload, StalledOn } from '#lib/ipc/bindings.js'
+import { formatByteSize } from '#lib/units/index.js'
 
-function mountView(stalledOn: StalledOn = 'server') {
+function mountView(stalledOn: StalledOn = 'server', cloudDownload: CloudDownload | null = null) {
   const onRetry = vi.fn()
   const onGoBack = vi.fn()
   const target = document.createElement('div')
   document.body.appendChild(target)
-  mount(ListingStalledView, { target, props: { folderPath: '/Volumes/nas/photos', stalledOn, onRetry, onGoBack } })
+  mount(ListingStalledView, {
+    target,
+    props: { folderPath: '/Volumes/nas/photos', stalledOn, cloudDownload, onRetry, onGoBack },
+  })
   return { target, onRetry, onGoBack }
 }
 
@@ -68,5 +72,34 @@ describe('ListingStalledView', () => {
     expect(await detailFor('unknown')).toBe(
       'The server or drive it’s on isn’t answering. Cmdr keeps trying in the background and opens the folder as soon as it answers.',
     )
+  })
+
+  // getcmdr/cmdr#1934: a cloud-only zip downloads for minutes before it opens. Nothing is
+  // stuck, so the screen says what downloads from whom, ❌ never that a drive isn't answering.
+  it('says a cloud-only archive is downloading, naming it, its provider, and its size', async () => {
+    const { target } = mountView('drive', { fileName: 'backup.zip', provider: 'OneDrive', bytes: 3_000_000_000 })
+    await tick()
+
+    expect(target.querySelector('.title')?.textContent).toBe('Downloading backup.zip from OneDrive')
+    expect(target.querySelector('.detail')?.textContent).toBe(
+      `It’s only in the cloud, so it downloads first (${formatByteSize(3_000_000_000)}). It opens as soon as it’s here, or go back and open it later.`,
+    )
+    button(target, 'Go back')
+  })
+
+  it('says "the cloud" when Cmdr does not know who holds the archive', async () => {
+    const { target } = mountView('unknown', { fileName: 'backup.zip', provider: null, bytes: 10 })
+    await tick()
+
+    expect(target.querySelector('.title')?.textContent).toBe('Downloading backup.zip from the cloud')
+  })
+
+  // Trying again would only stack another blocked read on the downloading file.
+  it('offers no Try again while the archive downloads', async () => {
+    const { target } = mountView('drive', { fileName: 'backup.zip', provider: 'OneDrive', bytes: 10 })
+    await tick()
+
+    const labels = Array.from(target.querySelectorAll('button')).map((b) => b.textContent)
+    expect(labels.some((label) => label.includes('Try again'))).toBe(false)
   })
 })

@@ -52,6 +52,8 @@ pub(crate) struct ListingProgressEvent<'a> {
 pub(crate) struct ListingStalledEvent<'a> {
     pub(crate) listing_id: &'a str,
     pub(crate) stalled_on: StalledOn,
+    /// The app's wire field, always `None` here: the browser has no cloud-only files.
+    pub(crate) cloud_download: Option<cmdr_fs::cloud_files::CloudDownload>,
 }
 
 #[derive(Serialize)]
@@ -151,13 +153,14 @@ impl ListingEvents for DemoEvents {
         );
     }
 
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
+    fn stalled(&self, id: &ListingId, on: StalledOn, _cloud_file: Option<&cmdr_fs::cloud_files::OnlineOnlyFile>) {
         let listing_id = id.as_str();
         self.send(
             "listing-stalled",
             ListingStalledEvent {
                 listing_id,
                 stalled_on: on,
+                cloud_download: None,
             },
         );
     }

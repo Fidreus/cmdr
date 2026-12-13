@@ -9,6 +9,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::volume::{ListingProgress, VolumeError};
 use serde::{Deserialize, Serialize};
 
@@ -106,9 +107,15 @@ pub trait ListingEvents: Send + Sync {
     /// The read is about to start: the slow part on a network folder.
     fn opening(&self, id: &ListingId);
 
-    /// The read has been quiet for the stall window, and the folder lives on
-    /// `on`. The listing keeps waiting; a later event supersedes this one.
-    fn stalled(&self, id: &ListingId, on: StalledOn);
+    /// The read has been quiet for the stall window, and the folder lives on `on`. The
+    /// listing keeps waiting; a later event supersedes this one.
+    ///
+    /// `cloud_file` is the file the read waits on when a listing inside an archive reads
+    /// one that's only in the cloud (a File Provider stub, a Windows online-only placeholder):
+    /// its first read waits while the provider downloads the whole file, minutes for a large
+    /// one, so nothing is stuck, and the pane says it's downloading rather than that a drive
+    /// isn't answering (getcmdr/cmdr#1934).
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&OnlineOnlyFile>);
 
     /// The read's running tally: entries arrived so far (`progress.entries()`),
     /// and the phase it's in when it's doing work before its first entry (a
@@ -134,7 +141,7 @@ pub struct NoEvents;
 
 impl ListingEvents for NoEvents {
     fn opening(&self, _id: &ListingId) {}
-    fn stalled(&self, _id: &ListingId, _on: StalledOn) {}
+    fn stalled(&self, _id: &ListingId, _on: StalledOn, _cloud_file: Option<&OnlineOnlyFile>) {}
     fn progress(&self, _id: &ListingId, _progress: ListingProgress) {}
     fn read_complete(&self, _id: &ListingId, _total: usize) {}
     fn finished(&self, _id: &ListingId, _end: ListingEnd) {}

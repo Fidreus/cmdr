@@ -4352,5 +4352,11 @@
     "chosen": "texto simples",
     "confidence": "high",
     "sources": "macOS Finder KIND_FORMATTER_4_1 Plain Text → Texto Simples (sentence-cased); Dolphin and Double Commander pt-BR Texto simples (Microsoft says texto sem formatação)"
+  },
+  "cloud": {
+    "chosen": "nuvem",
+    "confidence": "high",
+    "forms": "in the cloud → na nuvem; from the cloud → da nuvem",
+    "sources": "macOS pt-BR Finder (na nuvem, Armazenamento na Nuvem, serviço de nuvem); Microsoft TBX nuvem; Dolphin Nuvem"
   }
 }

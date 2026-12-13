@@ -106,10 +106,21 @@ struct OpenRequest {
 ///
 /// `open_may_materialize` is a string check plus a registry lookup, no I/O: over-
 /// granting the pull path to a mislabeled `.zip` is harmless, since the stall rule
-/// only ever gives up on an open that went quiet.
+/// only ever gives up on an open that went quiet. A file that's only in the cloud, or an
+/// entry inside an archive whose file is (one bounded metadata read, which downloads
+/// nothing), waits for its provider with no deadline and no stall rule: the download
+/// reports no bytes, so "quiet" means nothing there. Every other local open gets
+/// `VIEWER_TIMEOUT`.
 async fn open_viewer(app_handle: tauri::AppHandle, request: OpenRequest) -> Result<ViewerOpenResult, ViewerError> {
     let window_label = request.window_label.clone();
     let open = file_viewer::app_viewer().begin_pending_open(&window_label);
+    let cloud = file_viewer::cloud_wait::cloud_download_of(&request.path).await;
+    if let Some(news) = &cloud
+        && !window_label.is_empty()
+    {
+        // Best-effort: a window that closed already has no one left to tell.
+        let _ = news.emit_to(&app_handle, window_label.as_str());
+    }
     let result = if file_viewer::materialize::open_may_materialize(&request.path, &request.volume_id) {
         let target = window_label.clone();
         let emit = move |progress: ViewerPullProgress| {
@@ -118,7 +129,14 @@ async fn open_viewer(app_handle: tauri::AppHandle, request: OpenRequest) -> Resu
                 let _ = progress.emit_to(&app_handle, target.as_str());
             }
         };
-        open_pulling(&open, request, PULL_STALL_LIMIT, emit).await
+        let stall_limit = if cloud.is_some() {
+            NO_STALL_LIMIT
+        } else {
+            PULL_STALL_LIMIT
+        };
+        open_pulling(&open, request, stall_limit, emit).await
+    } else if cloud.is_some() {
+        open_waiting_on_provider(&open, request).await
     } else {
         let work_open = Arc::clone(&open);
         let result = blocking_typed_result_with_timeout(
@@ -139,6 +157,32 @@ async fn open_viewer(app_handle: tauri::AppHandle, request: OpenRequest) -> Resu
     };
     file_viewer::app_viewer().end_pending_open(&window_label, &open);
     result
+}
+
+/// The stall rule of a pull out of an archive whose file is only in the cloud: none. The
+/// archive's load blocks while the provider downloads its whole file, with no bytes Cmdr can
+/// count, so the 45 s `PULL_STALL_LIMIT` would give up on every big one; Cancel and closing
+/// the window still abandon it at once.
+const NO_STALL_LIMIT: Duration = Duration::MAX;
+
+/// Runs `open` of a file that's only in the cloud, with NO deadline: its first read blocks
+/// while the provider downloads the whole file, which takes as long as the file and the
+/// network do, so the 2 s `VIEWER_TIMEOUT` would refuse every big one
+/// (`file_viewer::cloud_wait`). The window's Cancel or close abandons the pending open, which
+/// closes a session that lands late, as for every open. Detached, ❌ never dropped: a read
+/// blocked in the kernel can't be taken back, so the blocking thread runs on to its end.
+async fn open_waiting_on_provider(
+    open: &Arc<PendingOpen>,
+    request: OpenRequest,
+) -> Result<ViewerOpenResult, ViewerError> {
+    let work_open = Arc::clone(open);
+    tokio::task::spawn_blocking(move || request.open(&work_open))
+        .await
+        .unwrap_or_else(|join_failure| {
+            Err(ViewerError::Io {
+                message: join_failure.to_string().into(),
+            })
+        })
 }
 
 /// Runs `open`, which may pull its file, watched for stalls, handing each change in

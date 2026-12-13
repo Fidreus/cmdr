@@ -27,6 +27,8 @@ Must-knows: `CLAUDE.md`.
   through (`SharedCopies::copy_out`). § "Kept copies".
 - `markdown_image_fetch.rs`: `VolumeImage` and `RemoteImage`, how a rendered document's pictures are reached.
 - `open_with_extract.rs`, `open_with_copies.rs`: "Open with" on a routed file. § "Open with on a routed file".
+- `cloud_wait.rs`: a file that's only in the cloud, or an entry inside an archive whose file is, waits for its provider
+  with no deadline. § "A cloud-only file".
 - `analytics.rs`: `viewer_opened`, ❌ never a filename or extension.
 - Tests here need the app (its volume manager, routes, log markers, scheme): `snapshot_open_test.rs`,
   `smb_open_test.rs`, `log_view_test.rs`, `markdown_session_test.rs`, `media_volume_test.rs`, and the rest beside
@@ -295,6 +297,33 @@ matching the write-path guards. Covered by `commands/file_viewer.rs` tests; the 
 paths by `materialize_test.rs`, and the git half by
 `file_viewer::session_test::opens_a_file_out_of_a_git_snapshot_and_reads_its_lines` plus
 `tools::read::inspect::git_snapshot_tests`.
+
+### A cloud-only file
+
+A local file whose bytes live only in the cloud (a File Provider stub, `SF_DATALESS`; a Windows online-only placeholder)
+makes its provider download the whole file on its first read, and the read blocks meanwhile. Under the plain open's 2 s
+`VIEWER_TIMEOUT` every big one answered "timed out", and a Retry worked once the bytes had arrived: an iCloud Drive
+file of 400 MB missed the deadline by about 0.4 s (verified by the maintainer on macOS + iCloud Drive, 2026-12-12,
+getcmdr/cmdr#1934). So `open_viewer` asks `cloud_wait::cloud_download_of` first, for every open: one `stat` of the
+file a read of the path downloads first (`cmdr_fs::cloud_files::online_only_file_behind`: the file itself, or for an
+entry inside an archive, the archive's), metadata only so it downloads nothing, off the async threads and bounded at
+500 ms (a `stat` on a hung network mount blocks; a timeout reads as "not cloud-only"). For such a file:
+
+- A plain local file opens with NO deadline (`open_waiting_on_provider`): the person asked for this file, and only they
+  know how long is too long.
+- An entry inside a cloud-only archive takes the pull path as before, but with NO stall rule (`NO_STALL_LIMIT`): the
+  archive's load blocks for the whole download with no bytes Cmdr can count, so the 45 s `PULL_STALL_LIMIT` gave up on
+  every big zip.
+- The window hears `viewer-cloud-download` once, before the open starts: a `cmdr_fs::cloud_files::CloudDownload` naming
+  the downloading file (the archive, for an entry), its size, and the provider where Cmdr knows the folder
+  (`cloud_provider::locate`). A pane's `listing-stalled` carries the same facts, so both say it alike. The window shows it
+  over a spinner with Cancel and the line "Closing this window doesn't stop the download".
+- That line is true: Cancel or closing the window abandons the pending open, as for every open, so a session that lands
+  late is closed, but the blocking read itself can't be taken back, so its thread is detached, ❌ never dropped, and the
+  provider downloads on.
+- A provider whose first read FAILS rather than blocks answers that failure, typed and retryable (`cmdr-viewer`'s
+  `map_volume_error`). On OneDrive the plain read blocks until the whole file is down (a tester's run, macOS +
+  OneDrive, 2026-12-12).
 
 ## Tauri commands
 

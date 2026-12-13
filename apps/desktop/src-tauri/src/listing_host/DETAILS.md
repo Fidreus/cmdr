@@ -36,8 +36,12 @@ before `index_host::install`, and capturing `index()` would win its slot with an
   asks `unregistered_volumes::why_unregistered`.
 - `events.rs`, `TauriListingEvents`: the only place the engine's facts become wire events, and every policy on them.
   `finished(Failed)` classifies the error into the typed `listing-error` (with the damaged-archive, password, and
-  cloud-provider readings), computes the PII-free analytics category, records into the MCP recent-errors ring
+  cloud-provider readings; only bytes or a format the archive itself decided read as a damaged archive, a failed read
+  never does: `reads_as_unreadable_archive`, getcmdr/cmdr#1934), computes the PII-free analytics category, records into the MCP recent-errors ring
   (`ui_state/DETAILS.md`), records a TCC denial, and asks `note_root_failure` whether the mount went stale.
+  `stalled` turns the engine's cloud-only file into the wire's `cloudDownload` (`stalled_event`: the file's name, its
+  size, and the provider named off its folder under the home folder, `cmdr_fs::cloud_files::CloudDownload`, the same
+  facts the viewer's `viewer-cloud-download` carries, so both say it alike; getcmdr/cmdr#1934).
   `finished(Complete)` adds the TCC restricted-empty-root hint and clears the path from the restricted set, as a cancel
   does. The hint keys on the engine's `empty_at_volume_root`, which is false when the root holds only hidden items: the
   read saw the folder, so the pane shows its hidden-items text instead (`cmdr-listing`'s `hidden_count_test.rs`), and
@@ -52,6 +56,7 @@ before `index_host::install`, and capturing `index()` would win its slot with an
 - `locale.rs`, `AppLocale`: `intl::active_locale`.
 - `mounts.rs`, `AppMountTable`: the `getfsstat(MNT_NOWAIT)` snapshot on macOS (`volumes::mount_type_and_source_for`),
   `/proc/mounts` on Linux (`linux_mounts::mount_entry_for_path`).
+  Its `online_only_size` is `cmdr_fs::cloud_files::online_only_size_at` (one `stat` of an archive's file).
 - `backends.rs`, `AppListings`: the backends' `cmdr_fs` `ListingHost` (installed by `volume_host::install`). The
   oracle, the open-listing question, and the archive refresh are the engine's answers; `directory_changed` goes through
   the composer, so the index and badges hear a backend's change before the panes do.

@@ -28,7 +28,7 @@
  */
 import { tick } from 'svelte'
 import type { ConnectionState, FriendlyError } from '../../types'
-import type { ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
+import type { CloudDownload, ListingPhase, StalledOn } from '#lib/ipc/bindings.js'
 import type { BrowseUnlockRequest } from '../dialogs/dialog-props'
 import type { CancelLoadingPayload, ListingLoad, LoadDirectoryArgs, SwapState, VolumeChangePayload } from '../types'
 import {
@@ -103,6 +103,16 @@ export class NavigationCancelled extends Error {
   }
 }
 
+/**
+ * What a stalled listing waits on (`listing-stalled`): the mount under its folder, and, for a
+ * listing inside an archive whose file is only in the cloud, that download, which the screen
+ * says instead (getcmdr/cmdr#1934).
+ */
+export interface PaneStall {
+  stalledOn: StalledOn
+  cloudDownload: CloudDownload | null
+}
+
 export interface ListingLoaderDeps {
   paneId: 'left' | 'right'
 
@@ -151,7 +161,7 @@ export interface ListingLoaderDeps {
   setOpeningFolder: (opening: boolean) => void
   /** What the folder waits on once its volume stopped answering mid-read (`listing-stalled`), or `null`;
    *  cleared by anything else heard for the load. */
-  setStalled: (stalledOn: StalledOn | null) => void
+  setStalled: (stall: PaneStall | null) => void
   setLoadingCount: (count: number | undefined) => void
   /** The work the listing does before its first entry (a backup's index load), or `null` while it only enumerates. */
   setLoadingPhase: (phase: ListingPhase | null) => void
@@ -505,7 +515,7 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
         // SAYS: the load stays in flight and lands through the handlers below.
         onListingStalled((payload) => {
           if (isEventForCurrentLoad(payload.listingId, captured, loadGeneration)) {
-            deps.setStalled(payload.stalledOn)
+            deps.setStalled({ stalledOn: payload.stalledOn, cloudDownload: payload.cloudDownload })
             deps.syncMcp()
           }
         }),

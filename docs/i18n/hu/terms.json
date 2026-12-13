@@ -3795,7 +3795,7 @@
   },
   "stop": {
     "chosen": "Leállítás",
-    "accept": ["leállít", "leáll", "megáll", "állítsd le", "abbahagy", "véget ér", "áll meg", "félbe"],
+    "accept": ["leállít", "leáll", "megáll", "állítsd le", "abbahagy", "véget ér", "áll meg", "félbe", "állítja le"],
     "forms": "stopping a search, a local server, or the assistant → Leállítás; Stop, and delete … → Leállítás, és …; You stopped this search → Leállítottad ezt a keresést; Cmdr stopped this at your request → A Cmdr a kérésedre leállította ezt a műveletet; a stalled transfer → megállt",
     "avoid": [
       {
@@ -4898,5 +4898,11 @@
     "forms": "isn't plain text → nem egyszerű szöveg",
     "confidence": "high",
     "sources": "hu/macOS/Finder/LocalizableMerged.json (Plain Text → Egyszerű szöveg); MS TBX (plain text → egyszerű szöveg); Double Commander (Egyszerű szöveg); catalog settings.theme.problem.notText"
+  },
+  "cloud": {
+    "chosen": "felhő",
+    "confidence": "high",
+    "forms": "in the cloud → a felhőben; from the cloud → a felhőből; compounds close up (Felhőtárhely, felhős mappák)",
+    "sources": "macOS Finder (a felhőben tárolja, Felhőtárhely, Felhőalapú szolgáltatás); Microsoft TBX felhő; GNOME felhőfiók"
   }
 }

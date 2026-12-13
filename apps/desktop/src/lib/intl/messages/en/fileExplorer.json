@@ -1127,6 +1127,34 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "This shows a different screen in the same place: your string is on the screen a file pane shows while a folder’s volume has gone quiet mid-read, with a spinner, Try again, and Go back."
   },
+  "fileExplorer.listingStalled.titleCloudFile": "Downloading {fileName} from {provider}",
+  "@fileExplorer.listingStalled.titleCloudFile": {
+    "description": "Heading shown in place of a file list while an archive (a zip, 7z, or similar file the person opened like a folder) is stored only in the cloud, so its cloud service downloads the whole file before Cmdr can show what's inside. A large file can take minutes. Nothing is wrong: calm, not alarming. Takes the place of fileExplorer.listingStalled.title on the same screen. Uses the same wording as viewer.pull.cloudTitle, which the file viewer shows for the same kind of download: keep the two alike.",
+    "placeholders": {
+      "fileName": "name of the archive file being downloaded (for example, backup.zip)",
+      "provider": "the cloud service's own name, never translated (for example, OneDrive or iCloud Drive)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "This shows a different screen in the same place: your string is on the screen a file pane shows while a folder’s volume has gone quiet mid-read, with a spinner, Try again, and Go back."
+  },
+  "fileExplorer.listingStalled.titleCloudFileUnknownProvider": "Downloading {fileName} from the cloud",
+  "@fileExplorer.listingStalled.titleCloudFileUnknownProvider": {
+    "description": "Heading shown in place of a file list while an archive (a zip, 7z, or similar file the person opened like a folder) is stored only in the cloud and its cloud service downloads it, when Cmdr doesn't know which cloud service holds it. Same screen and tone as fileExplorer.listingStalled.titleCloudFile. Uses the same wording as viewer.pull.cloudTitleUnknownProvider: keep the two alike.",
+    "placeholders": {
+      "fileName": "name of the archive file being downloaded (for example, backup.zip)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "This shows a different screen in the same place: your string is on the screen a file pane shows while a folder’s volume has gone quiet mid-read, with a spinner, Try again, and Go back."
+  },
+  "fileExplorer.listingStalled.detailCloudFile": "It’s only in the cloud, so it downloads first ({size}). It opens as soon as it’s here, or go back and open it later.",
+  "@fileExplorer.listingStalled.detailCloudFile": {
+    "description": "Explanation under the “Downloading … from …” heading (fileExplorer.listingStalled.titleCloudFile). “It” is the archive file (a zip or similar) the person opened like a folder; its cloud service (OneDrive, iCloud Drive, Dropbox, and so on) downloads it while this shows. {size} is how big the download is, so the person can judge how long it takes. Promises that it opens by itself once downloaded, and that going back (the Go back button, or Esc) is fine: the download keeps going, and the archive opens at once when they come back to it. Word it like the sibling lines fileExplorer.listingStalled.detail, detailServer, and detailDrive.",
+    "placeholders": {
+      "size": "the download's size, already formatted with its unit (for example, 2.4 GB)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "This shows a different screen in the same place: your string is on the screen a file pane shows while a folder’s volume has gone quiet mid-read, with a spinner, Try again, and Go back."
+  },
   "fileExplorer.listingStalled.tryAgain": "Try again",
   "@fileExplorer.listingStalled.tryAgain": {
     "description": "Button on the “Still waiting for this folder” screen. Starts opening the folder again right away instead of waiting for the next automatic attempt.",

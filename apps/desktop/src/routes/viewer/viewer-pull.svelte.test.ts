@@ -153,3 +153,50 @@ describe('followMediaLoad', () => {
     pull.destroy()
   })
 })
+
+// getcmdr/cmdr#1934: a cloud-only file's open waits while its provider downloads it, and the
+// provider reports no bytes, so the panel shows on the cloud news alone.
+describe('createViewerPull while a cloud provider downloads the file', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('shows after a second with the provider and no bytes', () => {
+    const pull = createViewerPull()
+    pull.start()
+    pull.cloudDownload({ fileName: 'big.log', provider: 'OneDrive', bytes: 10 })
+    vi.advanceTimersByTime(PULL_BAR_DELAY_MS - 1)
+    expect(pull.visible).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(pull.visible).toBe(true)
+    expect(pull.cloud).toEqual({ fileName: 'big.log', provider: 'OneDrive', bytes: 10 })
+    expect(pull.fraction).toBeNull()
+    pull.destroy()
+  })
+
+  it('shows without a provider name when Cmdr does not know who holds the file', () => {
+    const pull = createViewerPull()
+    pull.start()
+    pull.cloudDownload({ fileName: 'big.log', provider: null, bytes: 10 })
+    vi.advanceTimersByTime(PULL_BAR_DELAY_MS)
+    expect(pull.visible).toBe(true)
+    expect(pull.cloud).toEqual({ fileName: 'big.log', provider: null, bytes: 10 })
+    pull.destroy()
+  })
+
+  it('forgets the cloud wait once the open resolves, and ignores late news', () => {
+    const pull = createViewerPull()
+    pull.start()
+    pull.cloudDownload({ fileName: 'big.log', provider: 'iCloud Drive', bytes: 10 })
+    pull.finish()
+    expect(pull.cloud).toBeNull()
+    pull.cloudDownload({ fileName: 'big.log', provider: 'iCloud Drive', bytes: 10 })
+    expect(pull.cloud).toBeNull()
+    pull.start()
+    expect(pull.cloud).toBeNull()
+    pull.destroy()
+  })
+})

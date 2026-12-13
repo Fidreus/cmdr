@@ -11,9 +11,13 @@
  * - `stalled` once no new bytes arrive for a few seconds, which stops the bar's
  *   shimmer. Giving up is the backend's call (its stall rule answers
  *   `stoppedResponding`); this only stops claiming motion that isn't happening.
+ * - A cloud-only file (`viewer-cloud-download`, also an entry inside a cloud-only
+ *   archive) shows too, with no bytes: its provider downloads it and reports nothing Cmdr
+ *   can count, so the panel names the file, the provider, and the size over a spinner
+ *   instead of a bar (getcmdr/cmdr#1934).
  */
 
-import type { ViewerMediaLoad } from '#lib/ipc/bindings.js'
+import type { CloudDownload, ViewerMediaLoad } from '#lib/ipc/bindings.js'
 
 /** How long an open pulls before the bar appears. */
 export const PULL_BAR_DELAY_MS = 1000
@@ -33,6 +37,8 @@ export function createViewerPull() {
   let active = $state(false)
   let delayPassed = $state(false)
   let progress = $state<PullReport | null>(null)
+  /** Set while a cloud provider downloads the file (or the archive it sits in). */
+  let cloud = $state<CloudDownload | null>(null)
   let lastNewsAt = $state(0)
   let clock = $state(0)
   let delayTimer: ReturnType<typeof setTimeout> | undefined
@@ -52,6 +58,7 @@ export function createViewerPull() {
       active = true
       delayPassed = false
       progress = null
+      cloud = null
       lastNewsAt = Date.now()
       clock = lastNewsAt
       delayTimer = setTimeout(() => {
@@ -72,12 +79,19 @@ export function createViewerPull() {
       progress = next
     },
 
+    /** The backend said the file is only in the cloud, so its provider downloads it first. */
+    cloudDownload(next: CloudDownload): void {
+      if (!active) return
+      cloud = next
+    },
+
     /** The open resolved, one way or the other. */
     finish(): void {
       stopTimers()
       active = false
       delayPassed = false
       progress = null
+      cloud = null
     },
 
     destroy(): void {
@@ -90,7 +104,12 @@ export function createViewerPull() {
     },
 
     get visible(): boolean {
-      return active && delayPassed && progress !== null
+      return active && delayPassed && (progress !== null || cloud !== null)
+    },
+
+    /** What downloads while the open waits on a cloud provider, else `null`. */
+    get cloud(): CloudDownload | null {
+      return cloud
     },
 
     get bytesDone(): number {

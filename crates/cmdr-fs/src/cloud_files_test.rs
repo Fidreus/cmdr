@@ -4,6 +4,11 @@
 
 use super::*;
 
+#[cfg(unix)] // Its callers read POSIX native paths.
+fn app(path: &str) -> &AppPath {
+    AppPath::from_normalized(path).expect("a canonical app path")
+}
+
 const DIRECTORY: u32 = 0x10;
 const ARCHIVE: u32 = 0x20;
 const OFFLINE: u32 = 0x1000;
@@ -124,4 +129,77 @@ mod windows {
         let dir = tempfile::tempdir().expect("a scratch dir");
         assert_eq!(placeholder_state_at(&dir.path().join("gone.txt")), None);
     }
+}
+
+/// getcmdr/cmdr#1934: a read inside an archive downloads the ARCHIVE's file, so that's the one
+/// asked about, and the one the wait names and sizes.
+#[cfg(unix)] // The paths here are POSIX native paths.
+#[test]
+fn the_file_behind_a_path_inside_an_archive_is_the_archive() {
+    let mut asked = Vec::new();
+    let file = online_only_file_behind(
+        app("/test_cloud/backups/backup.zip/photos/2020"),
+        AppPath::native_if_any,
+        |native| {
+            asked.push(native.to_path_buf());
+            Some(4_096)
+        },
+    );
+
+    assert_eq!(asked, [PathBuf::from("/test_cloud/backups/backup.zip")]);
+    assert_eq!(
+        file,
+        Some(OnlineOnlyFile {
+            path: PathBuf::from("/test_cloud/backups/backup.zip"),
+            bytes: 4_096,
+        })
+    );
+}
+
+#[cfg(unix)] // The paths here are POSIX native paths.
+#[test]
+fn the_file_behind_a_plain_path_is_its_own_and_a_local_one_has_none() {
+    let path = app("/test_cloud/notes/big.log");
+    assert_eq!(
+        online_only_file_behind(path, AppPath::native_if_any, |_| Some(12)),
+        Some(OnlineOnlyFile {
+            path: PathBuf::from("/test_cloud/notes/big.log"),
+            bytes: 12,
+        })
+    );
+    assert_eq!(online_only_file_behind(path, AppPath::native_if_any, |_| None), None);
+}
+
+#[cfg(target_os = "macos")] // Only macOS knows its cloud folders, so only it names a provider.
+#[test]
+fn a_cloud_download_names_its_file_and_the_provider_of_its_folder() {
+    let home = Path::new("/Users/test_user_1");
+    let file = OnlineOnlyFile {
+        path: home.join("Library/CloudStorage/OneDrive-Personal/backup.zip"),
+        bytes: 2_000_000,
+    };
+
+    assert_eq!(
+        CloudDownload::of(&file, Some(home)),
+        CloudDownload {
+            file_name: "backup.zip".to_string(),
+            provider: Some("OneDrive".to_string()),
+            bytes: 2_000_000,
+        }
+    );
+    assert_eq!(CloudDownload::of(&file, None).provider, None);
+}
+
+/// Only a cloud provider can make a stub (`SF_DATALESS`, a recall bit), so no test can make one:
+/// what's pinned here is that an ordinary file, and one that isn't there, never read as online-only,
+/// so no caller trusts a name or waits on a download for a file that's on the disk.
+#[test]
+fn an_ordinary_file_and_a_missing_one_are_not_online_only() {
+    let dir = tempfile::tempdir().expect("a scratch dir");
+    let file = dir.path().join("photos.zip");
+    std::fs::write(&file, b"PK\x03\x04").expect("a plain file");
+    assert!(!is_online_only_at(&file));
+    assert!(!is_online_only_at(dir.path()));
+    assert!(!is_online_only_at(&dir.path().join("gone.zip")));
+    assert_eq!(online_only_size_at(&file), None);
 }

@@ -1804,12 +1804,19 @@ subscriber. Two behaviors the fold preserves byte-for-byte:
 
 When a listing's volume goes quiet mid-read (a NAS whose server stopped answering), the backend emits `listing-stalled`
 after 8 s and keeps the listing alive, retrying on its own (`crates/cmdr-listing/DETAILS.md` § "Stalled listings").
-`listing-loader.ts` turns that into the pane's `stalled` state (the event's `stalledOn`, `null` when not stalled), and
-`FilePane` renders `ListingStalledView` in place of the spinner: the folder, a sentence saying the server isn't
-answering, the drive isn't, or (for `unknown`) "the server or drive", Try again (a fresh `navigateToPath` of the same
-folder), and Go back (the same step as Esc, so § "Escape during a load" decides where). The load stays in flight
-underneath: the listing lands through the ordinary handlers, and any progress, read-complete, complete, error, or cancel
-for that load clears it, as does the next `loadDirectory`.
+`listing-loader.ts` turns that into the pane's `stalled` state (a `PaneStall`: the event's `stalledOn` and
+`cloudDownload`, `null` when not stalled), and `FilePane` renders `ListingStalledView` in place of the spinner: the
+folder, a sentence saying the server isn't answering, the drive isn't, or (for `unknown`) "the server or drive", Try
+again (a fresh `navigateToPath` of the same folder), and Go back (the same step as Esc, so § "Escape during a load"
+decides where). The load stays in flight underneath: the listing lands through the ordinary handlers, and any progress,
+read-complete, complete, error, or cancel for that load clears it, as does the next `loadDirectory`.
+
+- **A listing inside a cloud-only archive gets its own wording, after 1 s, and no Try again** (getcmdr/cmdr#1934). The
+  event's `cloudDownload` names the archive's file, its provider, and its size, and `ListingStalledView` says
+  "Downloading backup.zip from OneDrive" and "It's only in the cloud, so it downloads first (2.4 GB)…", the viewer's
+  words. Try again would only stack another blocked read on the file, so it's hidden; Go back leaves the download
+  running (`crates/cmdr-listing/DETAILS.md` § "Stalled listings"), so the archive opens at once when reopened after it's
+  down.
 
 - **A load that ends never renders as an empty list.** An error event shows the error screen (`showListingError`); a
   cancel goes back. Both push to MCP, and `cmdr://state` carries `listing: loading | stalled | error` (from

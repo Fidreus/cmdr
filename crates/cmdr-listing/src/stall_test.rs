@@ -21,12 +21,13 @@ use crate::Listings;
 use crate::stall::{HungReads, StallPolicy, StallWatch};
 use crate::stalled_on::StalledOn;
 use crate::testing::{FakeMountTable, StreamingListingState, TestEngine, TestListingGuard, request};
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::testing::unique_test_id;
 use cmdr_fs::testing::wait_until_async;
-use cmdr_fs::volume::{ListingPhase, ListingProgress, Volume, VolumeError};
+use cmdr_fs::volume::{BackendKind, ListingPhase, ListingProgress, Volume, VolumeError};
 
 /// Short enough to keep the suite fast, long enough that a healthy read never trips it.
 const TEST_POLICY: StallPolicy = StallPolicy {
@@ -64,6 +65,8 @@ struct SilentServerVolume {
     calls: AtomicUsize,
     in_flight: AtomicUsize,
     max_in_flight: AtomicUsize,
+    /// What backend it plays: a plain filesystem unless a test says otherwise.
+    kind: BackendKind,
 }
 
 impl SilentServerVolume {
@@ -75,7 +78,14 @@ impl SilentServerVolume {
             calls: AtomicUsize::new(0),
             in_flight: AtomicUsize::new(0),
             max_in_flight: AtomicUsize::new(0),
+            kind: BackendKind::Local,
         }
+    }
+
+    /// The same volume, playing an archive's backend: a read that loads the archive's file.
+    fn playing_an_archive(mut self) -> Self {
+        self.kind = BackendKind::Archive;
+        self
     }
 
     fn next_step(&self) -> Step {
@@ -112,6 +122,10 @@ impl Volume for SilentServerVolume {
 
     fn root(&self) -> &AppPath {
         self.root
+    }
+
+    fn backend_kind(&self) -> BackendKind {
+        self.kind
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -573,4 +587,230 @@ async fn a_phase_that_keeps_moving_never_reports_a_stall_and_reaches_the_pane() 
         })
     );
     assert_eq!(sink.complete.lock_ignore_poison().len(), 1);
+}
+
+/// getcmdr/cmdr#1934: a read inside an archive blocks on that one file (a large
+/// cloud-only zip downloads for minutes), not on the drive it sits on. Pre-fix those
+/// reads counted against the DRIVE's hung-volume gate, so a few tries into the zip held
+/// every other folder on the drive, the way back out included, until the download ended.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reads_stuck_inside_an_archive_never_hold_the_drives_other_folders() {
+    use cmdr_fs::volume::RoutedKind;
+
+    let (server, server_back) = watch::channel(false);
+    let drive = Arc::new(SilentServerVolume::new(
+        server_back.clone(),
+        vec![prompt(Answer::Entries(2))],
+    ));
+    let archive = Arc::new(SilentServerVolume::new(
+        server_back,
+        vec![hang_then(Answer::Entries(1))],
+    ));
+    let engine = engine_on_a_local_disk();
+    let drive_id = format!("test-stall-drive-{}", uuid::Uuid::new_v4());
+    engine
+        .volumes
+        .register(&drive_id, Arc::clone(&drive) as Arc<dyn Volume>);
+    let zip_path = format!("{LOCAL_ROOT}backup.zip");
+    let zip = AppPath::from_normalized(&zip_path).expect("the zip's path is an app path");
+    engine.volumes.route(
+        &drive_id,
+        zip,
+        Arc::clone(&archive) as Arc<dyn Volume>,
+        RoutedKind::Archive,
+    );
+    let watch = StallWatch {
+        policy: TEST_POLICY,
+        reads: Arc::new(HungReads::new()),
+    };
+    let start = |listing_id: &str, path: &str| {
+        let state = Arc::new(StreamingListingState::with_stall_watch(watch.clone()));
+        let engine = Listings::clone(&engine);
+        let (listing_id, volume_id, path) = (listing_id.to_string(), drive_id.clone(), path.to_string());
+        let task_state = Arc::clone(&state);
+        let task = tokio::spawn(async move {
+            engine
+                .read_with(&task_state, &request(&listing_id, &volume_id, &path))
+                .await
+        });
+        (state, task)
+    };
+
+    // More tries into the zip than the gate lets onto one hung volume.
+    let mut tries = Vec::new();
+    for i in 0..crate::stall::MAX_READS_ON_A_HUNG_VOLUME + 2 {
+        let guard = TestListingGuard::adopt(&engine, unique_test_id(&format!("stall-zip-{i}")));
+        let (_state, task) = start(guard.id(), &zip_path);
+        wait_until_async(WITHIN, "the try into the zip to stall", || {
+            engine
+                .events
+                .stalled
+                .lock_ignore_poison()
+                .iter()
+                .any(|(id, _)| id == guard.id())
+        })
+        .await;
+        tries.push((guard, task));
+    }
+
+    // The drive's own folder still lists at once.
+    let back = TestListingGuard::adopt(&engine, unique_test_id("stall-zip-back"));
+    let (_state, task) = start(back.id(), LOCAL_ROOT);
+    tokio::time::timeout(WITHIN, task)
+        .await
+        .expect("the drive's folder must not wait behind the zip's stuck reads")
+        .expect("listing task must not panic")
+        .expect("the drive's folder lists");
+    assert_eq!(
+        engine
+            .events
+            .complete
+            .lock_ignore_poison()
+            .iter()
+            .find(|(id, _)| id == back.id())
+            .map(|(_, count)| *count),
+        Some(2)
+    );
+
+    server.send_replace(true);
+    for (_guard, task) in tries {
+        let _ = task.await;
+    }
+}
+
+/// A listing inside a zip whose file is only in the cloud, read through the engine: the zip's
+/// file is `BYTES` long, and `volume` serves the archive's reads.
+struct CloudZipRig {
+    engine: TestEngine,
+    drive_id: String,
+    zip_path: String,
+    /// The zip's native spelling, which the engine's crossing gives and the stall names.
+    zip_native: std::path::PathBuf,
+    volume: Arc<SilentServerVolume>,
+    server: watch::Sender<bool>,
+    watch: StallWatch,
+}
+
+impl CloudZipRig {
+    const BYTES: u64 = 3_000_000_000;
+
+    fn new(script: Vec<Step>) -> Self {
+        let (server, server_back) = watch::channel(false);
+        let volume = Arc::new(SilentServerVolume::new(server_back, script).playing_an_archive());
+        let zip_path = format!("{LOCAL_ROOT}backup.zip");
+        // The native spelling the engine's crossing gives (`\\?\C:\backup.zip` on Windows).
+        let zip_native = AppPath::from_normalized(&zip_path)
+            .expect("the zip's path is an app path")
+            .to_native()
+            .expect("the zip's path has a native spelling");
+        let mounts = FakeMountTable::default()
+            .mount("/", "apfs", "/dev/disk3s1s1")
+            .online_only(zip_native.clone(), Self::BYTES);
+        let engine = TestEngine::builder().mounts(Arc::new(mounts)).build();
+        let drive_id = format!("test-stall-cloud-{}", uuid::Uuid::new_v4());
+        let drive = Arc::new(SilentServerVolume::new(
+            watch::channel(true).1,
+            vec![prompt(Answer::Entries(1))],
+        ));
+        engine.volumes.register(&drive_id, drive as Arc<dyn Volume>);
+        let zip = AppPath::from_normalized(&zip_path).expect("the zip's path is an app path");
+        engine.volumes.route(
+            &drive_id,
+            zip,
+            Arc::clone(&volume) as Arc<dyn Volume>,
+            cmdr_fs::volume::RoutedKind::Archive,
+        );
+        // A stall window far past the test's patience: only the cloud notice can arrive.
+        let policy = StallPolicy {
+            stall_after: Duration::from_secs(60),
+            ..TEST_POLICY
+        };
+        Self {
+            engine,
+            drive_id,
+            zip_path,
+            zip_native,
+            volume,
+            server,
+            watch: StallWatch {
+                policy,
+                reads: Arc::new(HungReads::new()),
+            },
+        }
+    }
+
+    fn start(&self, listing_id: &str) -> tokio::task::JoinHandle<Result<(), VolumeError>> {
+        let state = Arc::new(StreamingListingState::with_stall_watch(self.watch.clone()));
+        let engine = Listings::clone(&self.engine);
+        let request = request(listing_id, &self.drive_id, &self.zip_path);
+        tokio::spawn(async move { engine.read_with(&state, &request).await })
+    }
+
+    async fn wait_for_stall(&self, listing_id: &str) -> Option<OnlineOnlyFile> {
+        wait_until_async(WITHIN, "the listing to say it's downloading", || {
+            self.stall_of(listing_id).is_some()
+        })
+        .await;
+        self.stall_of(listing_id).expect("waited for it")
+    }
+
+    /// The cloud-only file the listing's stall named, once it stalled.
+    fn stall_of(&self, listing_id: &str) -> Option<Option<OnlineOnlyFile>> {
+        self.engine
+            .events
+            .stalled_cloud_files
+            .lock_ignore_poison()
+            .iter()
+            .find(|(id, _)| id == listing_id)
+            .map(|(_, file)| file.clone())
+    }
+}
+
+/// getcmdr/cmdr#1934: we know up front, from one metadata read, that a zip's file is only in
+/// the cloud, so the pane says it's downloading within the viewer's one second, long before
+/// the ordinary stall window, and names the file and its size.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_listing_inside_a_cloud_only_zip_says_it_is_downloading_within_a_second() {
+    let rig = CloudZipRig::new(vec![hang_then(Answer::Entries(1))]);
+    let listing = TestListingGuard::adopt(&rig.engine, unique_test_id("stall-cloud-notice"));
+
+    let task = rig.start(listing.id());
+    let cloud_file = rig.wait_for_stall(listing.id()).await;
+
+    let file = cloud_file.expect("the stall names the cloud-only file");
+    assert_eq!(file.path, rig.zip_native);
+    assert_eq!(file.bytes, CloudZipRig::BYTES);
+
+    rig.server.send_replace(true);
+    tokio::time::timeout(WITHIN, task)
+        .await
+        .expect("the zip lists once it's down")
+        .expect("listing task must not panic")
+        .expect("the zip lists");
+}
+
+/// The stall machinery stacks no read on a downloading file: one read waits out the whole
+/// download, and the provider's late refusal (offline, signed out) is the answer, ❌ never a
+/// stale one to ask again, which would block on the file anew.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cloud_download_keeps_one_read_and_answers_its_providers_refusal() {
+    let rig = CloudZipRig::new(vec![hang_then(Answer::NotConnected), prompt(Answer::Entries(1))]);
+    let listing = TestListingGuard::adopt(&rig.engine, unique_test_id("stall-cloud-refusal"));
+
+    let task = rig.start(listing.id());
+    rig.wait_for_stall(listing.id()).await;
+    rig.server.send_replace(true);
+    let result = tokio::time::timeout(WITHIN, task)
+        .await
+        .expect("the listing ends on the provider's answer")
+        .expect("listing task must not panic");
+
+    assert!(matches!(result, Err(VolumeError::IoError { .. })), "got {result:?}");
+    assert_eq!(
+        rig.volume.calls.load(Ordering::SeqCst),
+        1,
+        "no retry asked the file again"
+    );
+    assert_eq!(rig.volume.max_in_flight.load(Ordering::SeqCst), 1);
+    assert!(rig.engine.events.complete.lock_ignore_poison().is_empty());
 }

@@ -10,6 +10,7 @@ use crate::DirectoryDiffBatch;
 use crate::host::events::StalledOn;
 use crate::host::{ListingEnd, ListingEvents};
 use crate::listing_id::ListingId;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
 use cmdr_sort::SortColumn;
 
 /// Records every report, per kind and in one combined order.
@@ -20,6 +21,8 @@ pub struct RecordingEvents {
     pub opening: Mutex<Vec<String>>,
     /// Per stalled listing, what it stalled on.
     pub stalled: Mutex<Vec<(String, StalledOn)>>,
+    /// Per stalled listing, the cloud-only file it waits on, if any.
+    pub stalled_cloud_files: Mutex<Vec<(String, Option<OnlineOnlyFile>)>>,
     /// Per progress report, the rows loaded so far.
     pub progress: Mutex<Vec<(String, usize)>>,
     /// Per progress report that carried a phase, that phase.
@@ -70,9 +73,12 @@ impl ListingEvents for RecordingEvents {
         self.opening.lock_ignore_poison().push(id.to_string());
     }
 
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&OnlineOnlyFile>) {
         self.note("stalled");
         self.stalled.lock_ignore_poison().push((id.to_string(), on));
+        self.stalled_cloud_files
+            .lock_ignore_poison()
+            .push((id.to_string(), cloud_file.cloned()));
     }
 
     fn progress(&self, id: &ListingId, progress: ListingProgress) {

@@ -1139,9 +1139,35 @@ never a thread. That leaves a stalled listing's two reads plus a user's Retry ro
 back, and caps what mashing Retry or opening one folder after another can pin. A read's slot lives in its own task, so
 it frees when the KERNEL lets go, however long after its listing moved on.
 
+**A read inside an archive counts against the archive, not its drive** (`stall::gate_key_for`). It blocks on that one
+file, never on the drive: a large cloud-only zip's first read waits while its provider downloads the whole file, for
+minutes. Counted against the drive, a few tries into such a zip held every other folder on the drive behind the gate, Go
+back included, until the download ended (getcmdr/cmdr#1934, a tester's OneDrive backup zip, 2026-12-12). Its own key
+(the drive's id plus the archive's root) still caps the threads tries into that one zip can pin. Pinned by
+`stall_test.rs`' `reads_stuck_inside_an_archive_never_hold_the_drives_other_folders`.
+
+**A listing inside a cloud-only archive says so at once, and keeps one read** (getcmdr/cmdr#1934). Its first read waits
+while the provider downloads the archive's whole file, minutes for a large one, so nothing is stuck. Before the read
+starts, `stalled_on::cloud_file_behind` splits the archive off the app path
+(`cmdr_fs::cloud_files::online_only_file_behind`, crossing at `native_of`) and asks the host its size
+(`MountTable::online_only_size`, one `stat` of the archive's own file, metadata only so asking downloads nothing,
+off-thread and bounded at 500 ms) whether an `Archive` backend's file is only in the cloud. If it is,
+`read_until_answered`:
+
+- reports the stall after `CLOUD_DOWNLOAD_NOTICE_AFTER` (1 s, the viewer's `PULL_BAR_DELAY_MS`) instead of
+  `stall_after`, and the report (`ListingEvents::stalled`'s `cloud_file`) carries the file and its size, which the host
+  words as "Downloading backup.zip from OneDrive";
+- starts no probe and asks no retry: one read waits out the download, and the provider's late refusal (offline, signed
+  out) is the answer, ❌ never a stale one to ask again, which would block on the file anew. The pane hides Try again
+  for the same reason. A cancel (Go back) detaches the read, which runs on, so the provider keeps downloading and the
+  archive opens at once later.
+- Pinned by `stall_test.rs`' `a_listing_inside_a_cloud_only_zip_says_it_is_downloading_within_a_second` and
+  `a_cloud_download_keeps_one_read_and_answers_its_providers_refusal`.
+
 **What it's stalled on (`stalled_on.rs`).** The event carries `stalled_on: StalledOn` (`server` / `drive` / `unknown`),
 which picks the screen's wording, so it says "server" or "drive" only when the mount proves it and keeps the combined
-line otherwise. Classified once per listing, at its first stall:
+line otherwise. A cloud download rides beside it (above) and the pane says that instead. Classified once per listing, at
+its first stall:
 
 - **Direct backends name themselves**: SMB direct, SFTP, and WebDAV are `server`; MTP and ADB are `unknown` (a USB cable
   for one, a cable or Wi-Fi for the other, so neither word fits both).

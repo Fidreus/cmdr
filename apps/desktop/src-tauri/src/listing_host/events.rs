@@ -18,6 +18,9 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use serde::{Deserialize, Serialize};
 use tauri_specta::Event;
 
+use cmdr_fs::cloud_files::CloudDownload;
+use cmdr_fs::cloud_files::OnlineOnlyFile;
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::friendly_error::{
     ListingError, archive_needs_password_listing_error, archive_unreadable_listing_error, enrich_with_provider_at,
     listing_error_at, listing_error_for_restricted_empty_root_at,
@@ -144,6 +147,25 @@ pub struct ListingStalledEvent {
     pub listing_id: String,
     /// What the folder lives on, which picks the screen's wording (`stalled_on.rs`).
     pub stalled_on: StalledOn,
+    /// The cloud-only file the listing waits on while its provider downloads it (an
+    /// archive's own file), which the screen says instead: nothing is stuck
+    /// (getcmdr/cmdr#1934). `None` for every other stall.
+    pub cloud_download: Option<CloudDownload>,
+}
+
+/// The wire's `listing-stalled` for the engine's report, the cloud-only file's provider named
+/// off the folder it sits in under `home` (no I/O).
+pub(crate) fn stalled_event(
+    listing_id: &str,
+    stalled_on: StalledOn,
+    cloud_file: Option<&OnlineOnlyFile>,
+    home: Option<&std::path::Path>,
+) -> ListingStalledEvent {
+    ListingStalledEvent {
+        listing_id: listing_id.to_string(),
+        stalled_on,
+        cloud_download: cloud_file.map(|file| CloudDownload::of(file, home)),
+    }
 }
 
 /// `directory-diff` event sent to the frontend.
@@ -177,7 +199,7 @@ pub struct ListingRespelledEvent {
 /// collector that keeps them for assertion.
 pub(crate) trait ListingWire: Send + Sync {
     fn emit_opening(&self, listing_id: &str);
-    fn emit_stalled(&self, listing_id: &str, stalled_on: StalledOn);
+    fn emit_stalled(&self, event: ListingStalledEvent);
     fn emit_progress(&self, listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>);
     fn emit_read_complete(&self, listing_id: &str, total_count: usize);
     fn emit_complete(&self, event: ListingCompleteEvent);
@@ -195,12 +217,8 @@ impl ListingWire for tauri::AppHandle {
         .emit(self);
     }
 
-    fn emit_stalled(&self, listing_id: &str, stalled_on: StalledOn) {
-        let _ = ListingStalledEvent {
-            listing_id: listing_id.to_string(),
-            stalled_on,
-        }
-        .emit(self);
+    fn emit_stalled(&self, event: ListingStalledEvent) {
+        let _ = event.emit(self);
     }
 
     fn emit_progress(&self, listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>) {
@@ -452,13 +470,12 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
     /// A failed read: classified into a `listing-error`, with the app bookkeeping
     /// around it.
     fn failed(&self, listing_id: &str, volume_id: &str, path: &AppPath, e: VolumeError) {
-        // A failed `.zip` browse: damaged data arrives typed (`ArchiveDamaged`),
-        // while an unsupported format, a file with an archive extension that
-        // isn't really an archive, or a faulted read collapses to
-        // `NotSupported`/`IoError` at the `ArchiveVolume` layer. Swap in the dedicated "damaged archive" copy
-        // so the pane doesn't show a generic listing error. A valid archive
-        // with a missing inner path stays `NotFound` (not an integrity fault),
-        // and the archive case skips provider enrichment (no cloud suggestion).
+        // A failed `.zip` browse gets the dedicated "this archive can't be
+        // opened" copy only when the archive itself is the problem
+        // ([`reads_as_unreadable_archive`]). A faulted read (a timeout, a cloud
+        // provider that didn't deliver) takes the generic path, with its errno's
+        // Retry and the provider's name (getcmdr/cmdr#1934). A valid archive with
+        // a missing inner path stays `NotFound` (not an integrity fault).
         let listing_error = if let VolumeError::NeedsPassword {
             container,
             wrong_attempt,
@@ -468,9 +485,7 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
             // even list; the FE renders a password prompt, not an error pane.
             // Skip provider enrichment (no cloud suggestion on a password prompt).
             archive_needs_password_listing_error(container, wrong_attempt)
-        } else if matches!(e, VolumeError::ArchiveDamaged(_))
-            || (matches!(e, VolumeError::NotSupported | VolumeError::IoError { .. }) && targets_archive_file(path))
-        {
+        } else if reads_as_unreadable_archive(&e, || targets_archive_file(path)) {
             archive_unreadable_listing_error()
         } else {
             let mut generic = listing_error_at(&e, path);
@@ -514,6 +529,27 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
     }
 }
 
+/// Whether a failed listing gets the "this archive can't be opened" pane, which
+/// offers no Retry and names no cloud provider, because reading again reads the
+/// same bytes. `targets_archive` (a stat) is asked only when the error could be one.
+///
+/// - `ArchiveDamaged`: bytes that don't decode.
+/// - `NotSupported` at an archive file: a format or feature Cmdr can't read.
+/// - `ENOTDIR` at an archive file: the sniff found its first bytes aren't an
+///   archive, so the path wasn't routed and the parent listed a file as a folder.
+///
+/// ❌ Never any other `IoError`: a read that failed (a timeout, a cloud stub its
+/// provider didn't deliver) is a fault to retry, and the archive may be fine
+/// (getcmdr/cmdr#1934, where a OneDrive zip read as damaged on its first open).
+fn reads_as_unreadable_archive(e: &VolumeError, targets_archive: impl FnOnce() -> bool) -> bool {
+    match e {
+        VolumeError::ArchiveDamaged(_) => true,
+        VolumeError::NotSupported => targets_archive(),
+        VolumeError::IoError { .. } => e.os_class() == Some(OsErrorClass::NotADirectory) && targets_archive(),
+        _ => false,
+    }
+}
+
 /// Whether a failed listing's `path` crosses into an archive FILE (the part
 /// before the boundary exists and is a regular file), as
 /// `cmdr_archive::path_targets_archive_file` answers it: the split by the app
@@ -548,8 +584,10 @@ impl<W: ListingWire, E: ListingEndEffects> ListingEvents for TauriListingEvents<
         self.wire.emit_opening(id.as_str());
     }
 
-    fn stalled(&self, id: &ListingId, on: StalledOn) {
-        self.wire.emit_stalled(id.as_str(), on);
+    fn stalled(&self, id: &ListingId, on: StalledOn, cloud_file: Option<&OnlineOnlyFile>) {
+        let home = cloud_file.and_then(|_| dirs::home_dir());
+        self.wire
+            .emit_stalled(stalled_event(id.as_str(), on, cloud_file, home.as_deref()));
     }
 
     fn progress(&self, id: &ListingId, progress: ListingProgress) {
@@ -628,6 +666,8 @@ pub(crate) struct WireCollector {
     pub completes: std::sync::Mutex<Vec<ListingCompleteEvent>>,
     /// Per error, the way up it carried.
     pub error_parents: std::sync::Mutex<Vec<Option<TopFolderParent>>>,
+    /// Every `listing-stalled`, whole.
+    pub stalls: std::sync::Mutex<Vec<ListingStalledEvent>>,
     /// Every event's kind (`"opening"`, `"error"`, …), in emit order.
     pub sequence: std::sync::Mutex<Vec<&'static str>>,
 }
@@ -651,8 +691,10 @@ impl ListingWire for std::sync::Arc<WireCollector> {
     fn emit_opening(&self, _listing_id: &str) {
         self.note("opening");
     }
-    fn emit_stalled(&self, _listing_id: &str, _stalled_on: StalledOn) {
+    fn emit_stalled(&self, event: ListingStalledEvent) {
+        use cmdr_fs::ignore_poison::IgnorePoison;
         self.note("stalled");
+        self.stalls.lock_ignore_poison().push(event);
     }
     fn emit_progress(&self, _listing_id: &str, loaded_count: usize, phase: Option<ListingPhase>) {
         use cmdr_fs::ignore_poison::IgnorePoison;
