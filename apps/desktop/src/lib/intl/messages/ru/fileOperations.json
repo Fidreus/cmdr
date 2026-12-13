@@ -784,6 +784,14 @@
   "@fileOperations.transferProgress.titleFlushing": {
     "sourceHash": "3aa5686"
   },
+  "fileOperations.transferProgress.titleStarting": "Запуск…",
+  "@fileOperations.transferProgress.titleStarting": {
+    "sourceHash": "bbe5fc3"
+  },
+  "fileOperations.transferProgress.titlePreparing": "Проверка выделенных объектов…",
+  "@fileOperations.transferProgress.titlePreparing": {
+    "sourceHash": "a5f3f61"
+  },
   "fileOperations.transferProgress.titleRemovingOriginals": "Удаление оригиналов…",
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"

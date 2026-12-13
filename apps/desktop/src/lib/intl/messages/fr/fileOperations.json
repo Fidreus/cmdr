@@ -788,6 +788,14 @@
   "@fileOperations.transferProgress.titleFlushing": {
     "sourceHash": "3aa5686"
   },
+  "fileOperations.transferProgress.titleStarting": "Démarrage…",
+  "@fileOperations.transferProgress.titleStarting": {
+    "sourceHash": "bbe5fc3"
+  },
+  "fileOperations.transferProgress.titlePreparing": "Vérification des éléments sélectionnés…",
+  "@fileOperations.transferProgress.titlePreparing": {
+    "sourceHash": "a5f3f61"
+  },
   "fileOperations.transferProgress.titleRemovingOriginals": "Suppression des originaux…",
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"

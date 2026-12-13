@@ -783,6 +783,14 @@
   "@fileOperations.transferProgress.titleFlushing": {
     "sourceHash": "3aa5686"
   },
+  "fileOperations.transferProgress.titleStarting": "正在启动…",
+  "@fileOperations.transferProgress.titleStarting": {
+    "sourceHash": "bbe5fc3"
+  },
+  "fileOperations.transferProgress.titlePreparing": "正在检查所选项目…",
+  "@fileOperations.transferProgress.titlePreparing": {
+    "sourceHash": "a5f3f61"
+  },
   "fileOperations.transferProgress.titleRemovingOriginals": "正在移除原文件…",
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
