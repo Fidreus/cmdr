@@ -111,9 +111,12 @@ function holdsCompressPassword(props: TransferProgressPropsData): boolean {
 }
 
 export function createDialogState(deps: DialogStateDeps) {
+  // Every `*Props` slot is `$state.raw`: each is replaced whole, never mutated, and a
+  // deep proxy over a 200,000-path `sourcePaths` (or `sourceItems`) proxies every entry
+  // (the likely ~1.9 s before the transfer dialog painted, #1948).
   // Transfer dialog state (copy/move)
   let showTransferDialog = $state(false)
-  let transferDialogProps = $state<TransferDialogPropsData | null>(null)
+  let transferDialogProps = $state.raw<TransferDialogPropsData | null>(null)
 
   // The progress dialog's BIRTH slot: what this window started, and what it may
   // therefore do to its panes afterwards. The adopted slot is a different
@@ -122,30 +125,30 @@ export function createDialogState(deps: DialogStateDeps) {
   // submit re-dispatches from — a wrong write against the user's files.
   // `DETAILS.md` § "Birth context".
   let showTransferProgressDialog = $state(false)
-  let transferProgressProps = $state<TransferProgressPropsData | null>(null)
+  let transferProgressProps = $state.raw<TransferProgressPropsData | null>(null)
   /** A finished duplicate's rename editor, held while its progress dialog stays
    *  open on the done state; opened once that closes. */
   let renameAfterDone: (() => void) | null = null
 
   // New folder dialog state
   let showNewFolderDialog = $state(false)
-  let newFolderDialogProps = $state<NewFolderDialogPropsData | null>(null)
+  let newFolderDialogProps = $state.raw<NewFolderDialogPropsData | null>(null)
 
   // New file dialog state
   let showNewFileDialog = $state(false)
-  let newFileDialogProps = $state<NewFileDialogPropsData | null>(null)
+  let newFileDialogProps = $state.raw<NewFileDialogPropsData | null>(null)
 
   // Alert dialog state
   let showAlertDialog = $state(false)
-  let alertDialogProps = $state<AlertDialogPropsData | null>(null)
+  let alertDialogProps = $state.raw<AlertDialogPropsData | null>(null)
 
   // Transfer error dialog state
   let showTransferErrorDialog = $state(false)
-  let transferErrorProps = $state<TransferErrorPropsData | null>(null)
+  let transferErrorProps = $state.raw<TransferErrorPropsData | null>(null)
 
   // Delete dialog state
   let showDeleteDialog = $state(false)
-  let deleteDialogProps = $state<DeleteDialogPropsData | null>(null)
+  let deleteDialogProps = $state.raw<DeleteDialogPropsData | null>(null)
 
   const paneEffects = createTransferPaneEffects(deps, () => transferProgressProps)
 

@@ -36,6 +36,17 @@ function operationTypeFor(action: HomeFolderAction): TransferOperationType {
   return action === 'delete' ? 'delete' : 'move'
 }
 
+/** What `passesHomeFolderGuard` asks about. */
+export interface HomeFolderGuardRequest {
+  sources: string[]
+  volumeId: string
+  action: HomeFolderAction
+  mcpRequestId?: string
+  /** Whether any source is a folder, ONLY when the caller knows it from the rows
+   *  (listing or index kinds). `false` skips the question; leave it out when unsure. */
+  holdsFolders?: boolean
+}
+
 /**
  * Asks, and when refused, says why in place of the dialog: the error dialog for a
  * person, a typed `homeFolder` refusal for an MCP request. Resolves `true` when
@@ -43,8 +54,12 @@ function operationTypeFor(action: HomeFolderAction): TransferOperationType {
  */
 export async function passesHomeFolderGuard(
   surface: HomeFolderRefusalSurface,
-  request: { sources: string[]; volumeId: string; action: HomeFolderAction; mcpRequestId?: string },
+  request: HomeFolderGuardRequest,
 ): Promise<boolean> {
+  // A file is never the home folder nor holds it, so files alone need no asking, and at
+  // 200,000 sources the asking cost seconds (#1948). A symlink to the home folder isn't
+  // refused either (the engine reads it `lstat`), so a link counted as a file is fine.
+  if (request.holdsFolders === false) return true
   const refusal = await homeFolderRefusalFor(request.sources, request.volumeId, request.action)
   if (refusal === null) return true
   const operationType = operationTypeFor(request.action)

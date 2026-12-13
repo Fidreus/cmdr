@@ -158,6 +158,57 @@ fn a_home_folder_given_through_a_symlink_still_guards_its_real_path() {
     assert_eq!(hit, Some(HomeFolderRelation::IsHome));
 }
 
+/// #1948: 200,000 siblings under one folder took 5 s of `lstat`s. Their parent is asked
+/// once, and a parent below the home folder clears every child without touching them.
+#[test]
+fn siblings_share_one_parent_verdict() {
+    if !super::platform::FOLDER_HAS_ONE_PARENT {
+        return; // Every source keeps its own check here (a bind mount).
+    }
+    let (_root, home) = disk_home("home-guard-one-parent");
+    let identities = super::HomeIdentities::of(&home);
+    let mut parents = super::ParentVerdicts::new();
+    let downloads = home.join("Downloads");
+    std::fs::create_dir(&downloads).expect("downloads");
+    for index in 0..1_000 {
+        let source = downloads.join(format!("file-{index}.txt"));
+        assert!(
+            !parents.may_hold(&identities, &source),
+            "nothing under the home folder holds it"
+        );
+    }
+    assert_eq!(parents.by_parent.len(), 1, "one `stat` for the whole folder");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_home_folder_after_many_siblings_through_a_symlinked_parent_is_still_refused() {
+    let (root, home) = disk_home("home-guard-many-siblings");
+    let link = root.join("people");
+    cmdr_fs::testing::symlink(root.join("Users"), &link).expect("symlink");
+    let mut sources: Vec<PathBuf> = (0..500).map(|index| home.join(format!("file-{index}.txt"))).collect();
+    sources.extend((0..500).map(|index| link.join(format!("someone-{index}"))));
+    sources.push(link.join("me"));
+
+    let hit = home_folder_hit(&home, &sources, true).expect("refused");
+    assert_eq!(hit.relation, HomeFolderRelation::IsHome);
+    assert_eq!(hit.path, crate::wire_paths::engine_text(&link.join("me")));
+}
+
+/// A parent spelled in another letter case is still the folder above the home, so its
+/// children keep their own check (APFS's default volume ignores case).
+#[cfg(target_os = "macos")]
+#[test]
+fn a_parent_in_another_letter_case_still_qualifies() {
+    let (root, home) = disk_home("home-guard-case-folded-parent");
+    let shouted = root.join("USERS");
+    if !shouted.exists() {
+        return; // A case-sensitive volume: no such spelling to guard.
+    }
+    let hit = home_folder_hit(&home, &[shouted.join("me")], true).map(|hit| hit.relation);
+    assert_eq!(hit, Some(HomeFolderRelation::IsHome));
+}
+
 fn engine_guarding(home: &Path) -> TestOperations {
     let home = home.to_path_buf();
     TestOperations::with(|builder| builder.home_folder(home))

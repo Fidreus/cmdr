@@ -452,9 +452,6 @@
     "crates/cmdr-operations/src/error_classification.rs": {
       "outsideSeam": 1
     },
-    "crates/cmdr-operations/src/home_folder.rs": {
-      "outsideSeam": 2
-    },
     "crates/cmdr-operations/src/lib.rs": {
       "outsideSeam": 1
     },

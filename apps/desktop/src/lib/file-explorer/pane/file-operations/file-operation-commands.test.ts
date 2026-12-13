@@ -1086,7 +1086,13 @@ describe('the home-folder guard, asked before any confirm UI', () => {
 
   it('refuses a move of the home folder in place of its dialog', async () => {
     homeGuardSpy.mockResolvedValue(homeRefusal('move'))
-    buildFromCursorSpy.mockResolvedValue({ operationType: 'move', sourcePaths: ['/Users/me'], sourceVolumeId: 'root' })
+    buildFromCursorSpy.mockResolvedValue({
+      operationType: 'move',
+      sourcePaths: ['/Users/me'],
+      sourceVolumeId: 'root',
+      fileCount: 0,
+      folderCount: 1,
+    })
     const access = buildAccess({ focusedPane: 'left', volumes: [volume()] })
     const dialogs = buildDialogs()
 
@@ -1095,6 +1101,38 @@ describe('the home-folder guard, asked before any confirm UI', () => {
     expect(homeGuardSpy).toHaveBeenCalledWith(['/Users/me'], 'root', 'move')
     expect(dialogs.showTransfer).not.toHaveBeenCalled()
     expect(dialogs.showHomeFolderRefusal).toHaveBeenCalledWith('move', homeRefusal('move'))
+  })
+
+  /** #1948: a file is never the home folder, and 200,000 of them cost seconds to ask about. */
+  it('never asks about a move of files alone', async () => {
+    buildFromCursorSpy.mockResolvedValue({
+      operationType: 'move',
+      sourcePaths: ['/Users/me/a.txt'],
+      sourceVolumeId: 'root',
+      fileCount: 1,
+      folderCount: 0,
+    })
+    const access = buildAccess({ focusedPane: 'left', volumes: [volume()] })
+    const dialogs = buildDialogs()
+
+    await create(access, dialogs).openMoveDialog({ initiator: 'user' })
+
+    expect(homeGuardSpy).not.toHaveBeenCalled()
+    expect(dialogs.showTransfer).toHaveBeenCalledTimes(1)
+  })
+
+  it('never asks about a delete of files alone', async () => {
+    getSelectionEntriesSpy.mockResolvedValue([fileEntry({ name: 'a.txt', path: '/Users/me/a.txt' })])
+    const access = buildAccess({
+      paneRefs: { left: buildPaneRef({ listingId: 'lst-1', selectedIndices: [0] }) },
+      volumes: [volume()],
+    })
+    const dialogs = buildDialogs()
+
+    await create(access, dialogs).openDeleteDialog({ permanent: false, initiator: 'user' })
+
+    expect(homeGuardSpy).not.toHaveBeenCalled()
+    expect(dialogs.showDeleteConfirmation).toHaveBeenCalledTimes(1)
   })
 
   it('never asks about a copy, which leaves the home folder where it is', async () => {

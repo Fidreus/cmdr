@@ -547,7 +547,13 @@ export function createFileOperationCommands(
 
     const sourceVolume = resolveSnapshotSourceVolume(snapshot.volumeId, access.getVolumes())
     // Before any confirm UI: the person's own home folder is refused in its place.
-    const homeGuard = { sources: sourcePaths, volumeId: sourceVolume.volumeId, action: 'delete' as const, mcpRequestId }
+    const homeGuard = {
+      sources: sourcePaths,
+      volumeId: sourceVolume.volumeId,
+      action: 'delete' as const,
+      mcpRequestId,
+      holdsFolders: sourceItems.some((item) => item.isDirectory),
+    }
     if (!(await passesHomeFolderGuard(dialogs, homeGuard))) return false
     // A search reaches into cloud-storage folders like anywhere else, and a hit
     // there can be online-only just the same.
@@ -686,7 +692,13 @@ export function createFileOperationCommands(
 
     // Before any confirm UI: the person's own home folder, or a folder holding it,
     // is refused in its place, so no Delete button ever shows for it.
-    const homeGuard = { sources: sourcePaths, volumeId: sourceVolId, action: 'delete' as const, mcpRequestId }
+    const homeGuard = {
+      sources: sourcePaths,
+      volumeId: sourceVolId,
+      action: 'delete' as const,
+      mcpRequestId,
+      holdsFolders: sourceItems.some((item) => item.isDirectory),
+    }
     if (!(await passesHomeFolderGuard(dialogs, homeGuard))) return false
 
     const sourceFolderPath = access.getPanePath(sourcePane)

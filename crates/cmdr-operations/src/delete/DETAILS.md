@@ -121,15 +121,20 @@ frontend-only rule would let MCP through.
 - **The frontend asks first** through `Operations::home_folder_guard` (the `check_home_folder_guard` command, on the
   desktop and in the demo), before a delete or move dialog or a folder's rename editor renders, so no confirm UI ever
   shows for a refused one: `apps/desktop/src/lib/file-operations/delete/DETAILS.md` § "The home folder refuses up
-  front". Cheap: the lexical compare plus a few `stat`s.
+  front". Async (`blocking_with_timeout`, 2 s, a `BlockingBudget`): a timeout answers "go ahead", and the start refuses
+  the same way.
 
 - **The home comes from the host** (`OperationsBuilder::home_folder`): the app's `dirs::home_dir()`, the demo's
   `/Users/you` from its tree. No home guards nothing. Only the default volume (`root`) is checked.
 - **Compared lexically, then by file identity on the local disk**: `~` expanded, `.`/`..` folded, trailing slashes
   dropped; then the source's `lstat` (dev, inode) against `stat` of the home and every folder above it, under both its
   canonical path and its `/System/Volumes/Data` firmlink twin. That catches a path through a symlinked folder, another
-  letter case, and the firmlink spelling. `lstat`, so a SYMLINK pointing at the home stays deletable: removing it
-  removes only the link. The demo (no local disk) is lexical only; its volume has no links.
+  letter case, and the firmlink spelling. The source's `lstat` runs only when its PARENT (one followed `stat` per
+  distinct parent, `ParentVerdicts`) is a folder above the home: a folder that is or holds the home has such a parent,
+  and folders aren't hard linked, so 200,000 siblings in `~/Downloads` cost one `stat` (#1948: 5 s of `lstat`s on the
+  main thread before). Not on Linux, where a bind mount shows the home folder at an unrelated path with the same
+  identity: there every source keeps its `lstat`. `lstat`, so a SYMLINK pointing at the home stays deletable: removing
+  it removes only the link. The demo (no local disk) is lexical only; its volume has no links.
 - **Other users' homes stay deletable, movable, and renamable**, and a COPY of the home folder goes ahead: it leaves the
   original where macOS expects it.
 

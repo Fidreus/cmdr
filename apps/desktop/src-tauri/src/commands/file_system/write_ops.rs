@@ -6,11 +6,10 @@ use crate::operations_host::{
     refuse_scan_preview_not_installed, wire,
 };
 use cmdr_operations::{
-    ConflictId, ConflictResolution, ConflictResolutionOutcome, HomeFolderAction, LockedSourcesAnswer,
-    LockedSourcesAnswerOutcome, MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled,
-    OperationEventSink, ReadOnlySide, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult,
-    SourcesGoneAnswerOutcome, TrashRoutingAnswer, WriteOperationConfig, WriteOperationError, WriteOperationStartResult,
-    reply_within, trash_routing_for_selection,
+    ConflictId, ConflictResolution, ConflictResolutionOutcome, LockedSourcesAnswer, LockedSourcesAnswerOutcome,
+    MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled, OperationEventSink, ReadOnlySide,
+    ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, SourcesGoneAnswerOutcome, TrashRoutingAnswer,
+    WriteOperationConfig, WriteOperationError, WriteOperationStartResult, reply_within, trash_routing_for_selection,
 };
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -361,25 +360,6 @@ async fn delete_files_with(
     engine
         .delete_files_start(events, sources, config, volume_id, initiator, None)
         .await
-}
-
-/// The refusal a delete, move, or rename of `sources` would meet for the person's
-/// own home folder's sake, or `None` when it may go ahead (`cmdr-operations`'
-/// `home_folder.rs`). Asked before a confirm dialog or the rename editor opens,
-/// so no confirm UI ever shows for one the engine would refuse. Cheap: a path
-/// compare plus a few `stat`s. Before `install` there's no engine, so nothing
-/// to refuse with yet; the start itself refuses then. A `..` row refuses.
-#[tauri::command]
-#[specta::specta]
-pub fn check_home_folder_guard(
-    sources: Vec<String>,
-    volume_id: Option<String>,
-    action: HomeFolderAction,
-) -> Option<WriteOperationError> {
-    let engine = operations().ok()?;
-    let volume_id = volume_id.unwrap_or_else(|| "root".to_string());
-    let sources = wire_path::pre_check_paths(&sources, volume_id == "root").map_err(WriteOperationError::from);
-    sources.map_or_else(Some, |sources| engine.home_folder_guard(&volume_id, &sources, action))
 }
 
 /// Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
