@@ -2602,7 +2602,9 @@ What this directory owns is the payload, built by the pure `services-selection.t
   `syncPaneStateToMcp` reads its selection the same way and for the same reason, and ships it as a `PaneSelection`
   (`IndexSelection.toMirror`: a range minus exceptions, or the rows, whichever is shorter), so a ⌘A over 200k rows costs
   a few numbers per push. Rust readers ask `len` / `contains` / `iter_within` and never expand it
-  (`apps/desktop/src-tauri/src/ui_state/pane_selection.rs`).
+  (`crates/cmdr-listing/src/pane_selection.rs`). The Services push and the stats IPC send the same shape in backend rows
+  (`apps/desktop/src/lib/file-explorer/selection/backend-selection.ts`, `toBackendSelection`), so ⌘A plus a deselection
+  stays a few numbers there too (#1969).
 - **The trigger is `createSelectionState`'s `onChanged`**, which fires once per real mutation. ❌ Not a `$effect` on
   `selectedIndices.size`: a gesture that swaps WHICH rows are selected without changing HOW MANY would push nothing, and
   a service would then act on the previous set. Everything else the payload reads (focus, cursor entry, listing id,

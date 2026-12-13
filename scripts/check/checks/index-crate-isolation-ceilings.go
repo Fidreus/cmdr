@@ -413,10 +413,17 @@ var surfaceGuardedCrates = []struct {
 		// counts count a link to a folder as a folder, delete's as a file, and every
 		// transfer would pay for sizes and a preview it never shows) nor into
 		// `selection_entries` (its callers want every requested row whole).
+		//
+		// 43rd root promise, 2026-12-13: `PaneSelection`, a pane's selection as rows or
+		// "a range except these", moved here from the app's `ui_state` so `stats` takes
+		// it (#1969): ⌘A plus one deselection reaches the status bar's stats and the
+		// Services push as a range and its exceptions, not 200k indices. ❌ Not a fold
+		// into `PaneMarks` (that's a resort's cursor and indices), nor a predicate on
+		// `stats` (the app would then own the range walk the engine already does).
 		Name:       "cmdr-listing",
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
-			RootPromises:   42,
+			RootPromises:   43,
 			HandleMethods:  49,
 			PublicModules:  1,
 			SubsystemItems: 20,

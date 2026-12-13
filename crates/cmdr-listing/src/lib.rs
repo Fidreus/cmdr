@@ -54,6 +54,7 @@ mod mutate;
 mod name_filter;
 mod operations;
 mod orphan_reaper;
+mod pane_selection;
 mod patch_log;
 mod path_index;
 mod pipeline;
@@ -85,6 +86,7 @@ pub use listing_id::ListingId;
 pub use operations::{
     DeleteSelection, ListingLookupError, PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot,
 };
+pub use pane_selection::PaneSelection;
 pub use quick_filter::{NameFilterResult, OnNoMatch};
 pub use reread::{ReadTicket, RefreshOutcome};
 // The sort vocabulary is `cmdr-sort`'s; re-exported so a host names a sort and

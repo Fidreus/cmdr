@@ -19,6 +19,8 @@
 import { untrack } from 'svelte'
 import { getFileAt, getListingStats, getSelectionEntries, type FolderSizes } from '#lib/tauri-commands/index.js'
 import type { FileEntry, ListingStats } from '../types'
+import type { PaneSelection } from '#lib/ipc/bindings.js'
+import { isEmptySelection, toBackendSelection } from './backend-selection'
 import type { CanonicalPath } from '#lib/path/canonical.js'
 import type { SearchSnapshot } from '#lib/search/snapshot-store.svelte.js'
 import { applyFolderSizes, updateIndexSizesInPlace } from '../views/file-list-utils'
@@ -50,12 +52,15 @@ export interface SelectionInfoFeedDeps {
   getIncludeHidden: () => boolean
   getIsSearchResultsView: () => boolean
   getSearchSnapshot: () => SearchSnapshot | undefined
-  /** The pane's selected indices in insertion order, as the stats IPC wants them. */
+  /** The pane's selected indices in insertion order: the search-results snapshot's fold reads them. */
   getSelectedIndices: () => number[]
   /** How many rows are selected. The stats refetch tracks this, not the indices. */
   getSelectionSize: () => number
-  /** Every row is selected (⌘A): the stats IPC gets a flag instead of every index. */
-  getIsAllSelected?: () => boolean
+  /**
+   * The selection in the mirror's shorter shape (`IndexSelection.toMirror`), pane rows: what the
+   * stats IPC gets, so ⌘A plus a deselection costs a range and one exception, not 200k indices.
+   */
+  getMirrorSelection: () => PaneSelection
   /** Push pane state to MCP (debounced by the caller) after a cursor move. */
   syncMcp: () => void
   /**
@@ -195,16 +200,13 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
     }
 
     try {
-      if (deps.getIsAllSelected?.() === true) {
-        stats = await getListingStats(listingId, deps.getIncludeHidden(), undefined, true)
-        return
-      }
-      // Convert selected indices to backend indices (adjust for ".." entry)
-      const hasParent = deps.getHasParent()
-      const selected = deps.getSelectedIndices()
-      const backendIndices = selected.length > 0 ? selected.map((i) => (hasParent ? i - 1 : i)) : undefined
-
-      stats = await getListingStats(listingId, deps.getIncludeHidden(), backendIndices)
+      // Backend rows (the `..` row taken out), in the shape the selection already holds.
+      const selection = toBackendSelection(deps.getMirrorSelection(), deps.getHasParent())
+      stats = await getListingStats(
+        listingId,
+        deps.getIncludeHidden(),
+        isEmptySelection(selection) ? undefined : selection,
+      )
     } catch {
       stats = null
     }

@@ -1,24 +1,36 @@
-//! A pane's selection as the frontend mirrors it: either the selected rows, or "every row in
-//! a range except these". The frontend sends whichever list is shorter, so ⌘A over 200k rows
-//! and a cursor move under it cost a few numbers on the wire, not 200k indices.
+//! A pane's selection as the frontend sends it: either the selected rows, or "every row in a
+//! range except these". The frontend sends whichever list is shorter
+//! (`IndexSelection.toMirror()`), so ⌘A over 200k rows, then a cursor move or one deselection
+//! under it, cost a few numbers on the wire, not 200k indices.
 //!
-//! Readers ask what they need (`len`, `contains`, the rows inside the loaded window) and never
-//! expand the range: every reader here works on the mirrored window of ≤100 rows.
+//! Readers ask what they need (`len`, `contains`, the rows inside a window, a tally over the
+//! range) and don't expand the range. The one reader that does, `to_indices`, is for a caller
+//! that needs every selected row's path anyway (a Services hand-off, at the click).
+//!
+//! Row numbers are the SENDER's: the pane-state mirror sends the pane's global rows (`..`
+//! included), while `get_listing_stats` and the Services push send backend rows (`..` taken
+//! out by the frontend's `toBackendSelection`).
 
 use serde::{Deserialize, Serialize};
 
-/// Which rows of a pane are selected, in the pane's GLOBAL row numbers (`..` included).
+/// Which rows of a pane are selected, in the sender's row numbers (see the module doc).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PaneSelection {
     /// Exactly these rows.
-    Rows { indices: Vec<usize> },
+    Rows {
+        /// The selected rows; ascending and unique once `normalized`.
+        indices: Vec<usize>,
+    },
     /// Every row in `[start, end)` except `except`: the frontend's "all except" shape (⌘A,
     /// then some rows deselected). `except` is ascending, unique, and inside the range once
     /// `normalized`.
     Range {
+        /// The range's first row.
         start: usize,
+        /// One past the range's last row.
         end: usize,
+        /// The rows in the range that aren't selected.
         except: Vec<usize>,
     },
 }
@@ -30,8 +42,7 @@ impl Default for PaneSelection {
 }
 
 impl PaneSelection {
-    /// Exactly these rows, normalized. Tests build states with it; production deserializes.
-    #[cfg(test)]
+    /// Exactly these rows, normalized.
     pub fn rows(indices: impl IntoIterator<Item = usize>) -> Self {
         Self::Rows {
             indices: indices.into_iter().collect(),
@@ -65,10 +76,12 @@ impl PaneSelection {
         }
     }
 
+    /// Whether no row is selected.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
 
+    /// Whether row `index` is selected. Trusts `normalized` lists.
     pub fn contains(&self, index: usize) -> bool {
         match self {
             Self::Rows { indices } => indices.binary_search(&index).is_ok(),
@@ -97,6 +110,15 @@ impl PaneSelection {
     /// The selected rows in `[lo, hi)`, ascending. Bounded by the window, never by the range.
     pub fn iter_within(&self, lo: usize, hi: usize) -> impl Iterator<Item = usize> + '_ {
         (lo..hi).filter(move |&i| self.contains(i))
+    }
+
+    /// Every selected row, ascending. Expands a range, so only for a caller that needs each
+    /// selected row anyway; trusts `normalized` lists.
+    pub fn to_indices(&self) -> Vec<usize> {
+        match self {
+            Self::Rows { indices } => indices.clone(),
+            Self::Range { start, end, .. } => self.iter_within(*start, *end).collect(),
+        }
     }
 
     /// Whether every selected row sits in `[lo, hi)`: what a reader resolving the selection
@@ -148,6 +170,12 @@ mod tests {
         assert_eq!(rows.len(), 3);
         assert_eq!(rows.iter_within(0, 10).collect::<Vec<_>>(), vec![2, 9]);
         assert!(!rows.is_within(0, 10));
+    }
+
+    #[test]
+    fn to_indices_lists_every_selected_row() {
+        assert_eq!(range(2, 7, &[4]).to_indices(), vec![2, 3, 5, 6]);
+        assert_eq!(PaneSelection::rows([9, 1, 9]).to_indices(), vec![1, 9]);
     }
 
     #[test]
