@@ -13,6 +13,7 @@
     import TransferProgressReadout from '../TransferProgressReadout.svelte'
     import RollbackConfirmDialog from '../RollbackConfirmDialog.svelte'
     import ScanPhaseBody from '../transfer/ScanPhaseBody.svelte'
+    import { scanFileTotal } from '../scan-progress'
     import { stallIncidentFor, stallNoticeFor, waitLineFor } from '../transfer/transfer-stall'
     import { bindOperationSession } from '../operation-session/bind-operation-session.svelte'
     import {
@@ -688,6 +689,7 @@
                 currentFile={progress.currentFile == null ? null : withoutEscapes(progress.currentFile)}
                 paused={isPaused}
                 {waitLine}
+                fileTotal={scanFileTotal({ indexed: progress.expectedFilesTotal ?? null })}
             />
         </div>
     {/if}

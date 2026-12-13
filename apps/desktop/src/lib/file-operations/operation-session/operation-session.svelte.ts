@@ -73,6 +73,10 @@ export interface ScanReadout {
   /** Frontend-computed, because the backend emits no rate while scanning. */
   filesPerSecond: number | null
   bytesPerSecond: number | null
+  /** The index's count of the files this walk will find, or `null` when the
+   *  index doesn't cover every source. A denominator for `scanFileTotal`, ❌
+   *  never a `filesTotal`: those mean what the scan concluded. */
+  expectedFilesTotal: number | null
 }
 
 export interface OperationSession extends OperationSessionCommands {
@@ -142,6 +146,7 @@ export interface OperationSession extends OperationSessionCommands {
 
 export function createOperationSession(operationId: string, fanout: OperationEventFanout): OperationSession {
   let snapshot = $state.raw<OperationSnapshot | null>(null)
+  let scanExpectedFilesTotal = $state.raw<number | null>(null)
   let progress = $state.raw<WriteProgressEvent | null>(null)
   let readout = $state.raw<TransferReadout | null>(null)
   let etaSecondsDisplay = $state.raw<Seconds | null>(null)
@@ -198,6 +203,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       scanDirsFound = event.dirsDone ?? 0
       scanBytesFound = event.bytesDone
       scanCurrentDir = event.currentDir ?? null
+      scanExpectedFilesTotal = event.expectedFilesTotal ?? null
       const rates = scanThroughput.push({
         timestampMs: Date.now(),
         files: event.filesDone,
@@ -399,6 +405,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
         currentDir: scanCurrentDir,
         filesPerSecond: waiting ? null : scanFilesPerSecond,
         bytesPerSecond: waiting ? null : scanBytesPerSecond,
+        expectedFilesTotal: scanExpectedFilesTotal,
       }
     },
     get awaitingAnswer(): boolean {

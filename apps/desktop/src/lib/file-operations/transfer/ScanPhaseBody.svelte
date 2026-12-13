@@ -1,9 +1,11 @@
 <script lang="ts">
     import Size from '#lib/ui/Size.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
+    import ProgressBar from '#lib/ui/ProgressBar.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
-    import { formatFilesPerSecond } from '#lib/units/index.js'
+    import { formatDuration, formatFilesPerSecond, seconds } from '#lib/units/index.js'
+    import { scanProgress } from '../scan-progress'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import Trans from '#lib/intl/Trans.svelte'
     import { t, tString } from '#lib/intl/messages.svelte.js'
@@ -34,6 +36,9 @@
          *  operation can wait for one before its first step (a Retry while the
          *  NAS is still down), and that wait happens while it still counts. */
         waitLine?: TransferWaitLine | null
+        /** How many files the walk will find, when that's KNOWN (`scanFileTotal`):
+         *  the bar and the time left show only then, ❌ never against a guess. */
+        fileTotal?: number | null
     }
 
     const {
@@ -48,6 +53,7 @@
         currentFile,
         paused = false,
         waitLine = null,
+        fileTotal = null,
     }: Props = $props()
 
     const isCompact = $derived(density === 'compact')
@@ -61,6 +67,28 @@
     /** The volume the operation waits on to come back, when it does. The
      *  spinner goes with it, like a pause's: nothing is being counted. */
     const reconnectingTo = $derived(waitLine?.kind === 'reconnecting' ? waitLine.volumeName : null)
+
+    /** The bar and the time left, both only with a known total. The ETA goes
+     *  wherever the rate does (a pause or a person's wait drops the rate). */
+    const progress = $derived(
+        scanProgress({ filesFound: scanFilesFound, total: fileTotal, filesPerSecond: scanFilesPerSec }),
+    )
+    const etaText = $derived(
+        progress.etaSeconds === null || paused || reconnectingTo !== null
+            ? null
+            : tString('fileOperations.transferProgress.etaRemaining', {
+                  duration: formatDuration(seconds(progress.etaSeconds)),
+              }),
+    )
+    const valueText = $derived(
+        fileTotal === null
+            ? undefined
+            : tString('fileOperations.transferProgress.fileProgressValueText', {
+                  doneText: formatNumber(scanFilesFound),
+                  totalText: formatNumber(fileTotal),
+                  count: fileTotal,
+              }),
+    )
 </script>
 
 <!-- Source path -->
@@ -98,6 +126,21 @@
     {/if}
 </div>
 
+<!-- Counting bar: only against a known total (index or a files-only pick).
+     Small, under the tallies and the spinner, so it reads as the count's
+     progress, not as the write already under way. -->
+{#if progress.fraction !== null}
+    <div class="scan-bar" class:compact={isCompact}>
+        <ProgressBar
+            value={progress.fraction}
+            size="sm"
+            animated={!paused && reconnectingTo === null}
+            ariaLabel={tString('fileOperations.shared.scanningTooltip')}
+            ariaValuetext={valueText}
+        />
+    </div>
+{/if}
+
 {#if reconnectingTo !== null}
     <div class="scan-waiting type-small-note" role="status">
         {tString('fileOperations.transferProgress.waitingForVolume', { volume: reconnectingTo })}
@@ -117,6 +160,10 @@
             <span class="scan-throughput-sep" aria-hidden="true">·</span>
             <span class="scan-throughput-value"><Trans key="fileOperations.shared.byteRate" snippets={{ size }} /></span
             >
+        {/if}
+        {#if etaText !== null}
+            <span class="scan-throughput-sep" aria-hidden="true">·</span>
+            <span class="scan-throughput-value">{etaText}</span>
         {/if}
     </div>
 {/if}
@@ -175,6 +222,15 @@
        same, slightly stronger, tone. */
     .scan-waiting {
         text-align: center;
+    }
+
+    .scan-bar {
+        display: flex;
+        padding: 0 var(--spacing-xl);
+    }
+
+    .scan-bar.compact {
+        padding: 0;
     }
 
     .scan-throughput {

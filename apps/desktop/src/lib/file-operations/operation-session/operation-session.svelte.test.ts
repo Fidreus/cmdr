@@ -254,6 +254,7 @@ describe('seeding', () => {
         filesTotal: 0,
         bytesTotal: 0,
         currentDir: '/src/deep',
+        expectedFilesTotal: 500,
       }),
     })
 
@@ -264,6 +265,7 @@ describe('seeding', () => {
     expect(session.scan.dirsFound).toBe(7)
     expect(session.scan.bytesFound).toBe(4096)
     expect(session.scan.currentDir).toBe('/src/deep')
+    expect(session.scan.expectedFilesTotal).toBe(500)
     // No ETA is invented while the totals are unknown.
     expect(session.etaSecondsDisplay).toBeNull()
     dispose()

@@ -18,6 +18,7 @@
     import DirectionIndicator from './DirectionIndicator.svelte'
     import { conflictDialogWidthStyle, conflictTitle, deriveTransferLabel } from './transfer-dialog-utils'
     import ScanPhaseBody from './ScanPhaseBody.svelte'
+    import { scanFileTotal } from '../scan-progress'
     import TransferConflictDialog from './TransferConflictDialog.svelte'
     import { createTransferProgressState } from './transfer-progress-state.svelte'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
@@ -802,6 +803,7 @@
                     {currentFile}
                     paused={isPaused}
                     {waitLine}
+                    fileTotal={scanFileTotal({ indexed: scan.expectedFilesTotal, fileCount, folderCount })}
                 />
             </div>
         {:else if isIndeterminate && archivePhaseText !== null}

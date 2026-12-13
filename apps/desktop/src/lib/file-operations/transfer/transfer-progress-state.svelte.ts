@@ -160,6 +160,7 @@ const EMPTY_SCAN: ScanReadout = {
   currentDir: null,
   filesPerSecond: null,
   bytesPerSecond: null,
+  expectedFilesTotal: null,
 }
 
 export function createTransferProgressState(config: TransferProgressStateConfig) {
