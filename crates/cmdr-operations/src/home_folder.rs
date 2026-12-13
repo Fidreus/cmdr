@@ -31,7 +31,7 @@ use super::Operations;
 use super::mutation_error::MutationError;
 use super::types::{HomeFolderAction, HomeFolderRelation, WriteOperationError};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
-use cmdr_fs::file_identity::FileId;
+use cmdr_fs::file_identity::{FileId, Follow};
 
 mod platform;
 
@@ -213,7 +213,9 @@ fn lexical(path: &Path) -> PathBuf {
 
 /// The file ids of the home folder and of every folder above it, under each
 /// spelling the disk gives it. Empty where the OS gives no file id, which leaves
-/// the lexical check alone.
+/// the lexical check alone. Every id here is read BY PATH (`FileId::at`): `std`'s
+/// metadata carries none on Windows, where reading it off a `Metadata` left the
+/// whole identity check silently off.
 struct HomeIdentities {
     home: Vec<FileId>,
     holders: Vec<FileId>,
@@ -227,11 +229,11 @@ impl HomeIdentities {
         let mut home_ids = Vec::new();
         let mut holders = Vec::new();
         for spelling in &spellings {
-            if let Some(id) = identity(std::fs::metadata(spelling)) {
+            if let Some(id) = FileId::at(spelling, Follow::Links) {
                 home_ids.push(id);
             }
             for ancestor in spelling.ancestors().skip(1) {
-                if let Some(id) = identity(std::fs::metadata(ancestor)) {
+                if let Some(id) = FileId::at(ancestor, Follow::Links) {
                     holders.push(id);
                 }
             }
@@ -246,13 +248,13 @@ impl HomeIdentities {
     /// folder, under any spelling. A `stat` that fails answers `true`: the doubt goes to
     /// the per-source check.
     fn holds_home(&self, folder: &Path) -> bool {
-        identity(std::fs::metadata(folder)).is_none_or(|id| self.holders.contains(&id))
+        FileId::at(folder, Follow::Links).is_none_or(|id| self.holders.contains(&id))
     }
 
     fn relation_of(&self, source: &Path) -> Option<HomeFolderRelation> {
-        // `lstat`: a symlink to the home folder is its own file, and deleting it
-        // removes only the link.
-        let id = identity(std::fs::symlink_metadata(source))?;
+        // The link itself (`lstat`): a symlink to the home folder is its own file, and
+        // deleting it removes only the link.
+        let id = FileId::at(source, Follow::NotLinks)?;
         if self.home.contains(&id) {
             Some(HomeFolderRelation::IsHome)
         } else if self.holders.contains(&id) {
@@ -304,10 +306,6 @@ impl ParentVerdicts {
         self.by_parent.insert(parent.to_path_buf(), verdict);
         verdict
     }
-}
-
-fn identity(meta: std::io::Result<std::fs::Metadata>) -> Option<FileId> {
-    FileId::of(&meta.ok()?)
 }
 
 #[cfg(test)]
