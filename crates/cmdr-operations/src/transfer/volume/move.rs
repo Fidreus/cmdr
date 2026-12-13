@@ -162,6 +162,7 @@ impl crate::Operations {
             );
             return self
                 .local_move_start(
+                    crate::StartClock::new("move start"),
                     events,
                     absolute_sources,
                     absolute_dest,

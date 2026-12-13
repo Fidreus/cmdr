@@ -55,6 +55,7 @@ async fn start_move(
 ) -> OperationId {
     let start = engine
         .local_move_start(
+            crate::StartClock::new("move start"),
             Arc::clone(events) as Arc<dyn OperationEventSink>,
             vec![src.join("a.bin")],
             dst.to_path_buf(),

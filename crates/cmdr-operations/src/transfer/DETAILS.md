@@ -28,14 +28,16 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   wrapper journals the op canceled rather than done. Pinned by
   `move_op_tests.rs::a_rollback_clicked_as_the_last_item_lands_puts_the_move_back`. Pre-flight scan, dry-run,
   disk-space, and bulk-skip filtering stay OUTSIDE the driver, in `copy/mod.rs`.
-- **`move_op/` splits the local move by engine**: `mod.rs` picks between them on `is_same_filesystem` (one device; on
-  Windows read by path, `cmdr_fs::file_identity::same_device_at`, since `Metadata` carries no device there) and owns
-  what both need (`MoveTransaction`, `move_resolved_into_place`, `merge_move_directory` — the last is written for two
-  callers at once), `same_fs.rs` holds the `rename(2)` engine, `cross_fs.rs` the five-phase staging engine, and
-  `source_sweep.rs` its Phase 4 (the ledger-driven source delete). Both engine tests all attach to `mod.rs`, so each can
-  reach both engines: `move_op/move_op_tests.rs` (engine behavior), `move_op/move_source_sweep_tests.rs` (what Phase 4
-  may remove), `move_op/safety_matrix_tests.rs` (one data-safety invariant swept over both engines × every resolution),
-  and `move_op/move_journal_tests.rs` (the journal + reversal full loop), over the rig in `move_op/test_support.rs`.
+- **`move_op/` splits the local move by engine**: `preflight.rs` reads each source once (`../preflight.rs`, plus the
+  self-landing probe and the lock) and `dispatch.rs` picks between the engines on `shares_filesystem` (`move_gathered`:
+  one device, the destination read once; on Windows read by path, `cmdr_fs::file_identity::same_device_at`, since
+  `Metadata` carries no device there); `mod.rs` owns what both need (`MoveTransaction`, `move_resolved_into_place`,
+  `merge_move_directory` — the last is written for two callers at once), `same_fs.rs` holds the `rename(2)` engine,
+  `cross_fs.rs` the five-phase staging engine, and `source_sweep.rs` its Phase 4 (the ledger-driven source delete). Both
+  engine tests all attach to `mod.rs`, so each can reach both engines: `move_op/move_op_tests.rs` (engine behavior),
+  `move_op/move_source_sweep_tests.rs` (what Phase 4 may remove), `move_op/safety_matrix_tests.rs` (one data-safety
+  invariant swept over both engines × every resolution), and `move_op/move_journal_tests.rs` (the journal + reversal
+  full loop), over the rig in `move_op/test_support.rs`.
 - **`volume/` holds the whole cross-volume engine and is a facade** (`volume/mod.rs`): copy phases (`copy.rs` + the two
   drivers, serial in `copy_serial.rs` and concurrent across `copy_concurrent{,_source,_task}.rs`), move (`move.rs`,
   declared `mod r#move;` because `move` is a keyword, and only the strategy dispatcher; the cross-volume
@@ -792,14 +794,14 @@ precisely to reach the concurrent driver).
 every one of its own sources as conflicting; under `Skip` the bulk-skip prelude would drop them all and the duplicate
 would silently do nothing. The prelude excludes the sources the redirect covers.
 
-**Move drops the item above the same-FS / cross-FS split**, in `move_files_with_progress_inner`, so neither engine can
-ever see a self-collision. `move_with_rename` would otherwise hand a directory to `merge_move_directory`, which threads
-`dest_dir` down through recursion and would self-merge the tree (every leaf renaming onto itself or getting shuffled
-aside to `name (1)`, depending on policy). `move_with_staging` is reachable for a self-colliding source only in a mixed
-batch where another source sits on a different filesystem, and there it is destructive: Phase 3 lands the staged copy
-over the original and Phase 4 then deletes that source, which is now the landed file. Dropped items still emit
-`write-source-item-done` as `Done` with `source_removed: false`, and both engines add them to `files_processed` so the
-completion tally matches what the user asked for.
+**Move drops the item above the same-FS / cross-FS split**, in `move_gathered` (off the pre-flight's probe), so neither
+engine can ever see a self-collision. `move_with_rename` would otherwise hand a directory to `merge_move_directory`,
+which threads `dest_dir` down through recursion and would self-merge the tree (every leaf renaming onto itself or
+getting shuffled aside to `name (1)`, depending on policy). `move_with_staging` is reachable for a self-colliding source
+only in a mixed batch where another source sits on a different filesystem, and there it is destructive: Phase 3 lands
+the staged copy over the original and Phase 4 then deletes that source, which is now the landed file. Dropped items
+still emit `write-source-item-done` as `Done` with `source_removed: false`, and both engines add them to
+`files_processed` so the completion tally matches what the user asked for.
 
 **The pre-flight scan has to give the same answer, or the feature is unreachable.** `TransferDialog` runs a top-level
 conflict check before confirm (`scan_volume_for_conflicts`), a single destination listing matched by NAME, so a
@@ -1862,18 +1864,19 @@ quietly did nothing" regression visible instead of inferred.
 (`take_cached_scan_result`). So a preview walked for a local move that renames is pure delay, and the op used to wait on
 it through `await_claimed_preview`: 19 s for 200,000 files in one folder (#1949). `rename_probe.rs` answers "does this
 move rename in place?" from the folders HOLDING the sources (one `stat` each, usually one) against the destination's
-nearest existing folder, with `validation::is_same_filesystem`, the engine's own comparator. Two callers:
+nearest existing folder, with `validation::is_same_filesystem`, the comparator the engine's `shares_filesystem` asks off
+each source's pre-flight read. Two callers:
 
 - The Move dialog, through the `local_move_is_rename` command (`cmdr_operations::local_move_is_rename`): on a yes it
   starts no preview and confirms with `preview_id: None`.
 - `local_move_start` (`free_preview_a_rename_never_reads`), for a preview it was handed anyway: on a yes it frees the
   preview (`cancel_scan_preview`, before registration, so nothing has claimed it) and starts without one.
 
-**A hint, ❌ never the engine's choice.** `move_files_with_progress_inner` still picks the engine per source. A source
-that is itself a mount point (or a symlink onto another disk) reads "rename" by its folder and takes `cross_fs` by
-itself; that engine finds no preview and walks for itself, the fail-closed miss every walker has. A wrong "no" costs
-only the wait it always cost. Any doubt answers no: an unreadable folder, a device the OS won't name (Windows without
-ids, `Sameness::Unknown`), the command's 2 s timeout or spent `BlockingBudget`.
+**A hint, ❌ never the engine's choice.** `move_gathered` still picks the engine per source. A source that is itself a
+mount point (or a symlink onto another disk) reads "rename" by its folder and takes `cross_fs` by itself; that engine
+finds no preview and walks for itself, the fail-closed miss every walker has. A wrong "no" costs only the wait it always
+cost. Any doubt answers no: an unreadable folder, a device the OS won't name (Windows without ids, `Sameness::Unknown`),
+the command's 2 s timeout or spent `BlockingBudget`.
 
 The startup disk (verified on macOS 27.2.1, `stat -f %d`, 2026-12-13): firmlinked folders (`/Users`, `/Applications`)
 and the data volume's own spelling (`/System/Volumes/Data/…`) report the data volume's device, and the sealed system

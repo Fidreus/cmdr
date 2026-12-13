@@ -295,6 +295,12 @@ destinations".
      tiny display low-pass to the ETA to prevent flicker. No FE-side math. See BE § "ETA + throughput".
    - Dynamic stage indicator: "Scanning" → "Copying" → "Writing the last piece..." (+ "Removing the originals..." for a
      cross-disk move, § below).
+   - **Starting, then preparing.** Until the start command answers there's no operation to read, so the dialog titles
+     itself "Starting…" over a spinner (`progress.starting`), ❌ never the opening phase's scan of zeros: at 200,000
+     paths the answer takes a moment (#1952). Then a local start reads each source once
+     (`crates/cmdr-operations/src/preflight.rs`) and reports `phase: 'preparing'`, items checked of all of them: the
+     title says "Checking the selected items…" and the shared readout shows the count bar (`progressCountKind` counts
+     items; no bytes, so no size bar).
    - **Flushing phase.** When a `write-progress` event arrives with `phase: 'flushing'`, the dialog title shows
      **"Writing the last piece..."** (exact copy). This is the backend's closing flush (the syncs and the drive's cache
      barrier) over the freshly written destinations — on slow media (USB sticks, SD cards) it's a real multi-second

@@ -249,7 +249,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   (`crates/cmdr-operations/src/mutation_reply.rs`). Each has a `*_replying` twin taking the settle delivery, which the tests and
   the MCP rename tool call; the logic and the managed instant op live
   in `cmdr-operations`' `create.rs` and `rename.rs`. For a non-root `volume_id`, `delete_files` uses the volume-aware
-  delete and skips local `validate_sources` (MTP virtual paths fail `symlink_metadata`), and `rename_file` passes the id
+  delete and skips the local existence check (MTP virtual paths fail `symlink_metadata`), and `rename_file` passes the id
   through. The local rename notifies the listing cache via `notify_rename_in_listing`, the volume one via its own
   `notify_mutation`. `check_rename_permission` takes the id too, and hands the whole decision to
   `Operations::check_rename_permission_for_volume`: its three syscalls only speak plain POSIX paths, so a

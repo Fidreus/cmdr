@@ -280,20 +280,21 @@ The full top-level inventory is here:
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
   `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
   move leaves with the manager), `routed_writes.rs` (the refusal every drive-only entry point asks first for an in-zip
-  or `.git/<category>/` path, `host/DETAILS.md`). `source_binding.rs` is the optional set of sources an op may touch
-  (keyed, as `TransferLeaves::per_source` is, by the source's app path through `source_keys.rs`), `target_binding.rs`
-  its twin for the landings (§ "Binding the targets"), and `synchronize.rs` + `synchronize/` the synchronize run (§
-  "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver on). `queued_sources.rs` is the check an
-  op that waited in the queue runs on its sources when admitted, parking on `sources_gone_slot.rs` (a leaf the state
-  owns, like `outage_slot.rs`). Layering, so the three stay out of a cycle: `source_binding` → `queued_sources` →
-  `state` → `sources_gone_slot`, and the empty batch's terminal shape is `WriteCompleteEvent::all_skipped` in `types`.
-  `locked_sources.rs` is a move's question about Locked items and the plan its answer makes, parking on
-  `locked_sources_slot.rs` the same way (§ "Moving Locked items"). `refused_name.rs` is a transfer's question about a
-  name the destination refuses, asked through the conflict slot (§ "A name the destination refuses"); its "Skip all"
-  latch is `refused_names_latch.rs`, a leaf the state owns. Fixtures: `testing/` (an engine a test owns, and what test
-  cells outside the engine reach beyond its public list) and `test_support.rs` (the placeholder conflict, the
-  park-window wait, and the queued-operation fixture). Every backend's cells through this pipeline live app-side, in
-  `operations_host/backend_suites/`, because they need the app around the engine
+  or `.git/<category>/` path, `host/DETAILS.md`). `preflight.rs` is the start's one read of each top-level source (§
+  "One read of each source"), and `start_clock.rs` its stage-by-stage `debug` timing. `source_binding.rs` is the
+  optional set of sources an op may touch (keyed, as `TransferLeaves::per_source` is, by the source's app path through
+  `source_keys.rs`), `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` +
+  `synchronize/` the synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver
+  on). `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
+  `sources_gone_slot.rs` (a leaf the state owns, like `outage_slot.rs`). Layering, so the three stay out of a cycle:
+  `source_binding` → `queued_sources` → `state` → `sources_gone_slot`, and the empty batch's terminal shape is
+  `WriteCompleteEvent::all_skipped` in `types`. `locked_sources.rs` is a move's question about Locked items and the plan
+  its answer makes, parking on `locked_sources_slot.rs` the same way (§ "Moving Locked items"). `refused_name.rs` is a
+  transfer's question about a name the destination refuses, asked through the conflict slot (§ "A name the destination
+  refuses"); its "Skip all" latch is `refused_names_latch.rs`, a leaf the state owns. Fixtures: `testing/` (an engine a
+  test owns, and what test cells outside the engine reach beyond its public list) and `test_support.rs` (the placeholder
+  conflict, the park-window wait, and the queued-operation fixture). Every backend's cells through this pipeline live
+  app-side, in `operations_host/backend_suites/`, because they need the app around the engine
   (`apps/desktop/src-tauri/src/operations_host/DETAILS.md` § "Backend suites"). `testing/bench.rs` is the Criterion
   bench's door in: thin wrappers over six entry points, each with a no-op sink and an unregistered state on an engine
   the bench owns (`crates/cmdr-operations/benches/transfer_benchmarks.rs`; `docs/tooling/testing.md` § `criterion`). The
@@ -364,8 +365,8 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   case- or normalization-only difference is the destination filesystem's call, and refusing it here would block a
   legitimate transfer onto a case-sensitive volume. (Two sources differing only in Unicode form onto a share that
   composes new names both want the one composed name; the second one's landing refuses the occupied name with
-  `DestinationExists`, never overwrites it.) Runs right after `validate_sources` in both `copy_files_start` and
-  `local_move_start`. Pinned by
+  `DestinationExists`, never overwrites it.) Runs right after the existence check (`preflight::refuse_missing`) in both
+  `copy_files_start` and `local_move_start`. Pinned by
   `validation_integration_test.rs::{two_sources_landing_under_one_name_are_refused, sources_sharing_a_name_named_apart_are_allowed, sources_differing_only_in_case_are_allowed, distinct_source_names_are_allowed}`.
 - **A source list that names one path twice acts on it once** (`wire_paths::distinct_sources`: first appearance and
   order kept). An app's drag list can repeat a path (wry hands the pasteboard's list on verbatim; a mail app's drop
@@ -1089,9 +1090,32 @@ the blocking file while creating a CHILD's parent, so it maps the file back to t
 drive index like any folder side. Pinned end to end per engine and shape in `transfer/conflict_prompt_sides_tests.rs`.
 
 **Validation runs inside `spawn_blocking`.** The `*_files_start` functions return an `operationId` immediately, before
-any filesystem I/O. Validation (`validate_sources`, `validate_destination_writable`, etc.) runs inside the handler
+any filesystem I/O. Validation (the pre-flight pass, `validate_destination_writable`, etc.) runs inside the handler
 closure on the blocking thread pool. This keeps the Tauri IPC handler non-blocking, so the frontend can always open the
 progress dialog and offer cancel, even if a network mount is stalled.
+
+## One read of each source (`preflight.rs`)
+
+A local copy, move, delete, or trash reads each top-level source ONCE, first thing in its handler, and every pre-flight
+question takes its answer from that read (`SourceEntry`: the `lstat`, or why it failed): existence (`refuse_missing`),
+gone versus unreadable (`already_gone`), real folder or link, the device (`shares_filesystem`, the destination read
+once), the destination-inside-source guard (`validate_destination_not_inside_sources`), and a move's Locked flags
+(`cmdr_fs::metadata::removal_lock_of`, so only the ACL is a second syscall). A move asks its two extras in the same pass
+(`src/transfer/move_op/preflight.rs`: the self-landing probe and the lock).
+
+- **Why**: at 200,000 sources a move ran seven such passes, each 2–4 s, with no cancel check and no event, so the dialog
+  sat on zeros and a Cancel took ~13–25 s to land. One pass now takes ~3 s and a Cancel ~3 ms
+  (`docs/notes/move-start-200k-2026-12-13.md`).
+- **It's cancellable and it reports**: `Preflight` checks `stop_or_park_sync` every 64 sources (a stop emits the op's
+  own `write-cancelled`: nothing was touched) and emits `Preparing`, sources checked of all of them, on the progress
+  interval. The rename loop reports its own count (`Copying`, items) the same way.
+- **❌ No second per-source pass before the work**: a new pre-flight question takes its answer from the `SourceEntry`,
+  or joins the pass. The work itself still re-reads each item right before acting on it (the ledger's identity, the
+  landing probe): that's a fresh answer the pass can't give.
+- **The destination-inside-source guard asks file identity, on every OS**: each existing level of the canonical
+  destination is read for its id, and a source folder is inside exactly when its id is one of them. It sees through a
+  link, a firmlink, and a Windows share beside its drive (#1639), and costs a file source nothing; a folder whose
+  filesystem gives no id falls back to comparing canonical paths.
 
 **`start_write_operation` emits `write-error` for handler errors.** The spawn wrapper matches on the handler's `Result`:
 `Ok(Ok(()))` and `Ok(Err(Cancelled))` are no-ops (handlers already emitted the right events), `Ok(Err(e))` emits
@@ -2706,12 +2730,12 @@ then stopped in Phase 4 with every original kept: the files in both places and a
 
 - **Asked once, before any byte moves.** Each engine classifies what it will take away
   (`cmdr_fs::metadata:: removal_lock`): same-drive, the sources plus, for a folder that MERGES, each child the merge
-  renames on its own (`LockedScan::of_renames`; a folder that lands by one rename carries its contents untouched, so
-  nothing inside it is asked about); cross-drive, every scanned item (`of_paths` over the scan result, a cached
-  preview's included); cross-volume, a local walk of the source trees on the engine's blocking pool
-  (`plan_locked_on_volume`), since the copy's walk lists through the `Volume` and carries no flags. Only a source with a
-  `Volume::local_path` can wear Locked; any other plans nothing. Cost: an `lstat` plus one ACL read per item, beside a
-  copy that already reads every file's ACL.
+  renames on its own (`LockedScan::of_rename_sources`, the sources' own flags off the start's one read; a folder that
+  lands by one rename carries its contents untouched, so nothing inside it is asked about); cross-drive, every scanned
+  item (`of_paths` over the scan result, a cached preview's included); cross-volume, a local walk of the source trees on
+  the engine's blocking pool (`plan_locked_on_volume`), since the copy's walk lists through the `Volume` and carries no
+  flags. Only a source with a `Volume::local_path` can wear Locked; any other plans nothing. Cost: an `lstat` plus one
+  ACL read per item, beside a copy that already reads every file's ACL.
 - **Some Locked: it asks.** `write-locked-sources` (the honest `locked_count`, the first few paths), the move parked on
   `state.locked_sources` (`locked_sources_slot.rs`) with the `LockedQuestion` human-wait clock open and announced like a
   conflict. `answer_locked_sources` resumes it with `MoveAnyway` or `Skip`; cancel is the ordinary cancel path, which

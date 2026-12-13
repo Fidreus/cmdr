@@ -30749,6 +30749,12 @@ export type WriteOperationError =
 
 // Phase of the operation (for progress reporting).
 export type WriteOperationPhase =
+  /**
+   *  Checking the top-level sources once before any work (`preflight.rs`): each
+   *  one's existence, kind, device, and Locked flags. `files_done` / `files_total`
+   *  count the sources checked of all of them; no bytes.
+   */
+  | 'preparing'
   // Scanning source files to calculate total size
   | 'scanning'
   // Copying files (for copy and cross-filesystem move)

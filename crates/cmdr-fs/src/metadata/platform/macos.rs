@@ -156,11 +156,20 @@ pub(crate) fn removal_lock(path: &Path) -> RemovalLock {
     let Ok(raw) = read_raw(path) else {
         return RemovalLock::Free;
     };
-    lock_of(raw, || {
-        exacl::getfacl(path, exacl::AclOption::SYMLINK_ACL)
-            .map(|entries| entries.iter().any(denies_removal))
-            .unwrap_or(false)
-    })
+    lock_of(raw, || acl_denies_removal(path))
+}
+
+/// [`removal_lock`] off an `lstat` the caller already holds: the flags come with it, so only
+/// an item whose flags don't decide pays the ACL read.
+pub(crate) fn removal_lock_of(path: &Path, lstat: &Metadata) -> RemovalLock {
+    use std::os::macos::fs::MetadataExt as _;
+    lock_of(lstat.st_flags(), || acl_denies_removal(path))
+}
+
+fn acl_denies_removal(path: &Path) -> bool {
+    exacl::getfacl(path, exacl::AclOption::SYMLINK_ACL)
+        .map(|entries| entries.iter().any(denies_removal))
+        .unwrap_or(false)
 }
 
 /// A removal lock's verdict from a raw `st_flags` word, asking `acl_denies`

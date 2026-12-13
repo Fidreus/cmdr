@@ -43,6 +43,7 @@ use tokio::sync::oneshot;
 
 use super::Operations;
 use super::event_sinks::OperationEventSink;
+use super::source_entry::SourceEntry;
 use super::state::WriteOperationState;
 use super::types::{
     CancelRollback, LockedKept, LockedSourcesAnswer, LockedSourcesAnswerOutcome, TransferLeaves, WriteCancelledEvent,
@@ -141,14 +142,26 @@ impl LockedScan {
     /// MERGES into a folder of the same name, each child the merge renames on its
     /// own, level by level, the way `merge_move_directory` walks them. A folder
     /// that lands by one rename takes its contents along untouched, so nothing
-    /// inside it is asked about.
-    pub(crate) fn of_renames(sources: &[PathBuf], destination: &Path, leaves: &TransferLeaves) -> Self {
+    /// inside it is asked about. Each source's own lock comes off the move's
+    /// pre-flight (`move_op::preflight`), so only a FOLDER source pays more here,
+    /// for the merge it may make.
+    pub(crate) fn of_rename_sources<'s>(
+        // Each source as the pre-flight read it, with the lock it read.
+        sources: impl IntoIterator<Item = (&'s SourceEntry, RemovalLock)>,
+        destination: &Path,
+        leaves: &TransferLeaves,
+    ) -> Self {
         let mut scan = Self::default();
-        for source in sources {
-            scan.note(source);
-            let Some(leaf) = leaves.leaf_of(source) else { continue };
+        for (entry, lock) in sources {
+            scan.note_lock(&entry.path, lock);
+            if !entry.is_real_directory() {
+                continue;
+            }
+            let Some(leaf) = leaves.leaf_of(&entry.path) else {
+                continue;
+            };
             // allowed-std-join: the local move's native renames
-            scan.note_merge(source, &destination.join(leaf));
+            scan.note_merge(&entry.path, &destination.join(leaf));
         }
         scan
     }
@@ -174,7 +187,11 @@ impl LockedScan {
     }
 
     fn note(&mut self, path: &Path) {
-        match classify(path) {
+        self.note_lock(path, classify(path));
+    }
+
+    fn note_lock(&mut self, path: &Path, lock: RemovalLock) {
+        match lock {
             RemovalLock::Free => {}
             RemovalLock::Locked => self.locked.push(path.to_path_buf()),
             RemovalLock::SystemLocked => self.system_locked.push(path.to_path_buf()),
@@ -553,6 +570,15 @@ fn classify(path: &Path) -> RemovalLock {
         return RemovalLock::SystemLocked;
     }
     cmdr_fs::metadata::removal_lock(path)
+}
+
+/// [`classify`] off `path`'s own `lstat`, which the caller already holds.
+pub(crate) fn classify_of(path: &Path, lstat: &std::fs::Metadata) -> RemovalLock {
+    #[cfg(all(test, target_os = "macos"))]
+    if test_seam::is_system_locked(path) {
+        return RemovalLock::SystemLocked;
+    }
+    cmdr_fs::metadata::removal_lock_of(path, lstat)
 }
 
 /// Lets a test call an item system-locked. A static because the volume engine

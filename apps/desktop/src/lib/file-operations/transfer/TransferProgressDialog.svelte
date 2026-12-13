@@ -402,6 +402,9 @@
      *  phase: the preview the backend waits on and its own foolproof re-scan
      *  both arrive as `write-progress` in `phase: 'scanning'`. */
     const isScanning = $derived(phase === 'scanning')
+    /** The start command hasn't answered: nothing to read yet, so the dialog says it's
+     *  starting rather than showing a scan of zeros. */
+    const isStarting = $derived(progress.starting)
     const isIndeterminate = $derived(isIndeterminateProgressPhase(phase) && !isScanning)
     const archivePhaseText = $derived.by(() => {
         const label = archivePhaseLabel(phase, progress.step)
@@ -686,6 +689,8 @@
                  "Scanning to copy..." over it would describe a walk that isn't
                  walking. -->
             {tString('fileOperations.transferProgress.titlePaused')}
+        {:else if isStarting}
+            {tString('fileOperations.transferProgress.titleStarting')}
         {:else if isScanning}
             <!-- After cancelling and rolling back, not before: the phase stays
                  `scanning` while a cancel issued mid-count winds down, and the
@@ -695,6 +700,10 @@
             {archivePhaseText}
         {:else if phase === 'flushing'}
             {tString('fileOperations.transferProgress.titleFlushing')}
+        {:else if phase === 'preparing'}
+            <!-- The start's one check of the selection (`crates/cmdr-operations/src/preflight.rs`),
+                 with its own bar: n of the selected items. -->
+            {tString('fileOperations.transferProgress.titlePreparing')}
         {:else if isMove && phase === 'deleting'}
             <!-- The closing stage of a move BETWEEN disks: the files are all at
                  the destination and the originals are going. It has its own bar
@@ -776,6 +785,11 @@
             {#if doneUndo.refusal !== null}
                 <p class="undo-refusal type-small" role="status">{tString(doneUndo.refusal)}</p>
             {/if}
+        {:else if isStarting}
+            <!-- No operation to read yet: a spinner under the title, ❌ never a scan of zeros. -->
+            <div class="phase-banner type-small">
+                <Spinner size="sm" />
+            </div>
         {:else if isScanning}
             <!-- Scanning phase: what's happening, then tallies, throughput, and
                  the current dir/file. There's no matching banner for the active

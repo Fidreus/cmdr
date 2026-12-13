@@ -45,22 +45,28 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        #[cfg(not(target_family = "wasm"))]
+        let mut clock = crate::StartClock::new("move start");
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let sources = distinct_sources(sources);
         let root = cmdr_fs::volume::DEFAULT_VOLUME_ID;
         #[cfg(not(target_family = "wasm"))]
         if self.host().volumes().local_disk(root).is_some() {
+            clock.lap(&format!("collapsing repeats of {} sources", sources.len()));
             // Never the person's own home folder, nor a folder holding it (`home_folder.rs`).
             if let Some(refusal) = self.home_folder_guard(root, &sources, HomeFolderAction::Move) {
                 return Err(refusal);
             }
+            clock.lap("the home-folder guard");
             // The native engine's one crossing (`wire_paths::start_native`): `x/link/` names the
             // link, ❌ never its target.
             let sources = start_natives(&sources)?;
             let destination = start_native(&destination)?;
             validate_transfer_leaves(&config.leaves, &sources, &destination)?;
+            clock.lap("native paths and leaves");
             return self
                 .local_move_start(
+                    clock,
                     events,
                     sources,
                     destination,

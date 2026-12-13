@@ -1,14 +1,28 @@
 //! "Is the destination inside a source?" by file identity, the answer that sees a
-//! folder through every spelling it has (#1639). The walk itself runs on every OS
-//! here; the guard asks it on Windows only, where `canonicalize` leaves a loopback or
-//! mapped share apart from the drive path it shows.
+//! folder through every spelling it has (#1639): a link, a firmlink, a Windows
+//! loopback or mapped share that `canonicalize` leaves apart from the drive path.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use cmdr_fs::testing::TestDir;
 
-use super::source_at_or_above_by_identity;
+use super::validate_destination_not_inside_source;
+use crate::types::WriteOperationError;
+
+/// The source the guard refuses `destination` for, if any.
+fn source_at_or_above_by_identity<'a>(
+    sources: &'a [PathBuf],
+    destination: &Path,
+) -> Result<Option<&'a PathBuf>, WriteOperationError> {
+    match validate_destination_not_inside_source(sources, destination) {
+        Ok(()) => Ok(None),
+        Err(WriteOperationError::DestinationInsideSource { source, .. }) => Ok(sources
+            .iter()
+            .find(|candidate| crate::wire_paths::engine_text(candidate) == source)),
+        Err(other) => Err(other),
+    }
+}
 
 #[test]
 fn a_destination_under_a_source_folder_is_found_by_identity() {

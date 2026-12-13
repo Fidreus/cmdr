@@ -45,6 +45,7 @@ const _: fn(&Metadata) -> UserFlags = flags_of;
 const _: fn(&Path, UserFlags) -> ClassOutcome = add_flags;
 const _: fn(&Path) -> Unblock = clear_blockers;
 const _: fn(&Path) -> RemovalLock = removal_lock;
+const _: fn(&Path, &Metadata) -> RemovalLock = removal_lock_of;
 const _: fn(&Path) -> ParentOpening = open_parent_folder;
 const _: bool = CREATED_SETTABLE;
 const _: MetadataCaps = LOCAL_DISK_CAPS;
@@ -85,6 +86,7 @@ pub(super) use imp::probe_umask;
 pub(super) use imp::read_acl;
 /// Whether `path` itself wears a removal lock (`blockers.rs`).
 pub(super) use imp::removal_lock;
+pub(super) use imp::removal_lock_of;
 /// Birth, mtime, and atime in one call.
 pub(super) use imp::set_dates;
 /// The ACL onto the landed item.

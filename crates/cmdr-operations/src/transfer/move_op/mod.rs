@@ -1,10 +1,10 @@
-//! Local move: the dispatcher and what both move engines share.
+//! Local move: what both move engines share.
 //!
-//! A move takes one of two shapes, decided here by whether every source sits on
-//! the destination's filesystem: `same_fs` renames each item into place (no
-//! bytes travel), `cross_fs` stages a full copy and only then deletes the
-//! originals. This module owns the choice between them plus the three pieces
-//! both need: `MoveTransaction` (the rename ledger a cancel reverses),
+//! A move takes one of two shapes, decided by whether every source sits on the
+//! destination's filesystem (`dispatch::move_gathered`, off the start's one read of
+//! each source): `same_fs` renames each item into place (no bytes travel),
+//! `cross_fs` stages a full copy and only then deletes the originals. This module
+//! owns the three pieces both need: `MoveTransaction` (the rename ledger a cancel reverses),
 //! `move_resolved_into_place` (landing an item on a conflict resolution), and
 //! `merge_move_directory` (the recursive dir-into-dir merge).
 //!
@@ -25,22 +25,26 @@ use super::super::ledger::{WrittenFile, WrittenIdentity};
 use super::super::locked_sources::{LockedPlan, Unlocked};
 use super::super::overwrite::{rename_no_replace, safe_overwrite_dir};
 use super::super::reversal::{Recheck, ReversalTally, recheck_local};
-use super::super::scan_dry_run::handle_dry_run;
 use super::super::state::WriteOperationState;
-use super::super::types::{
-    SourceItemOutcome, WriteOperationConfig, WriteOperationError, WriteOperationType, WriteSourceItemDoneEvent,
-};
-use super::super::validation::{
-    is_real_directory, is_same_filesystem, lands_on_itself, path_exists_or_is_symlink, refuse_if_cant_tell,
-    refuse_merging_what_might_be_itself,
-};
+use super::super::types::{WriteOperationConfig, WriteOperationError};
+// The suites below `use super::*` for these.
+#[cfg(test)]
+use super::super::types::{SourceItemOutcome, WriteOperationType, WriteSourceItemDoneEvent};
+use super::super::validation::{is_real_directory, path_exists_or_is_symlink, refuse_if_cant_tell};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::SkipReason;
 
 mod cross_fs;
+mod dispatch;
+mod preflight;
 mod same_fs;
 mod source_sweep;
+
+#[cfg(test)]
+pub(crate) use dispatch::move_files_with_progress_inner;
+pub(crate) use dispatch::move_gathered;
+pub(crate) use preflight::{MoveSource, gather as gather_move_sources};
 
 // ============================================================================
 // Move rollback tracking
@@ -376,99 +380,6 @@ fn move_resolved_into_place(
     // (`placed_entries.rs`).
     state.placed.note(landing);
     Ok(())
-}
-
-// ============================================================================
-// Move implementation
-// ============================================================================
-
-pub(crate) fn move_files_with_progress_inner(
-    events: &dyn OperationEventSink,
-    operation_id: &str,
-    state: &Arc<WriteOperationState>,
-    sources: &[PathBuf],
-    destination: &Path,
-    config: &WriteOperationConfig,
-) -> Result<(), WriteOperationError> {
-    // Handle dry-run mode
-    if handle_dry_run(
-        config.dry_run,
-        sources,
-        destination,
-        state,
-        events,
-        operation_id,
-        WriteOperationType::Move,
-        state.progress_interval,
-        config.max_conflicts_to_show,
-    )? {
-        return Ok(());
-    }
-
-    // An item asked to move into the folder it already lives in is already
-    // where it was asked to go: nothing to write, and it reports itself done.
-    // Identity is the file id (`lands_on_itself`), so a symlinked parent or a
-    // case-differing path counts too. `transfer/DETAILS.md` § "Self-collision (duplicating in place)".
-    //
-    // Dropped HERE, above the same-FS / cross-FS split, so NEITHER engine can
-    // see one: `move_with_rename` would hand a directory to
-    // `merge_move_directory`, which threads the destination down through
-    // recursion and would self-merge the tree; `move_with_staging` would land
-    // its own staged copy over the original and then delete that original in
-    // Phase 4.
-    let (already_in_place, sources): (Vec<PathBuf>, Vec<PathBuf>) = sources.iter().cloned().partition(|source| {
-        config
-            .leaves
-            .leaf_of(source)
-            // allowed-std-join: the local move engine's native paths
-            .is_some_and(|leaf| lands_on_itself(source, &destination.join(leaf)))
-    });
-    refuse_merging_what_might_be_itself(&sources, destination, &config.leaves)?;
-    for source in &already_in_place {
-        log::info!(
-            "move: {} is already in the destination, nothing to do",
-            LogPrivate::path(source)
-        );
-        events.emit_source_item_done(WriteSourceItemDoneEvent {
-            operation_id: operation_id.to_string(),
-            source_path: crate::wire_paths::engine_text(source),
-            // Nothing moved, so the source is exactly where it always was.
-            source_removed: false,
-            outcome: SourceItemOutcome::Done,
-            skip_reason: None,
-        });
-    }
-    let already_in_place = already_in_place.len();
-    let sources = &sources[..];
-
-    // Check if all sources are on the same filesystem as destination
-    let same_fs = sources
-        .iter()
-        .all(|s| is_same_filesystem(s, destination).unwrap_or(false));
-
-    if same_fs {
-        // Use instant rename for each source
-        same_fs::move_with_rename(
-            events,
-            operation_id,
-            state,
-            sources,
-            destination,
-            config,
-            already_in_place,
-        )
-    } else {
-        // Use atomic staging pattern for cross-filesystem move
-        cross_fs::move_with_staging(
-            events,
-            operation_id,
-            state,
-            sources,
-            destination,
-            config,
-            already_in_place,
-        )
-    }
 }
 
 /// Recursively merges a source directory into an existing destination directory

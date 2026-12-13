@@ -10,19 +10,8 @@ use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::source_entry::SourceEntry;
 use super::types::{PermissionSide, TransferLeaves, WriteOperationError};
-
-pub(crate) fn validate_sources(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
-    for source in sources {
-        // Use symlink_metadata to check existence without following symlinks
-        if fs::symlink_metadata(source).is_err() {
-            return Err(WriteOperationError::SourceNotFound {
-                path: crate::wire_paths::engine_text(source),
-            });
-        }
-    }
-    Ok(())
-}
 
 /// Refuses a transfer two of whose top-level items would land under one name:
 /// each one's leaf ([`TransferLeaves::leaf_of`]), the chosen name where there is
@@ -161,93 +150,90 @@ fn file_in_the_way(destination: &Path) -> Option<PathBuf> {
     None
 }
 
+/// [`validate_destination_not_inside_sources`] for a caller with paths only: each source
+/// read here.
 pub(crate) fn validate_destination_not_inside_source(
     sources: &[PathBuf],
     destination: &Path,
 ) -> Result<(), WriteOperationError> {
-    // Canonicalize destination to resolve symlinks and ".." segments that could
-    // bypass a naive starts_with check (like /foo/bar/../foo/sub → /foo/sub).
-    //
-    // Pre-fix this used `unwrap_or_else(|_| destination.to_path_buf())` for
-    // both paths, silently degrading the guard to a naive `starts_with` on
-    // raw inputs whenever canonicalize failed. That's the data-safety bug —
-    // a `dest` that lexically doesn't start with `source` but canonically
-    // does (symlink shenanigans) would pass the check and the copy would
-    // recurse into itself until disk-full. Fail closed instead.
-    let canonical_dest = canonicalize_or_nearest_ancestor(destination).map_err(|e| WriteOperationError::IoError {
+    let entries: Vec<SourceEntry> = sources.iter().map(|source| SourceEntry::read(source)).collect();
+    validate_destination_not_inside_sources(&entries, destination)
+}
+
+/// Refuses a destination that is a source folder or sits inside one, off the start's
+/// own read of each source (`preflight.rs`), so a file source costs nothing more here.
+///
+/// The destination is canonicalized (its missing tail kept, `..` and links resolved),
+/// and each level of it that exists is read for its file identity (device plus node,
+/// links followed). A source folder is inside-or-equal exactly when its own identity is
+/// one of those levels. Identity sees through every spelling a folder has: a link, a
+/// macOS firmlink, a Windows loopback, mapped, or DFS share beside the drive it shows
+/// (#1639), where comparing canonical paths missed the share. A source folder whose
+/// filesystem gives no id (a server answering zero) falls back to that canonical-prefix
+/// comparison.
+///
+/// Fails closed: a destination that can't be resolved, a level that exists but can't be
+/// read, or a source folder that can't be canonicalized refuses the operation. Pre-fix
+/// a failed canonicalize degraded the guard to a naive `starts_with`, and a copy into
+/// its own source recursed until the disk filled.
+pub(crate) fn validate_destination_not_inside_sources<'e>(
+    entries: impl IntoIterator<Item = &'e SourceEntry>,
+    destination: &Path,
+) -> Result<(), WriteOperationError> {
+    let unresolved = |e: std::io::Error| WriteOperationError::IoError {
         path: crate::wire_paths::engine_text(destination),
         message: format!("Couldn't resolve destination path: {e}").into(),
-    })?;
-
-    for source in sources {
-        if source.is_dir() {
-            let canonical_source = source.canonicalize().map_err(|e| WriteOperationError::IoError {
-                path: crate::wire_paths::engine_text(source),
-                message: format!("Couldn't resolve source path: {e}").into(),
-            })?;
-            if canonical_dest.starts_with(&canonical_source) {
-                return Err(WriteOperationError::DestinationInsideSource {
-                    source: crate::wire_paths::engine_text(source),
-                    destination: crate::wire_paths::engine_text(destination),
-                });
+    };
+    let canonical_dest = canonicalize_or_nearest_ancestor(destination).map_err(unresolved)?;
+    // Read once, and only when a folder source needs it.
+    let mut levels: Option<Vec<FileId>> = None;
+    for entry in entries {
+        let Some(followed) = entry.followed().filter(fs::Metadata::is_dir) else {
+            continue;
+        };
+        let inside = match FileId::of(&followed).or_else(|| FileId::at(&entry.path, Follow::Links)) {
+            Some(id) => {
+                if levels.is_none() {
+                    levels = Some(level_identities(&canonical_dest).map_err(unresolved)?);
+                }
+                levels.as_ref().is_some_and(|levels| levels.contains(&id))
             }
+            None => {
+                let canonical_source = entry.path.canonicalize().map_err(|e| WriteOperationError::IoError {
+                    path: crate::wire_paths::engine_text(&entry.path),
+                    message: format!("Couldn't resolve source path: {e}").into(),
+                })?;
+                canonical_dest.starts_with(&canonical_source)
+            }
+        };
+        if inside {
+            return Err(WriteOperationError::DestinationInsideSource {
+                source: crate::wire_paths::engine_text(&entry.path),
+                destination: crate::wire_paths::engine_text(destination),
+            });
         }
-    }
-    // Windows: `canonicalize` leaves a loopback or mapped share (`\\?\UNC\localhost\D$\x`)
-    // apart from the drive path it shows, so the prefix check above can't see `D:/x` →
-    // `//localhost/D$/x/sub`. File identity can (#1639). POSIX `canonicalize` resolves
-    // every alias a path can take, so there the prefix check is the whole answer.
-    if crate::local_disk::CANONICAL_PATHS_MISS_ALIASES
-        && let Some(source) =
-            source_at_or_above_by_identity(sources, &canonical_dest).map_err(|e| WriteOperationError::IoError {
-                path: crate::wire_paths::engine_text(destination),
-                message: format!("Couldn't resolve destination path: {e}").into(),
-            })?
-    {
-        return Err(WriteOperationError::DestinationInsideSource {
-            source: crate::wire_paths::engine_text(source),
-            destination: crate::wire_paths::engine_text(destination),
-        });
     }
     Ok(())
 }
 
-/// The source folder that `destination`, or a folder above it, IS by file identity (volume
-/// serial plus file id, links followed): the one answer that sees through every spelling a
-/// folder has on Windows, a loopback, mapped, or DFS share included. `destination` is the
-/// canonical one, so a `..` never reaches a verbatim open.
-///
-/// A level that doesn't exist yet is skipped (the destination's missing tail), and so is
-/// one, or a source, whose filesystem gives no usable id (a server answering zero): those
-/// can't be told apart, and the prefix check already spoke for them. A level that exists
-/// but can't be opened is the `Err`, so the guard fails closed like its `canonicalize`.
-fn source_at_or_above_by_identity<'a>(
-    sources: &'a [PathBuf],
-    destination: &Path,
-) -> std::io::Result<Option<&'a PathBuf>> {
-    let folders: Vec<(FileId, &PathBuf)> = sources
-        .iter()
-        .filter(|source| source.is_dir())
-        .filter_map(|source| Some((FileId::at(source, Follow::Links)?, source)))
-        .collect();
-    if folders.is_empty() {
-        return Ok(None);
-    }
+/// The file identity of each level of `destination` (canonical) that exists, itself
+/// included. A level that doesn't exist yet (the destination's missing tail) is skipped,
+/// and so is one whose filesystem gives no usable id. A level that exists but can't be
+/// read is the `Err`, so the guard fails closed.
+fn level_identities(destination: &Path) -> std::io::Result<Vec<FileId>> {
+    let mut ids = Vec::new();
     for level in destination.ancestors() {
         if level.as_os_str().is_empty() {
             break;
         }
-        let id = match FileId::read_at(level, Follow::Links) {
-            Ok(Some(id)) => id,
-            Ok(None) => continue,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+        match FileId::read_at(level, Follow::Links) {
+            Ok(Some(id)) => ids.push(id),
+            Ok(None) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
-        };
-        if let Some((_, source)) = folders.iter().find(|(folder, _)| *folder == id) {
-            return Ok(Some(source));
         }
     }
-    Ok(None)
+    Ok(ids)
 }
 
 /// Canonicalizes `path`. When the path doesn't exist yet (the legitimate case for
@@ -473,17 +459,18 @@ pub(crate) fn refuse_if_cant_tell(incoming: &Path, existing: &Path) -> Result<()
 /// that the OS can't tell from it. Two folders merge without a question, so the
 /// conflict flow never gets to ask; and if the two are one folder, the merge walks a
 /// tree into itself (and a cross-FS move then deletes the originals it merged onto).
-pub(crate) fn refuse_merging_what_might_be_itself(
-    sources: &[PathBuf],
+pub(crate) fn refuse_merging_what_might_be_itself<'a>(
+    // The top-level sources that are real folders: a file never merges.
+    folders: impl IntoIterator<Item = &'a Path>,
     destination: &Path,
     leaves: &TransferLeaves,
 ) -> Result<(), WriteOperationError> {
-    for source in sources {
-        // allowed-std-join: the local engine's own disk, the join `move_files_with_progress_inner` makes
+    for source in folders {
+        // allowed-std-join: the local engine's own disk, the join `move_gathered` makes
         let Some(landing) = leaves.leaf_of(source).map(|leaf| destination.join(leaf)) else {
             continue;
         };
-        if is_real_directory(source) && is_real_directory(&landing) {
+        if is_real_directory(&landing) {
             refuse_if_cant_tell(source, &landing)?;
         }
     }
@@ -516,10 +503,11 @@ fn present_id(path: &Path) -> Option<Option<FileId>> {
 /// target is missing. Using it alone for the "does the destination exist?"
 /// gate lets a dangling symlink slip past conflict resolution; the subsequent
 /// write then follows the symlink and either clobbers wherever it points or
-/// surfaces a confusing `ENOENT` from the target's parent. Pair it with
-/// `symlink_metadata` so the gate fires for symlinks (broken or not).
+/// surfaces a confusing `ENOENT` from the target's parent. `symlink_metadata` alone
+/// answers both: whatever `exists()` finds, its own entry `lstat`s too, and a link
+/// (broken or not) answers without its target. One read, asked per item of a move.
 pub(crate) fn path_exists_or_is_symlink(path: &Path) -> bool {
-    path.exists() || fs::symlink_metadata(path).is_ok()
+    fs::symlink_metadata(path).is_ok()
 }
 
 /// Is `path` a directory in its own right, rather than a symlink pointing at
@@ -569,6 +557,21 @@ pub(crate) fn is_same_filesystem(source: &Path, destination: &Path) -> std::io::
         known => known,
     };
     Ok(sameness == Sameness::Same)
+}
+
+/// [`is_same_filesystem`] off a source's pre-flight read (`preflight.rs`) and the destination's
+/// metadata, read once for every source: only a link pays a second read (the comparator
+/// follows it, as `fs::metadata` does), and Windows asks by path, its `Metadata` carrying no
+/// device. A source that isn't there answers `false`.
+pub(crate) fn shares_filesystem(source: &SourceEntry, destination_meta: &fs::Metadata, destination: &Path) -> bool {
+    let Some(source_meta) = source.followed() else {
+        return false;
+    };
+    let sameness = match same_device(&source_meta, destination_meta) {
+        Sameness::Unknown => same_device_at(&source.path, destination),
+        known => known,
+    };
+    sameness == Sameness::Same
 }
 
 #[cfg(test)]

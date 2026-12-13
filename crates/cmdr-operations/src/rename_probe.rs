@@ -10,8 +10,8 @@
 //! - `local_move_start`, of a preview it was handed anyway ([`folders_share_destination_filesystem`]):
 //!   on a yes it frees that preview, so the move never waits on it.
 //!
-//! The answer is a HINT, ❌ never the engine's choice: `move_files_with_progress_inner` still
-//! checks every source (`validation::is_same_filesystem`) and picks the engine from that.
+//! The answer is a HINT, ❌ never the engine's choice: `move_gathered` still checks every
+//! source (`validation::shares_filesystem`, off its pre-flight read) and picks the engine from that.
 //! It's asked of the folders that HOLD the sources, one `stat` each (usually one folder),
 //! so a source that is itself a mount point reads "rename" here and takes `cross_fs` there.
 //! That engine then finds no preview and walks for itself, the fail-closed miss every

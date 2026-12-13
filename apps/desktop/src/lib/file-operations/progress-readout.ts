@@ -117,11 +117,12 @@ export function transferReadout(event: {
  * stage removes the originals one TOP-LEVEL source at a time (`remove_dir_all`
  * takes a whole subtree in one call and reports nothing from inside it), so its
  * denominator is the selection, not the leaf count the copy stage counted.
+ * The start's check of the sources (`preparing`) counts the selection too.
  * Both surfaces that render the readout ask this, so neither can label the same
  * phase differently from the other.
  */
 export function progressCountKind(kind: OpKind, phase: WriteOperationPhase | null): 'files' | 'items' {
-  if (kind === 'trash') return 'items'
+  if (kind === 'trash' || phase === 'preparing') return 'items'
   return kind === 'move' && phase === 'deleting' ? 'items' : 'files'
 }
 

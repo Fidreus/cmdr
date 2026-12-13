@@ -1229,6 +1229,18 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
+  "fileOperations.transferProgress.titleStarting": "Starting…",
+  "@fileOperations.transferProgress.titleStarting": {
+    "description": "Progress-dialog title for the first moment after the user confirms a copy, move, delete, or trash, before the app has set the operation up. With a very large selection (hundreds of thousands of items) this can last a few seconds. A spinner sits under it and nothing else yet. Keep it short and neutral. Keep the trailing ellipsis, like its sibling titles.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.titlePreparing": "Checking the selected items…",
+  "@fileOperations.transferProgress.titlePreparing": {
+    "description": "Progress-dialog title while the app checks each item the user selected, once, before it copies, moves, deletes, or trashes anything: that each one is still there, whether it is a folder, and whether it is Locked. Nothing has been changed yet. A bar under it counts the checked items out of all of them, so on a selection of hundreds of thousands of items it shows real progress. \"Items\" covers both files and folders. Keep the trailing ellipsis, like its sibling titles.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
   "fileOperations.transferProgress.titleRemovingOriginals": "Removing the originals…",
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "description": "Progress-dialog title for the last stage of a move BETWEEN disks, which copies first and only then removes the source files. By this point every file is safely at the destination and what is left is clearing the old copies, which on a big folder takes real time. \"The originals\" are the source files the user asked to move; the word matters, because a title that only said \"Deleting\" over a move would read as the user’s files being destroyed. A move within one disk never shows this (it renames, so there is nothing to clear). Keep the trailing ellipsis, like its sibling titles.",

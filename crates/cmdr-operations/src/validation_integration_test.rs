@@ -87,10 +87,14 @@ fn test_find_unique_name_continues_a_trailing_sequence() {
 // Validation function tests
 // ============================================================================
 
+/// The start's existence check: one read of each source, then the first missing one refused.
+fn validate_sources(sources: &[PathBuf]) -> Result<(), WriteOperationError> {
+    let entries = preflight::read_sources(sources, None)?;
+    preflight::refuse_missing(&entries)
+}
+
 #[test]
 fn test_validate_sources_with_existing_files() {
-    use super::validate_sources;
-
     let temp_dir = create_temp_dir("validate_sources_exist");
     let file1 = temp_dir.join("file1.txt");
     let file2 = temp_dir.join("file2.txt");
@@ -103,8 +107,6 @@ fn test_validate_sources_with_existing_files() {
 
 #[test]
 fn test_validate_sources_with_missing_file() {
-    use super::validate_sources;
-
     let temp_dir = create_temp_dir("validate_sources_missing");
     let file1 = temp_dir.join("exists.txt");
     let file2 = temp_dir.join("missing.txt");
@@ -116,8 +118,6 @@ fn test_validate_sources_with_missing_file() {
 
 #[test]
 fn test_validate_sources_with_symlink() {
-    use super::validate_sources;
-
     let temp_dir = create_temp_dir("validate_sources_symlink");
     let target = temp_dir.join("target.txt");
     let link = temp_dir.join("link");
@@ -131,8 +131,6 @@ fn test_validate_sources_with_symlink() {
 
 #[test]
 fn test_validate_sources_with_broken_symlink() {
-    use super::validate_sources;
-
     let temp_dir = create_temp_dir("validate_sources_broken_symlink");
     let link = temp_dir.join("broken_link");
     cmdr_fs::testing::symlink("/nonexistent/path", &link).unwrap();

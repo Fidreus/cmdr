@@ -152,6 +152,10 @@ pub enum ProgressAxis {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum WriteOperationPhase {
+    /// Checking the top-level sources once before any work (`preflight.rs`): each
+    /// one's existence, kind, device, and Locked flags. `files_done` / `files_total`
+    /// count the sources checked of all of them; no bytes.
+    Preparing,
     /// Scanning source files to calculate total size
     Scanning,
     /// Copying files (for copy and cross-filesystem move)

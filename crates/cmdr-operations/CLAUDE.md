@@ -44,6 +44,8 @@ The full text of each, with its why: DETAILS § "Must-knows, in full".
 - **A drive that LEFT is the mount table's answer**, ❌ never an errno.
 - **Copy reserves `total_bytes`**, ❌ never `dedup_bytes`; NSURL only on a `statvfs` shortfall.
 - **❌ The `types` floor `use`s no sibling.** `LifecycleStatus` is the ONE lifecycle answer.
+- **A local start reads each source ONCE** (`preflight.rs`: cancellable, reporting `Preparing`); ❌ no second per-source
+  pass before the work.
 - **Every preview runs under a `ScanWatchdog`**; whoever settles it CLAIMS the outcome.
 - **A FAILED op is retained out-of-band**; `retain_failure` emits only after the record is GONE.
 

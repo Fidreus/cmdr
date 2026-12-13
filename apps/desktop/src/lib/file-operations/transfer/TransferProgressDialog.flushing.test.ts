@@ -1,6 +1,7 @@
 /**
  * What the dialog says after the bytes are copied, which is the stretch where a
- * bar sitting at 100% would be a lie.
+ * bar sitting at 100% would be a lie, and before the work starts (starting, then
+ * the start's check of the selection), where a scan of zeros would be one.
  *
  * Two phases live here. `Flushing` must surface the honest "Writing the last
  * piece…" label while the backend `fdatasync`s the freshly written destinations
@@ -334,6 +335,55 @@ describe("TransferProgressDialog: a cross-disk move's source sweep", () => {
 
     expect(target.textContent).toContain('Deleting…')
     expect(target.textContent).not.toContain('Removing the originals…')
+    void unmount(component)
+  })
+})
+
+/** The start's one check of the selection (`crates/cmdr-operations/src/preflight.rs`),
+ *  two of five sources checked. */
+function preparingEvent(operationType: DialogOperationType): WriteProgressEvent {
+  return {
+    operationId: 'op-1',
+    operationType,
+    phase: 'preparing',
+    currentFile: null,
+    filesDone: 2,
+    filesTotal: 5,
+    bytesDone: 0,
+    bytesTotal: 0,
+    dirsDone: 0,
+    bytesPerSecond: null,
+    filesPerSecond: null,
+    etaSeconds: null,
+  }
+}
+
+describe('TransferProgressDialog before the work starts', () => {
+  it('says it is starting, not a scan of zeros, until the start command answers', async () => {
+    const { moveFiles } = await import('#lib/tauri-commands/index.js')
+    // At 200,000 paths the answer takes a moment (#1952); this one never comes.
+    vi.mocked(moveFiles).mockReturnValueOnce(new Promise(() => {}))
+    const { component, target } = await mountDialog('move')
+
+    expect(target.textContent).toContain('Starting…')
+    expect(target.textContent).not.toContain('Verifying before move…')
+    expect(target.querySelector('.scan-wait-stats')).toBeNull()
+    void unmount(component)
+  })
+
+  it('counts the checked ITEMS of all of them while the start checks the selection', async () => {
+    const { component, target } = await mountDialog('move')
+    if (!progressCb) throw new Error('subscriber never registered')
+
+    progressCb(preparingEvent('move'))
+    await tick()
+
+    expect(target.textContent).toContain('Checking the selected items…')
+    expect(target.textContent).not.toContain('Starting…')
+    const labels = [...target.querySelectorAll('.bar-label')].map((el) => el.textContent.trim())
+    expect(labels).toEqual(['Items'])
+    const amounts = [...target.querySelectorAll('.amount')].map((el) => el.textContent.trim())
+    expect(amounts).toEqual(['2 / 5'])
     void unmount(component)
   })
 })

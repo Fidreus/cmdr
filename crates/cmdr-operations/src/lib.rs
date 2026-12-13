@@ -137,8 +137,10 @@ mod outage_slot;
 #[cfg(not(target_family = "wasm"))]
 mod overwrite;
 mod placed_entries;
+mod preflight;
 #[cfg(test)]
 mod rename_listing_patch_tests;
+mod source_entry;
 #[cfg(test)]
 mod typed_new_name_tests;
 // The engine half of "paste clipboard content as a file"; its only caller is macOS.
@@ -182,6 +184,10 @@ mod shuttle_support;
 mod source_binding;
 mod source_keys;
 mod sources_gone_slot;
+#[cfg(not(target_family = "wasm"))]
+mod start_clock;
+#[cfg(not(target_family = "wasm"))]
+use start_clock::StartClock;
 mod state;
 mod status_cache;
 mod summary;
@@ -321,7 +327,7 @@ use transfer::volume::{move_volumes_with_progress, move_within_same_volume_with_
 #[cfg(test)]
 use validation::{
     ensure_destination_dir, is_same_filesystem, lands_on_itself, validate_destination_not_inside_source,
-    validate_destination_writable, validate_landings_are_distinct, validate_path_length, validate_sources,
+    validate_destination_writable, validate_landings_are_distinct, validate_path_length,
 };
 
 // ============================================================================
@@ -477,6 +483,9 @@ mod trailing_separator_tests;
 mod own_write_announce_tests;
 #[cfg(test)]
 mod scan_bridge_tests;
+// How long a 200,000-file move takes to start and to cancel (#1952); ignored, run by hand.
+#[cfg(test)]
+mod move_start_scale_tests;
 // A local move that renames in place frees the scan preview it never reads (#1949).
 #[cfg(test)]
 mod rename_preview_tests;

@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::AppPathBuf;
 
 use super::super::event_sinks::{OperationEventSink, SinkDecorator};
-use super::super::queued_sources::local_source_is_gone;
+use super::super::source_entry::SourceEntry;
 use super::super::types::{
     AlreadyGone, SourceItemOutcome, WriteCompleteEvent, WriteOperationType, WriteSourceItemDoneEvent,
 };
@@ -56,9 +56,15 @@ impl GoneSplit {
     }
 }
 
-/// Splits a LOCAL batch, announcing each gone source as it goes.
-pub(crate) fn split_local(events: &dyn OperationEventSink, operation_id: &str, sources: &[PathBuf]) -> GoneSplit {
-    let gone: Vec<bool> = sources.iter().map(|source| local_source_is_gone(source)).collect();
+/// Splits a LOCAL batch, announcing each gone source as it goes. `entries` is the
+/// start's one read of each source (`preflight.rs`), in `sources` order.
+pub(crate) fn split_local(
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    sources: &[PathBuf],
+    entries: &[SourceEntry],
+) -> GoneSplit {
+    let gone: Vec<bool> = entries.iter().map(SourceEntry::is_gone).collect();
     let named = |source: &PathBuf| GoneName {
         shown: crate::wire_paths::engine_text(source),
         name: display_name(source),

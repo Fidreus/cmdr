@@ -292,12 +292,15 @@ async fn move_files_with(
     config: Option<WriteOperationConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
+    // From the frontend's "Starting move operation" line to this one is the IPC hop (#1952).
+    let (received, count) = (std::time::Instant::now(), sources.len());
+    log::debug!("move command: received, paths: {count}");
     // Before `install` there is no engine to start on: refuse, never write.
     let engine = operations().map_err(refuse_not_installed)?;
     // The Move dialog's box: a typed `..` resolves where its probes resolve it.
     let destination = wire_path::transfer_destination(cmdr_fs::volume::DEFAULT_VOLUME_ID, destination).await?;
     let (sources, destination, config) = local_transfer_request(&sources, &destination, config)?;
-
+    log::debug!("move command: paths read in {:.1?}", received.elapsed());
     // Same-`root` local move (the FE uses `move_between_volumes` whenever the
     // source and destination volumes differ), so no ejectable volume here.
     let started = engine
@@ -316,6 +319,7 @@ async fn move_files_with(
             None,
         )
         .await;
+    log::debug!("move command: started {:.1?} after receipt", received.elapsed());
     crate::clipboard::cut_paste::claimed_by_start(started, &sources)
 }
 
@@ -449,6 +453,7 @@ pub async fn start_scan_preview(
     // (`cmdr_fs::os_junk_files`). `None` (a delete) is `Include`.
     os_junk_files: Option<cmdr_fs::os_junk_files::OsJunkFiles>,
 ) -> Result<ScanPreviewStartResult, ScanPreviewRefusal> {
+    let (received, count) = (std::time::Instant::now(), sources.len()); // after the IPC hop (#1952)
     let volume_id = source_volume_id.unwrap_or_else(|| "root".to_string());
     let is_local = volume_id == "root";
     let sources: Vec<AppPathBuf> = sources // a `..` row (a logged sender bug) has nothing to preview
@@ -463,7 +468,7 @@ pub async fn start_scan_preview(
     let Ok(engine) = operations() else {
         return Ok(refuse_scan_preview_not_installed(&*events, preview_id));
     };
-    engine.start_scan_preview(
+    let started = engine.start_scan_preview(
         events,
         preview_id,
         sources,
@@ -472,7 +477,10 @@ pub async fn start_scan_preview(
         progress_interval,
         purpose,
         os_junk_files.unwrap_or_default(),
-    )
+    );
+    let took = received.elapsed();
+    log::debug!("scan preview command: started {took:.1?} after receipt, paths: {count}");
+    started
 }
 
 #[tauri::command]

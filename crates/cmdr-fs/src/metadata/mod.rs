@@ -81,6 +81,13 @@ pub fn removal_lock(path: &Path) -> RemovalLock {
     platform::removal_lock(path)
 }
 
+/// [`removal_lock`] off `path`'s own `lstat`, which the caller already holds: a pass over
+/// 200,000 sources reads each one once, ❌ never again here (#1952). On macOS only an item
+/// whose flags don't decide pays the ACL read.
+pub fn removal_lock_of(path: &Path, lstat: &std::fs::Metadata) -> RemovalLock {
+    platform::removal_lock_of(path, lstat)
+}
+
 /// Opens the folder holding `child` so `child` can leave it: clears its own
 /// `uchg`/`uappnd`, strips its ACL (a `deny delete_child` refuses the unlink),
 /// and adds owner write and search when it lacks them (a `0500` folder refuses

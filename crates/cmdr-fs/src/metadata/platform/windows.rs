@@ -255,6 +255,15 @@ pub(crate) fn removal_lock(path: &Path) -> RemovalLock {
     }
 }
 
+/// [`removal_lock`] off an `lstat` the caller already holds.
+pub(crate) fn removal_lock_of(_path: &Path, lstat: &Metadata) -> RemovalLock {
+    if is_locked_file(lstat) {
+        RemovalLock::Locked
+    } else {
+        RemovalLock::Free
+    }
+}
+
 fn is_locked_file(meta: &Metadata) -> bool {
     meta.is_file() && meta.permissions().readonly()
 }

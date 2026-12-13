@@ -1094,5 +1094,9 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     get operationId(): string | null {
       return operationId
     },
+    /** No id yet (an adopted view always has one): the view says it's starting (#1952). */
+    get starting(): boolean {
+      return operationId === null && adoptedOperationId === null
+    },
   }
 }

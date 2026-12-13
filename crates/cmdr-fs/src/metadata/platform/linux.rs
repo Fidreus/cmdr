@@ -65,6 +65,10 @@ pub(crate) fn removal_lock(_path: &Path) -> RemovalLock {
     RemovalLock::Free
 }
 
+pub(crate) fn removal_lock_of(_path: &Path, _lstat: &Metadata) -> RemovalLock {
+    RemovalLock::Free
+}
+
 /// Linux can't set a creation date (`statx` reads it) and has no user flags.
 pub const LOCAL_DISK_CAPS: MetadataCaps = MetadataCaps {
     stores: MetadataClasses::MODE.union(MetadataClasses::XATTRS),

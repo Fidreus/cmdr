@@ -34,6 +34,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
 
 **Dated records:**
 
+- `move-start-200k-2026-12-13.md`: a same-disk move of 200,000 files, engine start to first rename and a Cancel's
+  landing, before and after the start's passes collapsed into one (#1952), with the per-stage split and the harness to
+  rerun it.
 - `smb-vs-macos-bench-2026-12-03.md`: Cmdr's SMB client against the macOS `smbfs` mount on a QNAP NAS (listing, walking,
   big and small copies both ways, copies within a share, a tree delete), cold, with the harness to rerun it. The one
   source for every public SMB speed claim.

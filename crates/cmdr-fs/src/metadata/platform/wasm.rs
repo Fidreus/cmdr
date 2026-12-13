@@ -78,6 +78,10 @@ pub(crate) fn removal_lock(_path: &Path) -> RemovalLock {
     RemovalLock::Free
 }
 
+pub(crate) fn removal_lock_of(_path: &Path, _lstat: &Metadata) -> RemovalLock {
+    RemovalLock::Free
+}
+
 pub(crate) fn open_parent_folder(_child: &Path) -> ParentOpening {
     ParentOpening::NothingToOpen
 }

@@ -10,12 +10,13 @@
 //! between them, and the conflict-landing and directory-merge helpers both
 //! engines share, live in `move_op` itself.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::super::super::ledger::WrittenFile;
-use super::{MoveTransaction, merge_move_directory, move_resolved_into_place, rename_onto_free_name};
+use super::{MoveSource, MoveTransaction, merge_move_directory, move_resolved_into_place, rename_onto_free_name};
 
 use crate::conflict::{ApplyToAll, IncomingItem, resolve_conflict};
 use crate::durability::flush_touched_directories;
@@ -26,7 +27,7 @@ use crate::state::{OperationIntent, WriteOperationState};
 use crate::transfer_tree::{TreeLanding, TreeOrder, from_sources};
 use crate::types::{
     CancelRollback, SourceItemOutcome, TopLevelSkipped, WriteCancelledEvent, WriteCompleteEvent, WriteOperationConfig,
-    WriteOperationError, WriteOperationPhase, WriteOperationType, WriteSourceItemDoneEvent,
+    WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
 };
 use crate::validation::{is_real_directory, path_exists_or_is_symlink};
 use crate::{journal, journal_search};
@@ -34,11 +35,17 @@ use crate::{journal, journal_search};
 /// `already_in_place` counts the top-level sources the caller dropped as already
 /// living at the destination. They wrote nothing, but the user asked for them,
 /// so they belong in the completion tally.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the start's clock beside the engine's own inputs; a struct would only shuffle them"
+)]
 pub(super) fn move_with_rename(
+    mut clock: crate::StartClock,
     events: &dyn OperationEventSink,
     operation_id: &str,
     state: &Arc<WriteOperationState>,
-    sources: &[PathBuf],
+    // As the pre-flight read them, none already in place (`move_gathered`).
+    moving: &[MoveSource],
     destination: &Path,
     config: &WriteOperationConfig,
     already_in_place: usize,
@@ -59,12 +66,17 @@ pub(super) fn move_with_rename(
         operation_id,
         WriteOperationType::Move,
         state,
-        LockedScan::of_renames(sources, destination, &config.leaves),
+        LockedScan::of_rename_sources(
+            moving.iter().map(|source| (&source.entry, source.lock)),
+            destination,
+            &config.leaves,
+        ),
     ) else {
         return Err(WriteOperationError::Cancelled {
             message: "Operation cancelled by user".into(),
         });
     };
+    clock.lap("the Locked check");
     // A same-FS move is journaled and reversed at TOP-LEVEL granularity (one
     // rename-back takes a whole subtree), so its status counts ITEMS, not leaves.
     // There's no scan to seed it from and the renames are instant, so the totals
@@ -72,13 +84,25 @@ pub(super) fn move_with_rename(
     // row shows no progress, and — because `finalize_op` reads its header
     // aggregates from this cache — a finished move journals `items_done = 0`,
     // which then seeds the inverse operation's `item_count` with a zero.
-    let total_items = sources.len() + already_in_place;
+    let total_items = moving.len() + already_in_place;
+    let sources: Vec<PathBuf> = moving.iter().map(|source| source.entry.path.clone()).collect();
     // The tree is the items themselves, the same unit the status counts: a
-    // rename takes a folder whole and walks nothing (`from_sources`).
+    // rename takes a folder whole and walks nothing (`from_sources`). Each item's
+    // kind comes off its pre-flight read.
+    let folders: HashSet<&Path> = moving
+        .iter()
+        .filter(|source| source.entry.is_real_directory())
+        .map(|source| source.entry.path.as_path())
+        .collect();
     state.transfer_tree.install(
-        from_sources(sources, is_real_directory, &TreeOrder::active(state.scope().host())),
+        from_sources(
+            &sources,
+            |source: &Path| folders.contains(source),
+            &TreeOrder::active(state.scope().host()),
+        ),
         TreeLanding::under_native(destination, &config.leaves),
     );
+    clock.lap("the transfer tree");
     let tree = state.transfer_tree.reporter();
     state.scope().status().update(
         operation_id,
@@ -90,8 +114,9 @@ pub(super) fn move_with_rename(
         0,
     );
 
+    let mut last_progress = crate::rt::now();
     let result: Result<(), WriteOperationError> = (|| {
-        for source in sources {
+        for source in &sources {
             // The cooperative boundary, between items. This is the whole pause
             // story for a rename engine: a `rename(2)` is one syscall, so the
             // item boundary is the only place to park.
@@ -166,7 +191,8 @@ pub(super) fn move_with_rename(
             // When both source and dest are real directories, merge recursively
             // instead of replacing (which would destroy dest-only files). A
             // symlink on either side is a leaf and takes the conflict branch.
-            if is_real_directory(source) && is_real_directory(&dest_path) {
+            // `source_is_dir` is this item's fresh `lstat`, the one the ledger keeps.
+            if source_is_dir && is_real_directory(&dest_path) {
                 // Same-FS merge operates on the original tree directly, so a
                 // skipped child just leaves the source non-empty; no skip-set
                 // bookkeeping is needed (there's no later source-delete phase).
@@ -234,7 +260,7 @@ pub(super) fn move_with_rename(
                         // Skip this file
                         tree.skip_whole(tree.native_source(source));
                         files_skipped += 1;
-                        if is_real_directory(source) {
+                        if source_is_dir {
                             top_level_skipped.folders += 1;
                         } else {
                             top_level_skipped.files += 1;
@@ -306,6 +332,23 @@ pub(super) fn move_with_rename(
                 0,
                 0,
             );
+            // The dialog's count, on the progress interval: 200,000 renames take a while too.
+            if crate::rt::since(last_progress) >= state.progress_interval {
+                state.emit_progress_via_sink(
+                    events,
+                    WriteProgressEvent::new(
+                        operation_id.to_string(),
+                        WriteOperationType::Move,
+                        WriteOperationPhase::Copying,
+                        Some(file_name.to_string_lossy().into_owned()),
+                        files_done + already_in_place,
+                        total_items,
+                        0,
+                        0,
+                    ),
+                );
+                last_progress = crate::rt::now();
+            }
 
             events.emit_source_item_done(WriteSourceItemDoneEvent {
                 operation_id: operation_id.to_string(),
@@ -321,6 +364,7 @@ pub(super) fn move_with_rename(
         }
         Ok(())
     })();
+    clock.lap("the renames");
 
     // Handle cancellation: emit write-cancelled so the frontend can close the dialog.
     // The outer start_write_operation wrapper treats Cancelled as "already handled",

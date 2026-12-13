@@ -859,6 +859,58 @@ async fn a_scanning_transfer_holds_a_quit() {
     .await;
 }
 
+/// A cancel pressed after the walk finished but before the op's task ran is a
+/// cancel: both futures are ready, and an unbiased `select!` picked the walk about
+/// half the time, so the op went on to start the work the person had stopped
+/// (#1952). Rounds, because the coin flip was random.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_beats_a_preview_that_already_finished() {
+    for round in 0..32 {
+        let engine = TestOperations::new();
+        let preview_id = unique("finished-preview");
+        engine
+            .stores()
+            .previews()
+            .settle_preview(&preview_id, ScanOutcome::Complete, None);
+        let op_id = OperationId::from(unique("cancelled-op"));
+        let state = Arc::new(engine.new_operation_state(Duration::from_millis(200)));
+        state.backend_cancel.cancel();
+        let events = Arc::new(CollectorEventSink::new());
+        let (answer_tx, answer_rx) = tokio::sync::oneshot::channel();
+
+        let (id, state_for_op) = (op_id.clone(), Arc::clone(&state));
+        engine.manager().spawn_managed(
+            descriptor_on_lane(&op_id, &unique("lane"), Some(preview_id)),
+            Arc::clone(&state),
+            Box::new(move |ops: crate::Operations| {
+                Box::pin(async move {
+                    let guard = super::manager::ManagedTaskGuard::new(ops.manager(), id.clone());
+                    let wait = super::scan_bridge::await_claimed_preview(
+                        &ops,
+                        &*events,
+                        &id,
+                        WriteOperationType::Copy,
+                        &state_for_op,
+                    )
+                    .await;
+                    let _ = answer_tx.send(wait.stopped());
+                    guard.disarm();
+                    ops.manager().on_settled(&id);
+                })
+            }),
+        );
+
+        let stopped = tokio::time::timeout(WAIT, answer_rx)
+            .await
+            .expect("the wait to answer")
+            .expect("the op to report");
+        assert!(
+            stopped,
+            "round {round}: a cancel already in stops the op before it starts"
+        );
+    }
+}
+
 // ============================================================================
 // Helpers
 // ============================================================================

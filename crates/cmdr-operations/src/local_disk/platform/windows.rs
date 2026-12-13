@@ -123,10 +123,6 @@ pub(crate) const ASKS_ABOUT_LOCKS: bool = true;
 /// the file lives.
 pub(crate) const NTFS_KEEPS_NODE_IDENTITY: bool = true;
 
-/// `canonicalize` leaves a loopback, mapped, or DFS share as `\\?\UNC\…` beside the drive
-/// path it shows (#1639).
-pub(crate) const CANONICAL_PATHS_MISS_ALIASES: bool = true;
-
 pub(crate) fn folder_volume(name: &str, root: PathBuf, host: VolumeHost) -> Arc<dyn Volume> {
     Arc::new(cmdr_local::LocalVolume::local_folder(name, root, host))
 }

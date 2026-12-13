@@ -74,7 +74,8 @@ fn has_counted_totals(phase: WriteOperationPhase) -> bool {
         | WriteOperationPhase::Deleting
         | WriteOperationPhase::Trashing
         | WriteOperationPhase::RollingBack => true,
-        WriteOperationPhase::Scanning
+        WriteOperationPhase::Preparing
+        | WriteOperationPhase::Scanning
         | WriteOperationPhase::FinishingCompression
         | WriteOperationPhase::FinishingTransfer
         | WriteOperationPhase::Flushing => false,

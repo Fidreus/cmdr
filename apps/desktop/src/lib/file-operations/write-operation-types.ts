@@ -54,6 +54,7 @@ export type TransferOperationType = 'copy' | 'move' | 'delete' | 'trash' | 'arch
 
 /** Phase of a write operation. */
 export type WriteOperationPhase =
+  | 'preparing'
   | 'scanning'
   | 'copying'
   | 'compressing'
