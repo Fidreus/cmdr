@@ -976,7 +976,9 @@ flows, `NewFolderDialog`) stay unforced on purpose: they fire after every transf
 MTP folder costs ~17 s. Rationale lives with `refresh_listing` in `src-tauri/src/commands/file_system/listing.rs`.
 
 Same-folder copies top up both pane listings: the focused source pane needs the duplicate's row for inline rename, even
-when its watcher has not delivered the write. Cross-folder copies top up only the destination.
+when its watcher has not delivered the write. Cross-folder copies top up only the destination. A cancel that processed
+no file tops up no source folder (`sourceUnchanged`): nothing left it, and a local re-read is a full listing (6 s at
+200,000 entries, #1978). A move still tops up its destination.
 
 **Explorer store (`explorer-state.svelte.ts`).** Module store owning the dual-pane navigation + UI-chrome state that
 `DualPaneExplorer` used to trap in component closures: `focusedPane`, `leftPaneWidthPercent`, `railFocused`, and the two

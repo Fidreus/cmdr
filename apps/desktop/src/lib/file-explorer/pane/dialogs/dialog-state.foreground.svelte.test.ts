@@ -451,4 +451,14 @@ describe('a view whose pane has moved on since the operation was born', () => {
     expect(rightPane.spies.clearOperationSnapshot).not.toHaveBeenCalled()
     expect(rightPane.spies.selectAll).not.toHaveBeenCalled()
   })
+
+  it('re-reads only the destination after a cancelled move that moved nothing (#1978)', () => {
+    const { dialogs } = makeState()
+    dialogs.startTransferProgress(moveProps())
+    vi.mocked(refreshListing).mockClear()
+
+    dialogs.handleTransferCancelled(0)
+
+    expect(refreshListing).toHaveBeenCalledTimes(1)
+  })
 })

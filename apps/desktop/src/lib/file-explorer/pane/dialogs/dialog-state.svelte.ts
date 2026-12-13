@@ -945,7 +945,8 @@ export function createDialogState(deps: DialogStateDeps) {
         filesNoun: pluralize(filesProcessed, 'file'),
       })
 
-      paneEffects.refreshPanesAfterTransfer()
+      // A cancel that processed no file took nothing out of the source: no re-read there.
+      paneEffects.refreshPanesAfterTransfer({ sourceUnchanged: filesProcessed === 0 })
       paneEffects.adjustSelectionAfterCancel(op)
 
       showTransferProgressDialog = false

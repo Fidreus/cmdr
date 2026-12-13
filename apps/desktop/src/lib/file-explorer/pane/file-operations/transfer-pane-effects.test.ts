@@ -140,6 +140,31 @@ describe('refreshing panes after a transfer', () => {
     expect(refreshListing).toHaveBeenCalledWith('listing-right', false)
   })
 
+  // A cancelled 200,000-file move that moved nothing re-read the whole source
+  // folder (6 s) for no change (#1978). The watcher still covers anything the op did touch.
+  it('skips the source re-read after a cancelled move that moved nothing, and keeps the destination one', () => {
+    const { effects } = makeEffects(BIRTH_FOLDER)
+
+    effects.refreshPanesAfterTransfer({ sourceUnchanged: true })
+
+    expect(vi.mocked(refreshListing).mock.calls).toEqual([['listing-left', false]])
+  })
+
+  it.each(['delete', 'trash'] as const)('re-reads neither pane after a %s that removed nothing', (operationType) => {
+    const right = makePaneRef(BIRTH_FOLDER, 'source-listing')
+    const left = makePaneRef('/Users/me/backup', 'other-listing')
+    const props = { ...moveProps(), operationType }
+    const effects = createTransferPaneEffects(
+      { getLeftPaneRef: () => left.ref, getRightPaneRef: () => right.ref },
+      () => props,
+    )
+
+    effects.refreshPanesAfterTransfer({ sourceUnchanged: true })
+
+    expect(refreshListing).not.toHaveBeenCalled()
+    expect(right.spies.refreshVolumeSpace).toHaveBeenCalled()
+  })
+
   it('is inert once the operation has settled and the slot is empty', () => {
     const { effects, right, settle } = makeEffects(BIRTH_FOLDER)
     settle()

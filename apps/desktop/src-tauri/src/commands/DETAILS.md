@@ -18,7 +18,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `notify_mutation` and a redundant full re-read after every transfer (the FE's `refreshPanesAfterTransfer`) wedges slow
   volumes (MTP 17 s + USB session collision). Forced (⌘R and the MCP `refresh` tool) it always re-reads: `EveryWriter`
   is a claim about the volume's own writes, so on SMB a cached answer to "re-read this" would be a lie. Logs at debug
-  `target: "refresh_listing"` on short-circuit.
+  `target: "refresh_listing"` on short-circuit. The FE skips the top-up entirely where nothing changed: a cancel that
+  processed no file re-reads no source folder (a local re-read is a full listing, 6 s at 200,000 entries, #1978).
   `write_ops.rs`: create, copy, move, delete, trash, scan preview, conflict resolution, synthetic diff helpers.
   `move_rename_probe.rs`: `local_move_is_rename`, the Move dialog's "does this move within the local disk rename?" (#1949), a pass-through to `cmdr_operations`'s `rename_probe.rs` under a 2 s timeout and a `BlockingBudget`; any doubt answers `false`.
   `operations.rs`: the operation manager (list, cancel, pause, resume, reorder, dismiss, retry) and the transfer tree
