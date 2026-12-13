@@ -915,8 +915,8 @@ Pinned by `TransferDialog.test.ts` § "data-scan-state marker" (counting → don
 
 The conflict check uses a reserved spinner slot beside the file count. It appears only after the actual check has run
 for 100 ms, clears immediately on completion or target changes, and never adds a row or shifts the count. The existing
-checking message labels the spinner for assistive technology; the shared spinner honors reduced motion. The debounce
-before a check starts does not count toward the delay.
+checking message labels the spinner for assistive technology and, as its tooltip, for a sighted person wondering what it
+waits on; the shared spinner honors reduced motion. The debounce before a check starts does not count toward the delay.
 
 ### `data-conflict-state` marker on the dialog body
 

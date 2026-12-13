@@ -7,11 +7,14 @@ use cmdr_fs::volume::{ScanConflict, SourceItemInfo, VolumeError};
 
 use super::paths::native_of;
 
-/// The same per-name probe as `LocalPosixVolume`'s: a name under the folder `dest` (an app
-/// path) is a conflict when something answers a stat there (a link followed), so a missing
-/// destination folder reads empty.
+/// The same probe as `LocalPosixVolume`'s: the folder `dest` (an app path) is read once
+/// (`crate::taken_names`), and a name that may be taken there is a conflict when something
+/// answers a stat (a link followed), so a missing destination folder reads empty.
 pub(super) fn conflicts_under(dest: &AppPath, source_items: &[SourceItemInfo]) -> Vec<ScanConflict> {
     let mut conflicts = Vec::new();
+    let taken = native_of(dest).map_or(crate::taken_names::TakenNames::Unknown, |dir| {
+        crate::taken_names::TakenNames::read(&dir)
+    });
     for item in source_items {
         // An item whose name names no child of the destination can't collide: it's refused
         // typed, alone, and logged (a conflict carries no per-item error), and the batch's
@@ -29,6 +32,9 @@ pub(super) fn conflicts_under(dest: &AppPath, source_items: &[SourceItemInfo]) -
                 continue;
             }
         };
+        if !taken.may_hold(&item.name) {
+            continue;
+        }
         let Ok(meta) = native_of(&dest_file).and_then(std::fs::metadata) else {
             continue;
         };

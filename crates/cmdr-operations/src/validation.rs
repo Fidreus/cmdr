@@ -423,6 +423,14 @@ pub(crate) fn lands_on_itself(source: &Path, destination: &Path) -> bool {
     file_sameness(source, destination) == Some(Sameness::Same)
 }
 
+/// The proven id `path` (links followed) has, or `None` when it isn't there or the OS can't
+/// give one. [`lands_on_itself`] for a batch: `lands_on_itself(s, d)` exactly when both ids
+/// are `Some` and equal, so a caller hashes ids instead of pairing every source with every
+/// destination.
+pub(crate) fn proven_id(path: &Path) -> Option<FileId> {
+    present_id(path).flatten()
+}
+
 /// Whether `source` and `destination` (links followed) are one file, `None` when either
 /// isn't there. Read by PATH (`FileId::read_at`), the one reader Windows answers (#1291).
 /// `Unknown` is two existing paths the OS can't tell apart. Where the ids can't say, a

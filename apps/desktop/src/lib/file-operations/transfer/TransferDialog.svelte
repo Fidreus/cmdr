@@ -1079,7 +1079,12 @@
                 <span class="scan-label">{t('fileOperations.transferDialog.scanFile', { count: shownFiles })}</span>
                 <span class="conflict-check-status">
                     {#if isCheckingConflicts && showConflictSpinner}
-                        <Spinner size="sm" label={tString('fileOperations.transferDialog.checkingConflicts')} />
+                        <span
+                            class="conflict-check-spinner"
+                            use:tooltip={{ text: tString('fileOperations.transferDialog.checkingConflicts') }}
+                        >
+                            <Spinner size="sm" label={tString('fileOperations.transferDialog.checkingConflicts')} />
+                        </span>
                     {/if}
                 </span>
             </div>
@@ -1383,6 +1388,10 @@
         width: 12px;
         height: 12px;
         flex: 0 0 auto;
+    }
+
+    .conflict-check-spinner {
+        display: inline-flex;
     }
 
     /* Keeps the pending spinner on the label's baseline row inside the confirm

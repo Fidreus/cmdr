@@ -602,6 +602,71 @@ async fn a_conflict_scan_names_each_taken_name_with_both_sides() {
     assert_eq!(existing_conflict.source_modified, Some(1_700_000_000));
 }
 
+/// The scan reads the destination once and stats only the names it may hold, so it must
+/// still answer what a stat answers: a case- or form-differing name is taken exactly when
+/// THIS filesystem resolves it to the existing entry (true on a default APFS, false on a
+/// case-sensitive one or Linux ext4), and a name the listing can't show (none here) never
+/// slips through. The expectation comes from the filesystem itself, so the cell holds on both.
+#[tokio::test]
+async fn a_conflict_scan_finds_a_differently_spelled_name_exactly_when_the_filesystem_does() {
+    let test_dir = AppTestDir::new("conflicts_spelling_test");
+    let dir = test_dir.native();
+    std::fs::write(dir.join("readme.txt"), "x").unwrap();
+    std::fs::write(dir.join("cafe\u{301}.txt"), "x").unwrap();
+    let volume = volume_at(&test_dir);
+
+    let asked = ["README.TXT", "caf\u{e9}.txt", "unrelated.txt"];
+    let source_items: Vec<SourceItemInfo> = asked.iter().map(|name| item(name, 1, None)).collect();
+    let conflicts = volume
+        .scan_for_conflicts(&source_items, &at(&volume, ""))
+        .await
+        .unwrap();
+
+    let found: Vec<&str> = conflicts.iter().map(|c| c.source_path.as_str()).collect();
+    let expected: Vec<&str> = asked
+        .into_iter()
+        .filter(|name| std::fs::metadata(dir.join(name)).is_ok())
+        .collect();
+    assert_eq!(found, expected);
+}
+
+#[tokio::test]
+async fn a_conflict_scan_into_a_missing_folder_finds_none() {
+    let test_dir = AppTestDir::new("conflicts_missing_test");
+    let volume = volume_at(&test_dir);
+
+    let conflicts = volume
+        .scan_for_conflicts(&[item("a.txt", 1, None)], &at(&volume, "not-there"))
+        .await
+        .unwrap();
+    assert!(conflicts.is_empty());
+}
+
+/// A folder this user may enter but not list (`--x`) still answers per name: the scan
+/// falls back to one stat per source, as it did before it read the folder first.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_conflict_scan_into_a_folder_it_cannot_list_still_finds_the_clash() {
+    use std::os::unix::fs::PermissionsExt;
+    let test_dir = AppTestDir::new("conflicts_unlistable_test");
+    let inbox = test_dir.native().join("inbox");
+    std::fs::create_dir(&inbox).unwrap();
+    std::fs::write(inbox.join("taken.txt"), "x").unwrap();
+    std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o311)).unwrap();
+    let volume = volume_at(&test_dir);
+
+    let conflicts = volume
+        .scan_for_conflicts(
+            &[item("taken.txt", 1, None), item("free.txt", 1, None)],
+            &at(&volume, "inbox"),
+        )
+        .await;
+    std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let found: Vec<String> = conflicts.unwrap().into_iter().map(|c| c.source_path).collect();
+    assert_eq!(found, ["taken.txt"]);
+}
+
 // ── Space and listing progress ────────────────────────────────────────
 
 #[tokio::test]

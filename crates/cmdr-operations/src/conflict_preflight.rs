@@ -26,7 +26,7 @@ use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::{ScanConflict, Volume, VolumeError};
 
 use super::host::{EngineHost, UnregisteredVolume};
-use super::routing::{resolve_dest_path, transfer_would_land_on_its_source};
+use super::routing::{landings_on_a_source, resolve_dest_path};
 
 /// Why a pre-flight scan or a conflict check couldn't answer.
 ///
@@ -199,7 +199,7 @@ impl crate::Operations {
         // name is one collision, ❌ never two rows for one file.
         let source_paths = source_paths.map(super::wire_paths::distinct_sources);
         let distinct_names = super::wire_paths::first_appearances(source_items.iter().map(|item| item.name.clone()));
-        let mut source_items: Vec<cmdr_fs::volume::SourceItemInfo> =
+        let source_items: Vec<cmdr_fs::volume::SourceItemInfo> =
             super::wire_paths::at_positions(source_items, &distinct_names)
                 .into_iter()
                 .map(|item| cmdr_fs::volume::SourceItemInfo {
@@ -210,21 +210,17 @@ impl crate::Operations {
                 })
                 .collect();
 
-        // The source side of the self-collision filter below. Both halves come from
-        // the same resolve the batch stat pays for, and it stays `None` when the
-        // caller sent no source volume: the filter is then inert and the scan keeps
-        // its name-only behavior.
+        // The source volume, resolved up front: the self-collision filter and the
+        // source stats below both read through it. It stays `None` when the caller
+        // sent no source volume: the filter is then inert and the scan keeps its
+        // name-only behavior.
         let mut resolved_source: Option<(Arc<dyn Volume>, Vec<AppPathBuf>)> = None;
-
-        // Resolve real per-item types and sizes from the source volume when the
-        // caller supplied it. One `get_metadata` per top-level path, O(top-level
-        // items) and never recursive. `resolve_source` routes an archive-inner
-        // source through its ArchiveVolume.
+        let mut stat_volume_id: Option<String> = None;
         if let (Some(src_volume_id), Some(paths)) = (source_volume_id, source_paths) {
             let first = paths.first().cloned();
             // The listing cache keys a pane by the caller's volume id, which the
             // resolve below moves; the stat leg asks the cache with it.
-            let stat_volume_id = src_volume_id.clone();
+            stat_volume_id = Some(src_volume_id.clone());
             let resolving = self.clone();
             let resolved = unless_cancelled(
                 &cancel,
@@ -245,63 +241,15 @@ impl crate::Operations {
                 return Err(VolumeScanError::Cancelled);
             }
             if let Ok(Some((src_volume, _))) = resolved {
-                resolved_source = Some((Arc::clone(&src_volume), paths.clone()));
-                // A sub-budget, because this leg is OPTIONAL (see the fallback
-                // below) and the destination scan after it is not. Detached (see
-                // `timeout_detached`): the stats reach the source device, so the
-                // deadline must not drop them mid-request.
-                let single_source = (paths.len() == 1).then(|| paths[0].clone());
-                let stat_deadline = deadline.fraction(SOURCE_STAT_BUDGET_DIVISOR);
-                let stating = self.clone();
-                // The detached task gets the token too: a cancel stops it issuing
-                // stats, ❌ not only this wait (200,000 of them ran on, #1950).
-                let stat_cancel = cancel.clone();
-                let stats = unless_cancelled(
-                    &cancel,
-                    timeout_detached_within(
-                        &stat_deadline,
-                        || VolumeScanError::TimedOut,
-                        |detail| VolumeScanError::Unexpected { detail },
-                        async move {
-                            Ok::<_, VolumeScanError>(
-                                stat_source_paths(
-                                    stating.host().listings(),
-                                    &src_volume,
-                                    &stat_volume_id,
-                                    &paths,
-                                    stat_cancel,
-                                )
-                                .await,
-                            )
-                        },
-                    ),
-                )
-                .await;
-                match stats {
-                    Ok(stats) => merge_source_types_from_stats(&mut source_items, &stats, single_source.as_deref()),
-                    Err(VolumeScanError::Cancelled) => {
-                        log_cancelled(&deadline);
-                        return Err(VolumeScanError::Cancelled);
-                    }
-                    // A source-side stat that doesn't come back is non-fatal: fall
-                    // back to the name-only items the caller sent. Conflict
-                    // detection still works by name; only the dir/size hints
-                    // degrade, so the check can still answer.
-                    Err(e) => {
-                        log::debug!(
-                            target: CONFLICT_LOG_TARGET,
-                            "source stats unavailable after {:.1}s of their {:.1}s share, using name-only items: {}",
-                            stat_deadline.elapsed().as_secs_f64(),
-                            stat_deadline.total().as_secs_f64(),
-                            LogError(&e)
-                        );
-                    }
-                }
+                resolved_source = Some((src_volume, paths));
             }
         }
 
-        // Run conflict scan (now async), detached so the destination device isn't
-        // left mid-transaction if the scan overruns.
+        // The destination first, with the caller's name-only items, detached so the
+        // destination device isn't left mid-transaction if the scan overruns. It
+        // answers by name alone (the items' kind and size only ride along into each
+        // collision), so the source side is read afterwards, for the collisions only:
+        // a 200,000-item paste into an empty folder stats no source at all.
         let dest_volume = Arc::clone(&volume);
         let found = unless_cancelled(
             &cancel,
@@ -318,24 +266,118 @@ impl crate::Operations {
             ),
         )
         .await;
-        match found {
-            Ok(conflicts) => {
-                let total = conflicts.len();
-                let conflicts = drop_self_collisions(conflicts, resolved_source.as_ref(), &dest_volume);
-                log::debug!(
-                    target: CONFLICT_LOG_TARGET,
-                    "found {} collision(s) in {:.1}s, {} of them the sources themselves",
-                    total,
-                    deadline.elapsed().as_secs_f64(),
-                    total - conflicts.len()
-                );
-                Ok(conflicts)
-            }
+        let mut conflicts = match found {
+            Ok(conflicts) => conflicts,
             Err(e) => {
                 log_conflict_outcome(&deadline, "couldn't read the destination", &e);
-                Err(e)
+                return Err(e);
+            }
+        };
+
+        if let (false, Some((src_volume, paths)), Some(stat_volume_id)) =
+            (conflicts.is_empty(), resolved_source.as_ref(), stat_volume_id)
+        {
+            self.correct_source_sides(&deadline, &cancel, src_volume, &stat_volume_id, paths, &mut conflicts)
+                .await?;
+        }
+
+        let total = conflicts.len();
+        // Off the async workers: the local arm stats every source once.
+        let conflicts = match resolved_source {
+            Some(source) if total > 0 => {
+                let dest = Arc::clone(&dest_volume);
+                self.host()
+                    .runtime()
+                    .spawn_blocking(move || drop_self_collisions(conflicts, Some(&source), &dest))
+                    .await
+                    .map_err(|e| VolumeScanError::Unexpected { detail: e.to_string() })?
+            }
+            _ => conflicts,
+        };
+        log::debug!(
+            target: CONFLICT_LOG_TARGET,
+            "found {} collision(s) in {:.1}s, {} of them the sources themselves",
+            total,
+            deadline.elapsed().as_secs_f64(),
+            total - conflicts.len()
+        );
+        Ok(conflicts)
+    }
+
+    /// Overlays the real kind and size of each COLLIDING source onto its collision,
+    /// read from the source volume: from a watched pane's listing where one holds
+    /// it, else one `get_metadata` per path, never recursive. Only the paths whose
+    /// name collided are read, so the leg costs O(collisions), ❌ never O(sources).
+    ///
+    /// OPTIONAL, so it runs on a sub-budget, and a leg that doesn't come back leaves
+    /// the caller's values in place: detection already happened by name, only the
+    /// dir/size hints degrade. Detached (see `timeout_detached`): the stats reach the
+    /// source device, so the deadline must not drop them mid-request.
+    async fn correct_source_sides(
+        &self,
+        deadline: &Deadline,
+        cancel: &CancellationToken,
+        src_volume: &Arc<dyn Volume>,
+        stat_volume_id: &str,
+        paths: &[AppPathBuf],
+        conflicts: &mut [ScanConflict],
+    ) -> Result<(), VolumeScanError> {
+        // One explicit target name may differ from its source's basename: that one
+        // source is read whatever it's called (`merge_source_sides_from_stats`).
+        let single_source = (paths.len() == 1).then(|| paths[0].clone());
+        let colliding: std::collections::HashSet<&str> = conflicts.iter().map(|c| c.source_path.as_str()).collect();
+        let wanted: Vec<AppPathBuf> = paths
+            .iter()
+            .filter(|path| {
+                single_source.is_some() || path.file_name().is_some_and(|name| colliding.contains(&*name.wire()))
+            })
+            .cloned()
+            .collect();
+        let stat_deadline = deadline.fraction(SOURCE_STAT_BUDGET_DIVISOR);
+        let stating = self.clone();
+        let src_volume = Arc::clone(src_volume);
+        let stat_volume_id = stat_volume_id.to_owned();
+        // The detached task gets the token too: a cancel stops it issuing stats, ❌ not
+        // only this wait (200,000 of them ran on, #1950).
+        let stat_cancel = cancel.clone();
+        let stats = unless_cancelled(
+            cancel,
+            timeout_detached_within(
+                &stat_deadline,
+                || VolumeScanError::TimedOut,
+                |detail| VolumeScanError::Unexpected { detail },
+                async move {
+                    Ok::<_, VolumeScanError>(
+                        stat_source_paths(
+                            stating.host().listings(),
+                            &src_volume,
+                            &stat_volume_id,
+                            &wanted,
+                            stat_cancel,
+                        )
+                        .await,
+                    )
+                },
+            ),
+        )
+        .await;
+        match stats {
+            Ok(stats) => merge_source_sides_from_stats(conflicts, &stats, single_source.as_deref()),
+            Err(VolumeScanError::Cancelled) => {
+                log_cancelled(deadline);
+                return Err(VolumeScanError::Cancelled);
+            }
+            Err(e) => {
+                log::debug!(
+                    target: CONFLICT_LOG_TARGET,
+                    "source stats unavailable after {:.1}s of their {:.1}s share, keeping the caller's kinds and sizes: {}",
+                    stat_deadline.elapsed().as_secs_f64(),
+                    stat_deadline.total().as_secs_f64(),
+                    LogError(&e)
+                );
             }
         }
+        Ok(())
     }
 }
 
@@ -345,15 +387,15 @@ impl crate::Operations {
 /// The per-backend `scan_for_conflicts` can't do this: it gets `SourceItemInfo`,
 /// a name and a size with no source path in it, so widening it would mean
 /// touching three backends and every test double for a question one place can
-/// answer. `transfer_would_land_on_its_source` is that one place, and it gives
+/// answer. `routing::landings_on_a_source` is that one place, and it gives
 /// the answer the engine that will actually run gives.
 ///
 /// Every source is tried against every collision, rather than paired by the name
 /// each collision carries. Identity is what the engines redirect on, and a batch
 /// whose sources share a basename lands in ONE redirected destination, so a
 /// collision is gone the moment ANY source turns out to be the item sitting
-/// there. The cost is bounded by `max_conflicts` (100 by default) times the
-/// batch, and the expensive `dev+ino` arm only runs when both sides are local.
+/// there. `landings_on_a_source` answers that by hashing each side once, so it
+/// costs O(collisions + sources), ❌ never their product.
 fn drop_self_collisions(
     conflicts: Vec<ScanConflict>,
     resolved_source: Option<&(Arc<dyn Volume>, Vec<AppPathBuf>)>,
@@ -362,19 +404,24 @@ fn drop_self_collisions(
     let Some((source_volume, source_paths)) = resolved_source else {
         return conflicts;
     };
+    // The backend built each row's path: read it as a listed row, so a POSIX server's
+    // `a\b.txt` is one name on Windows. A row no typed reading takes (a `..`) is no
+    // source, so its collision stays.
+    let dest_paths: Vec<Option<AppPathBuf>> = conflicts
+        .iter()
+        .map(|conflict| {
+            AppPath::from_listed_row(&conflict.dest_path)
+                .ok()
+                .map(std::borrow::Cow::into_owned)
+        })
+        .collect();
+    let readable: Vec<&AppPath> = dest_paths.iter().flatten().map(AppPathBuf::as_app_path).collect();
+    let mut lands_on_a_source = landings_on_a_source(source_volume, source_paths, dest_volume, &readable).into_iter();
     conflicts
         .into_iter()
-        .filter(|conflict| {
-            // The backend built this row's path: read it as a listed row, so a POSIX
-            // server's `a\b.txt` is one name on Windows. A row no typed reading takes
-            // (a `..`) is no source, so its collision stays.
-            let Ok(dest_path) = AppPath::from_listed_row(&conflict.dest_path) else {
-                return true;
-            };
-            !source_paths.iter().any(|source_path| {
-                transfer_would_land_on_its_source(source_volume, source_path, dest_volume, &dest_path)
-            })
-        })
+        .zip(dest_paths)
+        .filter(|(_, dest_path)| dest_path.is_none() || !lands_on_a_source.next().unwrap_or(false))
+        .map(|(conflict, _)| conflict)
         .collect()
 }
 
@@ -504,15 +551,16 @@ fn stats_from_watched_panes(
 }
 
 /// Overlays authoritative `is_directory` + `size` from the source-volume stats
-/// onto the caller-supplied `source_items`, matched by base filename.
+/// onto each collision's source side, matched by base filename.
 ///
 /// The match key is the path's final component, which is exactly the `name`
-/// the FE derives for each `SourceItemInput`. An item with no stat hit keeps
-/// the values the caller sent (the safe fallback). A directory keeps the
-/// caller's `size` too: a directory's conflict-UI size is meaningless and the
-/// dir-dir case never renders one.
-fn merge_source_types_from_stats(
-    source_items: &mut [cmdr_fs::volume::SourceItemInfo],
+/// the FE derives for each `SourceItemInput` and the backend echoes as the
+/// collision's `source_path`. A collision with no stat hit keeps the values the
+/// caller sent (the safe fallback). A directory keeps the caller's `size` too: a
+/// directory's conflict-UI size is meaningless and the dir-dir case never
+/// renders one.
+fn merge_source_sides_from_stats(
+    conflicts: &mut [ScanConflict],
     stats: &[(AppPathBuf, FileEntry)],
     single_source: Option<&AppPath>,
 ) {
@@ -524,15 +572,15 @@ fn merge_source_types_from_stats(
     // One explicit target name may differ from its original source basename.
     // Bind that alias by the actual stat path, never by a guessed filename.
     let bound_entry = single_source
-        .filter(|_| source_items.len() == 1)
+        .filter(|_| conflicts.len() == 1)
         .and_then(|source| stats.iter().find(|(path, _)| path == source).map(|(_, entry)| entry));
-    for item in source_items.iter_mut() {
-        if let Some(entry) = bound_entry.or_else(|| by_name.get(item.name.as_str()).copied()) {
-            item.is_directory = entry.is_directory;
+    for conflict in conflicts.iter_mut() {
+        if let Some(entry) = bound_entry.or_else(|| by_name.get(conflict.source_path.as_str()).copied()) {
+            conflict.source_is_directory = entry.is_directory;
             if !entry.is_directory
                 && let Some(size) = entry.size
             {
-                item.size = size;
+                conflict.source_size = size;
             }
         }
     }

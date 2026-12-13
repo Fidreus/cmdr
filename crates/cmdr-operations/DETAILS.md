@@ -2403,27 +2403,37 @@ source batch stat, and the destination scan can each reach a device that has sto
 LEFT of `deadline` rather than a fresh timeout, because four legs with their own timeouts add up to a promise nobody
 wrote down.
 
+**The destination answers first, by name; the source is read only for what collided.** A backend matches names alone (an
+item's kind and size only ride into its collision), so the check scans the destination with the caller's name-only
+items, then reads the source side of each COLLISION (`correct_source_sides`). A paste into a folder holding none of its
+names reads no source at all: 200,000 items into an empty folder answer in 175 ms in a release build, where stating
+every source first took 2.6 s and the 20-clash case 19.5 s (`crates/cmdr-operations/examples/conflict_check_bench.rs`,
+macOS 27.2 APFS, 2026-12-13, no pane holding the source).
+
 **The optional source-stat leg gets a sub-budget, never the whole deadline.** When `source_volume_id` + `source_paths`
-are supplied, `stat_source_paths` resolves each item's real `is_directory` + size. A watched pane listing answers first
-(`Listings::authoritative_listing`, one lookup per parent folder), because a paste's sources almost always sit in a
-folder a pane shows and a stat isn't always cheap: MTP lists the whole parent per stat, so 16 concurrent stats of a
-101-photo paste queued sixteen 818-entry listings of `/DCIM/Camera` (`ERR-44S2Q`). The rest take one
-`Volume::get_metadata` per top-level path, `SOURCE_STAT_CONCURRENCY` (16) in flight, strictly O(top-level items) and
-never a subtree walk. ❌ Don't swap this back to `scan_for_copy_batch`: a batch of exactly one path takes a fast path
-straight into `scan_recursive` on SMB and SFTP, so a single directory source would walk its whole subtree (a 119k-file
-folder ate the entire 30 s check budget, `ERR-AYVM4`). This leg runs on `deadline.fraction(SOURCE_STAT_BUDGET_DIVISOR)`
-(3, so it gets 10 s of a 30 s budget) because its failure is non-fatal — a fallback to the FE's name-only items — while
-the destination scan after it is not: sharing one deadline would let a wedged source spend everything, so the
-destination scan then fails instantly and the user reads a timeout blamed on a device the check never asked.
-`merge_source_types_from_stats` folds the stats over the name-only placeholders so dir-vs-dir collisions classify as
-silent merges; back-compatible when the caller omits the source volume. For a single named transfer it binds the
-destination-name hint to the explicit original source path, taking type and size from that source's stat; batch hints
-match by basename. The destination leaf contract: `src/transfer/DETAILS.md` § "Named destinations".
+are supplied and something collided, `stat_source_paths` resolves each colliding source's real `is_directory` + size. A
+watched pane listing answers first (`Listings::authoritative_listing`, one lookup per parent folder), because a paste's
+sources almost always sit in a folder a pane shows and a stat isn't always cheap: MTP lists the whole parent per stat,
+so 16 concurrent stats of a 101-photo paste queued sixteen 818-entry listings of `/DCIM/Camera` (`ERR-44S2Q`). The rest
+take one `Volume::get_metadata` per top-level path, `SOURCE_STAT_CONCURRENCY` (16) in flight, strictly O(top-level
+items) and never a subtree walk. ❌ Don't swap this back to `scan_for_copy_batch`: a batch of exactly one path takes a
+fast path straight into `scan_recursive` on SMB and SFTP, so a single directory source would walk its whole subtree (a
+119k-file folder ate the entire 30 s check budget, `ERR-AYVM4`). This leg runs on
+`deadline.fraction(SOURCE_STAT_BUDGET_DIVISOR)` (3, so it gets 10 s of a 30 s budget) because its failure is non-fatal —
+a fallback to the FE's name-only items — while the destination scan is not: sharing one deadline would let a wedged
+source spend everything (when it ran first, the destination scan then failed instantly and the user read a timeout
+blamed on a device the check never asked). `merge_source_sides_from_stats` folds the stats over each collision's source
+side so dir-vs-dir collisions classify as silent merges; back-compatible when the caller omits the source volume. For a
+single named transfer it binds the destination-name hint to the explicit original source path, taking type and size from
+that source's stat; batch hints match by basename. The destination leaf contract: `src/transfer/DETAILS.md` § "Named
+destinations".
 
 **`drop_self_collisions` removes the collisions naming a source itself**, so a same-folder paste (a duplicate, which
 both engines auto-rename silently instead of asking about) doesn't announce every item as its own conflict. It answers
-with `transfer_would_land_on_its_source`, the engines' own predicate, which is what keeps the dialog and the write
-agreeing about which clashes are real (canonical: `src/transfer/DETAILS.md` § "Self-collision (duplicating in place)").
+with `routing::landings_on_a_source`, the engines' own predicate batched by hashing each side's identity once (❌ never
+pairing every source with every clash: 20 clashes against 200,000 sources took 19.5 s, 100,000 never finished), off the
+async workers, which is what keeps the dialog and the write agreeing about which clashes are real (canonical:
+`src/transfer/DETAILS.md` § "Self-collision (duplicating in place)").
 
 ## Routing a transfer
 

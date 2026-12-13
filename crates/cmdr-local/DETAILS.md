@@ -593,6 +593,20 @@ cross to the OS once per call.
   the dialog every other answer. A name holding escape code points (a literal plane-16 name) is one plain name, checked
   by today's text join.
 
+## The conflict scan
+
+- **Decision**: `scan_for_conflicts` reads the destination folder ONCE (`taken_names.rs`) and stats only the source
+  names whose `name_fold::collision_candidate_key` the folder holds; both siblings do. **Why**: one stat per source made
+  a 200,000-item paste into an EMPTY folder cost 528 ms in a release build (10.5 s in a dev build, David's QA); the read
+  answers it in 12 ms, and a 200,000-entry destination with 100,000 clashes in 489 ms
+  (`crates/cmdr-local/examples/conflict_bench.rs`, macOS 27.2 APFS, 2026-12-13).
+- The candidate key is looser than any filesystem's rule (case with full folds, Unicode and compatibility forms,
+  accents, trailing dots and spaces), and the stat still confirms every hit, so the answer is the per-name probe's on
+  every volume: a case-sensitive APFS keeps `Foo` and `foo` apart because the stat of `Foo` misses. A name with a `~` is
+  always stated (a FAT or NTFS short name resolves but never lists). A folder it can't list (`--x`, a listing that
+  stops) falls back to stating every name; a missing one holds nothing. Pinned by `local_volume_test.rs` § "The conflict
+  scan".
+
 ## Landing a link
 
 `read_link_target` and `create_symlink` are the local half of `Volume`'s link seam, and they store and read a target

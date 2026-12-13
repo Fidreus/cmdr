@@ -605,7 +605,8 @@ impl Volume for LocalWindowsVolume {
         }))
     }
 
-    /// The same per-name probe as `LocalPosixVolume`'s (`scan.rs`).
+    /// The same probe as `LocalPosixVolume`'s (`scan.rs`): one read of the folder, then a stat
+    /// per name that may be taken.
     fn scan_for_conflicts<'a>(
         &'a self,
         source_items: &'a [SourceItemInfo],

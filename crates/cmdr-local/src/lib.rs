@@ -76,6 +76,7 @@ mod item_metadata;
 mod platform;
 mod rename;
 mod streams;
+mod taken_names;
 
 // This OS's local volume (`LocalPosixVolume` or `LocalWindowsVolume`) and the no-replace
 // rename; `platform/mod.rs` picks them.

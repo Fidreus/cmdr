@@ -1608,8 +1608,9 @@ three stores' schema-mismatch wipes call it too.
 - **What spelling a NEW name takes, and whether a look-alike needs a listing to find.** The trait names both facts
   (`Volume::composes_new_names`, read through the provided `spell_new_name`;
   `Volume::matches_names_in_any_unicode_form`), `name_fold` holds the two comparisons (`composed`,
-  `differ_only_in_form`), and the app decides which writes create a name and which address an existing entry
-  (`crates/cmdr-operations/DETAILS.md` § "Look-alike names").
+  `differ_only_in_form`) plus `collision_candidate_key`, a deliberately loose filter whose hits a caller confirms on the
+  volume (the local conflict scan, `crates/cmdr-local/DETAILS.md` § "The conflict scan"), and the app decides which
+  writes create a name and which address an existing entry (`crates/cmdr-operations/DETAILS.md` § "Look-alike names").
 - **`icons/per_path.rs`'s custom-folder-icon half**, the NSWorkspace fetch, and the icon disk cache.
 - **The scratch-visibility settings** (`advanced.showStagingTempFiles`, `advanced.showSafeSaveFiles`) and the listing
   read-path filter over them. "Is this ours, and does a live operation own it?" is vocabulary; "does the user see it?"

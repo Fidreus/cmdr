@@ -68,8 +68,10 @@ impl LocalPosixVolume {
         })
     }
 
-    /// Stats each source's name under `dest_path` and reports the ones already
-    /// taken, with both sides' size, mtime, and kind for the conflict dialog.
+    /// Reports the source names already taken under `dest_path`, with both sides' size,
+    /// mtime, and kind for the conflict dialog. The folder is read once
+    /// (`crate::taken_names`) and only a name that may be taken is stated, so an empty or
+    /// small destination answers in milliseconds whatever the batch size.
     pub(super) fn scan_for_conflicts_impl<'a>(
         &'a self,
         source_items: &'a [SourceItemInfo],
@@ -81,6 +83,7 @@ impl LocalPosixVolume {
             let dest = dest?;
             spawn_blocking(move || {
                 let mut conflicts = Vec::new();
+                let taken = crate::taken_names::TakenNames::read(dest.os());
 
                 for item in &source_items {
                     // ❗ One plain name, the item refused typed otherwise: `Path::join` of `..`
@@ -93,6 +96,9 @@ impl LocalPosixVolume {
                     if let Err(refused) = AppName::from_app_spelling(&shown_name(&item.name)) {
                         let refused = VolumeError::from(refused);
                         log::warn!("scan_for_conflicts: skipping a source name: {}", LogError(&refused));
+                        continue;
+                    }
+                    if !taken.may_hold(&item.name) {
                         continue;
                     }
                     let Some((dest_file_path, row)) = dest.named_child(&item.name) else {

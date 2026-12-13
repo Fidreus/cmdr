@@ -95,9 +95,9 @@ fn validate_leaves_for_route(
     )
 }
 
-/// Whether transferring `source_path` to `dest_path` would land it on that very
-/// item, which both engines answer by duplicating rather than by asking
-/// (`transfer/DETAILS.md` § "Self-collision (duplicating in place)").
+/// For each of `dest_paths`, whether transferring ANY of `source_paths` would land
+/// on that very item, which both engines answer by duplicating rather than by
+/// asking (`transfer/DETAILS.md` § "Self-collision (duplicating in place)").
 ///
 /// The pre-flight conflict scan asks this AHEAD of the engines, so it has to
 /// give the answer the engine that will actually run gives, and the two engines
@@ -111,28 +111,59 @@ fn validate_leaves_for_route(
 /// Answering it here rather than in each backend's `scan_for_conflicts` is what
 /// keeps `SourceItemInfo` a name-and-size DTO with no source path in it.
 ///
+/// ❗ Batched by hashing each side's identity once (`validation::proven_id`,
+/// `same_item_key`), ❌ never by pairing: 20 clashes against a 200,000-file
+/// selection paired took 19.5 s, and 100,000 clashes never finished. It reads no
+/// source when no destination has an id, so a scan that found nothing pays nothing.
+///
 /// The local arm anchors both sides the way that fork does: `join` for the
 /// source (an absolute clipboard path wins over the volume root) and
 /// `root_anchored` for the destination (idempotent, so an already-absolute
-/// listing path passes through).
-pub(crate) fn transfer_would_land_on_its_source(
+/// listing path passes through). A path with no native spelling never reaches
+/// the native engines (their start refuses it, `wire_paths::start_native`), so
+/// nothing lands on or from it.
+pub(crate) fn landings_on_a_source(
     source_volume: &Arc<dyn Volume>,
-    source_path: &AppPath,
+    source_paths: &[AppPathBuf],
     dest_volume: &Arc<dyn Volume>,
-    dest_path: &AppPath,
-) -> bool {
+    dest_paths: &[&AppPath],
+) -> Vec<bool> {
+    use std::collections::HashSet;
     match native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
         // Both local: the OS answers by `dev+ino`, on the paths the native engines walk.
-        Some((source_root, _)) => match (
-            start_native(source_path),
-            start_native_on(dest_volume.as_ref(), dest_path),
-        ) {
-            (Ok(source), Ok(dest)) => super::validation::lands_on_itself(&on_local_root(&source_root, &source), &dest),
-            // A path with no native spelling never reaches the native engines: their start
-            // refuses it (`wire_paths::start_native`), so nothing lands anywhere.
-            _ => false,
-        },
-        None => super::transfer::volume::is_the_same_item(source_volume, source_path, dest_volume, dest_path),
+        Some((source_root, _)) => {
+            let dest_ids: Vec<_> = dest_paths
+                .iter()
+                .map(|dest| {
+                    start_native_on(dest_volume.as_ref(), dest)
+                        .ok()
+                        .and_then(|dest| super::validation::proven_id(&dest))
+                })
+                .collect();
+            if dest_ids.iter().all(Option::is_none) {
+                return vec![false; dest_paths.len()];
+            }
+            let source_ids: HashSet<_> = source_paths
+                .iter()
+                .filter_map(|source| start_native(source).ok())
+                .filter_map(|source| super::validation::proven_id(&on_local_root(&source_root, &source)))
+                .collect();
+            dest_ids
+                .iter()
+                .map(|id| id.is_some_and(|id| source_ids.contains(&id)))
+                .collect()
+        }
+        None if !Arc::ptr_eq(source_volume, dest_volume) => vec![false; dest_paths.len()],
+        None => {
+            let source_keys: HashSet<_> = source_paths
+                .iter()
+                .map(|source| super::transfer::volume::same_item_key(source))
+                .collect();
+            dest_paths
+                .iter()
+                .map(|dest| source_keys.contains(&super::transfer::volume::same_item_key(dest)))
+                .collect()
+        }
     }
 }
 

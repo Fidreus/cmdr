@@ -10,7 +10,7 @@
 use std::sync::Arc;
 
 use super::super::dest_name_index::fold;
-use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::Volume;
 
 /// Whether `source_path` and `dest_path` name the same item: the question
@@ -22,8 +22,8 @@ use cmdr_fs::volume::Volume;
 /// layer hands one `Arc` for a same-volume-id transfer.
 ///
 /// `copy.rs` asks it too, to keep the sources it covers out of the pre-known-conflict
-/// bulk skip, and so does `routing::transfer_would_land_on_its_source`, which
-/// gives the pre-flight conflict scan the answer this engine will give.
+/// bulk skip, and `routing::landings_on_a_source` gives its batch answer by
+/// `same_item_key`, the pre-flight conflict scan's answer this engine will give.
 pub(crate) fn is_the_same_item(
     source_volume: &Arc<dyn Volume>,
     source_path: &AppPath,
@@ -63,15 +63,25 @@ pub(crate) fn is_the_same_item(
 /// `/dst/a/b.txt` as already in place). Each leaf is folded as the native text it
 /// spells (`native_text`), so a literal escape-range code point folds as it did.
 pub(crate) fn is_the_same_volume_path(source_path: &AppPath, dest_path: &AppPath) -> bool {
-    if source_path.parent() != dest_path.parent() {
-        return false;
-    }
-    match (
-        source_path.file_name().and_then(AppName::native_text),
-        dest_path.file_name().and_then(AppName::native_text),
-    ) {
-        (Some(source), Some(dest)) => fold(&source) == fold(&dest),
-        _ => source_path == dest_path,
+    same_item_key(source_path) == same_item_key(dest_path)
+}
+
+/// The key [`is_the_same_volume_path`] compares, so a batch asks it by hashing instead of
+/// pairing: two paths name one item exactly when their keys are equal. The parent stays
+/// unfolded and a leaf with no native text compares byte-exact, as there.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub(crate) enum SameItemKey {
+    /// The parent and the folded leaf.
+    Folded(Option<AppPathBuf>, String),
+    /// A path whose leaf can't be folded (or that has none): itself.
+    Exact(AppPathBuf),
+}
+
+/// `path`'s [`SameItemKey`].
+pub(crate) fn same_item_key(path: &AppPath) -> SameItemKey {
+    match path.file_name().and_then(AppName::native_text) {
+        Some(leaf) => SameItemKey::Folded(path.parent().map(AppPath::to_owned), fold(&leaf)),
+        None => SameItemKey::Exact(path.to_owned()),
     }
 }
 

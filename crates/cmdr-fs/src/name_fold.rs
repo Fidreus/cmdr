@@ -12,7 +12,9 @@
 //!
 //! Two narrower answers ride beside it: [`differ_only_in_form`], the pair a
 //! write guard treats as ONE name (a person can't tell them apart; case they
-//! can), and [`composed`], the spelling a NEW name takes on a volume that asks.
+//! can), and [`composed`], the spelling a NEW name takes on a volume that asks. One
+//! looser key rides beside them: [`collision_candidate_key`], a filter whose hits a caller
+//! confirms on the volume (the conflict scan reads a destination once with it).
 
 use std::borrow::Cow;
 
@@ -73,6 +75,42 @@ pub fn every_form(text: &str) -> Vec<Cow<'_, str>> {
         }
     }
     forms
+}
+
+/// A key LOOSE enough that any two names some filesystem may resolve to one entry share it:
+/// case (full folds included: `ß`/`ss`, `ς`/`σ`), Unicode form, compatibility forms (`ﬁ`, `K`
+/// the Kelvin sign, fullwidth letters), accents dropped, and the trailing dots and spaces a
+/// Windows-backed share strips. Borrows for a lowercase ASCII name with nothing to trim.
+///
+/// ❗ A candidate filter only, ❌ never an answer: two names sharing it are only MAYBE one
+/// entry, so a caller confirms each hit with a real lookup on the volume (the conflict scan
+/// stats the name). Its one promise is the other direction: a name whose key isn't taken
+/// can't collide, so the lookups it skips are lookups that would have missed.
+pub fn collision_candidate_key(name: &str) -> Cow<'_, str> {
+    let trimmed = name.trim_end_matches(['.', ' ']);
+    if trimmed.is_ascii() {
+        if trimmed.len() == name.len() && !name.bytes().any(|b| b.is_ascii_uppercase()) {
+            return Cow::Borrowed(name);
+        }
+        return Cow::Owned(trimmed.to_ascii_lowercase());
+    }
+    Cow::Owned(loose_key(trimmed))
+}
+
+/// [`collision_candidate_key`]'s general path: compatibility-decomposed, lowercased, the
+/// combining marks dropped, and the two full case folds `to_lowercase` leaves apart.
+fn loose_key(name: &str) -> String {
+    use unicode_normalization::char::is_combining_mark;
+    let mut key = String::with_capacity(name.len());
+    for c in name.nfkd().flat_map(char::to_lowercase) {
+        match c {
+            c if is_combining_mark(c) => {}
+            '\u{3c2}' => key.push('\u{3c3}'),
+            '\u{df}' => key.push_str("ss"),
+            c => key.push(c),
+        }
+    }
+    key
 }
 
 mod platform;
@@ -177,6 +215,41 @@ mod tests {
                 "cafe\u{301}/cafe\u{301}"
             ]
         );
+    }
+
+    #[test]
+    fn every_spelling_a_filesystem_may_read_as_one_name_shares_a_candidate_key() {
+        let groups: [&[&str]; 7] = [
+            &["Report.TXT", "report.txt", "REPORT.txt"],
+            &["caf\u{e9}.txt", "cafe\u{301}.txt", "CAF\u{c9}.TXT"],
+            &["\u{3a3}\u{3c3}\u{3c2}", "\u{3c3}\u{3c3}\u{3c3}"],
+            &["stra\u{df}e", "STRASSE", "strasse"],
+            &["\u{212a}elvin", "kelvin"],
+            &["\u{fb01}le", "file", "\u{ff26}ILE"],
+            &["notes.", "notes ", "notes. .", "notes"],
+        ];
+        for group in groups {
+            let key = collision_candidate_key(group[0]);
+            for other in &group[1..] {
+                assert_eq!(collision_candidate_key(other), key, "{:?} vs {other:?}", group[0]);
+            }
+        }
+        assert_ne!(collision_candidate_key("a.txt"), collision_candidate_key("b.txt"));
+    }
+
+    #[test]
+    fn the_ascii_candidate_key_borrows_and_agrees_with_the_general_path() {
+        assert!(matches!(
+            collision_candidate_key("plain.txt"),
+            Cow::Borrowed("plain.txt")
+        ));
+        for name in ["Notes.TXT", "a-b_c 1.txt", "UPPER", "", "trailing.. ", "~LONGFI~1.TXT"] {
+            assert_eq!(
+                collision_candidate_key(name),
+                loose_key(name.trim_end_matches(['.', ' '])),
+                "the ASCII shortcut must answer what the general path answers: {name:?}"
+            );
+        }
     }
 
     #[test]

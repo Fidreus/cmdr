@@ -739,16 +739,16 @@ makes the symlinked-parent case work, so ❌ don't "fix" it to `Follow::NotLinks
 
 **Only a PROVEN `Same` is a self-collision; `Unknown` is a name clash that asks** (a filesystem whose ids read as zero,
 some SMB servers; never macOS, Linux, or a Windows local disk). Every top-level site asks `lands_on_itself` (copy's
-duplicate, move's already-in-place, the dry run, free space, `routing::transfer_would_land_on_its_source`), so the
-preview and the engine agree. Then a replace the person picks refuses with `CantTellIfSameFile` before anything is
-written: copy's per-file guard (`copy/single_item.rs`, asked only of the name that was TAKEN, since a Keep-both landing
-is this copy's own placeholder), move's same-type overwrite (`move_op::refuse_if_cant_tell`, plus the cross-FS landing,
-which asks of the ORIGINAL source because the staged copy is a new node), and a move of a folder onto a folder of its
-name, refused up front since folders merge without a question and a self-merge walks a tree into itself. A folder and a
-file are never one node, so `file_sameness` answers that pair `Different` with no ids. ❌ Never a skip, which reported
-the person's Overwrite as done (#1291). Pinned by `copy/overwrite_identity_tests.rs` and `unknown_identity_tests.rs`,
-which run on every OS. (`rename/` answers a narrower question with `symlink_metadata` because it must treat a symlink as
-its own entry; the two are deliberately different.)
+duplicate, move's already-in-place, the dry run, free space, `routing::landings_on_a_source`), so the preview and the
+engine agree. Then a replace the person picks refuses with `CantTellIfSameFile` before anything is written: copy's
+per-file guard (`copy/single_item.rs`, asked only of the name that was TAKEN, since a Keep-both landing is this copy's
+own placeholder), move's same-type overwrite (`move_op::refuse_if_cant_tell`, plus the cross-FS landing, which asks of
+the ORIGINAL source because the staged copy is a new node), and a move of a folder onto a folder of its name, refused up
+front since folders merge without a question and a self-merge walks a tree into itself. A folder and a file are never
+one node, so `file_sameness` answers that pair `Different` with no ids. ❌ Never a skip, which reported the person's
+Overwrite as done (#1291). Pinned by `copy/overwrite_identity_tests.rs` and `unknown_identity_tests.rs`, which run on
+every OS. (`rename/` answers a narrower question with `symlink_metadata` because it must treat a symlink as its own
+entry; the two are deliberately different.)
 
 **The guard and the identity rule are one change, and a self-collision never reaches the conflict machinery.** An
 operation-level lexical verdict (`source.parent() == destination`) answers the wrong question at the wrong altitude: it
@@ -808,9 +808,9 @@ conflict check before confirm (`scan_volume_for_conflicts`), a single destinatio
 same-folder copy comes back with every source listed as its own conflict: the dialog announces a conflict count, shows
 the overwrite/skip/rename radios, and hands the backend a pre-known-conflict list naming every source.
 `scan_volume_for_conflicts_within` (`commands/file_system/volume_copy.rs`) drops those collisions with
-`routing::transfer_would_land_on_its_source`. It lives one level ABOVE the per-backend `scan_for_conflicts`, which is
-handed `SourceItemInfo` (a name and a size, no source path) and so cannot answer at all; widening that DTO would mean
-touching three backends and every test double for a question one place can answer. That one place has to fork the way
+`routing::landings_on_a_source`. It lives one level ABOVE the per-backend `scan_for_conflicts`, which is handed
+`SourceItemInfo` (a name and a size, no source path) and so cannot answer at all; widening that DTO would mean touching
+three backends and every test double for a question one place can answer. That one place has to fork the way
 `copy_between_volumes` forks, because the two engines answer identity differently: both-local goes to the local engine
 and `lands_on_itself`'s file ids, everything else to the cross-volume engine and `is_the_same_item`'s one volume, same
 parent, folded leaf. The filter is inert when the caller sends no `source_paths`, which is the pre-`sourceVolumeId`

@@ -11,9 +11,9 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
   `scan`), and the pure Windows rules **anchor.rs**, **reparse.rs**, **short_names.rs**. **streams.rs**,
   **copy_scan.rs**, and **item_metadata.rs**: both siblings' byte movement, copy scan, and landed metadata.
 - **reading.rs** (the local reader; the watcher and `tags.rs` read through it) with **reading/row.rs** (row paths) and
-  **reading/bulk.rs** (macOS `getattrlistbulk`), **mutation.rs** (a mutation's listing patch), **space.rs** +
-  **live_space.rs**, the OS probes (**filesystem_kind.rs**, **mount_table.rs**, **statfs.rs**, **nsurl.rs**,
-  **linux_mounts.rs**), and **mounts/**, the one door to the mount table.
+  **reading/bulk.rs** (macOS `getattrlistbulk`), **mutation.rs** (a mutation's listing patch), **taken_names.rs**
+  (conflict scan), **space.rs** + **live_space.rs**, the OS probes (**filesystem_kind.rs**, **mount_table.rs**,
+  **statfs.rs**, **nsurl.rs**, **linux_mounts.rs**), and **mounts/**, the one door to the mount table.
 
 ## Must-knows
 
