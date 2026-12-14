@@ -51,6 +51,7 @@ import {
   rowIsOsVisible,
   rowIsOnPhoneOrServer,
 } from './volume-capabilities'
+import { rememberSfxArchive, resetSfxArchivesForTests } from './archive-paths'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {
@@ -930,6 +931,20 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     expect(capabilitiesForPane('root', '/r/Browse snapshots/latest/proj/.git/branches/main').kind).toBe('restic')
     expect(capabilitiesForPane('root', '/x/backups.zip/r/Browse snapshots/latest').kind).toBe('archive')
     expect(capabilitiesForPane('root', '/repo/.git/branches/main/r/Browse snapshots/latest').kind).toBe('git-portal')
+  })
+
+  it('a confirmed self-extracting `.exe` is a read-only archive pane; an unconfirmed one keeps its drive', () => {
+    volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
+    resetSfxArchivesForTests()
+    // Not probed yet: a folder that merely ends in `.exe` keeps the drive's own row.
+    expect(capabilitiesForPane('root', '/x/setup.exe/docs').kind).toBe('local')
+    rememberSfxArchive('/x/setup.exe')
+    for (const path of ['/x/setup.exe', '/x/setup.exe/docs/readme.txt']) {
+      const caps = capabilitiesForPane('root', path)
+      expect(caps.kind, path).toBe('archive')
+      expect(caps.canWrite, path).toBe(false)
+    }
+    resetSfxArchivesForTests()
   })
 
   it('a nested zip inside a read-only tar stays read-only (the outer format governs)', () => {

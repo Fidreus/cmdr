@@ -121,7 +121,7 @@ export function resetSfxArchivesForTests(): void {
  * The index of the first segment that is an archive boundary: one carrying a supported archive
  * extension, or an `.exe` the backend confirmed. `-1` when none. Leftmost wins, as in the backend.
  */
-function boundaryIndex(segments: readonly string[]): number {
+export function archiveBoundaryIndex(segments: readonly string[]): number {
   return segments.findIndex(
     (segment, index) =>
       hasSupportedArchiveExtension(segment) ||
@@ -197,7 +197,7 @@ export function isWritableArchiveName(name: string): boolean {
  * mistake) and a missed one is caught by the backend `ReadOnlyDevice` net.
  */
 export function pathCrossesArchiveBoundary(path: string): boolean {
-  return boundaryIndex(path.split('/')) !== -1
+  return archiveBoundaryIndex(path.split('/')) !== -1
 }
 
 /**
@@ -218,7 +218,7 @@ export function pathCrossesArchiveBoundary(path: string): boolean {
  */
 export function pathInsideArchive(path: string): boolean {
   const segments = path.split('/')
-  const boundary = boundaryIndex(segments)
+  const boundary = archiveBoundaryIndex(segments)
   if (boundary === -1) return false
   // A trailing slash leaves an empty segment, which is still the archive ROOT —
   // so ask for a non-empty inner component rather than just a longer array.
@@ -235,7 +235,7 @@ export function pathInsideArchive(path: string): boolean {
  */
 export function archiveNameFromPath(path: string): string {
   const all = path.split('/')
-  const boundary = boundaryIndex(all)
+  const boundary = archiveBoundaryIndex(all)
   if (boundary !== -1 && all[boundary].length > 0) return all[boundary]
   const segments = all.filter((s) => s.length > 0)
   return segments.length > 0 ? segments[segments.length - 1] : path
@@ -249,7 +249,7 @@ export function archiveNameFromPath(path: string): string {
  */
 export function archiveRootOf(path: string): string | null {
   const segments = path.split('/')
-  const boundary = boundaryIndex(segments)
+  const boundary = archiveBoundaryIndex(segments)
   return boundary === -1 ? null : segments.slice(0, boundary + 1).join('/')
 }
 
@@ -266,7 +266,7 @@ export function archiveRootOf(path: string): string | null {
  */
 export function folderContainingArchive(path: string): string {
   const segments = path.split('/')
-  const boundary = boundaryIndex(segments)
+  const boundary = archiveBoundaryIndex(segments)
   if (boundary === -1) return path
   const parent = segments.slice(0, boundary).join('/')
   return parent === '' ? '/' : parent

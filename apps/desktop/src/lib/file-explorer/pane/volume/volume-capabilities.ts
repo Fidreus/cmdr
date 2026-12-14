@@ -64,7 +64,7 @@ import { isVirtualGitPath, virtualGitBoundaryIndex } from '../../git/path-detect
 import { isVirtualResticPath, resticViewComponentIndex } from '../../restic/path-detection'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
 import { isPlainFilesystemPath } from '#lib/path/canonical.js'
-import { hasSupportedArchiveExtension, isWritableArchiveName, pathInsideArchive } from './archive-paths'
+import { archiveBoundaryIndex, isWritableArchiveName, pathInsideArchive } from './archive-paths'
 import { isShareListLocation } from '#lib/servers/share-list-path.js'
 
 /**
@@ -772,7 +772,8 @@ export function capabilitiesForPane(volumeId: string, path: string | undefined):
 
 /** The row of the leftmost routed boundary in a pane path's components, or `null` when none crosses one. */
 function routedCapabilities(components: readonly string[]): VolumeCapabilities | null {
-  const archiveAt = components.findIndex(hasSupportedArchiveExtension)
+  // The same boundary every pure archive check uses, so a confirmed self-extracting `.exe` counts too.
+  const archiveAt = archiveBoundaryIndex(components)
   const gitAt = getShowVirtualGitPortal() ? virtualGitBoundaryIndex(components) : -1
   const resticAt = resticViewComponentIndex(components)
   const found = [archiveAt, gitAt, resticAt].filter((at) => at !== -1)
