@@ -71,8 +71,8 @@ vi.mock('../volume/archive-paths', async (importActual) => ({
   isArchiveContinuationName: (await importActual<typeof import('../volume/archive-paths')>()).isArchiveContinuationName,
   // The real name rule for which rows are worth one probe, and a spy for what a hit records.
   mayHoldSfxArchive: (await importActual<typeof import('../volume/archive-paths')>()).mayHoldSfxArchive,
-  rememberSfxArchive: policy.rememberSfxArchive,
 }))
+vi.mock('../volume/confirmed-sfx-archives.svelte', () => ({ rememberSfxArchive: policy.rememberSfxArchive }))
 vi.mock('./opening-toast', () => ({
   announceProbing: toasts.announceProbing,
   OPENING_TOAST_ID: 'opening-file',

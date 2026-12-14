@@ -1,6 +1,6 @@
 /**
  * `createListingLoader`'s navigation branches: the walk-up fallback, a cancelled
- * load, and the parent step. The token-model suite and its notes:
+ * load, the parent step, and the look into an unconfirmed `.exe` first. The token-model suite and its notes:
  * `listing-loader.test.ts`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   listDirectoryStart: vi.fn(),
   findFileIndex: vi.fn(),
   pathExistsChecked: vi.fn(),
+  probeSfxArchive: vi.fn(),
   resolvePathVolume: vi.fn(),
   trackEvent: vi.fn(),
   trackLiveListing: vi.fn(),
@@ -47,6 +48,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   listDirectoryStart: h.listDirectoryStart,
   findFileIndex: h.findFileIndex,
   pathExistsChecked: h.pathExistsChecked,
+  probeSfxArchive: h.probeSfxArchive,
   resolvePathVolume: h.resolvePathVolume,
   trackEvent: h.trackEvent,
 }))
@@ -68,6 +70,8 @@ vi.mock('#lib/logging/logger.js', () => ({
 
 import { makeHarness } from './listing-loader.test-fixtures'
 import { NavigationCancelled } from './listing-loader'
+import { pathInsideArchive } from '../volume/archive-paths'
+import { resetSfxArchivesForTests } from '../volume/confirmed-sfx-archives.svelte'
 
 /** The listingId the factory generated for the most recent (Nth) registered listener set. */
 function completeCb(n: number) {
@@ -88,6 +92,8 @@ beforeEach(() => {
   h.resolvePathVolume.mockResolvedValue({ volume: null, timedOut: false })
   h.resolveValidPath.mockResolvedValue('/valid')
   h.getSetting.mockReturnValue(false) // 'listing.showTags' off → skip the tag sweep
+  h.probeSfxArchive.mockResolvedValue('program')
+  resetSfxArchivesForTests()
 })
 
 describe('createListingLoader — navigateToFallback / handleCancelLoading / navigateToParent branches', () => {
@@ -365,5 +371,44 @@ describe('createListingLoader — a pane path holding a `..`', () => {
     })
     expect(h.listDirectoryStart.mock.calls[0][1]).toBe('/a/b')
     expect(state.currentPath).toBe('/a/b')
+  })
+})
+
+describe('createListingLoader — a path inside an `.exe` nobody pressed Enter on', () => {
+  it('asks about the `.exe` before listing, so the pane knows it browses a self-extracting archive', async () => {
+    // A restored tab: no Enter probe ran this session, so only the listing can learn it.
+    h.probeSfxArchive.mockResolvedValue('archive')
+    const { loader } = makeHarness({ volumeId: 'root' })
+    await loader.loadDirectory({ path: '/x/setup.exe/docs' })
+    await vi.waitFor(() => {
+      expect(h.listDirectoryStart).toHaveBeenCalledTimes(1)
+    })
+    expect(h.probeSfxArchive).toHaveBeenCalledTimes(1)
+    expect(h.probeSfxArchive.mock.calls[0].slice(0, 2)).toEqual(['root', '/x/setup.exe'])
+    expect(h.probeSfxArchive.mock.invocationCallOrder[0]).toBeLessThan(h.listDirectoryStart.mock.invocationCallOrder[0])
+    expect(pathInsideArchive('/x/setup.exe/docs')).toBe(true)
+
+    // Confirmed now: the next listing inside it asks nothing.
+    await loader.loadDirectory({ path: '/x/setup.exe' })
+    await vi.waitFor(() => {
+      expect(h.listDirectoryStart).toHaveBeenCalledTimes(2)
+    })
+    expect(h.probeSfxArchive).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists a plain program or a real folder named `.exe` as before, and a plain path asks nothing', async () => {
+    const { loader } = makeHarness({ volumeId: 'root' })
+    await loader.loadDirectory({ path: '/x/tools.exe/bin' })
+    await vi.waitFor(() => {
+      expect(h.listDirectoryStart).toHaveBeenCalledTimes(1)
+    })
+    expect(pathInsideArchive('/x/tools.exe/bin')).toBe(false)
+
+    h.probeSfxArchive.mockClear()
+    await loader.loadDirectory({ path: '/x/docs' })
+    await vi.waitFor(() => {
+      expect(h.listDirectoryStart).toHaveBeenCalledTimes(2)
+    })
+    expect(h.probeSfxArchive).not.toHaveBeenCalled()
   })
 })

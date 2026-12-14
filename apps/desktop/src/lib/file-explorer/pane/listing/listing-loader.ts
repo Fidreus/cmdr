@@ -37,6 +37,7 @@ import {
   findFileIndex,
   findPathIndex,
   pathExistsChecked,
+  probeSfxArchive,
   resolvePathVolume,
   listDirectoryEnd,
   listDirectoryStart,
@@ -76,6 +77,8 @@ import * as benchmark from '#lib/benchmark.js'
 import { isEventForCurrentLoad } from './listing-token'
 import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
+import { unconfirmedSfxArchiveOf } from '../volume/archive-paths'
+import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
 
 const log = getAppLogger('fileExplorer')
 
@@ -408,6 +411,22 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     return true
   }
 
+  /**
+   * Asks the backend whether the `.exe` at `exe` is a self-extracting archive (`probeSfxArchive`:
+   * bounded, at most 1 MiB once, remembered, 2 s at most) and remembers a hit. The listing would
+   * probe it anyway; asking first costs nothing extra and also lets the backend route a listing of
+   * the `.exe` itself, which on its own only reads the remembered verdict.
+   */
+  async function confirmSfxArchive(volumeId: string, exe: string): Promise<void> {
+    try {
+      if ((await probeSfxArchive(volumeId, exe, `sfx-listing-${crypto.randomUUID()}`)) === 'archive') {
+        rememberSfxArchive(exe)
+      }
+    } catch {
+      // No answer: the listing goes ahead and says what's wrong, if anything is.
+    }
+  }
+
   async function loadDirectory(args: LoadDirectoryArgs) {
     if (landedBeforeDotDot(args.path)) return
     await loadDirectoryAt(args)
@@ -483,6 +502,16 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     // microtask. The IPC call below is non-blocking (spawns a background task and
     // returns immediately), so no double-RAF paint wait is needed.
     await tick()
+
+    // A path inside an `.exe` this session never confirmed (a restored tab, history, Go to path):
+    // ask before listing, so the pane's archive checks see the archive, and the backend has its
+    // verdict before the listing routes. Enter's own probe already confirmed it on the usual way in.
+    // Only such a path waits here, so every other load keeps its timing.
+    const unconfirmedExe = unconfirmedSfxArchiveOf(path)
+    if (unconfirmedExe !== null) {
+      await confirmSfxArchive(volumeId, unconfirmedExe)
+      if (thisGeneration !== loadGeneration) return
+    }
 
     const includeHidden = deps.getIncludeHidden()
 

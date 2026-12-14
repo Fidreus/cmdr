@@ -480,7 +480,12 @@ asks.
   and stat open it with `std::fs` and fail (`notFound`, `Not a directory`). The `.exe` ITSELF (a copy's source, the
   viewer, a stat, a watcher, `resolve` of its path) only consults the cache, with no I/O, so a path that merely ends in
   `.exe` costs nothing. `resolve_local_only` (the sync walkers) and every pure split ignore the tier.
-- **Enter:** a hit browses the archive (the FE remembers the path so its pure boundary checks agree); a miss launches as
+- **The FE's memory.** A hit is remembered by path (`confirmed-sfx-archives.svelte.ts`, reactive), and every pure
+  boundary check in `archive-paths.ts` reads it, so pane capabilities (read-only), drag (copy), and transfers agree with
+  the backend. Enter's probe fills it; a listing that enters an `.exe` it doesn't hold yet (a restored tab, history, Go
+  to path) asks the same probe first (`listing-loader.ts`), which also lets the backend route a listing of the `.exe`
+  itself, which reads only the cache.
+- **Enter:** a hit browses the archive; a miss launches as
   before. Past `SFX_PROBE_DEADLINE` (2 s, `sfx_routing.rs`) the file counts as a plain program, so the worst case is an
   SFX that launches as one, today's behavior. A stall (300 ms) shows the existing "Opening {file}…" toast; Esc (the
   pane's loading-cancel route) cancels and launches nothing.
