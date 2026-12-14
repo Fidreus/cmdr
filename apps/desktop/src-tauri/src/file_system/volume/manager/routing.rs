@@ -23,7 +23,8 @@ use std::collections::VecDeque;
 /// network, and deliberately permissive, because
 /// [`VolumeManager::resolve`] is the authoritative answer.
 ///
-/// True for a non-empty archive-inner path, anything inside a repo's virtual
+/// True for a non-empty archive-inner path (an `.exe` counts, as a possible
+/// self-extracting RAR), anything inside a repo's virtual
 /// `.git` trees while the portal is switched on, and any path at or under a
 /// `Browse snapshots` component (a real non-repo folder of that name too: the
 /// restic half is a candidate the hub confirms). ❗ The `.zip` FILE itself is NOT
@@ -41,8 +42,10 @@ use std::collections::VecDeque;
 /// before any volume has been resolved. Keeping them apart is what lets this one
 /// stay lexical.
 pub fn app_path_routes_over_its_parent(path: &AppPath) -> bool {
+    // The sfx-inclusive split, like `boundaries`: a path inside an `.exe` has no file of its own
+    // either (it can only be an SFX entry), and `resolve` probes before it routes.
     let inside_an_archive =
-        cmdr_fs::archive_format::archive_boundary_candidate_at(path).is_some_and(|(_zip, inner)| !inner.is_empty());
+        cmdr_fs::archive_format::sfx_boundary_candidate_at(path).is_some_and(|(_zip, inner)| !inner.is_empty());
     inside_an_archive
         || crate::file_system::git::wiring::portal_serves(path)
         || path

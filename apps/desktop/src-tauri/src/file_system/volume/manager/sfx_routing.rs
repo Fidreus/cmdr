@@ -156,7 +156,7 @@ impl VolumeManager {
 
     /// Scans the `.exe` at `exe` on `parent` for an appended RAR archive, remembering a real
     /// verdict. The one place a scan starts, bounded by [`SFX_PROBE_DEADLINE`] and by `cancel`.
-    /// Logs one line per probe (`RUST_LOG=cmdr_lib::sfx_probe=debug`): the backend kind, the
+    /// Logs one line per probe (`RUST_LOG=sfx_probe=debug`): the backend kind, the
     /// bytes read, the elapsed milliseconds, and the verdict, never a path.
     async fn probe_sfx_offset(
         &self,
@@ -367,6 +367,20 @@ mod tests {
             .await
             .expect("seed");
         assert!(!manager.resolve("root", &at(plain, "docs")).await.is_routed());
+    }
+
+    /// The cheap gate the viewer, copy, stat, and drag ask before `resolve`: a path INSIDE an
+    /// `.exe` has no file of its own (it can only be an SFX entry), so it must pass, or those
+    /// sites open it with `std::fs` and fail (`notFound`, `Not a directory`). The `.exe` itself
+    /// stays a plain file.
+    #[test]
+    fn the_cheap_gate_passes_a_path_inside_an_exe_but_not_the_exe_itself() {
+        use super::super::app_path_routes_over_its_parent;
+        let exe = app_path!("/device/setup.exe");
+        assert!(app_path_routes_over_its_parent(&at(exe, "notes.txt")));
+        assert!(app_path_routes_over_its_parent(&at(exe, "docs/readme.txt")));
+        assert!(!app_path_routes_over_its_parent(exe));
+        assert!(!app_path_routes_over_its_parent(app_path!("/device/notes.txt")));
     }
 
     #[tokio::test]
