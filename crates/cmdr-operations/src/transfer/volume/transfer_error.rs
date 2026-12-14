@@ -504,11 +504,18 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
             )
             .into(),
         },
-        // Only a listing raises it, and nothing can navigate into a nested archive
-        // to start a transfer from one, so this is the defensive generic refusal.
+        // Only a listing raises it (an archive nested past the depth Cmdr browses),
+        // and nothing can navigate in there to start a transfer, so this is the
+        // defensive generic refusal.
         VolumeError::NestedArchive(path) => WriteOperationError::IoError {
             path,
-            message: "An archive inside an archive can't be opened yet".into(),
+            message: "An archive nested this deep can't be opened".into(),
+        },
+        // A copy out of an archive inside an archive whose unpack outgrew its
+        // budget: the source can't be read here, whatever the destination.
+        VolumeError::NestedArchiveTooLarge { path, .. } => WriteOperationError::IoError {
+            path,
+            message: "An archive inside an archive is too large to unpack".into(),
         },
         // A multi-part archive's later part isn't there: typed, naming the part,
         // so the dialog says which one to bring back.

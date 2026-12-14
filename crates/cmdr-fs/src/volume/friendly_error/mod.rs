@@ -213,11 +213,21 @@ pub enum ListingErrorReason {
         /// The path the failure was about.
         path: String,
     },
-    /// `VolumeError::NestedArchive`: the folder is an archive inside another
-    /// archive, which Cmdr can't open yet.
+    /// `VolumeError::NestedArchive`: the folder is an archive nested deeper
+    /// than Cmdr browses, or one this host has no room to unpack.
     NestedArchive {
         /// The path the failure was about.
         path: String,
+    },
+    /// `VolumeError::NestedArchiveTooLarge`: the folder is an archive inside
+    /// another archive, too large to unpack for browsing.
+    NestedArchiveTooLarge {
+        /// The inner archive's path.
+        path: String,
+        /// Its size in bytes (at least the budget, when it declared none).
+        size: u64,
+        /// The most the unpacking budget had left, in bytes.
+        cap: u64,
     },
     /// `VolumeError::MissingArchivePart`: a multi-part archive (a RAR set)
     /// can't be listed because one of its later parts isn't beside the first.

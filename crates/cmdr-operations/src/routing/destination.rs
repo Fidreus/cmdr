@@ -134,7 +134,8 @@ impl crate::Operations {
             return Err(dest_volume_missing(self.host(), dest_volume_id, &dest_path).await);
         };
         let path = resolve_dest_path(&drive, &dest_path).map_err(|_| no_such_destination(&dest_path))?;
-        let resolved = volumes.resolve(dest_volume_id, &path).await;
+        // A folder to land in: an archive inside an archive is entered, and refuses.
+        let resolved = volumes.resolve_folder(dest_volume_id, &path).await;
         let Some(volume) = resolved.volume else {
             return Err(dest_volume_missing(self.host(), dest_volume_id, &path.wire()).await);
         };

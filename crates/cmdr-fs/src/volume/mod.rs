@@ -2038,6 +2038,19 @@ pub trait Volume: Send + Sync {
         })
     }
 
+    /// Whether a file on this volume has to be copied to the local disk before
+    /// something can read it by position: its entries come out as streams only,
+    /// and replaying a stream from the start for every seek would cost a
+    /// decode per read. An archive answers `true`, so an archive inside it
+    /// unpacks to a local copy (`VolumeHost::scratch`) before it parses.
+    ///
+    /// Default `false`: a backend that has no positioned reads either leaves
+    /// [`read_range`](Self::read_range) unanswered, and an archive on it reads
+    /// as unreadable rather than costing a full copy per browse.
+    fn reads_need_a_local_copy(&self) -> bool {
+        false
+    }
+
     /// Reads a bounded byte range `[offset, offset + len)` of `path`, returning
     /// the bytes actually read.
     ///
@@ -2725,6 +2738,7 @@ mod ids;
 mod in_memory;
 pub mod link_walk;
 pub mod listing_progress;
+mod listing_tally;
 pub mod liveness;
 mod locked_container;
 pub mod mkdir_all;
@@ -2799,6 +2813,7 @@ pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
 pub use in_memory::{HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
+pub use listing_tally::{ListingPhase, ListingProgress};
 pub use locked_container::LockedContainer;
 pub use mkdir_all::{LeadsTo, MadeDirectories, MakesDirectories};
 pub use node_identity::NodeIdentity;

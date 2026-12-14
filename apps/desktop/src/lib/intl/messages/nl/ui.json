@@ -156,6 +156,18 @@
   "@ui.loadingIcon.backupIndexAria": {
     "sourceHash": "661044a"
   },
+  "ui.loadingIcon.unpackingArchive": "Archief uitpakken: {amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "sourceHash": "a6509bd"
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText} van {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "Archief uitpakken",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "sourceHash": "ebab91c"
+  },
   "ui.loadingIcon.openingFolder": "Map openen…",
   "@ui.loadingIcon.openingFolder": {
     "sourceHash": "c3ab98e"

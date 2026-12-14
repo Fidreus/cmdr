@@ -144,6 +144,15 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   and copyable, and ❌ never written: the kind takes no write and gives up no file, so every write gate refuses it
   typed before an archive edit could start. Its registry id hashes the zip path with the view's identity, so a view
   re-minted over a replaced parent never leaves an archive reading through the retired one.
+- **Archives nest inside archives, up to `MAX_ARCHIVE_NESTING` levels** (#1549, `RoutedKind::NestedArchive`). After any
+  archive route (a plain one or one inside a snapshot), `resolve_nested_archives` walks down: the next archive-named
+  FILE below the current archive's root (a stat through it) is served by an `ArchiveVolume` whose parent is that
+  archive, reading through a local copy (`crates/cmdr-archive/DETAILS.md` § "Archives inside archives"). Its id hashes
+  the path with the outer volume's identity, the snapshot rule. Read-only like a snapshot's archive, and the archive
+  edit gates answer false inside one, so a write meets the routed refusal. An inner archive's own path follows the
+  snapshot zip's rule below: a FILE for `resolve`, entered by `resolve_to_list` (and by a transfer's destination,
+  `OperationVolumes::resolve_folder`). `resolve_local_only` stops at the leftmost archive, and the fresh-listing
+  oracle declines a path through a second archive name.
 - **`resolve` keeps a snapshot zip's ROOT on the view; `resolve_to_list` enters it.** Everyone acting ON a path asks
   the lexical gate first, which keeps a plain `.zip` FILE a file, but under `Browse snapshots` the gate answers yes for
   everything. So `resolve` nests only paths strictly inside the zip (copy, F3, drag, and Open with get the backed-up

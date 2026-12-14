@@ -1460,7 +1460,8 @@
     ],
     "chosen": "解壓縮",
     "confidence": "high",
-    "sources": "MS, TC, DC"
+    "sources": "MS, TC, DC",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (正在解壓縮封存檔) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": ["未完成", "沒有通過", "不行", "連不成"],

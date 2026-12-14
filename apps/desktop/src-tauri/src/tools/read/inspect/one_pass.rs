@@ -79,7 +79,12 @@ pub(super) fn groups(paths: &[String]) -> Vec<Vec<usize>> {
         else {
             continue;
         };
-        if inner.is_empty() || !names_sequential(&archive_path) {
+        // A path through an archive inside this one reads alone: its pass would be
+        // the inner archive's, which this lexical grouping can't name.
+        let through_another = inner
+            .names()
+            .any(cmdr_fs::archive_format::has_supported_archive_extension);
+        if inner.is_empty() || through_another || !names_sequential(&archive_path) {
             continue;
         }
         let members = by_archive.entry(archive_path.clone()).or_default();

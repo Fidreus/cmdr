@@ -337,19 +337,50 @@ This surfaces on:
 
 All four are machine-readable.
 
+## Archives inside archives (`src/volume_local_copy.rs` + the host's `resolve_nested_archives`)
+
+`backup.zip/logs.tar.gz/` browses like a top-level archive (getcmdr/cmdr#1549), up to
+`cmdr_fs::archive_format::MAX_ARCHIVE_NESTING` (4) levels, the outermost included.
+
+- **Each level is an `ArchiveVolume` whose PARENT is the archive around it.** The host walks down after the outer
+  archive routes (`apps/desktop/src-tauri/src/file_system/volume/manager/archive_routing.rs::resolve_nested_archives`):
+  the next archive-named FILE below the current root (a stat through it, a cached index lookup) registers as
+  `RoutedKind::NestedArchive`, keyed on the outer volume by identity, the way an archive in a snapshot keys on its view.
+  An inner archive's own path stays a FILE in the one around it unless a listing enters it (`resolve_to_list`).
+- **It reads through a local copy.** An archive serves its entries as streams only (`Volume::reads_need_a_local_copy`),
+  and a zip or 7z parse reads the tail first and then seeks back, so a positioned read over a replayed decode would be
+  quadratic. The inner archive is unpacked ONCE into the host's scratch space (`VolumeHost::scratch`,
+  `crates/cmdr-fs/src/volume/host/scratch.rs`) and then parses as a local file, the `LocalFileSource` path. The copy
+  lives as long as the volume (the archive LRU bounds both), is remade when the outer entry's size or date changes, and
+  its folder goes when the volume drops. There's no magic sniff for an inner archive: the unpack is the confirm, and a
+  mislabeled one lists as unreadable.
+- **One budget for every level of every stack**, the host's (the app sizes it like the viewer's kept copies). A declared
+  size over it is refused before a byte is written; a source that declares none (a single `.gz`) or lies (a zip's
+  central directory is only checked at the end) stops AT the cap. Both answer the typed
+  `VolumeError::NestedArchiveTooLarge`. ❌ Never write past `ScratchDir::cap`. The per-level decoder caps are unchanged,
+  and only one level decodes at a time.
+- **Progress is a listing phase** (`ListingPhase::UnpackingArchive`), so the pane shows the unpack moving and the stall
+  watch counts it as progress. An encrypted outer entry answers `NeedsPassword` for the OUTER archive, typed, through
+  the usual unlock prompt.
+- **Read-only, a nested zip too**: an edit would have to rewrite every archive around it. `RoutedKind::NestedArchive`
+  takes no write and gives up no file, and the host's archive-edit gates (`path_is_inside_archive`,
+  `path_crosses_archive_boundary`, a transfer's `resolve_folder`) answer false for a path inside one, so the write meets
+  the routed refusal, ❌ never the outer archive's edit driver.
+
 ## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
 
 An `ArchiveVolume` is never constructed here directly in production — it's minted on demand by
 `VolumeManager::resolve(volume_id, path)` when a path crosses a `.zip` boundary. The detector is `src/boundary.rs`:
 
 - **Two tiers.** `archive_boundary_candidate` (in `cmdr_fs::archive_format`, so the listing engine asks it without
-  depending on this crate) is a pure string split (extension-only, leftmost `.zip` component wins so a nested
-  `a.zip/b.zip` treats the inner as a plain file; nested archives are out of scope, getcmdr/cmdr#1549). Listing one
-  (Enter on its row, which reads as an archive) answers the typed `VolumeError::NestedArchive`, never `NotFound`
-  (`ArchiveVolume::unlistable`), so the pane says why it can’t open. `confirm_archive_boundary` adds the I/O: the
-  component must be a real FILE (a directory named `foo.zip` loses to normal navigation) whose first bytes are a zip
-  signature (a mislabeled file isn't routed). Extension-only feeds `FileEntry.is_archive` at listing time (no per-entry
-  byte read — that's a round-trip-per-file on a remote backend); confirm runs once at navigation time.
+  depending on this crate) is a pure string split (extension-only, leftmost `.zip` component wins: the outermost archive
+  is the one on the disk; the levels below it route one at a time, see "Archives inside archives" below). Listing an
+  archive-named FILE no route took (past the depth cap, or a host with no scratch space) answers the typed
+  `VolumeError::NestedArchive`, never `NotFound` (`ArchiveVolume::unlistable`), so the pane says why it can’t open.
+  `confirm_archive_boundary` adds the I/O: the component must be a real FILE (a directory named `foo.zip` loses to
+  normal navigation) whose first bytes are a zip signature (a mislabeled file isn't routed). Extension-only feeds
+  `FileEntry.is_archive` at listing time (no per-entry byte read — that's a round-trip-per-file on a remote backend);
+  confirm runs once at navigation time.
 - **A later RAR part is no archive, by name.** `format_for_name("x.part2.rar")` is `None` (a guard before the suffix
   table, so reshaping the table can't drop it), so its row isn't `is_archive` and no route ever mints a volume for it;
   only the set's first part (`x.part1.rar`, `x.part01.rar`, `x.rar`) browses. Enter on a later part opens the set from

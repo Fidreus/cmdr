@@ -59,8 +59,9 @@ pub(super) async fn expand(
     Some(entries)
 }
 
-/// How many archive levels a snapshot expands, the outermost included.
-const MAX_NESTING: usize = 4;
+/// How many archive levels a snapshot expands, the outermost included: as many
+/// as Cmdr browses.
+const MAX_NESTING: usize = cmdr_fs::archive_format::MAX_ARCHIVE_NESTING;
 
 /// Where [`read_nested`] puts a nested archive's bytes to read them.
 const NESTED_AT: &str = "/nested.zip";

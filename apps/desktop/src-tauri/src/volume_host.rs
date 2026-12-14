@@ -15,12 +15,13 @@
 //! - activity — `priority::host_policy::AppUserActivity`
 //! - analytics — `analytics::volume_sink::SpooledVolumeAnalytics`
 //! - settings — `file_system::backend_settings::AppBackendSettings`
+//! - scratch — `file_system::archive_scratch::AppArchiveScratch`
 //! - runtime — the app's own tokio handle, so there's one thread pool
 //! - state dir — `<app data dir>/backend-state/`, one subdirectory per backend
 //!
 //! ## The host is a value
 //!
-//! `VolumeHost` is cheaply cloned (nine `Arc` bumps), and a backend takes one in
+//! `VolumeHost` is cheaply cloned (ten `Arc` bumps), and a backend takes one in
 //! its constructor and keeps it. The `OnceLock` here is just where the app parks
 //! the one it built, so a connect path reached from an IPC command can pick it
 //! up; ❌ it is NOT how a backend finds its host. A test that wants FAKES builds
@@ -75,7 +76,8 @@ fn wire(events: Option<Arc<dyn VolumeEventSink>>, state_root: Option<&std::path:
         .indexing(Arc::new(crate::index_host::VolumeIndexNotifier))
         .activity(Arc::new(crate::priority::host_policy::AppUserActivity))
         .analytics(Arc::new(crate::analytics::volume_sink::SpooledVolumeAnalytics))
-        .settings(Arc::new(crate::file_system::backend_settings::AppBackendSettings));
+        .settings(Arc::new(crate::file_system::backend_settings::AppBackendSettings))
+        .scratch(Arc::new(crate::file_system::archive_scratch::AppArchiveScratch::new()));
     // ❗ Only from `install`: a test binary's host keeps backend state in
     // memory, so no cell ever writes into the real data dir.
     let builder = match state_root {
@@ -103,7 +105,7 @@ fn wire(events: Option<Arc<dyn VolumeEventSink>>, state_root: Option<&std::path:
 
 /// Wire every seam a backend can ask about to this app: runtime, listings,
 /// events, credentials, trusted host keys, index notifications, activity,
-/// analytics, settings, and the backend state directory.
+/// analytics, settings, nested-archive scratch, and the backend state directory.
 ///
 /// Call once, in `setup()`, before anything constructs a volume. Nothing here can
 /// fail: a seam that isn't installed answers with a no-op rather than an error,

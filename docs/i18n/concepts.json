@@ -2201,7 +2201,7 @@
     "distinct": ["threshold"],
     "en": "level",
     "match": ["level", "levels"],
-    "notMatch": ["top level", "top-level", "hardware-level"],
+    "notMatch": ["top level", "top-level", "hardware-level", "levels deep"],
     "sense": "A step on a graded setting (compression level, zoom level, log level)."
   },
   "license": {

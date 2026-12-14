@@ -294,6 +294,23 @@ mid-window simply re-parks with a new deadline.
 `&[(&str, &str)]` shape is deliberate: consent, dev/CI suppression, and batching are host business, and there's no way
 to hand the seam a struct and hope its serialization is PII-free.
 
+### `ScratchSpace`
+
+⇐ nothing: new with archives inside archives (getcmdr/cmdr#1549). An inner archive has to be unpacked to a local file
+before it parses (`crates/cmdr-archive/DETAILS.md` § "Archives inside archives"), and only the host knows where Cmdr's
+data lives and how much of the disk a copy may take.
+
+- **The seam hands out a folder and a cap, ❌ not a copy.** The backend streams the bytes itself, so the outer read's
+  errors stay typed `VolumeError`s (`NeedsPassword` names the outer archive) and its progress is a listing phase. The
+  viewer's `copy_out` was the other candidate and was passed over: it's keyed by a volume id a backend doesn't know,
+  answers `ViewerError`, and keeps copies for two minutes after their last reader, where an archive volume holds its
+  copy for its whole life.
+- **One budget across every live reservation**, so a stack of nested archives and a zip bomb one level down share one
+  ceiling. A reservation of unknown size gets what's left; the writer enforces `ScratchDir::cap` either way.
+- **The folder goes when the `ScratchDir` drops**, its share of the budget after it; the host reaps what a crash left.
+- **`detached()` answers `Unavailable`**, which an archive reads as `VolumeError::NestedArchive`: the browser build and
+  a tool keep the old refusal rather than writing to a disk nobody sized.
+
 ## What deliberately isn't a seam
 
 - **Registration.** Backends never register themselves; the app's wiring modules do (`mtp/volume_wiring.rs`,
@@ -432,6 +449,8 @@ the subsystem that can actually give it.
 - `UserActivity` ⇒ `priority::host_policy::AppUserActivity`
 - `AnalyticsSink` ⇒ `analytics::volume_sink::SpooledVolumeAnalytics`
 - `BackendSettings` ⇒ `file_system::backend_settings::AppBackendSettings`
+- `ScratchSpace` ⇒ `file_system::archive_scratch::AppArchiveScratch` (`<app data dir>/nested-archives/`, the viewer's
+  kept-copies budget, `.cmdr-nested-*` reaped at startup)
 - the runtime ⇒ the app's own `tauri::async_runtime` handle, so there's one thread pool
 - the state directory ⇒ `<app data dir>/backend-state/`, set only by `install()`
 

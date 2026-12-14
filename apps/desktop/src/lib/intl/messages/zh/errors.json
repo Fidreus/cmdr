@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr 还不能打开压缩文件里的压缩文件",
+  "errors.listing.nestedArchive.title": "这个压缩文件嵌套得太深",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "这个文件被打包在另一个压缩文件里。Cmdr 能打开驱动器或服务器上的压缩文件，打开压缩文件里的压缩文件还在计划中。",
+  "errors.listing.nestedArchive.explanation": "这个文件被打包在另外几个压缩文件里。Cmdr 最多能打开四层嵌套的压缩文件，而这个文件在更深的一层。",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "先把它从这个压缩文件拷贝到一个文件夹，再打开这份副本。",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "这个压缩文件太大，无法在这里打开",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "它被打包在另一个压缩文件里，所以 Cmdr 要先把它解压出来才能显示里面的内容，可它比 Cmdr 在你的磁盘上为此预留的空间还大。",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "先把它从这个压缩文件拷贝到一个文件夹，再打开这份副本。",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "这个压缩文件缺少一个分卷",
@@ -2472,9 +2484,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "“{path}”是套在另一个压缩文件里的压缩文件，Cmdr 还不能打开这类压缩文件。",
+  "errors.volume.nestedArchive": "“{path}”嵌套在太多层压缩文件里，Cmdr 无法打开。",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "“{path}”太大，无法在另一个压缩文件里打开。请先把它拷贝出来，再试一次。",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "“{path}”是个文件，但那里需要一个文件夹。",
   "@errors.volume.notADirectory": {

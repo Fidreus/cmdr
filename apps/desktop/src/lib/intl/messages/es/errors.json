@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr aún no puede abrir archivos comprimidos dentro de otros",
+  "errors.listing.nestedArchive.title": "Este archivo comprimido está demasiado anidado",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Este archivo está dentro de otro archivo comprimido. Cmdr abre los archivos comprimidos que están en una unidad o en un servidor, y abrir los que están dentro de otros archivos comprimidos aún está en la lista de pendientes.",
+  "errors.listing.nestedArchive.explanation": "Este archivo está dentro de varios archivos comprimidos más. Cmdr abre archivos comprimidos de hasta cuatro niveles de profundidad, y este está más adentro.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Cópialo de este archivo comprimido a una carpeta y luego abre la copia.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Este archivo comprimido es demasiado grande para abrirlo aquí",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Está dentro de otro archivo comprimido, así que Cmdr lo extrae antes de mostrar lo que contiene, y es más grande que el espacio que Cmdr reserva para eso en tu disco.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Cópialo de este archivo comprimido a una carpeta y luego abre la copia.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Falta una parte de este archivo comprimido",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "“{path}” es un archivo comprimido dentro de otro, y Cmdr aún no puede abrir archivos así.",
+  "errors.volume.nestedArchive": "Cmdr no puede abrir “{path}” porque está dentro de demasiados archivos comprimidos.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "El archivo comprimido “{path}” es demasiado grande para abrirlo dentro de otro. Cópialo fuera primero y luego inténtalo de nuevo.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Hay un archivo en “{path}”, donde tiene que haber una carpeta.",
   "@errors.volume.notADirectory": {

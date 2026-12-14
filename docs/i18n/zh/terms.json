@@ -1310,7 +1310,8 @@
     ],
     "chosen": "解压",
     "confidence": "high",
-    "sources": "standard"
+    "sources": "standard",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (正在解压压缩文件) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": ["没能"],

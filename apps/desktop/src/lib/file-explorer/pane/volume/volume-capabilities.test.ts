@@ -764,6 +764,18 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     }
   })
 
+  it('returns the READ-ONLY archive row inside an archive inside an archive, a zip in a zip too', () => {
+    volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
+    for (const path of ['/x/outer.zip/inner.zip', '/x/outer.zip/d/inner.tar.gz/logs', '/x/outer.tar/inner.zip']) {
+      const caps = capabilitiesForPane('root', path)
+      expect(caps.kind, path).toBe('archive')
+      expect(caps.canWrite, path).toBe(false)
+      expect(caps.canBeSource, path).toBe(true)
+    }
+    // The outer zip itself stays writable: only the levels inside it are read-only.
+    expect(capabilitiesForPane('root', '/x/outer.zip/d').canWrite).toBe(true)
+  })
+
   it('returns the READ-ONLY archive row inside a DOCUMENT container, on a writable drive', () => {
     // The data-safety property, at the UI layer. A `.docx` is a zip, so nothing
     // about the format stops the mutator — only the refusal does. A user who

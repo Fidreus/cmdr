@@ -41,7 +41,7 @@
 //! ## Every seam degrades, none panics
 //!
 //! [`VolumeHost::detached`] answers nothing: no pane updates, no events, no
-//! credentials, a fresh fallback runtime. That's what a bench, a CLI tool, or a
+//! credentials, no scratch space, a fresh fallback runtime. That's what a bench, a CLI tool, or a
 //! test that doesn't care reaches for, and it means no backend needs an
 //! `Option<VolumeHost>` or an error path for "there was no host".
 //!
@@ -58,6 +58,8 @@
 //! - [`settings`]: the live, user-tunable knobs a backend reads per dispatch.
 //! - [`activity`]: whether the user is busy on a volume, so bulk work stands aside.
 //! - [`analytics`]: PII-free product counters.
+//! - [`scratch`]: room on the local disk, under a global budget, for a copy a
+//!   backend can't read in place (an archive inside an archive).
 //! - [`VolumeHost::state_dir`]: a directory of the backend's own for durable
 //!   private state. NOT a trait — the host injects a path, the way it injects
 //!   the runtime.
@@ -74,6 +76,7 @@ pub mod host_keys;
 pub mod indexing;
 pub mod listings;
 pub mod runtime;
+pub mod scratch;
 pub mod settings;
 
 use std::path::{Path, PathBuf};
@@ -89,12 +92,13 @@ use events::VolumeEventSink;
 use host_keys::HostKeys;
 use indexing::IndexNotifier;
 use listings::ListingHost;
+use scratch::ScratchSpace;
 use settings::{BackendName, BackendSettings};
 
 /// Everything a storage backend asks its host, in one cheaply-cloned value.
 ///
 /// Build one per process with [`VolumeHost::builder`] and hand a clone to each
-/// backend. Cloning is nine `Arc` bumps and a `Handle` clone, so a backend can
+/// backend. Cloning is ten `Arc` bumps and a `Handle` clone, so a backend can
 /// hold one per volume instance without thinking about it.
 #[derive(Clone)]
 pub struct VolumeHost {
@@ -108,6 +112,7 @@ pub struct VolumeHost {
     activity: Arc<dyn UserActivity>,
     analytics: Arc<dyn AnalyticsSink>,
     settings: Arc<dyn BackendSettings>,
+    scratch: Arc<dyn ScratchSpace>,
     /// Where backends keep durable private state, one subdirectory each.
     /// `None` keeps everything in memory for the process's life.
     state_root: Option<PathBuf>,
@@ -140,6 +145,7 @@ impl VolumeHost {
             activity: Arc::new(activity::AlwaysIdle),
             analytics: Arc::new(analytics::NoAnalytics),
             settings: Arc::new(settings::DefaultBackendSettings),
+            scratch: Arc::new(scratch::NoScratch),
             state_root: None,
         }
     }
@@ -217,6 +223,11 @@ impl VolumeHost {
     /// The live, user-tunable knobs a backend reads per dispatch.
     pub fn settings(&self) -> &dyn BackendSettings {
         self.settings.as_ref()
+    }
+
+    /// Room on the local disk for a short-lived copy, under the host's budget.
+    pub fn scratch(&self) -> &dyn ScratchSpace {
+        self.scratch.as_ref()
     }
 
     /// A directory this backend may keep durable private state in (S3's record
@@ -309,6 +320,13 @@ impl VolumeHostBuilder {
     #[must_use]
     pub fn settings(mut self, settings: Arc<dyn BackendSettings>) -> Self {
         self.host.settings = settings;
+        self
+    }
+
+    /// Where short-lived local copies go, and how many bytes they may take.
+    #[must_use]
+    pub fn scratch(mut self, scratch: Arc<dyn ScratchSpace>) -> Self {
+        self.host.scratch = scratch;
         self
     }
 

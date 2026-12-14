@@ -1358,7 +1358,8 @@
     "accept": ["extraction", "extrait", "extray"],
     "chosen": "extraire",
     "confidence": "high",
-    "sources": "Nautilus; Total Commander; MS terminology FRA"
+    "sources": "Nautilus; Total Commander; MS terminology FRA",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Extraction de l’archive) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": ["n’ont pas pu", "impossible", "non terminé", "refusé", "abouti"],

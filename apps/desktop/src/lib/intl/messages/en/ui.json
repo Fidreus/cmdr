@@ -209,6 +209,26 @@
     "description": "Screen-reader name of the progress bar shown while a restic backup’s index loads (see ui.loadingIcon.loadingBackupIndex). Never shown. A short noun phrase naming what the bar measures.",
     "visibility": "screenReader"
   },
+  "ui.loadingIcon.unpackingArchive": "Unpacking the archive: {amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "description": "Progress message shown centered in a pane, above a progress bar, while Cmdr unpacks an archive (like a .zip or .tar.gz) that sits inside another archive, which it does before it can show the files inside it. A big one can take a while, so it counts up.",
+    "placeholders": {
+      "amountText": "how much has been unpacked so far, already worded: either ui.loadingIcon.unpackingAmount (for example 48 MB of 312 MB) or just the size so far (for example 48 MB) when the total isn’t known"
+    }
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText} of {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "description": "How much of an archive inside another archive has been unpacked, for example “48 MB of 312 MB”. Shown at the end of ui.loadingIcon.unpackingArchive, and read by screen readers as the value of the progress bar under it.",
+    "placeholders": {
+      "doneText": "how much has been unpacked so far, already formatted with its unit (e.g. 48 MB)",
+      "totalText": "the archive’s total size, already formatted with its unit (e.g. 312 MB)"
+    }
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "Unpacking the archive",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "description": "Screen-reader name of the progress bar shown while Cmdr unpacks an archive that sits inside another archive (see ui.loadingIcon.unpackingArchive). Never shown. A short phrase naming what the bar measures.",
+    "visibility": "screenReader"
+  },
   "ui.loadingIcon.openingFolder": "Opening folder…",
   "@ui.loadingIcon.openingFolder": {
     "description": "Loading message shown briefly while a folder is being opened, before its entries start arriving.",

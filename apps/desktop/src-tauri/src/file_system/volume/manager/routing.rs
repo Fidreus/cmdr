@@ -162,7 +162,14 @@ impl VolumeManager {
                     if let Some(kind) = answer.unconfirmed {
                         undecided.get_or_insert(kind);
                     }
-                    Some(answer).filter(ResolvedVolume::is_routed)
+                    if answer.is_routed() {
+                        Some(
+                            self.resolve_nested_archives(volume_id, answer, path, archive_root)
+                                .await,
+                        )
+                    } else {
+                        None
+                    }
                 }
             };
             if let Some(routed) = routed {
@@ -193,9 +200,16 @@ impl VolumeManager {
             return routed;
         };
         let view_id = super::restic_routing::restic_volume_id(volume_id, repo_root);
-        self.resolve_archive_in_snapshot(&view_id, view, path, archive_root)
+        match self
+            .resolve_archive_in_snapshot(&view_id, view, path, archive_root)
             .await
-            .unwrap_or(routed)
+        {
+            Some(archive) => {
+                self.resolve_nested_archives(&view_id, archive, path, archive_root)
+                    .await
+            }
+            None => routed,
+        }
     }
 
     /// Sync sibling of [`resolve`](Self::resolve), with the same leftmost order,

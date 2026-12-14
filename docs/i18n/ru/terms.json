@@ -1751,7 +1751,8 @@
     ],
     "confidence": "high",
     "sources": "macOS live (Extract Archive (Action Name) → Распаковать архив; Progress Decompressing → Распаковка); MS (decompress → распаковать); Total Commander (509 Распаковать файлы); Double Commander (Unpack files → Распаковать файлы)",
-    "decision": "Extract:"
+    "decision": "Extract:",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Распаковка архива) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "chosen": "не удалось",

@@ -1544,7 +1544,8 @@
         "form": "видобути",
         "why": "TC 98 and MS's data-extraction sense; reads as mining"
       }
-    ]
+    ],
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Розпакування архіву) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "chosen": "не вдалося",

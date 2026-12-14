@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr 還無法開啟封存檔裡的封存檔",
+  "errors.listing.nestedArchive.title": "這個封存檔的巢狀層級太深",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "這個檔案包在另一個封存檔裡。Cmdr 能開啟磁碟機或伺服器上的封存檔，開啟封存檔裡的封存檔還在計畫中。",
+  "errors.listing.nestedArchive.explanation": "這個檔案包在好幾個封存檔裡。Cmdr 最多能開啟四層巢狀的封存檔，而這個檔案在更深的地方。",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "先把它從這個封存檔複製到一個資料夾，再開啟這份副本。",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "這個封存檔太大，無法在這裡開啟",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "它包在另一個封存檔裡，所以 Cmdr 要先把它解壓縮出來才能顯示裡面的內容，但它比 Cmdr 在你的磁碟上為此保留的空間還大。",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "先把它從這個封存檔複製到一個資料夾，再開啟這份副本。",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "這個封存檔缺少一個分卷",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "「{path}」是包在另一個封存檔裡的封存檔，Cmdr 還無法開啟這類封存檔。",
+  "errors.volume.nestedArchive": "「{path}」包在太多層封存檔裡，Cmdr 無法開啟。",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "「{path}」太大，無法在另一個封存檔裡開啟。請先把它複製出來，再試一次。",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "「{path}」是個檔案，但那裡需要一個資料夾。",
   "@errors.volume.notADirectory": {

@@ -122,7 +122,7 @@ macro_rules! forward_volume_methods {
             local_backing_file, supports_streaming, supports_unknown_length_writes, supports_atomic_replace_rename,
             create_directory_errors_on_existing_dir, composes_new_names, matches_names_in_any_unicode_form,
             spell_new_name, open_read_stream, open_read_stream_with_hint, open_read_stream_for_copy,
-            open_read_stream_for_scan, open_read_stream_at_offset, resume_read_stream, read_range,
+            open_read_stream_for_scan, open_read_stream_at_offset, resume_read_stream, reads_need_a_local_copy, read_range,
             open_random_reader, pause_releases_read_stream, hold_for_transfer, supports_foreground_yield,
             supports_foreground_yield_as_destination, connection_liveness, connection_bytes_received,
             foreground_pending, wait_until_foreground_idle, write_is_single_shot, publishes_writes_whole,
@@ -536,6 +536,7 @@ macro_rules! forward_volume_methods {
             offset: u64
         ) -> Result<Box<dyn ::cmdr_fs::volume::VolumeReadStream>, ::cmdr_fs::volume::VolumeError>);
     };
+    (@one $i:ident $w:tt, reads_need_a_local_copy) => { $crate::forward_volume_methods!(@sync $i $w, reads_need_a_local_copy() -> bool); };
     (@one $i:ident $w:tt, read_range) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, read_range(path: &'a ::cmdr_fs::app_path::AppPath, offset: u64, len: usize)
             -> Result<Vec<u8>, ::cmdr_fs::volume::VolumeError>);

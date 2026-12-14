@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "O Cmdr ainda não consegue abrir arquivos compactados dentro de outros",
+  "errors.listing.nestedArchive.title": "Este arquivo compactado está aninhado em níveis demais",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Este arquivo está dentro de outro arquivo compactado. O Cmdr abre arquivos compactados que estão em um disco ou servidor, e abrir os que estão dentro de outros arquivos compactados ainda está nos planos.",
+  "errors.listing.nestedArchive.explanation": "Este arquivo está dentro de vários outros arquivos compactados. O Cmdr abre arquivos compactados com até quatro níveis de profundidade, e este está mais fundo.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Copie-o deste arquivo compactado para uma pasta e depois abra a cópia.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Este arquivo compactado é muito grande para abrir aqui",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Ele está dentro de outro arquivo compactado, então o Cmdr precisa extraí-lo antes de mostrar o que há dentro, e ele é maior que o espaço que o Cmdr reserva para isso no seu disco.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Copie-o deste arquivo compactado para uma pasta e depois abra a cópia.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Falta uma parte deste arquivo compactado",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "“{path}” é um arquivo compactado dentro de outro, e o Cmdr ainda não consegue abrir esse tipo de arquivo.",
+  "errors.volume.nestedArchive": "“{path}” está dentro de arquivos compactados demais para o Cmdr abrir.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "O arquivo compactado “{path}” é muito grande para abrir dentro de outro. Copie-o para fora primeiro e depois tente de novo.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Há um arquivo em “{path}”, onde precisa haver uma pasta.",
   "@errors.volume.notADirectory": {

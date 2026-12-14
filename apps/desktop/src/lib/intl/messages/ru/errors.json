@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr пока не умеет открывать архивы внутри архивов",
+  "errors.listing.nestedArchive.title": "Этот архив вложен слишком глубоко",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Этот файл упакован в другой архив. Cmdr открывает архивы, которые лежат на диске или сервере, а открытие архивов внутри других архивов пока только в планах.",
+  "errors.listing.nestedArchive.explanation": "Этот файл упакован в несколько других архивов. Cmdr открывает архивы с вложенностью до четырех уровней, а этот лежит глубже.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Скопируйте его из этого архива в папку, а затем откройте копию.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Этот архив слишком большой, чтобы открыть его здесь",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Он лежит внутри другого архива, поэтому Cmdr распаковывает его, прежде чем показать содержимое. Но он больше, чем место, которое Cmdr отводит для этого на вашем диске.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Скопируйте его из этого архива в папку, а затем откройте копию.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Не хватает части этого архива",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "«{path}» — архив внутри другого архива, а такие архивы Cmdr пока не умеет открывать.",
+  "errors.volume.nestedArchive": "Архив «{path}» вложен в слишком много других архивов, поэтому Cmdr не может его открыть.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "Архив «{path}» слишком большой, чтобы открыть его внутри другого архива. Сначала скопируйте его из внешнего архива, затем попробуйте еще раз.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "По пути «{path}», где нужна папка, находится файл.",
   "@errors.volume.notADirectory": {

@@ -452,7 +452,10 @@ async fn a_load_reports_its_bytes_as_it_reads() {
             total_bytes,
             total_files,
             ..
-        } = *phase;
+        } = *phase
+        else {
+            panic!("a backup listing only loads its index: {phase:?}");
+        };
         assert_eq!(total_bytes, rig.index_bytes, "the total is the index files' sizes");
         assert_eq!(total_files as usize, rig.index_files);
         assert!(

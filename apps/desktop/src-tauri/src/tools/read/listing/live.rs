@@ -56,6 +56,7 @@ fn volume_miss(error: &VolumeError, path: Option<&Path>, policy: &GatePolicy, lo
         VolumeError::NotFound(_) => LiveMiss::NotFound,
         VolumeError::NotADirectory(_) => LiveMiss::NotAFolder,
         VolumeError::NestedArchive(_) => LiveMiss::NestedArchive,
+        VolumeError::NestedArchiveTooLarge { .. } => LiveMiss::NestedArchiveTooLarge,
         VolumeError::MissingArchivePart(part) => LiveMiss::MissingArchivePart { part: part.clone() },
         VolumeError::PermissionDenied { .. }
             if local_fs && path.is_some_and(|path| (policy.denial_is_privacy)(path)) =>

@@ -156,6 +156,18 @@
   "@ui.loadingIcon.backupIndexAria": {
     "sourceHash": "661044a"
   },
+  "ui.loadingIcon.unpackingArchive": "Распаковка архива: {amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "sourceHash": "a6509bd"
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText} из {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "Распаковка архива",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "sourceHash": "ebab91c"
+  },
   "ui.loadingIcon.openingFolder": "Открытие папки…",
   "@ui.loadingIcon.openingFolder": {
     "sourceHash": "c3ab98e"

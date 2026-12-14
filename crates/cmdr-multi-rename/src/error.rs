@@ -60,7 +60,9 @@ pub enum ReadOnlyPlace {
 impl From<cmdr_fs::volume::RoutedKind> for ReadOnlyPlace {
     fn from(kind: cmdr_fs::volume::RoutedKind) -> Self {
         match kind {
-            cmdr_fs::volume::RoutedKind::Archive => Self::Archive,
+            // An archive inside an archive reads as an archive: the one it's in is
+            // what the user sees.
+            cmdr_fs::volume::RoutedKind::Archive | cmdr_fs::volume::RoutedKind::NestedArchive => Self::Archive,
             cmdr_fs::volume::RoutedKind::GitPortal => Self::GitPortal,
             // Read-only because it's in a backup, which is what the user needs to hear.
             cmdr_fs::volume::RoutedKind::Restic | cmdr_fs::volume::RoutedKind::ArchiveInSnapshot => {

@@ -36,17 +36,21 @@
 
     const formatNumber = formatInteger
 
-    /** "48 MB of 312 MB", in the live rounded form a readout that moves several times a second uses. */
-    const phaseAmountText = $derived(
-        phase
-            ? tString('ui.loadingIcon.backupIndexAmount', {
-                  doneText: sizeDisplayText(phase.doneBytes, true),
-                  totalText: sizeDisplayText(phase.totalBytes, true),
-              })
-            : '',
-    )
-    // An index with nothing to read has no fraction; an empty bar beats NaN.
-    const phaseFraction = $derived(phase && phase.totalBytes > 0 ? phase.doneBytes / phase.totalBytes : 0)
+    /**
+     * "48 MB of 312 MB", in the live rounded form a readout that moves several times a second uses.
+     * An unpack whose outer archive records no size counts up alone ("48 MB").
+     */
+    function amountText(p: ListingPhase): string {
+        const doneText = sizeDisplayText(p.doneBytes, true)
+        if (p.kind === 'loadingIndex') {
+            return tString('ui.loadingIcon.backupIndexAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
+        }
+        if (p.totalBytes === null) return doneText
+        return tString('ui.loadingIcon.unpackingAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
+    }
+    const phaseAmountText = $derived(phase ? amountText(phase) : '')
+    // An index with nothing to read, or an unpack of unknown size, has no fraction; an empty bar beats NaN.
+    const phaseFraction = $derived(phase?.totalBytes ? phase.doneBytes / phase.totalBytes : 0)
 </script>
 
 {#snippet escKeyChip(children: Snippet)}<ShortcutChip key="Esc" />{@render children()}{/snippet}
@@ -56,6 +60,15 @@
     {#if finalizingCount !== undefined}
         <div class="loading-text type-description">
             {tString('ui.loadingIcon.finalizing', { countText: formatNumber(finalizingCount), count: finalizingCount })}
+        </div>
+    {:else if phase?.kind === 'unpackingArchive'}
+        <div class="loading-text type-description">{tString('ui.loadingIcon.unpackingArchive', { amountText: phaseAmountText })}</div>
+        <div class="phase-bar">
+            <ProgressBar
+                value={phaseFraction}
+                ariaLabel={tString('ui.loadingIcon.unpackingArchiveAria')}
+                ariaValuetext={phaseAmountText}
+            />
         </div>
     {:else if phase}
         <div class="loading-text type-description">{tString('ui.loadingIcon.loadingBackupIndex', { amountText: phaseAmountText })}</div>

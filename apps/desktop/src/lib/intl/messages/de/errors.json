@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr kann Archive in Archiven noch nicht öffnen",
+  "errors.listing.nestedArchive.title": "Dieses Archiv ist zu tief verschachtelt",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Diese Datei steckt in einem anderen Archiv. Cmdr öffnet Archive, die auf einem Laufwerk oder Server liegen, und das Öffnen von Archiven in anderen Archiven steht noch auf der Liste.",
+  "errors.listing.nestedArchive.explanation": "Diese Datei steckt in mehreren anderen Archiven. Cmdr öffnet Archive bis zu vier Ebenen tief, und dieses liegt noch tiefer.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Kopiere es aus diesem Archiv in einen Ordner und öffne dann die Kopie.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Dieses Archiv ist zu groß, um es hier zu öffnen",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Es steckt in einem anderen Archiv, also entpackt Cmdr es, bevor der Inhalt erscheint. Es ist aber größer als der Platz, den Cmdr dafür auf deinem Laufwerk freihält.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Kopiere es aus diesem Archiv in einen Ordner und öffne dann die Kopie.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Ein Teil dieses Archivs fehlt",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "„{path}“ ist ein Archiv in einem anderen Archiv, und solche Archive kann Cmdr noch nicht öffnen.",
+  "errors.volume.nestedArchive": "Das Archiv „{path}“ steckt in zu vielen Archiven, als dass Cmdr es öffnen könnte.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "Das Archiv „{path}“ ist zu groß, um es in einem anderen Archiv zu öffnen. Kopiere es zuerst heraus und versuch es dann noch einmal.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Unter „{path}“ liegt eine Datei, wo ein Ordner sein muss.",
   "@errors.volume.notADirectory": {

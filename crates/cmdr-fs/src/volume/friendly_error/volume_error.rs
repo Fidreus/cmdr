@@ -306,6 +306,20 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             retry_hint: false,
             raw_detail: raw,
         },
+        // Too large for the room the host gives a nested archive: copying it
+        // out is the fix, and a retry asks for the same room.
+        VolumeError::NestedArchiveTooLarge { size, cap, .. } => ListingError {
+            category: ErrorCategory::NeedsAction,
+            reason: ListingErrorReason::NestedArchiveTooLarge {
+                path: path_display,
+                size: *size,
+                cap: *cap,
+            },
+            provider: None,
+            action_kind: None,
+            retry_hint: false,
+            raw_detail: raw,
+        },
         // A part of a multi-part archive isn't there: bringing it back is the
         // fix, so the pane names it. A retry can only help once it's back.
         VolumeError::MissingArchivePart(part) => ListingError {

@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr ne sait pas encore ouvrir les archives situées dans d’autres archives",
+  "errors.listing.nestedArchive.title": "Cette archive est imbriquée trop profondément",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Ce fichier se trouve dans une autre archive. Cmdr ouvre les archives placées sur un disque ou un serveur, et l’ouverture d’archives contenues dans d’autres archives est encore au programme.",
+  "errors.listing.nestedArchive.explanation": "Ce fichier se trouve dans plusieurs autres archives. Cmdr ouvre les archives jusqu’à quatre niveaux d’imbrication, et celui-ci est plus profond.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Copiez-la hors de cette archive dans un dossier, puis ouvrez la copie.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Cette archive est trop volumineuse pour être ouverte ici",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Elle se trouve dans une autre archive : Cmdr l’extrait donc avant d’en afficher le contenu, et elle dépasse l’espace que Cmdr réserve à cet effet sur votre disque.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Copiez-la hors de cette archive dans un dossier, puis ouvrez la copie.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Il manque une partie de cette archive",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "« {path} » est une archive située dans une autre archive, et Cmdr ne sait pas encore ouvrir ce type d’archive.",
+  "errors.volume.nestedArchive": "« {path} » se trouve dans trop d’archives imbriquées pour que Cmdr puisse l’ouvrir.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "L’archive « {path} » est trop volumineuse pour être ouverte dans une autre archive. Copiez-la d’abord ailleurs, puis réessayez.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Un fichier se trouve à « {path} », là où il faut un dossier.",
   "@errors.volume.notADirectory": {

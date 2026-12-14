@@ -1175,7 +1175,8 @@
   "extract": {
     "chosen": "giải nén",
     "confidence": "high",
-    "sources": "catalog (ai.local.installStepExtracting), GNOME Nautilus (Giải nén)"
+    "sources": "catalog (ai.local.installStepExtracting), GNOME Nautilus (Giải nén)",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Đang giải nén tệp nén) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": ["chưa hoàn tất", "không thành công", "không được", "chưa … được"],
