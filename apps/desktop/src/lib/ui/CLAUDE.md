@@ -7,7 +7,7 @@ Reusable components (Ark UI backs the complex ones).
 - Dialogs: `ModalDialog.svelte` (overlay+drag+Escape+focus+MCP tracking), `focus-trap.ts` (`use:trapFocus`),
   `dialog-registry.ts`, `AlertDialog.svelte`, `focus-restore.ts` (❌ never restore focus bare),
   `started-elsewhere-guard.ts` (what opened by itself arms first: DETAILS § The started-elsewhere guard),
-  `boundary/DialogBoundary.svelte`.
+  `boundary/DialogBoundary.svelte`, `held-slot.svelte.ts`.
 - Pickers: `Menu.svelte` + `createMenu`. ❗ No `.svelte.ts` may case-collide with a component. DETAILS § Menu.
 - `cmdr-menu` menus: `MenuBar`, `ContextMenu`, `MainMenuButton` over `command-menu/` (`menu-layout.ts` picks which);
   `keyboard-cues.ts`. DETAILS § Command menus.

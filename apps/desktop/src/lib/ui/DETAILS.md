@@ -114,6 +114,41 @@ id-based surface.
 
 Reach for a sheet when you have a multi-step flow the user must commit to. Reach for `ModalDialog` for everything else.
 
+## A slot-fed dialog holds its last props
+
+A host renders a dialog under `{#if slot}` and passes `prop={slot.field}` (or the slot itself, read as `card.x` inside).
+Each prop is a live getter into the slot, so once a close nulls the slot, any re-run of the dialog's code reads through
+`null` and throws into the `DialogBoundary`, which closes the dialog (in `DialogManager`, every pane dialog). Two
+re-runs land in the close's own flush, BEFORE the `{#if}` tears the dialog down:
+
+- **A portaled part.** Ark's `Portal` mounts with `tick().then(() => mount(...))`, outside the parent effect tree, so
+  its root has no order relative to the `{#if}` and can update first (sveltejs/svelte#19526; the maintainers call it out
+  of the reactivity contract, so it won't be "fixed"). That covers every `Select` and `Combobox` (their content is
+  always mounted) and an OPEN `Menu`. It only throws if the portal's template reads the slot, directly or through a
+  derived.
+- **A closing dialog's deriveds re-checked for dirtiness** (svelte 5.60, `file-operations/DETAILS.md` § "A dialog's
+  async start can outlive it").
+
+The fix is `held-slot.svelte.ts`: `heldSlot(() => slot)` returns `current`, the live slot while set and the last
+non-null value after it clears, released one `setTimeout(0)` later (a slot can hold a 50k-path selection). The host
+renders `{#if slot}{#if held.current}<Dialog prop={held.current.field}>`. It's a getter, ❌ not a `$derived`, so the
+release really drops the value.
+
+Where it's wired, and the sites checked and left bare (verified on svelte 5.60.2, the `*.slot-close.svelte.test.ts`
+tests below, 2026-12-14):
+
+- **Held**: `TransferDialog` in `pane/dialogs/DialogManager.svelte` (its destination `Select` reads `sourcePaths`),
+  `AboutThisDialog` in `routes/(main)/+layout.svelte` (a "More" pick nulls the card while its menu is open; pinned by
+  `about-this/AboutThisDialog.slot-close.svelte.test.ts`, which also shows the bare slot throwing), and the dev
+  `dialog-gallery/DialogGallery.svelte` (the plan, which renders both).
+- **Bare, safe**: `SignInSheet` (no portal reads the request; `servers/SignInSheet.slot-close.svelte.test.ts` fails if
+  one starts to), `MultiRenameDialog` and `SyncDialog` (read their slot once at init, into their own state), every other
+  `DialogManager` dialog and `SelectionDialog` (no portal inside), and the compare window's result (never goes back to
+  `null`).
+
+A new slot-fed dialog with a `Select`, `Combobox`, or `Menu` inside: hold its slot, or test it with
+`test/fixtures/nullable-slot-host-fixture.svelte`.
+
 ## ModalDialog
 
 Props:

@@ -721,9 +721,9 @@ unmounts the dialog partway through, and the async function keeps running.
 - **One exception, inside the close's own flush.** Svelte 5.60 re-checks a closing dialog's deriveds for dirtiness in
   the same flush that clears the slot, before the `{#if}` tears the dialog down, so a getter over the null object throws
   synchronously into the pane `DialogBoundary`, which closes every pane dialog, the progress dialog a confirm just
-  opened included. `pane/dialogs/DialogManager.svelte` therefore feeds `TransferDialog` from `shownTransferProps`, the
-  last non-null props, and drops that hold one `setTimeout(0)` after the slot clears. Verified on svelte 5.60.1 and
-  5.60.2 (5.58.0 never re-checked), with the MCP-confirm-while-resolving-home test above and a stack through `batch.js`
-  → `deriveds.js`, 2026-12-07.
+  opened included. `pane/dialogs/DialogManager.svelte` therefore feeds `TransferDialog` through `heldSlot`, the last
+  non-null props (`#lib/ui/DETAILS.md` § "A slot-fed dialog holds its last props"). Verified on svelte 5.60.1 and 5.60.2
+  (5.58.0 never re-checked), with the MCP-confirm-while-resolving-home test above and a stack through `batch.js` →
+  `deriveds.js`, 2026-12-07.
 
 The write config’s optional destination leaf follows `transfer/DETAILS.md` § "Single-item destinations".

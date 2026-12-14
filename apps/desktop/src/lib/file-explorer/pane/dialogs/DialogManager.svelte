@@ -9,6 +9,7 @@
     import NewFileDialog from '#lib/file-operations/mkfile/NewFileDialog.svelte'
     import AlertDialog from '#lib/ui/AlertDialog.svelte'
     import DialogBoundary from '#lib/ui/boundary/DialogBoundary.svelte'
+    import { heldSlot } from '#lib/ui/held-slot.svelte.js'
     import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
     import type {
         AdoptedOperationData,
@@ -145,27 +146,12 @@
         onDeleteCancel: () => void
     } = $props()
 
-    // The transfer dialog's props as last shown, so they never read null. When a confirm
-    // clears the slot, Svelte (5.60+) can still re-check the closing dialog's deriveds in
-    // the same flush, before the `{#if}` tears it down, and a getter over the cleared slot
-    // throws into the boundary, which closes every pane dialog, the new progress dialog
-    // included. `../../../file-operations/DETAILS.md` § "A dialog's async start can outlive it".
-    let lastTransferDialogProps: TransferDialogPropsData | null = null
-    const shownTransferProps = $derived.by(() => {
-        if (transferDialogProps) lastTransferDialogProps = transferDialogProps
-        return lastTransferDialogProps
-    })
-    // Let go of it a tick after the slot clears, once the teardown has flushed: it can
-    // hold a 50k-path selection.
-    $effect(() => {
-        if (transferDialogProps) return
-        const release = setTimeout(() => {
-            lastTransferDialogProps = null
-        }, 0)
-        return () => {
-            clearTimeout(release)
-        }
-    })
+    // The transfer dialog's props as last shown, so they never read null. A confirm clears
+    // the slot, and the dialog's portaled destination `Select` can re-run before the `{#if}`
+    // tears it down; a getter over the cleared slot would throw into the boundary, which
+    // closes every pane dialog, the new progress dialog included.
+    // `#lib/ui/DETAILS.md` § "A slot-fed dialog holds its last props".
+    const shownTransfer = heldSlot(() => transferDialogProps)
 </script>
 
 <!--
@@ -181,22 +167,22 @@
 <DialogBoundary name="paneDialogs" onClose={onDismissAll}>
     {#if showTransferDialog && transferDialogProps}
         {#key transferDialogProps}
-            {#if shownTransferProps}
+            {#if shownTransfer.current}
                 <TransferDialog
-                    operationType={shownTransferProps.operationType}
-                    sourcePaths={shownTransferProps.sourcePaths}
-                    destinationPath={shownTransferProps.destinationPath}
-                    currentVolumeId={shownTransferProps.currentVolumeId}
-                    fileCount={shownTransferProps.fileCount}
-                    folderCount={shownTransferProps.folderCount}
-                    sourceFolderPath={shownTransferProps.sourceFolderPath}
-                    sourceDisplay={shownTransferProps.sourceDisplay}
-                    sourceVolumeId={shownTransferProps.sourceVolumeId}
-                    destVolumeId={shownTransferProps.destVolumeId}
-                    presetOnConflict={shownTransferProps.presetOnConflict}
-                    startedBy={startedByWhenGuarded(shownTransferProps.initiator, shownTransferProps.guard)}
-                    newName={shownTransferProps.newName}
-                    queuedKey={shownTransferProps.queuedKey}
+                    operationType={shownTransfer.current.operationType}
+                    sourcePaths={shownTransfer.current.sourcePaths}
+                    destinationPath={shownTransfer.current.destinationPath}
+                    currentVolumeId={shownTransfer.current.currentVolumeId}
+                    fileCount={shownTransfer.current.fileCount}
+                    folderCount={shownTransfer.current.folderCount}
+                    sourceFolderPath={shownTransfer.current.sourceFolderPath}
+                    sourceDisplay={shownTransfer.current.sourceDisplay}
+                    sourceVolumeId={shownTransfer.current.sourceVolumeId}
+                    destVolumeId={shownTransfer.current.destVolumeId}
+                    presetOnConflict={shownTransfer.current.presetOnConflict}
+                    startedBy={startedByWhenGuarded(shownTransfer.current.initiator, shownTransfer.current.guard)}
+                    newName={shownTransfer.current.newName}
+                    queuedKey={shownTransfer.current.queuedKey}
                     onConfirm={onTransferConfirm}
                     registerConfirmer={registerTransferConfirmer}
                     onCancel={onTransferCancel}

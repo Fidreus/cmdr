@@ -74,6 +74,7 @@
         stopAboutVerdict,
     } from '#lib/about-this/about-this-state.svelte.js'
     import DialogBoundary from '#lib/ui/boundary/DialogBoundary.svelte'
+    import { heldSlot } from '#lib/ui/held-slot.svelte.js'
     import SignInSheet from '#lib/servers/SignInSheet.svelte'
     import { closeSignInSheet, currentSignInRequest } from '#lib/servers/sign-in-sheet-state.svelte.js'
     import { initAutoSendToastListener, cleanupAutoSendToastListener } from '#lib/error-reporter/auto-send-toast.svelte.js'
@@ -395,6 +396,11 @@
         unhostErrorReportDialog?.()
         cleanupQuitPrompt()
     })
+
+    // The card as last shown: a "More" pick nulls the slot while the portaled menu is up, and the
+    // menu can re-run before the `{#if}` tears the card down. `#lib/ui/DETAILS.md` §
+    // "A slot-fed dialog holds its last props".
+    const shownAboutCard = heldSlot(() => aboutThisState.card)
 </script>
 
 <ToastContainer />
@@ -413,16 +419,18 @@
 <!-- "Tell me about this": on screen once its first frame is worth drawing (`about-this-state.svelte.ts`). -->
 <DialogBoundary name="tellMeAboutThis" onClose={closeAboutThis}>
     {#if aboutThisState.card && aboutThisState.shown}
-        <AboutThisDialog
-            card={aboutThisState.card}
-            onClose={closeAboutThis}
-            onGoTo={goToFromCard}
-            onAct={actFromCard}
-            onStopVerdict={stopAboutVerdict}
-            aiHintDismissed={aiHintDismissed()}
-            expectedTakePlace={expectedTakePlace()}
-            onDismissAiHint={dismissAiHint}
-        />
+        {#if shownAboutCard.current}
+            <AboutThisDialog
+                card={shownAboutCard.current}
+                onClose={closeAboutThis}
+                onGoTo={goToFromCard}
+                onAct={actFromCard}
+                onStopVerdict={stopAboutVerdict}
+                aiHintDismissed={aiHintDismissed()}
+                expectedTakePlace={expectedTakePlace()}
+                onDismissAiHint={dismissAiHint}
+            />
+        {/if}
     {/if}
 </DialogBoundary>
 <!-- The one sign-in sheet. Every credential ask in the app opens THIS one

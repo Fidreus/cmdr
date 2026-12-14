@@ -108,6 +108,7 @@
     import type { QuitFixture } from './fixtures/quit'
     import type { ToolAskFixture } from './fixtures/tool-ask'
     import ToolAskDialog from '#lib/tool-ask/ToolAskDialog.svelte'
+    import { heldSlot } from '#lib/ui/held-slot.svelte.js'
     import type { SelectionFixture } from './fixtures/selection'
     import type { SignInSheetFixture } from './fixtures/servers'
 
@@ -319,6 +320,8 @@
         })
         return null
     })
+    /** The plan as last shown, so a closing dialog's portals never read a null plan (see the template). */
+    const shownPlan = heldSlot(() => plan)
 
     /**
      * Restoring a seeded store is STRUCTURAL: the undo is this effect's cleanup,
@@ -358,6 +361,10 @@
 </script>
 
 <!--
+  Read through `shownPlan`, the plan as last shown: a close nulls the plan, and a portaled
+  part (the transfer dialog's `Select`, the card's "More" menu) can re-run before this
+  block tears the dialog down (`#lib/ui/DETAILS.md` § "A slot-fed dialog holds its last props").
+
   Keyed on the plan, so every trigger REMOUNTS rather than re-rendering with new
   props. The disk-backed dialogs start their work in `onMount` (the delete and
   transfer scans), so a reused component would keep the previous state's tally on
@@ -366,122 +373,125 @@
   (`DialogManager.svelte`).
 -->
 {#key plan}
-    {#if plan?.kind === 'alert'}
-        <AlertDialog {...plan.props} onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'tell-me-about-this'}
-        <AboutThisDialog
-            card={plan.card}
-            onClose={closeGalleryDialog}
-            onGoTo={closeGalleryDialog}
-            onAct={closeGalleryDialog}
-            onStopVerdict={() => {}}
-            aiHintDismissed={plan.aiHintDismissed}
-            onDismissAiHint={() => {}}
-        />
-    {:else if plan?.kind === 'about'}
-        <AboutWindow onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'acknowledgements'}
-        <AcknowledgementsDialog onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'commercial-reminder'}
-        <CommercialReminderModal onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'expiration'}
-        <ExpirationModal {...plan.props} onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'license'}
-        <LicenseKeyDialog onClose={closeGalleryDialog} onSuccess={closeGalleryDialog} />
-    {:else if plan?.kind === 'extension-change'}
-        <ExtensionChangeDialog {...plan.props} onKeepOld={closeGalleryDialog} onUseNew={closeGalleryDialog} />
-    {:else if plan?.kind === 'rename-conflict'}
-        <RenameConflictDialog {...plan.props} onResolve={closeGalleryDialog} />
-    {:else if plan?.kind === 'archive-password'}
-        <UnlockDialog {...plan.props} onSubmit={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'transfer-error'}
-        <TransferErrorDialog
-            {...plan.props}
-            onClose={closeGalleryDialog}
-            onRetry={closeGalleryDialog}
-            onCopyAnyway={closeGalleryDialog}
-        />
-    {:else if plan?.kind === 'server-sign-in'}
-        <SignInSheet request={plan.props.request} onDone={closeGalleryDialog} />
-    {:else if plan?.kind === 'mtp-permission'}
-        <MtpPermissionDialog onClose={closeGalleryDialog} onRetry={closeGalleryDialog} />
-    {:else if plan?.kind === 'ptpcamerad'}
-        <PtpcameradDialog {...plan.props} onClose={closeGalleryDialog} onRetry={closeGalleryDialog} />
-    {:else if plan?.kind === 'move-to-applications'}
-        <MoveToApplicationsDialog {...plan.props} onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'quit-confirmation'}
-        <QuitConfirmationDialog {...plan.props} onQuit={closeGalleryDialog} onKeepWorking={closeGalleryDialog} />
-    {:else if plan?.kind === 'crash-report'}
-        <CrashReportDialog {...plan.props} onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'viewer-copy'}
-        <ViewerCopyDialogs
-            {...plan.props}
-            onCancelConfirm={closeGalleryDialog}
-            onProceedConfirm={closeGalleryDialog}
-            onDismissRefuse={closeGalleryDialog}
-            onSaveAs={closeGalleryDialog}
-        />
-    {:else if plan?.kind === 'selection'}
-        <SelectionDialog {...plan.props} onCommit={closeGalleryDialog} onClose={closeGalleryDialog} />
-    {:else if plan?.kind === 'delete'}
-        <DeleteDialog {...plan.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'transfer'}
-        <TransferDialog {...plan.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'mkdir'}
-        <NewFolderDialog {...plan.props} initiator="user" onCreated={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'mkfile'}
-        <NewFileDialog {...plan.props} initiator="user" onCreated={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'go-to-path'}
-        <GoToPathDialog {...plan.props} onGo={closeGoToPathPreview} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'transfer-progress'}
-        <!-- Starts a real copy on mount, like the app's own: every outcome only closes the preview.
-             With "Keep the progress window open…" on, a completion stays on its done state until closed. -->
-        <TransferProgressDialog
-            {...plan.props}
-            operationType="copy"
-            previewId={null}
-            sourceVolumeId={DEFAULT_VOLUME_ID}
-            destVolumeId={DEFAULT_VOLUME_ID}
-            conflictResolution="stop"
-            onComplete={(_payload: TransferCompletePayload, view: CompletionView) => {
-                if (!view.keptOpen) closeGalleryDialog()
-            }}
-            onDoneClosed={closeGalleryDialog}
-            onCancelled={closeGalleryDialog}
-            onError={closeGalleryDialog}
-            onQueue={closeGalleryDialog}
-        />
-    {:else if plan?.kind === 'delete-ai-model'}
-        <DeleteAiModelDialog {...plan.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'forget-memory'}
-        <ForgetMemoryDialog {...plan.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'smb-link-consent'}
-        <SmbLinkConsentDialog {...plan.props} onAllowed={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'delete-all-data'}
-        <DeleteAllDataDialog
-            {...plan.props}
-            onConfirm={closeGalleryDialog}
-            onCancel={closeGalleryDialog}
-            onQuit={closeGalleryDialog}
-        />
-    {:else if plan?.kind === 'tool-ask'}
-        <ToolAskDialog {...plan.props} onAllow={closeGalleryDialog} onDecline={closeGalleryDialog} />
-    {:else if plan?.kind === 'rollback-confirmation'}
-        <RollbackConfirmDialog {...plan.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
-    {:else if plan?.kind === 'sources-gone'}
-        <SourcesGoneDialog
-            {...plan.props}
-            answering={false}
-            onContinue={closeGalleryDialog}
-            onCancel={closeGalleryDialog}
-        />
-    {:else if plan?.kind === 'locked-sources'}
-        <LockedSourcesDialog
-            {...plan.props}
-            answering={false}
-            onMoveAnyway={closeGalleryDialog}
-            onSkip={closeGalleryDialog}
-            onCancel={closeGalleryDialog}
-        />
+    {#if plan && shownPlan.current}
+        {@const shown = shownPlan.current}
+        {#if shown.kind === 'alert'}
+            <AlertDialog {...shown.props} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'tell-me-about-this'}
+            <AboutThisDialog
+                card={shown.card}
+                onClose={closeGalleryDialog}
+                onGoTo={closeGalleryDialog}
+                onAct={closeGalleryDialog}
+                onStopVerdict={() => {}}
+                aiHintDismissed={shown.aiHintDismissed}
+                onDismissAiHint={() => {}}
+            />
+        {:else if shown.kind === 'about'}
+            <AboutWindow onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'acknowledgements'}
+            <AcknowledgementsDialog onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'commercial-reminder'}
+            <CommercialReminderModal onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'expiration'}
+            <ExpirationModal {...shown.props} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'license'}
+            <LicenseKeyDialog onClose={closeGalleryDialog} onSuccess={closeGalleryDialog} />
+        {:else if shown.kind === 'extension-change'}
+            <ExtensionChangeDialog {...shown.props} onKeepOld={closeGalleryDialog} onUseNew={closeGalleryDialog} />
+        {:else if shown.kind === 'rename-conflict'}
+            <RenameConflictDialog {...shown.props} onResolve={closeGalleryDialog} />
+        {:else if shown.kind === 'archive-password'}
+            <UnlockDialog {...shown.props} onSubmit={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'transfer-error'}
+            <TransferErrorDialog
+                {...shown.props}
+                onClose={closeGalleryDialog}
+                onRetry={closeGalleryDialog}
+                onCopyAnyway={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'server-sign-in'}
+            <SignInSheet request={shown.props.request} onDone={closeGalleryDialog} />
+        {:else if shown.kind === 'mtp-permission'}
+            <MtpPermissionDialog onClose={closeGalleryDialog} onRetry={closeGalleryDialog} />
+        {:else if shown.kind === 'ptpcamerad'}
+            <PtpcameradDialog {...shown.props} onClose={closeGalleryDialog} onRetry={closeGalleryDialog} />
+        {:else if shown.kind === 'move-to-applications'}
+            <MoveToApplicationsDialog {...shown.props} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'quit-confirmation'}
+            <QuitConfirmationDialog {...shown.props} onQuit={closeGalleryDialog} onKeepWorking={closeGalleryDialog} />
+        {:else if shown.kind === 'crash-report'}
+            <CrashReportDialog {...shown.props} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'viewer-copy'}
+            <ViewerCopyDialogs
+                {...shown.props}
+                onCancelConfirm={closeGalleryDialog}
+                onProceedConfirm={closeGalleryDialog}
+                onDismissRefuse={closeGalleryDialog}
+                onSaveAs={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'selection'}
+            <SelectionDialog {...shown.props} onCommit={closeGalleryDialog} onClose={closeGalleryDialog} />
+        {:else if shown.kind === 'delete'}
+            <DeleteDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'transfer'}
+            <TransferDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'mkdir'}
+            <NewFolderDialog {...shown.props} initiator="user" onCreated={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'mkfile'}
+            <NewFileDialog {...shown.props} initiator="user" onCreated={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'go-to-path'}
+            <GoToPathDialog {...shown.props} onGo={closeGoToPathPreview} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'transfer-progress'}
+            <!-- Starts a real copy on mount, like the app's own: every outcome only closes the preview.
+                 With "Keep the progress window open…" on, a completion stays on its done state until closed. -->
+            <TransferProgressDialog
+                {...shown.props}
+                operationType="copy"
+                previewId={null}
+                sourceVolumeId={DEFAULT_VOLUME_ID}
+                destVolumeId={DEFAULT_VOLUME_ID}
+                conflictResolution="stop"
+                onComplete={(_payload: TransferCompletePayload, view: CompletionView) => {
+                    if (!view.keptOpen) closeGalleryDialog()
+                }}
+                onDoneClosed={closeGalleryDialog}
+                onCancelled={closeGalleryDialog}
+                onError={closeGalleryDialog}
+                onQueue={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'delete-ai-model'}
+            <DeleteAiModelDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'forget-memory'}
+            <ForgetMemoryDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'smb-link-consent'}
+            <SmbLinkConsentDialog {...shown.props} onAllowed={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'delete-all-data'}
+            <DeleteAllDataDialog
+                {...shown.props}
+                onConfirm={closeGalleryDialog}
+                onCancel={closeGalleryDialog}
+                onQuit={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'tool-ask'}
+            <ToolAskDialog {...shown.props} onAllow={closeGalleryDialog} onDecline={closeGalleryDialog} />
+        {:else if shown.kind === 'rollback-confirmation'}
+            <RollbackConfirmDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'sources-gone'}
+            <SourcesGoneDialog
+                {...shown.props}
+                answering={false}
+                onContinue={closeGalleryDialog}
+                onCancel={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'locked-sources'}
+            <LockedSourcesDialog
+                {...shown.props}
+                answering={false}
+                onMoveAnyway={closeGalleryDialog}
+                onSkip={closeGalleryDialog}
+                onCancel={closeGalleryDialog}
+            />
+        {/if}
     {/if}
 {/key}
