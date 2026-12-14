@@ -4,10 +4,10 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 `CLAUDE.md`; the surrounding managed-op machinery (lanes, admission, conflicts, the settle contract) is
 `../../DETAILS.md`, and the mutation mechanism itself is `crates/cmdr-archive/src/mutation/DETAILS.md`.
 
-Editing a `.zip` (mkdir/mkfile/rename/delete inside, or copy/move INTO one) is an O(archive) temp+rename rewrite, not a
-metadata syscall, so it runs as a managed op through `spawn_managed`, NOT `run_instant`. The `archive_edit/` module is
-the driver; the mutation mechanism (`ArchiveMutator`, temp+rename safe-overwrite) lives in the archive backend
-(`crates/cmdr-archive/src/mutation/DETAILS.md`).
+Editing a `.zip` (mkdir/mkfile/rename/delete inside, or copy/move INTO one) is a temp+rename rewrite (O(archive), or
+O(added) for an add, the mutator's lean append), not a metadata syscall, so it runs as a managed op through
+`spawn_managed`, NOT `run_instant`. The `archive_edit/` module is the driver; the mutation mechanism (`ArchiveMutator`,
+temp+rename safe-overwrite) lives in the archive backend (`crates/cmdr-archive/src/mutation/DETAILS.md`).
 
 ## Reaching the edit driver: parent-aware write-routing
 
@@ -129,9 +129,45 @@ which `smb_archive_integration_test.rs`, `sftp_archive_integration_test.rs`, and
 drive, and `mtp_archive_test` under the `virtual-mtp` feature
 (`virtual_mtp_archive_browses_and_extracts_via_read_range` +
 `virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device`, exercising the MTP aside swap). Cost: O(archive)
-network per edit (the pull), documented and accepted — there is no remote random-access WRITE adapter (that's only a
-future in-place-append optimization). Remote backends don't carry the archive file's mode/mtime/xattr across the rewrite
-the way local `copyfile` does; the upload mints a fresh remote object.
+network per edit for the pull, documented and accepted, and for the upload unless the lean commit below takes it. Remote
+backends don't carry the archive file's mode/mtime/xattr across the rewrite the way local `copyfile` does; the upload
+mints a fresh remote object.
+
+## Remote edit: the lean commit (`remote_tail.rs`)
+
+An edit that only ADDED (copy or move into the zip, a new folder or file) lands locally as the mutator's lean append
+(`crates/cmdr-archive/src/mutation/DETAILS.md` § "Adding without rewriting"): the edited copy starts with the original's
+bytes up to its old central directory. So step 3 doesn't upload the whole archive; the server builds it from the
+original and only the tail crosses the network. Adding 1 MB to a 2 GB zip on a NAS moves 2 GB down (the pull) and about
+1 MB up, where a full upload moved 2 GB both ways.
+
+1. **The note.** `MutatorHooks::on_landed` records what each `apply` landed as (`LandedNote`), and the commit
+   (`RemoteCommit`, from `MutatorHooks::remote_commit`) carries it to `pull_apply_upload_swap`. Exactly one apply that
+   was a lean append offers a lean commit; none, a full rewrite, or several (the working copy then came from something
+   other than the remote original) upload whole.
+2. **Asked before any work**: the parent must answer `supports_copy_within` and `supports_write_at_offset` (SMB today;
+   the `InMemoryVolume` knobs `with_copy_within` + `with_write_at_offset` in tests). SFTP copies on its server but can't
+   write at an offset, so it uploads whole without copying first.
+3. **The server copies** the remote original into the staged write's temp (`copy_within`, SMB's copychunk), then the
+   copy is **checked**: its length is the original's, and its bytes at the old directory's offset are the old directory
+   the local edit carries verbatim (`TailRewrite::original_cd_moved_to`), read back in 1 MiB windows. That directory
+   names every entry's offset, sizes, and CRC, so a remote archive replaced since the pull fails it, and the whole
+   edited archive uploads instead (last writer wins, as before), never a splice of two archives.
+4. **The tail goes over the copy** from the old directory's start (`write_at_offset`, SMB's writer opened at an offset,
+   `crates/cmdr-smb/src/volume/write_at.rs`), streamed off the local copy. The new archive is always longer than the
+   original (the old directory moves behind the new entries), so nothing stale survives past its end.
+5. **The swap** is the unchanged staged landing, with the local copy as the settle's reference.
+
+Any refusal or fault (a server without copychunk, `NotSupported`, a mismatch, a dropped share) abandons the temp and
+falls back to the whole upload with its outage waits; the lean commit is tried once, on the first attempt. A cancel ends
+the edit with the temp abandoned and the original whole. Progress reports one `Transferring` axis over the kept bytes
+(the server's copy, clipped to them) plus the tail. Pinned by `remote_tail_tests.rs` (an add moves only its tail; no
+copy without both features; a delete uploads whole; an archive replaced since the pull; a cancel during the copy; the
+note's one-apply rule) against the `InMemoryVolume`, and on a real share by `cmdr-smb`'s
+`copy_test.rs::smb_integration_copy_then_write_at_an_offset_rebuilds_the_file` (Docker; not run in every lane).
+
+Not yet: the pull itself. Planning (conflicts, the archive index) runs on a local working copy, so the archive still
+comes down once; planning against ranged reads of the remote archive would take that away too.
 
 **An upload temp the abandon couldn't delete.** The share was out, or refused, so the temp stays listed. Every edit's
 terminal (`engine.rs::EditLeftovers::of`, a compress's and a move-out's rewrite included) hands it to the background

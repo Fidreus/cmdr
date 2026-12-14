@@ -8,8 +8,9 @@
 //! recompress) needs a `Read + Seek` source, which async ranged reads can't give
 //! it. So a remote edit downloads the old archive to a LOCAL temp, runs the
 //! ordinary local mutator against it, and uploads the whole rewritten file. The
-//! pull is the honest cost (O(archive) network); there's no remote random-access
-//! WRITE adapter involved (that's only M-append's true in-place path).
+//! pull is the honest cost (O(archive) network). An edit that only added
+//! uploads just its tail over a server-side copy of the original instead of the
+//! whole archive (`remote_tail.rs`).
 //!
 //! ## Data-safety contract (the whole point of this module)
 //!
@@ -59,13 +60,15 @@ use super::super::transfer::volume_outage::{OutageEnd, StartedOn, lost_connectio
 use super::super::types::WriteOperationError;
 use super::edit_error::EditError;
 use super::outage_wait::{Next, StepError, landing_failure, rerun_through_outages, wait_out};
+use super::remote_tail::{RemoteCommit, TailJob, TailUpload, can_commit_lean, upload_tail};
+use cmdr_archive::mutator::TailRewrite;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::types::NotRollbackableReason;
 
 #[derive(Debug, Clone, Copy)]
-pub enum RemoteCommitProgress {
+pub(crate) enum RemoteCommitProgress {
     Transferring { bytes_done: u64, bytes_total: u64 },
     Finishing,
 }
@@ -113,7 +116,7 @@ pub async fn pull_apply_upload_swap<T, F>(
     parent_volume_id: &str,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
-    progress: Option<RemoteProgressObserver>,
+    commit: RemoteCommit,
     plan_and_apply: F,
 ) -> Result<T, EditError>
 where
@@ -163,13 +166,19 @@ where
 
     // 3+4) Upload the edited local copy under a remote TEMP name, then swap it into
     //       place — the only step that touches the original. See `place_local_file`.
+    //       An edit that only added uploads just its tail over a server-side copy
+    //       of the original (`remote_tail.rs`).
+    let upload = Upload {
+        local_file: &working,
+        lean: commit.landed.lean_append(),
+    };
     place_local_file(
         &parent,
         parent_volume_id,
-        &working,
+        upload,
         &archive_path,
         &state,
-        progress.as_ref(),
+        commit.progress.as_ref(),
     )
     .await?;
 
@@ -189,11 +198,15 @@ where
 async fn place_local_file(
     parent: &Arc<dyn Volume>,
     parent_volume_id: &str,
-    local_file: &Path,
+    upload: Upload<'_>,
     remote_path: &AppPath,
     state: &Arc<WriteOperationState>,
     progress: Option<&RemoteProgressObserver>,
 ) -> Result<(), EditError> {
+    let local_file = upload.local_file;
+    // Tried once, on the first attempt: a decline, a cut-off swap, or an
+    // outage uploads the whole archive, with its outage waits.
+    let mut lean = upload.lean.filter(|_| can_commit_lean(parent.as_ref()));
     let size = std::fs::metadata(local_file)
         .map_err(|e| io_op(&crate::wire_paths::engine_text(local_file), &e.to_string()))?
         .len();
@@ -221,7 +234,28 @@ async fn place_local_file(
         let target = announce_app_on(state.scope().host(), parent.as_ref(), remote_path);
         let staged = StagedWrite::begin_over_original(state, parent.as_ref(), target, parent_volume_id);
         let started_on = StartedOn::now(&volumes);
-        if let Err(failed) = upload_archive(
+        if let Some(rewrite) = lean.take() {
+            let job = TailJob {
+                parent,
+                staged: &staged,
+                archive_path: remote_path,
+                working: local_file,
+                rewrite,
+                state,
+                progress,
+            };
+            match upload_tail(&job).await {
+                TailUpload::Uploaded => {}
+                TailUpload::Cancelled => {
+                    staged.abandon(parent).await;
+                    return Err(EditError::Cancelled);
+                }
+                TailUpload::Declined => {
+                    staged.abandon(parent).await;
+                    continue;
+                }
+            }
+        } else if let Err(failed) = upload_archive(
             parent,
             &local,
             (local_file, &local_app),
@@ -264,6 +298,14 @@ async fn place_local_file(
             Swapped::Ended(ended) => return Err(ended),
         }
     }
+}
+
+/// What [`place_local_file`] uploads: the edited local copy, and, when the
+/// edit was a lean append, what it kept of the original, so only the tail
+/// crosses the network.
+struct Upload<'a> {
+    local_file: &'a Path,
+    lean: Option<TailRewrite>,
 }
 
 /// Streams the remote `.zip` to a local file, checking cancel between chunks.

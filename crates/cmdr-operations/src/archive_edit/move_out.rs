@@ -304,7 +304,7 @@ impl crate::Operations {
                     &source_volume_id,
                     archive_path.clone(),
                     Arc::clone(&state),
-                    hooks.remote_progress_observer(),
+                    hooks.remote_commit(),
                     move |working: &Path| {
                         mutator::apply(working, &changeset, &*hooks_for_blocking).map_err(|e| match e {
                             MutationError::Cancelled => EditError::Cancelled,

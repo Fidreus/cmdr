@@ -714,6 +714,20 @@ impl Volume for InMemoryVolume {
         self.copy_within_impl(from, to, on_progress)
     }
 
+    fn supports_write_at_offset(&self) -> bool {
+        self.server.writes_at_offset
+    }
+
+    fn write_at_offset<'a>(
+        &'a self,
+        target: &'a AppPath,
+        at: u64,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        self.write_at_offset_impl(target, at, stream, on_progress)
+    }
+
     fn open_read_stream<'a>(
         &'a self,
         path: &'a AppPath,

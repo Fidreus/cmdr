@@ -27,6 +27,12 @@ pub(super) struct ServerAnswers {
     /// How many files `copy_within` copied, for a test telling the server's
     /// copy from a streamed one.
     pub(super) server_copies: AtomicUsize,
+    /// What `Volume::supports_write_at_offset` reports, and whether
+    /// `write_at_offset` writes (else `NotSupported`).
+    pub(super) writes_at_offset: bool,
+    /// How many bytes `write_at_offset` wrote, for a test proving which bytes
+    /// crossed the "network".
+    pub(super) bytes_written_at_offset: std::sync::atomic::AtomicU64,
     /// Whether `Volume::write_is_single_shot` answers `true` for a known length.
     pub(super) single_shot: bool,
     /// `Some(n)`: a remote transport whose window is `n`
@@ -59,6 +65,19 @@ impl InMemoryVolume {
     pub fn with_copy_within(mut self) -> Self {
         self.server.copies_within = true;
         self
+    }
+
+    /// Makes this volume overwrite a file from an offset on
+    /// ([`Volume::write_at_offset`](crate::volume::Volume::write_at_offset),
+    /// and `supports_write_at_offset`), as SMB's writer opened at an offset does.
+    pub fn with_write_at_offset(mut self) -> Self {
+        self.server.writes_at_offset = true;
+        self
+    }
+
+    /// How many bytes [`Self::with_write_at_offset`]'s writes carried.
+    pub fn bytes_written_at_offset(&self) -> u64 {
+        self.server.bytes_written_at_offset.load(Ordering::SeqCst)
     }
 
     /// Stops this server's clock at `secs` (unix seconds): every date it
@@ -210,6 +229,57 @@ impl InMemoryVolume {
             self.server.server_copies.fetch_add(1, Ordering::SeqCst);
             self.patch_created(&self.normalize(to)).await;
             Ok(size)
+        })
+    }
+}
+
+impl InMemoryVolume {
+    /// The body of `write_at_offset`: `target`'s bytes before `at` (zeros
+    /// where it's shorter), then the stream's, then whatever of the old file
+    /// lies past them, landed in one step once the stream ends and the
+    /// progress callback let it go on, so a cancel leaves the file as it was.
+    pub(super) fn write_at_offset_impl<'a>(
+        &'a self,
+        target: &'a AppPath,
+        at: u64,
+        mut stream: Box<dyn crate::volume::VolumeReadStream>,
+        on_progress: &'a (dyn Fn(u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if !self.server.writes_at_offset {
+                return Err(VolumeError::NotSupported);
+            }
+            self.breathe().await;
+            let old = {
+                let normalized = self.normalize(target);
+                let entries = self.entries.read_ignore_poison();
+                match entries.get(&*normalized) {
+                    Some(entry) if entry.metadata.is_directory => {
+                        return Err(VolumeError::IsADirectory(shown(&normalized)));
+                    }
+                    Some(entry) => entry.content.clone(),
+                    None => None,
+                }
+            };
+            let old = old.unwrap_or_else(|| super::InMemoryContent::bytes(Vec::new()));
+            let at_usize = usize::try_from(at).map_err(|_| VolumeError::NotSupported)?;
+            let mut bytes = old.read_at(0, at_usize);
+            bytes.resize(at_usize, 0);
+            let mut written = 0u64;
+            while let Some(chunk) = stream.next_chunk().await {
+                let chunk = chunk?;
+                written += chunk.len() as u64;
+                bytes.extend_from_slice(&chunk);
+                if on_progress(written).is_break() {
+                    return Err(VolumeError::Cancelled("Operation cancelled".into()));
+                }
+            }
+            let end = at + written;
+            bytes.extend(old.read_at(end, usize::try_from(old.len().saturating_sub(end)).unwrap_or(0)));
+            self.check_room_for((bytes.len() as u64).saturating_sub(old.len()))?;
+            self.replace_whole(target, super::InMemoryContent::bytes(bytes))?;
+            self.server.bytes_written_at_offset.fetch_add(written, Ordering::SeqCst);
+            Ok(written)
         })
     }
 }

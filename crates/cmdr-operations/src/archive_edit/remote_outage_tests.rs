@@ -186,7 +186,7 @@ async fn run_on(cut: Cut, meanwhile: Meanwhile, replace: Replace) -> Ran {
             NAS_ID,
             crate::testing::app_path_buf(ARCHIVE),
             Arc::clone(&state),
-            None,
+            Default::default(),
             |working: &Path| -> Result<(), EditError> {
                 let changeset = Changeset {
                     adds: vec![AddEntry {
@@ -522,7 +522,7 @@ async fn a_refused_upload_fails_at_once() {
         NAS_ID,
         crate::testing::app_path_buf(ARCHIVE),
         state,
-        None,
+        Default::default(),
         |working: &Path| -> Result<(), EditError> {
             let changeset = Changeset {
                 deletes: vec!["keep.txt".to_string()],

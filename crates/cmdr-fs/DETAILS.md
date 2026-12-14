@@ -99,6 +99,9 @@ the next section.
   file (with the `fsync` fallback a Samba mount needs). The OS split is `src/durable/platform/` (one sync reaches the
   platter on Linux, Windows, and wasm, so the barrier is nothing there). The rule and its measurements:
   `crates/cmdr-operations/src/transfer/DETAILS.md` § Durability.
+- `clone_file/`: `clone_writable`, a writable copy-on-write clone of one file (APFS `clonefile`), or `None` where the
+  filesystem can't or the file carries flags or an ACL, for the zip writer's lean append. The OS split is
+  `src/clone_file/platform/`.
 - `deadline/`: the timeouts and budgets every blocking wait goes through (`Deadline`, `BlockingBudget`, the detaching
   `timeout_detached_*` / `race_detached` helpers, `TimedOut`, `DeadlineError`), shared by the app's IPC commands and the
   subsystems under them. Must-knows in `src/deadline/CLAUDE.md`.
@@ -1834,6 +1837,13 @@ and `UploadPartCopy`, SMB's `FSCTL_SRV_COPYCHUNK` within one share). Contract po
 implement; the default `copy_on_server` calls it, so they need nothing more than `supports_copy_within() == true`. SMB
 overrides `copy_on_server` too, keeping the default's gate, only so a pause reaches its slice checkpoints
 (`crates/cmdr-smb/DETAILS.md` § "Server-side copy (copychunk)").
+
+**`Volume::write_at_offset(target, at, stream, on_progress)`** overwrites a file from byte `at` on, keeping the bytes
+before it, so a caller can build a file on the server from a `copy_within` copy plus a new tail: a remote zip edit that
+only added uploads just its tail this way (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "Remote edit: the lean
+commit"). `supports_write_at_offset` says whether to try, before any copy is made. Only into a temp the caller just
+made, and ❗ nothing past the last written byte is cut, so the write must reach the old end. Default `NotSupported`; SMB
+implements it (`crates/cmdr-smb/src/volume/write_at.rs`), and `InMemoryVolume` with `with_write_at_offset`.
 
 **`Volume::rename_work(path)`** answers whether renaming one ENTRY is one call (`RenameWork::OneCall`, the default, with
 no I/O) or a copy plus a delete (`CopyThenDelete`: an object store's folder or big file). Every `rename` caller asks it

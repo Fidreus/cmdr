@@ -3,7 +3,8 @@
 `ArchiveMutator::apply(archive_path, changeset, hooks)` — the zip-only write side, safe-overwrite by temp+rename.
 `Volume`-free and manager-free like the [read core](../read/CLAUDE.md): the write-ops `ArchiveEditOperation` driver
 wraps it with the real event sink, pause gate, and cancel intent. `mutator.rs` is the write; `changeset.rs` the request
-and error types both speak; `plan.rs` decides which original entries an edit keeps, and under what name.
+and error types both speak; `plan.rs` decides which original entries an edit keeps, and under what name; `tail.rs` is
+the lean append, an add that rewrites only the tail.
 
 ## Must-knows
 
@@ -13,6 +14,10 @@ and error types both speak; `plan.rs` decides which original entries an edit kee
   `ReadOnlyDevice`, untouched). Don't route a non-zip archive here.
 - **Temp+rename is the ONLY strategy; never `ZipWriter::new_append`** (it corrupts the archive on cancel). The original
   is byte-for-byte intact until the final atomic rename.
+- **An edit that only ADDS takes the lean append (`tail.rs`)**: the temp starts as the original cut at its central
+  directory (an APFS clone), then the new entries, the old records verbatim, and a fresh end record. ❌ Never append
+  past the old end (`ditto` silently drops what's behind it). A delete, rename, overwrite, or a layout `ZipEnd::read`
+  doesn't trust takes the full rewrite. `on_landed` reports which one landed. DETAILS § "Adding without rewriting".
 - **Deletes and renames match the READER's name for an entry (rc-zip, by header offset); an unrenamed entry goes through
   `raw_copy_file`, which keeps its stored name bytes and UTF-8 flag** (`zip` 9.1+). ❌ Never write a kept entry under
   `name()`: it re-encodes every Shift-JIS or GBK name as mojibake. DETAILS § "Entry names".

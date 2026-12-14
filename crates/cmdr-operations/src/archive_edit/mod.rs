@@ -3,10 +3,10 @@
 //! cancel, progress/ETA, busy-volumes eject guard, and the `write-settled`
 //! contract every other transfer/delete gets.
 //!
-//! A zip edit is NOT a metadata syscall — it's an O(archive) temp+rename rewrite
-//! — so it flows through `manager::spawn_managed` (a progress bar, the parent
-//! drive's lane) like copy/delete, NOT the instant path rename/mkdir take for a
-//! plain filesystem. The driver is net-new but mirrors the volume-delete branch's
+//! A zip edit is NOT a metadata syscall — it's a temp+rename rewrite, O(archive)
+//! or O(added) for an add — so it flows through `manager::spawn_managed` (a
+//! progress bar, the parent drive's lane) like copy/delete, NOT the instant path
+//! rename/mkdir take for a plain filesystem. The driver is net-new but mirrors the volume-delete branch's
 //! shape: a deferred async start owns the op end to end (settle guard, the
 //! mutator run on the blocking pool, the terminal event, `on_settled`).
 //!
@@ -63,6 +63,7 @@ mod move_out;
 mod outage_wait;
 mod own_archive;
 mod remote;
+mod remote_tail;
 mod routing;
 
 pub use driver::ArchiveEditRequest;

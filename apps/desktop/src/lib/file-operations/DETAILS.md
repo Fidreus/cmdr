@@ -148,8 +148,8 @@ technical detail beside it there.)
 
 ## Archive edits (`archive_edit`)
 
-Copy/move/delete/mkdir/mkfile targeting a path INSIDE a zip run the backend's managed archive-edit op (an O(archive)
-temp+rename rewrite), surfaced through the same transfer/queue UI as any write:
+Copy/move/delete/mkdir/mkfile targeting a path INSIDE a zip run the backend's managed archive-edit op (a temp+rename
+rewrite), surfaced through the same transfer/queue UI as any write:
 
 - **Routing.** Copy always goes through `copyBetweenVolumes` (backend resolves the archive dest), so it needs no
   special-casing. Move has a local same-FS fast-path (`moveFiles`) that would reject an archive-inner path, so

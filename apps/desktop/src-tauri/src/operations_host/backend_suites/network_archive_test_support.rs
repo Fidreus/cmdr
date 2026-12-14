@@ -229,7 +229,7 @@ pub(super) async fn a_remote_zip_edit_deletes_an_entry_on_the_server(remote: Arc
         "zip-edit",
         cmdr_operations::testing::app_path_of(&zip_path),
         state,
-        None,
+        Default::default(),
         |working: &Path| {
             let changeset = Changeset {
                 deletes: vec!["dir/drop.txt".to_string()],
@@ -266,7 +266,7 @@ pub(super) async fn a_cancel_before_the_swap_keeps_the_original_zip(remote: Arc<
         "zip-edit",
         cmdr_operations::testing::app_path_of(&zip_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| {
             let changeset = Changeset {
                 deletes: vec!["dir/drop.txt".to_string()],

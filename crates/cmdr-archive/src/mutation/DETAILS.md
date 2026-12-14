@@ -18,6 +18,45 @@ sink, pause gate, cancel intent via the `MutationHooks` seam, and the remote pul
   original does NOT survive). Building fresh into a temp and renaming is Cmdr's mandated safe-overwrite and the only
   shape where cancel is genuinely free (abandon the temp, no rollback ledger). The original is byte-for-byte untouched
   until the final rename; a cancel or crash at any earlier point leaves it fully readable.
+- **Adding without rewriting: the lean append (`tail.rs`, #258).** An edit that only adds (files, folders, their
+  sidecars) keeps every original byte up to the old central directory and writes just the tail, so adding 1 MB to a 2 GB
+  zip writes about 1 MB, not 2 GB. The design and its measurements (34x faster locally, the reader matrix) are
+  `docs/notes/m-append-spike.md` ("clone + tail-rewrite"). How it runs:
+  - The temp (the same sibling a full rewrite uses) starts as a copy-on-write clone of the original
+    (`cmdr_fs::clone_file`, APFS `clonefile`), cut at the old central directory's start. Where the filesystem can't
+    clone (not APFS, Linux, Windows) it's a byte copy of just those bytes, which on Linux `copy_file_range` may reflink.
+    The clone is skipped for an archive with user flags or an ACL: the clone would wear them, and a locked or
+    `deny delete` temp could be neither written nor removed. The byte copy then makes a plain temp, and the swap refuses
+    a locked archive as before.
+  - The new entries go after it through the same `write_new_entries` the full rewrite uses (streamed, dated, sidecars,
+    cancel and pause between chunks). The writer's own directory names only them; `tail::finish` reads it back, then
+    writes the old directory's records VERBATIM (streamed from the original), the new records, and one end record for
+    all, with ZIP64 records when the original had them or a count or offset no longer fits (`write_end`). Then it cuts
+    the file there. Old entries keep their offsets, since their bytes didn't move.
+  - The result is an ordinary zip: entries contiguous, one directory, no dead bytes. ❌ Not append-past-EOF:
+    `ditto -x -k` forward-scans local headers and stops at the old directory, silently dropping everything behind it,
+    and a delete by directory rewrite would leave deleted bytes recoverable (verified on macOS 15 with `ditto`, `unzip`,
+    Archive Utility, 7-Zip, `jar`, `zip` 8.6, and rc-zip 5.4.1, `docs/notes/m-append-spike.md`, 2026-07-09).
+  - The swap is the full rewrite's: metadata carry, `sync_file_data`, atomic rename. A cancel or failure at any point
+    leaves the original byte-identical and the temp removed, exactly as before.
+  - **Which edits take it** (`tail::only_adds`): something added, no delete, rename, or replaced file, every original
+    entry kept under its own name (so no stale sidecar at an add's name), and no new name the archive already holds
+    (that one takes the full rewrite, which refuses it as it always did). The planner's refusals (duplicate names,
+    entries under a file, uncarriable encryption) run first either way.
+  - **Which layouts take it** (`ZipEnd::read`; anything else takes the full rewrite, which normalizes it, so the next
+    add is lean): the LAST end record whose comment runs exactly to the file's end (trailing bytes would be cut), a
+    single disk, a ZIP64 end record without extensible data, a directory that starts with a central header and ends
+    exactly where the end records begin (which also refuses a self-extractor whose offsets don't count its stub, since
+    new records would count it), and the `zip` crate agreeing on the directory's start and entry count. An end record
+    hidden in the comment fails these checks, so it can't redirect the cut.
+  - **Progress counts only what's written**: the new entries and their bytes. The kept entries cost nothing.
+  - **`MutationHooks::on_landed`** reports, once per `apply`, `Some(TailRewrite)` for a lean append (the kept length,
+    and where the old directory moved) or `None` for a full rewrite. A remote edit uses it to have the server copy the
+    original and upload only the tail (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "Remote edit: the lean
+    commit").
+  - Unverified on a real desktop: Quick Look and Spotlight on a lean-appended zip (the spike's headless session couldn't
+    run either; both read the central directory, like Archive Utility, which passed). Check by hand before relying on
+    it.
 - **Entry names: plan by what the reader shows, write unchanged names as stored.** A zip from a Japanese, Chinese, or
   Russian Windows tool stores Shift-JIS, GBK, or CP866 names without the UTF-8 flag. rc-zip (the reader) detects
   Shift-JIS; the `zip` crate reads every such name as CP437. So `apply` matches deletes and renames against rc-zip's
@@ -187,7 +226,12 @@ sink, pause gate, cancel intent via the `MutationHooks` seam, and the remote pul
 
 ## Testing
 
-`mutator_test.rs` is the red-first TDD anchor for every data-safety property: round-trips
+`mutator_tail_test.rs` pins the lean append through `apply`: the original's bytes kept and its directory copied
+verbatim, successive adds leaving one directory, every non-add and every untrusted layout taking the full rewrite,
+cancel and a failed source leaving the original, the comment, data-descriptor and ZIP64-extra entries, crossing 65,535
+entries into ZIP64 end records, a read-only archive, and an Info-ZIP archive. `tail_test.rs` pins `ZipEnd::read` and
+`write_end`: each field at its classic limit, a pseudo-random sweep past 4 GB through sparse files, and the layouts it
+refuses. `mutator_test.rs` is the red-first TDD anchor for every data-safety property: round-trips
 (add/delete/rename/mkdir/mkfile verified via our reader AND external `unzip -t`),
 cancel-midway-leaves-the-original-intact-with-no-temp, a leftover temp reaped on the next edit, the merge invariant (a
 delete keeps siblings' raw compressed bytes byte-identical), metadata (mode/mtime/xattr) survival,

@@ -153,7 +153,7 @@ async fn virtual_mtp_remote_zip_edit_deletes_an_entry_through_the_device() {
         "virtual-mtp",
         cmdr_operations::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), EditError> {
             let changeset = Changeset {
                 deletes: vec!["a.txt".to_string()],
