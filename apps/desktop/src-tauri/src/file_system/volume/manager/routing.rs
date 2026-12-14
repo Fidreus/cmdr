@@ -85,7 +85,9 @@ fn boundaries(path: &AppPath) -> Vec<Boundary> {
     for repo_root in cmdr_fs::restic_view::restic_route_candidates(path) {
         found.push((repo_root.names().count(), Boundary::Restic(repo_root.to_owned())));
     }
-    if let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate_at(path) {
+    // The sfx-inclusive split: an `.exe` may hold a RAR. `resolve_archive` decides, without
+    // I/O unless the path is genuinely inside one.
+    if let Some((archive, _inner)) = cmdr_fs::archive_format::sfx_boundary_candidate_at(path) {
         found.push((archive.names().count().saturating_sub(1), Boundary::Archive));
     }
     // Two boundaries can't share a component: each is a different name.

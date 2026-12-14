@@ -228,6 +228,29 @@ pub fn format_for_name(name: &str) -> Option<ArchiveFormat> {
     matching_suffix(name).map(|(_, format)| format)
 }
 
+/// The format a name denotes ONLY once its bytes confirm it: a SNIFF-CONFIRMED
+/// candidate, the second tier of the one suffix vocabulary. Today that is a
+/// self-extracting RAR (`setup.exe`, a Windows stub with a RAR archive appended).
+///
+/// ❗ Deliberately NOT part of [`format_for_name`]: an `.exe` is a plain file in
+/// every listing (`is_archive` stays false, no Enter popup, no `archive` role),
+/// because the bytes, up to ~1 MiB of them, are the only thing that says whether
+/// one holds an archive. Only the places that already do I/O to confirm (navigation
+/// entering a path, the host's route) ask this tier, through
+/// [`sfx_boundary_candidate_at`]. `crates/cmdr-archive/DETAILS.md` § "Self-extracting RAR".
+pub fn sniffed_format_for_name(name: &str) -> Option<ArchiveFormat> {
+    let lower = name.to_ascii_lowercase();
+    SNIFFED_SUFFIXES
+        .iter()
+        .find(|(suffix, _)| lower.ends_with(suffix) && lower.len() > suffix.len())
+        .map(|(_, format)| *format)
+}
+
+/// The suffixes of the sniff-confirmed tier ([`sniffed_format_for_name`]). Kept
+/// beside, not inside, the direct table: its rows are what `is_archive` and every
+/// pure string split believe without reading a byte.
+const SNIFFED_SUFFIXES: &[(&str, ArchiveFormat)] = &[(".exe", ArchiveFormat::Rar)];
+
 /// What a single compressed file decompresses to by name: `name` minus its
 /// compression suffix (`notes.txt.gz` → `notes.txt`), as `gunzip` names its
 /// output. `None` unless `name` denotes an [`ArchiveFormat::Compressed`].
@@ -488,6 +511,25 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// names no file the split is `None`. A name is read as its native text
 /// ([`AppName::native_text`](crate::app_path::AppName::native_text)), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    boundary_candidate_at(path, has_supported_archive_extension)
+}
+
+/// [`archive_boundary_candidate_at`] that ALSO splits at a sniff-confirmed
+/// candidate ([`sniffed_format_for_name`]: an `.exe`), for the host's route and
+/// the sites that confirm by reading bytes anyway. Still pure string work, no I/O,
+/// and still unconfirmed: a caller must not treat the split as an archive until
+/// the probe says so. Every other caller keeps the direct split, so a path that
+/// merely passes through an `.exe` costs nothing there.
+pub fn sfx_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    boundary_candidate_at(path, |name| {
+        has_supported_archive_extension(name) || sniffed_format_for_name(name).is_some()
+    })
+}
+
+fn boundary_candidate_at(
+    path: &AppPath,
+    names_archive: impl Fn(&str) -> bool,
+) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
     let path = path.to_canonical().ok()?;
     let text = path.spelling();
     let root_len = path.root().spelling().len();
@@ -495,7 +537,7 @@ pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, Rela
     let end = loop {
         let end = text[start..].find('/').map_or(text.len(), |offset| start + offset);
         let name = &text[start..end];
-        if native_text_of(name).is_some_and(|name| has_supported_archive_extension(&name)) {
+        if native_text_of(name).is_some_and(|name| names_archive(&name)) {
             break end;
         }
         if end == text.len() {

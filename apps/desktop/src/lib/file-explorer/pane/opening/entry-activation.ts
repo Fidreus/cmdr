@@ -13,7 +13,9 @@
  *    on disk, so the OS open would be a silent no-op);
  * 5. a later part of a multi-volume RAR (`movie.part2.rar`, `backup.r00`) whose
  *    first part this folder holds opens as that first part would, through step 2;
- * 6. anything else goes to its default app, with a short "Opening…" toast, or a
+ * 6. an `.exe` is probed once for a self-extracting RAR (`probeSfxArchive`: at most 1 MiB, remembered
+ *    by the backend); a hit browses it like any RAR, a miss goes on to step 7 as it always did;
+ * 7. anything else goes to its default app, with a short "Opening…" toast, or a
  *    toast saying why it didn't (`default-app-open.ts`: a row with no file another
  *    app can open, or macOS saying no).
  *
@@ -28,12 +30,21 @@ import type { FileEntry } from '../../types'
 import type { Location } from '#lib/tauri-commands/index.js'
 import { getSetting } from '#lib/settings/index.js'
 import { basenameOf, type CanonicalPath } from '#lib/path/canonical.js'
-import { isArchiveContinuationName, pathCrossesArchiveBoundary, pathInsideArchive } from '../volume/archive-paths'
+import {
+  isArchiveContinuationName,
+  mayHoldSfxArchive,
+  pathCrossesArchiveBoundary,
+  pathInsideArchive,
+  rememberSfxArchive,
+} from '../volume/archive-paths'
 import { resolveEnterPolicy, enterBehaviorFromSettings, type EnterBehaviorByFormat } from './archive-enter-policy'
 import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
 import { resolveLocationOrToast } from '../../navigation/navigate-and-select'
 import type { LoadDirectoryArgs } from '../types'
 import { openWithDefaultAppOrExplain } from './default-app-open'
+import { announceProbing, OPENING_TOAST_ID } from './opening-toast'
+import { dismissToast } from '#lib/ui/toast/index.js'
+import type { SfxProbeAnswer } from '#lib/ipc/bindings.js'
 
 /**
  * What opening an entry does: the decision chain above, with no side effects. `launch` and `choose`
@@ -107,7 +118,20 @@ export interface EntryActivationDeps {
    * (`getArchiveSetFirstPart`: the backend owns the naming rule and the lookup).
    */
   findArchiveSetFirstPart: (name: string) => Promise<FileEntry | null>
+  /**
+   * Whether the `.exe` at `path` holds a self-extracting RAR (`probeSfxArchive`). Called with the
+   * pane's drive volume id; a failure reads as "no", so the file launches as ever.
+   */
+  probeSfxArchive: (args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>
+  /** Stops the probe `probeId` names (Esc). */
+  cancelSfxProbe: (probeId: string) => void
 }
+
+/**
+ * How long an `.exe` probe runs before Enter shows the "Opening…" toast, the feedback every slow
+ * open gets. A local probe answers well inside it, so a fast one flashes nothing.
+ */
+export const PROBE_STALL_TOAST_MS = 300
 
 export interface EntryActivation {
   /** Open an entry: the full decision chain above. */
@@ -124,6 +148,10 @@ export interface EntryActivation {
   browseInside: (entry: FileEntry) => Promise<void>
   /** Open in app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
   openInDefaultApp: (entry: FileEntry) => Promise<void>
+  /** Whether an `.exe` probe is running, so Esc has something to stop (the pane reads it as loading). */
+  isProbing: () => boolean
+  /** Esc: stops the running `.exe` probe, so nothing launches. `false` when none runs. */
+  cancelProbe: () => boolean
   /** What opening an entry would do, for a tool's question. */
   describe: (entry: FileEntry) => CursorItemDescription
   /** Open an entry for a tool, unless the gate says it isn't what was agreed to. */
@@ -195,6 +223,57 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     }
   }
 
+  let probeCounter = 0
+  /** The probe Enter is waiting on, and whether Esc stopped it. */
+  let probe: { id: string; cancelled: boolean } | null = null
+
+  function isProbing(): boolean {
+    return probe !== null
+  }
+
+  function cancelProbe(): boolean {
+    if (!probe) return false
+    probe.cancelled = true
+    deps.cancelSfxProbe(probe.id)
+    return true
+  }
+
+  /**
+   * What an `.exe` Enter turns into: `browsed` when the backend confirms a self-extracting RAR,
+   * `cancelled` when Esc stopped the look (nothing launches), else `program`, which the caller
+   * launches as it always did. The row's `isArchive` stays false for every `.exe`, so this is where
+   * one `.exe` costs a read: bounded (1 MiB, once, a 2 s deadline on the backend), with the usual
+   * "Opening…" toast once it stalls. Anything but a clear answer (a failed probe, a search-results
+   * pane, a folder) is `program`.
+   */
+  async function browseIfSfxArchive(entry: FileEntry): Promise<'browsed' | 'cancelled' | 'program'> {
+    if (entry.isDirectory || deps.getIsSearchResultsView() || !mayHoldSfxArchive(entry.name)) return 'program'
+    const running = { id: `sfx-probe-${String(++probeCounter)}`, cancelled: false }
+    probe = running
+    const stalled = setTimeout(() => {
+      announceProbing(entry)
+    }, PROBE_STALL_TOAST_MS)
+    let answer: SfxProbeAnswer
+    try {
+      answer = await deps.probeSfxArchive({ path: entry.path, probeId: running.id })
+    } catch {
+      answer = 'program'
+    } finally {
+      clearTimeout(stalled)
+      if (probe === running) probe = null
+    }
+    // Esc wins even when the backend answered at the same moment: the person said not to open it.
+    if (running.cancelled || answer === 'cancelled') {
+      dismissToast(OPENING_TOAST_ID)
+      return 'cancelled'
+    }
+    if (answer !== 'archive') return 'program'
+    dismissToast(OPENING_TOAST_ID)
+    rememberSfxArchive(entry.path)
+    await browseIntoEntry(entry)
+    return 'browsed'
+  }
+
   async function handleNavigate(entry: FileEntry): Promise<void> {
     switch (activationOf(entry)) {
       case 'choose':
@@ -208,6 +287,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
           await handleNavigate(firstPart)
           return
         }
+        if ((await browseIfSfxArchive(entry)) !== 'program') return
         await openEntryExternally(entry)
         return
       }
@@ -281,6 +361,8 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     openEntryExternally,
     browseInside,
     openInDefaultApp,
+    isProbing,
+    cancelProbe,
     describe,
     openForTool,
   }

@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
 import {
   pathCrossesArchiveBoundary,
   pathInsideArchive,
@@ -16,6 +16,10 @@ import {
   isArchiveContinuationName,
   SUPPORTED_ARCHIVE_SUFFIXES,
   WRITABLE_ARCHIVE_SUFFIXES,
+  mayHoldSfxArchive,
+  rememberSfxArchive,
+  resetSfxArchivesForTests,
+  archiveRootOf,
 } from './archive-paths'
 
 describe('pathCrossesArchiveBoundary — the WIDE, navigate-into check', () => {
@@ -211,5 +215,36 @@ describe('archiveNameFromPath — the archive display name for a prompt', () => 
 
   it('falls back to the basename when no segment is an archive', () => {
     expect(archiveNameFromPath('/a/b/c.txt')).toBe('c.txt')
+  })
+})
+
+describe('a self-extracting `.exe` (sniff-confirmed, never a plain archive name)', () => {
+  afterEach(() => {
+    resetSfxArchivesForTests()
+  })
+
+  it('names `.exe` as worth a probe, with a stem, in any case', () => {
+    expect(mayHoldSfxArchive('setup.exe')).toBe(true)
+    expect(mayHoldSfxArchive('SETUP.EXE')).toBe(true)
+    expect(mayHoldSfxArchive('.exe')).toBe(false)
+    expect(mayHoldSfxArchive('setup.zip')).toBe(false)
+  })
+
+  it('is never an archive by name: a listing row stays a plain file', () => {
+    expect(hasSupportedArchiveExtension('setup.exe')).toBe(false)
+    expect(SUPPORTED_ARCHIVE_SUFFIXES).not.toContain('.exe')
+    expect(pathCrossesArchiveBoundary('/a/setup.exe')).toBe(false)
+    expect(pathInsideArchive('/a/setup.exe/inner')).toBe(false)
+  })
+
+  it('crosses the boundary once the backend confirmed it, and only that one', () => {
+    rememberSfxArchive('/a/setup.exe')
+    expect(pathCrossesArchiveBoundary('/a/setup.exe')).toBe(true)
+    expect(pathCrossesArchiveBoundary('/a/setup.exe/docs')).toBe(true)
+    expect(pathInsideArchive('/a/setup.exe')).toBe(false)
+    expect(pathInsideArchive('/a/setup.exe/docs/readme.txt')).toBe(true)
+    expect(archiveRootOf('/a/setup.exe/docs')).toBe('/a/setup.exe')
+    expect(archiveNameFromPath('/a/setup.exe/docs')).toBe('setup.exe')
+    expect(pathCrossesArchiveBoundary('/a/other.exe')).toBe(false)
   })
 })

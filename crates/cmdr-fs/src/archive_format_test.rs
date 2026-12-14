@@ -404,3 +404,36 @@ fn candidate_splits_a_double_extension_at_the_whole_component() {
     assert_eq!(zip, PathBuf::from("/a/foo.tar.gz"));
     assert_eq!(inner, PathBuf::from("inner/b.txt"));
 }
+
+#[test]
+fn an_exe_is_a_sniff_confirmed_candidate_and_never_a_plain_archive_name() {
+    for name in ["setup.exe", "SETUP.EXE", "My Installer.Exe"] {
+        assert_eq!(sniffed_format_for_name(name), Some(ArchiveFormat::Rar), "{name}");
+        // The row flag and every pure split believe only the direct tier.
+        assert_eq!(format_for_name(name), None, "{name}");
+        assert!(!has_supported_archive_extension(name), "{name}");
+    }
+    assert_eq!(sniffed_format_for_name(".exe"), None, "a dotfile has no stem");
+    assert_eq!(sniffed_format_for_name("setup.zip"), None);
+    assert_eq!(sniffed_format_for_name("notes.txt"), None);
+}
+
+#[test]
+fn only_the_sfx_split_stops_at_an_exe() {
+    let text = "/x/setup.exe/docs/readme.txt";
+    let path = AppPath::from_normalized(text).expect("canonical");
+    assert!(archive_boundary_candidate_at(path).is_none());
+    assert!(archive_boundary_candidate(Path::new(text)).is_none());
+    let (archive, inner) = sfx_boundary_candidate_at(path).expect("an exe candidate");
+    assert_eq!(
+        (archive.into_string(), inner.as_str().to_owned()),
+        ("/x/setup.exe".to_owned(), "docs/readme.txt".to_owned())
+    );
+    // Leftmost of either tier wins.
+    let nested = AppPath::from_normalized("/x/a.zip/setup.exe/y").expect("canonical");
+    assert_eq!(
+        sfx_boundary_candidate_at(nested).expect("split").0.into_string(),
+        "/x/a.zip"
+    );
+    assert!(sfx_boundary_candidate_at(AppPath::from_normalized("/x/notes.txt").expect("canonical")).is_none());
+}

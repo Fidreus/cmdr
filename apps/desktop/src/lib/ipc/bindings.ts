@@ -762,6 +762,19 @@ export const commands = {
       ListingLookupError
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
   /**
+   *  Probes the `.exe` at `path` on `volume_id`. `probe_id` is the caller's, so an Esc can
+   *  name the probe it stops ([`cancel_sfx_probe`]). Answers
+   *  [`SfxProbeAnswer::Program`] for anything but a clear archive or a cancel, so a failure
+   *  launches the file exactly as before.
+   */
+  probeSfxArchive: (volumeId: string, path: string, probeId: string) =>
+    __TAURI_INVOKE<SfxProbeAnswer>('probe_sfx_archive', { volumeId, path, probeId }),
+  /**
+   *  Stops the probe the caller named: it answers `Cancelled` and remembers nothing. A no-op
+   *  for a probe that already answered; one that hasn't started yet is cancelled the moment it does.
+   */
+  cancelSfxProbe: (probeId: string) => __TAURI_INVOKE<void>('cancel_sfx_probe', { probeId }),
+  /**
    *  The full entries on the selected rows, only while they still name the
    *  committed backend rows.
    */
@@ -24562,6 +24575,23 @@ export type SignInShape =
  *  [`Signature::checked`] is [`ExecutableCheck::ExecutableMatches`], the card says
  *  "carries a signature from".
  */
+/**
+ *  What Enter does with an `.exe` after the probe.
+ */
+export type SfxProbeAnswer =
+  /**
+   *  A RAR archive follows the stub: browse the path as the archive.
+   */
+  | 'archive'
+  /**
+   *  A plain program (or the probe timed out or couldn't read it): launch it as ever.
+   */
+  | 'program'
+  /**
+   *  The person pressed Esc: do nothing.
+   */
+  | 'cancelled'
+
 export type Signature = {
   // Who the signature names.
   signer: Signer

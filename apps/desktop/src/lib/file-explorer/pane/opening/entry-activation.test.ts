@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { toCanonical, type CanonicalPath } from '#lib/path/canonical.js'
 import type { FileEntry } from '../../types'
 
-const { launcher, settings, policy, viewer, navigate } = vi.hoisted<{
+const { launcher, settings, policy, viewer, navigate, toasts } = vi.hoisted<{
   launcher: { open: Mock<(path: string) => Promise<void>>; openOnVolume: Mock }
   settings: { getSetting: Mock }
   policy: {
@@ -27,8 +27,10 @@ const { launcher, settings, policy, viewer, navigate } = vi.hoisted<{
     enterBehaviorFromSettings: Mock
     pathInsideArchive: Mock
     pathCrossesArchiveBoundary: Mock
+    rememberSfxArchive: Mock
   }
   viewer: { openFileViewer: Mock }
+  toasts: { announceProbing: Mock; dismissToast: Mock }
   navigate: { resolveLocationOrToast: Mock }
 }>(() => ({
   // `open` sees the path alone, so most assertions stay one-argument; `openOnVolume`
@@ -44,8 +46,10 @@ const { launcher, settings, policy, viewer, navigate } = vi.hoisted<{
     // One shared spy would let a site read the other's answer and still pass.
     pathInsideArchive: vi.fn(),
     pathCrossesArchiveBoundary: vi.fn(),
+    rememberSfxArchive: vi.fn(),
   },
   viewer: { openFileViewer: vi.fn() },
+  toasts: { announceProbing: vi.fn(), dismissToast: vi.fn() },
   navigate: { resolveLocationOrToast: vi.fn() },
 }))
 
@@ -65,11 +69,25 @@ vi.mock('../volume/archive-paths', async (importActual) => ({
   pathCrossesArchiveBoundary: policy.pathCrossesArchiveBoundary,
   // The real name rule: which rows are worth asking the backend about.
   isArchiveContinuationName: (await importActual<typeof import('../volume/archive-paths')>()).isArchiveContinuationName,
+  // The real name rule for which rows are worth one probe, and a spy for what a hit records.
+  mayHoldSfxArchive: (await importActual<typeof import('../volume/archive-paths')>()).mayHoldSfxArchive,
+  rememberSfxArchive: policy.rememberSfxArchive,
 }))
+vi.mock('./opening-toast', () => ({
+  announceProbing: toasts.announceProbing,
+  OPENING_TOAST_ID: 'opening-file',
+}))
+vi.mock('#lib/ui/toast/index.js', () => ({ dismissToast: toasts.dismissToast }))
 vi.mock('#lib/file-viewer/open-viewer.js', () => ({ openFileViewer: viewer.openFileViewer }))
 vi.mock('../../navigation/navigate-and-select', () => ({ resolveLocationOrToast: navigate.resolveLocationOrToast }))
 
-import { createEntryActivation, resolveActivation, type EntryActivationDeps } from './entry-activation'
+import {
+  createEntryActivation,
+  PROBE_STALL_TOAST_MS,
+  resolveActivation,
+  type EntryActivationDeps,
+} from './entry-activation'
+import type { SfxProbeAnswer } from '#lib/ipc/bindings.js'
 
 function entryOf(over: Partial<FileEntry> = {}): FileEntry {
   return {
@@ -95,6 +113,8 @@ describe('createEntryActivation', () => {
     openEnterMenu: Mock
     onGoToLocation: Mock
     findArchiveSetFirstPart: Mock<(name: string) => Promise<FileEntry | null>>
+    probeSfxArchive: Mock<(args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>>
+    cancelSfxProbe: Mock<(probeId: string) => void>
   }
   let paneState: { currentPath: string; isSearchResultsView: boolean }
 
@@ -115,6 +135,8 @@ describe('createEntryActivation', () => {
       openEnterMenu: vi.fn(),
       onGoToLocation: vi.fn(),
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
+      probeSfxArchive: vi.fn().mockResolvedValue('program'),
+      cancelSfxProbe: vi.fn(),
     }
     deps = {
       getCurrentPath: () => paneState.currentPath,
@@ -126,7 +148,100 @@ describe('createEntryActivation', () => {
       openEnterMenu: calls.openEnterMenu,
       onGoToLocation: calls.onGoToLocation,
       findArchiveSetFirstPart: calls.findArchiveSetFirstPart,
+      probeSfxArchive: calls.probeSfxArchive,
+      cancelSfxProbe: calls.cancelSfxProbe,
     }
+  })
+
+  describe('an `.exe` that may hold a self-extracting RAR', () => {
+    const exe = entryOf({ name: 'setup.exe', path: '/dir/setup.exe' })
+
+    it('browses it when the backend confirms an archive, and remembers it', async () => {
+      calls.probeSfxArchive.mockResolvedValue('archive')
+      await createEntryActivation(deps).handleNavigate(exe)
+      const [sent] = calls.probeSfxArchive.mock.calls[0]
+      expect(sent.path).toBe('/dir/setup.exe')
+      expect(sent.probeId).toMatch(/^sfx-probe-/)
+      expect(policy.rememberSfxArchive).toHaveBeenCalledWith('/dir/setup.exe')
+      expect(calls.loadDirectory).toHaveBeenCalledWith(expect.objectContaining({ path: '/dir/setup.exe' }))
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
+    it('launches a plain `.exe` exactly as before', async () => {
+      await createEntryActivation(deps).handleNavigate(exe)
+      expect(calls.probeSfxArchive).toHaveBeenCalledTimes(1)
+      expect(launcher.open).toHaveBeenCalledWith('/dir/setup.exe')
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+      expect(policy.rememberSfxArchive).not.toHaveBeenCalled()
+    })
+
+    it('does nothing at all when Esc stops the probe', async () => {
+      let answer: (value: SfxProbeAnswer) => void = () => {}
+      calls.probeSfxArchive.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+      const activation = createEntryActivation(deps)
+      const opening = activation.handleNavigate(exe)
+      await vi.waitFor(() => {
+        expect(activation.isProbing()).toBe(true)
+      })
+      expect(activation.cancelProbe()).toBe(true)
+      expect(calls.cancelSfxProbe).toHaveBeenCalledWith(calls.probeSfxArchive.mock.calls[0][0].probeId)
+      // Even an answer that raced the cancel (the file WAS an archive, or a program) is ignored.
+      answer('program')
+      await opening
+      expect(launcher.open).not.toHaveBeenCalled()
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+      expect(activation.isProbing()).toBe(false)
+      expect(activation.cancelProbe()).toBe(false)
+    })
+
+    it('does nothing when the backend reports the cancel', async () => {
+      calls.probeSfxArchive.mockResolvedValue('cancelled')
+      await createEntryActivation(deps).handleNavigate(exe)
+      expect(launcher.open).not.toHaveBeenCalled()
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+    })
+
+    it('shows the opening toast only once the probe stalls, and dismisses it on a browse', async () => {
+      vi.useFakeTimers()
+      try {
+        let answer: (value: SfxProbeAnswer) => void = () => {}
+        calls.probeSfxArchive.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+        const opening = createEntryActivation(deps).handleNavigate(exe)
+        await vi.advanceTimersByTimeAsync(PROBE_STALL_TOAST_MS - 1)
+        expect(toasts.announceProbing).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(2)
+        expect(toasts.announceProbing).toHaveBeenCalledWith(exe)
+        answer('archive')
+        await opening
+        expect(toasts.dismissToast).toHaveBeenCalledWith('opening-file')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('launches when the probe itself fails', async () => {
+      calls.probeSfxArchive.mockRejectedValue(new Error('ipc gone'))
+      await createEntryActivation(deps).handleNavigate(exe)
+      expect(launcher.open).toHaveBeenCalledWith('/dir/setup.exe')
+    })
+
+    it('never probes a file that is not an `.exe`, or Open in app on one', async () => {
+      await createEntryActivation(deps).handleNavigate(entryOf())
+      await createEntryActivation(deps).openInDefaultApp(exe)
+      expect(calls.probeSfxArchive).not.toHaveBeenCalled()
+    })
+
+    it('leaves a search-results pane to launch without a probe', async () => {
+      paneState.isSearchResultsView = true
+      await createEntryActivation(deps).handleNavigate(exe)
+      expect(calls.probeSfxArchive).not.toHaveBeenCalled()
+    })
+
+    it('Browse inside probes an `.exe` too', async () => {
+      calls.probeSfxArchive.mockResolvedValue('archive')
+      await createEntryActivation(deps).browseInside(exe)
+      expect(calls.loadDirectory).toHaveBeenCalledWith(expect.objectContaining({ path: '/dir/setup.exe' }))
+    })
   })
 
   describe('a later part of a multi-volume RAR', () => {
@@ -404,6 +519,8 @@ describe('what a tool has to ask about', () => {
       openEnterMenu: vi.fn(),
       onGoToLocation: vi.fn(),
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
+      probeSfxArchive: vi.fn().mockResolvedValue('program'),
+      cancelSfxProbe: vi.fn(),
     }
     return { deps, activation: createEntryActivation(deps) }
   }

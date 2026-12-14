@@ -271,6 +271,17 @@ export async function getArchiveSetFirstPart(
 }
 
 /**
+ * What Enter does with the `.exe` at `path` on `volumeId`, after one bounded look (at most 1 MiB, once;
+ * the backend remembers the answer, and gives up after 2 s): `archive` browses it as a self-extracting
+ * RAR, `program` launches it as ever, `cancelled` means `cancelSfxProbe(probeId)` stopped it. The row's
+ * `isArchive` stays false for every `.exe`.
+ */
+export const probeSfxArchive = forwardIpc(() => commands.probeSfxArchive)
+
+/** Stops the probe `probeId` names (Esc): it answers `cancelled`. A no-op once it answered. */
+export const cancelSfxProbe = forwardIpc(() => commands.cancelSfxProbe)
+
+/**
  * Ends a directory listing and cleans up the cache.
  * @param listingId - The listing ID to clean up.
  */

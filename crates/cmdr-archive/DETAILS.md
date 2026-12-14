@@ -483,6 +483,49 @@ against an archive target: the local `copy`/`move`/`delete`/`trash` fast-paths a
 seams are the archive-edit routing points when the target is a writable zip. The live watch turns the edit's final
 atomic rename into the post-edit refresh; see `src/watch/DETAILS.md`.
 
+## Self-extracting RAR (an `.exe` with an archive appended)
+
+Old SFX installers (a Windows stub with a RAR appended, `setup.exe`) open like any RAR. Decision (the contributor's and
+the maintainer's, getcmdr/cmdr#1591): **every `.exe` row stays a plain file**, and the bytes decide only when Enter
+asks.
+
+- **A second tier in the ONE suffix vocabulary** (`cmdr_fs::archive_format`): `format_for_name` / `is_archive` / the
+  pure splits believe the direct table alone, so `setup.exe` is never an archive by name (no Enter popup, no `archive`
+  role, no write route). `sniffed_format_for_name` (`.exe` → `Rar`) and `sfx_boundary_candidate_at` (the split that also
+  stops at an `.exe`) are the sniff tier, asked only where bytes are read anyway. Never a second detector.
+- **The probe** (`src/sfx.rs`, `ArchiveVolume::sniff_sfx_offset`): ONE read of the file's first 1 MiB plus eight bytes
+  (`SFX_SCAN_LIMIT`; one `pread` locally, one ranged read on a remote parent; a source that returns short is looped), an
+  in-memory search for a RAR 5 or RAR 4 signature that STARTS inside the limit, then a full parse from each hit (the
+  first four) through `OffsetSource`; the archive must parse (a header-encrypted one counts, it needs a password). So a
+  fake marker in the stub, a truncated archive, or a signature past 1 MiB stays a plain file. **Why 1 MiB:** real stubs
+  are tens to a few hundred KiB, and a plain `.exe` (the common case, a miss) must cost a bounded read, never a walk
+  over a multi-gigabyte installer; erring past the bound is the safe side (the file launches as it always did).
+- **The verdict cache** (`SfxVerdicts` in the host's `sfx_routing.rs`, owned by its `VolumeManager`; this crate keeps no
+  state and only asks through `ArchiveVolume::sniff_sfx_offset`'s lookup closure): by path, valid for the
+  `(size, mtime)` it was read at, so a replaced file is scanned again; a plain verdict is kept too; 256 entries, oldest
+  out. A timeout, a cancel, or an unopenable file is never cached.
+- **Where the probe runs, and where it doesn't.** Only (1) Enter on an `.exe` (`probe_sfx_archive`, the FE
+  `entry-activation.ts`), which leaves the verdict behind, and (2) a path genuinely INSIDE an `.exe` (a non-empty inner
+  path no plain file has: history, a restored tab, Go to path), which probes on demand. The `.exe` ITSELF (a copy's
+  source, the viewer, a stat, a watcher, `resolve` of its path) only consults the cache, with no I/O, so a path that
+  merely ends in `.exe` costs nothing. `resolve_local_only` (the sync walkers) and every pure split ignore the tier.
+- **Enter:** a hit browses the archive (the FE remembers the path so its pure boundary checks agree); a miss launches as
+  before. Past `SFX_PROBE_DEADLINE` (2 s, `sfx_routing.rs`) the file counts as a plain program, so the worst case is an
+  SFX that launches as one, today's behavior. A stall (300 ms) shows the existing "Opening {file}…" toast; Esc (the
+  pane's loading-cancel route) cancels and launches nothing.
+- **Read-only.** SFX reuses `ArchiveFormat::Rar`, so it is read-only everywhere; the host mints the volume with
+  `with_sfx_offset` and every byte source it opens (local `pread`, remote parent, later reads) is shifted by it. Its
+  registry id carries the offset. A multi-volume SFX isn't supported: `OffsetSource` opens no siblings.
+- **Measuring the cost.** One debug line per probe, target `sfx_probe`:
+  `SFX probe: backend=Smb bytes_read=… elapsed_ms=… verdict=sfx-rar|not-an-archive|timeout|cancelled|unreadable`, no
+  path. Show it with `RUST_LOG=cmdr_lib::sfx_probe=debug pnpm dev` (the verbose toggle shows it too). `backend` is the
+  parent volume's kind: an OS-mounted share (`/Volumes/<share>`) reads as `Local`; a direct session reads `Smb`. A cache
+  hit reads `bytes_read=0`. Model: about one round trip plus 1 MiB over the link's bandwidth (LAN ~5–20 ms, VPN ~50–200
+  ms, MTP ~100 ms–1 s).
+- Tests: `src/sfx_test.rs` (the fixtures: a fake PE stub plus an appended RAR, a plain `.exe`, a fake marker, a
+  signature past 1 MiB, the single-read window, the cache hit, local and remote browsing) and `sfx_routing.rs`'s tests
+  (no scan on a pass-through, read-only, cancel).
+
 ## Testing
 
 `src/volume_test.rs` (colocated with `src/volume.rs`) drives `ArchiveVolume` against real zips written to a temp file

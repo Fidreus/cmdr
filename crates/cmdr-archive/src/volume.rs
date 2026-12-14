@@ -106,6 +106,11 @@ pub struct ArchiveVolume {
     /// resolve time and threaded into every parse. Also drives the sequential
     /// access class ([`ArchiveFormat::is_sequential`]).
     format: ArchiveFormat,
+    /// Where a self-extracting RAR's archive starts inside its `.exe` (`None` for every
+    /// ordinary archive, which starts at byte 0). Every byte source this volume opens is
+    /// shifted by it ([`ArchiveVolume::shifted`]), so the parser and the entry reads see a
+    /// plain RAR. Always paired with `ArchiveFormat::Rar`, which is read-only.
+    sfx_offset: Option<u64>,
     /// Display name: the archive file's own name.
     name: String,
     /// Parsed-index cache keyed by `(path, size, mtime)`. Shared as `Arc` so the
@@ -171,6 +176,7 @@ impl ArchiveVolume {
             archive_path,
             native,
             format,
+            sfx_offset: None,
             name,
             cache: Arc::new(ArchiveIndexCache::new()),
             watch: Mutex::new(None),
@@ -178,6 +184,21 @@ impl ArchiveVolume {
             host,
             local_copy: tokio::sync::Mutex::new(None),
         }
+    }
+
+    /// Reads this volume's archive from `offset` on: a self-extracting RAR, whose archive
+    /// starts after its `.exe` stub (the host passes what the probe found). The format must
+    /// be [`ArchiveFormat::Rar`], so the volume stays read-only like every RAR.
+    #[must_use]
+    pub fn with_sfx_offset(mut self, offset: u64) -> Self {
+        debug_assert!(self.format == ArchiveFormat::Rar, "only a RAR can be self-extracting");
+        self.sfx_offset = Some(offset);
+        self
+    }
+
+    /// `source` as this volume's archive: shifted past a self-extracting stub, else as is.
+    pub(super) fn shifted(&self, source: Arc<dyn ArchiveByteSource>) -> Arc<dyn ArchiveByteSource> {
+        shifted_by(self.sfx_offset, source)
     }
 
     /// Stores the password for this archive, overwriting any previous one (so a
@@ -857,6 +878,14 @@ impl Volume for ArchiveVolume {
             .lock_ignore_poison()
             .as_ref()
             .map_or(WatchCoverage::None, |live| live.coverage)
+    }
+}
+
+/// `source` read from `offset` on when there is one, else as is.
+pub(super) fn shifted_by(offset: Option<u64>, source: Arc<dyn ArchiveByteSource>) -> Arc<dyn ArchiveByteSource> {
+    match offset {
+        Some(offset) => Arc::new(crate::sfx::OffsetSource::new(source, offset)),
+        None => source,
     }
 }
 

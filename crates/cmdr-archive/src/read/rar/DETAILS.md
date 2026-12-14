@@ -31,8 +31,8 @@ design came from `docs/specs/rar-read-plan.md`, since wiped).
   first part when the folder holds it, else the part as a plain file.
 - **A missing later part fails the whole listing** (`MissingVolume`), never a partial one: a file's header sits in the
   part where the file starts, so a partial list would silently omit files.
-- **Out of scope**: SFX `.exe` archives (routing would need a magic scan of every `.exe`, the signature up to ~1 MB in;
-  #1591), RAR 1.4 (its `RE~^` signature doesn't confirm, so Enter opens it with the default app), RAR 1.5 data
+- **SFX `.exe` archives** open through a probe, not by name (`../../../DETAILS.md` § "Self-extracting RAR"). **Out of
+  scope**: RAR 1.4 (its `RE~^` signature doesn't confirm, so Enter opens it with the default app), RAR 1.5 data
   (compcol's `rar1` isn't license-clean), and the ARM filter (compcol lacks it; #1593).
 - **The user sees generic copy for named refusals**: `volume.rs::to_volume_error` collapses `Unsupported` and `TooLarge`
   into `NotSupported`, so `Unsupported("RAR 7 large dictionary")` and the caps' names are log text. ❌ Don't promise
