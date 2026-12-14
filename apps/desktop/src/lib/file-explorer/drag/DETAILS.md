@@ -364,7 +364,13 @@ Key files:
     gesture meant different things inside vs. outside the app. Matching Finder removes that surprise. The confirmation
     dialog still catches mistakes, so we don't lose the safety net.
   - The same `pickDropOperation` runs for both the live overlay (`handleDragOver`) and the actual drop (`handleDrop`),
-    so the two can't diverge.
+    fed by ONE source reader (`dropSource`: the recorded self-drag identity when there is one, else the pasteboard
+    paths), so the two can't diverge. **Gotcha**: the overlay once read the pasteboard path while the drop read the
+    recorded volume's root, so a drag out of a zip showed Copy and then opened the Move dialog; and an MTP self-drag the
+    reverse.
+  - **Out of an archive defaults to Copy** (`sourceInsideArchive`, by the recorded paths: a pasteboard path of an
+    archive entry names no archive). The archive's drive is the target's, but taking a file out isn't a move on one
+    disk, and only a zip can give one up. Cmd or Shift still forces Move.
   - **Gotcha**: a pane can sit at `~` or `~/Downloads` (a first run, the Home shortcut), which no volume root matches,
     so a same-disk drop onto such a pane read as cross-volume and preselected Copy, and the descendant guard compared
     two spellings of one folder. `targetPathOf` spells a `~` pane path out from the home folder (`toCanonical`, home

@@ -96,12 +96,22 @@ describe('isSameVolume', () => {
 describe('pickDropOperation', () => {
   const baseOpts = {
     sourcePath: '/Users/a/file.txt',
+    sourceInsideArchive: false,
     targetPath: '/Users/b',
     volumes,
   }
 
   it('defaults to Move when source and target share a volume', () => {
     expect(pickDropOperation({ ...baseOpts, modifiers: noMods })).toBe('move')
+  })
+
+  it('defaults to Copy out of an archive, though the archive sits on the same volume', () => {
+    // The drop and the drag label read the same answer: a pane-to-pane drag out of a
+    // zip said Copy while dragging and then opened the Move dialog.
+    const outOfZip = { ...baseOpts, sourcePath: '/Users/a/backup.zip/file.txt', sourceInsideArchive: true }
+    expect(pickDropOperation({ ...outOfZip, modifiers: noMods })).toBe('copy')
+    // Move is still a held key away (Cmd or Shift on a Mac).
+    expect(pickDropOperation({ ...outOfZip, modifiers: { ...noMods, cmdHeld: true } })).toBe('move')
   })
 
   it('defaults to Copy when source and target are on different volumes', () => {
@@ -156,6 +166,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: null,
+        sourceInsideArchive: false,
         targetPath: '/Users/b',
         volumes,
         modifiers: noMods,
@@ -167,6 +178,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: '/Users/a',
+        sourceInsideArchive: false,
         targetPath: null,
         volumes,
         modifiers: noMods,
@@ -178,6 +190,7 @@ describe('pickDropOperation', () => {
     expect(
       pickDropOperation({
         sourcePath: '/Users/me/Desktop/photo.jpg',
+        sourceInsideArchive: false,
         targetPath: '/Users/me/Documents',
         volumes: volumesWithFavorites,
         modifiers: noMods,
@@ -189,7 +202,7 @@ describe('pickDropOperation', () => {
 describe("pickDropOperation with Explorer's keys (Windows and Linux)", () => {
   beforeEach(() => withConventions('windows'))
 
-  const sameVolume = { sourcePath: '/Users/a', targetPath: '/Users/b', volumes }
+  const sameVolume = { sourcePath: '/Users/a', sourceInsideArchive: false, targetPath: '/Users/b', volumes }
   const crossVolume = { ...sameVolume, targetPath: '/Volumes/MyDrive/dst' }
   const held = (keys: Partial<typeof noMods>) => ({ ...noMods, ...keys })
 
