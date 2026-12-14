@@ -171,6 +171,42 @@
   "@viewer.search.closeTooltip": {
     "sourceHash": "7d9eb7a"
   },
+  "viewer.search.hexInput": "Шістнадцяткові байти",
+  "@viewer.search.hexInput": {
+    "sourceHash": "9d43eff"
+  },
+  "viewer.search.hexPlaceholder": "Шістнадцяткові байти, наприклад 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "sourceHash": "9dea611"
+  },
+  "viewer.search.bytesTextPlaceholder": "Знайти текст у кодуванні {encoding}…",
+  "@viewer.search.bytesTextPlaceholder": {
+    "sourceHash": "621bcb8"
+  },
+  "viewer.search.bytesAriaLabel": "Пошук байтів",
+  "@viewer.search.bytesAriaLabel": {
+    "sourceHash": "31de6fe"
+  },
+  "viewer.search.problem.empty": "Введіть байти для пошуку, наприклад 50 4B",
+  "@viewer.search.problem.empty": {
+    "sourceHash": "5b3708e"
+  },
+  "viewer.search.problem.oddDigitCount": "Кожен байт записується двома шістнадцятковими цифрами",
+  "@viewer.search.problem.oddDigitCount": {
+    "sourceHash": "13e6f51"
+  },
+  "viewer.search.problem.notHexDigit": "«{character}» — не шістнадцяткова цифра. Використовуйте 0–9 і A–F.",
+  "@viewer.search.problem.notHexDigit": {
+    "sourceHash": "9108a5f"
+  },
+  "viewer.search.problem.unencodable": "У кодуванні {encoding} немає символу «{character}»",
+  "@viewer.search.problem.unencodable": {
+    "sourceHash": "19a1590"
+  },
+  "viewer.search.problem.tooLong": "Максимум для пошуку: {maxBytes, plural, one {# байт} few {# байти} many {# байтів} other {# байта}}",
+  "@viewer.search.problem.tooLong": {
+    "sourceHash": "8423633"
+  },
   "viewer.toolbar.viewMode.ariaLabel": "Режим перегляду",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "sourceHash": "18997f2"

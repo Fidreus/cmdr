@@ -700,6 +700,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "Zapnout nebo vypnout hexadecimální hledání",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "Začít nové hledání",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

@@ -171,6 +171,42 @@
   "@viewer.search.closeTooltip": {
     "sourceHash": "7d9eb7a"
   },
+  "viewer.search.hexInput": "十六進位位元組",
+  "@viewer.search.hexInput": {
+    "sourceHash": "9d43eff"
+  },
+  "viewer.search.hexPlaceholder": "十六進位位元組，例如 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "sourceHash": "9dea611"
+  },
+  "viewer.search.bytesTextPlaceholder": "尋找 {encoding} 文字⋯",
+  "@viewer.search.bytesTextPlaceholder": {
+    "sourceHash": "621bcb8"
+  },
+  "viewer.search.bytesAriaLabel": "搜尋位元組",
+  "@viewer.search.bytesAriaLabel": {
+    "sourceHash": "31de6fe"
+  },
+  "viewer.search.problem.empty": "輸入要尋找的位元組，例如 50 4B",
+  "@viewer.search.problem.empty": {
+    "sourceHash": "5b3708e"
+  },
+  "viewer.search.problem.oddDigitCount": "每個位元組需要兩個十六進位數字",
+  "@viewer.search.problem.oddDigitCount": {
+    "sourceHash": "13e6f51"
+  },
+  "viewer.search.problem.notHexDigit": "「{character}」不是十六進位數字。請使用 0–9 和 A–F。",
+  "@viewer.search.problem.notHexDigit": {
+    "sourceHash": "9108a5f"
+  },
+  "viewer.search.problem.unencodable": "{encoding} 編碼中沒有「{character}」",
+  "@viewer.search.problem.unencodable": {
+    "sourceHash": "19a1590"
+  },
+  "viewer.search.problem.tooLong": "最多搜尋 {maxBytes, plural, other {# 個位元組}}",
+  "@viewer.search.problem.tooLong": {
+    "sourceHash": "8423633"
+  },
   "viewer.toolbar.viewMode.ariaLabel": "顯示方式",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "sourceHash": "18997f2"

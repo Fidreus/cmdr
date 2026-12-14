@@ -6,9 +6,12 @@ import {
   formatRawRow,
   formatRawRowCells,
   isRawScrollScaled,
+  markRawRow,
   rawChunkRows,
   rawKeyTopRow,
+  rawMatchOwners,
   rawRowCount,
+  revealRawTopRow,
   scrollTopForRawRow,
   wheelRowStep,
 } from './raw-byte-view'
@@ -120,5 +123,68 @@ describe('raw view helpers with another row height (the compare window)', () => 
       rows: 2,
       carry: 4,
     })
+  })
+})
+
+describe('byte search matches in the raw views', () => {
+  const matches = { offsets: [2, 14, 40], length: 4, current: 1 }
+
+  it('names the match covering each byte, and nothing for a row no match touches', () => {
+    expect(rawMatchOwners(0, 16, matches)).toEqual([-1, -1, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1])
+    // The match at 14 runs into the next row.
+    expect(rawMatchOwners(16, 16, matches)?.slice(0, 3)).toEqual([1, 1, -1])
+    expect(rawMatchOwners(48, 16, matches)).toBeNull()
+    expect(rawMatchOwners(0, 16, null)).toBeNull()
+    expect(rawMatchOwners(0, 16, { offsets: [], length: 4, current: -1 })).toBeNull()
+  })
+
+  it('finds a row’s matches among 100,000 by binary search', () => {
+    const offsets = Array.from({ length: 100_000 }, (_, i) => i * 10)
+    const owners = rawMatchOwners(500_000, 16, { offsets, length: 2, current: -1 })
+    expect(owners?.indexOf(50_000)).toBe(0)
+    expect(owners?.indexOf(50_001)).toBe(10)
+  })
+
+  it('cuts both columns at the matches, the current one apart, the hex spaces inside a match only', () => {
+    const bytes = [0x00, 0x50, 0x4b, 0x03, 0x04, 0x41]
+    const marked = markRawRow(bytes, [-1, 0, 0, -1, 1, 1], 1)
+    expect(marked.hex).toEqual([
+      { text: '00 ', mark: 'none' },
+      { text: '50 4B', mark: 'match' },
+      { text: ' 03 ', mark: 'none' },
+      { text: '04 41', mark: 'current' },
+      { text: ' '.repeat(47 - 17), mark: 'none' },
+    ])
+    expect(marked.characters).toEqual([
+      { text: '·', mark: 'none' },
+      { text: 'PK', mark: 'match' },
+      { text: '·', mark: 'none' },
+      { text: '·A', mark: 'current' },
+    ])
+  })
+
+  it('keeps two touching matches apart in the hex column', () => {
+    const marked = markRawRow([0x00, 0x00], [0, 1], -1)
+    expect(marked.hex.slice(0, 3)).toEqual([
+      { text: '00', mark: 'match' },
+      { text: ' ', mark: 'none' },
+      { text: '00', mark: 'match' },
+    ])
+  })
+
+  it('marks only the rows a match touches when a chunk is cut into rows', () => {
+    const chunk = { startRow: 0, bytes: Array.from({ length: 64 }, (_, i) => i) }
+    const rows = rawChunkRows({ chunk, mode: 'hex', totalBytes: 64, matches })
+    expect(rows.map((row) => row.marked !== undefined)).toEqual([true, true, true, false])
+    // The marked runs spell the same text the plain row would.
+    expect(rows[0].marked?.hex.map((s) => s.text).join('')).toBe(rows[0].hex)
+    expect(rows[0].marked?.characters.map((s) => s.text).join('')).toBe(rows[0].characters)
+  })
+
+  it('reveals a match’s row a third of the way down, and leaves one already in view alone', () => {
+    expect(revealRawTopRow({ row: 50, topRow: 40, viewportRows: 30, totalRows: 1000 })).toBe(40)
+    expect(revealRawTopRow({ row: 500, topRow: 40, viewportRows: 30, totalRows: 1000 })).toBe(490)
+    expect(revealRawTopRow({ row: 3, topRow: 40, viewportRows: 30, totalRows: 1000 })).toBe(0)
+    expect(revealRawTopRow({ row: 999, topRow: 0, viewportRows: 30, totalRows: 1000 })).toBe(970)
   })
 })

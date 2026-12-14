@@ -1,10 +1,12 @@
 <!--
-    The viewer's search bar: the house `FindBar` plus the viewer's own pieces, the case and
-    regex toggles, the running counter (spinner, percent, "(partial)", an invalid regex),
-    the Stop button, and the progress bar under the row.
+    The viewer's search bar: the house `FindBar` plus the viewer's own pieces, the toggles,
+    the running counter (spinner, percent, "(partial)", an invalid query), the Stop button,
+    and the progress bar under the row. One bar for both searches: the text view's (case and
+    regex toggles) and the Hex and Binary views' byte search (hex-input and case toggles).
 
-    Presentational only. Every value and action belongs to the page's `createViewerSearch`
-    composable, passed in whole; the page shows the bar while `search.searchVisible`. The
+    Presentational only. Every value and action belongs to the page's `createViewerSearch` or
+    `createViewerByteSearch` composable, passed in whole; the page shows the bar while
+    `search.searchVisible`. The
     viewer hears Enter / ⇧Enter / Escape at the window (`viewer-keyboard.ts`), so the bar
     takes no keys of its own. `FindBar`'s `.search-bar` root class is load-bearing: the
     page's copy handler lets a copy inside it through to the native selection.
@@ -13,13 +15,15 @@
 <script lang="ts">
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
+    import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
     import FindBar from '#lib/ui/FindBar.svelte'
     import Spinner from '#lib/ui/Spinner.svelte'
     import type { createViewerSearch } from './viewer-search.svelte'
+    import type { createViewerByteSearch } from './viewer-byte-search.svelte'
 
     interface Props {
         /** The page's search composable: the query, its matches and status, and the actions. */
-        search: ReturnType<typeof createViewerSearch>
+        search: ReturnType<typeof createViewerSearch> | ReturnType<typeof createViewerByteSearch>
         /** The query field gained or lost focus, which decides whether Edit > Cut / Paste look live. */
         onFocusChange: (focused: boolean) => void
     }
@@ -36,19 +40,35 @@
 </script>
 
 {#snippet toggles()}
+    {#if search.kind === 'bytes'}
+        <button
+            type="button"
+            class="search-toggle"
+            class:active={search.hexInput}
+            aria-pressed={search.hexInput}
+            aria-label={tString('viewer.search.hexInput')}
+            onclick={() => { search.toggleHexInput(); }}
+            use:tooltip={{ text: tString('viewer.search.hexInput'), shortcut: shortcutAsText('viewer.toggleSearchHex', 'tooltip') }}
+        >
+            <!-- eslint-disable-next-line cmdr/no-raw-user-facing-string -- typographic glyph for the hex-input toggle, not copy (the a11y label + tooltip carry the copy) -->
+            <span>0x</span>
+        </button>
+    {/if}
+    <!-- Case folds text only: a hex query names exact bytes. -->
     <button
         type="button"
         class="search-toggle"
         class:active={search.caseSensitive}
         aria-pressed={search.caseSensitive}
         aria-label={tString('viewer.search.caseSensitive')}
+        disabled={search.kind === 'bytes' && search.hexInput}
         onclick={() => { search.toggleCaseSensitive(); }}
         use:tooltip={{ text: tString('viewer.search.caseSensitive'), shortcut: '⌘⌥C' }}
     >
         <!-- eslint-disable-next-line cmdr/no-raw-user-facing-string -- typographic glyph for the case-sensitive toggle, not copy (the a11y label + tooltip carry the copy) -->
         <span>Aa</span>
     </button>
-    <button
+    {#if search.kind === 'text'}<button
         type="button"
         class="search-toggle"
         class:active={search.useRegex}
@@ -58,7 +78,7 @@
         use:tooltip={{ text: tString('viewer.search.regex'), shortcut: '⌘⌥R' }}
     >
         .*
-    </button>
+    </button>{/if}
 {/snippet}
 
 {#snippet status()}
@@ -111,8 +131,8 @@
 <FindBar
     bind:inputElement={search.searchInputRef}
     bind:query={search.searchQuery}
-    placeholder={tString('viewer.search.placeholder')}
-    ariaLabel={tString('viewer.search.ariaLabel')}
+    placeholder={search.kind === 'bytes' ? search.placeholder : tString('viewer.search.placeholder')}
+    ariaLabel={tString(search.kind === 'bytes' ? 'viewer.search.bytesAriaLabel' : 'viewer.search.ariaLabel')}
     total={search.searchMatches.length}
     {status}
     options={toggles}

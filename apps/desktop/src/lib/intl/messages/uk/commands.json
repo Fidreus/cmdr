@@ -700,6 +700,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "Увімкнути або вимкнути шістнадцятковий пошук",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "Почати новий пошук",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

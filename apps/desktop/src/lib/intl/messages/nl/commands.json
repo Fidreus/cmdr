@@ -703,6 +703,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "Zet zoeken met hex aan of uit",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "Begin een nieuwe zoekopdracht",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

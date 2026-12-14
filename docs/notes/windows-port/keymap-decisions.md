@@ -179,7 +179,8 @@ New commands:
   browser history key (Chrome's `⌘Y` on macOS, `Ctrl+H` elsewhere): on macOS `⌘H` is AppKit's Hide, which shares the
   dialog's `App` ancestor, so the dialog's old `⌘H` clashed with it (David's call, 2026-11-12).
 - `viewer.search`, `viewer.toggleSearchRegex`, `viewer.toggleSearchCase` (fixed): macOS `⌘F`, `⌘⌥R`, `⌘⌥C`; W and L
-  `Ctrl+F`, `Alt+R`, `Alt+C` (§ Settled with David, item 1).
+  `Ctrl+F`, `Alt+R`, `Alt+C` (§ Settled with David, item 1). `viewer.toggleSearchHex` (fixed, the Hex and Binary views'
+  bar) follows the same split: macOS `⌘⌥X`, W and L `Alt+X`.
 
 ## macOS additions
 

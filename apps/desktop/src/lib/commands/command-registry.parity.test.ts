@@ -77,6 +77,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'viewer.search': 'Search in the file',
   'viewer.toggleSearchRegex': 'Turn regex search on or off',
   'viewer.toggleSearchCase': 'Turn case-sensitive search on or off',
+  'viewer.toggleSearchHex': 'Turn hex search on or off',
   'help.sendErrorReport': 'Send error report…',
   'help.whatsNew': 'What’s new',
   'feedback.send': 'Send feedback',

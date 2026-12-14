@@ -62,6 +62,18 @@ export async function smokeViewer(glue, fail) {
   await call('viewer_search_start', { sessionId: id, query: 'needle', mode })
   const found = await pollToEnd(call, id)
   if (found.status.status !== 'done' || found.newMatches[0]?.row !== 1) fail(`search polled ${JSON.stringify(found)}`)
+  // The Hex view's byte search, polled to its end in slices as the text search is.
+  await call('viewer_byte_search_start', {
+    sessionId: id,
+    query: { kind: 'text', text: 'NEEDLE', caseSensitive: false },
+  })
+  let byteFound
+  do {
+    byteFound = await call('viewer_byte_search_poll', { sessionId: id, sinceIndex: 0 })
+    if (byteFound.status.status === 'running') await new Promise((next) => setTimeout(next, 0))
+  } while (byteFound.status.status === 'running')
+  if (byteFound.status.status !== 'done' || byteFound.newOffsets[0] !== 29)
+    fail(`byte search polled ${JSON.stringify(byteFound)}`)
   await call('viewer_set_encoding', { sessionId: id, encoding: 'windows1252' })
   const status = await call('viewer_get_status', { sessionId: id })
   if (status.isIndexing) fail(`the browser started an index: ${JSON.stringify(status)}`)

@@ -172,6 +172,42 @@
   "@viewer.search.closeTooltip": {
     "sourceHash": "7d9eb7a"
   },
+  "viewer.search.hexInput": "Hexadecimala byte",
+  "@viewer.search.hexInput": {
+    "sourceHash": "9d43eff"
+  },
+  "viewer.search.hexPlaceholder": "Hexadecimala byte, till exempel 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "sourceHash": "9dea611"
+  },
+  "viewer.search.bytesTextPlaceholder": "Sök text i {encoding}…",
+  "@viewer.search.bytesTextPlaceholder": {
+    "sourceHash": "621bcb8"
+  },
+  "viewer.search.bytesAriaLabel": "Sök byte",
+  "@viewer.search.bytesAriaLabel": {
+    "sourceHash": "31de6fe"
+  },
+  "viewer.search.problem.empty": "Skriv de byte du söker, till exempel 50 4B",
+  "@viewer.search.problem.empty": {
+    "sourceHash": "5b3708e"
+  },
+  "viewer.search.problem.oddDigitCount": "Varje byte skrivs med två hexadecimala siffror",
+  "@viewer.search.problem.oddDigitCount": {
+    "sourceHash": "13e6f51"
+  },
+  "viewer.search.problem.notHexDigit": "”{character}” är ingen hexadecimal siffra. Använd 0–9 och A–F.",
+  "@viewer.search.problem.notHexDigit": {
+    "sourceHash": "9108a5f"
+  },
+  "viewer.search.problem.unencodable": "Teckenkodningen {encoding} har inget ”{character}”",
+  "@viewer.search.problem.unencodable": {
+    "sourceHash": "19a1590"
+  },
+  "viewer.search.problem.tooLong": "Sök efter högst {maxBytes, plural, one {# byte} other {# byte}}",
+  "@viewer.search.problem.tooLong": {
+    "sourceHash": "8423633"
+  },
   "viewer.toolbar.viewMode.ariaLabel": "Visningsläge",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "sourceHash": "18997f2"

@@ -22,7 +22,7 @@ use cmdr_viewer::host::volumes::ViewerVolumes;
 use cmdr_viewer::media::MediaSource;
 use cmdr_viewer::media_serve::{MediaAnswer, serve_volume_inline};
 use cmdr_viewer::{
-    FileEncoding, MediaLoad, RangeEnd, RowText, SearchMode, SeekTarget, SeekTargetKind, Viewer, ViewerError,
+    ByteQuery, FileEncoding, MediaLoad, RangeEnd, RowText, SearchMode, SeekTarget, SeekTargetKind, Viewer, ViewerError,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -42,6 +42,8 @@ pub const VIEWER_COMMANDS: &[&str] = &[
     "viewer_search_start",
     "viewer_search_poll",
     "viewer_search_cancel",
+    "viewer_byte_search_start",
+    "viewer_byte_search_poll",
     "viewer_get_status",
     "viewer_close",
     "viewer_read_range",
@@ -155,6 +157,16 @@ impl DemoViewer {
             "viewer_search_cancel" => {
                 let a: SessionArgs = parse(command, args)?;
                 as_string(v.search_cancel(&a.session_id))
+            }
+            // Typed rejections, as the app's are; the query's own problems come back as an
+            // answer (`Refused`).
+            "viewer_byte_search_start" => {
+                let a: ByteSearchArgs = parse(command, args)?;
+                answer(v.byte_search_start(&a.session_id, a.query))
+            }
+            "viewer_byte_search_poll" => {
+                let a: PollArgs = parse(command, args)?;
+                answer(v.byte_search_poll(&a.session_id, a.since_index))
             }
             "viewer_get_status" => {
                 let a: SessionArgs = parse(command, args)?;
@@ -332,6 +344,13 @@ struct BytesArgs {
 struct LinkArgs {
     session_id: String,
     href: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ByteSearchArgs {
+    session_id: String,
+    query: ByteQuery,
 }
 
 #[derive(Deserialize)]

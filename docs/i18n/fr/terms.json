@@ -1757,7 +1757,8 @@
   "hex": {
     "chosen": "Hexadécimal",
     "confidence": "high",
-    "sources": "DC (Vue en Hexadécimal); MS (hex, hexadecimal → hexadécimal); TC 5614 Lister option (Hexadécima&l)"
+    "sources": "DC (Vue en Hexadécimal); MS (hex, hexadecimal → hexadécimal); TC 5614 Lister option (Hexadécima&l)",
+    "accept": ["hexadécimaux"]
   },
   "hidden": {
     "accept": ["masqué"],

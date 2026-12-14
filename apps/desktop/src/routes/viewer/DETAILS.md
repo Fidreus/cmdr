@@ -18,6 +18,10 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   macOS's shared native bar follows the same state through the `viewer_set_*` pushes.
 - **`ViewerRow.svelte`**: one rendered ROW: the gutter number (only where a line starts), the text split into
   search-highlight and selection spans, and the continuation marker. See § "Rows, not lines".
+- **`viewer-byte-search.svelte.ts`**: the Hex and Binary views' byte search (start/poll/cancel/step over offsets), its
+  fields mirroring `viewer-search`'s so one `ViewerSearchBar` draws either (`kind` tells them apart);
+  `byte-query-problem.ts` words its typed refusals, `viewer-raw-search-keys.ts` answers its keys. § "Byte search (Hex
+  and Binary)".
 - **`RawByteView.svelte` / `raw-byte-view.ts`**: bounded raw-byte window, fixed-width binary and hex formatting, and a
   scaled scrollbar for huge files. It takes a reader, not a session, so the compare window's byte pane reuses it.
   `viewer-view-mode.ts` maps the unmodified `1` / `2` / `3` keys.
@@ -272,9 +276,9 @@ single position: the wheel (pixel deltas carry their sub-row remainder) and the 
 keys step it by whole rows, then move the thumb to match, and the echo `scroll` event of that write is ignored. Only a
 user drag of the thumb sets `topRow` from `scrollTop`. Below the cap the browser's native scrolling is already
 row-precise, so the view leaves it alone. The text viewer has the same coarse-thumb limit and doesn't step rows yet. The
-top byte offset survives a Binary ↔ Hex switch. Text search, decoded selection, encoding, word wrap, and tail controls
-only run in Text mode. Raw rows allow native selection of the currently rendered bytes; the dedicated text
-selection/copy model does not interpret them.
+top byte offset survives a Binary ↔ Hex switch. Decoded selection, encoding, word wrap, and tail controls only run in
+Text mode; Binary and Hex have their own search over the bytes (§ "Byte search (Hex and Binary)"). Raw rows allow native
+selection of the currently rendered bytes; the dedicated text selection/copy model does not interpret them.
 
 - **The image stage's checkerboard needs an explicit `background-repeat: repeat`.** The `ress` reset in `app-reset.css`
   sets `background-repeat: no-repeat` on `*`, so the four 20px hard-stop gradients paint ONCE each in the top-left
@@ -840,6 +844,30 @@ inspects the message text (per the no-error-string-match rule).
 In regex mode, `getLineMatches` reads spans straight from the backend's authoritative `searchMatches` array instead of
 recomputing them client-side; the regex compile already happened in the backend, and re-running it per line in JS would
 either duplicate work or risk a different result.
+
+### Byte search (Hex and Binary)
+
+⌘F in Binary or Hex opens the same `ViewerSearchBar` over `createViewerByteSearch` instead of `createViewerSearch`. The
+query is hex digit pairs (`50 4B 03 04`, the default, the `0x` toggle on) or text, which the backend encodes in the
+session's current encoding (the placeholder names it) and matches as bytes; `Aa` folds ASCII letters for text and is
+disabled for hex. Keys (`viewer-raw-search-keys.ts`, from the page's non-text branch, whatever has focus):
+`viewer.search` opens, Enter / ⇧Enter step, `viewer.toggleSearchHex` (`⌘⌥X` / `Alt+X`, fixed) flips hex input,
+`viewer.toggleSearchCase` flips the shared case choice (text only), and Escape stops a running search, then closes the
+bar, then the window.
+
+- **The backend answers offsets, the view marks them.** `RawByteView`'s `matches` prop (`RawMatches`: ascending offsets,
+  one length, the current index) is cut per row by `rawMatchOwners`, a binary search, so a row with no match stays one
+  plain string and 100,000 matches cost the same per row as ten. Touched rows render `markRawRow`'s runs as `<mark>`
+  (the text view's highlight tokens); a match's hex run takes the spaces between its own bytes only, so two touching
+  matches still read as two.
+- **Stepping reveals, never recentres an on-screen match.** `revealOffset` (`revealRawTopRow`) leaves the view alone
+  when the match's row already shows, else puts it a third of the way down, and reports the new offset so a Binary ↔ Hex
+  switch keeps it. The first match is revealed as it arrives, as a browser's find does.
+- **A refusal is typed, worded here.** `viewer_byte_search_start` answers `refused` with a `ByteQueryProblem`;
+  `byteQueryProblemMessage` maps the variant to copy (`searchStatus === 'invalidQuery'` + `searchError`, as the text bar
+  shows a bad regex). A generation counter drops the answer of a search the person already typed past.
+- **One search per session, either kind**, in the backend too: Binary ↔ Hex keeps the byte search (offsets don't depend
+  on the row width), and a switch to Text or media closes it, as entering Binary or Hex closes the text one.
 
 ## Scroll-to-match
 

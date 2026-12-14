@@ -6,6 +6,10 @@ import type { Window } from '@tauri-apps/api/window'
 import {
   commands,
   events,
+  type ByteQuery,
+  type ByteQueryProblem,
+  type ByteSearchPoll,
+  type ByteSearchStart,
   type ChunkEnd,
   type FileEncoding,
   type LineChunk,
@@ -29,6 +33,10 @@ import { forwardIpc, throwIpcError, unwrapIpc, unwrapVoidIpc } from './ipc-types
 import { popContextMenu } from './in-page-menus'
 
 export type {
+  ByteQuery,
+  ByteQueryProblem,
+  ByteSearchPoll,
+  ByteSearchStart,
   ChunkEnd,
   FileEncoding,
   LineChunk,
@@ -237,6 +245,16 @@ export const viewerSearchPoll = unwrapIpc(() => commands.viewerSearchPoll)
 
 /** Cancels an ongoing search. */
 export const viewerSearchCancel = unwrapVoidIpc(() => commands.viewerSearchCancel)
+
+/**
+ * Starts a search of the session's original bytes (the Hex and Binary views), canceling
+ * its earlier search of either kind. A query that can't be searched for answers `refused`
+ * with its typed problem. Stop it with `viewerSearchCancel`.
+ */
+export const viewerByteSearchStart = unwrapIpc(() => commands.viewerByteSearchStart, throwViewerError)
+
+/** Polls a byte search: its status and the match offsets found since `sinceIndex`. */
+export const viewerByteSearchPoll = unwrapIpc(() => commands.viewerByteSearchPoll, throwViewerError)
 
 /** Gets the current status of a viewer session (backend type, indexing state). */
 export const viewerGetStatus = unwrapIpc(() => commands.viewerGetStatus)

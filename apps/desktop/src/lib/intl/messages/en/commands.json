@@ -859,6 +859,10 @@
     "description": "Row in the Keyboard shortcuts list: what the key does while the file viewer's find bar is open. It switches whether the search tells capital and small letters apart. Read-only (the key can’t be rebound).",
     "screenshot": "settings-keyboard-shortcuts-page-27.png"
   },
+  "commands.viewerToggleSearchHex.label": "Turn hex search on or off",
+  "@commands.viewerToggleSearchHex.label": {
+    "description": "Row in the Keyboard shortcuts list: what the key does while the file viewer's find bar is open in the Hex or Binary view. It switches whether the query is hex bytes (like 50 4B 03 04) or text. Read-only (the key can’t be rebound). \"Hex\" is short for hexadecimal."
+  },
   "commands.searchNewQuery.label": "Start a new search",
   "@commands.searchNewQuery.label": {
     "description": "Row in the Keyboard shortcuts list: what the key does while the Search or Select files dialog is open. It clears the query, the filters, and the results, so the user can start over. Read-only (the key can’t be rebound).",

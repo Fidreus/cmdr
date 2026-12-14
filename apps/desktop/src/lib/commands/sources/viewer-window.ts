@@ -100,4 +100,12 @@ export const viewerWindowCommands: CommandSource[] = [
     ...viewerKey,
     fixedKey: true,
   },
+  // The Hex and Binary views' bar only: whether the query is hex digit pairs or text.
+  {
+    id: 'viewer.toggleSearchHex',
+    nameKey: 'commands.viewerToggleSearchHex.label',
+    shortcuts: { macos: ['⌘⌥X'], windows: ['Alt+X'], linux: ['Alt+X'] },
+    ...viewerKey,
+    fixedKey: true,
+  },
 ]

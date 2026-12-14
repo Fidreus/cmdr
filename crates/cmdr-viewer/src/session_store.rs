@@ -93,12 +93,20 @@ pub enum SearchStatus {
     InvalidQuery { message: String },
 }
 
-/// Internal state for an active search.
+/// Internal state for an active search. One per session, of either kind: starting a text
+/// search cancels a byte search and the other way round.
 pub(super) struct SearchState {
     pub(super) cancel: Arc<AtomicBool>,
-    pub(super) matches: Arc<Mutex<Vec<SearchMatch>>>,
+    pub(super) hits: SearchHits,
     pub(super) bytes_scanned: Arc<Mutex<u64>>,
     pub(super) status: Arc<Mutex<SearchStatus>>,
+}
+
+/// What a search collects: rows for the text search (`search_poll`), byte offsets for the
+/// Hex and Binary views' byte search (`byte_search_poll`). Each poll reads only its own kind.
+pub(super) enum SearchHits {
+    Rows(Arc<Mutex<Vec<SearchMatch>>>),
+    Bytes(Arc<Mutex<Vec<u64>>>),
 }
 
 /// A viewer session wraps a backend and tracks search state.

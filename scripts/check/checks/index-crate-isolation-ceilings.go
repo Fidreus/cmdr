@@ -521,11 +521,24 @@ var surfaceGuardedCrates = []struct {
 		//     document's picture), now that a keyed temp's key is a typed path. Folding
 		//     the first into each host repeats the wording; folding the second into `new`
 		//     makes every keyed caller pass an `Option`.
+		//
+		// Raised on 2026-12-14 for ONE new concept, the Hex and Binary views' byte
+		// search (#300), set to exactly what it measures:
+		//
+		//   - `RootPromises` 56 → 60: its wire types, which `bindings.ts` exports: the
+		//     query (`ByteQuery`), its typed refusal (`ByteQueryProblem`, worded by the
+		//     frontend, never an English sentence), the start's answer
+		//     (`ByteSearchStart`), and the poll (`ByteSearchPoll`: offsets, not rows).
+		//   - `HandleMethods` 35 → 37: one `Viewer` method per new command
+		//     (`byte_search_start`, `byte_search_poll`); the cancel is the text search's
+		//     own `search_cancel`, since a session runs one search of either kind.
+		//     Folding into `search_start` / `search_poll` was the alternative; it bends
+		//     the text search's row-shaped wire around offsets it never carries.
 		Name:       "cmdr-viewer",
 		HandleType: "Viewer",
 		Ceilings: surfaceCeilings{
-			RootPromises:   56,
-			HandleMethods:  35,
+			RootPromises:   60,
+			HandleMethods:  37,
 			PublicModules:  22,
 			SubsystemItems: 141,
 		},

@@ -12,11 +12,14 @@
         rawChunkRows,
         rawKeyTopRow,
         rawRowCount,
+        revealRawTopRow,
         scrollTopForRawRow,
         wheelRowStep,
         type ByteRange,
         type ComparedBytes,
         type RawChunk,
+        type RawMatches,
+        type RawSegment,
         type RawViewMode,
     } from './raw-byte-view'
     import { focusQuietly } from './quiet-focus'
@@ -37,9 +40,20 @@
         mode: RawViewMode
         initialOffset: number
         onOffsetChange: (offset: number) => void
+        /** A byte search's matches, marked in both columns. */
+        matches?: RawMatches | null
     }
 
-    const { readBytes, readCompared, fileName, totalBytes, mode, initialOffset, onOffsetChange }: Props = $props()
+    const {
+        readBytes,
+        readCompared,
+        fileName,
+        totalBytes,
+        mode,
+        initialOffset,
+        onOffsetChange,
+        matches = null,
+    }: Props = $props()
     let container: HTMLDivElement
     let viewportHeight = $state(600)
     let scrollTop = $state(0)
@@ -70,7 +84,7 @@
             ? scrollTop + (fetched.startRow - topRow) * RAW_ROW_HEIGHT
             : fetched.startRow * RAW_ROW_HEIGHT
     })
-    const rows = $derived(fetched ? rawChunkRows({ chunk: fetched, mode, totalBytes }) : [])
+    const rows = $derived(fetched ? rawChunkRows({ chunk: fetched, mode, totalBytes, matches }) : [])
 
     $effect(() => {
         const offset = startRow * bytesPerRow
@@ -110,6 +124,19 @@
     export function scrollToOffset(offset: number): void {
         topRow = clampRawTopRow(Math.floor(offset / bytesPerRow), viewportRows, totalRows)
         syncScrollbar()
+    }
+
+    /** Brings the row holding `offset` into view, a third of the way down, unless it already shows. */
+    export function revealOffset(offset: number): void {
+        const next = revealRawTopRow({ row: Math.floor(offset / bytesPerRow), topRow, viewportRows, totalRows })
+        if (next === topRow) return
+        setTopRow(next)
+        syncScrollbar()
+    }
+
+    /** Takes keyboard focus back, without a focus ring, so its keys page again (after the search bar closes). */
+    export function focus(): void {
+        focusQuietly(container)
     }
 
     function setTopRow(row: number): void {
@@ -157,6 +184,10 @@
     }
 </script>
 
+{#snippet runs(segments: RawSegment[])}{#each segments as segment, i (i)}{#if segment.mark === 'none'}{segment.text}{:else}<mark
+                class:current={segment.mark === 'current'}>{segment.text}</mark
+            >{/if}{/each}{/snippet}
+
 <!-- A focusable scroll region that pages with the keyboard: `role="document"` is right, and its keydown is the point. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
@@ -188,6 +219,9 @@
                                     >{cell.character}</span
                                 >{/each}</span
                         >
+                    {:else if row.marked}
+                        {#if mode === 'hex'}<span class="raw-hex">{@render runs(row.marked.hex)}</span>{/if}
+                        <span class="raw-characters">{@render runs(row.marked.characters)}</span>
                     {:else}
                         {#if mode === 'hex'}<span class="raw-hex">{row.hex}</span>{/if}
                         <span class="raw-characters">{row.characters}</span>
@@ -257,6 +291,15 @@
         text-decoration: underline;
         text-decoration-thickness: 2px;
         text-underline-offset: 2px;
+    }
+
+    /* A search match: the text view's highlight tokens (`ViewerRow.svelte`), so a match looks the same in every mode. */
+    mark {
+        background: var(--color-highlight);
+    }
+
+    mark.current {
+        background: var(--color-highlight-active);
     }
 
     .raw-error {

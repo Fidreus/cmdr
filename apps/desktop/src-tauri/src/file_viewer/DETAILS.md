@@ -356,7 +356,12 @@ entry inside an archive, the archive's), metadata only so it downloads nothing, 
   is fine because it only affects `^` / `$` within a line slice.
 - `viewer_search_poll(session_id)` → `SearchPollResult` (matches, progress, status). `status` is a tagged union
   `{ status: "running" | "done" | "cancelled" | "idle" | "invalidQuery", message?: string }`.
-- `viewer_search_cancel(session_id)` → cancels running search
+- `viewer_search_cancel(session_id)` → cancels running search, text or byte
+- `viewer_byte_search_start(session_id, query)` → `Result<ByteSearchStart, ViewerError>`: the Hex and Binary views'
+  search over the original bytes (`query` is hex digit pairs or text in the session's encoding), `async` + blocking +
+  the 2 s deadline, since a media session opens its file here. A query that can't become bytes answers
+  `Refused { problem }`, typed. `viewer_byte_search_poll(session_id, since_index)` → `ByteSearchPoll` (offsets since
+  `since_index`, progress, status). Core: `crates/cmdr-viewer/DETAILS.md` § "Byte search"
 - `viewer_close(session_id)` → frees resources (also signals every in-flight read to cancel)
 - `viewer_set_word_wrap(label, checked)`: syncs macOS's shared viewer bar (elsewhere the viewer page draws its own bar)
 - `viewer_forward_edit_action_to_page(action)` (in `commands/menu.rs`): sends Edit > Copy or Select all to the first responder as the native

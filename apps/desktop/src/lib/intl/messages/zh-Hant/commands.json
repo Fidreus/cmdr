@@ -700,6 +700,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "開啟或關閉十六進位搜尋",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "開始新的搜尋",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

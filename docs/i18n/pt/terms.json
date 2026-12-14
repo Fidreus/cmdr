@@ -1579,7 +1579,8 @@
   "hex": {
     "chosen": "Hexadecimal",
     "confidence": "high",
-    "sources": "TC pt-BR Lister (3 Hexadecimal); DC pt-BR (Mostrar com hexadecimal); MS pt-BR (hex → hexa, hexadecimal)"
+    "sources": "TC pt-BR Lister (3 Hexadecimal); DC pt-BR (Mostrar com hexadecimal); MS pt-BR (hex → hexa, hexadecimal)",
+    "accept": ["hexadecimais"]
   },
   "hidden": {
     "chosen": "oculto",
