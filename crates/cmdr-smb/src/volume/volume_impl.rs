@@ -558,6 +558,21 @@ impl Volume for SmbVolume {
         true
     }
 
+    /// smb2's writer opened at an offset (`write_at.rs`).
+    fn supports_write_at_offset(&self) -> bool {
+        true
+    }
+
+    fn write_at_offset<'a>(
+        &'a self,
+        target: &'a AppPath,
+        at: u64,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        Box::pin(self.write_at_offset_impl(target, at, stream, on_progress))
+    }
+
     /// This share through any mount root, or a sibling share on the same server
     /// and account (`copy.rs`, `server_copy_peer`). Whether the server copies
     /// across shares shows only in its answer.

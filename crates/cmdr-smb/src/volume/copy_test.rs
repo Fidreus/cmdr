@@ -147,6 +147,43 @@ async fn smb_integration_copy_within_lands_byte_for_byte() {
     ensure_clean(&vol, &dir).await;
 }
 
+/// A remote zip edit's lean commit: the server copies the archive, then the
+/// tail goes over the copy from an offset, and every byte before it stays the
+/// server's own copy.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_copy_then_write_at_an_offset_rebuilds_the_file() {
+    let (vol, dir) = volume_with_scratch().await;
+    let original = payload(PAYLOAD);
+    let at = PAYLOAD as u64 - 1_000;
+    let tail = vec![0xA5u8; 50_000];
+    let (from, temp, tail_file) = (
+        format!("{dir}/a.zip"),
+        format!("{dir}/a.zip.tmp"),
+        format!("{dir}/tail.bin"),
+    );
+    vol.create_file(&app_at(vol.root(), &from), &original).await.unwrap();
+    vol.create_file(&app_at(vol.root(), &tail_file), &tail).await.unwrap();
+    copy(&vol, &from, &temp).await.expect("Samba does server-side copy");
+    assert!(vol.supports_write_at_offset());
+
+    let stream = vol.open_read_stream(&app_at(vol.root(), &tail_file)).await.unwrap();
+    let written = vol
+        .write_at_offset(&app_at(vol.root(), &temp), at, stream, &|_| ControlFlow::Continue(()))
+        .await
+        .expect("the tail lands");
+
+    assert_eq!(written, tail.len() as u64);
+    let mut expected = original[..at as usize].to_vec();
+    expected.extend_from_slice(&tail);
+    assert_eq!(
+        hash_volume_file(&vol, &app_at(vol.root(), &temp)).await,
+        hash_bytes(&expected),
+        "the head is the copy's, the tail the stream's, and nothing else"
+    );
+    ensure_clean(&vol, &dir).await;
+}
+
 /// Progress climbs once per slice to the whole file, and never past it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]

@@ -146,7 +146,7 @@ async fn run_add_edit(parent: Arc<dyn Volume>, archive_path: PathBuf) -> bool {
         "remote",
         crate::testing::app_path_of(&archive_path),
         running_state(),
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],
@@ -410,7 +410,7 @@ async fn remote_edit_reap_spares_a_temp_the_ledger_records() {
         "remote",
         crate::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],
@@ -445,7 +445,7 @@ async fn remote_edit_adds_an_entry_and_swaps_it_into_place() {
         "remote",
         crate::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],
@@ -491,7 +491,7 @@ async fn remote_edit_cancel_before_swap_leaves_the_original_intact() {
         "remote",
         crate::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],
@@ -541,7 +541,7 @@ async fn remote_edit_swaps_via_delete_then_rename_on_a_sibling_allowing_backend(
         "remote",
         crate::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 deletes: vec!["keep.txt".to_string()],
@@ -600,7 +600,7 @@ async fn a_remote_edit_journals_as_a_zip_edit_never_as_an_overwrite() {
         "remote",
         crate::testing::app_path_of(&archive_path),
         Arc::clone(&state),
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],
@@ -655,7 +655,7 @@ async fn add_edit_on(
         SWAP_VOLUME_ID,
         crate::testing::app_path_of(&archive_path),
         state,
-        None,
+        Default::default(),
         move |working: &Path| -> Result<(), super::EditError> {
             let changeset = Changeset {
                 adds: vec![add_entry("added.txt", b"fresh bytes")],

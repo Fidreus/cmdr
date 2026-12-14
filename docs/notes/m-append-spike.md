@@ -5,6 +5,9 @@ scratch crate; nothing written into the repo. Verified on macOS 15 (Darwin 25.5.
 2026-07-09. Tools: Info-ZIP `unzip` 6.00, `ditto`, Archive Utility.app, 7-Zip `7z` 24.x (Homebrew), `jar` (JDK present),
 `qlmanage`, plus the Rust `zip` 8.6 and `rc-zip` 5.4.1 (Cmdr's own readers).
 
+Shipped as recommended: the local half in `crates/cmdr-archive/src/mutation/tail.rs`, the SMB half in
+`crates/cmdr-operations/src/archive_edit/remote_tail.rs` (their `DETAILS.md` sections say how).
+
 ## TL;DR / recommendation
 
 **No-go on append-past-EOF as specced. Replace it with a "clone + tail-rewrite" fast-add path that is the same speed,

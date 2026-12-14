@@ -2071,8 +2071,8 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   be rewritten in place — the write guards (`file-operation-commands.ts` `readOnlyRefusal`, `transfer-entry.ts`
   `checkTransferDestinationGuard`) still fall through to the per-volume `mountIsReadOnly` refusal for that case. The
   backend `ReadOnlyDevice` rejection is the safety net behind them.
-- **Edits are managed ops, not instant.** A zip mutation is an O(archive) temp+rename rewrite, so mkdir/mkfile/rename
-  inside a zip return an OPERATION handle, not a landed path, and copy/move into or out of a zip route through
+- **Edits are managed ops, not instant.** A zip mutation is a temp+rename rewrite, so mkdir/mkfile/rename inside a zip
+  return an OPERATION handle, not a landed path, and copy/move into or out of a zip route through
   `copyBetweenVolumes`/`moveBetweenVolumes` (never the local `moveFiles` fast-path — `transfer/transfer-dispatch.ts`'s
   `isVolumeMove` asks the DESTINATION the wide question and each SOURCE the narrow one; see § "Destination wide, source
   narrow" below for why that asymmetry is load-bearing). The cursor lands on the new/renamed entry when the backing

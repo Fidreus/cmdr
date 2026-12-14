@@ -352,3 +352,42 @@ async fn an_object_store_double_refuses_a_taken_name_unless_forced() {
     assert_eq!(read(&bucket, app_path!("/b.txt")).await, b"A");
     assert!(!bucket.exists(app_path!("/a.txt")).await);
 }
+
+/// The bytes before `at` stay, the stream's go from `at` on, and a cancel
+/// leaves the file as it was.
+#[tokio::test]
+async fn a_write_at_offset_double_overwrites_the_tail_and_keeps_the_head() {
+    let volume = InMemoryVolume::new("share").with_write_at_offset();
+    assert!(volume.supports_write_at_offset());
+    assert!(!InMemoryVolume::new("plain").supports_write_at_offset());
+    volume
+        .create_file(app_path!("/a.zip.tmp"), b"HEAD-old-tail")
+        .await
+        .unwrap();
+    let source = InMemoryVolume::new("source");
+    source.create_file(app_path!("/tail"), b"new tail!").await.unwrap();
+
+    let stream = source.open_read_stream(app_path!("/tail")).await.unwrap();
+    let written = volume
+        .write_at_offset(app_path!("/a.zip.tmp"), 4, stream, &|_| ControlFlow::Continue(()))
+        .await
+        .expect("the write lands");
+
+    assert_eq!(written, 9);
+    assert_eq!(read(&volume, app_path!("/a.zip.tmp")).await, b"HEADnew tail!");
+    assert_eq!(volume.bytes_written_at_offset(), 9);
+
+    let stream = source.open_read_stream(app_path!("/tail")).await.unwrap();
+    let cancelled = volume
+        .write_at_offset(app_path!("/a.zip.tmp"), 0, stream, &|_| ControlFlow::Break(()))
+        .await;
+    assert!(matches!(cancelled, Err(VolumeError::Cancelled(_))), "got {cancelled:?}");
+    assert_eq!(read(&volume, app_path!("/a.zip.tmp")).await, b"HEADnew tail!");
+
+    let stream = source.open_read_stream(app_path!("/tail")).await.unwrap();
+    let plain = InMemoryVolume::new("plain");
+    let refused = plain
+        .write_at_offset(app_path!("/x"), 0, stream, &|_| ControlFlow::Continue(()))
+        .await;
+    assert!(matches!(refused, Err(VolumeError::NotSupported)));
+}

@@ -511,7 +511,7 @@ impl crate::Operations {
                         &parent_volume_id,
                         archive_path.clone(),
                         Arc::clone(&state),
-                        hooks.remote_progress_observer(),
+                        hooks.remote_commit(),
                         {
                             let events_for_blocking = Arc::clone(&events);
                             let state_for_blocking = Arc::clone(&state);

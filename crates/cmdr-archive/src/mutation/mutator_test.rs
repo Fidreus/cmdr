@@ -584,8 +584,16 @@ impl MutationHooks for RecordingHooks {
 fn progress_reaches_the_totals_and_never_goes_backwards() {
     let tmp = tempfile::tempdir().expect("tempdir");
     // One retained STORED entry (compressed size == 5 bytes of "keepy"), plus one
-    // added file of exactly 100 bytes, so the totals are predictable.
-    let path = write_zip(tmp.path(), "a", &build_zip(&[stored("keep.txt", b"keepy".to_vec())]));
+    // added file of exactly 100 bytes, so the totals are predictable. The delete
+    // makes it a full rewrite; a lean append's totals are in `mutator_tail_test.rs`.
+    let path = write_zip(
+        tmp.path(),
+        "a",
+        &build_zip(&[
+            stored("keep.txt", b"keepy".to_vec()),
+            stored("gone.txt", b"gone".to_vec()),
+        ]),
+    );
     let added = vec![b'z'; 100];
 
     let hooks = RecordingHooks::new();
@@ -593,6 +601,7 @@ fn progress_reaches_the_totals_and_never_goes_backwards() {
         &path,
         &Changeset {
             adds: vec![add_bytes("added.bin", &added)],
+            deletes: vec!["gone.txt".to_string()],
             ..Default::default()
         },
         &hooks,

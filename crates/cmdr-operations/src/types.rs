@@ -52,8 +52,8 @@ pub use transfer_leaves::TransferLeaves;
 ///
 /// `ArchiveEdit` is the zip-mutation op (add / delete / rename / mkdir / mkfile
 /// inside a `.zip`, and copy/move INTO one), while `Compress` identifies a fresh
-/// archive built from selected sources. Both are O(archive) temp+rename rewrites
-/// that flow through `spawn_managed` with a real progress bar and the parent
+/// archive built from selected sources. Both are temp+rename writes (an add to
+/// an existing zip rewrites only its tail) that flow through `spawn_managed` with a real progress bar and the parent
 /// drive's lane, NOT the instant path (a rewrite is not a metadata syscall).
 ///
 /// `Sync` is a synchronize run between two folders (`synchronize/`): one managed op over

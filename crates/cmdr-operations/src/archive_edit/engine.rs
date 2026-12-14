@@ -25,7 +25,8 @@ use super::super::types::{
 };
 use super::edit_error::EditError;
 use super::remote::{RemoteCommitProgress, RemoteProgressObserver, pull_apply_upload_swap};
-use cmdr_archive::mutator::{MutationError, MutationHooks, MutationProgress};
+use super::remote_tail::{LandedNote, RemoteCommit};
+use cmdr_archive::mutator::{MutationError, MutationHooks, MutationProgress, TailRewrite};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ConnectionState, Volume};
 
@@ -50,7 +51,7 @@ pub(super) async fn run_managed_edit<T, F>(
     parent_volume_id: &str,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
-    remote_progress: RemoteProgressObserver,
+    commit: RemoteCommit,
     plan_and_apply: F,
 ) -> Result<T, EditError>
 where
@@ -58,14 +59,7 @@ where
     T: Send + 'static,
 {
     let scope = state.shared_scope();
-    let result = apply_local_or_remote(
-        parent_volume_id,
-        archive_path.clone(),
-        state,
-        remote_progress,
-        plan_and_apply,
-    )
-    .await;
+    let result = apply_local_or_remote(parent_volume_id, archive_path.clone(), state, commit, plan_and_apply).await;
     if result.is_ok() {
         show_the_edit(scope.host(), parent_volume_id, &archive_path).await;
     }
@@ -94,7 +88,7 @@ async fn apply_local_or_remote<T, F>(
     parent_volume_id: &str,
     archive_path: AppPathBuf,
     state: Arc<WriteOperationState>,
-    remote_progress: RemoteProgressObserver,
+    commit: RemoteCommit,
     plan_and_apply: F,
 ) -> Result<T, EditError>
 where
@@ -125,15 +119,7 @@ where
     }
 
     let parent = parent.expect("is_remote is only true when the parent is registered");
-    pull_apply_upload_swap(
-        parent,
-        parent_volume_id,
-        archive_path,
-        state,
-        Some(remote_progress),
-        plan_and_apply,
-    )
-    .await
+    pull_apply_upload_swap(parent, parent_volume_id, archive_path, state, commit, plan_and_apply).await
 }
 
 /// Maps a mutator failure onto the typed `WriteOperationError` the FE renders.
@@ -402,6 +388,8 @@ pub(super) struct MutatorHooks {
     /// Set when a fresh compress takes the spool route (zip here, then upload),
     /// so its phases say which of the two steps they belong to.
     zip_then_upload: AtomicBool,
+    /// What the mutator's applies landed as, for a remote edit's lean commit.
+    landed: LandedNote,
 }
 
 impl MutatorHooks {
@@ -426,6 +414,7 @@ impl MutatorHooks {
             latest: Mutex::new(MutationProgress::default()),
             paced_entries: AtomicUsize::new(usize::MAX),
             zip_then_upload: AtomicBool::new(false),
+            landed: LandedNote::default(),
         }
     }
 
@@ -514,6 +503,16 @@ impl MutatorHooks {
     pub(super) fn remote_progress_observer(self: &Arc<Self>) -> RemoteProgressObserver {
         let hooks = Arc::clone(self);
         Arc::new(move |progress| hooks.emit_remote_progress(progress))
+    }
+
+    /// How a remote edit run with these hooks commits: its upload reports
+    /// through [`Self::remote_progress_observer`], and an apply that landed as
+    /// a lean append lets it upload only the tail (`remote_tail.rs`).
+    pub(super) fn remote_commit(self: &Arc<Self>) -> RemoteCommit {
+        RemoteCommit {
+            progress: Some(self.remote_progress_observer()),
+            landed: self.landed.clone(),
+        }
     }
 
     fn emit_remote_progress(&self, progress: RemoteCommitProgress) {
@@ -633,6 +632,10 @@ impl MutationHooks for MutatorHooks {
 
     fn note_pending(&self, path: &Path) {
         self.state.scope().host().announce(path);
+    }
+
+    fn on_landed(&self, rewrite: Option<TailRewrite>) {
+        self.landed.record(rewrite);
     }
 }
 

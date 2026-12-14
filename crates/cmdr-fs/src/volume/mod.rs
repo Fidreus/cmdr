@@ -2545,6 +2545,45 @@ pub trait Volume: Send + Sync {
     fn may_copy_on_server_from(&self, source: &dyn Volume) -> bool {
         self.supports_copy_within() && std::ptr::addr_eq(self as *const Self, source as *const dyn Volume)
     }
+
+    /// Whether [`write_at_offset`](Self::write_at_offset) is implemented here.
+    /// Default `false`. A claim about the BACKEND, asked before any work that
+    /// only pays off with it (a remote zip edit's server-side copy).
+    fn supports_write_at_offset(&self) -> bool {
+        false
+    }
+
+    /// Overwrites the existing FILE `target` from byte `at` on with `stream`'s
+    /// bytes, keeping every byte before `at`. A remote zip edit that only adds
+    /// copies the archive on the server ([`copy_within`](Self::copy_within)),
+    /// then writes just its new tail with this (SMB: a writer opened at an
+    /// offset), so the unchanged bytes never cross the network.
+    ///
+    /// Contract:
+    ///
+    /// - **Only into a temp the caller just made** (a staged write's): it may
+    ///   create a `target` that's gone, so the caller checks the temp first.
+    /// - ❗ **Nothing past the last written byte is cut.** The caller's write
+    ///   reaches at least the file's old end (an archive's new tail always
+    ///   does), or it leaves stale bytes behind.
+    /// - **Streamed, never whole-buffered**, like
+    ///   [`write_from_stream`](Self::write_from_stream).
+    /// - `on_progress` gets the bytes written so far (from `at`); a
+    ///   `ControlFlow::Break` stops the write with [`VolumeError::Cancelled`],
+    ///   the partial left for the caller to abandon.
+    ///
+    /// Returns the bytes written. Default `NotSupported`, which a caller
+    /// treats as "upload the whole file instead".
+    fn write_at_offset<'a>(
+        &'a self,
+        target: &'a AppPath,
+        at: u64,
+        stream: Box<dyn VolumeReadStream>,
+        on_progress: &'a (dyn Fn(u64) -> std::ops::ControlFlow<()> + Sync),
+    ) -> Pin<Box<dyn Future<Output = Result<u64, VolumeError>> + Send + 'a>> {
+        let _ = (target, at, stream, on_progress);
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
 }
 
 /// Anchors a caller-supplied path at `root`, giving the absolute, root-anchored

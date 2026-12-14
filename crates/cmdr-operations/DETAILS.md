@@ -2935,8 +2935,9 @@ names the `agent` module at all. The crate boundary holds it: `cmdr-operations` 
 
 ## Archive edits
 
-Editing a `.zip` (mkdir/mkfile/rename/delete inside, or copy/move INTO one) is an O(archive) temp+rename rewrite that
-runs as a managed op, driven by the `archive_edit/` module: `src/archive_edit/CLAUDE.md` and its `DETAILS.md`.
+Editing a `.zip` (mkdir/mkfile/rename/delete inside, or copy/move INTO one) is a temp+rename rewrite (O(archive), or
+O(added) for an add) that runs as a managed op, driven by the `archive_edit/` module: `src/archive_edit/CLAUDE.md` and
+its `DETAILS.md`.
 
 ## Busy-volumes set
 

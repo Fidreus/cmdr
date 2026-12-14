@@ -22,6 +22,13 @@
 //! added files are compressed. An encrypted entry raw-copies with its flags and
 //! still decrypts; one in a scheme the copy can't carry refuses the edit (see
 //! `MutationError::EncryptedEntryRetained`).
+//!
+//! ## An add rewrites only the tail
+//!
+//! An edit that only adds starts the temp from the original itself, cut at its
+//! central directory (a copy-on-write clone where the filesystem has one), and
+//! writes just the new entries and a whole new directory behind it
+//! ([`super::tail`]). The swap and its guarantees are the same.
 
 use cmdr_fs::log_error::{ErrorLogText, ErrorText, write_plain};
 use std::collections::HashMap;
@@ -44,7 +51,9 @@ use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, StagedItem, StagedTimes
 use cmdr_fs::staging::{StagingTemp, temp_sibling_prefix};
 
 pub use super::changeset::{AddEntry, AddSource, Changeset, MutationError};
-use super::plan::plan_retained;
+use super::plan::{RetainedPlan, plan_retained};
+pub use super::tail::TailRewrite;
+use super::tail::{self, ZipEnd};
 use crate::apple_double;
 
 /// Chunk size for streaming an added file's bytes into the compressor: bounds
@@ -97,6 +106,12 @@ pub trait MutationHooks: Sync {
     /// write doesn't fire a "Downloaded …" toast. Called for the temp (before
     /// create) and the final archive path (before the rename). No-op by default.
     fn note_pending(&self, _path: &Path) {}
+    /// Announces that the edit landed, once per `apply`, with how: `Some` for
+    /// a lean append, whose original bytes up to its central directory sit
+    /// unchanged at the start of the new archive ([`TailRewrite`]), `None` for
+    /// a full rewrite. A remote edit uses it to build the new archive on the
+    /// server from the original and upload only the tail. No-op by default.
+    fn on_landed(&self, _rewrite: Option<TailRewrite>) {}
 }
 
 /// No-op hooks for tests and uncontrolled edits.
@@ -124,14 +139,20 @@ pub fn apply(archive_path: &Path, changeset: &Changeset, hooks: &dyn MutationHoo
     // Which original entries the edit keeps, and under what name. Refuses (with
     // no temp made yet) an edit that would keep an encrypted entry.
     let plan = plan_retained(&mut src, archive_path, changeset)?;
-    let retained = plan.entries;
+    // An edit that only adds keeps the original's bytes and rewrites just the
+    // tail behind its central directory (`tail.rs`), when the layout allows.
+    let lean = lean_append_end(archive_path, &src, &plan, changeset)?;
 
     let added_bytes: u64 = changeset.adds.iter().map(add_source_len).sum();
-    let entries_total = retained.len() + changeset.mkdirs.len() + changeset.adds.len();
+    let new_entries = changeset.mkdirs.len() + changeset.adds.len();
     // The user-facing "files processed" count: entries this edit adds, removes, or
     // renames — never the retained entries it merely rewrites in place.
-    let entries_changed = plan.deleted_count + plan.renamed_count + changeset.mkdirs.len() + changeset.adds.len();
-    let bytes_total = plan.bytes + added_bytes;
+    let entries_changed = plan.deleted_count + plan.renamed_count + new_entries;
+    // A lean append never touches the kept entries, so only the new ones count.
+    let (entries_total, bytes_total) = match lean {
+        Some(_) => (new_entries, added_bytes),
+        None => (plan.entries.len() + new_entries, plan.bytes + added_bytes),
+    };
     let mut progress = MutationProgress {
         entries_done: 0,
         entries_total,
@@ -148,87 +169,33 @@ pub fn apply(archive_path: &Path, changeset: &Changeset, hooks: &dyn MutationHoo
     let staged = StagingTemp::mint(archive_path, None);
     let temp_path = staged.path().to_path_buf();
     hooks.note_pending(&temp_path);
-    let mut temp_file = File::create(&temp_path).map_err(MutationError::Io)?;
     let mut guard = TempGuard {
         path: temp_path.clone(),
         armed: true,
     };
-
-    // Whatever precedes the zip data (a self-extractor stub) goes first,
-    // verbatim. The writer then starts at its end and records every offset
-    // from the start of the file, the shape `zip -A` gives a self-extractor.
-    if plan.prefix_len > 0 {
-        checkpoint(hooks)?;
-        copy_prefix(archive_path, plan.prefix_len, &mut temp_file)?;
-        progress.bytes_done += plan.prefix_len;
-        hooks.on_progress(progress);
-    }
-    let mut writer = ZipWriter::new(temp_file);
-    // The archive comment, as stored. The source's came through the same
-    // `u16` length field, so it always fits.
-    writer
-        .set_raw_comment(Box::from(src.comment()))
-        .map_err(MutationError::Zip)?;
-
-    // Retained entries, copied verbatim (no decompress/recompress). One the edit
-    // doesn't rename keeps its name bytes and UTF-8 flag as stored; a renamed one
-    // takes its new name as flagged UTF-8. Cancel/pause between entries.
-    for entry in &retained {
-        checkpoint(hooks)?;
-        let file = src.by_index_raw(entry.index).map_err(MutationError::Zip)?;
-        match &entry.new_name {
-            None => writer.raw_copy_file(file),
-            Some(new_name) => writer.raw_copy_file_rename(file, new_name),
+    let (temp_file, tail_rewrite) = match &lean {
+        Some(end) => {
+            let (file, rewrite) = append_tail(archive_path, &temp_path, end, changeset, hooks, &mut progress)?;
+            (file, Some(rewrite))
         }
-        .map_err(MutationError::Zip)?;
-        progress.entries_done += 1;
-        progress.bytes_done += entry.compressed_size;
-        hooks.on_progress(progress);
-    }
+        None => (
+            rewrite_whole(
+                archive_path,
+                &temp_path,
+                (&mut src, plan),
+                changeset,
+                hooks,
+                &mut progress,
+            )?,
+            None,
+        ),
+    };
 
-    // Explicit directory entries, each made from a local folder followed by
-    // that folder's sidecar when it carries xattrs worth keeping.
-    for dir in &changeset.mkdirs {
-        checkpoint(hooks)?;
-        writer
-            .add_directory(
-                dir.trim_matches('/'),
-                with_entry_mtime(SimpleFileOptions::default(), cmdr_fs::rt::wall_now()),
-            )
-            .map_err(MutationError::Zip)?;
-        if let Some(sidecar) = changeset
-            .mkdir_sources
-            .get(dir)
-            .and_then(|source| local_folder_sidecar(source))
-        {
-            write_sidecar(&mut writer, dir, &sidecar, cmdr_fs::rt::wall_now())?;
-        }
-        progress.entries_done += 1;
-        hooks.on_progress(progress);
-    }
-
-    // Added files, stream-compressed chunk-by-chunk (never whole-buffered).
-    for add in &changeset.adds {
-        checkpoint(hooks)?;
-        writer
-            .start_file(
-                add.inner_path.trim_matches('/'),
-                add_entry_options(add, changeset.compression_level),
-            )
-            .map_err(MutationError::Zip)?;
-        if let Some(sidecar) = stream_added_entry(&mut writer, add, hooks, &mut progress)? {
-            let modified = add_source_mtime(add).unwrap_or_else(cmdr_fs::rt::wall_now);
-            write_sidecar(&mut writer, &add.inner_path, &sidecar, modified)?;
-        }
-        progress.entries_done += 1;
-        hooks.on_progress(progress);
-    }
-
-    // Flush the central directory and make the bytes durable. A rewrite yields
-    // a fresh inode, so the original's xattrs (Finder tags, quarantine), mode,
-    // and creation date then go onto the temp, so an edit doesn't strip what a
-    // plain copy keeps; the modification date becomes the edit's. Best-effort:
-    // metadata loss never fails a data-safe edit.
+    // Make the bytes durable. A rewrite yields a fresh inode, so the original's
+    // xattrs (Finder tags, quarantine), mode, and creation date then go onto the
+    // temp, so an edit doesn't strip what a plain copy keeps; the modification
+    // date becomes the edit's. Best-effort: metadata loss never fails a
+    // data-safe edit.
     //
     // ❗ The flush goes first, through `sync_file_data`: on a Finder-mounted
     // SMB share, `F_FULLFSYNC` (std's `sync_all`) answers `ENOTSUP`, which
@@ -236,7 +203,6 @@ pub fn apply(archive_path: &Path, changeset: &Changeset, hooks: &dyn MutationHoo
     // dates go on reach the server at the real close, which stamps its own
     // mtime (verified against the Docker Samba guest share mounted with
     // `mount_smbfs`, macOS 27.0, 2026-10-12).
-    let temp_file = writer.finish().map_err(MutationError::Zip)?;
     cmdr_fs::durable::sync_file_data(&temp_file).map_err(MutationError::Io)?;
     let landed = carry_archive_metadata(archive_path, &temp_file);
     #[cfg_attr(
@@ -268,6 +234,140 @@ pub fn apply(archive_path: &Path, changeset: &Changeset, hooks: &dyn MutationHoo
     // power loss (the bytes are already fsynced above).
     fsync_parent_dir(archive_path);
 
+    hooks.on_landed(tail_rewrite);
+    Ok(())
+}
+
+/// The original's end records when `changeset` may take the lean append
+/// ([`tail::only_adds`]) and its layout allows it ([`ZipEnd::read`]), else
+/// `None` for the full rewrite. The `zip` crate must agree on where the
+/// central directory starts and how many entries it holds: any doubt takes
+/// the full rewrite, which is always correct.
+fn lean_append_end(
+    archive_path: &Path,
+    src: &ZipArchive<File>,
+    plan: &RetainedPlan,
+    changeset: &Changeset,
+) -> Result<Option<ZipEnd>, MutationError> {
+    if !tail::only_adds(changeset, plan, src) {
+        return Ok(None);
+    }
+    let mut original = File::open(archive_path).map_err(MutationError::OpenOriginal)?;
+    let end = ZipEnd::read(&mut original).map_err(MutationError::OpenOriginal)?;
+    Ok(end.filter(|end| end.cd_start == src.central_directory_start() && end.entries == src.len() as u64))
+}
+
+/// The lean append: the temp starts as the original cut at its central
+/// directory, the new entries go after, then [`tail::finish`] writes the whole
+/// directory and its end record.
+fn append_tail(
+    archive_path: &Path,
+    temp_path: &Path,
+    end: &ZipEnd,
+    changeset: &Changeset,
+    hooks: &dyn MutationHooks,
+    progress: &mut MutationProgress,
+) -> Result<(File, TailRewrite), MutationError> {
+    checkpoint(hooks)?;
+    let temp_file = tail::start_from_original(archive_path, temp_path, end.cd_start).map_err(MutationError::Io)?;
+    let mut writer = ZipWriter::new(temp_file);
+    write_new_entries(&mut writer, changeset, hooks, progress)?;
+    tail::finish(writer, archive_path, end)
+}
+
+/// The full rewrite: every kept entry raw-copied into a fresh temp, then the
+/// new ones, then the `zip` crate's central directory.
+fn rewrite_whole(
+    archive_path: &Path,
+    temp_path: &Path,
+    (src, plan): (&mut ZipArchive<File>, RetainedPlan),
+    changeset: &Changeset,
+    hooks: &dyn MutationHooks,
+    progress: &mut MutationProgress,
+) -> Result<File, MutationError> {
+    let mut temp_file = File::create(temp_path).map_err(MutationError::Io)?;
+
+    // Whatever precedes the zip data (a self-extractor stub) goes first,
+    // verbatim. The writer then starts at its end and records every offset
+    // from the start of the file, the shape `zip -A` gives a self-extractor.
+    if plan.prefix_len > 0 {
+        checkpoint(hooks)?;
+        copy_prefix(archive_path, plan.prefix_len, &mut temp_file)?;
+        progress.bytes_done += plan.prefix_len;
+        hooks.on_progress(*progress);
+    }
+    let mut writer = ZipWriter::new(temp_file);
+    // The archive comment, as stored. The source's came through the same
+    // `u16` length field, so it always fits.
+    writer
+        .set_raw_comment(Box::from(src.comment()))
+        .map_err(MutationError::Zip)?;
+
+    // Retained entries, copied verbatim (no decompress/recompress). One the edit
+    // doesn't rename keeps its name bytes and UTF-8 flag as stored; a renamed one
+    // takes its new name as flagged UTF-8. Cancel/pause between entries.
+    for entry in &plan.entries {
+        checkpoint(hooks)?;
+        let file = src.by_index_raw(entry.index).map_err(MutationError::Zip)?;
+        match &entry.new_name {
+            None => writer.raw_copy_file(file),
+            Some(new_name) => writer.raw_copy_file_rename(file, new_name),
+        }
+        .map_err(MutationError::Zip)?;
+        progress.entries_done += 1;
+        progress.bytes_done += entry.compressed_size;
+        hooks.on_progress(*progress);
+    }
+
+    write_new_entries(&mut writer, changeset, hooks, progress)?;
+    writer.finish().map_err(MutationError::Zip)
+}
+
+/// Writes the edit's new folders and files at the writer's position, each
+/// followed by its sidecar when it carries xattrs worth keeping.
+fn write_new_entries(
+    writer: &mut ZipWriter<File>,
+    changeset: &Changeset,
+    hooks: &dyn MutationHooks,
+    progress: &mut MutationProgress,
+) -> Result<(), MutationError> {
+    // Explicit directory entries, each made from a local folder followed by
+    // that folder's sidecar when it carries xattrs worth keeping.
+    for dir in &changeset.mkdirs {
+        checkpoint(hooks)?;
+        writer
+            .add_directory(
+                dir.trim_matches('/'),
+                with_entry_mtime(SimpleFileOptions::default(), cmdr_fs::rt::wall_now()),
+            )
+            .map_err(MutationError::Zip)?;
+        if let Some(sidecar) = changeset
+            .mkdir_sources
+            .get(dir)
+            .and_then(|source| local_folder_sidecar(source))
+        {
+            write_sidecar(writer, dir, &sidecar, cmdr_fs::rt::wall_now())?;
+        }
+        progress.entries_done += 1;
+        hooks.on_progress(*progress);
+    }
+
+    // Added files, stream-compressed chunk-by-chunk (never whole-buffered).
+    for add in &changeset.adds {
+        checkpoint(hooks)?;
+        writer
+            .start_file(
+                add.inner_path.trim_matches('/'),
+                add_entry_options(add, changeset.compression_level),
+            )
+            .map_err(MutationError::Zip)?;
+        if let Some(sidecar) = stream_added_entry(writer, add, hooks, progress)? {
+            let modified = add_source_mtime(add).unwrap_or_else(cmdr_fs::rt::wall_now);
+            write_sidecar(writer, &add.inner_path, &sidecar, modified)?;
+        }
+        progress.entries_done += 1;
+        hooks.on_progress(*progress);
+    }
     Ok(())
 }
 
@@ -628,3 +728,7 @@ mod mutator_archive_shape_test;
 #[cfg(test)]
 #[path = "mutator_encrypted_test.rs"]
 mod mutator_encrypted_test;
+
+#[cfg(test)]
+#[path = "mutator_tail_test.rs"]
+mod mutator_tail_test;

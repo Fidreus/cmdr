@@ -1347,6 +1347,12 @@ and check it, so the reborn-inode case is closed inside smb2 for every consumer.
 
 ## Server-side copy (copychunk)
 
+`write_at.rs` implements `Volume::write_at_offset` with smb2's writer opened at an offset (`create_file_writer_at`,
+`FileOpenIf`, no truncation), the second half of a remote zip add: copychunk copies the archive, then only the tail is
+written over it (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "Remote edit: the lean commit"). A DFS link
+answers `NotSupported`, so the caller uploads whole. Pinned on the Docker fixture by
+`copy_test.rs::smb_integration_copy_then_write_at_an_offset_rebuilds_the_file`.
+
 `copy.rs` implements `Volume::copy_within` and `copy_on_server` with `FSCTL_SRV_COPYCHUNK`, so duplicating a file inside
 one share, or between two shares of one server, sends no file bytes over the link. A move between shares rides it too
 (SMB can't rename across shares, so the engine copies, then deletes). The engine-side contract (staging, fallback,
