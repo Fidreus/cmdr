@@ -700,6 +700,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "Activer ou désactiver la recherche hexadécimale",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "Commencer une nouvelle recherche",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

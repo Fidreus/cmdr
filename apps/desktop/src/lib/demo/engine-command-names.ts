@@ -48,6 +48,8 @@ export const LISTING_ENGINE_COMMANDS = [
   'viewer_search_start',
   'viewer_search_poll',
   'viewer_search_cancel',
+  'viewer_byte_search_start',
+  'viewer_byte_search_poll',
   'viewer_get_status',
   'viewer_close',
   'viewer_read_range',

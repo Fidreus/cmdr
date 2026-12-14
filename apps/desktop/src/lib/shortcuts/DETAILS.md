@@ -536,8 +536,9 @@ letters and digits must be remappable or able to be turned off (WCAG 2.1.4). The
   read the live keys (`shortcutAsText` for the text-only spots, live chips in the status bar), and a key turned off
   drops its hint.
 - The search bar's chords are fixed registry commands (`viewer.search`, `viewer.toggleSearchRegex`,
-  `viewer.toggleSearchCase`: ⌘F, ⌘⌥R, ⌘⌥C on macOS; Ctrl+F, Alt+R, Alt+C elsewhere), so Settings lists them; ⌘C, ⌘A, and
-  Escape / Enter stay local and fixed. None is a single-character key.
+  `viewer.toggleSearchCase`, and the Hex and Binary views' `viewer.toggleSearchHex`: ⌘F, ⌘⌥R, ⌘⌥C, ⌘⌥X on macOS; Ctrl+F,
+  Alt+R, Alt+C, Alt+X elsewhere), so Settings lists them; ⌘C, ⌘A, and Escape / Enter stay local and fixed. None is a
+  single-character key.
 
 **Decision: central dispatch stays in the bubble phase.** Moving it to capture would invert precedence for every handler
 that deliberately stops propagation (`⌘↑`/`⌘↓`, Space, type-to-jump) with no behavior gained. With local handlers

@@ -172,6 +172,42 @@
   "@viewer.search.closeTooltip": {
     "sourceHash": "7d9eb7a"
   },
+  "viewer.search.hexInput": "Hexbytes",
+  "@viewer.search.hexInput": {
+    "sourceHash": "9d43eff"
+  },
+  "viewer.search.hexPlaceholder": "Hexbytes, zoals 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "sourceHash": "9dea611"
+  },
+  "viewer.search.bytesTextPlaceholder": "Zoek tekst in {encoding}…",
+  "@viewer.search.bytesTextPlaceholder": {
+    "sourceHash": "621bcb8"
+  },
+  "viewer.search.bytesAriaLabel": "Zoek bytes",
+  "@viewer.search.bytesAriaLabel": {
+    "sourceHash": "31de6fe"
+  },
+  "viewer.search.problem.empty": "Typ de bytes die je zoekt, zoals 50 4B",
+  "@viewer.search.problem.empty": {
+    "sourceHash": "5b3708e"
+  },
+  "viewer.search.problem.oddDigitCount": "Elke byte bestaat uit twee hexcijfers",
+  "@viewer.search.problem.oddDigitCount": {
+    "sourceHash": "13e6f51"
+  },
+  "viewer.search.problem.notHexDigit": "‘{character}’ is geen hexcijfer. Gebruik 0–9 en A–F.",
+  "@viewer.search.problem.notHexDigit": {
+    "sourceHash": "9108a5f"
+  },
+  "viewer.search.problem.unencodable": "De codering {encoding} kent geen ‘{character}’",
+  "@viewer.search.problem.unencodable": {
+    "sourceHash": "19a1590"
+  },
+  "viewer.search.problem.tooLong": "Zoek naar maximaal {maxBytes, plural, one {# byte} other {# bytes}}",
+  "@viewer.search.problem.tooLong": {
+    "sourceHash": "8423633"
+  },
   "viewer.toolbar.viewMode.ariaLabel": "Weergavemodus",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "sourceHash": "18997f2"

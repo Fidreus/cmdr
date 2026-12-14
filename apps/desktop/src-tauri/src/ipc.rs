@@ -295,6 +295,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_viewer::viewer_search_start,
                     crate::commands::file_viewer::viewer_search_poll,
                     crate::commands::file_viewer::viewer_search_cancel,
+                    crate::commands::file_viewer::viewer_byte_search_start,
+                    crate::commands::file_viewer::viewer_byte_search_poll,
                     crate::commands::file_viewer::viewer_close,
                     crate::commands::file_compare::compare_open,
                     crate::commands::file_compare::compare_get_lines,

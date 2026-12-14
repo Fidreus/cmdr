@@ -9,10 +9,10 @@ model. A host builds one `Viewer` over its `host::ViewerHost`: the desktop app
 
 - `lib.rs`: `Viewer`, the value that owns it all (its methods live in `session.rs` / `markdown_session.rs`), the API,
   `ViewerError`. `session.rs` (text sessions) + `session_store.rs`.
-- `rows.rs` (the row rule), `row_walk.rs` (read forward), `range_read.rs`, `encoding.rs`, the three backends
-  (`full_load.rs` / `byte_seek.rs` / `line_index.rs`), `search_matcher.rs`, `row_text.rs` + `log_view.rs`, `watcher.rs`
-  (tail mode, native only), `source.rs` + `volume_source.rs` under `origin.rs`: one held handle per session, ❌ never
-  `File::open` per fetch (#303, `DETAILS.md` § "Byte sources").
+- `rows.rs` (the row rule), `row_walk.rs` (read forward), `range_read.rs`, `encoding.rs`, three backends (`full_load.rs`
+  / `byte_seek.rs` / `line_index.rs`), `search_matcher.rs` / `byte_search.rs`, `row_text.rs` + `log_view.rs`,
+  `watcher.rs` (tail mode, native only), `source.rs` + `volume_source.rs` under `origin.rs`: one held handle per
+  session, ❌ never `File::open` per fetch (#303, `DETAILS.md` § "Byte sources").
 - Media: `content_kind.rs`, `media*.rs`. Markdown: `markdown_*.rs`, where ammonia's allowlist is the XSS boundary.
   `compare/`: Compare by content (native only): segments over each side's rows and the aligned rows (`layout.rs`);
   `diff.rs` alone names `similar` (`DETAILS.md` § "Compare by content").

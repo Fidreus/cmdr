@@ -425,6 +425,8 @@ export function createViewerSearch(deps: SearchDeps) {
   }
 
   return {
+    /** Which search this is, for the bar both share (`ViewerSearchBar.svelte`). */
+    kind: 'text' as const,
     get searchVisible() {
       return searchVisible
     },

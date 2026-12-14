@@ -179,4 +179,63 @@ describe('RawByteView', () => {
     expect(offsets).toEqual([])
     await unmount(instance)
   })
+
+  it('marks a byte search’s matches in both columns, the current one apart', async () => {
+    viewerGetBytes.mockImplementation(() => Promise.resolve([0x00, 0x50, 0x4b, 0x03, 0x04, 0x41]))
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const instance = mount(RawByteView, {
+      target,
+      props: {
+        readBytes: viewerGetBytes,
+        fileName: 'archive.zip',
+        totalBytes: 6,
+        mode: 'hex',
+        initialOffset: 0,
+        onOffsetChange: () => {},
+        matches: { offsets: [1, 4], length: 2, current: 1 },
+      },
+    })
+    await vi.waitFor(async () => {
+      await tick()
+      expect(target.querySelectorAll('.raw-hex mark')).toHaveLength(2)
+    })
+    const hexMarks = [...target.querySelectorAll('.raw-hex mark')]
+    expect(hexMarks.map((mark) => [mark.textContent, mark.classList.contains('current')])).toEqual([
+      ['50 4B', false],
+      ['04 41', true],
+    ])
+    expect([...target.querySelectorAll('.raw-characters mark')].map((mark) => mark.textContent)).toEqual(['PK', '·A'])
+    // The marked row still reads as the same bytes.
+    expect(target.querySelector('.raw-hex')?.textContent.trimEnd()).toBe('00 50 4B 03 04 41')
+    await unmount(instance)
+  })
+
+  it('revealOffset brings a match’s row into view and reports the new offset', async () => {
+    viewerGetBytes.mockImplementation(({ offset, count }) =>
+      Promise.resolve(Array.from({ length: count }, (_, i) => (offset + i) % 256)),
+    )
+    const offsets: number[] = []
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const instance = mount(RawByteView, {
+      target,
+      props: {
+        readBytes: viewerGetBytes,
+        fileName: 'big.bin',
+        totalBytes: 16 * 500,
+        mode: 'hex',
+        initialOffset: 0,
+        onOffsetChange: (offset: number) => offsets.push(offset),
+      },
+    })
+    await tick()
+    const view = instance as unknown as RawByteViewAPI
+    view.revealOffset(16 * 100 + 5)
+    expect(offsets.at(-1)).toBe(16 * 100)
+    // Already on screen: left where it is.
+    view.revealOffset(16 * 100 + 9)
+    expect(offsets).toHaveLength(1)
+    await unmount(instance)
+  })
 })

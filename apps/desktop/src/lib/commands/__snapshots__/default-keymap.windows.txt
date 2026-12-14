@@ -245,6 +245,7 @@ viewer.goForward	Alt+→
 viewer.search	Ctrl+F
 viewer.toggleSearchRegex	Alt+R
 viewer.toggleSearchCase	Alt+C
+viewer.toggleSearchHex	Alt+X
 compare.nextChange	Alt+↓
 compare.prevChange	Alt+↑
 compare.toggleIgnoreWhitespace	Alt+W

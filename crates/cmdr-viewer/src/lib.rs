@@ -27,6 +27,7 @@
 use getrandom as _;
 
 mod bridge;
+mod byte_search;
 mod byte_seek;
 // Compare by content (#1135): a desktop window, so native only.
 #[cfg(not(target_family = "wasm"))]
@@ -69,6 +70,8 @@ mod worker;
 
 #[cfg(test)]
 mod bridge_test;
+#[cfg(test)]
+mod byte_search_test;
 #[cfg(test)]
 mod byte_seek_test;
 #[cfg(test)]
@@ -117,6 +120,7 @@ mod worker_test;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
+pub use byte_search::{ByteQuery, ByteQueryProblem, ByteSearchPoll, ByteSearchStart};
 pub use content_kind::{ViewerContentKind, classify_viewer_content};
 pub use encoding::FileEncoding;
 pub use markdown_links::MarkdownLink;

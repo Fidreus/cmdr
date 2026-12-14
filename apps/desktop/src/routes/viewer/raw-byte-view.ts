@@ -11,6 +11,35 @@ export interface ByteRange {
 export interface RawByteViewAPI {
   /** A programmatic jump: puts the row holding `offset` on top, without calling `onOffsetChange`. */
   scrollToOffset: (offset: number) => void
+  /** Brings the row holding `offset` into view (a search match), leaving it be when it already shows. */
+  revealOffset: (offset: number) => void
+  /** Takes keyboard focus back (quietly), so its keys page again after the search bar closes. */
+  focus: () => void
+}
+
+/** A byte search's matches, as the raw view marks them. */
+export interface RawMatches {
+  /** Where each match starts, ascending, as the backend found them. */
+  offsets: readonly number[]
+  /** Every match's length in bytes. */
+  length: number
+  /** The current match's index in `offsets`, or -1 for none. */
+  current: number
+}
+
+/** How a run of a row's text is drawn: plain, a match, or the current match. */
+export type RawMark = 'none' | 'match' | 'current'
+
+/** A run of a row's text with one mark. */
+export interface RawSegment {
+  text: string
+  mark: RawMark
+}
+
+/** A row's two columns cut into runs by mark, when a match touches the row. */
+export interface MarkedRawRow {
+  hex: RawSegment[]
+  characters: RawSegment[]
 }
 
 export const RAW_ROW_HEIGHT = 20
@@ -39,6 +68,8 @@ export interface RawRow {
   characters: string
   /** Per-byte cells with the compare's verdict; set only when the chunk carries a `differs` mask. */
   cells?: RawCell[]
+  /** The columns cut at search matches; set only when a match touches the row. */
+  marked?: MarkedRawRow
 }
 
 /** One byte of a row, marked when the other file holds a different byte at the same offset (or none). */
@@ -98,15 +129,18 @@ export interface RawChunk {
   differs?: number[]
 }
 
-/** The rows `chunk` covers, each labeled with its own byte offset. */
+/** The rows `chunk` covers, each labeled with its own byte offset, and cut at `matches` where one touches it. */
 export function rawChunkRows({
   chunk,
   mode,
   totalBytes,
+  matches = null,
 }: {
   chunk: RawChunk
   mode: RawViewMode
   totalBytes: number
+  /** A byte search's matches to mark. */
+  matches?: RawMatches | null
 }): RawRow[] {
   const perRow = bytesPerRawRow(mode)
   const rows: RawRow[] = []
@@ -115,9 +149,81 @@ export function rawChunkRows({
     const bytes = chunk.bytes.slice(start, start + perRow)
     const row = formatRawRow(bytes, offset, totalBytes, mode)
     if (chunk.differs) row.cells = formatRawRowCells(bytes, chunk.differs, start)
+    const owners = rawMatchOwners(offset, bytes.length, matches)
+    if (owners && matches) row.marked = markRawRow(bytes, owners, matches.current)
     rows.push(row)
   }
   return rows
+}
+
+/**
+ * For each of the `count` bytes from `start`, the index of the match covering it (-1 for
+ * none), or `null` when no match touches them, the usual case, drawn as plain text. A
+ * binary search over the sorted offsets, so a row costs the same with 10 matches or 100,000.
+ */
+export function rawMatchOwners(start: number, count: number, matches: RawMatches | null): number[] | null {
+  if (!matches || matches.length <= 0 || count <= 0) return null
+  const { offsets, length } = matches
+  let low = 0
+  let high = offsets.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (offsets[mid] + length <= start) low = mid + 1
+    else high = mid
+  }
+  if (low === offsets.length || offsets[low] >= start + count) return null
+  const owners = new Array<number>(count).fill(-1)
+  for (let i = low; i < offsets.length && offsets[i] < start + count; i++) {
+    const from = Math.max(offsets[i], start) - start
+    const to = Math.min(offsets[i] + length, start + count) - start
+    for (let at = from; at < to; at++) owners[at] = i
+  }
+  return owners
+}
+
+/**
+ * Cuts a row's columns into runs by the match each byte belongs to. In the hex column a
+ * match takes the spaces between its own bytes, never the space after it, so two matches
+ * side by side still read as two.
+ */
+export function markRawRow(bytes: readonly number[], owners: readonly number[], current: number): MarkedRawRow {
+  const markOf = (owner: number): RawMark => (owner < 0 ? 'none' : owner === current ? 'current' : 'match')
+  const hex = new SegmentBuilder()
+  const characters = new SegmentBuilder()
+  bytes.forEach((byte, i) => {
+    if (i > 0) hex.add(' ', owners[i] >= 0 && owners[i] === owners[i - 1] ? markOf(owners[i]) : 'none')
+    hex.add(byte.toString(16).toUpperCase().padStart(2, '0'), markOf(owners[i]))
+    characters.add(byteCharacters([byte]), markOf(owners[i]))
+  })
+  hex.add(' '.repeat(Math.max(0, 47 - (bytes.length * 3 - 1))), 'none')
+  return { hex: hex.segments, characters: characters.segments }
+}
+
+/** Appends text to runs, starting a new run only where the mark changes. */
+class SegmentBuilder {
+  readonly segments: RawSegment[] = []
+  add(text: string, mark: RawMark): void {
+    if (text === '') return
+    const last = this.segments.at(-1)
+    if (last && last.mark === mark) last.text += text
+    else this.segments.push({ text, mark })
+  }
+}
+
+/** The top row that shows `row`: unchanged when it already shows, else with `row` a third of the way down. */
+export function revealRawTopRow({
+  row,
+  topRow,
+  viewportRows,
+  totalRows,
+}: {
+  row: number
+  topRow: number
+  viewportRows: number
+  totalRows: number
+}): number {
+  if (row >= topRow && row < topRow + viewportRows) return topRow
+  return clampRawTopRow(row - Math.floor(viewportRows / 3), viewportRows, totalRows)
 }
 
 /**

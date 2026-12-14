@@ -700,6 +700,10 @@
   "@commands.viewerToggleSearchCase.label": {
     "sourceHash": "f6481cb"
   },
+  "commands.viewerToggleSearchHex.label": "Включить или выключить шестнадцатеричный поиск",
+  "@commands.viewerToggleSearchHex.label": {
+    "sourceHash": "3139c81"
+  },
   "commands.searchNewQuery.label": "Начать новый поиск",
   "@commands.searchNewQuery.label": {
     "sourceHash": "f43a6aa"

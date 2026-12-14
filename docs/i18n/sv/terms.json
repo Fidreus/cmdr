@@ -1702,7 +1702,8 @@
     "chosen": "Hexadecimalt",
     "confidence": "tentative",
     "forms": "neuter, agreeing with läge, pairing with Binärt as in TC",
-    "sources": "TC Lister (3 Hexadecimalt); MS maps hex and hexadecimal to hex; no DC sv in the pile"
+    "sources": "TC Lister (3 Hexadecimalt); MS maps hex and hexadecimal to hex; no DC sv in the pile",
+    "accept": ["hexadecimal"]
   },
   "hidden": {
     "accept": ["dolt"],

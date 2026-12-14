@@ -126,6 +126,7 @@ export const EXEMPT_IDS = [
   'viewer.search',
   'viewer.toggleSearchRegex',
   'viewer.toggleSearchCase',
+  'viewer.toggleSearchHex',
   'errorPane.toggleTechnicalDetails',
   'viewer.toggleWordWrap',
   'viewer.toggleTail',

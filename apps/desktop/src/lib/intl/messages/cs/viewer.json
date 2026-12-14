@@ -172,6 +172,42 @@
   "@viewer.search.closeTooltip": {
     "sourceHash": "7d9eb7a"
   },
+  "viewer.search.hexInput": "Hexadecimální bajty",
+  "@viewer.search.hexInput": {
+    "sourceHash": "9d43eff"
+  },
+  "viewer.search.hexPlaceholder": "Hexadecimální bajty, například 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "sourceHash": "9dea611"
+  },
+  "viewer.search.bytesTextPlaceholder": "Hledat text v kódování {encoding}…",
+  "@viewer.search.bytesTextPlaceholder": {
+    "sourceHash": "621bcb8"
+  },
+  "viewer.search.bytesAriaLabel": "Hledat bajty",
+  "@viewer.search.bytesAriaLabel": {
+    "sourceHash": "31de6fe"
+  },
+  "viewer.search.problem.empty": "Zadejte bajty, které chcete najít, například 50 4B",
+  "@viewer.search.problem.empty": {
+    "sourceHash": "5b3708e"
+  },
+  "viewer.search.problem.oddDigitCount": "Každý bajt se zapisuje dvěma hexadecimálními číslicemi",
+  "@viewer.search.problem.oddDigitCount": {
+    "sourceHash": "13e6f51"
+  },
+  "viewer.search.problem.notHexDigit": "„{character}“ není hexadecimální číslice. Použijte 0–9 a A–F.",
+  "@viewer.search.problem.notHexDigit": {
+    "sourceHash": "9108a5f"
+  },
+  "viewer.search.problem.unencodable": "Kódování {encoding} nemá znak „{character}“",
+  "@viewer.search.problem.unencodable": {
+    "sourceHash": "19a1590"
+  },
+  "viewer.search.problem.tooLong": "Hledejte nejvýše {maxBytes, plural, one {# bajt} few {# bajty} many {# bajtu} other {# bajtů}}",
+  "@viewer.search.problem.tooLong": {
+    "sourceHash": "8423633"
+  },
   "viewer.toolbar.viewMode.ariaLabel": "Režim zobrazení",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "sourceHash": "18997f2"

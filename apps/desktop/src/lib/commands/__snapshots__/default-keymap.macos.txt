@@ -262,6 +262,7 @@ viewer.goForward	⌘], ⌥→
 viewer.search	⌘F
 viewer.toggleSearchRegex	⌘⌥R
 viewer.toggleSearchCase	⌘⌥C
+viewer.toggleSearchHex	⌘⌥X
 compare.nextChange	⌥↓
 compare.prevChange	⌥↑
 compare.toggleIgnoreWhitespace	⌘⌥W

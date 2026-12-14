@@ -459,6 +459,34 @@ pub fn decode_line(bytes: &[u8], encoding: FileEncoding) -> String {
     cow.into_owned()
 }
 
+/// The bytes `c` takes in `encoding` (never a BOM), or `None` when the encoding has no such
+/// character. The other direction of [`decode_line`], one character at a time: a byte search
+/// matches a typed query as the bytes the file would hold for it (`byte_search.rs`).
+pub(crate) fn encode_char(c: char, encoding: FileEncoding) -> Option<Vec<u8>> {
+    let mut utf8 = [0u8; 4];
+    match encoding {
+        FileEncoding::Utf8 | FileEncoding::Utf8WithBom => Some(c.encode_utf8(&mut utf8).as_bytes().to_vec()),
+        FileEncoding::UsAscii => c.is_ascii().then(|| vec![c as u8]),
+        // The same 1:1 table `decode_line` reads, so `€` (not in it) is refused rather than
+        // taken as Windows-1252's `0x80`.
+        FileEncoding::Iso8859_1 => u8::try_from(u32::from(c)).ok().map(|byte| vec![byte]),
+        FileEncoding::Utf16Le | FileEncoding::Utf16Be => {
+            let mut units = [0u16; 2];
+            let little = encoding == FileEncoding::Utf16Le;
+            Some(
+                c.encode_utf16(&mut units)
+                    .iter()
+                    .flat_map(|unit| if little { unit.to_le_bytes() } else { unit.to_be_bytes() })
+                    .collect(),
+            )
+        }
+        FileEncoding::Windows1252 | FileEncoding::MacRoman => {
+            let (bytes, _, unmappable) = encoding.as_static().encode(c.encode_utf8(&mut utf8));
+            (!unmappable).then(|| bytes.into_owned())
+        }
+    }
+}
+
 /// True when [`decode_line`] reads every byte of `bytes`, so any U+FFFD in its output is
 /// one the source really holds.
 pub fn decodes_cleanly(bytes: &[u8], encoding: FileEncoding) -> bool {

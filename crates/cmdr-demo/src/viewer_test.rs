@@ -162,6 +162,34 @@ fn a_text_file_opens_reads_searches_and_closes() {
         Err(Value::String("Search query cannot be empty".to_string()))
     );
 
+    // The Hex view's byte search: "needle" is `6E 65 65 64 6C 65`, at byte 29.
+    let started = f
+        .call(
+            "viewer_byte_search_start",
+            json!({ "sessionId": session, "query": { "kind": "hex", "digits": "6E 65 65 64 6C 65" } }),
+        )
+        .expect("byte search starts");
+    assert_eq!(started, json!({ "kind": "started", "patternLength": 6 }));
+    let byte_poll = || {
+        f.call(
+            "viewer_byte_search_poll",
+            json!({ "sessionId": session, "sinceIndex": 0 }),
+        )
+        .expect("byte poll")
+    };
+    wait_until(Duration::from_secs(5), "the byte search finishes", || {
+        byte_poll()["status"]["status"] == "done"
+    });
+    assert_eq!(byte_poll()["newOffsets"], json!([29]));
+    assert_eq!(
+        f.call(
+            "viewer_byte_search_start",
+            json!({ "sessionId": session, "query": { "kind": "hex", "digits": "6E 6" } }),
+        )
+        .expect("a refused query is an answer"),
+        json!({ "kind": "refused", "problem": { "kind": "oddDigitCount" } })
+    );
+
     let bytes = f
         .call(
             "viewer_get_bytes",

@@ -85,6 +85,7 @@ export const COMMAND_IDS = [
   'viewer.search',
   'viewer.toggleSearchRegex',
   'viewer.toggleSearchCase',
+  'viewer.toggleSearchHex',
 
   // The compare window's change-navigation keys (`sources/compare-window.ts`), remappable.
   'compare.nextChange',

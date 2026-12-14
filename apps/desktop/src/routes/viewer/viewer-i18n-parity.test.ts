@@ -104,6 +104,22 @@ describe('viewer search states (en)', () => {
     expect(tString('viewer.search.close')).toBe('Close search')
     expect(tString('viewer.search.closeTooltip')).toBe('Close')
   })
+
+  it('matches the Hex and Binary views’ byte search labels and query problems', () => {
+    expect(tString('viewer.search.hexInput')).toBe('Hex bytes')
+    expect(tString('viewer.search.hexPlaceholder')).toBe('Hex bytes, like 50 4B 03 04')
+    expect(tString('viewer.search.bytesTextPlaceholder', { encoding: 'UTF-8' })).toBe('Find UTF-8 text…')
+    expect(tString('viewer.search.bytesAriaLabel')).toBe('Search bytes')
+    expect(tString('viewer.search.problem.empty')).toBe('Type the bytes to find, like 50 4B')
+    expect(tString('viewer.search.problem.oddDigitCount')).toBe('Each byte takes two hex digits')
+    expect(tString('viewer.search.problem.notHexDigit', { character: 'G' })).toBe(
+      '“G” isn’t a hex digit. Use 0–9 and A–F.',
+    )
+    expect(tString('viewer.search.problem.unencodable', { encoding: 'US-ASCII', character: 'é' })).toBe(
+      'US-ASCII has no “é”',
+    )
+    expect(tString('viewer.search.problem.tooLong', { maxBytes: 1024 })).toBe('Search for 1,024 bytes or fewer')
+  })
 })
 
 describe('viewer toolbar + status bar (en)', () => {

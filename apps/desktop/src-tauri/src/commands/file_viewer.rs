@@ -8,9 +8,9 @@ use tokio::time::Duration;
 
 use crate::file_viewer::pull_watch::{PULL_STALL_LIMIT, PullWatch};
 use crate::file_viewer::{
-    self, AbandonReason, EncodingOptions, FileEncoding, LineChunk, PendingOpen, RangeEnd, RowText, SearchMode,
-    SearchPollResult, SeekTarget, SeekTargetKind, ViewerError, ViewerOpenResult, ViewerPullProgress,
-    ViewerSessionStatus,
+    self, AbandonReason, ByteQuery, ByteSearchPoll, ByteSearchStart, EncodingOptions, FileEncoding, LineChunk,
+    PendingOpen, RangeEnd, RowText, SearchMode, SearchPollResult, SeekTarget, SeekTargetKind, ViewerError,
+    ViewerOpenResult, ViewerPullProgress, ViewerSessionStatus,
 };
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::deadline::{StallWatch, blocking_typed_result_until_stalled, blocking_typed_result_with_timeout};
@@ -403,6 +403,32 @@ pub fn viewer_search_cancel(session_id: String) -> Result<(), String> {
     file_viewer::app_viewer()
         .search_cancel(&session_id)
         .map_err(|e| e.to_string())
+}
+
+/// Starts a background search of the session's original bytes, for the Hex and Binary
+/// views: hex digit pairs, or text matched as the bytes it takes in the session's encoding.
+/// Cancels the session's earlier search of either kind. A query that can't be searched for
+/// answers `Refused` with its typed problem. Poll with `viewer_byte_search_poll`, stop with
+/// `viewer_search_cancel`. Blocking and timed: a media session opens its file here.
+#[tauri::command]
+#[specta::specta]
+pub async fn viewer_byte_search_start(session_id: String, query: ByteQuery) -> Result<ByteSearchStart, ViewerError> {
+    blocking_typed_result_with_timeout(
+        VIEWER_TIMEOUT,
+        || ViewerError::TimedOut,
+        |message| ViewerError::Io {
+            message: message.into(),
+        },
+        move || file_viewer::app_viewer().byte_search_start(&session_id, query),
+    )
+    .await
+}
+
+/// Polls a byte search: its status and the match offsets found since `since_index`.
+#[tauri::command]
+#[specta::specta]
+pub fn viewer_byte_search_poll(session_id: String, since_index: usize) -> Result<ByteSearchPoll, ViewerError> {
+    file_viewer::app_viewer().byte_search_poll(&session_id, since_index)
 }
 
 /// Gets the current status of a viewer session (backend type, indexing state).

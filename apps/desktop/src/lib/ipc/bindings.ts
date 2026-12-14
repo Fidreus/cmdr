@@ -3013,6 +3013,18 @@ export const commands = {
   // Cancels an ongoing search.
   viewerSearchCancel: (sessionId: string) =>
     typedError<null, string>(__TAURI_INVOKE('viewer_search_cancel', { sessionId })),
+  /**
+   *  Starts a background search of the session's original bytes, for the Hex and Binary
+   *  views: hex digit pairs, or text matched as the bytes it takes in the session's encoding.
+   *  Cancels the session's earlier search of either kind. A query that can't be searched for
+   *  answers `Refused` with its typed problem. Poll with `viewer_byte_search_poll`, stop with
+   *  `viewer_search_cancel`. Blocking and timed: a media session opens its file here.
+   */
+  viewerByteSearchStart: (sessionId: string, query: ByteQuery) =>
+    typedError<ByteSearchStart, ViewerError>(__TAURI_INVOKE('viewer_byte_search_start', { sessionId, query })),
+  // Polls a byte search: its status and the match offsets found since `since_index`.
+  viewerByteSearchPoll: (sessionId: string, sinceIndex: number) =>
+    typedError<ByteSearchPoll, ViewerError>(__TAURI_INVOKE('viewer_byte_search_poll', { sessionId, sinceIndex })),
   // Closes a viewer session and frees resources.
   viewerClose: (sessionId: string) => typedError<null, string>(__TAURI_INVOKE('viewer_close', { sessionId })),
   /**
@@ -9368,6 +9380,49 @@ export type BundleWriteBlocker =
    *  whoever manages this Mac can update it.
    */
   | 'notWritableStandardUser'
+
+// What to find in the original bytes.
+export type ByteQuery =
+  // Hex digit pairs, whitespace anywhere between them: `50 4B 03 04` or `504B0304`.
+  | { kind: 'hex'; digits: string }
+  /**
+   *  Text, matched as the bytes it takes in the session's encoding. Off case-sensitive,
+   *  an ASCII letter matches either case; no other letter folds.
+   */
+  | { kind: 'text'; text: string; caseSensitive: boolean }
+
+// Why a query can't become a byte pattern. Typed so the frontend words it.
+export type ByteQueryProblem =
+  // Nothing to find (a hex query of only spaces, or empty text).
+  | { kind: 'empty' }
+  // A hex query with a digit left over: every byte takes two.
+  | { kind: 'oddDigitCount' }
+  // A hex query holding something other than a hex digit or whitespace.
+  | { kind: 'notHexDigit'; character: string }
+  // A character the session's encoding can't write, so no byte run could match it.
+  | { kind: 'unencodable'; character: string; encoding: FileEncoding }
+  // The pattern would be longer than `max_bytes`.
+  | { kind: 'tooLong'; maxBytes: number }
+
+// A byte search's progress, from `byte_search_poll`.
+export type ByteSearchPoll = {
+  status: SearchStatus
+  // The byte offsets of the matches found since the caller's `since_index`, ascending.
+  newOffsets: number[]
+  // Every match found so far, including the ones the caller already has.
+  totalMatchCount: number
+  totalBytes: number
+  bytesScanned: number
+  // True once the search kept `MAX_BYTE_SEARCH_MATCHES` offsets and stopped.
+  matchLimitReached: boolean
+}
+
+// How `byte_search_start` answered.
+export type ByteSearchStart =
+  // The search runs; every match is `pattern_length` bytes long.
+  | { kind: 'started'; patternLength: number }
+  // The query can't be searched for. No search runs (any earlier one was canceled).
+  | { kind: 'refused'; problem: ByteQueryProblem }
 
 // A share of a folder's bytes.
 export type ByteShare = {

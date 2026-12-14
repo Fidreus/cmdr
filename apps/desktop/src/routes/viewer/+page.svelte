@@ -41,6 +41,8 @@
     import { pluralize } from '#lib/utils/pluralize.js'
     import { closeSelfWindow } from '#lib/child-window-close.js'
     import { createViewerSearch } from './viewer-search.svelte'
+    import { createViewerByteSearch } from './viewer-byte-search.svelte'
+    import { handleRawSearchKey } from './viewer-raw-search-keys'
     import { createViewerScroll } from './viewer-scroll.svelte'
     import { createTextWidthTracker } from './viewer-text-width.svelte'
     import { createIndexingPoll } from './viewer-indexing-poll'
@@ -78,7 +80,7 @@
     import ViewerSearchBar from './ViewerSearchBar.svelte'
     import ViewerRow from './ViewerRow.svelte'
     import RawByteView from './RawByteView.svelte'
-    import type { ByteRange } from './raw-byte-view'
+    import type { ByteRange, RawByteViewAPI } from './raw-byte-view'
     import { modeForKey, type ViewerDisplayMode } from './viewer-view-mode'
     import { focusQuietly } from './quiet-focus'
     import { initializeShortcuts } from '#lib/shortcuts/index.js'
@@ -165,7 +167,9 @@
     })
     let viewMode = $state<ViewerDisplayMode>('text')
     let rawByteOffset = $state(0)
+    let rawViewRef = $state<RawByteViewAPI>()
     const isTextView = $derived(viewMode === 'text')
+    const isRawView = $derived(viewMode === 'binary' || viewMode === 'hex')
 
     /**
      * Tail mode: when on, the open viewport auto-follows newly appended bytes.
@@ -403,6 +407,18 @@
         },
     })
 
+    /** The Hex and Binary views' search over the original bytes, sharing the text bar's case choice. */
+    const byteSearch = createViewerByteSearch({
+        getSessionId: () => sessionId,
+        getTotalBytes: () => totalBytes,
+        getEncoding: () => currentEncoding,
+        encodingLabel: (encoding) => encodingChoices.find((choice) => choice.encoding === encoding)?.label ?? encoding,
+        getCaseSensitive: () => search.caseSensitive,
+        toggleCaseSensitive: search.toggleCaseSensitive,
+        revealOffset: (offset) => rawViewRef?.revealOffset(offset),
+        focusView: () => rawViewRef?.focus(),
+    })
+
     const selection = createViewerSelection()
 
     /**
@@ -569,6 +585,11 @@
         search.runDebounceEffect()
     })
 
+    $effect(() => {
+        if (!isRawView) return
+        byteSearch.runDebounceEffect()
+    })
+
     // Re-place the optional text cursor after anything that moves the focus or its row
     $effect(() => {
         if (!isTextView) return
@@ -724,13 +745,15 @@
      * all. Also covers the initial render, where nothing is focused yet.
      */
     $effect(() => {
-        if (!search.searchVisible) pushSearchInputFocused(false)
+        if (!search.searchVisible && !byteSearch.searchVisible) pushSearchInputFocused(false)
     })
 
     async function switchViewMode(next: ViewerDisplayMode): Promise<void> {
         if (loading || !sessionId || next === viewMode) return
         if (next === 'media' && availableMediaKind(media.kind, media.lastMediaKind) === null) return
         if (next !== 'text') search.closeSearch()
+        // Hex and Binary share one byte search: its matches are offsets, whatever the row width.
+        if (next !== 'binary' && next !== 'hex') byteSearch.closeSearch()
         if (next === 'text' && media.kind !== 'text') {
             await media.viewAsText()
         } else if (next === 'media' && media.kind === 'text') {
@@ -748,7 +771,7 @@
      * Window-level keydown router. In text mode it delegates to the full viewer
      * keyboard (search, selection, copy, navigation). In media mode the text
      * shortcuts don't apply (there are no lines to search / select / copy), so only
-     * Escape closes the window; an image gets first claim on its fit / zoom keys
+     * Escape closes the window, and Hex and Binary answer their byte search's keys; an image gets first claim on its fit / zoom keys
      * (`MediaImageView.handleKey`) whatever has focus, and the PDF embed owns its own keys.
      */
     function handleWindowKeyDown(e: KeyboardEvent) {
@@ -771,14 +794,20 @@
             void switchViewMode(mode)
             return
         }
-        if (!isTextView) {
-            if (e.key === 'Escape') {
-                e.preventDefault()
-                closeWindow()
-            }
+        if (isTextView) keyboard.handleKeyDown(e)
+        else handleNonTextKey(e)
+    }
+
+    /** Hex, Binary, and media: the byte search's keys where a raw view shows, then Escape closes the window. */
+    function handleNonTextKey(e: KeyboardEvent) {
+        if (isRawView && handleRawSearchKey(e, byteSearch)) {
+            e.preventDefault()
             return
         }
-        keyboard.handleKeyDown(e)
+        if (e.key === 'Escape') {
+            e.preventDefault()
+            closeWindow()
+        }
     }
 
     async function setupMcpListeners(myFilePath: string) {
@@ -1067,6 +1096,7 @@
         viewerTail.destroy()
         indexingPoll.stop()
         search.closeSearch()
+        byteSearch.closeSearch()
         selection.clear()
         tailMode = false
         bannerDismissed = false
@@ -1208,6 +1238,7 @@
         cleanupTextSize()
         cleanupListeners()
         search.destroy()
+        byteSearch.destroy()
         scroll.destroy()
         indexingPoll.stop()
         viewerTail.destroy()
@@ -1330,6 +1361,8 @@
     {/if}
     {#if search.searchVisible}
         <ViewerSearchBar {search} onFocusChange={pushSearchInputFocused} />
+    {:else if byteSearch.searchVisible}
+        <ViewerSearchBar search={byteSearch} onFocusChange={pushSearchInputFocused} />
     {/if}
 
     {#if (loading || navigation.navigating) && pull.visible}
@@ -1359,12 +1392,14 @@
     {:else if viewMode === 'binary' || viewMode === 'hex'}
         {#key viewMode}
             <RawByteView
+                bind:this={rawViewRef}
                 readBytes={({ offset, count }: ByteRange) => viewerGetBytes(sessionId, offset, count)}
                 {totalBytes}
                 fileName={fileName}
                 mode={viewMode}
                 initialOffset={rawByteOffset}
                 onOffsetChange={(offset: number) => { rawByteOffset = offset }}
+                matches={byteSearch.matches}
             />
         {/key}
     {:else if media.kind === 'image' || media.kind === 'pdf'}

@@ -304,6 +304,75 @@
     "screenshot": "viewer-search.png",
     "visibility": "tooltip"
   },
+  "viewer.search.hexInput": "Hex bytes",
+  "@viewer.search.hexInput": {
+    "description": "Label for the toggle in the file viewer's find bar, shown in the Hex and Binary views, that makes the query a sequence of bytes written as hex digit pairs (like 50 4B 03 04) instead of text. Used as both the button's accessibility label and its tooltip. The button's visible text is the fixed glyph \"0x\", not this string. \"Hex\" is short for hexadecimal; keep it short.",
+    "visibility": "tooltip",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.hexPlaceholder": "Hex bytes, like 50 4B 03 04",
+  "@viewer.search.hexPlaceholder": {
+    "description": "Placeholder text in the file viewer's find box while it takes hex bytes (the Hex and Binary views, with the \"0x\" toggle on). Keep \"50 4B 03 04\" exactly as written: it's an example of what to type (the bytes that start every zip archive's entries).",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.bytesTextPlaceholder": "Find {encoding} text…",
+  "@viewer.search.bytesTextPlaceholder": {
+    "description": "Placeholder text in the file viewer's find box while it takes text in the Hex and Binary views (the \"0x\" toggle off). The text is searched as the bytes it takes in the file's text encoding, which this names. Ends with an ellipsis character (…).",
+    "placeholders": {
+      "encoding": "the name of the file's text encoding as the viewer's encoding picker shows it, not translated (e.g. \"UTF-8\", \"UTF-16 LE\", \"Western (Windows-1252)\")"
+    },
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.bytesAriaLabel": "Search bytes",
+  "@viewer.search.bytesAriaLabel": {
+    "description": "Accessibility label for the file viewer's find box in the Hex and Binary views, where it searches the file's raw bytes (the text view's box is labeled \"Search text\").",
+    "visibility": "screenReader",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.problem.empty": "Type the bytes to find, like 50 4B",
+  "@viewer.search.problem.empty": {
+    "description": "Shown in the file viewer's find bar (Hex and Binary views) when the query holds no bytes to search for. Keep \"50 4B\" exactly as written: it's an example of hex bytes to type.",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.problem.oddDigitCount": "Each byte takes two hex digits",
+  "@viewer.search.problem.oddDigitCount": {
+    "description": "Shown in the file viewer's find bar (Hex and Binary views) when a hex query has a digit left over, for example \"50 4\": every byte is written as two hex digits (0–9, A–F). Often shown for a moment while the person is still typing, so keep it calm and short.",
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.problem.notHexDigit": "“{character}” isn’t a hex digit. Use 0–9 and A–F.",
+  "@viewer.search.problem.notHexDigit": {
+    "description": "Shown in the file viewer's find bar (Hex and Binary views) when a hex query holds a character that isn't a hex digit. Keep \"0–9\" and \"A–F\" as written: they're the digits hex uses.",
+    "placeholders": {
+      "character": "the one character typed that isn't a hex digit, exactly as typed; any character at all (e.g. \"G\", \"x\", \"-\")"
+    },
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.problem.unencodable": "{encoding} has no “{character}”",
+  "@viewer.search.problem.unencodable": {
+    "description": "Shown in the file viewer's find bar (Hex and Binary views) when the person searches for text holding a character the file's text encoding can't store, so no bytes in the file could match it. The person can pick another encoding in the Text view.",
+    "placeholders": {
+      "encoding": "the name of the file's text encoding as the viewer's encoding picker shows it, not translated (e.g. \"US-ASCII\", \"Western (ISO-8859-1)\")",
+      "character": "the one character from the query that the encoding can't store; any character at all (e.g. \"€\", \"日\")"
+    },
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
+  "viewer.search.problem.tooLong": "Search for {maxBytes, plural, one {# byte} other {# bytes}} or fewer",
+  "@viewer.search.problem.tooLong": {
+    "description": "Shown in the file viewer's find bar (Hex and Binary views) when the query is longer than the byte search takes.",
+    "placeholders": {
+      "maxBytes": "the most bytes one search may look for (e.g. 1,024); also picks the singular or plural form of \"byte\""
+    },
+    "screenshot": "viewer-search.png",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
+  },
   "viewer.toolbar.viewMode.ariaLabel": "View mode",
   "@viewer.toolbar.viewMode.ariaLabel": {
     "description": "Accessibility label for the toolbar dropdown that switches between text, binary, hex, and rendered media views.",
