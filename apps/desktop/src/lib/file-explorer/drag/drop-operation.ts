@@ -4,6 +4,8 @@
 //     accelerator for people coming from Windows)
 //   - Windows (Explorer) and Linux: Ctrl copies (beats Shift: Ctrl+Shift is their link, which
 //     Cmdr doesn't make), Shift moves
+//   - Otherwise, from inside an archive → Copy (its drive is the target's, but taking a file
+//     out of an archive isn't a move within one disk, and most archives can't give one up)
 //   - Otherwise, same volume  → Move
 //   - Otherwise               → Copy
 
@@ -77,12 +79,15 @@ function isForcedMoveDrag(modifiers: ModifierState): boolean {
  */
 export function pickDropOperation(opts: {
   sourcePath: string | null
+  /** A dragged item sits inside an archive (`pathInsideArchive`): its volume is the drive holding the archive. */
+  sourceInsideArchive: boolean
   targetPath: string | null
   volumes: readonly VolumeInfo[]
   modifiers: ModifierState
 }): 'move' | 'copy' {
   if (isForcedCopyDrag(opts.modifiers)) return 'copy'
   if (isForcedMoveDrag(opts.modifiers)) return 'move'
+  if (opts.sourceInsideArchive) return 'copy'
   if (opts.sourcePath && opts.targetPath && isSameVolume(opts.sourcePath, opts.targetPath, opts.volumes)) {
     return 'move'
   }

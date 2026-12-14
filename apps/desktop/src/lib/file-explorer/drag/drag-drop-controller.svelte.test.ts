@@ -505,6 +505,23 @@ describe('drag-drop-controller', () => {
       expect(dropEventProps()).toMatchObject({ outcome: 'transfer', op: 'copy' })
     })
 
+    it('copies out of an archive, and the drag label said so first', async () => {
+      // The label once read the pasteboard path (Copy) while the drop read the source
+      // volume's root (Move, the zip sits on the target's disk), so the Move dialog opened.
+      const inZip = '/Users/x/backup.zip/a.txt'
+      resolveDropTargetSpy.mockReturnValue(folderTarget('/Users/x/dest', 'right'))
+      getIsDraggingFromSelfSpy.mockReturnValue(true)
+      getSelfDragIdentitySpy.mockReturnValue({ sourceVolumeId: 'root', sourcePaths: [inZip], startedAt: 1 })
+      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
+
+      controller.handleDragOver({ x: 5, y: 5 })
+      expect(lastOverlayArgs()[4]).toBe('copy')
+
+      controller.handleDrop([inZip], { x: 5, y: 5 })
+      await flushDrop()
+      expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
+    })
+
     it('calls a self-drag self, so drag is readable as an input path', () => {
       resolveDropTargetSpy.mockReturnValue(folderTarget(EXT_VOL_PATH, 'right'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)
