@@ -38,8 +38,8 @@ pub(crate) fn is_inside_known_cloud_drive(home: &Path, path: &Path) -> bool {
     let Some(found) = locate(home, path) else {
         return false;
     };
-    found.provider != CloudProvider::ICloudDrive
-        && found.provider.keeps_deleted_items_recoverable()
+    found.drive.provider != CloudProvider::ICloudDrive
+        && found.drive.provider.keeps_deleted_items_recoverable()
         && path != found.root
 }
 

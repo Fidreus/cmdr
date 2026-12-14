@@ -6,7 +6,7 @@ use super::{
     ICLOUD_VOLUME_ID, LocationCategory, LocationInfo, VolumeInfo, get_fs_type, get_icon_for_path,
     supports_trash_for_mount,
 };
-use cmdr_fs::cloud_provider::{CloudProvider, ICLOUD_DRIVE_SUBPATH};
+use cmdr_fs::cloud_provider::{CloudDrive, ICLOUD_DRIVE_SUBPATH};
 use std::path::{Path, PathBuf};
 
 /// Get cloud drives (Dropbox, iCloud, Google Drive, etc.).
@@ -39,10 +39,9 @@ pub fn get_cloud_drives() -> Vec<LocationInfo> {
             if path.is_dir() {
                 let dir_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-                // Parse cloud provider name from directory
-                let (provider_name, id) = parse_cloud_provider_name(dir_name);
-                if !provider_name.is_empty() {
-                    drives.push(cloud_volume_info(id, provider_name, &path));
+                // One row per account: two OneDrive or Google accounts are two drives.
+                if let Some(drive) = CloudDrive::from_cloud_storage_dir(dir_name) {
+                    drives.push(cloud_volume_info(drive.volume_id(), drive.name(), &path));
                 }
             }
         }
@@ -109,24 +108,7 @@ pub(crate) fn resolve_cloud_drive_for_path(path: &str) -> Option<VolumeInfo> {
 /// to call on every navigation. The I/O wrapper is [`resolve_cloud_drive_for_path`].
 fn match_cloud_drive_root(home: &Path, path: &str) -> Option<(String, String, PathBuf)> {
     let found = cmdr_fs::cloud_provider::locate(home, crate::volumes::os_mount_path(path))?;
-    Some((
-        found.provider.volume_id(),
-        found.provider.display_name().to_string(),
-        found.root,
-    ))
-}
-
-/// Parse cloud provider name from CloudStorage directory name.
-/// E.g., "Dropbox" -> "Dropbox", "GoogleDrive-email@gmail.com" -> "Google Drive".
-///
-/// A thin adapter over [`CloudProvider`], which is where provider identity lives
-/// (`cmdr_fs::cloud_provider`). Returns empty strings for a directory that
-/// names no provider, which is what the switcher treats as "not a cloud drive".
-fn parse_cloud_provider_name(dir_name: &str) -> (String, String) {
-    match CloudProvider::from_cloud_storage_dir(dir_name) {
-        Some(provider) => (provider.display_name().to_string(), provider.volume_id()),
-        None => (String::new(), String::new()),
-    }
+    Some((found.drive.volume_id(), found.drive.name(), found.root))
 }
 
 #[cfg(test)]
@@ -137,23 +119,28 @@ mod tests {
     /// agree, or the switcher's checkmark lands nowhere.
     #[test]
     fn icloud_volume_id_agrees_with_the_provider_enum() {
-        assert_eq!(CloudProvider::ICloudDrive.volume_id(), ICLOUD_VOLUME_ID);
+        assert_eq!(CloudDrive::icloud().volume_id(), ICLOUD_VOLUME_ID);
     }
 
+    /// The list and the per-path resolver must name one drive alike, or the checkmark
+    /// lands on no row; two accounts of one provider are two rows.
     #[test]
-    fn test_parse_cloud_provider_name() {
-        assert_eq!(
-            parse_cloud_provider_name("Dropbox"),
-            ("Dropbox".to_string(), "cloud-dropbox".to_string())
-        );
-        assert_eq!(
-            parse_cloud_provider_name("GoogleDrive-user@gmail.com"),
-            ("Google Drive".to_string(), "cloud-google-drive".to_string())
-        );
-        assert_eq!(
-            parse_cloud_provider_name("OneDrive-Personal"),
-            ("OneDrive".to_string(), "cloud-onedrive".to_string())
-        );
+    fn a_path_resolves_to_its_own_accounts_row() {
+        let home = Path::new("/Users/test");
+        let row_of = |folder: &str| {
+            let drive = CloudDrive::from_cloud_storage_dir(folder).expect("a cloud folder");
+            (drive.volume_id(), drive.name())
+        };
+        for folder in [
+            "OneDrive-Personal",
+            "OneDrive-Test Org AB",
+            "GoogleDrive-test_user_1@example.com",
+        ] {
+            let path = format!("/Users/test/Library/CloudStorage/{folder}/Documents/x.txt");
+            let (id, name, _root) = match_cloud_drive_root(home, &path).expect("a cloud path");
+            assert_eq!((id, name), row_of(folder), "{folder}");
+        }
+        assert_ne!(row_of("OneDrive-Personal").0, row_of("OneDrive-Test Org AB").0);
     }
 
     #[test]
@@ -177,11 +164,10 @@ mod tests {
             Some("cloud-dropbox")
         );
 
-        // Google Drive: the CloudStorage dir carries the account suffix.
-        assert_eq!(
-            id("/Users/test/Library/CloudStorage/GoogleDrive-test_user_1@example.com/My Drive/x").as_deref(),
-            Some("cloud-google-drive")
-        );
+        // Google Drive: the CloudStorage dir carries the account, which is its own drive.
+        let google = id("/Users/test/Library/CloudStorage/GoogleDrive-test_user_1@example.com/My Drive/x")
+            .expect("a Google Drive match");
+        assert!(google.starts_with("cloud-googledrive-test-user-1"), "{google}");
 
         // Non-cloud paths resolve to no cloud drive (statfs handles them).
         assert_eq!(id("/"), None);

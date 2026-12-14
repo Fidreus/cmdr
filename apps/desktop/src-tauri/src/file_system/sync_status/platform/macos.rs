@@ -39,7 +39,7 @@ const DOMAIN_RECHECK_AFTER: Duration = Duration::from_secs(10 * 60);
 static DOMAINS: LazyLock<FileProviderDomains> = LazyLock::new(|| FileProviderDomains::new(DOMAIN_RECHECK_AFTER));
 
 pub(crate) fn provider_name(home: &Path, path: &Path) -> Option<String> {
-    cmdr_fs::cloud_provider::locate(home, path).map(|found| found.provider.display_name().to_string())
+    cmdr_fs::cloud_provider::locate(home, path).map(|found| found.drive.provider.display_name().to_string())
 }
 
 /// What macOS knows about one file's cloud state. Blocks for as long as the file's

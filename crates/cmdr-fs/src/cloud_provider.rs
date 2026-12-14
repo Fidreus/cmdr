@@ -56,9 +56,11 @@ pub enum CloudProvider {
     GoogleDrive,
     /// Dropbox.
     Dropbox,
-    /// Microsoft OneDrive, personal.
+    /// Microsoft OneDrive, personal (`OneDrive`, `OneDrive-Personal`).
     OneDrive,
-    /// Microsoft OneDrive for a work or school account.
+    /// Microsoft OneDrive for a work or school account, whose folder carries the
+    /// organization's name (`OneDrive-<organization>`, `OneDrive-SharedLibraries-<organization>`
+    /// for its SharePoint libraries), ❌ not the word "Business".
     OneDriveForBusiness,
     /// Box.
     Box,
@@ -85,8 +87,9 @@ impl CloudProvider {
         }
     }
 
-    /// The stable volume ID the switcher matches its checkmark on. Persisted in
-    /// user state, so ❌ don't renumber these.
+    /// The provider's literal volume ID. Persisted in user state, so ❌ don't
+    /// renumber these. A drive's ID is [`CloudDrive::volume_id`], which answers
+    /// this one only for a drive that names no account (or personal OneDrive).
     pub fn volume_id(&self) -> String {
         match self {
             Self::ICloudDrive => "cloud-icloud".to_string(),
@@ -155,11 +158,13 @@ impl CloudProvider {
             return Some(Self::GoogleDrive);
         }
         if dir_name.starts_with("OneDrive") {
-            // OneDrive-Personal, OneDrive-Business, OneDrive-<tenant>, …
-            return Some(if dir_name.contains("Business") {
-                Self::OneDriveForBusiness
-            } else {
+            // `OneDrive-Personal` is the personal account; a work or school one is named
+            // for its organization (`OneDrive-<organization>`), its SharePoint libraries
+            // `OneDrive-SharedLibraries-<organization>`.
+            return Some(if matches!(dir_name, "OneDrive" | "OneDrive-Personal") {
                 Self::OneDrive
+            } else {
+                Self::OneDriveForBusiness
             });
         }
         if dir_name.starts_with("Box") {
@@ -174,11 +179,90 @@ impl CloudProvider {
     }
 }
 
-/// A path's cloud provider plus the root folder of that provider's drive.
+/// One cloud drive: a provider, and for a `~/Library/CloudStorage` folder, which
+/// account's. Two accounts of one provider (a personal and a work OneDrive, two
+/// Google accounts) are two drives, each with its own switcher row and volume ID.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CloudLocation {
+pub struct CloudDrive {
     /// Whose drive it is.
     pub provider: CloudProvider,
+    /// The `CloudStorage` folder's name (`OneDrive-Personal`), `None` for iCloud Drive.
+    folder: Option<String>,
+}
+
+impl CloudDrive {
+    /// iCloud Drive, which has one drive per Mac account.
+    pub fn icloud() -> Self {
+        Self {
+            provider: CloudProvider::ICloudDrive,
+            folder: None,
+        }
+    }
+
+    /// The drive a `~/Library/CloudStorage` folder holds, named `<Provider>` or
+    /// `<Provider>-<account>`.
+    pub fn from_cloud_storage_dir(dir_name: &str) -> Option<Self> {
+        Some(Self {
+            provider: CloudProvider::from_cloud_storage_dir(dir_name)?,
+            folder: Some(dir_name.to_string()),
+        })
+    }
+
+    /// The account the folder names after its provider (`Personal`, an organization,
+    /// an email address), `None` for a folder that names only its provider.
+    pub fn account(&self) -> Option<&str> {
+        let folder = self.folder.as_deref()?;
+        let (_provider, account) = folder.split_once('-')?;
+        Some(account).filter(|account| !account.is_empty())
+    }
+
+    /// Whether this drive answers to its provider's literal ID: one that names no
+    /// account, and OneDrive's personal one. Saved state (shortcuts, last paths)
+    /// keys on those IDs from before drives were told apart by account.
+    fn keeps_provider_id(&self) -> bool {
+        match self.account() {
+            None => true,
+            Some(account) => matches!(
+                (&self.provider, account),
+                (CloudProvider::OneDrive, "Personal") | (CloudProvider::OneDriveForBusiness, "Business")
+            ),
+        }
+    }
+
+    /// The stable volume ID the switcher matches its checkmark on: the provider's
+    /// literal ID ([`CloudProvider::volume_id`]), or one per account
+    /// ([`cloud_account_volume_id`](crate::volume::cloud_account_volume_id)), so two
+    /// accounts never share a row. Persisted in user state.
+    pub fn volume_id(&self) -> String {
+        let provider_id = self.provider.volume_id();
+        match (&self.folder, self.keeps_provider_id()) {
+            (Some(folder), false) => crate::volume::cloud_account_volume_id(&provider_id, folder),
+            _ => provider_id,
+        }
+    }
+
+    /// The name the switcher shows: the provider's, with the account in parentheses
+    /// when it has one (`OneDrive (Fidreus AB)`, `Google Drive (test_user_1@example.com)`).
+    /// A work OneDrive's SharePoint libraries read as `SharePoint (<organization>)`.
+    pub fn name(&self) -> String {
+        let Some(account) = self.account().filter(|_| !self.keeps_provider_id()) else {
+            return self.provider.display_name().to_string();
+        };
+        match self.provider {
+            CloudProvider::OneDriveForBusiness => match account.strip_prefix("SharedLibraries-") {
+                Some(organization) => format!("SharePoint ({organization})"),
+                None => format!("OneDrive ({account})"),
+            },
+            _ => format!("{} ({account})", self.provider.display_name()),
+        }
+    }
+}
+
+/// A path's cloud drive plus that drive's root folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CloudLocation {
+    /// Whose drive it is, and which account's.
+    pub drive: CloudDrive,
     /// The drive's root, NOT the path that was looked up.
     pub root: PathBuf,
 }
@@ -194,7 +278,7 @@ pub fn locate(home: &Path, path: &Path) -> Option<CloudLocation> {
     let icloud_root = home.join(ICLOUD_DRIVE_SUBPATH);
     if path.starts_with(&icloud_root) {
         return Some(CloudLocation {
-            provider: CloudProvider::ICloudDrive,
+            drive: CloudDrive::icloud(),
             root: icloud_root,
         });
     }
@@ -205,9 +289,8 @@ pub fn locate(home: &Path, path: &Path) -> Option<CloudLocation> {
     let cloud_storage_root = home.join(CLOUD_STORAGE_SUBPATH);
     let relative = path.strip_prefix(&cloud_storage_root).ok()?;
     let provider_dir = relative.components().next()?.as_os_str().to_str()?;
-    let provider = CloudProvider::from_cloud_storage_dir(provider_dir)?;
     Some(CloudLocation {
-        provider,
+        drive: CloudDrive::from_cloud_storage_dir(provider_dir)?,
         root: cloud_storage_root.join(provider_dir),
     })
 }
@@ -221,7 +304,7 @@ mod tests {
     }
 
     fn provider_of(path: &str) -> Option<CloudProvider> {
-        locate(&home(), crate::native_text::os_path(path)).map(|found| found.provider)
+        locate(&home(), crate::native_text::os_path(path)).map(|found| found.drive.provider)
     }
 
     #[test]
@@ -250,6 +333,11 @@ mod tests {
         );
         assert_eq!(
             provider_of("/Users/test/Library/CloudStorage/OneDrive-Business/x"),
+            Some(CloudProvider::OneDriveForBusiness)
+        );
+        // A work account's folder carries its organization, not the word "Business".
+        assert_eq!(
+            provider_of("/Users/test/Library/CloudStorage/OneDrive-Test Org AB/x"),
             Some(CloudProvider::OneDriveForBusiness)
         );
     }
@@ -291,8 +379,58 @@ mod tests {
         )
         .expect("Dropbox match");
         assert_eq!(found.root, PathBuf::from("/Users/test/Library/CloudStorage/Dropbox"));
-        assert_eq!(found.provider.display_name(), "Dropbox");
-        assert_eq!(found.provider.volume_id(), "cloud-dropbox");
+        assert_eq!(found.drive.name(), "Dropbox");
+        assert_eq!(found.drive.volume_id(), "cloud-dropbox");
+    }
+
+    fn drive(folder: &str) -> CloudDrive {
+        CloudDrive::from_cloud_storage_dir(folder).expect("a cloud folder")
+    }
+
+    /// The reported bug: a personal and a work OneDrive, and two Google accounts,
+    /// each collapsed into one switcher row because they shared a provider's ID.
+    #[test]
+    fn each_account_is_its_own_drive() {
+        let personal = drive("OneDrive-Personal");
+        let work = drive("OneDrive-Test Org AB");
+        let libraries = drive("OneDrive-SharedLibraries-Test Org AB");
+        let ids = [personal.volume_id(), work.volume_id(), libraries.volume_id()];
+        assert_eq!(ids.iter().collect::<std::collections::HashSet<_>>().len(), 3, "{ids:?}");
+
+        let google_a = drive("GoogleDrive-test_user_1@example.com");
+        let google_b = drive("GoogleDrive-test_user_2@example.com");
+        assert_ne!(google_a.volume_id(), google_b.volume_id());
+        assert_eq!(google_a.name(), "Google Drive (test_user_1@example.com)");
+    }
+
+    /// Saved shortcuts and last paths key on the provider IDs from before accounts
+    /// were told apart, so the drives that had them keep them.
+    #[test]
+    fn an_account_less_folder_and_personal_onedrive_keep_the_provider_id() {
+        assert_eq!(drive("Dropbox").volume_id(), "cloud-dropbox");
+        assert_eq!(drive("OneDrive-Personal").volume_id(), "cloud-onedrive");
+        assert_eq!(drive("OneDrive-Personal").name(), "OneDrive");
+        assert_eq!(CloudDrive::icloud().volume_id(), "cloud-icloud");
+    }
+
+    #[test]
+    fn an_account_drive_is_a_cloud_id_named_for_its_account() {
+        let work = drive("OneDrive-Test Org AB");
+        assert_eq!(work.provider, CloudProvider::OneDriveForBusiness);
+        assert_eq!(work.name(), "OneDrive (Test Org AB)");
+        assert_eq!(
+            crate::volume::VolumeScheme::of(&work.volume_id()),
+            crate::volume::VolumeScheme::Cloud
+        );
+        assert!(
+            work.volume_id().starts_with("cloud-onedrive-test-org-ab-"),
+            "{}",
+            work.volume_id()
+        );
+        assert_eq!(
+            drive("OneDrive-SharedLibraries-Test Org AB").name(),
+            "SharePoint (Test Org AB)"
+        );
     }
 
     /// The invariant the whole enum exists to hold: eviction is iCloud's alone.
