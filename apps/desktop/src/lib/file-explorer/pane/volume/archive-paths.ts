@@ -120,8 +120,7 @@ export function unconfirmedSfxArchiveOf(path: string): string | null {
 export function archiveBoundaryIndex(segments: readonly string[]): number {
   return segments.findIndex(
     (segment, index) =>
-      hasSupportedArchiveExtension(segment) ||
-      isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
+      hasSupportedArchiveExtension(segment) || isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
   )
 }
 

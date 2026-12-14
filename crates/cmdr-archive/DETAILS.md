@@ -516,10 +516,9 @@ asks.
   the backend. Enter's probe fills it; a listing that enters an `.exe` it doesn't hold yet (a restored tab, history, Go
   to path) asks the same probe first (`listing-loader.ts`), which also lets the backend route a listing of the `.exe`
   itself, which reads only the cache.
-- **Enter:** a hit browses the archive; a miss launches as
-  before. Past `SFX_PROBE_DEADLINE` (2 s, `sfx_routing.rs`) the file counts as a plain program, so the worst case is an
-  SFX that launches as one, today's behavior. A stall (300 ms) shows the existing "Opening {file}…" toast; Esc (the
-  pane's loading-cancel route) cancels and launches nothing.
+- **Enter:** a hit browses the archive; a miss launches as before. Past `SFX_PROBE_DEADLINE` (2 s, `sfx_routing.rs`) the
+  file counts as a plain program, so the worst case is an SFX that launches as one, today's behavior. A stall (300 ms)
+  shows the existing "Opening {file}…" toast; Esc (the pane's loading-cancel route) cancels and launches nothing.
 - **Read-only.** SFX reuses `ArchiveFormat::Rar`, so it is read-only everywhere; the host mints the volume with
   `with_sfx_offset` and every byte source it opens (local `pread`, remote parent, later reads) is shifted by it. Its
   registry id carries the offset. A multi-volume SFX isn't supported: `OffsetSource` opens no siblings.
