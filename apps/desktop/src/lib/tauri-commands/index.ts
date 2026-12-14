@@ -18,6 +18,8 @@ export {
   getFileAt,
   getFileBeside,
   getArchiveSetFirstPart,
+  probeSfxArchive,
+  cancelSfxProbe,
   getSelectionSnapshot,
   getSelectionEntries,
   getDeleteSelection,

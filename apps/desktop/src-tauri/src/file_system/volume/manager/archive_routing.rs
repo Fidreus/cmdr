@@ -13,13 +13,16 @@ use super::super::{Volume, WatchCoverage};
 use super::VolumeManager;
 use super::routing::ArchiveRoot;
 use super::routing_disk::RoutingDisk;
+use super::sfx_routing::sfx_volume_id;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
 use crate::ignore_poison::IgnorePoison;
 use cmdr_archive::{
     ArchiveFormat, ArchiveVolume, confirm_archive_boundary_on_parent, confirm_remote_archive_boundary, format_for_name,
 };
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
-use cmdr_fs::archive_format::{archive_boundary_candidate_at, has_supported_archive_extension};
+use cmdr_fs::archive_format::{
+    archive_boundary_candidate_at, has_supported_archive_extension, sfx_boundary_candidate_at,
+};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -29,6 +32,20 @@ struct ConfirmedArchive {
     zip_path: AppPathBuf,
     inner: RelativeAppPathBuf,
     archive_id: String,
+}
+
+/// The file an `ArchiveVolume` reads, as the route confirmed it.
+pub(super) struct ArchiveFile {
+    pub(super) path: AppPathBuf,
+    /// Where a self-extracting RAR's archive starts inside its `.exe`; `None` for every ordinary archive.
+    pub(super) sfx_offset: Option<u64>,
+}
+
+impl ArchiveFile {
+    /// An ordinary archive, read from byte 0.
+    fn plain(path: AppPathBuf) -> Self {
+        Self { path, sfx_offset: None }
+    }
 }
 
 /// What the archive confirm answered for one path.
@@ -92,7 +109,8 @@ impl VolumeManager {
     pub(super) async fn resolve_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         // Pure string pre-filter: no archive-extension component ⇒ zero I/O on
         // the hot listing path (neither disk nor network is touched here).
-        if archive_boundary_candidate_at(path).is_none() {
+        let direct = archive_boundary_candidate_at(path);
+        if direct.is_none() && sfx_boundary_candidate_at(path).is_none() {
             return ResolvedVolume::passthrough_at(self.get(volume_id), path);
         }
 
@@ -102,6 +120,28 @@ impl VolumeManager {
             return ResolvedVolume::passthrough_at(None, path);
         };
 
+        // A self-extracting RAR: an `.exe` the probe confirmed. Tried first when the `.exe`
+        // is the leftmost archive-named component; an unconfirmed one routes nowhere.
+        if let Some((exe, offset)) = self.confirm_sfx_on_parent(&parent, path).await.map(|c| (c.0, c.2)) {
+            let archive_id = sfx_volume_id(&exe, offset);
+            return self
+                .register_archive(
+                    archive_id,
+                    volume_id,
+                    parent,
+                    ArchiveFile {
+                        path: exe,
+                        sfx_offset: Some(offset),
+                    },
+                    path,
+                    RoutedKind::Archive,
+                )
+                .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path));
+        }
+        if direct.is_none() {
+            return ResolvedVolume::passthrough_at(Some(parent), path);
+        }
+
         let confirmed = match self.confirm_archive_on_parent(&parent, path).await {
             ArchiveConfirm::Confirmed(confirmed) => confirmed,
             ArchiveConfirm::NotAnArchive => return ResolvedVolume::passthrough_at(Some(parent), path),
@@ -110,8 +150,15 @@ impl VolumeManager {
         let ConfirmedArchive {
             zip_path, archive_id, ..
         } = confirmed;
-        self.register_archive(archive_id, volume_id, parent, zip_path, path, RoutedKind::Archive)
-            .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
+        self.register_archive(
+            archive_id,
+            volume_id,
+            parent,
+            ArchiveFile::plain(zip_path),
+            path,
+            RoutedKind::Archive,
+        )
+        .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
     }
 
     /// The boundary confirm for `path` on `parent`, with the archive's registry
@@ -164,7 +211,14 @@ impl VolumeManager {
             return None;
         }
         let archive_id = archive_in_snapshot_volume_id(&view, &zip_path);
-        self.register_archive(archive_id, view_id, view, zip_path, path, RoutedKind::ArchiveInSnapshot)
+        self.register_archive(
+            archive_id,
+            view_id,
+            view,
+            ArchiveFile::plain(zip_path),
+            path,
+            RoutedKind::ArchiveInSnapshot,
+        )
     }
 
     /// The archive half of [`resolve_local_only`](Self::resolve_local_only):
@@ -183,8 +237,15 @@ impl VolumeManager {
         let Some(parent) = self.get(volume_id) else {
             return ResolvedVolume::passthrough_at(None, path);
         };
-        self.register_archive(archive_id, volume_id, parent, zip_path, path, RoutedKind::Archive)
-            .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
+        self.register_archive(
+            archive_id,
+            volume_id,
+            parent,
+            ArchiveFile::plain(zip_path),
+            path,
+            RoutedKind::Archive,
+        )
+        .unwrap_or_else(|| ResolvedVolume::passthrough_at(self.get(volume_id), path))
     }
 
     /// Async, parent-aware sibling of the sync
@@ -228,8 +289,12 @@ impl VolumeManager {
         path: &AppPath,
     ) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
         // The pure string check first, so a plain path never takes the registry lock.
-        archive_boundary_candidate_at(path)?;
+        sfx_boundary_candidate_at(path)?;
         let parent = self.get(volume_id)?;
+        if let Some((exe, inner, _offset)) = self.confirm_sfx_on_parent(&parent, path).await {
+            return Some((exe, inner));
+        }
+        archive_boundary_candidate_at(path)?;
         match self.confirm_archive_on_parent(&parent, path).await {
             ArchiveConfirm::Confirmed(ConfirmedArchive { zip_path, inner, .. }) => Some((zip_path, inner)),
             ArchiveConfirm::NotAnArchive | ArchiveConfirm::Undecided => None,
@@ -242,31 +307,38 @@ impl VolumeManager {
     /// the confirm step (the only local-vs-remote difference) happens before this.
     /// `None` when it was evicted before it could be read back, which only a
     /// pathologically small cap reaches; the caller picks the fallback.
-    fn register_archive(
+    pub(super) fn register_archive(
         &self,
         archive_id: String,
         volume_id: &str,
         parent: Arc<dyn Volume>,
-        zip_path: AppPathBuf,
+        file: ArchiveFile,
         path: &AppPath,
         kind: RoutedKind,
     ) -> Option<ResolvedVolume> {
+        let ArchiveFile {
+            path: zip_path,
+            sfx_offset,
+        } = file;
         // The format is decided from the confirmed archive's name. A confirmed
         // boundary always carries a supported extension, so `format_for_name`
         // yields `Some`; the `Zip` fallback only guards a future path shape.
-        let format = zip_path
-            .file_name()
-            .and_then(AppName::native_text)
-            .and_then(|name| format_for_name(&name))
-            .unwrap_or(ArchiveFormat::Zip);
+        let format = match sfx_offset {
+            // A self-extracting RAR reads as a RAR (read-only), by the bytes after its stub.
+            Some(_) => ArchiveFormat::Rar,
+            None => zip_path
+                .file_name()
+                .and_then(AppName::native_text)
+                .and_then(|name| format_for_name(&name))
+                .unwrap_or(ArchiveFormat::Zip),
+        };
         let backing_path = zip_path.clone();
         let parent_is_local = parent.supports_local_fs_access();
-        let archive = Arc::new(ArchiveVolume::new_at(
-            parent,
-            zip_path,
-            format,
-            crate::volume_host::host(),
-        ));
+        let mut volume = ArchiveVolume::new_at(parent, zip_path, format, crate::volume_host::host());
+        if let Some(offset) = sfx_offset {
+            volume = volume.with_sfx_offset(offset);
+        }
+        let archive = Arc::new(volume);
         // Only the resolve that actually registered starts the content watch, so
         // repeated resolves of an already-registered archive don't churn notify
         // watchers. The watch lives on the registered `ArchiveVolume` and stops
@@ -373,7 +445,7 @@ fn confirm_on_disk(disk: &dyn RoutingDisk, path: &AppPath) -> Option<ConfirmedAr
 ///
 /// An archive with no native file (a scheme path on a remote parent) hashes its
 /// app text, the one spelling it has here.
-fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(&Path) -> Option<PathBuf>) -> String {
+pub(super) fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(&Path) -> Option<PathBuf>) -> String {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     match zip_path.to_native() {

@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use super::remote_source::{SourceLease, VolumeByteSource};
 use super::streams::LocalArchiveFile;
-use super::{ArchiveVolume, parse_blocking, to_volume_error};
+use super::{ArchiveVolume, parse_blocking, shifted_by, to_volume_error};
 use crate::{ArchiveByteSource, ArchiveError, ArchiveIndex, DEFAULT_TAIL_CACHE_LEN, TailCachedSource};
 use cmdr_fs::volume::VolumeError;
 
@@ -23,6 +23,12 @@ impl ArchiveVolume {
     /// to the backend; the returned [`VolumeByteSource`] opens its handle on the
     /// first read.
     pub(super) async fn open_remote_source(&self) -> Result<RemoteSource, VolumeError> {
+        self.open_remote_source_with(true).await
+    }
+
+    /// [`open_remote_source`](Self::open_remote_source), with or without the tail cache. The
+    /// `.exe` probe reads the FRONT of the file in one request and wants no tail fetch beside it.
+    async fn open_remote_source_with(&self, tail_cached: bool) -> Result<RemoteSource, VolumeError> {
         let meta = self.parent.get_metadata(&self.archive_path).await?;
         let size = meta.size.unwrap_or(0);
         // `FileEntry::modified_at` is Unix SECONDS; widen to nanos for the cache
@@ -41,7 +47,12 @@ impl ArchiveVolume {
         // Cache the file's tail so the central-directory parse costs one ranged
         // read of the backend, not many small ones (entry reads mid-file fall
         // through to the raw parent-backed source).
-        let source: Arc<dyn ArchiveByteSource> = Arc::new(TailCachedSource::new(raw, DEFAULT_TAIL_CACHE_LEN));
+        let source: Arc<dyn ArchiveByteSource> = if tail_cached {
+            Arc::new(TailCachedSource::new(raw, DEFAULT_TAIL_CACHE_LEN))
+        } else {
+            raw
+        };
+        let source = self.shifted(source);
         Ok(RemoteSource {
             size,
             mtime_nanos,
@@ -68,6 +79,7 @@ impl ArchiveVolume {
         let cache = Arc::clone(&self.cache);
         let archive_path = self.archive_path.clone();
         let format = self.format;
+        let sfx_offset = self.sfx_offset;
         // Needed only for a HEADER-encrypted 7z, whose metadata is encrypted; every
         // other archive parses (browses) with no password. `None` on a header-
         // encrypted 7z fails the parse with `Encrypted` → `NeedsPassword`, the
@@ -79,7 +91,10 @@ impl ArchiveVolume {
             parse_blocking(&runtime, move || {
                 // Opened only for a parse, or to check a set's later parts.
                 let open = || -> Result<Arc<dyn ArchiveByteSource>, ArchiveError> {
-                    Ok(Arc::new(LocalArchiveFile::open(&archive_path, &native)?))
+                    Ok(shifted_by(
+                        sfx_offset,
+                        Arc::new(LocalArchiveFile::open(&archive_path, &native)?),
+                    ))
                 };
                 cache
                     .index_for_local_set(&native, format, password.as_deref().map(String::as_str), &open)
@@ -121,13 +136,18 @@ impl ArchiveVolume {
         let cache = Arc::clone(&self.cache);
         let archive_path = self.archive_path.clone();
         let format = self.format;
+        let sfx_offset = self.sfx_offset;
         let password = self.password_snapshot();
         let runtime = self.host.runtime();
         if self.parent_is_local() {
             let native = self.native_backing()?;
             parse_blocking(&runtime, move || -> Result<Loaded, VolumeError> {
-                let source: Arc<dyn ArchiveByteSource> = Arc::new(
-                    LocalArchiveFile::open(&archive_path, &native).map_err(|e| VolumeError::from_io_at(&e, &native))?,
+                let source = shifted_by(
+                    sfx_offset,
+                    Arc::new(
+                        LocalArchiveFile::open(&archive_path, &native)
+                            .map_err(|e| VolumeError::from_io_at(&e, &native))?,
+                    ),
                 );
                 let open = || Ok(Arc::clone(&source));
                 let index = cache
@@ -169,6 +189,64 @@ impl ArchiveVolume {
                 }
             }
         }
+    }
+}
+
+impl ArchiveVolume {
+    /// What the probe finds in this volume's `.exe`: where an appended RAR archive starts
+    /// (`offset`, `None` for a plain file) and what the look cost. `None` when the file
+    /// can't be opened or stat'ed just now. The probe behind Enter on an
+    /// `.exe`: scans at most [`SFX_SCAN_LIMIT`](crate::SFX_SCAN_LIMIT) bytes and needs
+    /// the archive to parse from there ([`crate::sfx`]), then remembers the verdict in
+    /// the host's cache by `(path, size, mtime)` (`known` is its lookup), so the next ask costs one stat.
+    ///
+    /// Reads through the same local `pread` or remote ranged-read source as a listing
+    /// would, picked by `parent_is_local`, on the host's blocking pool.
+    pub async fn sniff_sfx_offset(&self, known: crate::sfx::KnownVerdict) -> Option<crate::sfx::SfxSniff> {
+        let archive_path = self.archive_path.clone();
+        let runtime = self.host.runtime();
+        let name = self.name.clone();
+        if self.parent_is_local() {
+            let native = self.native_backing().ok()?;
+            return runtime
+                .spawn_blocking(move || {
+                    let meta = std::fs::metadata(&native).ok()?;
+                    if !meta.is_file() {
+                        return None;
+                    }
+                    let mtime = meta
+                        .modified()
+                        .ok()
+                        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|since| since.as_nanos() as i128);
+                    let open = || -> std::io::Result<Arc<dyn ArchiveByteSource>> {
+                        Ok(Arc::new(LocalArchiveFile::open(&archive_path, &native)?))
+                    };
+                    crate::sfx::sniff(meta.len(), mtime, &name, &known, &open)
+                })
+                .await
+                .ok()
+                .flatten();
+        }
+        // A remote parent: `open_remote_source` is the one metadata round trip. A probe
+        // volume has no offset yet, so its source is the plain remote one.
+        debug_assert!(self.sfx_offset.is_none(), "probe an `.exe` through an unshifted volume");
+        let RemoteSource {
+            size,
+            mtime_nanos,
+            source,
+            lease,
+        } = self.open_remote_source_with(false).await.ok()?;
+        let sniffed = runtime
+            .spawn_blocking(move || {
+                let open = || -> std::io::Result<Arc<dyn ArchiveByteSource>> { Ok(Arc::clone(&source)) };
+                crate::sfx::sniff(size, mtime_nanos, &name, &known, &open)
+            })
+            .await
+            .ok()
+            .flatten();
+        lease.close().await;
+        sniffed
     }
 }
 

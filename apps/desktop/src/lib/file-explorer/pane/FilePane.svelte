@@ -13,6 +13,8 @@
     } from '../types'
     import {
         getArchiveSetFirstPart,
+        probeSfxArchive,
+        cancelSfxProbe,
         getHomeFolder,
         refreshListingIndexSizes,
         type ListingIndexSizesChanged,
@@ -845,7 +847,8 @@
     }
 
     export function isLoading(): boolean {
-        return loading
+        // An `.exe` probe counts: Esc (routed by `isLoading`) is how a person stops it.
+        return loading || activation.isProbing()
     }
 
     export function isStalled(): boolean {
@@ -1599,6 +1602,7 @@
     // Handle cancellation during loading (called from DualPaneExplorer on ESC)
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function handleCancelLoading() {
+        if (activation.cancelProbe()) return
         loader.handleCancelLoading()
     }
 
@@ -1663,6 +1667,8 @@
         },
         onGoToLocation: (location) => onGoToLocation?.(location),
         findArchiveSetFirstPart: (name) => getArchiveSetFirstPart(listingId, name, includeHidden),
+        probeSfxArchive: ({ path, probeId }) => probeSfxArchive(volumeId, path, probeId),
+        cancelSfxProbe: (probeId) => { void cancelSfxProbe(probeId) },
     })
     // `..` out of a server's top folder goes where Go to parent does there; a share on a
     // server's share list mounts.

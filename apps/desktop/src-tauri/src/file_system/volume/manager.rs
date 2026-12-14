@@ -15,6 +15,7 @@ use std::sync::{Arc, LazyLock, Mutex, RwLock};
 mod archive_routing;
 mod git_routing;
 mod restic_routing;
+mod sfx_routing;
 
 mod routing_disk;
 
@@ -42,6 +43,7 @@ pub use root_replace::RootReplacement;
 use roots::Registration;
 pub use roots::{RootRemoval, StaleRootOutcome, is_stale_mount};
 pub use routing::app_path_routes_over_its_parent;
+pub(crate) use sfx_routing::SfxProbeVerdict;
 
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -79,6 +81,10 @@ pub struct VolumeManager {
     /// The disk the archive and git routes ask when the path's text can't
     /// decide, and how long `resolve` waits on it. See `routing_disk.rs`.
     routing_disk: routing_disk::RoutingDiskAccess,
+    /// What the Enter probe learned about each `.exe` (a self-extracting RAR or a plain
+    /// file), by `(path, size, mtime)`. Routing reads it without any I/O. See
+    /// `archive_routing.rs` § `resolve_sfx`.
+    sfx_verdicts: Arc<sfx_routing::SfxVerdicts>,
 }
 
 /// Notified with the ID of a volume the registry has just taken on.
@@ -170,6 +176,7 @@ impl VolumeManager {
             shared_ids: RwLock::new(HashSet::new()),
             conflict_listeners: RwLock::new(Vec::new()),
             routing_disk: routing_disk::RoutingDiskAccess::default(),
+            sfx_verdicts: Arc::new(sfx_routing::SfxVerdicts::default()),
         }
     }
 
