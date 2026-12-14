@@ -475,9 +475,11 @@ asks.
   out. A timeout, a cancel, or an unopenable file is never cached.
 - **Where the probe runs, and where it doesn't.** Only (1) Enter on an `.exe` (`probe_sfx_archive`, the FE
   `entry-activation.ts`), which leaves the verdict behind, and (2) a path genuinely INSIDE an `.exe` (a non-empty inner
-  path no plain file has: history, a restored tab, Go to path), which probes on demand. The `.exe` ITSELF (a copy's
-  source, the viewer, a stat, a watcher, `resolve` of its path) only consults the cache, with no I/O, so a path that
-  merely ends in `.exe` costs nothing. `resolve_local_only` (the sync walkers) and every pure split ignore the tier.
+  path no plain file has: history, a restored tab, Go to path, an F3 or a copy of an entry), which probes on demand. So
+  the host's cheap lexical gate (`app_path_routes_over_its_parent`) passes a path inside an `.exe`, or the viewer, copy,
+  and stat open it with `std::fs` and fail (`notFound`, `Not a directory`). The `.exe` ITSELF (a copy's source, the
+  viewer, a stat, a watcher, `resolve` of its path) only consults the cache, with no I/O, so a path that merely ends in
+  `.exe` costs nothing. `resolve_local_only` (the sync walkers) and every pure split ignore the tier.
 - **Enter:** a hit browses the archive (the FE remembers the path so its pure boundary checks agree); a miss launches as
   before. Past `SFX_PROBE_DEADLINE` (2 s, `sfx_routing.rs`) the file counts as a plain program, so the worst case is an
   SFX that launches as one, today's behavior. A stall (300 ms) shows the existing "Opening {file}…" toast; Esc (the
@@ -487,7 +489,8 @@ asks.
   registry id carries the offset. A multi-volume SFX isn't supported: `OffsetSource` opens no siblings.
 - **Measuring the cost.** One debug line per probe, target `sfx_probe`:
   `SFX probe: backend=Smb bytes_read=… elapsed_ms=… verdict=sfx-rar|not-an-archive|timeout|cancelled|unreadable`, no
-  path. Show it with `RUST_LOG=cmdr_lib::sfx_probe=debug pnpm dev` (the verbose toggle shows it too). `backend` is the
+  path. The file log always has it (`cmdr.log`, Debug); on the terminal, `RUST_LOG=sfx_probe=debug pnpm dev` (the target
+  is the bare `sfx_probe`, so a `cmdr_lib::` prefix matches nothing; the verbose toggle shows it too). `backend` is the
   parent volume's kind: an OS-mounted share (`/Volumes/<share>`) reads as `Local`; a direct session reads `Smb`. A cache
   hit reads `bytes_read=0`. Model: about one round trip plus 1 MiB over the link's bandwidth (LAN ~5–20 ms, VPN ~50–200
   ms, MTP ~100 ms–1 s).
