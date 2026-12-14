@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr zatím neumí otevírat archivy uvnitř archivů",
+  "errors.listing.nestedArchive.title": "Tento archiv je vnořený příliš hluboko",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Tento soubor je zabalený uvnitř jiného archivu. Cmdr otevírá archivy, které leží na disku nebo na serveru, a otevírání archivů uvnitř jiných archivů je zatím v plánu.",
+  "errors.listing.nestedArchive.explanation": "Tento soubor je zabalený uvnitř několika dalších archivů. Cmdr otevírá archivy vnořené až do čtyř úrovní a tento leží ještě hlouběji.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Zkopírujte ho z tohoto archivu do složky a pak otevřete kopii.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Tento archiv je příliš velký, aby se tu dal otevřít",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Je zabalený uvnitř jiného archivu, takže ho Cmdr musí před zobrazením obsahu rozbalit, a je větší než místo, které si na to Cmdr na vašem disku vyhrazuje.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Zkopírujte ho z tohoto archivu do složky a pak otevřete kopii.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Chybí část tohoto archivu",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "„{path}“ je archiv uvnitř jiného archivu a Cmdr takové archivy zatím neumí otevřít.",
+  "errors.volume.nestedArchive": "Archiv „{path}“ je vnořený v příliš mnoha archivech, takže ho Cmdr nemůže otevřít.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "Archiv „{path}“ je příliš velký na to, aby se dal otevřít uvnitř jiného archivu. Nejdřív ho zkopírujte ven a pak to zkuste znovu.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Na cestě „{path}“ je soubor, ale má tam být složka.",
   "@errors.volume.notADirectory": {

@@ -86,3 +86,20 @@ describe('LoadingIcon: a backup index load', () => {
     expect(target.querySelector('.cancel-hint')).not.toBeNull()
   })
 })
+
+describe('LoadingIcon: unpacking an archive inside an archive', () => {
+  it('says how much has been unpacked, with a bar', () => {
+    const { target } = mountLive({ phase: { kind: 'unpackingArchive', doneBytes: 48 * MB, totalBytes: 312 * MB } })
+
+    expect(text(target)).toBe('Unpacking the archive: 48 MB of 312 MB')
+    expect(bar(target)?.getAttribute('aria-valuenow')).toBe('15')
+    expect(bar(target)?.getAttribute('aria-label')).toBe('Unpacking the archive')
+  })
+
+  it('counts up alone when the outer archive records no size', () => {
+    const { target } = mountLive({ phase: { kind: 'unpackingArchive', doneBytes: 48 * MB, totalBytes: null } })
+
+    expect(text(target)).toBe('Unpacking the archive: 48 MB')
+    expect(bar(target)?.getAttribute('aria-valuenow')).toBe('0')
+  })
+})

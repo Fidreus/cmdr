@@ -155,6 +155,18 @@
   "@ui.loadingIcon.backupIndexAria": {
     "sourceHash": "661044a"
   },
+  "ui.loadingIcon.unpackingArchive": "正在解壓縮封存檔：{amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "sourceHash": "a6509bd"
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText}，共 {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "正在解壓縮封存檔",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "sourceHash": "ebab91c"
+  },
   "ui.loadingIcon.openingFolder": "正在開啟資料夾⋯",
   "@ui.loadingIcon.openingFolder": {
     "sourceHash": "c3ab98e"

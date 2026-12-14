@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "A Cmdr még nem tud archívumban lévő archívumot megnyitni",
+  "errors.listing.nestedArchive.title": "Ez az archívum túl mélyen van beágyazva",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Ez a fájl egy másik archívumba van csomagolva. A Cmdr a meghajtón vagy szerveren lévő archívumokat nyitja meg, a más archívumokban lévők megnyitása pedig még a tervek között szerepel.",
+  "errors.listing.nestedArchive.explanation": "Ez a fájl több másik archívumba van csomagolva. A Cmdr legfeljebb négy szint mélységig nyitja meg az archívumokat, ez pedig ennél mélyebben van.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Másold ki ebből az archívumból egy mappába, aztán nyisd meg a másolatot.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Ez az archívum túl nagy ahhoz, hogy itt megnyíljon",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Egy másik archívumba van csomagolva, ezért a Cmdr kicsomagolja, mielőtt megmutatná a tartalmát, és nagyobb annál a helynél, amelyet a Cmdr erre a célra fenntart a lemezeden.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Másold ki ebből az archívumból egy mappába, aztán nyisd meg a másolatot.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Hiányzik az archívum egyik része",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "„{path}” egy másik archívumban lévő archívum, ilyeneket pedig a Cmdr még nem tud megnyitni.",
+  "errors.volume.nestedArchive": "„{path}” túl sok archívumba van csomagolva ahhoz, hogy a Cmdr megnyissa.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "„{path}” túl nagy ahhoz, hogy egy másik archívumon belül megnyíljon. Előbb másold ki, aztán próbáld újra.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Egy fájl van itt, ahol mappának kellene lennie: „{path}”.",
   "@errors.volume.notADirectory": {

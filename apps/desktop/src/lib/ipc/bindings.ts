@@ -15481,13 +15481,26 @@ export type ListingErrorReason =
       path: string
     }
   /**
-   *  `VolumeError::NestedArchive`: the folder is an archive inside another
-   *  archive, which Cmdr can't open yet.
+   *  `VolumeError::NestedArchive`: the folder is an archive nested deeper
+   *  than Cmdr browses, or one this host has no room to unpack.
    */
   | {
       reason: 'nestedArchive'
       // The path the failure was about.
       path: string
+    }
+  /**
+   *  `VolumeError::NestedArchiveTooLarge`: the folder is an archive inside
+   *  another archive, too large to unpack for browsing.
+   */
+  | {
+      reason: 'nestedArchiveTooLarge'
+      // The inner archive's path.
+      path: string
+      // Its size in bytes (at least the budget, when it declared none).
+      size: number
+      // The most the unpacking budget had left, in bytes.
+      cap: number
     }
   /**
    *  `VolumeError::MissingArchivePart`: a multi-part archive (a RAR set)
@@ -15889,17 +15902,28 @@ export type ListingPhase =
    *  needs first. Counts the repo's index files and their bytes, read so far
    *  and in all.
    */
-  {
-    kind: 'loadingIndex'
-    // Bytes of index files read so far.
-    doneBytes: number
-    // The index files' sizes, summed.
-    totalBytes: number
-    // Index files read so far.
-    doneFiles: number
-    // Index files in the repo.
-    totalFiles: number
-  }
+  | {
+      kind: 'loadingIndex'
+      // Bytes of index files read so far.
+      doneBytes: number
+      // The index files' sizes, summed.
+      totalBytes: number
+      // Index files read so far.
+      doneFiles: number
+      // Index files in the repo.
+      totalFiles: number
+    }
+  /**
+   *  Unpacking an archive that sits inside another archive to a local copy,
+   *  which it needs before it can be listed.
+   */
+  | {
+      kind: 'unpackingArchive'
+      // Bytes unpacked so far.
+      doneBytes: number
+      // The archive's size, when the outer archive records it.
+      totalBytes: number | null
+    }
 
 // Progress event payload
 export type ListingProgressEvent = {
@@ -29149,16 +29173,41 @@ export type VolumeError =
    */
   | { type: 'notADirectory'; data: string }
   /**
-   *  The path goes into an archive that sits inside another archive, which
-   *  Cmdr can't browse yet (getcmdr/cmdr#1549). Carries the inner archive's
-   *  path.
+   *  The path goes into an archive Cmdr doesn't browse where it sits: one
+   *  nested deeper than [`MAX_ARCHIVE_NESTING`](crate::archive_format::MAX_ARCHIVE_NESTING)
+   *  levels, or one inside another archive on a host with no room to unpack
+   *  it (the browser build, a tool). Carries that archive's path.
    *
    *  ❌ Never [`NotFound`](Self::NotFound): the archive is right there, and the
    *  frontend reads `NotFound` as "this folder was deleted". An archive volume
    *  raises it for a listing that reaches into one of its own archive-named
-   *  files.
+   *  files it can't open.
    */
   | { type: 'nestedArchive'; data: string }
+  /**
+   *  An archive inside another archive is too large to unpack for browsing:
+   *  its local copy would take more than the host's budget has left
+   *  ([`ScratchSpace`](super::host::scratch::ScratchSpace)). Refused before a
+   *  byte is written when the outer archive declares the size, or as the copy
+   *  reaches the budget when it lies.
+   *
+   *  A fact about the size, ❌ never a transport fault; the person can still
+   *  copy the archive out and open it there.
+   */
+  | {
+      type: 'nestedArchiveTooLarge'
+      data: {
+        // The inner archive's path.
+        path: string
+        /**
+         *  Its size: the declared one, or at least the budget when it declared
+         *  none or lied.
+         */
+        size: number
+        // The most the budget had left.
+        cap: number
+      }
+    }
   /**
    *  A later part of a multi-part archive (a RAR set's `name.part2.rar`, or
    *  `name.r00`) isn't beside the first one, so the archive can't be listed

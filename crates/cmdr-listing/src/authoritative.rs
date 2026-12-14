@@ -109,6 +109,19 @@ impl Inner {
             return None;
         }
 
+        // An archive inside an archive: `resolve_local_only` routes the leftmost
+        // archive only, whose content watch says nothing about a listing the inner
+        // archive's volume made from its unpacked copy. Lexical (an archive-named
+        // folder only costs a re-read).
+        if path
+            .names()
+            .filter(|name| cmdr_fs::archive_format::has_supported_archive_extension(name))
+            .nth(1)
+            .is_some()
+        {
+            return None;
+        }
+
         // The same doubt for a restic view. `resolve_local_only` routes one only on
         // the hub's memo, so a path under a `Browse snapshots` component that came
         // back unrouted is a view listing its parent's coverage says nothing about

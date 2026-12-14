@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr kan nog geen archieven in archieven openen",
+  "errors.listing.nestedArchive.title": "Dit archief zit te diep genest",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Dit bestand zit in een ander archief. Cmdr opent archieven die op een schijf of server staan, en archieven in andere archieven openen staat nog op de planning.",
+  "errors.listing.nestedArchive.explanation": "Dit bestand zit in meerdere andere archieven. Cmdr opent archieven tot vier niveaus diep, en dit zit nog dieper.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Kopieer het uit dit archief naar een map en open daarna de kopie.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Dit archief is te groot om hier te openen",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Het zit in een ander archief, dus Cmdr pakt het eerst uit voordat de inhoud wordt getoond, en het is groter dan de ruimte die Cmdr daarvoor op je schijf vrijhoudt.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Kopieer het uit dit archief naar een map en open daarna de kopie.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "Er ontbreekt een deel van dit archief",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "‘{path}’ is een archief in een ander archief, en zulke archieven kan Cmdr nog niet openen.",
+  "errors.volume.nestedArchive": "‘{path}’ zit in te veel archieven om in Cmdr te openen.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "Het archief ‘{path}’ is te groot om binnen een ander archief te openen. Kopieer het er eerst uit en probeer het daarna opnieuw.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Er staat een bestand op ‘{path}’, waar een map moet staan.",
   "@errors.volume.notADirectory": {

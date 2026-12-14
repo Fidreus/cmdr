@@ -116,6 +116,10 @@ server; not a `.git` blob, see the stamp below) for two minutes after its last h
   shows); a crash leaves them to the `.cmdr-viewer-*` startup reaper.
 - **Open-with copies stay out**: another temp family (`open_with_extract.rs`, up to 2 GiB, handed to another app that
   may save into it).
+- **Nested-archive copies stay out too, and share only the budget's rule**: an archive inside an archive is unpacked by
+  its own volume through the host's scratch seam (`apps/desktop/src-tauri/src/file_system/archive_scratch.rs`, sized by `budget_at` here), held for
+  the volume's life, not two minutes. Why not through `copy_out`: `crates/cmdr-fs/src/volume/host/DETAILS.md` §
+  `ScratchSpace`.
 - **Tests drive the clock**: the core `CopyCache` takes `now` and the budget; `SharedCopies` has test-only
   `next_deadline`, `expire_as_of`, and `run_out_the_clock`, so a test sees a closed session's copy go with no sleep.
 

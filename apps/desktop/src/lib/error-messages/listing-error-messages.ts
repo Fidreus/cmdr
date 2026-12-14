@@ -136,6 +136,8 @@ export type ListingErrorReason =
   | { reason: 'archiveUnreadable' }
   // ── an archive inside another archive, which isn't browsable yet (getcmdr/cmdr#1549) ──
   | { reason: 'nestedArchive'; path: string }
+  // ── an archive inside an archive, too large to unpack for browsing ──
+  | { reason: 'nestedArchiveTooLarge'; path: string; size: number; cap: number }
   // ── a multi-part archive (a RAR set) without one of its later parts ──
   | { reason: 'missingArchivePart'; part: string }
   // ── a locked container (a header-encrypted archive, a restic repo) needs its password even to list it ──

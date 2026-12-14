@@ -1,12 +1,15 @@
 //! Where an [`ArchiveVolume`]'s parsed index and byte source come from: the
 //! cached parse, over a LOCAL file's `pread` or a REMOTE parent's ranged reads
 //! (picked by `parent.supports_local_fs_access()`, ❌ never by whether the path
-//! opens locally). Each source can open the archive's sibling parts (a
+//! opens locally). An archive inside an archive is local too: it reads its
+//! unpacked copy (`volume_local_copy.rs`). Each source can open the archive's sibling parts (a
 //! multi-volume set's later parts) through the same route. A remote source
 //! holds one parent handle; its lease closes it when the caller's work ends.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
+use super::local_copy::OnProgress;
 use super::remote_source::{SourceLease, VolumeByteSource};
 use super::streams::LocalArchiveFile;
 use super::{ArchiveVolume, parse_blocking, to_volume_error};
@@ -65,6 +68,25 @@ impl ArchiveVolume {
     /// disagree. Fails as the listing does: `NeedsPassword` for a header-encrypted
     /// 7z.
     pub async fn index(&self) -> Result<Arc<ArchiveIndex>, VolumeError> {
+        self.index_reporting(None).await
+    }
+
+    /// The local file a parse reads: the archive itself on a local parent, its
+    /// unpacked copy when it sits inside another archive, or `None` for a remote
+    /// parent's ranged reads.
+    async fn local_backing(&self, on_progress: OnProgress<'_>) -> Result<Option<PathBuf>, VolumeError> {
+        if self.parent_is_local() {
+            self.native_backing().map(Some)
+        } else if self.reads_through_local_copy() {
+            self.local_copy(on_progress).await.map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// [`index`](Self::index), reporting an unpack's progress to a listing's
+    /// `on_progress` (an archive inside an archive unpacks before it parses).
+    pub(super) async fn index_reporting(&self, on_progress: OnProgress<'_>) -> Result<Arc<ArchiveIndex>, VolumeError> {
         let cache = Arc::clone(&self.cache);
         let archive_path = self.archive_path.clone();
         let format = self.format;
@@ -74,8 +96,7 @@ impl ArchiveVolume {
         // browse-time prompt.
         let password = self.password_snapshot();
         let runtime = self.host.runtime();
-        if self.parent_is_local() {
-            let native = self.native_backing()?;
+        if let Some(native) = self.local_backing(on_progress).await? {
             parse_blocking(&runtime, move || {
                 // Opened only for a parse, or to check a set's later parts.
                 let open = || -> Result<Arc<dyn ArchiveByteSource>, ArchiveError> {
@@ -123,8 +144,7 @@ impl ArchiveVolume {
         let format = self.format;
         let password = self.password_snapshot();
         let runtime = self.host.runtime();
-        if self.parent_is_local() {
-            let native = self.native_backing()?;
+        if let Some(native) = self.local_backing(None).await? {
             parse_blocking(&runtime, move || -> Result<Loaded, VolumeError> {
                 let source: Arc<dyn ArchiveByteSource> = Arc::new(
                     LocalArchiveFile::open(&archive_path, &native).map_err(|e| VolumeError::from_io_at(&e, &native))?,

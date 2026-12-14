@@ -19,7 +19,7 @@ use cmdr_archive::{
     ArchiveFormat, ArchiveVolume, confirm_archive_boundary_on_parent, confirm_remote_archive_boundary, format_for_name,
 };
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
-use cmdr_fs::archive_format::{archive_boundary_candidate_at, has_supported_archive_extension};
+use cmdr_fs::archive_format::{MAX_ARCHIVE_NESTING, archive_boundary_candidate_at, has_supported_archive_extension};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -167,6 +167,57 @@ impl VolumeManager {
         self.register_archive(archive_id, view_id, view, zip_path, path, RoutedKind::ArchiveInSnapshot)
     }
 
+    /// The archives nested inside the one `routed` serves (getcmdr/cmdr#1549):
+    /// each archive-named FILE below the current archive's root routes as
+    /// [`RoutedKind::NestedArchive`], reading through the archive around it, up
+    /// to [`MAX_ARCHIVE_NESTING`] levels, the outermost included. Answers the
+    /// innermost one, or `routed` itself when nothing below it routes.
+    ///
+    /// An inner archive's own path stays a FILE in the archive around it unless
+    /// a listing is entering it (`archive_root`), the way an archive inside a
+    /// snapshot does: copy, view, and drag act on the file.
+    ///
+    /// The confirm is a stat through the archive around it (a cached index
+    /// lookup): an archive's entries can't be sniffed without unpacking them, so
+    /// the unpack is the magic check, and a mislabeled one lists as unreadable.
+    /// Past the cap the deepest routed archive answers, and listing into the next
+    /// one answers `VolumeError::NestedArchive`.
+    pub(super) async fn resolve_nested_archives(
+        &self,
+        volume_id: &str,
+        routed: ResolvedVolume,
+        path: &AppPath,
+        archive_root: ArchiveRoot,
+    ) -> ResolvedVolume {
+        let mut routed = routed;
+        for _level in 1..MAX_ARCHIVE_NESTING {
+            let Some(around) = routed.volume.clone() else {
+                break;
+            };
+            let Some((zip_path, inner)) = archive_below(around.root(), path) else {
+                break;
+            };
+            if inner.is_empty() && archive_root == ArchiveRoot::File {
+                break;
+            }
+            // A folder named like an archive, a locked outer archive, or no such
+            // entry: the archive around it answers for the path.
+            if !around
+                .get_metadata(&zip_path)
+                .await
+                .is_ok_and(|entry| !entry.is_directory)
+            {
+                break;
+            }
+            let archive_id = nested_archive_volume_id(&around, &zip_path);
+            match self.register_archive(archive_id, volume_id, around, zip_path, path, RoutedKind::NestedArchive) {
+                Some(next) => routed = next,
+                None => break,
+            }
+        }
+        routed
+    }
+
     /// The archive half of [`resolve_local_only`](Self::resolve_local_only):
     /// confirms LOCAL boundaries only, because a remote confirm needs async I/O
     /// its caller can't do.
@@ -200,10 +251,19 @@ impl VolumeManager {
     /// A local confirm that outruns the routing deadline answers false: the
     /// write then goes to the parent as a plain path, which can't land inside a
     /// real archive FILE (the parent refuses a child of a file).
+    ///
+    /// A path inside an archive INSIDE that one answers false: it's no edit of
+    /// the outer archive, and its read-only route refuses the write
+    /// ([`reaches_a_nested_archive`](Self::reaches_a_nested_archive)).
     pub async fn path_is_inside_archive(&self, volume_id: &str, path: &AppPath) -> bool {
-        self.confirm_boundary_on_parent(volume_id, path)
-            .await
-            .is_some_and(|(_zip, inner)| !inner.is_empty())
+        match self.confirm_boundary_on_parent(volume_id, path).await {
+            Some((zip, inner)) if !inner.is_empty() => {
+                !self
+                    .reaches_a_nested_archive(volume_id, &zip, path, ArchiveRoot::File)
+                    .await
+            }
+            _ => false,
+        }
     }
 
     /// Async, parent-aware sibling of the sync
@@ -214,8 +274,39 @@ impl VolumeManager {
     /// `create` uses this (not [`path_is_inside_archive`](Self::path_is_inside_archive)):
     /// a new entry's parent can BE the `.zip` file (creating at the archive root),
     /// which must still route to the managed edit driver.
+    ///
+    /// The `path` an entry is created IN is a folder entered, so an archive inside
+    /// the outer one answers false here even as `path` itself: a new folder in it
+    /// meets its read-only route.
     pub async fn path_crosses_archive_boundary(&self, volume_id: &str, path: &AppPath) -> bool {
-        self.confirm_boundary_on_parent(volume_id, path).await.is_some()
+        match self.confirm_boundary_on_parent(volume_id, path).await {
+            Some((zip, _inner)) => {
+                !self
+                    .reaches_a_nested_archive(volume_id, &zip, path, ArchiveRoot::Folder)
+                    .await
+            }
+            None => false,
+        }
+    }
+
+    /// Whether `path`, inside the confirmed archive `zip`, is served by an
+    /// archive nested in it. A lexical gate first, so a plain in-archive path
+    /// resolves nothing more.
+    async fn reaches_a_nested_archive(
+        &self,
+        volume_id: &str,
+        zip: &AppPath,
+        path: &AppPath,
+        archive_root: ArchiveRoot,
+    ) -> bool {
+        if archive_below(zip, path).is_none() {
+            return false;
+        }
+        let resolved = match archive_root {
+            ArchiveRoot::File => self.resolve(volume_id, path).await,
+            ArchiveRoot::Folder => self.resolve_to_list(volume_id, path).await,
+        };
+        resolved.routed == Some(RoutedKind::NestedArchive)
     }
 
     /// Shared confirm behind the two async boundary predicates above: the
@@ -401,6 +492,20 @@ fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppPathBuf, Rel
     })?;
     let inner = path.strip_prefix(archive)?.into_owned();
     Some((archive.to_owned(), inner))
+}
+
+/// The registry id for an archive inside another archive: its path hashed with
+/// the archive AROUND it, by identity, the way [`archive_in_snapshot_volume_id`]
+/// keys on its view. An outer archive re-minted after an LRU eviction is a new
+/// volume, and an inner one keyed by path alone would keep reading through the
+/// evicted one. The address can't be reused while this archive lives, since it
+/// holds the one around it.
+fn nested_archive_volume_id(around: &Arc<dyn Volume>, zip_path: &AppPath) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    std::ptr::addr_of!(**around).cast::<()>().hash(&mut hasher);
+    zip_path.hash(&mut hasher);
+    format!("nested-archive-{:016x}", hasher.finish())
 }
 
 /// The registry id for an archive inside a restic snapshot: the zip's path
@@ -688,3 +793,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "nested_archive_routing_tests.rs"]
+mod nested_archive_routing_tests;

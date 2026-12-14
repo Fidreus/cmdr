@@ -1296,7 +1296,8 @@
     ],
     "confidence": "high",
     "sources": "standard",
-    "decision": "Archivos comprimidos"
+    "decision": "Archivos comprimidos",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Extrayendo el archivo comprimido) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "chosen": "No se ha podido",

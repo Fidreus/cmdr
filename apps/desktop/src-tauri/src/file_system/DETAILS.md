@@ -22,6 +22,8 @@ restic backup's snapshots: the overlay row, the parked hub, and the write guards
   APFS and HFS+ images (`crates/cmdr-index/src/indexing/host/DETAILS.md` § "The volume seam"). `mount_points` hands
   the index the same table, unfiltered (another account's mounts included), which it cuts the boot scan at. Its
   network answer is § "Local disk or not".
+- `archive_scratch.rs`: where an archive inside an archive is unpacked (`VolumeHost::scratch`): per instance, one
+  budget across every copy (the viewer's kept-copies rule), `.cmdr-nested-*` reaped at startup.
 - `backend_settings.rs`: live per-backend knobs.
 - `cloud_actions.rs`: iCloud download and eviction, gated on `cmdr_fs::cloud_provider` (who owns a path, and what they
   can do).

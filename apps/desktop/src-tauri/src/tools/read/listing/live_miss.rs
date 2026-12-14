@@ -63,9 +63,12 @@ pub(crate) enum LiveMiss {
     NotFound,
     /// The target is there but holds no folder to list: a file.
     NotAFolder,
-    /// The target is, or goes through, an archive inside an archive
-    /// (`VolumeError::NestedArchive`), which Cmdr can't browse yet (#1549).
+    /// The target is, or goes through, an archive nested deeper than Cmdr browses
+    /// (`VolumeError::NestedArchive`, past `MAX_ARCHIVE_NESTING`).
     NestedArchive,
+    /// The target is an archive inside an archive too large to unpack for
+    /// browsing (`VolumeError::NestedArchiveTooLarge`).
+    NestedArchiveTooLarge,
     /// The target is a multi-part archive (a RAR set) whose later part `part`
     /// isn't beside it (`VolumeError::MissingArchivePart`): the volume answers
     /// fine, the set is incomplete.
@@ -138,7 +141,11 @@ impl LiveMiss {
             ),
             LiveMiss::NestedArchive => (
                 MissToken::NotAFolder,
-                "This path is an archive inside another archive, and Cmdr can't open one of those yet (getcmdr/cmdr#1549), so there's no folder to list. Call `inspect_file` to read about it, or list the folder holding it.".to_string(),
+                "This path is an archive nested deeper inside other archives than Cmdr opens, so there's no folder to list. Call `inspect_file` to read about it, or list the folder holding it.".to_string(),
+            ),
+            LiveMiss::NestedArchiveTooLarge => (
+                MissToken::NotAFolder,
+                "This path is an archive inside another archive, too large for Cmdr to unpack for browsing, so there's no folder to list. Tell the user they can copy it out of the archive and open the copy.".to_string(),
             ),
             // Read as a dropped volume, it would send the model off to report a
             // disconnect; the fix is the user's: bring the part back.

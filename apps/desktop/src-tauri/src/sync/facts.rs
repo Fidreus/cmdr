@@ -83,10 +83,10 @@ pub(crate) fn has_os_trash(volume: &dyn Volume) -> bool {
     volume.has_trash() && volume.local_path().is_some()
 }
 
-/// A route, as the guards name it. An archive inside a snapshot is an archive.
+/// A route, as the guards name it. An archive inside a snapshot or another archive is an archive.
 fn sync_route(kind: RoutedKind) -> SyncRoute {
     match kind {
-        RoutedKind::Archive | RoutedKind::ArchiveInSnapshot => SyncRoute::Archive,
+        RoutedKind::Archive | RoutedKind::ArchiveInSnapshot | RoutedKind::NestedArchive => SyncRoute::Archive,
         RoutedKind::GitPortal => SyncRoute::Git,
         RoutedKind::Restic => SyncRoute::Restic,
     }

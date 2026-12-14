@@ -317,7 +317,7 @@ pub(crate) struct ListingRead<'a> {
 /// Every other read is its volume's.
 pub(crate) fn gate_key_for(volume_id: &str, routed: Option<RoutedKind>, volume: &dyn Volume) -> String {
     match routed {
-        Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => {
+        Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot | RoutedKind::NestedArchive) => {
             format!("{volume_id}\u{0}{}", volume.root().wire())
         }
         Some(RoutedKind::GitPortal | RoutedKind::Restic) | None => volume_id.to_string(),

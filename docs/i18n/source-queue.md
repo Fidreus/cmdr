@@ -162,6 +162,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - F-keys batch (#1932): `settings.keyboard.card.functionKeys` shares "Function keys" with
   `fileExplorer.functionKeyBar.toolbarAriaLabel` but means the physical keys, not the bar (zh-Hant `功能鍵` vs
   `功能鍵列`); a distinct English for the toolbar aria ("Function key bar") would end the clash. (zh-Hant)
+- Nested-archive batch: `errors.volume.nestedArchiveTooLarge`'s description says a copy/move/extract toast or dialog,
+  but its `screenshotNote` says the red line under the rename/new-folder name field. Align the note. (all)
+- Nested-archive batch: the `extract` concept matches `unpack` but not `unpacks` / `unpacking` / `unpacked`, so
+  `ui.loadingIcon.unpackingArchive` and its aria escape the termbase check; add the forms (sv's runtime exception).
+  (all)
 
 ## For the next translator pass
 
@@ -358,3 +363,8 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Host-not-found toast batch (`--lang all`): the brief's overlay block again omitted a fork pair (`no se ha podido` →
   `no se pudo`), so es failed `i18n-es-overlay.test.ts` until a separate es-419 apply; `i18n:apply` could flag a
   Spain-only form at write time. The es-419 values file still has no slot in a run directory. (es)
+- Nested-archive batch (`--lang all`, cloud container): the reference pile isn't in a cloud session's main clone, so
+  nesting words ("nested", "levels deep") came from the rulings and catalog only, unmined; `i18n:pile` could say so.
+  (all)
+- Nested-archive batch: `i18n:check-locale` reports `citations (repo-wide)` as ✗ in a main clone (the Go runner wants
+  `-m`); it should pass `-m` through. Wrote 13 `terms-patch.json` inputs with a one-off Python script. (all)

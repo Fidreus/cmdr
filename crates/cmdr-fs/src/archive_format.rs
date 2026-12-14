@@ -386,6 +386,14 @@ fn names_a_later_rar_part(lower: &str) -> bool {
     !number.is_empty() && number != "1"
 }
 
+/// How many archives deep Cmdr browses, the outermost included: `a.zip/b.tar.gz/`
+/// is two. An archive below this many levels stays a file, and listing it answers
+/// [`VolumeError::NestedArchive`](crate::volume::VolumeError::NestedArchive).
+///
+/// Each level below the first is unpacked to a local copy before it parses, so
+/// this bounds both the copies one path can hold and the decoders it stacks.
+pub const MAX_ARCHIVE_NESTING: usize = 4;
+
 /// The archive format the last component of `path` denotes (see
 /// [`format_for_name`]).
 pub fn format_for_path(path: &Path) -> Option<ArchiveFormat> {
@@ -405,9 +413,10 @@ pub fn has_supported_archive_extension(name: &str) -> bool {
 /// including the FIRST such component and `inner_path` is the remainder (empty
 /// when the archive component is the last one).
 ///
-/// Leftmost match wins, so a nested `a.zip/b.zip/…` routes into `a.zip` and
-/// treats `b.zip` as a plain inner entry — nested archives are out of scope
-/// (an inner archive is a file, not a recursively-browsable volume).
+/// Leftmost match wins, so a nested `a.zip/b.zip/…` splits at `a.zip` with
+/// `b.zip/…` as its inner path: the outermost archive is the one on the disk.
+/// The host routes the levels below it one at a time
+/// ([`archive_boundary_candidates`], up to [`MAX_ARCHIVE_NESTING`]).
 ///
 /// This only looks at the path string; it does NOT confirm the component is a
 /// real archive file. `cmdr_archive::confirm_archive_boundary` confirms it at

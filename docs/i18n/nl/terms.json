@@ -1317,7 +1317,8 @@
     "accept": ["pak", "uitgepakt"],
     "chosen": "uitpakken",
     "confidence": "high",
-    "sources": "Double Commander (Bestanden uitpakken), MS (extract → uitpakken)"
+    "sources": "Double Commander (Bestanden uitpakken), MS (extract → uitpakken)",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Archief uitpakken) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": ["niet", "mis"],

@@ -156,6 +156,18 @@
   "@ui.loadingIcon.backupIndexAria": {
     "sourceHash": "661044a"
   },
+  "ui.loadingIcon.unpackingArchive": "Extraherar arkivet: {amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "sourceHash": "a6509bd"
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText} av {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "Extraherar arkivet",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "sourceHash": "ebab91c"
+  },
   "ui.loadingIcon.openingFolder": "Öppnar mappen…",
   "@ui.loadingIcon.openingFolder": {
     "sourceHash": "c3ab98e"

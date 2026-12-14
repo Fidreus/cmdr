@@ -72,14 +72,19 @@ pub fn map_volume_error(err: VolumeError, routed: Option<RoutedKind>, path: &App
         VolumeError::IoError { .. } => ViewerError::Io {
             message: ErrorDetail::of(err),
         },
+        // An archive inside an archive too large to unpack: the same refusal, and the
+        // same way out (copy it out), as a file too large to pull.
+        VolumeError::NestedArchiveTooLarge { size, cap, .. } => ViewerError::TooLargeToPreview { size, cap },
         other => match routed {
-            Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot) => ViewerError::Archive {
-                failure: match other {
-                    VolumeError::NotSupported => ArchiveFailureKind::Unsupported,
-                    _ => ArchiveFailureKind::Unreadable,
-                },
-                message: ErrorDetail::of(other),
-            },
+            Some(RoutedKind::Archive | RoutedKind::ArchiveInSnapshot | RoutedKind::NestedArchive) => {
+                ViewerError::Archive {
+                    failure: match other {
+                        VolumeError::NotSupported => ArchiveFailureKind::Unsupported,
+                        _ => ArchiveFailureKind::Unreadable,
+                    },
+                    message: ErrorDetail::of(other),
+                }
+            }
             Some(RoutedKind::GitPortal | RoutedKind::Restic) | None => ViewerError::Io {
                 message: ErrorDetail::of(other),
             },

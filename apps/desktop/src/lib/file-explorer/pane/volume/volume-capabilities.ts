@@ -750,7 +750,8 @@ export function paneFolderIsPolledForDeletion(volumeId: string, path: string): b
  * The repo folder and its real files keep the drive's row.
  *
  * The three nest both ways (a zip backed up in a snapshot, a repo inside a git
- * snapshot), so the LEFTMOST boundary decides, as in the backend's `resolve`.
+ * snapshot), so the LEFTMOST boundary decides, as in the backend's `resolve`. An
+ * archive inside an archive is read-only (a second archive name past the first).
  * The backend also confirms each boundary and this can't, so a real folder
  * named `photos.zip` or `Browse snapshots` reads as routed here: the accepted
  * lexical edge.
@@ -778,7 +779,10 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
   if (found.length === 0) return null
   const first = Math.min(...found)
   if (first === archiveAt) {
-    return isWritableArchiveName(components[archiveAt]) ? CAPABILITY_TABLE.archive : READ_ONLY_ARCHIVE
+    // An archive inside an archive is read-only whatever its format: an edit would have to
+    // rewrite every archive around it (the backend's `RoutedKind::NestedArchive`).
+    const nested = components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)
+    return isWritableArchiveName(components[archiveAt]) && !nested ? CAPABILITY_TABLE.archive : READ_ONLY_ARCHIVE
   }
   return first === gitAt ? CAPABILITY_TABLE['git-portal'] : CAPABILITY_TABLE.restic
 }

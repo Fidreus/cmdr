@@ -26,6 +26,7 @@ fn feed(files: &[(u8, u64)], window: u64) -> (Arc<IndexFeed>, watch::Receiver<Op
 fn done_bytes(seen: &watch::Receiver<Option<ListingPhase>>) -> u64 {
     match *seen.borrow() {
         Some(ListingPhase::LoadingIndex { done_bytes, .. }) => done_bytes,
+        Some(other) => panic!("the index feed reports only its index load: {other:?}"),
         None => 0,
     }
 }

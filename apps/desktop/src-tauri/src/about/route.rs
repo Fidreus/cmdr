@@ -92,7 +92,7 @@ pub(crate) fn reach(kind: VolumeKind, live: bool, os_visible: bool) -> Way {
 /// The way a route's view reaches into a file or repo.
 fn view_of(routed: RoutedKind) -> Way {
     match routed {
-        RoutedKind::Archive | RoutedKind::ArchiveInSnapshot => Way::Archive,
+        RoutedKind::Archive | RoutedKind::ArchiveInSnapshot | RoutedKind::NestedArchive => Way::Archive,
         RoutedKind::GitPortal => Way::GitHistory,
         RoutedKind::Restic => Way::Snapshot,
     }
@@ -344,7 +344,7 @@ pub(crate) async fn gather_for(request: &AboutRequest, started: Started) -> Resu
 fn reads_a_backup(routed: RoutedKind) -> bool {
     match routed {
         RoutedKind::Restic | RoutedKind::ArchiveInSnapshot => true,
-        RoutedKind::Archive | RoutedKind::GitPortal => false,
+        RoutedKind::Archive | RoutedKind::NestedArchive | RoutedKind::GitPortal => false,
     }
 }
 

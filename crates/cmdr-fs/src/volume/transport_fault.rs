@@ -79,6 +79,7 @@ impl VolumeError {
             | Self::IsADirectory(_)
             | Self::NotADirectory(_) // a file is in the way until someone moves it
             | Self::NestedArchive(_) // a limit of what Cmdr browses, not of the connection
+            | Self::NestedArchiveTooLarge { .. } // the same bytes need the same room
             | Self::MissingArchivePart(_) // gone until someone puts the part back
             | Self::ArchiveDamaged(_) // the same bytes decode the same way
             | Self::InvalidName(_) // the destination can't hold this name

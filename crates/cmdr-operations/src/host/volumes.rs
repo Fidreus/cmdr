@@ -30,6 +30,15 @@ pub trait OperationVolumes: VolumeLookup {
     /// unchanged.
     fn resolve<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume>;
 
+    /// [`resolve`](Self::resolve) for a FOLDER something lands in (a transfer's
+    /// destination): the one place an archive inside an archive is entered rather
+    /// than acted on as a file, so a paste into one meets its read-only route,
+    /// ❌ never the outer archive's edit driver. Default: `resolve`, for a host
+    /// with no nested archives.
+    fn resolve_folder<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+        self.resolve(volume_id, path)
+    }
+
     /// Whether `path` could be served by a route rather than by the volume that
     /// holds it. Pure string work, the cheap gate in front of an awaited
     /// [`resolve`](Self::resolve): ❌ never the answer itself.

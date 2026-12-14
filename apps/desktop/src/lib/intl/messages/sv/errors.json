@@ -767,16 +767,28 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
-  "errors.listing.nestedArchive.title": "Cmdr kan inte öppna arkiv i arkiv än",
+  "errors.listing.nestedArchive.title": "Det här arkivet ligger för djupt i andra arkiv",
   "@errors.listing.nestedArchive.title": {
-    "sourceHash": "7ede157"
+    "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Den här filen ligger i ett annat arkiv. Cmdr öppnar arkiv som ligger på en enhet eller en server, och att öppna arkiv i andra arkiv står fortfarande på listan.",
+  "errors.listing.nestedArchive.explanation": "Den här filen ligger i flera andra arkiv. Cmdr öppnar arkiv upp till fyra nivåer djupt, och den här ligger djupare.",
   "@errors.listing.nestedArchive.explanation": {
-    "sourceHash": "e838896"
+    "sourceHash": "e2a90a4"
   },
   "errors.listing.nestedArchive.suggestion": "Kopiera ut det ur det här arkivet till en mapp och öppna sedan kopian.",
   "@errors.listing.nestedArchive.suggestion": {
+    "sourceHash": "11d55a6"
+  },
+  "errors.listing.nestedArchiveTooLarge.title": "Det här arkivet är för stort för att öppnas här",
+  "@errors.listing.nestedArchiveTooLarge.title": {
+    "sourceHash": "fa7fea1"
+  },
+  "errors.listing.nestedArchiveTooLarge.explanation": "Det ligger i ett annat arkiv, så Cmdr extraherar det innan innehållet visas, och det är större än det utrymme som Cmdr sätter av till det på din disk.",
+  "@errors.listing.nestedArchiveTooLarge.explanation": {
+    "sourceHash": "0d28b93"
+  },
+  "errors.listing.nestedArchiveTooLarge.suggestion": "Kopiera ut det ur det här arkivet till en mapp och öppna sedan kopian.",
+  "@errors.listing.nestedArchiveTooLarge.suggestion": {
     "sourceHash": "11d55a6"
   },
   "errors.listing.missingArchivePart.title": "En del av det här arkivet saknas",
@@ -2473,9 +2485,13 @@
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
   },
-  "errors.volume.nestedArchive": "”{path}” är ett arkiv i ett annat arkiv, och sådana kan Cmdr inte öppna än.",
+  "errors.volume.nestedArchive": "Arkivet ”{path}” ligger i för många andra arkiv för att Cmdr ska kunna öppna det.",
   "@errors.volume.nestedArchive": {
-    "sourceHash": "d648960"
+    "sourceHash": "6e0afb0"
+  },
+  "errors.volume.nestedArchiveTooLarge": "Arkivet ”{path}” är för stort för att öppnas inuti ett annat arkiv. Kopiera ut det först och försök sedan igen.",
+  "@errors.volume.nestedArchiveTooLarge": {
+    "sourceHash": "71903bb"
   },
   "errors.volume.notADirectory": "Det ligger en fil på ”{path}”, där det behöver finnas en mapp.",
   "@errors.volume.notADirectory": {

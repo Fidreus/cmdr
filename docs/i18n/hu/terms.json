@@ -1489,7 +1489,8 @@
     "accept": ["kicsomagol", "csomagolta ki", "csomagold ki"],
     "forms": "Extracted an archive → Archívum kicsomagolása",
     "confidence": "high",
-    "sources": "Total Commander (Fájl kicsomagolása, Kicsomagolás:)"
+    "sources": "Total Commander (Fájl kicsomagolása, Kicsomagolás:)",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Archívum kicsomagolása) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "chosen": "nem sikerült",

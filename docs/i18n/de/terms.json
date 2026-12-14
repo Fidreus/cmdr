@@ -1408,7 +1408,8 @@
     "chosen": "entpacken",
     "confidence": "high",
     "decision": "Archive browsing",
-    "sources": "Double Commander (Entpacken)"
+    "sources": "Double Commander (Entpacken)",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Archiv wird entpackt) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "accept": [

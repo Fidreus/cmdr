@@ -244,7 +244,8 @@ pub(crate) fn budget_for(total_bytes: u64, available_bytes: u64) -> u64 {
 
 /// The budget for the drive holding `dir`, measured now (cheap on every OS,
 /// `platform::drive_space`). Zero, so nothing is kept, when the drive can't be asked.
-fn budget_at(dir: &Path) -> u64 {
+/// The nested-archive scratch (`file_system::archive_scratch`) sizes its own by it too.
+pub(crate) fn budget_at(dir: &Path) -> u64 {
     let Some(existing) = dir.ancestors().find(|ancestor| ancestor.exists()) else {
         return 0;
     };

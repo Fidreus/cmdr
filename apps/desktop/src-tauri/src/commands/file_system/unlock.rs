@@ -242,13 +242,20 @@ pub(crate) async fn unlock_within(
 async fn resolve(parent_volume_id: &str, path: &str) -> Result<std::sync::Arc<dyn Volume>, UnlockError> {
     let path =
         crate::commands::wire_path::on_volume(path).map_err(|refused| UnlockError::Volume { error: refused.into() })?;
-    get_volume_manager()
-        .resolve(parent_volume_id, &path)
-        .await
-        .volume
-        .ok_or_else(|| UnlockError::VolumeNotFound {
-            volume_id: parent_volume_id.to_string(),
-        })
+    let manager = get_volume_manager();
+    // An archive inside an archive is unlocked through ITS volume even at its own
+    // path, where `resolve` answers the archive around it: a pane listing it was
+    // refused by it, and it hands a password on to the archive around it when the
+    // refusal can only have been that one's (`cmdr-archive`'s `locked_level`).
+    let entered = manager.resolve_to_list(parent_volume_id, &path).await;
+    let resolved = if entered.routed == Some(crate::file_system::volume::RoutedKind::NestedArchive) {
+        entered
+    } else {
+        manager.resolve(parent_volume_id, &path).await
+    };
+    resolved.volume.ok_or_else(|| UnlockError::VolumeNotFound {
+        volume_id: parent_volume_id.to_string(),
+    })
 }
 
 #[cfg(test)]

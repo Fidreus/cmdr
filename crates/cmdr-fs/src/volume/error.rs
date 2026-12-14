@@ -154,15 +154,33 @@ pub enum VolumeError {
     /// Cmdr to CREATE as the thing that's missing. A link that leads to a folder
     /// is a folder here: see `mkdir_all` § "A link to a folder is a folder".
     NotADirectory(String),
-    /// The path goes into an archive that sits inside another archive, which
-    /// Cmdr can't browse yet (getcmdr/cmdr#1549). Carries the inner archive's
-    /// path.
+    /// The path goes into an archive Cmdr doesn't browse where it sits: one
+    /// nested deeper than [`MAX_ARCHIVE_NESTING`](crate::archive_format::MAX_ARCHIVE_NESTING)
+    /// levels, or one inside another archive on a host with no room to unpack
+    /// it (the browser build, a tool). Carries that archive's path.
     ///
     /// ❌ Never [`NotFound`](Self::NotFound): the archive is right there, and the
     /// frontend reads `NotFound` as "this folder was deleted". An archive volume
     /// raises it for a listing that reaches into one of its own archive-named
-    /// files.
+    /// files it can't open.
     NestedArchive(String),
+    /// An archive inside another archive is too large to unpack for browsing:
+    /// its local copy would take more than the host's budget has left
+    /// ([`ScratchSpace`](super::host::scratch::ScratchSpace)). Refused before a
+    /// byte is written when the outer archive declares the size, or as the copy
+    /// reaches the budget when it lies.
+    ///
+    /// A fact about the size, ❌ never a transport fault; the person can still
+    /// copy the archive out and open it there.
+    NestedArchiveTooLarge {
+        /// The inner archive's path.
+        path: String,
+        /// Its size: the declared one, or at least the budget when it declared
+        /// none or lied.
+        size: u64,
+        /// The most the budget had left.
+        cap: u64,
+    },
     /// A later part of a multi-part archive (a RAR set's `name.part2.rar`, or
     /// `name.r00`) isn't beside the first one, so the archive can't be listed
     /// whole, or a file stored partly in that part can't be read. Carries the
@@ -391,6 +409,10 @@ impl ErrorLogText for VolumeError {
             Self::IsADirectory(path) => ("Is a directory: ", LogPrivate::dir_path(path)),
             Self::NotADirectory(path) => ("Not a directory: ", LogPrivate::path(path)),
             Self::NestedArchive(path) => ("An archive inside an archive: ", LogPrivate::file_path(path)),
+            Self::NestedArchiveTooLarge { path, .. } => (
+                "An archive inside an archive, too large to unpack: ",
+                LogPrivate::file_path(path),
+            ),
             Self::MissingArchivePart(name) => ("A part of the archive is missing: ", LogPrivate::file_name(name)),
             Self::DeletePending(path) => ("Delete pending: ", LogPrivate::path(path)),
             Self::FileInUse(path) => ("Open somewhere else: ", LogPrivate::path(path)),

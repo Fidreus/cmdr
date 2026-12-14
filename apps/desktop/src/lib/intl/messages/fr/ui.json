@@ -157,6 +157,18 @@
   "@ui.loadingIcon.backupIndexAria": {
     "sourceHash": "661044a"
   },
+  "ui.loadingIcon.unpackingArchive": "Extraction de l’archive : {amountText}",
+  "@ui.loadingIcon.unpackingArchive": {
+    "sourceHash": "a6509bd"
+  },
+  "ui.loadingIcon.unpackingAmount": "{doneText} sur {totalText}",
+  "@ui.loadingIcon.unpackingAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.unpackingArchiveAria": "Extraction de l’archive",
+  "@ui.loadingIcon.unpackingArchiveAria": {
+    "sourceHash": "ebab91c"
+  },
   "ui.loadingIcon.openingFolder": "Ouverture du dossier…",
   "@ui.loadingIcon.openingFolder": {
     "sourceHash": "c3ab98e"

@@ -81,8 +81,10 @@ const REFUSALS: ReadonlySet<ListingErrorReason['reason']> = new Set([
   'smbEncryptionUnavailable',
   // A server's share list wants an account: a normal step, the pane's sign-in.
   'shareListSignIn',
-  // Not a refusal but a known limit (getcmdr/cmdr#1549): a report would only say what the screen does.
+  // Not refusals but known limits (the nesting depth, the room to unpack): a report would only
+  // say what the screen does.
   'nestedArchive',
+  'nestedArchiveTooLarge',
   // A multi-part archive missing a part: the screen names it; a report would add nothing.
   'missingArchivePart',
 ])

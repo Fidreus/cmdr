@@ -34,6 +34,12 @@ pub enum RoutedKind {
     /// it. Browsable like any archive, but the snapshot can't be rewritten, so it
     /// takes no write and gives up no file.
     ArchiveInSnapshot,
+    /// The path crossed into an archive that sits INSIDE another archive, so a
+    /// `cmdr_archive::ArchiveVolume` reading the outer one's entry (through a
+    /// local copy) serves it. Browsable like any archive, but read-only: an edit
+    /// would have to rewrite every archive around it, so it takes no write and
+    /// gives up no file.
+    NestedArchive,
 }
 
 impl RoutedKind {
@@ -43,7 +49,7 @@ impl RoutedKind {
     pub fn takes_writes(self) -> bool {
         match self {
             Self::Archive => true,
-            Self::GitPortal | Self::Restic | Self::ArchiveInSnapshot => false,
+            Self::GitPortal | Self::Restic | Self::ArchiveInSnapshot | Self::NestedArchive => false,
         }
     }
 
@@ -54,7 +60,7 @@ impl RoutedKind {
     pub fn can_give_up_files(self) -> bool {
         match self {
             Self::Archive => true,
-            Self::GitPortal | Self::Restic | Self::ArchiveInSnapshot => false,
+            Self::GitPortal | Self::Restic | Self::ArchiveInSnapshot | Self::NestedArchive => false,
         }
     }
 
@@ -62,7 +68,7 @@ impl RoutedKind {
     /// the archive preview, the viewer's error mapping, and `inspect_file` ask.
     pub fn is_archive(self) -> bool {
         match self {
-            Self::Archive | Self::ArchiveInSnapshot => true,
+            Self::Archive | Self::ArchiveInSnapshot | Self::NestedArchive => true,
             Self::GitPortal | Self::Restic => false,
         }
     }

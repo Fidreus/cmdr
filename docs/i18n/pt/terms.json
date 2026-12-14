@@ -1246,7 +1246,8 @@
     "chosen": "Extrair",
     "accept": ["extrai", "extraí", "descompact", "extração"],
     "confidence": "high",
-    "sources": "Total Commander pt-BR; macOS"
+    "sources": "Total Commander pt-BR; macOS",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Extraindo o arquivo compactado) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "failed": {
     "chosen": "Não foi possível",

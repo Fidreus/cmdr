@@ -63,6 +63,8 @@ use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream};
 
 #[path = "volume_load.rs"]
 mod load;
+#[path = "volume_local_copy.rs"]
+mod local_copy;
 #[path = "volume_paths.rs"]
 mod paths;
 #[path = "volume_remote_source.rs"]
@@ -131,6 +133,10 @@ pub struct ArchiveVolume {
     /// `start_content_watch` one because that's the shape every backend takes:
     /// the host is a value the app hands down, never a static a backend reaches.
     host: VolumeHost,
+    /// The local copy an archive inside another archive reads through, made on
+    /// first use and held for this volume's life (`volume_local_copy.rs`).
+    /// Async-locked so concurrent reads wait for one unpack, not start two.
+    local_copy: tokio::sync::Mutex<Option<local_copy::LocalCopy>>,
 }
 
 impl ArchiveVolume {
@@ -170,6 +176,7 @@ impl ArchiveVolume {
             watch: Mutex::new(None),
             password: Mutex::new(None),
             host,
+            local_copy: tokio::sync::Mutex::new(None),
         }
     }
 
@@ -398,6 +405,10 @@ impl ArchiveVolume {
 /// decrypting, which happens on the next read (`NeedsPassword { wrong_attempt:
 /// true }`). It keeps the trait's `remember_password`, which files nothing: an
 /// archive's password lives on this instance only and is never saved anywhere.
+///
+/// An archive inside an archive that has no local copy yet can only have been
+/// refused by the archive AROUND it (its unpack reads the outer entry, which may be
+/// encrypted), so it hands the password there ([`Self::locked_level`]).
 impl PasswordLocked for ArchiveVolume {
     fn unlock<'a>(
         &'a self,
@@ -405,13 +416,37 @@ impl PasswordLocked for ArchiveVolume {
     ) -> Pin<Box<dyn Future<Output = Result<UnlockOutcome, VolumeError>> + Send + 'a>> {
         // Inside the future, so a host that drops it unpolled stored nothing.
         Box::pin(async move {
+            if let Some(outer) = self.locked_level() {
+                return outer.unlock(password).await;
+            }
             self.set_password(password);
             Ok(UnlockOutcome::Stored)
         })
     }
 
     fn forget_password(&self) {
+        if let Some(outer) = self.locked_level() {
+            outer.forget_password();
+        }
         self.clear_password();
+    }
+}
+
+impl ArchiveVolume {
+    /// The archive around this one when a password refusal can only have been its:
+    /// this archive reads through a local copy and has none (it was never unpacked,
+    /// or the unpack stopped). `None` when the refusal is this archive's own.
+    fn locked_level(&self) -> Option<&dyn PasswordLocked> {
+        if !self.reads_through_local_copy() {
+            return None;
+        }
+        // An unpack in flight holds the lock: it has no copy yet either.
+        let has_copy = self.local_copy.try_lock().is_ok_and(|held| held.is_some());
+        if has_copy {
+            None
+        } else {
+            self.parent.as_password_locked()
+        }
     }
 }
 
@@ -453,7 +488,7 @@ impl Volume for ArchiveVolume {
         let volume_name = self.name.clone();
         Box::pin(async move {
             let inner = inner?;
-            let index = self.index().await?;
+            let index = self.index_reporting(on_progress).await?;
             let nodes = index.list(&inner).ok_or_else(|| self.unlistable(&index, &inner))?;
             let entries: Vec<FileEntry> = nodes
                 .iter()
@@ -759,6 +794,12 @@ impl Volume for ArchiveVolume {
         Some(self)
     }
 
+    /// `true`: an entry comes out as a decode stream only, so an archive inside
+    /// this one reads through a local copy (`volume_local_copy.rs`).
+    fn reads_need_a_local_copy(&self) -> bool {
+        true
+    }
+
     fn local_path(&self) -> Option<AppPathBuf> {
         None
     }
@@ -963,3 +1004,7 @@ mod volume_remote_source_test;
 #[cfg(test)]
 #[path = "volume_escape_names_test.rs"]
 mod volume_escape_names_test;
+
+#[cfg(test)]
+#[path = "volume_nested_test.rs"]
+mod volume_nested_test;

@@ -157,19 +157,24 @@ pub(super) fn resolve_archive(path: &str, volume_id: &str) -> Option<ArchiveRout
     };
     // The one inner-path parser (`archive_format.rs`): the archive file, and the path inside
     // it (empty for the archive itself), which is also the index key.
-    let (archive_path, inner) = archive_boundary_candidate_at(&app_path)?;
+    archive_boundary_candidate_at(&app_path)?;
     let resolved = tauri::async_runtime::block_on(get_volume_manager().resolve(volume_id, &app_path));
     if !resolved.routed.is_some_and(RoutedKind::is_archive) {
         return None;
     }
     // `None` is an unmount race after the boundary confirmed; the plain pipeline's stat
     // then answers honestly (`missing`).
+    let volume = resolved.volume?;
+    // The archive that SERVES the path, the innermost one for an archive inside an
+    // archive (❌ never the leftmost archive-named name), and the path inside it.
+    let archive_path = volume.root().to_owned();
+    let inner = app_path.strip_prefix(&archive_path)?.wire().into_owned();
     let route = ArchiveRoute {
-        volume: resolved.volume?,
+        volume,
         entry: resolved.path,
         requested: app_path,
         archive_path,
-        inner: inner.wire().into_owned(),
+        inner,
     };
     route.archive()?;
     Some(route)

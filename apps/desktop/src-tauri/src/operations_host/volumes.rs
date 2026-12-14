@@ -55,6 +55,10 @@ impl OperationVolumes for AppOperationVolumes {
         Box::pin(async move { get_volume_manager().resolve(volume_id, path).await })
     }
 
+    fn resolve_folder<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+        Box::pin(async move { get_volume_manager().resolve_to_list(volume_id, path).await })
+    }
+
     fn routes_over_its_parent(&self, path: &AppPath) -> bool {
         app_path_routes_over_its_parent(path)
     }

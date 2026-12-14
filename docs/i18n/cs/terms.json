@@ -624,7 +624,8 @@
     "forms": "command → Extrahovat; progress → Extrahování…; in running prose rozbalit reads fine",
     "confidence": "high",
     "sources": "Total Commander (Unpack → Extrahovat… Alt+F9); MS (extract → extrahovat); Double Commander and Nautilus say Rozbalit",
-    "decision": "Extract: extrahovat"
+    "decision": "Extract: extrahovat",
+    "note": "Aria pair: `ui.loadingIcon.unpackingArchiveAria` (Extrahuje se archiv) is the text of `ui.loadingIcon.unpackingArchive` before its colon; reword both together."
   },
   "favorites": {
     "chosen": "oblíbené",

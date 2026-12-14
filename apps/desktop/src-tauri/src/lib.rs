@@ -456,6 +456,9 @@ pub fn run() {
                 // Promised drops (a browser image) land in a per-drop folder here until the copy
                 // out of it ends; per instance, and swept at startup (`drop_in/folders.rs`).
                 drop_in::init_drop_folder_root(data_dir.join("drops"));
+                // An archive inside an archive unpacks here before it parses; per instance,
+                // and any copy a crash left is reaped now (`file_system::archive_scratch`).
+                file_system::archive_scratch::init_archive_scratch_dir(data_dir.join("nested-archives"));
             }
 
             // The write engine claims its leftover ledger: points it at the data dir
