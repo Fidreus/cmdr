@@ -1,9 +1,13 @@
 /**
  * Archive-path vocabulary: which suffixes make a name an archive, which of those
  * are writable, and the two boundary checks (`pathCrossesArchiveBoundary` /
- * `pathInsideArchive`) every archive-aware site picks between. Pure, no I/O, no
- * store: a leaf `volume-capabilities.ts` and its consumers build on.
+ * `pathInsideArchive`) every archive-aware site picks between. Pure string work, no
+ * I/O: a leaf `volume-capabilities.ts` and its consumers build on. The one thing it
+ * reads besides the path is which `.exe` files the backend confirmed
+ * (`confirmed-sfx-archives.svelte.ts`).
  */
+
+import { isConfirmedSfxArchive } from './confirmed-sfx-archives.svelte'
 
 /**
  * The supported archive-name SUFFIXES, MIRRORING the backend's `format_for_name`
@@ -95,26 +99,18 @@ export function mayHoldSfxArchive(name: string): boolean {
 }
 
 /**
- * The `.exe` files the backend's probe confirmed as self-extracting archives, by path, so the
- * pure string boundary checks below treat `/a/setup.exe` as an archive from then on. Bounded:
- * the oldest goes first. A per-session memory of what the backend said, never a guess.
+ * The `.exe` a listing of `path` enters that the backend hasn't confirmed this session, as its
+ * path, or `null`: the leftmost `.exe` segment, with no archive boundary at or before it (an
+ * `.exe` inside a zip is the zip's entry). A restored tab, history, or Go to path reaches into one
+ * without Enter's probe, so the listing asks first.
  */
-const CONFIRMED_SFX_CAP = 256
-const confirmedSfxArchives = new Set<string>()
-
-/** Records that the backend confirmed `path` (an `.exe`) as a self-extracting archive. */
-export function rememberSfxArchive(path: string): void {
-  confirmedSfxArchives.delete(path)
-  confirmedSfxArchives.add(path)
-  if (confirmedSfxArchives.size > CONFIRMED_SFX_CAP) {
-    const oldest = confirmedSfxArchives.values().next().value
-    if (oldest !== undefined) confirmedSfxArchives.delete(oldest)
-  }
-}
-
-/** Forgets every confirmed self-extracting archive. For tests. */
-export function resetSfxArchivesForTests(): void {
-  confirmedSfxArchives.clear()
+export function unconfirmedSfxArchiveOf(path: string): string | null {
+  const segments = path.split('/')
+  const exeAt = segments.findIndex(mayHoldSfxArchive)
+  if (exeAt === -1) return null
+  const boundary = archiveBoundaryIndex(segments)
+  if (boundary !== -1 && boundary <= exeAt) return null
+  return segments.slice(0, exeAt + 1).join('/')
 }
 
 /**
@@ -125,7 +121,7 @@ export function archiveBoundaryIndex(segments: readonly string[]): number {
   return segments.findIndex(
     (segment, index) =>
       hasSupportedArchiveExtension(segment) ||
-      (confirmedSfxArchives.size > 0 && confirmedSfxArchives.has(segments.slice(0, index + 1).join('/'))),
+      isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
   )
 }
 

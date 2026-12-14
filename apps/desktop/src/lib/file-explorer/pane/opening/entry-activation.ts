@@ -35,8 +35,8 @@ import {
   mayHoldSfxArchive,
   pathCrossesArchiveBoundary,
   pathInsideArchive,
-  rememberSfxArchive,
 } from '../volume/archive-paths'
+import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
 import { resolveEnterPolicy, enterBehaviorFromSettings, type EnterBehaviorByFormat } from './archive-enter-policy'
 import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
 import { resolveLocationOrToast } from '../../navigation/navigate-and-select'

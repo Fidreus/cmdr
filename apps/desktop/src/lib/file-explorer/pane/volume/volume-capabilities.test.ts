@@ -51,7 +51,7 @@ import {
   rowIsOsVisible,
   rowIsOnPhoneOrServer,
 } from './volume-capabilities'
-import { rememberSfxArchive, resetSfxArchivesForTests } from './archive-paths'
+import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {

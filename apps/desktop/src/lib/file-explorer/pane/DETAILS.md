@@ -2025,7 +2025,8 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
 
 - **TWO path predicates, and picking the wrong one is a real bug** (`archive-paths.ts`), mirroring the backend's own
   pair in `crates/cmdr-archive/src/boundary.rs`:
-  - `pathCrossesArchiveBoundary(path)` — AT or inside an archive (any component carries a supported suffix). The
+  - `pathCrossesArchiveBoundary(path)` — AT or inside an archive (any component carries a supported suffix, or is an
+    `.exe` the backend confirmed as a self-extracting RAR: `crates/cmdr-archive/DETAILS.md` § "Self-extracting RAR"). The
     ENTER-IT question, for sites reading a PANE path: capability rows, the git-repo lookup, disk space, the terminal
     target, the Enter policy's already-inside check.
   - `pathInsideArchive(path)` — strictly inside (a non-empty inner path). The OPERATE-ON question, for sites acting on a

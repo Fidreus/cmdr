@@ -17,10 +17,10 @@ import {
   SUPPORTED_ARCHIVE_SUFFIXES,
   WRITABLE_ARCHIVE_SUFFIXES,
   mayHoldSfxArchive,
-  rememberSfxArchive,
-  resetSfxArchivesForTests,
+  unconfirmedSfxArchiveOf,
   archiveRootOf,
 } from './archive-paths'
+import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
 
 describe('pathCrossesArchiveBoundary — the WIDE, navigate-into check', () => {
   it('is true at the archive root and anywhere inside it', () => {
@@ -235,6 +235,19 @@ describe('a self-extracting `.exe` (sniff-confirmed, never a plain archive name)
     expect(SUPPORTED_ARCHIVE_SUFFIXES).not.toContain('.exe')
     expect(pathCrossesArchiveBoundary('/a/setup.exe')).toBe(false)
     expect(pathInsideArchive('/a/setup.exe/inner')).toBe(false)
+  })
+
+  it('names the unconfirmed `.exe` a listing would enter, and nothing once confirmed', () => {
+    expect(unconfirmedSfxArchiveOf('/a/setup.exe')).toBe('/a/setup.exe')
+    expect(unconfirmedSfxArchiveOf('/a/setup.exe/docs/readme.txt')).toBe('/a/setup.exe')
+    // Leftmost wins: the first `.exe` is the archive, a second one is its entry.
+    expect(unconfirmedSfxArchiveOf('/a/setup.exe/inner.exe/x')).toBe('/a/setup.exe')
+    // An `.exe` inside a zip is the zip's entry, never a probe on the drive.
+    expect(unconfirmedSfxArchiveOf('/a/b.zip/setup.exe/x')).toBeNull()
+    expect(unconfirmedSfxArchiveOf('/a/docs')).toBeNull()
+    expect(unconfirmedSfxArchiveOf('/a/.exe/x')).toBeNull()
+    rememberSfxArchive('/a/setup.exe')
+    expect(unconfirmedSfxArchiveOf('/a/setup.exe/docs')).toBeNull()
   })
 
   it('crosses the boundary once the backend confirmed it, and only that one', () => {
