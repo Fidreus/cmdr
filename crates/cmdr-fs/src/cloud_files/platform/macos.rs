@@ -19,5 +19,5 @@ pub(crate) fn is_online_only_at(path: &Path) -> bool {
 }
 
 pub(crate) fn provider_name(home: &Path, path: &Path) -> Option<String> {
-    crate::cloud_provider::locate(home, path).map(|found| found.provider.display_name().to_string())
+    crate::cloud_provider::locate(home, path).map(|found| found.drive.provider.display_name().to_string())
 }

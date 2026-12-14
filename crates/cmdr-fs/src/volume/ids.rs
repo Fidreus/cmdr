@@ -114,6 +114,20 @@ fn derived_id(scheme: VolumeScheme, slug_source: &str, canonical_parts: &[&str])
     }
 }
 
+/// Build the ID for one ACCOUNT of a cloud-sync provider: its folder under
+/// `~/Library/CloudStorage`, `<Provider>-<account>` (`OneDrive-Fidreus AB`,
+/// `GoogleDrive-test_user_1@example.com`). Two accounts of one provider are two
+/// drives, so the folder's whole name is the identity, with the provider's own ID
+/// beside it (`cloud-onedrive-fidreus-ab-<digest>`).
+///
+/// Only an account folder takes it: a provider's account-less folder, and
+/// OneDrive's personal one, keep the provider's literal ID
+/// (`cmdr_fs::cloud_provider::CloudDrive::volume_id`), which saved state already
+/// names.
+pub fn cloud_account_volume_id(provider_id: &str, folder_name: &str) -> String {
+    derived_id(VolumeScheme::Cloud, folder_name, &[provider_id, folder_name])
+}
+
 /// Build the ID for a local volume, preferring its filesystem UUID.
 ///
 /// `uuid` is the volume UUID the platform reports (`NSURLVolumeUUIDStringKey` on
@@ -403,7 +417,8 @@ pub enum VolumeScheme {
     Mtp,
     /// `adb-`: an Android device over ADB ([`adb_volume_id`]).
     Adb,
-    /// `cloud-`: a cloud-sync folder (iCloud Drive, Dropbox, …), a literal ID.
+    /// `cloud-`: a cloud-sync folder (iCloud Drive, Dropbox, …): a provider's
+    /// literal ID, or one account's ([`cloud_account_volume_id`]).
     Cloud,
     /// `fav-`: a favorite shown as a volume, a literal ID.
     Favorite,

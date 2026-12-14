@@ -31,7 +31,7 @@ pub fn is_in_icloud_drive(path: &Path) -> bool {
     let Some(home) = dirs::home_dir() else {
         return false;
     };
-    cmdr_fs::cloud_provider::locate(&home, path).is_some_and(|found| found.provider.supports_eviction())
+    cmdr_fs::cloud_provider::locate(&home, path).is_some_and(|found| found.drive.provider.supports_eviction())
 }
 
 #[cfg(target_os = "macos")]
