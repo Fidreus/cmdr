@@ -14,6 +14,12 @@ import { reportWindowMaterial, themeCreationFill } from '#lib/child-window-mater
 
 const VIEWER_WIDTH = 800
 const VIEWER_HEIGHT = 600
+/**
+ * The narrowest a viewer window gets: the toolbar's labelled buttons ("Search ⌘F", "Tail F") and its pickers
+ * all fit beside the macOS traffic-light gutter. A saved frame narrower than this opens widened to it.
+ */
+const VIEWER_MIN_WIDTH = 720
+const VIEWER_MIN_HEIGHT = 300
 
 /**
  * Monotonic per-session counter for cascading viewer windows from main while no
@@ -75,10 +81,10 @@ export async function openFileViewer(
   const win = new WebviewWindow(label, {
     url: `/viewer?path=${encodedPath}&volume=${encodedVolume}${tail ? '&tail=1' : ''}${logView ? '&log=1' : ''}`,
     title: decorateChildWindowTitle(lastName(filePath) || getMessage('viewer.window.fallbackTitle')),
-    width: rect?.width ?? VIEWER_WIDTH,
+    width: Math.max(rect?.width ?? VIEWER_WIDTH, VIEWER_MIN_WIDTH),
     height: rect?.height ?? VIEWER_HEIGHT,
-    minWidth: 400,
-    minHeight: 300,
+    minWidth: VIEWER_MIN_WIDTH,
+    minHeight: VIEWER_MIN_HEIGHT,
     ...(rect ? { x: rect.x, y: rect.y } : { center: true }),
     resizable: true,
     minimizable: true,

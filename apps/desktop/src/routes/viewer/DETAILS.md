@@ -769,9 +769,10 @@ The viewer window opens with `titleBarStyle: 'overlay'` and `trafficLightPositio
 
 The Search and Tail toggles (in that order, Tail in the corner) each show their word plus the live key as a
 `ShortcutChip` in an `aria-hidden` slot, the way `Button`'s `keyHint` does: the visible word is the whole accessible
-name (no `aria-label`, WCAG 2.5.3) and the key rides `aria-keyshortcuts`. Below a 520 px window the chips hide and the
-tooltips still name the keys: at the 400 px minimum width the non-shrinking pickers group would otherwise overflow by
-about 60 px beside the macOS traffic-light gutter (estimated from measured 12 px system-font text widths, 2026-12-15).
+name (no `aria-label`, WCAG 2.5.3) and the key rides `aria-keyshortcuts`. The chips always show: the window's 720 px
+minimum width (`VIEWER_MIN_WIDTH` in `open-viewer.ts`, which also widens a narrower saved frame) leaves room for them
+and the non-shrinking pickers group beside the macOS traffic-light gutter. At the old 400 px minimum they overflowed by
+about 60 px (estimated from measured 12 px system-font text widths, 2026-12-15).
 
 The encoding picker fetches its options once via `commands.viewerGetEncodingOptions(sessionId)` on open; the list is
 backend-authoritative (no FE-side encoding catalog). Switching encoding calls `commands.viewerSetEncoding`, clears the

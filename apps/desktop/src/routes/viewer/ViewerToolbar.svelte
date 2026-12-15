@@ -241,15 +241,6 @@
         display: none;
     }
 
-    /* The pickers group doesn't shrink, so at the window's 400 px minimum the two chips would push
-       it past the edge (with the macOS traffic-light gutter, about 60 px too wide). Below this the
-       keys step aside and the tooltips still name them. */
-    @media (width < 520px) {
-        .viewer-toolbar-key {
-            display: none;
-        }
-    }
-
     .viewer-toolbar-toggle.active {
         background: var(--color-accent-subtle);
         border-color: var(--color-accent);
