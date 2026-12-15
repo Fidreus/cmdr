@@ -3,6 +3,7 @@ import { fileRowAttributes, fileRowId, fileRowKind, fileRowName, renderedCursorR
 import { createParentEntry } from './file-list-utils'
 import type { FileEntry } from '../types'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
+import { rememberSfxArchive, resetSfxArchivesForTests } from '../pane/volume/confirmed-sfx-archives.svelte'
 
 function entry(overrides: Partial<FileEntry> & { name: string }): FileEntry {
   return {
@@ -24,6 +25,15 @@ describe('fileRowKind', () => {
     expect(fileRowKind(entry({ name: 'Safari.app', isDirectory: true, isPackage: true }))).toBe('package')
     expect(fileRowKind(entry({ name: 'c.zip', isArchive: true }))).toBe('archive')
     expect(fileRowKind(entry({ name: 'a.txt' }))).toBeUndefined()
+  })
+
+  it('calls an .exe an archive once the backend confirmed it as a self-extracting one, as its icon badge does', () => {
+    resetSfxArchivesForTests()
+    const exe = entry({ name: 'setup.exe' })
+    expect(fileRowKind(exe)).toBeUndefined()
+    rememberSfxArchive(exe.path)
+    expect(fileRowKind(exe)).toBe('archive')
+    resetSfxArchivesForTests()
   })
 
   it('calls a symlink to a folder a symlink, the way its badge does', () => {

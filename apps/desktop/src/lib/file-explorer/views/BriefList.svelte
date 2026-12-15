@@ -22,6 +22,7 @@
     import EmptyFolderState from './EmptyFolderState.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import FileIcon from '../selection/FileIcon.svelte'
+    import { openableBadgeFor } from '../pane/opening/openable-badge'
     import TagDots from '../selection/TagDots.svelte'
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
@@ -1229,6 +1230,7 @@
                                 <FileIcon
                                     {file}
                                     statusBadge={rowBadgeFor(file)}
+                                    openableBadge={openableBadgeFor(file, currentPath)}
                                     syncStatus={syncStatusMap[file.path]}
                                     {imageIndexBadge}
                                     dimmed={rowIsHiddenDimmed}

@@ -7,9 +7,10 @@
     import { prefetchIcons } from '#lib/icon-cache.js'
     import { getUseAppIconsForDocuments } from '#lib/settings/reactive-settings.svelte.js'
     import GlyphGrid from '../GlyphGrid.svelte'
+    import type { OpenableBadge } from '#lib/file-explorer/pane/opening/openable-badge.js'
 
     interface RowIcon {
-        id: 'folder' | 'share' | 'smb-server' | 'bucket'
+        id: 'folder' | 'share' | 'smb-server' | 'bucket' | 'archive' | 'package'
         caption: string
         usage: string
     }
@@ -35,7 +36,36 @@
             caption: 'network:bucket',
             usage: 'An S3 bucket row in its account’s bucket list: the bucket glyph, drawn through the real `FileIcon`.',
         },
+        {
+            id: 'archive',
+            caption: 'zip-badge',
+            usage: 'An archive’s row (zip, 7z, RAR, tar, a confirmed self-extracting `.exe`): the OS icon with the openable badge at its bottom-right; hover it for the key that opens it as a folder.',
+        },
+        {
+            id: 'package',
+            caption: 'package-badge',
+            usage: 'A document or app package’s row (`.docx`, `.epub`, `.jar`, `.apk`, …): the OS icon with the box badge.',
+        },
     ]
+
+    /** A file row wearing the openable badge, with a fixed tooltip: the catalog has no pane. */
+    function badgedEntry(kind: 'archive' | 'package'): { file: FileEntry; badge: OpenableBadge } {
+        const name = kind === 'archive' ? 'sample.zip' : 'sample.docx'
+        return {
+            file: {
+                name,
+                path: `/graphics-catalog/${name}`,
+                isDirectory: false,
+                isSymlink: false,
+                isArchive: true,
+                permissions: 0,
+                owner: '',
+                group: '',
+                iconId: kind === 'archive' ? 'ext:zip' : 'ext:docx',
+            },
+            badge: { kind, tooltip: () => (kind === 'archive' ? 'zip-badge' : 'package-badge') },
+        }
+    }
 
     /** A row entry carrying `iconId`, for drawing through the real `FileIcon`. */
     function rowEntry(iconId: string): FileEntry {
@@ -53,7 +83,7 @@
 
     // The catalog may open before any pane asked for the folder icon.
     onMount(() => {
-        void prefetchIcons(['dir', 'network:share'], getUseAppIconsForDocuments())
+        void prefetchIcons(['dir', 'network:share', 'ext:zip', 'ext:docx'], getUseAppIconsForDocuments())
     })
 </script>
 
@@ -68,6 +98,10 @@
                 {#if item.id === 'smb-server'}
                     <span class="server-glyph"><Icon name="monitor-filled" size={16} /></span>
                     <span class="server-glyph"><Icon name="monitor-filled" size={48} /></span>
+                {:else if item.id === 'archive' || item.id === 'package'}
+                    {@const badged = badgedEntry(item.id)}
+                    <FileIcon file={badged.file} openableBadge={badged.badge} />
+                    <span class="zoomed"><FileIcon file={badged.file} openableBadge={badged.badge} /></span>
                 {:else}
                     {@const entry = rowEntry(item.caption)}
                     <FileIcon file={entry} />

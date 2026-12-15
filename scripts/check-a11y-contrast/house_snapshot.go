@@ -26,12 +26,13 @@ var themeableSheets = map[string]bool{
 }
 
 // notThemeable is the not-themeable list (docs/design-system.md § The theme
-// layer) among the house tokens: Finder tag dots, the volume tint swatches (`tint-hover` is a hover
+// layer) among the house tokens: Finder tag dots, the openable file badges, the volume tint swatches (`tint-hover` is a hover
 // overlay, so it stays), the reference accents, the image checkerboard, and
 // the scrims.
 func notThemeable(name string) bool {
 	switch {
 	case strings.HasPrefix(name, "color-tag-"),
+		strings.HasPrefix(name, "color-file-badge-"),
 		strings.HasPrefix(name, "color-tint-") && name != "color-tint-hover",
 		strings.HasPrefix(name, "color-apple-"),
 		strings.HasPrefix(name, "color-checkerboard-"),

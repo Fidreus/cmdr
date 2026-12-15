@@ -2329,6 +2329,19 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   bound. Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which
   unpacks the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
 
+### The openable badge
+
+`opening/openable-badge.ts` marks, on the file icon, what Cmdr opens as a folder, by the same classes as Settings >
+Opening files' rows: `archive` (the Archives row's `isArchive`, plus an `.exe` in `confirmed-sfx-archives`) and
+`package` ("Documents and packages", `ooxml`). Bundles get none: they're folders already.
+
+- **Decision: no listing-time probe for `.exe`.** Telling a self-extracting RAR from a program reads up to 1 MiB, so an
+  `.exe` gets its badge only after Enter's probe (or a listing into it) confirmed it this session.
+- **The tooltip names the key that opens it as a folder NOW**: Enter when `resolveActivation` says `browse` (the row set
+  to Browse, or a pane already inside an archive) or the entry is a confirmed `.exe` (Enter probes, then browses,
+  whatever the Archives row says), else Browse inside's key (⌘↓), which always browses; the other key when the first is
+  unbound, else the command's name. Search-results panes aren't modeled (Enter browses there too, so ⌘↓ is still true).
+
 ## Compare directories (⇧F2)
 
 `selection.compareDirectories*` (⇧F2 and two variants) is Total Commander's "Compare directories":

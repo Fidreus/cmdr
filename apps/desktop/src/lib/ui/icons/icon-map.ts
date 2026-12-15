@@ -91,11 +91,14 @@ import IconZap from '~icons/lucide/zap'
 import BucketIcon from './BucketIcon.svelte'
 import EjectIcon from './EjectIcon.svelte'
 import MonitorFilledIcon from './MonitorFilledIcon.svelte'
+import PackageBadgeIcon from './PackageBadgeIcon.svelte'
+import ZipBadgeIcon from './ZipBadgeIcon.svelte'
 
 /**
  * The single registry of every inline glyph the app renders through `<Icon>`. Keys are the glyph
  * names (`<Icon name="triangle-alert" />`); values are Svelte components. Most are Lucide glyphs
- * (via `unplugin-icons`); a few are custom (`bucket`, `eject`, `monitor-filled`) where Lucide has no equivalent, authored as
+ * (via `unplugin-icons`); a few are custom (`bucket`, `eject`, `monitor-filled`, and the full-color `zip-badge` and `package-badge`, which ignore
+ * `currentColor`) where Lucide has no equivalent, authored as
  * local `.svelte` components with the same `<svg {...rest}>` shape so they're interchangeable.
  *
  * Adding a glyph: import it here and add one entry. Everything else (the `IconName` union, the
@@ -167,6 +170,7 @@ export const ICON_COMPONENTS = {
   'monitor-filled': MonitorFilledIcon,
   moon: IconMoon,
   'more-horizontal': IconMoreHorizontal,
+  'package-badge': PackageBadgeIcon,
   paperclip: IconPaperclip,
   pause: IconPause,
   pencil: IconPencil,
@@ -196,6 +200,7 @@ export const ICON_COMPONENTS = {
   user: IconUser,
   x: IconX,
   zap: IconZap,
+  'zip-badge': ZipBadgeIcon,
 } satisfies Record<string, Component>
 
 export type IconName = keyof typeof ICON_COMPONENTS

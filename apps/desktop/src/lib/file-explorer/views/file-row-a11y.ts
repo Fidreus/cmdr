@@ -21,6 +21,8 @@ import { rowStatusWords } from '../network/server-row-words'
 import { LOWER_BOUND_GLYPH, isArchivePartRow, type DirSizeDisplayState } from './full-list-utils'
 import type { CursorRowRef } from './list-focus.svelte'
 import { rowDatePhraseKey, type DateColumn } from '../displayed-date'
+import { mayHoldSfxArchive } from '../pane/volume/archive-paths'
+import { isConfirmedSfxArchive } from '../pane/volume/confirmed-sfx-archives.svelte'
 
 /**
  * A file row's DOM id. `listId` is the list instance's `$props.id()`, so the two panes (and a
@@ -43,15 +45,19 @@ const KIND_KEYS: Record<FileRowKind, MessageKey> = {
 
 /**
  * The row's kind, from typed fields only (❌ never the `pkg:` prefix of `iconId`). A symlink
- * says "symlink" even when it points at a folder, the way its icon badge does.
+ * says "symlink" even when it points at a folder, the way its icon badge does. An `.exe` the
+ * backend's probe confirmed as a self-extracting archive says "archive", the way its openable
+ * badge shows it (`pane/opening/openable-badge.ts`); that badge itself stays silent, since this
+ * word already carries it.
  */
 export function fileRowKind(
-  entry: Pick<FileEntry, 'isDirectory' | 'isSymlink' | 'isPackage' | 'isArchive'>,
+  entry: Pick<FileEntry, 'name' | 'path' | 'isDirectory' | 'isSymlink' | 'isPackage' | 'isArchive'>,
 ): FileRowKind | undefined {
   if (entry.isSymlink) return 'symlink'
   if (entry.isPackage === true) return 'package'
   if (entry.isDirectory) return 'folder'
   if (entry.isArchive === true) return 'archive'
+  if (mayHoldSfxArchive(entry.name) && isConfirmedSfxArchive(entry.path)) return 'archive'
   return undefined
 }
 

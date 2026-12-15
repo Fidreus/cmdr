@@ -34,8 +34,17 @@
       "license": "MIT",
       "license_url": "https://github.com/andrsrxn/icons/blob/main/LICENSE",
       "url": "https://github.com/andrsrxn/icons",
-      "changes": "The `andrsrxn:bucket` icon as published, as a Svelte component with its `<g fill=\"none\">` wrapper's fill moved onto the `<svg>`, and given an attribution comment.",
-      "files": ["apps/desktop/src/lib/ui/icons/BucketIcon.svelte"]
+      "changes": "The `andrsrxn:bucket` icon as published, as a Svelte component with its `<g fill=\"none\">` wrapper's fill moved onto the `<svg>`, and given an attribution comment. The `andrsrxn:zip` icon, recolored as a Svelte component: its body tint made an opaque amber fill, the folded corner given a lighter fill, the zipper's pull filled brown, the outline thinned from 1.5 to 1.25, each part colored by a `--color-file-badge-*` token, and given an attribution comment.",
+      "files": ["apps/desktop/src/lib/ui/icons/BucketIcon.svelte", "apps/desktop/src/lib/ui/icons/ZipBadgeIcon.svelte"]
+    },
+    {
+      "name": "IconOven",
+      "author": "Appic Marketing",
+      "license": "MIT",
+      "license_url": "https://github.com/iconoven/iconoven-swift/blob/main/LICENSE",
+      "url": "https://iconoven.com/icons",
+      "changes": "The `iconoven:package` icon, recolored as a Svelte component: the box filled amber with a lighter top and a darker right face, the tape extended down the right face, the outline thinned from 1.5 to 1.25, each part colored by a `--color-file-badge-*` token, and given an attribution comment.",
+      "files": ["apps/desktop/src/lib/ui/icons/PackageBadgeIcon.svelte"]
     },
     {
       "name": "rarchive",

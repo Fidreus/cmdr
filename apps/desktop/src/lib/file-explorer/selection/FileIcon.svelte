@@ -21,7 +21,8 @@
         type RowStatusBadge,
     } from '../views/file-list-utils'
     import ConnectionDot from '../navigation/ConnectionDot.svelte'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
+    import { tooltip, escapeHtml } from '#lib/tooltip/tooltip.js'
+    import type { OpenableBadge } from '../pane/opening/openable-badge'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { convention } from '#lib/platform/conventions.js'
 
@@ -44,9 +45,22 @@
          * says its words; the tooltip shows them to a pointer.
          */
         statusBadge?: RowStatusBadge | null
+        /**
+         * The "opens as a folder" badge of an archive or a document package, chosen outside this
+         * component (`pane/opening/openable-badge.ts::openableBadgeFor`). Decorative for a screen
+         * reader (the row's name says "archive"); its tooltip names the key that opens it.
+         */
+        openableBadge?: OpenableBadge | null
     }
 
-    const { file, syncStatus, imageIndexBadge = null, dimmed = false, statusBadge = null }: Props = $props()
+    const {
+        file,
+        syncStatus,
+        imageIndexBadge = null,
+        dimmed = false,
+        statusBadge = null,
+        openableBadge = null,
+    }: Props = $props()
 
     // A Servers row's server: one of the app's own glyphs, never an OS icon (`glyph-icons.ts`).
     const glyph = $derived(glyphIcon(file.iconId))
@@ -221,6 +235,18 @@
             ><ConnectionDot state={statusBadge.state} explain={false} /></span
         >
     {/if}
+    {#if openableBadge}
+        <!-- Decorative for a screen reader (the row's kind word says "archive"), a tooltip for a
+             pointer, built only when it shows. Bottom-right, unless the symlink or sync badge holds it. -->
+        <span
+            class="openable-badge"
+            class:is-top-left={file.isSymlink || !!syncIcon}
+            data-kind={openableBadge.kind}
+            aria-hidden="true"
+            use:tooltip={{ html: () => escapeHtml(openableBadge.tooltip()) }}
+            ><Icon name={openableBadge.kind === 'archive' ? 'zip-badge' : 'package-badge'} size={11} /></span
+        >
+    {/if}
     {#if imageIndexBadge}
         <!-- Folder badges carry an already-resolved `tooltip` (interpolated counts); file
              badges carry a static `tooltipKey` resolved here. Exactly one is set. -->
@@ -376,6 +402,23 @@
         right: -2px;
         width: 10px;
         height: 10px;
+    }
+
+    /* The openable badge (an archive's zip, a document package's box): full color, so it sets no
+       `color`. Bottom-right, or top-left when the symlink or sync badge has the corner (the
+       image-index badge, top-right, is for images, never an archive). */
+    .openable-badge {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        display: inline-flex;
+    }
+
+    .openable-badge.is-top-left {
+        bottom: auto;
+        right: auto;
+        top: -2px;
+        left: -2px;
     }
 
     /* Image-index overlay: top-right (free corner; bottom-right + top-left are sync/symlink).

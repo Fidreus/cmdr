@@ -2441,6 +2441,34 @@
     "description": "Spoken name of the small link-arrow badge on a file or folder icon in the file list, marking the entry as a symbolic link (a pointer to another file or folder). Screen readers read it together with the row, next to the name, so keep it to one or two words. Use your platform’s usual word for a symbolic link.",
     "visibility": "screenReader"
   },
+  "fileExplorer.fileIcon.archiveBadge": "This is an archive. Press {shortcut} to open it as a folder.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "description": "Hover tooltip on the small zipped-file badge at the bottom-right of a file’s icon in the file list. The badge marks an archive (.zip, .7z, .rar, .tar, …) that Cmdr opens like a folder, so you can look at and copy the files inside it without extracting it first. Names the key that does it right now, which depends on the person’s Settings > Opening files choice for archives. “Open it as a folder” means step inside it in the file list, not open it in another app.",
+    "placeholders": {
+      "shortcut": "the keyboard shortcut, as key symbols, never translated (for example “⏎” or “⌘↓”)"
+    }
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "This is an archive. Pick “{command}” in the command palette to open it as a folder.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "description": "Same tooltip as fileExplorer.fileIcon.archiveBadge, for when the person removed every keyboard shortcut that would open the archive as a folder, so it names the command to run from the command palette (the Spotlight-style popup that finds and runs commands) instead.",
+    "placeholders": {
+      "command": "the command’s name as the command palette shows it, already translated (“Browse inside”)"
+    }
+  },
+  "fileExplorer.fileIcon.packageBadge": "This is a document or app package with files inside. Press {shortcut} to open it as a folder.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "description": "Hover tooltip on the small cardboard-box badge at the bottom-right of a file’s icon in the file list. The badge marks a file people think of as one document or one app, but which is an archive underneath (Office files like .docx, e-books, comic books, Java and Android apps, browser extensions), so Cmdr can step inside it like a folder. Matches the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Opening files. Names the key that does it right now, which depends on that setting. “Open it as a folder” means step inside it in the file list, not open it in its app.",
+    "placeholders": {
+      "shortcut": "the keyboard shortcut, as key symbols, never translated (for example “⌘↓” or “⏎”)"
+    }
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "This is a document or app package with files inside. Pick “{command}” in the command palette to open it as a folder.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "description": "Same tooltip as fileExplorer.fileIcon.packageBadge, for when the person removed every keyboard shortcut that would open the file as a folder, so it names the command to run from the command palette (the Spotlight-style popup that finds and runs commands) instead.",
+    "placeholders": {
+      "command": "the command’s name as the command palette shows it, already translated (“Browse inside”)"
+    }
+  },
   "fileExplorer.fileIcon.sync.synced": "Synced",
   "@fileExplorer.fileIcon.sync.synced": {
     "description": "Spoken name of the small cloud-status badge on a file icon in the file list, for a file in a cloud-storage folder (iCloud Drive, Dropbox, …) whose local copy matches the cloud. Screen readers read it with the row, next to the filename, so keep it to one or two words. An adjective describing the file’s state.",

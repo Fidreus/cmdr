@@ -191,7 +191,7 @@ folders add up to far less than the space reported as used, which reads as a Cmd
 ## `FileIcon.svelte`
 
 Props: `file: FileEntry`, `syncStatus?: SyncStatus` (picks the sync badge's image and name), `imageIndexBadge?`,
-`dimmed?`.
+`dimmed?`, `statusBadge?`, `openableBadge?`.
 
 - Primary: `<img>` from `getCachedIcon(file.iconId)`.
 - Fallback (cache miss only): bundled macOS default folder/file icon (`static/icons/default-folder.png` /
@@ -221,6 +221,11 @@ Props: `file: FileEntry`, `syncStatus?: SyncStatus` (picks the sync badge's imag
 - **Status dot** (`statusBadge`, from `../views/file-list-utils.ts::rowBadgeFor`): a Servers row's or a saved share's
   `ConnectionDot`, shrunk at the icon's bottom-right, `aria-hidden` with its words as a tooltip; the row's accessible
   name says them.
+- **Openable badge** (`openableBadge`, from `../pane/opening/openable-badge.ts::openableBadgeFor`, passed by both list
+  views): the full-color `zip-badge` on an archive, `package-badge` on a document or app package, 11 px at the icon's
+  bottom-right, top-left when the symlink or sync badge holds that corner. `aria-hidden`: the row's kind word
+  ("archive", `../views/file-row-a11y.ts::fileRowKind`) already says it. Its tooltip is a lazy `html` builder, so
+  settings and shortcuts are read only on hover, never per row render. Pinned by `FileIcon.openable-badge.test.ts`.
 
 ### Cmdr-gold folder recolor scope
 

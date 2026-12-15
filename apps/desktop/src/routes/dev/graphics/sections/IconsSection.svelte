@@ -73,6 +73,8 @@
             'Row icon for an SMB server in the Servers list, in the accent color (`--color-server-icon`): a monitor with a filled screen, like macOS draws one.',
         moon: 'Dark theme-mode toggle option.',
         'more-horizontal': 'Row actions menu trigger in the search and selection results.',
+        'package-badge':
+            'Full-color badge at the bottom-right of a document or app package’s file icon (`.docx`, `.epub`, `.jar`, `.apk`, …): a taped box (`iconoven:package`, MIT), its tooltip naming the key that opens it as a folder.',
         paperclip: 'The "ask about selection" attach button in the Ask Cmdr composer, and its drag-to-attach drop hint.',
         pause: 'Pause control on an operation queue row and the progress dialog (pauses that transfer in place).',
         pencil: 'Type marker for a rename operation row in the operation queue window.',
@@ -101,6 +103,8 @@
         unplug: 'Disconnect control on a server row in the volume switcher, where a removable drive shows Eject.',
         user: 'The "Sign in as…" button in an SMB server’s share list header.',
         x: 'Clear-field button in the go-to-path dialog, and the dismiss button on toasts, and a Synchronize folders row that deletes on one side.',
+        'zip-badge':
+            'Full-color badge at the bottom-right of an archive’s file icon (zip, 7z, RAR, tar, and a confirmed self-extracting `.exe`): a zipped file (`andrsrxn:zip`, MIT), its tooltip naming the key that opens it as a folder.',
         zap: '"Connect directly now" in an SMB share\'s volume-switcher submenu, while the share is still on the macOS connection.',
     }
 

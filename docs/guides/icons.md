@@ -106,6 +106,10 @@ A custom glyph copied or adapted from another icon set (for example `monitor-fil
 `THIRD-PARTY-NOTICES.md` and the Acknowledgements list. Check the set's license first (icones.js.org shows it per
 collection).
 
+A full-color glyph (the openable badges `zip-badge` and `package-badge`) colors each part from a `--color-file-badge-*`
+token in its own `<style>` and ignores `currentColor`, like the OS file icon it sits on. Those tokens are house-only,
+not themed (`docs/design-system.md` § The theme layer).
+
 A row icon that isn't a glyph (the OS's own folder and file pictures in a file list) goes through `FileIcon.svelte` by
 `iconId`, not `Icon`: `apps/desktop/src-tauri/src/icons/CLAUDE.md`. The Debug "Graphics" catalog's **Row icons** section
 shows the composed ones (a share's stacked folder, the SMB server glyph).

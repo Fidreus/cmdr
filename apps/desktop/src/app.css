@@ -449,6 +449,20 @@
   --color-tag-orange: #e08a3c;
   --color-tag-border: rgba(0, 0, 0, 0.22);
 
+  /* === Openable file badges ===
+     * The full-color badges on an archive's and a document package's file icon
+     * (`ZipBadgeIcon`, `PackageBadgeIcon`): a zipped file and a taped box, amber with a
+     * dark-brown outline, a metal zipper and tape, a brown zipper pull. One set for both
+     * modes, like the OS file icons they sit on: the amber reads on dark rows, the outline
+     * on light ones. Not themed (`notThemeable`, `docs/design-system.md` § The theme layer). */
+  --color-file-badge-outline: #8a520a;
+  --color-file-badge-fill: #f7b733;
+  --color-file-badge-fill-light: #fbd78a;
+  --color-file-badge-box: #e9a94a;
+  --color-file-badge-box-shade: #d08b33;
+  --color-file-badge-metal: #8a929c;
+  --color-file-badge-handle: #8b5a2b;
+
   /* === Overlays === */
   --color-overlay: color-mix(in srgb, black, transparent 50%);
   --color-overlay-light: color-mix(in srgb, black, transparent 60%);
