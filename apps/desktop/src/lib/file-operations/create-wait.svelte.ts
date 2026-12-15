@@ -10,26 +10,43 @@
  * reads, so the two can't disagree, and cancels through it too.
  */
 
+import type { MessageKey } from '#lib/intl/keys.gen.js'
+import type { CreateSubmission } from './create-submission.svelte'
 import { bindOperationSession } from './operation-session/bind-operation-session.svelte'
 import { waitLineFor } from './transfer/transfer-stall'
 
 export interface CreateWait {
-  /** The volume the create is waiting to come back, or `null` while it isn't waiting. */
+  /** The volume the create is waiting to come back, or `null` while it isn't waiting (or isn't past its deadline yet). */
   readonly waitingFor: string | null
-  /** Stops the wait: the create ends as cancelled, and nothing is made. */
-  cancel(): void
+  /** The footer's left button label: Close while a slow create carries on regardless, else Cancel. */
+  readonly cancelButtonKey: MessageKey
+  /** The footer's left button: stops a wait for a dropped share (nothing gets made), then closes. */
+  pressCancel(this: void): void
 }
 
-/** Binds this dialog to the operation `operationId()` names. Call from a component's init. */
-export function bindCreateWait(operationId: () => string | null): CreateWait {
-  const session = bindOperationSession(operationId)
+/**
+ * Binds a new-folder / new-file dialog to its submission's operation. Call from a component's init.
+ * Escape and the other ways out still only close: the wait carries on in the background.
+ */
+export function bindCreateWait(submission: CreateSubmission, close: () => void): CreateWait {
+  const session = bindOperationSession(() => submission.operationId)
+  const waitingFor = (): string | null => {
+    if (submission.phase !== 'stillCreating') return null
+    const line = waitLineFor(session.current?.progress?.activity)
+    return line?.kind === 'reconnecting' ? line.volumeName : null
+  }
   return {
     get waitingFor(): string | null {
-      const line = waitLineFor(session.current?.progress?.activity)
-      return line?.kind === 'reconnecting' ? line.volumeName : null
+      return waitingFor()
     },
-    cancel(): void {
-      void session.current?.cancel()
+    get cancelButtonKey(): MessageKey {
+      return submission.phase === 'stillCreating' && waitingFor() === null
+        ? 'fileOperations.button.close'
+        : 'fileOperations.button.cancel'
+    },
+    pressCancel(): void {
+      if (waitingFor() !== null) void session.current?.cancel()
+      close()
     },
   }
 }

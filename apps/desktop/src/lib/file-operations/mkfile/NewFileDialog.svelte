@@ -67,16 +67,10 @@
         },
     })
 
-    // A create past its deadline that waits for a share that dropped: the notice
-    // says so, and Cancel stops the wait (Escape still only closes the dialog).
-    const outageWait = bindCreateWait(() => submission.operationId)
-    const waitingFor = $derived(submission.phase === 'stillCreating' ? outageWait.waitingFor : null)
-
-    /** The footer's left button: Cancel, which also stops a wait for a dropped share. */
-    function handleCancelButton(): void {
-        if (waitingFor !== null) outageWait.cancel()
+    // A create waiting for a share that dropped: the notice says so, and Cancel stops the wait.
+    const outageWait = bindCreateWait(submission, () => {
         onCancel()
-    }
+    })
 
     // An MCP `dialog_confirm` is the OK button, under the name it brings.
     const unregisterConfirmer = registerConfirmer?.((name) => {
@@ -129,19 +123,13 @@
                 name={submission.submittedName}
                 kind="file"
                 since={submission.submittedAt}
-                {waitingFor}
+                waitingFor={outageWait.waitingFor}
             />
         {/if}
     </div>
 
     {#snippet footer()}
-        <Button variant="secondary" onclick={handleCancelButton}
-            >{tString(
-                submission.phase === 'stillCreating' && waitingFor === null
-                    ? 'fileOperations.button.close'
-                    : 'fileOperations.button.cancel',
-            )}</Button
-        >
+        <Button variant="secondary" onclick={outageWait.pressCancel}>{tString(outageWait.cancelButtonKey)}</Button>
         <Button
             variant="primary"
             isDefault
