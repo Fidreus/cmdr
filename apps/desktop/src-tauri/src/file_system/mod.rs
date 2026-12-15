@@ -1,6 +1,5 @@
 //! File system module - operations, watchers, volumes, and providers.
 
-/// Where an archive inside an archive is unpacked: the host's `VolumeHost::scratch` answer.
 pub mod archive_scratch;
 pub mod backend_settings;
 pub mod cloud_actions;

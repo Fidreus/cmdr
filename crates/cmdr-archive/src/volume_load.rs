@@ -216,7 +216,7 @@ impl ArchiveVolume {
     /// What the probe finds in this volume's `.exe`: where an appended RAR archive starts
     /// (`offset`, `None` for a plain file) and what the look cost. `None` when the file
     /// can't be opened or stat'ed just now. The probe behind Enter on an
-    /// `.exe`: scans at most [`SFX_SCAN_LIMIT`](crate::SFX_SCAN_LIMIT) bytes and needs
+    /// `.exe`: scans at most [`SFX_SCAN_LIMIT`](crate::sfx::SFX_SCAN_LIMIT) bytes and needs
     /// the archive to parse from there ([`crate::sfx`]), then remembers the verdict in
     /// the host's cache by `(path, size, mtime)` (`known` is its lookup), so the next ask costs one stat.
     ///
