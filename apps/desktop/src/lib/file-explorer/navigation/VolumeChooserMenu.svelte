@@ -210,7 +210,7 @@
     }
 
     function rowIcon(volume: VolumeInfo, restricted: boolean): MenuIcon | undefined {
-        if (volume.category === 'cloud_drive') return { src: asset('icons/sync-online-only.svg') }
+        if (volume.category === 'cloud_drive') return { src: asset('icons/cloud-drive.svg') }
         if (volume.category === 'mobile_device') return { src: asset('icons/mobile-device.svg') }
         if (volume.category === 'network') return { lucide: 'globe' }
         // TCC-denied paths: `NSWorkspace.iconForFile` returns a confusing "no access"
