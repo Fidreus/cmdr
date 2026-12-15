@@ -693,12 +693,35 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
   if (found.length === 0) return null
   const first = Math.min(...found)
   if (first === archiveAt) {
-    // An archive inside an archive is read-only whatever its format: an edit would have to
-    // rewrite every archive around it (the backend's `RoutedKind::NestedArchive`).
-    const nested = components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)
-    return isWritableArchiveName(components[archiveAt]) && !nested ? CAPABILITY_TABLE.archive : READ_ONLY_ARCHIVE
+    return archiveReadOnlyReasonAt(components, archiveAt) === null ? CAPABILITY_TABLE.archive : READ_ONLY_ARCHIVE
   }
   return first === gitAt ? CAPABILITY_TABLE['git-portal'] : CAPABILITY_TABLE.restic
+}
+
+/**
+ * Why a pane inside an archive takes no writes, so a refusal can say so:
+ * - `nested`: an archive inside an archive, whatever its format. An edit would have to rewrite
+ *   every archive around it (the backend's `RoutedKind::NestedArchive`). Wins over `format`.
+ * - `format`: the archive's format is browse + extract only (tar, 7z, RAR, a document container).
+ */
+export type ArchiveReadOnlyReason = 'nested' | 'format'
+
+/**
+ * The reason a path inside an archive is read-only, or `null` when it's writable or crosses no
+ * archive. The ONE rule behind `READ_ONLY_ARCHIVE`, so a refusal's wording can't drift from the
+ * gate. Meaningful where `capabilitiesForPane` answered the `archive` kind (an archive is the
+ * leftmost routed boundary).
+ */
+export function archiveReadOnlyReason(path: string): ArchiveReadOnlyReason | null {
+  // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- routed boundaries are folder NAMES, as in `capabilitiesForPane`
+  const components = path.split('/')
+  const archiveAt = archiveBoundaryIndex(components)
+  return archiveAt === -1 ? null : archiveReadOnlyReasonAt(components, archiveAt)
+}
+
+function archiveReadOnlyReasonAt(components: readonly string[], archiveAt: number): ArchiveReadOnlyReason | null {
+  if (components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)) return 'nested'
+  return isWritableArchiveName(components[archiveAt]) ? null : 'format'
 }
 
 /**

@@ -20,6 +20,7 @@ import { findVolumeIdForPath } from '../../drag/drop-operation'
 import { getCommonParentPath, getDestinationVolumeInfo } from './transfer-operations'
 import { capabilitiesForPane, type VolumeKind } from '../volume/volume-capabilities'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { readOnlyArchiveAlert } from './read-only-archive-alert'
 import type { PathVolumeResolution } from '#lib/tauri-commands/index.js'
 import type { VolumeInfo } from '../../types'
 
@@ -85,14 +86,9 @@ export function checkTransferDestinationGuard(
   // A read-only archive (tar / 7z) can't accept a paste/move-in: browse + extract
   // only. Refuse up front rather than routing to the archive-edit flow that the
   // backend would reject. A writable zip has `canWrite: true` and falls through.
-  if (!destCaps.canWrite && destCaps.kind === 'archive') {
-    return {
-      ok: false,
-      alert: {
-        title: tString('fileExplorer.readOnly.archiveTitle'),
-        message: tString('fileExplorer.readOnly.archiveMessage'),
-      },
-    }
+  // `destPath` is set here: only a path can make a pane the `archive` kind.
+  if (!destCaps.canWrite && destCaps.kind === 'archive' && destPath !== undefined) {
+    return { ok: false, alert: readOnlyArchiveAlert(destPath) }
   }
   // A virtual `.git` snapshot has no directory behind it to land a paste or a
   // move-in. Refuse up front rather than starting a transfer the portal volume

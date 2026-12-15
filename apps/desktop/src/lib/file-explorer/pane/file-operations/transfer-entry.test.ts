@@ -109,6 +109,23 @@ describe('checkTransferDestinationGuard', () => {
     expect(result.ok).toBe(true)
   })
 
+  it('blocks a paste into an archive inside an archive with the nested-archive alert, a zip in a zip too', () => {
+    const result = checkTransferDestinationGuard('root', [ROOT], '/Users/me/outer.zip/inner.zip/d')
+    expect(result.ok).toBe(false)
+    if (result.ok || !result.alert) throw new Error('expected a blocking alert')
+    expect(result.alert).toEqual({
+      title: 'Archive inside an archive',
+      message:
+        'Cmdr can’t edit an archive that’s inside another archive. To change it, copy it out to a folder, edit it there, and copy it back.',
+    })
+  })
+
+  it('blocks a paste into a tar with the format alert', () => {
+    const result = checkTransferDestinationGuard('root', [ROOT], '/Users/me/backup.tar/d')
+    if (result.ok || !result.alert) throw new Error('expected a blocking alert')
+    expect(result.alert.title).toBe('Read-only archive')
+  })
+
   it('still blocks a zip destination that lives on a read-only volume', () => {
     // A writable-archive path doesn't override a read-only parent VolumeInfo: the
     // zip can't be rewritten in place, so the device refusal still fires.

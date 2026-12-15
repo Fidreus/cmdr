@@ -28,6 +28,7 @@ import { capabilitiesForPane } from '../volume/volume-capabilities'
 import { rowIsServedByGitPortal } from '../volume/row-capabilities'
 import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
 import { paneOffersTrash } from './trash-availability'
+import { readOnlyArchiveAlert } from './read-only-archive-alert'
 import { checkTransferDestinationGuard, checkTransferSourceGuard } from './transfer-entry'
 import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './operation-start-gate'
 import { readCursorRow, readPressedRows, type PressedRows } from '../listing/pressed-rows'
@@ -142,13 +143,9 @@ export function createFileOperationCommands(
     // - A git-portal pane is a snapshot of history with no directory behind it,
     //   so it's read-only whatever the drive under it says. A restic pane is a
     //   backup's snapshot, read-only for the same reason.
-    const paneCaps = capabilitiesForPane(volId, access.getPanePath(pane))
-    if (paneCaps.kind === 'archive' && !paneCaps.canWrite) {
-      return {
-        title: tString('fileExplorer.readOnly.archiveTitle'),
-        message: tString('fileExplorer.readOnly.archiveMessage'),
-      }
-    }
+    const panePath = access.getPanePath(pane)
+    const paneCaps = capabilitiesForPane(volId, panePath)
+    if (paneCaps.kind === 'archive' && !paneCaps.canWrite) return readOnlyArchiveAlert(panePath)
     if (paneCaps.kind === 'git-portal') {
       return {
         title: tString('fileExplorer.readOnly.gitPortalTitle'),

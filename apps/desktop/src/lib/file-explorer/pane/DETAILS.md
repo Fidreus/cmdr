@@ -754,8 +754,10 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
 
 - **Transfer / delete** (`file-operation-commands.ts`): source routing (snapshot builder) off `!hasBackendListing`.
   `readOnlyRefusal` turns rename / mkdir / mkfile / delete away up front on a read-only routed pane, worded per kind
-  (`fileExplorer.readOnly.archive*` for tar/7z, `fileExplorer.readOnly.gitPortal*` for a snapshot). The destination
-  guards (search-results dest-paste block off `!canWrite` scoped to the `search-results` kind so the toast wording stays
+  (`fileExplorer.readOnly.archive*` for tar/7z, `nestedArchive*` for an archive inside an archive, a zip in a zip too,
+  `fileExplorer.readOnly.gitPortal*` for a snapshot). The archive pair is picked by `readOnlyArchiveAlert`, off the
+  typed `archiveReadOnlyReason` (`volume-capabilities.ts`), the same rule that gates the pane. The destination guards
+  (search-results dest-paste block off `!canWrite` scoped to the `search-results` kind so the toast wording stays
   correct; the same two routed alerts; the `mountIsReadOnly` alert per-`VolumeInfo`) live in `transfer-entry.ts`'s
   `checkTransferDestinationGuard` so F5/F6, drag-and-drop, AND paste run the identical chain — see
   `file-operations/transfer/CLAUDE.md` § "One transfer entry seam". The `search-results://` URL parses stay (namespace

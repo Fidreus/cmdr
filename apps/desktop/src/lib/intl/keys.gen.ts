@@ -3007,6 +3007,8 @@ export type MessageKey =
   | 'fileExplorer.readOnly.gitPortalTitle'
   | 'fileExplorer.readOnly.mkdirMessage'
   | 'fileExplorer.readOnly.mkfileMessage'
+  | 'fileExplorer.readOnly.nestedArchiveMessage'
+  | 'fileExplorer.readOnly.nestedArchiveTitle'
   | 'fileExplorer.readOnly.notASourceMessage'
   | 'fileExplorer.readOnly.notASourceTitle'
   | 'fileExplorer.readOnly.renameMessage'

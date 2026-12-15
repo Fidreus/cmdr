@@ -41,6 +41,7 @@ import {
   capabilitiesForKind,
   capabilitiesFor,
   capabilitiesForPane,
+  archiveReadOnlyReason,
   withBackendCapabilities,
   kindCanBeFavorited,
   paneFolderCanBeFavorited,
@@ -772,6 +773,18 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     }
     // The outer zip itself stays writable: only the levels inside it are read-only.
     expect(capabilitiesForPane('root', '/x/outer.zip/d').canWrite).toBe(true)
+  })
+
+  it('names why an archive pane is read-only: nesting wins over the format', () => {
+    for (const path of ['/x/outer.zip/inner.zip', '/x/outer.zip/d/inner.tar.gz/logs', '/x/outer.tar/inner.zip/a']) {
+      expect(archiveReadOnlyReason(path), path).toBe('nested')
+    }
+    for (const path of ['/x/foo.tar/inner', '/x/foo.7z', '/x/foo.tar.gz/d/f.txt']) {
+      expect(archiveReadOnlyReason(path), path).toBe('format')
+    }
+    for (const path of ['/x/foo.zip/inner', '/x/outer.zip', '/x/plain/folder']) {
+      expect(archiveReadOnlyReason(path), path).toBeNull()
+    }
   })
 
   it('returns the READ-ONLY archive row inside a DOCUMENT container, on a writable drive', () => {

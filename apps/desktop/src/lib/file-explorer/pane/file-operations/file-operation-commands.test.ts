@@ -212,6 +212,50 @@ describe('startRename', () => {
   })
 })
 
+describe('the read-only archive alert, worded by why the archive is read-only', () => {
+  const NESTED_ALERT = [
+    'Archive inside an archive',
+    'Cmdr can’t edit an archive that’s inside another archive. To change it, copy it out to a folder, edit it there, and copy it back.',
+  ]
+  const FORMAT_ALERT = [
+    'Read-only archive',
+    'Cmdr browses and extracts tar and 7z archives, but only zip archives can be edited.',
+  ]
+
+  // Every write action that asks `readOnlyRefusal`: F2, F7, ⇧F4, F8.
+  const actions = {
+    rename: (commands: ReturnType<typeof create>) => {
+      commands.startRename()
+    },
+    'new folder': (commands: ReturnType<typeof create>) => commands.openNewFolderDialog({ initiator: 'user' }),
+    'new file': (commands: ReturnType<typeof create>) => commands.openNewFileDialog({ initiator: 'user' }),
+    delete: (commands: ReturnType<typeof create>) => commands.openDeleteDialog({ permanent: false, initiator: 'user' }),
+  }
+
+  async function alertFor(action: keyof typeof actions, path: string) {
+    const access = buildAccess({
+      paneRefs: { left: buildPaneRef({ listingId: 'lst-1', cursorIndex: 1 }) },
+      volumes: [volume()],
+      paths: { left: path },
+    })
+    const dialogs = buildDialogs()
+    await actions[action](create(access, dialogs))
+    return dialogs.showAlert.mock.calls[0]
+  }
+
+  it.each(Object.keys(actions) as (keyof typeof actions)[])(
+    '%s in a zip inside a zip names the nesting, not the format',
+    async (action) => {
+      expect(await alertFor(action, '/left/outer.zip/inner.zip')).toEqual(NESTED_ALERT)
+      expect(await alertFor(action, '/left/outer.zip/inner.zip/docs')).toEqual(NESTED_ALERT)
+    },
+  )
+
+  it.each(Object.keys(actions) as (keyof typeof actions)[])('%s in a tar names the format', async (action) => {
+    expect(await alertFor(action, '/left/backup.tar/inner')).toEqual(FORMAT_ALERT)
+  })
+})
+
 describe('refuseMultiRename', () => {
   function refusal(path: string, readOnlyMount = false) {
     const access = buildAccess({
