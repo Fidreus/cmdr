@@ -178,6 +178,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `suggestedOps.rowGone`: the description says `{name}` is "the file's name", but it's `fileName(op.sourcePath)`, which
   may name a folder an op moves or deletes; if so, say "the file's or folder's name". Translators named it the neutral
   item noun meanwhile. (all)
+- Reject-with-reason batch: `suggestedOps.rejectWithReason.info` says "Ask Cmdr remembers it", but the `ask-cmdr` ruling
+  keeps the brand for the panel only and `suggestedOps.*` prose says Cmdr or AI. Kept the brand per the `@key`; pick
+  one. (all)
 
 ## For the next translator pass
 
@@ -207,6 +210,9 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   now that `theme-mode` holds them (nl had `Themamodus`, zh accepted `浅色` / `深色`). (all, nl, zh)
 
 ## Process feedback
+
+- Reject-with-reason batch (`--lang all`): `i18n:apply --lang all` is one call, but the check is still 13 calls; an
+  `i18n:check-locale all` reading each tag's newest `keys.txt` would match apply. (all)
 
 - Open-in-new-tab batch (`--lang all`): still 13 `i18n:check-locale` calls (one tag each). The uk `tab` ruling missed
   the locative `вкладці` (added the stem `вкладц`); a stem check across case forms when a ruling is written would catch
