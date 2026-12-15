@@ -213,6 +213,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 
 - Reject-with-reason batch (`--lang all`): `i18n:apply --lang all` is one call, but the check is still 13 calls; an
   `i18n:check-locale all` reading each tag's newest `keys.txt` would match apply. (all)
+- Find-copies batch (`askCmdr.tool.findCopies.*`): `i18n:apply --lang all` ran past 120 s and the harness moved it to
+  the background (it finished and wrote all 13); still 13 separate `i18n:check-locale` calls. The `check` ruling's
+  accept lists lacked the past of their own progress forms (fr `a cherché`, sv `sökte efter`); added both. "exact" has
+  no concept and the pile holds only Microsoft's "exact dupe", so each language took its everyday adjective. (all, fr,
+  sv)
 
 - Open-in-new-tab batch (`--lang all`): still 13 `i18n:check-locale` calls (one tag each). The uk `tab` ruling missed
   the locative `вкладці` (added the stem `вкладц`); a stem check across case forms when a ruling is written would catch
