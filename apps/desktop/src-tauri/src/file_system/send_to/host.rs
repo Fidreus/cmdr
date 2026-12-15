@@ -3,8 +3,9 @@
 //! carrying the revision it shows. Portable: finding an app and its icon is the open rules' seam
 //! (`open_rules/platform/`).
 //!
-//! A lookup that doesn't answer in time shows its apps as "not checked yet", and when it lands,
-//! the list goes out again through `send-to-changed`, so Settings corrects itself without asking.
+//! A lookup that doesn't answer in time shows what the last one found (apps it never saw as "not
+//! checked yet"), and when it lands, the list goes out again through `send-to-changed`, so
+//! Settings corrects itself without asking.
 
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -14,8 +15,9 @@ use std::time::Duration;
 use tauri::{AppHandle, Runtime};
 use tauri_specta::Event as _;
 
+use super::super::open_rules::rules::same_app;
 use super::super::open_rules::{RuleApp, platform};
-use super::lookup::Lookup;
+use super::lookup::{Answer, Lookup};
 use super::{SEND_TO, SendToAppStatus, SendToChanged, SendToEntry, SendToList, SendToRefusal, SendToView, list};
 
 const LOG_TARGET: &str = "send_to";
@@ -67,6 +69,28 @@ pub(super) fn not_checked(entries: &[SendToEntry]) -> Vec<SendToView> {
         .collect()
 }
 
+/// The list as it is now (`entries`) with what an older lookup knew: an app it found or missed
+/// keeps that status, one it never saw reads as not checked yet, and one removed since stays gone.
+pub(super) fn carried_over(entries: &[SendToEntry], older: &[SendToView]) -> Vec<SendToView> {
+    entries
+        .iter()
+        .map(
+            |entry| match older.iter().find(|view| same_app(&view.app, &entry.app)) {
+                Some(known) => SendToView {
+                    app: entry.app.clone(),
+                    status: known.status.clone(),
+                    icon: known.icon.clone(),
+                },
+                None => SendToView {
+                    app: entry.app.clone(),
+                    status: SendToAppStatus::NotCheckedYet,
+                    icon: None,
+                },
+            },
+        )
+        .collect()
+}
+
 /// `apps` at `revision`, numbered as the next list built.
 fn numbered(revision: u32, apps: Vec<SendToView>) -> SendToList {
     SendToList {
@@ -76,27 +100,30 @@ fn numbered(revision: u32, apps: Vec<SendToView>) -> SendToList {
     }
 }
 
-/// The list at `revision` as Settings shows it, within [`VIEWS_TIMEOUT`]. Past it, the apps read
-/// as not checked yet, and once the lookup lands, [`announce_current`] tells every window.
-/// Blocking.
+/// The list at `revision` as Settings shows it, within [`VIEWS_TIMEOUT`]. Past it, or while
+/// another lookup is out, the last lookup's answer laid over the list ([`carried_over`]), or every
+/// app not checked yet before any lookup landed; once the lookup lands, [`announce_current`] tells
+/// every window. Blocking.
 fn list_at<R: Runtime>(app: &AppHandle<R>, revision: u32, entries: Vec<SendToEntry>) -> SendToList {
-    let fallback = not_checked(&entries);
     let key = (revision, platform::apps_generation());
     let landed = {
         let app = app.clone();
         move || announce_current(&app)
     };
-    let apps = VIEWS
-        .get_or_call_back(
-            key,
-            VIEWS_TIMEOUT,
-            move || views_with(entries, platform::find_app, platform::app_icon),
-            landed,
-        )
-        .unwrap_or_else(|| {
+    let looked_up = entries.clone();
+    let apps = match VIEWS.get_or_call_back(
+        key,
+        VIEWS_TIMEOUT,
+        move || views_with(looked_up, platform::find_app, platform::app_icon),
+        landed,
+    ) {
+        Answer::Fresh(views) => views,
+        Answer::Stale(older) => carried_over(&entries, &older),
+        Answer::Pending => {
             log::warn!(target: LOG_TARGET, "Finding the Send to apps took over {VIEWS_TIMEOUT:?}, so they show as not checked yet");
-            fallback
-        });
+            not_checked(&entries)
+        }
+    };
     numbered(revision, apps)
 }
 

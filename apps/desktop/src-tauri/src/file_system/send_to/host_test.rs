@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use super::super::open_rules::RuleApp;
-use super::host::{not_checked, views_with};
+use super::host::{carried_over, not_checked, views_with};
 use super::{SendToAppStatus, SendToEntry};
 
 fn entry(name: &str) -> SendToEntry {
@@ -42,4 +42,25 @@ fn a_lookup_past_its_time_reads_not_checked_yet() {
     let views = not_checked(&[entry("editor"), entry("player")]);
     assert!(views.iter().all(|view| view.status == SendToAppStatus::NotCheckedYet));
     assert_eq!(views[1].app.display_name, "player");
+}
+
+/// A stale answer (an older list, or apps found before one launched) is laid over the list as it
+/// is now: an app it knew keeps its status, one it didn't reads as not checked yet, and one
+/// removed since doesn't come back.
+#[test]
+fn a_stale_answer_carries_over_to_the_current_list() {
+    let found_at = |app: &RuleApp| Some(app.path.clone());
+    let older = views_with(vec![entry("editor"), entry("removed")], found_at, |_| None);
+    let views = carried_over(&[entry("player"), entry("editor")], &older);
+
+    assert_eq!(views.len(), 2);
+    assert_eq!(views[0].app.display_name, "player");
+    assert_eq!(views[0].status, SendToAppStatus::NotCheckedYet);
+    assert_eq!(views[1].app.display_name, "editor");
+    assert_eq!(
+        views[1].status,
+        SendToAppStatus::Found {
+            path: PathBuf::from("/Volumes/testdisk/editor.app")
+        }
+    );
 }

@@ -28,8 +28,8 @@ use crate::file_system::send_to::remember::rows_hold_a_folder;
 
 /// How long a right-click's "Open with" waits for the remembered apps to be found and drawn.
 /// Each is a LaunchServices lookup, or a `stat` of a saved path that can hang on a dead mount;
-/// past this the submenu goes on without them, and the answer, once it lands, serves the next
-/// right-click (`send_to/lookup.rs`).
+/// past this the submenu goes on with the apps found last time (none before the first lookup
+/// lands), and the answer, once it lands, serves the next right-click (`send_to/lookup.rs`).
 const SEND_TO_BUDGET: Duration = Duration::from_millis(250);
 
 /// The remembered apps as menu candidates, per list revision and set of installed apps.
@@ -89,15 +89,18 @@ pub struct OpenWithMenu {
 
 impl OpenWithMenu {
     /// Puts the remembered apps that are on this Mac above the candidates. Blocking, for at
-    /// most [`SEND_TO_BUDGET`]: finding each app and reading its bundle.
+    /// most [`SEND_TO_BUDGET`]: finding each app and reading its bundle. Past it, or while another
+    /// lookup is out, the apps found last time.
     pub fn with_send_to(mut self) -> Self {
         let (revision, entries) = SEND_TO.snapshot();
         let key = (revision, apps_changed_generation());
-        let found = SEND_TO_APPS.get(key, SEND_TO_BUDGET, move || {
-            send_to_candidates(entries.iter().filter_map(|entry| find_rule_app(&entry.app)).collect())
-        });
+        let found = SEND_TO_APPS
+            .get(key, SEND_TO_BUDGET, move || {
+                send_to_candidates(entries.iter().filter_map(|entry| find_rule_app(&entry.app)).collect())
+            })
+            .latest();
         if found.is_none() {
-            log::debug!(target: "send_to", "The remembered apps weren't found in {SEND_TO_BUDGET:?}; this menu goes without them");
+            log::debug!(target: "send_to", "The remembered apps weren't found in {SEND_TO_BUDGET:?}; this menu shows none");
         }
         self.add_send_to(found.unwrap_or_default());
         self

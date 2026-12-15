@@ -403,12 +403,20 @@ macOS's menu remembers, and Settings' card hides behind `openWithRules`.
   copy on `/Volumes/…` or in the Trash is passed over without touching the disk (the open rules gain this too). A saved
   path is still `stat`ed, since a copy on another disk is a deliberate fallback; that's what `lookup.rs` bounds: each
   lookup runs on its own thread, at most one at a time, cached per list revision and set of installed apps
-  (`apps_changed_generation`, 30 minutes at most). The menu waits 250 ms for the remembered apps and goes on without
-  them past it, so they never hold the candidates; Settings waits 5 s, and past it shows each app as
-  not checked yet (`SendToAppStatus::NotCheckedYet`, never "isn't installed": nothing is known). The answer, once it
-  lands, serves the next right-click or read, and a Settings read that went without asked the lookup to call back
-  (`Lookup::get_or_call_back`), so `host.rs` re-reads and sends `send-to-changed`: the card corrects itself, nothing
-  polls.
+  (`apps_changed_generation`, 30 minutes at most).
+- **Stale while it revalidates** (`lookup.rs`' `Answer`): once any lookup has landed, no caller goes without. A caller
+  that finds another lookup out (an app launched mid-right-click moved the key, or a lookup sits on a dead mount) gets
+  the last answer as `Answer::Stale` at once, one whose own lookup runs past its budget gets it then, and the fresh
+  answer serves the next call. A new key
+  still waits up to the budget first, so the right-click after a pick shows the new order (a cold five-app lookup took
+  50–85 ms against the menu's 250 ms, measured on David's laptop, 2026-12-15. The menu draws a stale list as is; Settings lays
+  it over the current entries (`host::carried_over`: a removed app stays gone, a new one reads not checked yet).
+  Only the very first lookup can leave a caller with `Answer::Pending`: the menu then shows no remembered apps, and
+  Settings shows each as not checked yet (`SendToAppStatus::NotCheckedYet`, never "isn't installed": nothing is
+  known).
+- **Settings corrects itself**: a Settings read that got a stale or no answer asked the lookup to call back
+  (`Lookup::get_or_call_back`), so when it lands `host.rs` re-reads and sends `send-to-changed`, nothing polls. At the
+  same revision the card keeps the higher `seq`, so a slow command answer can't undo the correction.
 - **What the menu draws**: the entries the lookup finds, above the candidates and without repeating one
   (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is left out of the menu and shown as missing in
   Settings, never dropped from the file: it comes back with its disk.
