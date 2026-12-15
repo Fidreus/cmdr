@@ -52,7 +52,7 @@
 //! `outage_volume_test_support_impl.rs` is the `impl Volume` that fires them.
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, VolumeError};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, Retirement, VolumeError};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -156,6 +156,14 @@ pub(crate) struct OutageVolume {
     server_copies: AtomicUsize,
     /// Which session is up: bumped each time a reconnect brings it back.
     generation: AtomicU64,
+    /// The registry let it go: [`unmount`](Self::unmount) retires it, as the
+    /// app's registry does when a share's last mount goes away.
+    retirement: Retirement,
+    /// Its reconnect stopped for good, as `cmdr-smb`'s `on_unmount` stops it,
+    /// until a successor lets it rejoin (`Volume::rejoin_as_superseded`).
+    unmounted: AtomicBool,
+    /// How many times it was let back in as a superseded volume.
+    rejoins: AtomicUsize,
     /// Which backend it stands in for: an SMB share unless a test says
     /// otherwise ([`serve_as`](Self::serve_as)).
     backend: Mutex<BackendKind>,
@@ -221,6 +229,9 @@ impl OutageVolume {
             copies_on_server: AtomicBool::new(false),
             server_copies: AtomicUsize::new(0),
             generation: AtomicU64::new(0),
+            retirement: Retirement::new(),
+            unmounted: AtomicBool::new(false),
+            rejoins: AtomicUsize::new(0),
             backend: Mutex::new(BackendKind::Smb),
             shape_is_the_inners: false,
         }
@@ -252,6 +263,22 @@ impl OutageVolume {
     /// reconnects it.
     pub(crate) fn become_reachable(&self) {
         self.reachable.store(true, Ordering::SeqCst);
+    }
+
+    /// The share's last mount went away while its session was down: the
+    /// registry retired this instance, and its own reconnect stopped for good,
+    /// as `cmdr-smb`'s `on_unmount` does. Only
+    /// [`rejoin_as_superseded`](cmdr_fs::volume::Volume::rejoin_as_superseded)
+    /// lets it dial again.
+    pub(crate) fn unmount(&self) {
+        self.go_away();
+        self.retirement.retire();
+        self.unmounted.store(true, Ordering::SeqCst);
+    }
+
+    /// How many times a successor let it rejoin.
+    pub(crate) fn rejoins(&self) -> usize {
+        self.rejoins.load(Ordering::SeqCst)
     }
 
     /// Somebody else (a pane's own backoff, a sibling task's wait) reconnected

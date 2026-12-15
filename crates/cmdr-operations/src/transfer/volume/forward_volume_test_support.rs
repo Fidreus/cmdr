@@ -111,6 +111,7 @@ macro_rules! forward_volume_methods {
             folder_metadata, clear_blockers, delete, delete_with_cancel, delete_directory, rename, rename_work,
             renames_can_copy, tally_subtree, delete_files, delete_batch_size, notify_mutation, connection_state,
             connection_generation, backend_kind, namer, sign_in_prompt, retirement, on_unmount, on_superseded,
+            rejoin_as_superseded,
             attempt_reconnect, reconnect_with_credentials, remember_sign_in, can_watch_listings,
             supports_local_fs_access, paths_are_os_visible, supports_xattrs, read_xattr_many, write_xattr,
             remove_xattr, has_trash, listing_watch_coverage, watch_listing, listing_path, supports_export,
@@ -374,6 +375,9 @@ macro_rules! forward_volume_methods {
     (@one $i:ident $w:tt, retirement) => { $crate::forward_volume_methods!(@sync $i $w, retirement() -> Option<&::cmdr_fs::volume::Retirement>); };
     (@one $i:ident $w:tt, on_unmount) => { $crate::forward_volume_methods!(@sync $i $w, on_unmount()); };
     (@one $i:ident $w:tt, on_superseded) => { $crate::forward_volume_methods!(@sync $i $w, on_superseded()); };
+    (@one $i:ident $w:tt, rejoin_as_superseded) => {
+        $crate::forward_volume_methods!(@sync $i $w, rejoin_as_superseded(successor: &dyn ::cmdr_fs::volume::Volume) -> bool);
+    };
     (@one $i:ident $w:tt, attempt_reconnect) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, attempt_reconnect() -> Result<(), ::cmdr_fs::volume::VolumeError>);
     };
