@@ -19550,6 +19550,11 @@ export type PaneContextMenuFacts = {
    *  fold reads it. ❗ The command still checks; this only spares a dead item.
    */
   canShareLink: boolean
+  /**
+   *  Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
+   *  folder rows a tab can show (not the Servers list, not the Search dialog).
+   */
+  canOpenInNewTab: boolean
 }
 
 /**

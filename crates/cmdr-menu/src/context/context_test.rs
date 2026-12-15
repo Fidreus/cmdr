@@ -93,6 +93,7 @@ const EVERY_PANE_FACT: PaneFacts = PaneFacts {
     can_tag: true,
     can_favorite: true,
     can_share_link: true,
+    can_open_in_new_tab: true,
 };
 
 fn facts<'a>(filename: &'a str, is_directory: bool, pane: PaneFacts) -> FileMenuFacts<'a> {
@@ -233,6 +234,7 @@ fn an_archive_a_rule_covers_names_the_rule_app_on_open_in_default_app() {
 const WINDOWS_AND_LINUX_FOLDER_ROW: &str = "\
 header \"Photos\"
 separator
+item open_in_new_tab menu.context.openInNewTab [own]
 submenu - menu.context.selection
   item toggle_selection menu.context.toggleSelection [own]
   item select_all_files menu.select.all [own]
@@ -326,6 +328,7 @@ fn the_default_pane_offers_nothing_gated() {
         "slot Services",
         "favorites_add_context",
         "show_search_result",
+        "open_in_new_tab",
     ] {
         assert!(!rendered.contains(absent), "{absent} in\n{rendered}");
     }
@@ -774,6 +777,7 @@ fn a_folder_offers_open_with_on_macos_only() {
         rendered.starts_with(
             "header \"Photos · 2.1 MB\"\n\
              separator\n\
+             item open_in_new_tab menu.context.openInNewTab [own]\n\
              slot OpenWith\n\
              submenu - menu.context.selection\n"
         ),
@@ -960,4 +964,21 @@ fn truncate_handles_a_budget_smaller_than_the_extension() {
     assert!(truncated.contains('\u{2026}'));
     assert_eq!(truncate_for_menu_label("anything.txt", 1), "\u{2026}");
     assert_eq!(truncate_for_menu_label("anything.txt", 0), "");
+}
+
+/// A folder row opens in a new tab of its pane (#160), first, where a file's Open sits; a file row
+/// never offers it, and the pick runs the palette's command on the cursor row.
+#[test]
+fn a_folder_row_opens_in_a_new_tab() {
+    let folder = render(&file_menu(&facts("Photos", true, EVERY_PANE_FACT), Platform::Linux));
+    assert!(
+        folder.contains("separator\nitem open_in_new_tab menu.context.openInNewTab [own]\nsubmenu"),
+        "{folder}"
+    );
+    let file = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::Linux));
+    assert!(!file.contains("open_in_new_tab"), "{file}");
+    assert_eq!(
+        menu_id_to_command("open_in_new_tab"),
+        Some(("nav.openInNewTab", crate::ids::CommandScope::FileScoped))
+    );
 }

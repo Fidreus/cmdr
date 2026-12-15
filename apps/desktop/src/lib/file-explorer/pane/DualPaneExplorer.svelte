@@ -43,6 +43,7 @@
     import TabBar from '../tabs/TabBar.svelte'
     import TabDragOverlay from '../tabs/TabDragOverlay.svelte'
     import { createTabDragController } from '../tabs/tab-drag-controller.svelte'
+    import { openLocationInNewTab, type FolderTabRequest } from '../tabs/open-folder-in-tab'
     import {
         getActiveTab,
         getAllTabs,
@@ -1078,6 +1079,11 @@
         await paneCommands.openItemUnderCursorInDefaultApp()
     }
 
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.openInNewTab` handler
+    export async function openFolderUnderCursorInNewTab(): Promise<void> {
+        await paneCommands.openFolderUnderCursorInNewTab()
+    }
+
     /**
      * Set sort column for a specific pane (or focused pane if not specified).
      * Used by command palette.
@@ -1542,6 +1548,7 @@
                             exact,
                         })
                     }}
+                    onOpenInNewTab={(request: FolderTabRequest) => openLocationInNewTab({ pane: paneId, getTabMgr, ...request })}
                     onGoToLocation={(location: Location) => {
                         // A search-results row opening a real entry: `{ location }` routes
                         // itself (cross-volume → switch arm), landing on the entry's real

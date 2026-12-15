@@ -12,8 +12,9 @@ tabs.
 - **`tab-drag-controller.svelte.ts`**, **`tab-drop-slot.ts`**, **`TabDragOverlay.svelte`**: drag a tab to reorder it or
   move it to the other pane (controller, pure slot math, ghost + landing line)
 - **`tab-label.ts`**: `tabLabelFor(tab, volume)`, the tab title (a share list's is its server's name)
-- **`tab-analytics.ts`**: the event vocabulary. Emitted from `tab-operations.ts`, ❌ never from the pure state manager
-  (unit tests drive it directly).
+- **`open-folder-in-tab.ts`**: a folder row in a new tab; DETAILS § Opening a folder
+- **`tab-analytics.ts`**: the event vocabulary, emitted from the operations modules, ❌ never from the pure state
+  manager (unit tests drive it directly).
 
 Architecture, decision rationale, persistence, and closed-tab-history detail: `DETAILS.md`.
 
@@ -29,13 +30,13 @@ Architecture, decision rationale, persistence, and closed-tab-history detail: `D
   `tab-operations.ts::moveTabToPane`. ❌ Don't re-decide a rule in the controller or in Rust.
 - **A tab drag is pointer events on `window`, ❌ never HTML5 drag and drop**: Tauri's file-drop handler owns that. The
   click after a drop is swallowed, or a drag would switch tabs.
-- **Ctrl+Tab cycling uses a leading-edge debounce (50ms)**, so rapid cycling doesn't mount/destroy many FilePanes.
+- **Ctrl+Tab cycling has a 50 ms leading-edge debounce**, so rapid cycling doesn't churn FilePanes.
 - **Pinned-tab navigation auto-creates a new tab instead of navigating in-place** (pinning preserves a location). It
   falls back to in-place only at the 10-tab cap.
 - **Tab context menu must use the async event path, not a synchronous channel.** Tauri 2's `Menu::popup()` returns
   before `on_menu_event` fires, so a `mpsc::channel` with timeout always loses the race.
-- **`getActiveTab` silently falls back to the first tab when `activeTabId` is stale** (after close or restore). Throwing
-  would crash the UI; auto-correcting keeps the pane usable.
+- **`getActiveTab` silently falls back to the first tab on a stale `activeTabId`** (after close or restore): throwing
+  would crash the UI.
 - **Closed-tab history (Cmd+Shift+T) transfers search-results snapshot refs on close, releases on eviction.** The
   recording closes keep the refs on the stack entry so a reopen works; eviction (cap overflow, `trimClosedStack`) is the
   decrement. The non-recording `closeTab` / `closeOtherTabs` release at once. A move carries its refs along untouched.

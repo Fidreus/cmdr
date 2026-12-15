@@ -18,8 +18,8 @@
 
 import { trackEvent } from '#lib/tauri-commands/index.js'
 
-/** How a tab came to exist. */
-export type TabOpenSource = 'new' | 'reopened'
+/** How a tab came to exist. `folder`: a folder row opened in a new tab (its right-click menu, a middle click). */
+export type TabOpenSource = 'new' | 'reopened' | 'folder'
 
 /** How a tab (or a set of them) was asked to close. */
 export type TabCloseSource = 'single' | 'others'

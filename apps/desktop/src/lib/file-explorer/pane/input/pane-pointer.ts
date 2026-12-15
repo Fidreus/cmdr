@@ -198,6 +198,8 @@ export function createPanePointer(deps: PanePointerDeps): PanePointer {
         canFavorite: paneFolderCanBeFavorited(volumeId, entry.path),
         // A FILE on a volume that mints links (S3), not inside an archive.
         canShareLink: rowCanShareLink(volumeId, entry),
+        // The row opens in a new tab of this pane (`../../tabs/open-folder-in-tab.ts` decides which rows can).
+        canOpenInNewTab: volumeId !== 'network',
       },
       { countText: contextMenuCountText(paths.length), sizeText: contextMenuSizeText(sizeBytes) },
       boundShortcuts(),

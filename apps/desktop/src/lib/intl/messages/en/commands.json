@@ -573,6 +573,14 @@
   "@commands.navBrowseInside.description": {
     "description": "Help text for the “Browse inside” command (commands.navBrowseInside.label) in the command palette and keyboard-shortcuts list. “Enter” is the Return/Enter key; “whatever Enter is set to do” refers to the Settings > Behavior > Opening files choice of what Enter does on an archive."
   },
+  "commands.navOpenInNewTab.label": "Open in new tab",
+  "@commands.navOpenInNewTab.label": {
+    "description": "Command name (an action, imperative) that opens the folder under the cursor in a new tab of the same pane and switches to that tab. Appears in the command palette, the keyboard-shortcuts list, and the right-click menu on a folder. Keep it short."
+  },
+  "commands.navOpenInNewTab.description": "Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.",
+  "@commands.navOpenInNewTab.description": {
+    "description": "Help text for the “Open in new tab” command (commands.navOpenInNewTab.label) in the command palette and keyboard-shortcuts list. “A middle click” is pressing the mouse's middle button (or scroll wheel) on a folder row; “in the background” means the new tab opens without switching to it."
+  },
   "commands.navOpenInDefaultApp.label": "Open in app",
   "@commands.navOpenInDefaultApp.label": {
     "description": "Command name (an action, imperative) that opens the item under the cursor in its app, even for an archive that Enter would step into. \"Its app\" is the app the user's own Cmdr rule names for that file type, else the one the operating system picks, so the name says neither \"default\" nor a specific app. Appears in the command palette and the keyboard-shortcuts list. Keep it short. Make it differ from your Open With submenu's label (menu.context.openWith), and don't let \"app\" read as \"inside Cmdr\".",

@@ -105,6 +105,7 @@
     import { type CanonicalPath, parentOf, toCanonical } from '#lib/path/canonical.js'
     import { getVolumes as getStoreVolumes } from '#lib/stores/volume-store.svelte.js'
     import type { UnreachableState } from '../tabs/tab-types'
+    import { folderTabLocation, type FolderTabRequest } from '../tabs/open-folder-in-tab'
     import {
         getSpaceCalculatesFolderSize,
         getTypeToJumpMode,
@@ -175,6 +176,8 @@
          * no `volumePath` (the switch arm resolves it via `getVolumePathById`).
          */
         onGoToLocation?: (location: Location) => void
+        /** Open a folder row in a new tab of this pane (its right-click menu, a middle click; #160). */
+        onOpenInNewTab?: (request: FolderTabRequest) => void
         onSortChange?: (column: SortColumn) => void
         /** Opens the header's Sort by popup over this pane: at `anchor`, or at the pointer when `null`. */
         onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
@@ -242,6 +245,7 @@
         onCursorReading,
         onVolumeChange,
         onGoToLocation,
+        onOpenInNewTab,
         onSortChange,
         onSortMenu,
         onRequestFocus,
@@ -1768,6 +1772,25 @@
         if (entry) await activation.openInDefaultApp(entry)
     }
 
+    /**
+     * Open a folder row in a new tab of this pane: in front for the right-click menu (the cursor
+     * row, `nav.openInNewTab`), behind for a middle click. Anything that isn't a folder a tab can
+     * show does nothing (`folderTabLocation`).
+     */
+    async function openFolderInNewTab(entry: FileEntry, background: boolean): Promise<void> {
+        const location = await folderTabLocation(entry, { volumeId, isSearchResults: isSearchResultsView })
+        if (!location) return
+        onOpenInNewTab?.({ location, background, cursorFilename: background ? null : entry.name })
+    }
+
+    /** The cursor's folder in a new tab, switched to (the palette and the right-click menu). */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function openCursorFolderInNewTab(): Promise<void> {
+        if (!isSearchResultsView && trailing.isUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await openFolderInNewTab(entry, false)
+    }
+
     /** What opening the cursor's entry would do. */
     export function describeCursorItem(): CursorItemDescription | null {
         const entry = entryForTool()
@@ -2281,6 +2304,7 @@
                 onCursorRowLanded={locationAnnouncer.cursorRowLanded}
                 selectedIndices={selection.selectedIndices}
                 onNavigate={(entry: FileEntry) => { void handleNavigate(entry) }}
+                onMiddleClick={(entry: FileEntry) => void openFolderInNewTab(entry, true)}
                 onSelect={({ index, shiftKey, toggle }: SelectPayload) => {
                     // Reuse the regular pane's click semantics so shift-range
                     // and cmd-toggle behave identically. The snapshot pane has
@@ -2367,6 +2391,7 @@
                 onSelect={handleSelect}
                 onNavigate={handleNavigate}
                 onContextMenu={handleContextMenu}
+                onMiddleClick={(entry: FileEntry) => void openFolderInNewTab(entry, true)}
                 onSyncStatusRequest={overlays.fetchSyncStatusForPaths}
                 onIndexStatusRequest={overlays.fetchIndexStatusForPaths}
                 onFolderCoverageRequest={overlays.fetchFolderCoverageForPaths}
@@ -2425,6 +2450,7 @@
                 onSelect={handleSelect}
                 onNavigate={handleNavigate}
                 onContextMenu={handleContextMenu}
+                onMiddleClick={(entry: FileEntry) => void openFolderInNewTab(entry, true)}
                 onSyncStatusRequest={overlays.fetchSyncStatusForPaths}
                 onIndexStatusRequest={overlays.fetchIndexStatusForPaths}
                 onFolderCoverageRequest={overlays.fetchFolderCoverageForPaths}

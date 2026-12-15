@@ -150,6 +150,8 @@
         onSelect: (args: SelectPayload) => void
         onNavigate: (entry: FileEntry) => void
         onContextMenu?: (entry: FileEntry) => void
+        /** A middle click on a row (opens a folder in a background tab). */
+        onMiddleClick?: (entry: FileEntry) => void
         onSyncStatusRequest?: (paths: string[]) => void
         onIndexStatusRequest?: (paths: string[]) => void
         onFolderCoverageRequest?: (folderPaths: string[]) => void
@@ -214,6 +216,7 @@
         onSelect,
         onNavigate,
         onContextMenu,
+        onMiddleClick,
         onSyncStatusRequest,
         onIndexStatusRequest,
         onFolderCoverageRequest,
@@ -1212,6 +1215,11 @@
                                     rowActivation.onPointerDown(e, globalIndex)
                                 }}
                                 onmousedown={(e: MouseEvent) => {
+                                    if (e.button === 1) {
+                                        e.preventDefault()
+                                        onMiddleClick?.(file)
+                                        return
+                                    }
                                     handleMouseDown(e, globalIndex)
                                 }}
                                 onclick={() => {

@@ -195,6 +195,8 @@ export interface ExplorerAPI {
   browseInsideItemUnderCursor: () => Promise<void>
   /** Open the focused pane's cursor entry in its default app (⇧⏎'s command). */
   openItemUnderCursorInDefaultApp: () => Promise<void>
+  /** Open the focused pane's cursor folder in a new tab there (`nav.openInNewTab`). */
+  openFolderUnderCursorInNewTab: () => Promise<void>
   setSortColumn: (
     column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added',
     pane?: 'left' | 'right',

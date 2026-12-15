@@ -270,6 +270,11 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     await access.getPaneRef(access.getFocusedPane())?.openCursorItemInDefaultApp()
   }
 
+  /** Open the focused pane's cursor folder in a new tab there (the palette and the right-click menu). */
+  async function openFolderUnderCursorInNewTab(): Promise<void> {
+    await access.getPaneRef(access.getFocusedPane())?.openCursorFolderInNewTab()
+  }
+
   /**
    * Get the focused pane identifier.
    * Used by MCP context tools.
@@ -668,6 +673,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     openContextMenuAtCursor,
     browseInsideItemUnderCursor,
     openItemUnderCursorInDefaultApp,
+    openFolderUnderCursorInNewTab,
     getFocusedPane,
     routePanelKey,
     handleSelectionAction,

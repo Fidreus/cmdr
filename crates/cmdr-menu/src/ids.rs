@@ -67,6 +67,8 @@ pub const OPEN_ID: &str = "open";
 pub const BROWSE_INSIDE_ID: &str = "browse_inside";
 /// The file context menu's "Open in default app", beside Open on an archive. No menu-bar twin.
 pub const OPEN_IN_DEFAULT_APP_ID: &str = "open_in_default_app";
+/// The file context menu's "Open in new tab", first on a folder row. No menu-bar twin.
+pub const OPEN_IN_NEW_TAB_ID: &str = "open_in_new_tab";
 pub const EDIT_ID: &str = "edit";
 pub const FILE_VIEW_ID: &str = "file_view";
 pub const FILE_COMPARE_BY_CONTENT_ID: &str = "file_compare_by_content";
@@ -473,6 +475,7 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         OPEN_ID => Some(("nav.open", CommandScope::FileScoped)),
         BROWSE_INSIDE_ID => Some(("nav.browseInside", CommandScope::FileScoped)),
         OPEN_IN_DEFAULT_APP_ID => Some(("nav.openInDefaultApp", CommandScope::FileScoped)),
+        OPEN_IN_NEW_TAB_ID => Some(("nav.openInNewTab", CommandScope::FileScoped)),
         RENAME_ID => Some(("file.rename", CommandScope::FileScoped)),
         MULTI_RENAME_ID => Some(("file.multiRename", CommandScope::FileScoped)),
         SYNCHRONIZE_FOLDERS_ID => Some(("file.synchronizeFolders", CommandScope::FileScoped)),

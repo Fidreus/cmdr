@@ -305,6 +305,8 @@ export interface FilePaneAPI {
   browseInsideCursorItem(): Promise<void>
   /** Open the cursor's entry in its default app (⇧⏎). No-op with nothing under the cursor. */
   openCursorItemInDefaultApp(): Promise<void>
+  /** Open the cursor's folder in a new tab of this pane and switch to it. No-op on anything but a folder. */
+  openCursorFolderInNewTab(): Promise<void>
   toggleSelectionAtCursor(): void
   toggleSelectionAndMoveDownAtCursor(): void
   selectRange(startIndex: number, endIndex: number): void

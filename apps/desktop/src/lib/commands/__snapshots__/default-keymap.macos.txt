@@ -82,6 +82,7 @@ nav.down	↓
 nav.open	Enter
 nav.browseInside	⌘↓, ⌃PageDown
 nav.openInDefaultApp	⇧Enter
+nav.openInNewTab	
 nav.parent	Backspace, ⌘↑
 nav.home	⌥↑, Home
 nav.end	⌥↓, End

@@ -468,6 +468,14 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
+  "commands.navOpenInNewTab.label": "Open in new tab",
+  "@commands.navOpenInNewTab.label": {
+    "sourceHash": "e0af5c0"
+  },
+  "commands.navOpenInNewTab.description": "Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.",
+  "@commands.navOpenInNewTab.description": {
+    "sourceHash": "6bb574c"
+  },
   "commands.navOpenInDefaultApp.label": "Otevřít v přiřazené aplikaci",
   "@commands.navOpenInDefaultApp.label": {
     "sourceHash": "7100b12"

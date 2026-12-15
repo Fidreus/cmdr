@@ -143,6 +143,12 @@ export interface PaneContextMenuFacts {
    * link (`canShareLinks`, S3 today). Omitting it hides the item.
    */
   canShareLink?: boolean
+  /**
+   * Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
+   * folder rows a tab can show. The Servers list says no (a row there dials a server), and so
+   * does a surface with no pane of its own. Omitting it hides the item.
+   */
+  canOpenInNewTab?: boolean
 }
 
 /**
@@ -199,6 +205,7 @@ function paneFactsForIpc(pane: PaneContextMenuFacts): Required<PaneContextMenuFa
     canTag: pane.canTag ?? false,
     canFavorite: pane.canFavorite ?? false,
     canShareLink: pane.canShareLink ?? false,
+    canOpenInNewTab: pane.canOpenInNewTab ?? false,
   }
 }
 

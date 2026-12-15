@@ -55,6 +55,8 @@
         selectedIndices?: SelectionReader
         /** Called when the user activates a row (Enter / double-click). */
         onNavigate: (entry: FileEntry) => void
+        /** A middle click on a row (opens a folder in a background tab). */
+        onMiddleClick?: (entry: FileEntry) => void
         /**
          * Called when the user clicks / shift-clicks / cmd-clicks a row. Mirrors
          * `FullList`'s signature so the host pane can route to selection state.
@@ -76,6 +78,7 @@
         isFocused = false,
         selectedIndices = new Set<number>(),
         onNavigate,
+        onMiddleClick,
         onSelect,
         onVisibleRangeChange,
         listLabel,
@@ -258,6 +261,7 @@
         }}
         {onSelect}
         {onNavigate}
+        {onMiddleClick}
         {onVisibleRangeChange}
         {listLabel}
         {onCursorRowLanded}
@@ -292,7 +296,12 @@
                 entry.isDirectory,
                 paths,
                 // Every snapshot row is a real file, so Share and the tag colors work on it.
-                { restrictDestinationActions: !caps.canWrite, canShowInFolder: true, ...SEARCH_HIT_MENU_FACTS },
+                {
+                    restrictDestinationActions: !caps.canWrite,
+                    canShowInFolder: true,
+                    canOpenInNewTab: true,
+                    ...SEARCH_HIT_MENU_FACTS,
+                },
                 {
                     countText: contextMenuCountText(paths.length),
                     sizeText: contextMenuSizeText(contextMenuSizeBytes(targets)),

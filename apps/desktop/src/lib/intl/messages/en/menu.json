@@ -557,6 +557,10 @@
   "@menu.context.browseInside": {
     "description": "VERB (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .zip or .docx): steps inside it and lists its contents like a folder, whatever the Enter key is set to do. Same words as the command (commands.navBrowseInside.label)."
   },
+  "menu.context.openInNewTab": "Open in new tab",
+  "@menu.context.openInNewTab": {
+    "description": "VERB (imperative). A right-click menu item, first in the menu, shown only on a folder: opens that folder in a new tab of the same pane and switches to it. Same words as the command (commands.navOpenInNewTab.label)."
+  },
   "menu.context.openInDefaultApp": "Open in default app",
   "@menu.context.openInDefaultApp": {
     "description": "VERB (imperative). A right-click menu item, right under Open, shown only on an archive or document package (like a .zip or .docx) that none of the user's own Cmdr rules covers: opens it in the app the system uses for that kind of file, whatever the Enter key is set to do. When a rule covers the type, menu.context.openInRuleApp names the rule's app in its place."

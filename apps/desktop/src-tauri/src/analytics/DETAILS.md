@@ -325,7 +325,7 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   shape should be refused. Never the folder or a name.
 - `tab_opened` / `tab_closed` / `tab_switched` / `tab_pin_toggled` / `tab_moved` (frontend,
   `file-explorer/tabs/tab-analytics.ts`, called from `file-explorer/tabs/tab-operations.ts`): `source` (`new` /
-  `reopened`, or `single` / `others` on a close), `outcome` (`opened` / `atCap` / `nothingToReopen`; `closed` /
+  `reopened` / `folder`, or `single` / `others` on a close), `outcome` (`opened` / `atCap` / `nothingToReopen`; `closed` /
   `cancelled` / `lastTab`), `open_tabs`, a `pinned` bool on the close and the pin toggle, and `method` (`cycle` /
   `pick`) on the switch. A move (a tab drag, or the MCP `tab` tool) carries `scope` (`samePane` / `otherPane`),
   `outcome` (`moved`, or the refusal: `pinned` / `onlyTab` / `atCap`), and the `open_tabs` of the pane the tab was

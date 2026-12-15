@@ -50,6 +50,7 @@ function dblclick(row: HTMLElement): void {
 /** The props both views share that these specs set. */
 interface RowProps {
   onNavigate?: (entry: FileEntry) => void
+  onMiddleClick?: (entry: FileEntry) => void
   onSelect?: (args: SelectPayload) => void
 }
 
@@ -126,5 +127,27 @@ describe.each(views)('$name row activation', ({ mount }) => {
     click(row, 2)
     dblclick(row)
     expect(opened).toEqual(['alpha'])
+  })
+})
+
+describe.each(views)('$name middle click', ({ mount }) => {
+  it('hands the row to the middle-click handler, and neither selects nor opens it', async () => {
+    const middle: string[] = []
+    const opened: string[] = []
+    const selected: number[] = []
+    const list = await mount({
+      onMiddleClick: (entry) => middle.push(entry.name),
+      onNavigate: (entry) => opened.push(entry.name),
+      onSelect: ({ index }) => selected.push(index),
+    })
+    const row = list.rows().find((r) => r.dataset.filename === 'alpha')
+    if (!row) throw new Error('no row rendered for alpha')
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 })
+    row.dispatchEvent(event)
+    expect(middle).toEqual(['alpha'])
+    expect(opened).toEqual([])
+    expect(selected).toEqual([])
+    // No autoscroll cursor: the press is ours.
+    expect(event.defaultPrevented).toBe(true)
   })
 })

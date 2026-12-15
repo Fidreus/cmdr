@@ -63,6 +63,16 @@ export const fileListCommands: CommandSource[] = [
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
   {
+    id: 'nav.openInNewTab',
+    nameKey: 'commands.navOpenInNewTab.label',
+    descriptionKey: 'commands.navOpenInNewTab.description',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    // No default key: a middle click on a folder and the folder's right-click menu are its gestures.
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
     id: 'nav.parent',
     nameKey: 'commands.navParent.label',
     scope: 'Main window/File list',
