@@ -20,6 +20,7 @@
     import Spinner from '#lib/ui/Spinner.svelte'
     import type { createViewerSearch } from './viewer-search.svelte'
     import type { createViewerByteSearch } from './viewer-byte-search.svelte'
+    import { attachHexQueryFormatting } from './hex-query-format'
 
     interface Props {
         /** The page's search composable: the query, its matches and status, and the actions. */
@@ -29,6 +30,16 @@
     }
 
     const { search, onFocusChange }: Props = $props()
+
+    // A hex query reads like the Hex view as it's typed (`50 4B 03 04`); a text query stays as typed.
+    $effect(() => {
+        const input = search.searchInputRef
+        if (!input || search.kind !== 'bytes' || !search.hexInput) return
+        const bytes = search
+        return attachHexQueryFormatting(input, (text) => {
+            bytes.searchQuery = text
+        })
+    })
 
     const position = $derived(
         tString('viewer.search.matchPosition', {
