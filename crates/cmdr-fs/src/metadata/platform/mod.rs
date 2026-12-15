@@ -40,6 +40,8 @@ const _: fn() -> u32 = probe_umask;
 const _: fn(&OsString) -> bool = carries_xattr;
 const _: fn(&File) -> Vec<Xattr> = local_xattrs;
 const _: fn(&File) -> Vec<Xattr> = local_xattr_names;
+const _: fn(&File) -> (Vec<Xattr>, Option<u64>) = local_xattrs_leaving_large_fork;
+const _: fn(&File, u64, StagedItem<'_>) -> ClassOutcome = stream_fork;
 const _: fn(&Path) -> Vec<Xattr> = xattrs_at;
 const _: fn(StagedItem<'_>, &[Xattr]) -> ClassOutcome = write_xattrs;
 const _: fn(&Path) -> Option<Acl> = read_acl;
@@ -85,6 +87,10 @@ pub(super) use imp::folder_acls;
 pub(super) use imp::local_xattr_names;
 /// The xattrs worth carrying off the open `file`. A file with none costs one `flistxattr`.
 pub(super) use imp::local_xattrs;
+/// [`local_xattrs`], except a resource fork past
+/// [`FORK_STREAM_THRESHOLD`](super::FORK_STREAM_THRESHOLD), whose length answers in its place
+/// (macOS; never one elsewhere). Only a file with a fork pays the call measuring it.
+pub(super) use imp::local_xattrs_leaving_large_fork;
 /// A local item's permission bits (`0o7777`), off the stat the caller holds.
 pub(super) use imp::mode_of;
 /// Opens the folder holding `child` for one removal (`blockers.rs`).
@@ -100,6 +106,10 @@ pub(super) use imp::removal_lock_given_acl;
 pub(super) use imp::removal_lock_of;
 /// Birth, mtime, and atime in one call.
 pub(super) use imp::set_dates;
+/// A resource fork of `len` bytes from the open source onto the staged item, chunk by chunk:
+/// one xattr, `Refused` if any chunk was (macOS; `NotApplicable` elsewhere, where no fork is
+/// ever left at a source).
+pub(super) use imp::stream_fork;
 /// The ACL onto the landed item.
 pub(super) use imp::write_acl;
 /// `chmod` by path. Only ever a folder, which isn't a link, so following one can't reach
@@ -111,6 +121,10 @@ pub(super) use imp::write_mode_staged;
 pub(super) use imp::write_xattrs;
 /// The xattrs a copy carries off the item at `path` itself, never following a link.
 pub(super) use imp::xattrs_at;
+
+/// macOS: the most of a fork one streamed chunk held, for the cells that bound it.
+#[cfg(all(test, target_os = "macos"))]
+pub(super) use imp::largest_fork_chunk_on_this_thread;
 
 /// macOS: a removal lock's verdict from a raw flags word, for the cells that pin it.
 #[cfg(all(test, target_os = "macos"))]

@@ -32,16 +32,14 @@ pub struct CarriedMetadata {
 }
 
 impl CarriedMetadata {
-    /// What the local file `file` carries, read off the handle the copy already
-    /// holds and the `meta` its `fstat` returned: no path lookup, and no call at
-    /// all for a class the stat already answers. A file with no xattrs costs one
-    /// `flistxattr`.
-    pub fn of_local_file(file: &File, meta: &Metadata) -> Self {
-        Self::of_local_file_wanting(file, meta, MetadataClasses::ALL)
-    }
-
-    /// [`Self::of_local_file`], restricted to `wanted`: the xattrs (the only
-    /// class that costs a call) are read only when wanted.
+    /// What the local file `file` carries, restricted to `wanted`, read off the
+    /// handle the copy already holds and the `meta` its `fstat` returned: no path
+    /// lookup, and no call at all for a class the stat already answers. The
+    /// xattrs (the only class that costs a call) are read only when wanted, each
+    /// whole, a resource fork included: for a destination that needs their bytes
+    /// in hand. A copy onto local disk reads with [`super::LocalCarried::read`],
+    /// which leaves a large fork at the source to stream. A file with no xattrs
+    /// costs one `flistxattr`.
     pub fn of_local_file_wanting(file: &File, meta: &Metadata, wanted: MetadataClasses) -> Self {
         let xattrs = if wanted.contains(MetadataClasses::XATTRS) {
             platform::local_xattrs(file)

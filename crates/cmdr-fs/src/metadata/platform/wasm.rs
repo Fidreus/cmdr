@@ -34,6 +34,16 @@ pub(crate) fn carries_xattr(name: &OsString) -> bool {
     name.as_encoded_bytes().starts_with(b"user.")
 }
 
+/// No resource forks here: every xattr is read whole.
+pub(crate) fn local_xattrs_leaving_large_fork(file: &File) -> (Vec<Xattr>, Option<u64>) {
+    (local_xattrs(file), None)
+}
+
+/// Never reached: no source here leaves a fork behind.
+pub(crate) fn stream_fork(_source: &File, _len: u64, _item: StagedItem<'_>) -> ClassOutcome {
+    ClassOutcome::NotApplicable
+}
+
 pub(crate) fn local_xattrs(_file: &File) -> Vec<Xattr> {
     Vec::new()
 }

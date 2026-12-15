@@ -1851,8 +1851,9 @@ unquarantined zip, the sequential `.tar.gz`, a cancelled extract, and a move-out
 **The rule: the source REPORTS what its file carries on the read stream, the destination WRITES the classes it can
 store.** This is the canonical home of the contract, for every engine: the trait docs, the conformance assertions, the
 backend docs, and the code comments that cite an invariant by number point here. Local → local copies keep everything on
-their own path (`chunked_copy.rs`, copyfile/clonefile, `cmdr_fs::metadata`); their folders are below. The invariants,
-what each pair keeps, and the decisions behind both close this section. Measured evidence:
+their own path (`chunked_copy.rs`, copyfile/clonefile, `cmdr_fs::metadata`), which streams a resource fork too large to
+hold (`crates/cmdr-fs/DETAILS.md` § "`metadata`: what a copy keeps, and when it goes on"); their folders are below. The
+invariants, what each pair keeps, and the decisions behind both close this section. Measured evidence:
 `docs/notes/transfer-metadata-experiments-2026-10-11.md`. Moving a Locked item asks first and unlocks only with consent:
 `crates/cmdr-operations/DETAILS.md` § "Moving Locked items".
 

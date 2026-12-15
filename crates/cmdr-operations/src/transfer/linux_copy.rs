@@ -12,7 +12,7 @@ use std::os::unix::io::AsRawFd;
 use std::path::Path;
 
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, StagedItem, StagedTimes, apply_staged};
+use cmdr_fs::metadata::{LocalCarried, StagedItem, StagedTimes, apply_staged_local};
 
 use super::super::error_classification::classify_copy_io_error;
 use super::super::types::WriteOperationError;
@@ -123,17 +123,17 @@ pub(crate) fn copy_single_file_linux(
     }
 
     // `copy_file_range` moves data only. The `user.*` xattrs, the mode, and the
-    // dates go on through the fd (`cmdr_fs::metadata::apply_staged`), best
+    // dates go on through the fd (`cmdr_fs::metadata::apply_staged_local`), best
     // effort. The mtime is load-bearing beyond display: Phase 3 of
     // `move_with_staging` compares the staged copy's mtime against the dest for
     // `OverwriteOlder`, so a freshly-stamped staged file would look newer and
     // wrongly overwrite. Linux can't set a birth time.
-    let carried = CarriedMetadata::of_local_file(&src_file, &src_metadata);
+    let carried = LocalCarried::read(&src_file, &src_metadata);
     let times = StagedTimes {
         modified: src_metadata.modified().ok(),
         accessed: src_metadata.accessed().ok(),
     };
-    let report = apply_staged(StagedItem::File(&dst_file), &carried, times);
+    let report = apply_staged_local(StagedItem::File(&dst_file), &carried, times);
     if report.any_refused() {
         log::warn!(
             "linux_copy: {} took only some of the metadata of {}: {report:?}",

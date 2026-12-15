@@ -337,6 +337,46 @@ pub fn mode(path: &Path) -> u32 {
     lstat(path).permissions().mode() & 0o7777
 }
 
+/// `path`'s own resource fork, whole: measured, then read in one call of exactly its length.
+/// ❗ Never `xattr::get`: it hands back only the first 4 KiB of a larger fork (`read_fork` in
+/// `metadata/platform/macos.rs`).
+pub fn resource_fork(path: &Path) -> Vec<u8> {
+    let c_path = CString::new(path.as_os_str().as_bytes()).expect("fixture: a path holds no NUL");
+    let name = c"com.apple.ResourceFork";
+    // SAFETY: a null buffer with size 0 asks only for the length; both strings are
+    // NUL-terminated and live for the call.
+    let len = unsafe {
+        libc::getxattr(
+            c_path.as_ptr(),
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            0,
+            0,
+            libc::XATTR_NOFOLLOW,
+        )
+    };
+    let len = usize::try_from(len).unwrap_or_else(|_| panic!("measure the fork of {}", path.display()));
+    let mut value = vec![0u8; len];
+    // SAFETY: `value` is a live, writable buffer of `len` bytes; both strings are NUL-terminated.
+    let read = unsafe {
+        libc::getxattr(
+            c_path.as_ptr(),
+            name.as_ptr(),
+            value.as_mut_ptr().cast(),
+            len,
+            0,
+            libc::XATTR_NOFOLLOW,
+        )
+    };
+    assert_eq!(
+        usize::try_from(read).ok(),
+        Some(len),
+        "read the whole fork of {}",
+        path.display()
+    );
+    value
+}
+
 /// Every xattr on `path` with its value, sorted by name, minus
 /// [`PROVENANCE_XATTR`] (macOS adds it to whatever a process writes).
 pub fn xattrs(path: &Path) -> Vec<(String, Vec<u8>)> {
@@ -347,9 +387,13 @@ pub fn xattrs(path: &Path) -> Vec<(String, Vec<u8>)> {
             if name == PROVENANCE_XATTR {
                 return None;
             }
-            let value = xattr::get(path, &name)
-                .unwrap_or_else(|e| panic!("read {name} of {}: {e}", path.display()))
-                .unwrap_or_default();
+            let value = if name == RESOURCE_FORK_XATTR {
+                resource_fork(path)
+            } else {
+                xattr::get(path, &name)
+                    .unwrap_or_else(|e| panic!("read {name} of {}: {e}", path.display()))
+                    .unwrap_or_default()
+            };
             Some((name, value))
         })
         .collect();
