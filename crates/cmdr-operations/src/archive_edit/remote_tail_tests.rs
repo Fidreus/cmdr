@@ -16,8 +16,8 @@ use std::time::Duration;
 use super::super::super::state::{OperationIntent, WriteOperationState};
 use super::super::super::testing::TestOperations;
 use super::super::remote::pull_apply_upload_swap;
+use super::RemoteCommitProgress;
 use super::{LandedNote, RemoteCommit};
-use crate::archive_edit::remote::RemoteCommitProgress;
 use cmdr_archive::mutator::{self, AddEntry, AddSource, Changeset, MutationHooks, TailRewrite};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 

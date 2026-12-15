@@ -22,7 +22,17 @@ use std::sync::{Arc, Mutex};
 
 use super::super::state::WriteOperationState;
 use super::super::transfer::StagedWrite;
-use super::remote::{RemoteCommitProgress, RemoteProgressObserver};
+
+/// What a remote commit reports while it uploads: bytes as they cross the
+/// network, then the final swap. Lives with [`RemoteCommit`], which carries
+/// the observer, so the commit vocabulary has one home.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum RemoteCommitProgress {
+    Transferring { bytes_done: u64, bytes_total: u64 },
+    Finishing,
+}
+
+pub(crate) type RemoteProgressObserver = Arc<dyn Fn(RemoteCommitProgress) + Send + Sync>;
 
 /// How a remote edit commits, from the op's [`MutatorHooks`](super::engine::MutatorHooks):
 /// where the upload reports its progress, and the note the mutator leaves

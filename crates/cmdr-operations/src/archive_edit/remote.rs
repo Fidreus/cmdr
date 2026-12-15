@@ -60,20 +60,14 @@ use super::super::transfer::volume_outage::{OutageEnd, StartedOn, lost_connectio
 use super::super::types::WriteOperationError;
 use super::edit_error::EditError;
 use super::outage_wait::{Next, StepError, landing_failure, rerun_through_outages, wait_out};
-use super::remote_tail::{RemoteCommit, TailJob, TailUpload, can_commit_lean, upload_tail};
+use super::remote_tail::{
+    RemoteCommit, RemoteCommitProgress, RemoteProgressObserver, TailJob, TailUpload, can_commit_lean, upload_tail,
+};
 use cmdr_archive::mutator::TailRewrite;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::types::NotRollbackableReason;
-
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum RemoteCommitProgress {
-    Transferring { bytes_done: u64, bytes_total: u64 },
-    Finishing,
-}
-
-pub(crate) type RemoteProgressObserver = Arc<dyn Fn(RemoteCommitProgress) + Send + Sync>;
 
 /// `foo.zip` uploads as the same-directory sibling `foo.zip.cmdr-tmp-<uuid>`, the
 /// app-wide scratch name (shortened when it wouldn't fit), minted by the staged

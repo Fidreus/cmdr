@@ -24,8 +24,8 @@ use super::super::types::{
     WriteOperationType, WriteProgressEvent,
 };
 use super::edit_error::EditError;
-use super::remote::{RemoteCommitProgress, RemoteProgressObserver, pull_apply_upload_swap};
-use super::remote_tail::{LandedNote, RemoteCommit};
+use super::remote::pull_apply_upload_swap;
+use super::remote_tail::{LandedNote, RemoteCommit, RemoteCommitProgress, RemoteProgressObserver};
 use cmdr_archive::mutator::{MutationError, MutationHooks, MutationProgress, TailRewrite};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{ConnectionState, Volume};
