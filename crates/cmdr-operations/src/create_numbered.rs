@@ -104,7 +104,12 @@ impl super::Operations {
                 }
             }
         };
-        let result = self.manager().run_instant(descriptor, write).await;
+        // Its state waits for nothing: a paste claims its numbered name by the create's own
+        // refusal, so a drop fails it at once (`instant_outage.rs`, "Not covered").
+        let result = self
+            .manager()
+            .run_instant(descriptor, self.instant_state(), write)
+            .await;
 
         super::journal::journal_instant_create(
             &scope,

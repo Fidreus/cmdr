@@ -129,7 +129,9 @@ The 2 s budget is `DRAIN` plus a tier-2 abort (token flips, no I/O), a ledger fl
   scan die. Reusing `Running` rather than minting a status of its own is exactly what makes this correct with no edit
   here (`crates/cmdr-operations/DETAILS.md` § "The scan-wait").
 - **Instant metadata ops never block** (`Rename` / `CreateFolder` / `CreateFile`, the `run_instant` family). They
-  finish faster than a human could read a dialog about them, and a `Running` record for one is often already stale.
+  finish faster than a human could read a dialog about them, and a `Running` record for one is often already stale. One
+  waiting for a dropped share is the exception that still doesn't block: its state is registered, so the quit's stop
+  ends the wait (`crates/cmdr-operations/DETAILS.md` § "Managed instant ops").
 - **Retained failures never block**: they're `Failed`, and there's nothing left to lose.
 
 Both matches are written exhaustively so a new variant is a compile error here rather than a silent default into

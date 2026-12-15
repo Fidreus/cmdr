@@ -24,6 +24,7 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
 use std::path::Path;
 #[cfg(any(test, feature = "testing"))]
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::Operations;
 use super::archive_edit::{self, ArchiveEditRequest};
@@ -32,6 +33,7 @@ use super::look_alike::{NewEntry, place_new_entry};
 use super::manager::{OperationDescriptor, OperationSummaryText};
 use super::mutation_error::MutationError;
 use super::routed_writes::{route_serving, routed_mutation_refusal};
+use super::state::WriteOperationState;
 use super::types::{ReadOnlySide, WriteOperationType};
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::log_private::LogPrivate;
@@ -170,11 +172,21 @@ async fn create_directory_managed_inner(
         1,
     );
 
+    // The op's own state, which a share that drops under the create waits with.
+    let state = engine.instant_state();
     let result = engine
         .manager()
         .run_instant(
             descriptor,
-            create_entry_core_on(engine.host(), volume_id, &parent, &name, CreatedKind::Folder),
+            Arc::clone(&state),
+            create_entry_core_on(
+                engine.host(),
+                volume_id,
+                &parent,
+                &name,
+                CreatedKind::Folder,
+                Some(&state),
+            ),
         )
         .await;
     super::journal::journal_instant_create(
@@ -246,11 +258,21 @@ async fn create_file_managed_inner(
         1,
     );
 
+    // The op's own state, which a share that drops under the create waits with.
+    let state = engine.instant_state();
     let result = engine
         .manager()
         .run_instant(
             descriptor,
-            create_entry_core_on(engine.host(), volume_id, &parent, &name, CreatedKind::EmptyFile),
+            Arc::clone(&state),
+            create_entry_core_on(
+                engine.host(),
+                volume_id,
+                &parent,
+                &name,
+                CreatedKind::EmptyFile,
+                Some(&state),
+            ),
         )
         .await;
     super::journal::journal_instant_create(
@@ -433,7 +455,7 @@ pub async fn create_directory_core_on(
     parent: &AppPath,
     name: &str,
 ) -> Result<PathBuf, MutationError> {
-    create_entry_core_on(host, volume_id, parent, name, CreatedKind::Folder)
+    create_entry_core_on(host, volume_id, parent, name, CreatedKind::Folder, None)
         .await
         .map(|created| crate::testing::start_native_of(&created.placed))
 }
@@ -463,19 +485,34 @@ impl CreatedEntry {
 
 /// What a create makes.
 #[derive(Clone, Copy)]
-enum CreatedKind {
+pub(crate) enum CreatedKind {
     Folder,
     EmptyFile,
 }
 
+impl CreatedKind {
+    /// The one volume call that makes it at `path`.
+    pub(crate) async fn make(self, volume: &dyn Volume, path: &AppPath) -> Result<(), cmdr_fs::volume::VolumeError> {
+        match self {
+            Self::Folder => volume.create_directory(path).await,
+            Self::EmptyFile => volume.create_file(path, b"").await,
+        }
+    }
+}
+
 /// The one body behind `create_directory_core_on` and `create_file_core_on`, which differ only
 /// in the volume call that makes the entry.
+///
+/// `outage_wait` is the managed op's state: a share that drops under the create is waited
+/// for and the create settled (`instant_outage.rs`). `None` for the test doors, which own no
+/// engine to wait with: a drop fails the create at once.
 async fn create_entry_core_on(
     host: &EngineHost,
     volume_id: Option<String>,
     parent: &AppPath,
     name: &str,
     kind: CreatedKind,
+    outage_wait: Option<&Arc<WriteOperationState>>,
 ) -> Result<CreatedEntry, MutationError> {
     let volume_id = refuse_unless_creatable(host, volume_id, parent, name).await?;
 
@@ -491,9 +528,9 @@ async fn create_entry_core_on(
         // outside ~/Downloads, and for a volume with no local twin.
         let _announced = host.announce_app_on(volume.as_ref(), &placed);
 
-        let created = match kind {
-            CreatedKind::Folder => volume.create_directory(&new_path_app).await,
-            CreatedKind::EmptyFile => volume.create_file(&new_path_app, b"").await,
+        let created = match outage_wait {
+            Some(state) => super::instant_outage::create_riding_out_drops(state, &volume, &new_path_app, kind).await,
+            None => kind.make(volume.as_ref(), &new_path_app).await,
         };
         created.map_err(|e| named_conflict_or_volume(e, name))?;
 
@@ -568,7 +605,7 @@ pub(crate) async fn create_file_core_on(
     parent: &AppPath,
     name: &str,
 ) -> Result<PathBuf, MutationError> {
-    create_entry_core_on(host, volume_id, parent, name, CreatedKind::EmptyFile)
+    create_entry_core_on(host, volume_id, parent, name, CreatedKind::EmptyFile, None)
         .await
         .map(|created| crate::testing::start_native_of(&created.placed))
 }

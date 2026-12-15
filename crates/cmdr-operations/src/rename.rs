@@ -19,6 +19,7 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::path::Path;
+use std::sync::Arc;
 
 use super::archive_edit::{self, ArchiveEditRequest};
 use super::host::{self, InstantMutationFact, InstantOp, InstantTarget};
@@ -283,9 +284,11 @@ async fn rename_managed_inner(
     super::journal::open_volume_op(&scope, &op_id, OpKind::Rename, initiator, &journal_volume_id, None, 1);
     let journal_snapshot = Some((from_app.clone(), to_app.clone(), local_meta, volume_snapshot));
 
+    // The op's own state, which a share that drops under the rename waits with.
+    let state = engine.instant_state();
     let result = engine
         .manager()
-        .run_instant(descriptor, async move {
+        .run_instant(descriptor, Arc::clone(&state), async move {
             // Register both halves of the rename with the downloads watcher's
             // ignore set BEFORE the syscall (no-ops outside ~/Downloads, and for a
             // volume with no local twin).
@@ -312,10 +315,14 @@ async fn rename_managed_inner(
                     )
                     .await);
                 };
-                // A taken name is reported by the NAME, matching the local branch and
-                // the live validation the user just saw; everything else rides as the
-                // volume's own typed answer.
-                return volume.rename(&from_app, &to_app, force).await.map_err(|e| match e {
+                // A share that drops under the rename is waited for, and the rename
+                // settled from both ends once it's back (`instant_outage.rs`). A taken
+                // name is reported by the NAME, matching the local branch and the live
+                // validation the user just saw; everything else rides as the volume's
+                // own typed answer.
+                let renamed =
+                    super::instant_outage::rename_riding_out_drops(&state, &volume, &from_app, &to_app, force).await;
+                return renamed.map_err(|e| match e {
                     cmdr_fs::volume::VolumeError::AlreadyExists(_) => MutationError::AlreadyExists {
                         name: app_name_of(&to_app),
                     },
