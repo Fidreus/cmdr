@@ -97,6 +97,7 @@ describe('pickDropOperation', () => {
   const baseOpts = {
     sourcePath: '/Users/a/file.txt',
     sourceInsideArchive: false,
+    targetInsideArchive: false,
     targetPath: '/Users/b',
     volumes,
   }
@@ -112,6 +113,14 @@ describe('pickDropOperation', () => {
     expect(pickDropOperation({ ...outOfZip, modifiers: noMods })).toBe('copy')
     // Move is still a held key away (Cmd or Shift on a Mac).
     expect(pickDropOperation({ ...outOfZip, modifiers: { ...noMods, cmdHeld: true } })).toBe('move')
+  })
+
+  it('defaults to Copy into an archive, though the archive sits on the same volume', () => {
+    // A Move would take the original off the disk; Finder never moves into an archive.
+    const intoZip = { ...baseOpts, targetPath: '/Users/b/backup.zip', targetInsideArchive: true }
+    expect(pickDropOperation({ ...intoZip, modifiers: noMods })).toBe('copy')
+    expect(pickDropOperation({ ...intoZip, modifiers: { ...noMods, cmdHeld: true } })).toBe('move')
+    expect(pickDropOperation({ ...intoZip, modifiers: { ...noMods, shiftHeld: true } })).toBe('move')
   })
 
   it('defaults to Copy when source and target are on different volumes', () => {
@@ -167,6 +176,7 @@ describe('pickDropOperation', () => {
       pickDropOperation({
         sourcePath: null,
         sourceInsideArchive: false,
+        targetInsideArchive: false,
         targetPath: '/Users/b',
         volumes,
         modifiers: noMods,
@@ -179,6 +189,7 @@ describe('pickDropOperation', () => {
       pickDropOperation({
         sourcePath: '/Users/a',
         sourceInsideArchive: false,
+        targetInsideArchive: false,
         targetPath: null,
         volumes,
         modifiers: noMods,
@@ -191,6 +202,7 @@ describe('pickDropOperation', () => {
       pickDropOperation({
         sourcePath: '/Users/me/Desktop/photo.jpg',
         sourceInsideArchive: false,
+        targetInsideArchive: false,
         targetPath: '/Users/me/Documents',
         volumes: volumesWithFavorites,
         modifiers: noMods,
@@ -202,7 +214,13 @@ describe('pickDropOperation', () => {
 describe("pickDropOperation with Explorer's keys (Windows and Linux)", () => {
   beforeEach(() => withConventions('windows'))
 
-  const sameVolume = { sourcePath: '/Users/a', sourceInsideArchive: false, targetPath: '/Users/b', volumes }
+  const sameVolume = {
+    sourcePath: '/Users/a',
+    sourceInsideArchive: false,
+    targetPath: '/Users/b',
+    targetInsideArchive: false,
+    volumes,
+  }
   const crossVolume = { ...sameVolume, targetPath: '/Volumes/MyDrive/dst' }
   const held = (keys: Partial<typeof noMods>) => ({ ...noMods, ...keys })
 

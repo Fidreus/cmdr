@@ -23,7 +23,7 @@ import {
 } from './drag-drop'
 import { resolveDropTarget } from './drop-target-hit-testing'
 import { isInvalidSelfDescendantDrop } from './drop-target-validation'
-import { pathInsideArchive } from '../pane/volume/archive-paths'
+import { pathCrossesArchiveBoundary, pathInsideArchive } from '../pane/volume/archive-paths'
 import { isForcedCopyDrag, pickDropOperation, type ModifierState } from './drop-operation'
 import { reportDropReceived, type DropOutcome } from './drag-analytics'
 import { askDropChoice } from '#lib/context-menu/window-context-menu.js'
@@ -503,7 +503,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     // The same source `handleDrop` reads, so the label can only promise what the drop runs.
     const operation = pickDropOperation({
       ...dropSource(getIsDraggingFromSelf() ? consumableSelfDragIdentity() : undefined, currentDragSourcePaths),
-      targetPath: effectiveTarget,
+      ...dropTarget(effectiveTarget),
       volumes: access.getVolumes(),
       modifiers,
     })
@@ -554,7 +554,7 @@ export function createDragDropController(deps: DragDropControllerDeps) {
     const modifiers = getModifierState()
     const operation = pickDropOperation({
       ...dropSource(recordedIdentity, paths),
-      targetPath: effectiveTarget,
+      ...dropTarget(effectiveTarget),
       volumes: access.getVolumes(),
       modifiers,
     })
@@ -658,6 +658,15 @@ export function createDragDropController(deps: DragDropControllerDeps) {
       sourcePath: operationSourcePath(recordedIdentity, paths),
       sourceInsideArchive: sourcePaths.some(pathInsideArchive),
     }
+  }
+
+  /**
+   * What `pickDropOperation` reads of the drop's target: its path, and whether it lands in an
+   * archive, onto the archive's own row or anywhere inside it (the wide check, since a drop onto
+   * `backup.zip` adds to it).
+   */
+  function dropTarget(targetPath: string | null): { targetPath: string | null; targetInsideArchive: boolean } {
+    return { targetPath, targetInsideArchive: targetPath !== null && pathCrossesArchiveBoundary(targetPath) }
   }
 
   /**

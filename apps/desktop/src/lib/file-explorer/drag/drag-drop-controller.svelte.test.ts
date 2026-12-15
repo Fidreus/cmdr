@@ -522,6 +522,22 @@ describe('drag-drop-controller', () => {
       expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
     })
 
+    it.each([
+      ['onto a zip row', '/Users/x/backup.zip'],
+      ['into an open zip', '/Users/x/backup.zip/inner'],
+    ])('copies %s on the same disk, and the drag label said so first', async (_, target) => {
+      // A Move into an archive removes the original from the disk, which Finder never does.
+      resolveDropTargetSpy.mockReturnValue(folderTarget(target, 'right'))
+      const { controller, showTransfer } = create({ volumes: [ROOT_VOLUME] })
+
+      controller.handleDragOver({ x: 5, y: 5 })
+      expect(lastOverlayArgs()[4]).toBe('copy')
+
+      controller.handleDrop([SAME_VOL_PATH_A], { x: 5, y: 5 })
+      await flushDrop()
+      expect(showTransfer.mock.calls[0][0].operationType).toBe('copy')
+    })
+
     it('calls a self-drag self, so drag is readable as an input path', () => {
       resolveDropTargetSpy.mockReturnValue(folderTarget(EXT_VOL_PATH, 'right'))
       getIsDraggingFromSelfSpy.mockReturnValue(true)

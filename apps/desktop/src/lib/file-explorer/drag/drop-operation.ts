@@ -6,6 +6,8 @@
 //     Cmdr doesn't make), Shift moves
 //   - Otherwise, from inside an archive → Copy (its drive is the target's, but taking a file
 //     out of an archive isn't a move within one disk, and most archives can't give one up)
+//   - Otherwise, into an archive (onto its row or inside it) → Copy (a Move would take the
+//     original off the disk, which Finder never does when adding to an archive)
 //   - Otherwise, same volume  → Move
 //   - Otherwise               → Copy
 
@@ -82,12 +84,14 @@ export function pickDropOperation(opts: {
   /** A dragged item sits inside an archive (`pathInsideArchive`): its volume is the drive holding the archive. */
   sourceInsideArchive: boolean
   targetPath: string | null
+  /** The drop lands in an archive: onto its row or inside it (`pathCrossesArchiveBoundary`). */
+  targetInsideArchive: boolean
   volumes: readonly VolumeInfo[]
   modifiers: ModifierState
 }): 'move' | 'copy' {
   if (isForcedCopyDrag(opts.modifiers)) return 'copy'
   if (isForcedMoveDrag(opts.modifiers)) return 'move'
-  if (opts.sourceInsideArchive) return 'copy'
+  if (opts.sourceInsideArchive || opts.targetInsideArchive) return 'copy'
   if (opts.sourcePath && opts.targetPath && isSameVolume(opts.sourcePath, opts.targetPath, opts.volumes)) {
     return 'move'
   }

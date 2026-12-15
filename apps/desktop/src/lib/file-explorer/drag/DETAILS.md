@@ -371,6 +371,9 @@ Key files:
   - **Out of an archive defaults to Copy** (`sourceInsideArchive`, by the recorded paths: a pasteboard path of an
     archive entry names no archive). The archive's drive is the target's, but taking a file out isn't a move on one
     disk, and only a zip can give one up. Cmd or Shift still forces Move.
+  - **Into an archive defaults to Copy** too (`targetInsideArchive`, `dropTarget`: the WIDE
+    `pathCrossesArchiveBoundary`, so a drop onto a `.zip` row counts as well as one inside an open zip). A Move would
+    take the original off the disk, which Finder never does when adding to an archive. Cmd or Shift still forces Move.
   - **Gotcha**: a pane can sit at `~` or `~/Downloads` (a first run, the Home shortcut), which no volume root matches,
     so a same-disk drop onto such a pane read as cross-volume and preselected Copy, and the descendant guard compared
     two spellings of one folder. `targetPathOf` spells a `~` pane path out from the home folder (`toCanonical`, home
