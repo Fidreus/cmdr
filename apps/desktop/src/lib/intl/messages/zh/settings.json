@@ -2636,6 +2636,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "记住的 App",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "你用来打开文件夹的 App，或通过“打开方式 → 其他…”选取的 App，下次会显示在“打开方式”的最前面。",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "还没有 App。用某个 App 打开一个文件夹，或通过“打开方式 → 其他…”选取一个 App，它就会显示在这里。",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "移除",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "没有安装 {appName}",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr 没能及时检查 {appName}。它所在的磁盘可能没有响应。",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "已从记住的 App 中移除 {appName}。",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "打开方式、发送到、其他、选取、选择应用、最近、最近使用、文件夹、应用列表、打开文件",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "当其他 App 执行“在 Finder 中显示”时，Cmdr 会打开那个文件夹，并把光标停在这个文件上。其余情况下，Finder 仍是你的默认文件管理器。",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

@@ -303,6 +303,10 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "48874c2"
   },
+  "settings.sendTo.appNotChecked": "Cmdr no pudo comprobar {appName} a tiempo. Puede que su unidad no responda.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "fdce1ec"
+  },
   "settings.revealHandler.description": "Cuando otra app ejecuta “Mostrar en el Finder”, Cmdr abre esa carpeta con el archivo bajo el cursor. Para todo lo demás, el Finder sigue siendo tu administrador de archivos predeterminado.",
   "@settings.revealHandler.description": {
     "sourceHash": "d46bf80"

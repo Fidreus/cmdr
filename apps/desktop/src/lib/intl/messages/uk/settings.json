@@ -2635,6 +2635,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Запамʼятовані програми",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Програми, якими ви відкриваєте папки або які вибираєте через «Відкрити програмою → Іншою…», наступного разу показуватимуться першими в меню «Відкрити програмою».",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Програм ще немає. Відкрийте папку якоюсь програмою або оберіть програму через «Відкрити програмою → Іншою…», і вона показуватиметься тут.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Вилучити",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "Програму «{appName}» не інстальовано",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr не вдалося вчасно перевірити програму «{appName}». Можливо, її диск не відповідає.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Програму «{appName}» вилучено із запамʼятованих програм.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "відкрити за допомогою, надіслати, відправити, інша, вибрати програму, нещодавні програми, папка, список програм, відкриття файлів",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Коли інша програма виконує «Показати у Finder», Cmdr відкриває ту папку з файлом під курсором. Скрізь деінде Finder залишається вашим типовим файловим менеджером.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

@@ -609,6 +609,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "Chọn ứng dụng",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Chọn ứng dụng để mở các tệp đã chọn",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Chọn ứng dụng để mở các mục đã chọn",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Quy tắc của Cmdr cho tệp .{ext}",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"

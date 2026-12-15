@@ -2639,6 +2639,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Apps lembrados",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Os apps com que você abre pastas, ou que escolhe em “Abrir com → Outro…”, aparecem primeiro em “Abrir com” da próxima vez.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Nenhum app ainda. Abra uma pasta com um app, ou escolha um em “Abrir com → Outro…”, e ele aparece aqui.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Remover",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "O app {appName} não está instalado",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "O Cmdr não conseguiu verificar o app {appName} a tempo. O disco dele pode não estar respondendo.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "O app {appName} foi removido dos apps lembrados.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "abrir com, enviar para, outro, escolher app, apps recentes, pasta, lista de apps, abrir arquivos",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Quando outro app executa “Mostrar no Finder”, o Cmdr abre essa pasta com o arquivo sob o cursor. No resto, o Finder continua sendo seu gerenciador de arquivos padrão.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

@@ -614,6 +614,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "Kies app",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Kies een app om de geselecteerde bestanden mee te openen",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Kies een app om de geselecteerde onderdelen mee te openen",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Cmdr-regel voor .{ext}-bestanden",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"

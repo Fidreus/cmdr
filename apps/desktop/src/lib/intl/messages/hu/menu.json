@@ -608,6 +608,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "App kiválasztása",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Válassz egy appot a kijelölt fájlok megnyitásához",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Válassz egy appot a kijelölt elemek megnyitásához",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Cmdr-szabály minden .{ext} fájlhoz",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"

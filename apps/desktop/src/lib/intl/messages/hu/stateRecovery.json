@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "A Cmdr nem tudta beolvasni a „Megnyitás ezzel” menühöz megjegyzett appokat, ezért a lista üresen indul",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "A Cmdr nem tudta beolvasni, mely napokon nyitottad meg, ezért a számolás elölről kezdődik",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr kunde inte läsa apparna som den kommer ihåg för ”Öppna med”, så listan är tom",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr kunde inte läsa sin lista över dagarna du har öppnat Cmdr, så räkningen börjar om",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

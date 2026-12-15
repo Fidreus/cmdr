@@ -2639,6 +2639,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Apps recordadas",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Las apps con las que abres carpetas, o que eliges en “Abrir con → Otro…”, aparecen primero en “Abrir con” la próxima vez.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Todavía no hay apps. Abre una carpeta con una app, o elige una en “Abrir con → Otro…”, y aparecerá aquí.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Quitar",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "La app {appName} no está instalada",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr no ha podido comprobar {appName} a tiempo. Puede que su unidad no responda.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Se ha quitado {appName} de las apps recordadas.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "abrir con, enviar a, otro, elegir app, apps recientes, carpeta, lista de apps, abrir archivos",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Cuando otra app ejecuta “Mostrar en el Finder”, Cmdr abre esa carpeta con el archivo bajo el cursor. Para todo lo demás, el Finder sigue siendo tu gestor de archivos por omisión.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

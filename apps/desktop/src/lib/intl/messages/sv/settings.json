@@ -2645,6 +2645,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Ihågkomna appar",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Appar som du öppnar mappar med, eller väljer under ”Öppna med → Annan…”, visas först i ”Öppna med” nästa gång.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Inga appar än. Öppna en mapp med en app, eller välj en under ”Öppna med → Annan…”, så visas den här.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Ta bort",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "Appen {appName} är inte installerad",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr hann inte kontrollera {appName}. Disken som appen ligger på kanske inte svarar.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Tog bort {appName} från ihågkomna appar.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "öppna med, skicka till, annan, välj app, senaste appar, mapp, applista, öppna filer",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "När en annan app kör ”Visa i Finder” öppnar Cmdr den mappen med filen under markören. I övrigt är Finder fortfarande din förvalda filhanterare.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

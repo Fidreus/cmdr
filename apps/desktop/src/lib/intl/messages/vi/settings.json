@@ -2636,6 +2636,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Ứng dụng đã ghi nhớ",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Ứng dụng bạn dùng để mở thư mục, hoặc chọn qua “Mở bằng → Khác…”, sẽ xuất hiện đầu tiên trong “Mở bằng” vào lần sau.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Chưa có ứng dụng nào. Hãy mở một thư mục bằng một ứng dụng, hoặc chọn một ứng dụng qua “Mở bằng → Khác…”, và ứng dụng đó sẽ xuất hiện ở đây.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Gỡ bỏ",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "{appName} không được cài đặt",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr không kiểm tra được {appName} kịp thời. Có thể ổ đĩa chứa ứng dụng này đang không phản hồi.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Đã gỡ bỏ {appName} khỏi ứng dụng đã ghi nhớ.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "mở bằng, gửi tới, gửi đến, khác, chọn ứng dụng, ứng dụng gần đây, thư mục, danh sách ứng dụng, mở tệp",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Khi một ứng dụng khác chạy “Hiển thị trong Finder”, Cmdr sẽ mở thư mục đó với con trỏ ở ngay tệp. Ngoài ra, Finder vẫn là trình quản lý tệp mặc định của bạn.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

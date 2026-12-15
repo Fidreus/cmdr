@@ -604,6 +604,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "Vybrat aplikaci",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Zvolte aplikaci, ve které se otevřou vybrané soubory",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Zvolte aplikaci, ve které se otevřou vybrané položky",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Pravidlo Cmdru pro soubory .{ext}",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"
