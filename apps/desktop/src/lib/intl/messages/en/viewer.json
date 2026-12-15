@@ -551,9 +551,9 @@
     "screenshot": "viewer-search.png",
     "visibility": "tooltip"
   },
-  "viewer.toolbar.search.label": "Find in file",
+  "viewer.toolbar.search.label": "Search",
   "@viewer.toolbar.search.label": {
-    "description": "Accessibility label and tooltip of the magnifying-glass button in the file viewer's toolbar. It opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views); the tooltip also shows the keyboard shortcut. Same wording as the find box's placeholder, \"Find in file…\", without the ellipsis.",
+    "description": "Accessibility label and tooltip of the magnifying-glass toggle button in the file viewer's toolbar. It opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views), and clicking it again closes the bar. A screen reader also hears it as pressed while the bar is open. The tooltip shows the keyboard shortcut (⌘F) beside this word. One short word, a verb or noun naming the action, as on a toolbar button.",
     "screenshot": "viewer-search.png",
     "visibility": "tooltip"
   },

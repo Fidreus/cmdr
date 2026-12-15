@@ -292,7 +292,7 @@ describe('ViewerToolbar a11y', () => {
         onEncodingChange: () => {},
         canSearch: props.kind !== 'image' && props.kind !== 'pdf',
         searchOpen: false,
-        onSearch: () => {},
+        onToggleSearch: () => {},
         onToggleTail: () => {},
       },
     })

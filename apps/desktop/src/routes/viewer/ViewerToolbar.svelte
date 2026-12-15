@@ -55,10 +55,10 @@
         onToggleTail: () => void
         /** Whether this view has a find bar (text, Binary, Hex); media has none, so the button is disabled there. */
         canSearch: boolean
-        /** Whether the find bar is open, which the button shows as pressed-looking. */
+        /** Whether the find bar is open: the button shows pressed (`aria-pressed`, the active look). */
         searchOpen: boolean
-        /** Opens the view's find bar and focuses its field, as ⌘F does. */
-        onSearch: () => void
+        /** Toggles the find bar: opens and focuses it as ⌘F does, or closes it as Escape does. */
+        onToggleSearch: () => void
         /** Drawn at the toolbar's trailing end: the viewer's main-menu button where its menu bar is hidden. */
         trailing?: Snippet
     }
@@ -79,7 +79,7 @@
         onToggleTail,
         canSearch,
         searchOpen,
-        onSearch,
+        onToggleSearch,
         trailing,
     }: Props = $props()
 
@@ -122,9 +122,10 @@
             type="button"
             class="viewer-toolbar-toggle viewer-toolbar-search"
             class:active={searchOpen}
+            aria-pressed={searchOpen}
             aria-label={tString('viewer.toolbar.search.label')}
             disabled={!canSearch}
-            onclick={onSearch}
+            onclick={onToggleSearch}
             use:tooltip={{ text: tString('viewer.toolbar.search.label'), shortcut: shortcutAsText('viewer.search', 'tooltip') }}
         >
             <Icon name="search" size={14} />

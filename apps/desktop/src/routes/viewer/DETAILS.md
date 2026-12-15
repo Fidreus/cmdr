@@ -74,7 +74,8 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   the Go menu's enabled push) over **`viewer-history.ts`** (pure history with scroll positions). See § "Links and
   history".
 - Presentational: **`ViewerToolbar`** (title-bar overlay, owns `data-tauri-drag-region`, disabled-not-hidden in media;
-  its magnifying-glass button opens the current view's find bar, as ⌘F does, for people who don't know the shortcut),
+  its magnifying-glass "Search" button toggles the current view's find bar, `aria-pressed` while open: it opens it as ⌘F
+  does, for people who don't know the shortcut, and closes it as Escape does, focus back on the view (`toggleFindBar`)),
   **`ViewerStatusBar`** (keeps `user-select: text`), **`ViewerSearchBar`** (the house `FindBar` plus the viewer's
   toggles, counter, Stop, and progress, bound whole to the `createViewerSearch` composable; `FindBar`'s `.search-bar`
   class is what the page's copy handler lets through), **`ViewerCopyDialogs`**, **`EncodingPicker`**,

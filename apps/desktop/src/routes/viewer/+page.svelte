@@ -748,6 +748,24 @@
         if (!search.searchVisible && !byteSearch.searchVisible) pushSearchInputFocused(false)
     })
 
+    /**
+     * The toolbar's search button: opens this view's find bar as ⌘F does, or closes an open one as
+     * Escape does (matches cleared). Focus goes back to the view, since the removed field leaves it
+     * nowhere; the byte search's `closeSearch` does that itself.
+     */
+    function toggleFindBar() {
+        if (byteSearch.searchVisible) {
+            byteSearch.closeSearch()
+        } else if (search.searchVisible) {
+            search.closeSearch()
+            if (scroll.contentRef) focusQuietly(scroll.contentRef)
+        } else if (isRawView) {
+            byteSearch.openSearch()
+        } else {
+            search.openSearch()
+        }
+    }
+
     async function switchViewMode(next: ViewerDisplayMode): Promise<void> {
         if (loading || !sessionId || next === viewMode) return
         if (next === 'media' && availableMediaKind(media.kind, media.lastMediaKind) === null) return
@@ -1314,10 +1332,7 @@
         }}
         canSearch={isTextView || isRawView}
         searchOpen={search.searchVisible || byteSearch.searchVisible}
-        onSearch={() => {
-            if (isRawView) byteSearch.openSearch()
-            else search.openSearch()
-        }}
+        onToggleSearch={toggleFindBar}
         trailing={pageDrawsMenuBar() && showsMainMenuButton(menuChrome) ? viewerMainMenuButton : undefined}
     />
     <!--

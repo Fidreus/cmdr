@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 
 import ViewerToolbar from './ViewerToolbar.svelte'
 import type { EncodingChoice, FileEncoding, ViewerContentKind } from '#lib/ipc/bindings.js'
 import type { ViewerDisplayMode } from './viewer-view-mode'
+import { withPlatform } from '#lib/platform/test-platform.js'
 
 const choices: EncodingChoice[] = [
   { encoding: 'utf8', label: 'UTF-8', group: 'unicode' },
@@ -53,7 +54,7 @@ interface MountOpts {
   onEncodingChange?: (encoding: FileEncoding) => void
   onToggleTail?: () => void
   /** The search button's props, each defaulted on its own. */
-  search?: Partial<{ canSearch: boolean; searchOpen: boolean; onSearch: () => void }>
+  search?: Partial<{ canSearch: boolean; searchOpen: boolean; onToggleSearch: () => void }>
 }
 
 function defaultMode(kind?: ViewerContentKind): ViewerDisplayMode {
@@ -79,7 +80,7 @@ function mountToolbar(opts: MountOpts = {}) {
       onModeChange: opts.onModeChange ?? (() => {}),
       onEncodingChange: opts.onEncodingChange ?? (() => {}),
       onToggleTail: opts.onToggleTail ?? (() => {}),
-      ...{ canSearch: true, searchOpen: false, onSearch: () => {}, ...opts.search },
+      ...{ canSearch: true, searchOpen: false, onToggleSearch: () => {}, ...opts.search },
     },
   })
   return { target, instance }
@@ -137,29 +138,72 @@ describe('ViewerToolbar', () => {
     void unmount(instance)
   })
 
-  it('opens the find bar from the search button, for people who don’t know ⌘F', async () => {
-    const onSearch = vi.fn()
-    const { target, instance } = mountToolbar({ search: { onSearch } })
+  it('toggles the find bar from the search button, for people who don’t know ⌘F', async () => {
+    const onToggleSearch = vi.fn()
+    const closed = mountToolbar({ search: { onToggleSearch } })
     await tick()
 
-    const button = target.querySelector<HTMLButtonElement>('button[aria-label="Find in file"]')
+    const button = closed.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')
     expect(button).not.toBeNull()
     button?.click()
-    expect(onSearch).toHaveBeenCalledTimes(1)
+    expect(onToggleSearch).toHaveBeenCalledTimes(1)
+    void unmount(closed.instance)
 
-    void unmount(instance)
+    // A second click on the open bar's button is the same call: the page closes the bar.
+    const open = mountToolbar({ search: { searchOpen: true, onToggleSearch } })
+    await tick()
+    open.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')?.click()
+    expect(onToggleSearch).toHaveBeenCalledTimes(2)
+    void unmount(open.instance)
   })
 
   it('shows the search button pressed while the bar is open, and disabled where nothing can be searched', async () => {
+    const closed = mountToolbar()
+    await tick()
+    expect(closed.target.querySelector('button[aria-label="Search"]')?.getAttribute('aria-pressed')).toBe('false')
+    void unmount(closed.instance)
+
     const open = mountToolbar({ search: { searchOpen: true } })
     await tick()
-    expect(open.target.querySelector('button[aria-label="Find in file"]')?.classList.contains('active')).toBe(true)
+    const pressed = open.target.querySelector('button[aria-label="Search"]')
+    expect(pressed?.classList.contains('active')).toBe(true)
+    expect(pressed?.getAttribute('aria-pressed')).toBe('true')
     void unmount(open.instance)
 
     const media = mountToolbar({ kind: 'image', search: { canSearch: false } })
     await tick()
-    expect(media.target.querySelector<HTMLButtonElement>('button[aria-label="Find in file"]')?.disabled).toBe(true)
+    expect(media.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')?.disabled).toBe(true)
     void unmount(media.instance)
+  })
+
+  describe('tooltips name the shortcut', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function tooltipOf(selector: string): Promise<string> {
+      onTestFinished(withPlatform('macos'))
+      const { target, instance } = mountToolbar()
+      await tick()
+      target.querySelector(selector)?.dispatchEvent(new MouseEvent('mouseenter'))
+      vi.advanceTimersByTime(1000)
+      const tip = document.querySelector('.cmdr-tooltip')
+      const text = `${tip?.querySelector('.cmdr-tooltip-text')?.textContent ?? ''} | ${tip?.querySelector('.cmdr-tooltip-kbd')?.textContent ?? ''}`
+      target.querySelector(selector)?.dispatchEvent(new MouseEvent('mouseleave'))
+      void unmount(instance)
+      return text
+    }
+
+    it('search: "Search" with ⌘F', async () => {
+      expect(await tooltipOf('button[aria-label="Search"]')).toBe('Search | ⌘F')
+    })
+
+    it('tail: its tooltip with F', async () => {
+      expect(await tooltipOf('button[role="switch"]')).toBe('Auto-follow file changes | F')
+    })
   })
 
   it('calls onEncodingChange when the user picks a different encoding', async () => {
