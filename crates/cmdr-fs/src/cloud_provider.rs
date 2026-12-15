@@ -242,7 +242,7 @@ impl CloudDrive {
     }
 
     /// The name the switcher shows: the provider's, with the account in parentheses
-    /// when it has one (`OneDrive (Fidreus AB)`, `Google Drive (test_user_1@example.com)`).
+    /// when it has one (`OneDrive (Test Org AB)`, `Google Drive (test_user_1@example.com)`).
     /// A work OneDrive's SharePoint libraries read as `SharePoint (<organization>)`.
     pub fn name(&self) -> String {
         let Some(account) = self.account().filter(|_| !self.keeps_provider_id()) else {

@@ -115,10 +115,10 @@ fn derived_id(scheme: VolumeScheme, slug_source: &str, canonical_parts: &[&str])
 }
 
 /// Build the ID for one ACCOUNT of a cloud-sync provider: its folder under
-/// `~/Library/CloudStorage`, `<Provider>-<account>` (`OneDrive-Fidreus AB`,
+/// `~/Library/CloudStorage`, `<Provider>-<account>` (`OneDrive-Test Org AB`,
 /// `GoogleDrive-test_user_1@example.com`). Two accounts of one provider are two
 /// drives, so the folder's whole name is the identity, with the provider's own ID
-/// beside it (`cloud-onedrive-fidreus-ab-<digest>`).
+/// beside it (`cloud-onedrive-test-org-ab-<digest>`).
 ///
 /// Only an account folder takes it: a provider's account-less folder, and
 /// OneDrive's personal one, keep the provider's literal ID
