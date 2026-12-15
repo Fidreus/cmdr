@@ -178,11 +178,12 @@ mod tests {
         })
     }
 
-    /// A local file on this host as app text: `/tmp/<rel>` on macOS and Linux, `C:\tmp\<rel>` on
-    /// Windows, where `/tmp/...` names no local file, so nothing would be looked at.
+    /// A local file on this host as app text: `/tmp/<rel>` on macOS and Linux, `C:/tmp/<rel>` on
+    /// Windows, where `/tmp/...` names no local file, so nothing would be looked at. Windows app
+    /// text takes `/`: `C:\tmp\...` is native, which `app_text::parse` refuses.
     fn local(rel: &str) -> String {
         if cfg!(windows) {
-            format!("C:\\tmp\\{}", rel.replace('/', "\\"))
+            format!("C:/tmp/{rel}")
         } else {
             format!("/tmp/{rel}")
         }
