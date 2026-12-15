@@ -5,7 +5,7 @@
 
     interface Badge {
         /** File stem under `static/icons/` (typed, so `asset()` checks the file exists). */
-        id: 'sync-synced' | 'sync-uploading' | 'sync-downloading' | 'sync-online-only' | 'cloud-drive' | 'mobile-device'
+        id: 'sync-synced' | 'sync-uploading' | 'sync-downloading' | 'sync-online-only' | 'sync-online-only-light' | 'cloud-drive' | 'mobile-device'
         caption: string
         usage: string
     }
@@ -30,6 +30,11 @@
             id: 'sync-online-only',
             caption: 'sync-online-only',
             usage: 'Cloud-sync state badge overlaid on a file icon when the file lives online only. Filled light blue: it is the state with a consequence (opening the file downloads it), so it must read at 10px on any file icon, in both modes.',
+        },
+        {
+            id: 'sync-online-only-light',
+            caption: 'sync-online-only-light',
+            usage: 'The online-only badge in light mode: the same light-blue fill with a deeper outline (#0891d1, about 3.5:1 on white), so it keeps its look and still reads on a white document icon.',
         },
         {
             id: 'cloud-drive',
