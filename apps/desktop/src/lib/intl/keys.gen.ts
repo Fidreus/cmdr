@@ -4478,6 +4478,7 @@ export type MessageKey =
   | 'operationLog.rollback.refusalStagedConflictResolved'
   | 'operationLog.rollback.refusalSummaryNotBuilt'
   | 'operationLog.rollback.refusalTooManyToggles'
+  | 'operationLog.rollback.refusalTrashLocationUnknown'
   | 'operationLog.rollback.refusalUnexpected'
   | 'operationLog.rollback.refusalUnknown'
   | 'operationLog.rollback.refusalVolumeUnavailable'
