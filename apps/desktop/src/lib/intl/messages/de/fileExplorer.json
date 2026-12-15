@@ -2400,6 +2400,10 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "@fileExplorer.dragOut.downloading": {
+    "sourceHash": "020266e"
+  },
   "fileExplorer.dragOut.partial": "{summary} {count, plural, =1 {„{name}“ ließ sich nicht kopieren.} one {{countText} Objekt ließ sich nicht kopieren.} other {{countText} Objekte ließen sich nicht kopieren.}}",
   "@fileExplorer.dragOut.partial": {
     "sourceHash": "9215226"

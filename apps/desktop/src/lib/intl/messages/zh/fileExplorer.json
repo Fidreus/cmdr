@@ -2387,6 +2387,10 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "@fileExplorer.dragOut.downloading": {
+    "sourceHash": "020266e"
+  },
   "fileExplorer.dragOut.partial": "{summary}{count, plural, =1 {无法拷贝“{name}”。} other {无法拷贝 {countText} 个项目。}}",
   "@fileExplorer.dragOut.partial": {
     "sourceHash": "9215226"

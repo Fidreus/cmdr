@@ -2559,6 +2559,7 @@ export type MessageKey =
   | 'fileExplorer.doubleClickHint.iLikeIt'
   | 'fileExplorer.doubleClickHint.neverAgain'
   | 'fileExplorer.doubleClickHint.title'
+  | 'fileExplorer.dragOut.downloading'
   | 'fileExplorer.dragOut.failed'
   | 'fileExplorer.dragOut.partial'
   | 'fileExplorer.drop.choice.cancel'

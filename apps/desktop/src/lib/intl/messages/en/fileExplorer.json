@@ -3785,6 +3785,14 @@
       "name": "the one item’s file or folder name, uncontrolled (any length, any language); only used when exactly one item didn’t arrive"
     }
   },
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "@fileExplorer.dragOut.downloading": {
+    "description": "Toast shown while items the user dragged out of Cmdr into another app (Finder, Mail, a browser upload) are still being fetched from a phone or a network server before they arrive. It stays until a second message replaces it with the result. “items” covers files and folders.",
+    "placeholders": {
+      "count": "how many items are on their way (picks the plural form)",
+      "countText": "the same number, formatted for display (for example 1,234)"
+    }
+  },
   "fileExplorer.dragOut.partial": "{summary} {count, plural, =1 {Couldn’t copy “{name}”.} one {Couldn’t copy {countText} item.} other {Couldn’t copy {countText} items.}}",
   "@fileExplorer.dragOut.partial": {
     "description": "Warning toast after a drag out of Cmdr where some items arrived and some didn’t. {summary} is a whole finished sentence about what did arrive, built from the transfer-complete toast wording (for example “Copied 2 files and 1 folder.”); keep it first and let the second sentence stand on its own. Match fileExplorer.dragOut.failed for the second sentence. Avoid the words “error” and “failed”.",

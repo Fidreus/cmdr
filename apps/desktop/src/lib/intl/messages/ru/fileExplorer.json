@@ -2390,6 +2390,10 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "@fileExplorer.dragOut.downloading": {
+    "sourceHash": "020266e"
+  },
   "fileExplorer.dragOut.partial": "{summary} {count, plural, =1 {Не удалось скопировать «{name}».} one {Не удалось скопировать {countText} объект.} few {Не удалось скопировать {countText} объекта.} many {Не удалось скопировать {countText} объектов.} other {Не удалось скопировать {countText} объекта.}}",
   "@fileExplorer.dragOut.partial": {
     "sourceHash": "9215226"

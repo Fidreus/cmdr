@@ -2394,6 +2394,10 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "@fileExplorer.dragOut.downloading": {
+    "sourceHash": "020266e"
+  },
   "fileExplorer.dragOut.partial": "{summary} {count, plural, =1 {Det gick inte att kopiera ”{name}”.} one {Det gick inte att kopiera {countText} objekt.} other {Det gick inte att kopiera {countText} objekt.}}",
   "@fileExplorer.dragOut.partial": {
     "sourceHash": "9215226"
