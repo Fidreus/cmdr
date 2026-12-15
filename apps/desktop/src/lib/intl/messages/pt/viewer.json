@@ -324,10 +324,6 @@
   "@viewer.toolbar.tail.label": {
     "sourceHash": "ae9c3bd"
   },
-  "viewer.toolbar.tail.ariaLabel": "Modo de acompanhamento: seguir as alterações do arquivo",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "Seguir automaticamente as alterações do arquivo",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

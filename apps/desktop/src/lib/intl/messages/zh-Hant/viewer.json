@@ -323,10 +323,6 @@
   "@viewer.toolbar.tail.label": {
     "sourceHash": "ae9c3bd"
   },
-  "viewer.toolbar.tail.ariaLabel": "跟隨模式：跟著檔案變更",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "自動跟隨檔案變更",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

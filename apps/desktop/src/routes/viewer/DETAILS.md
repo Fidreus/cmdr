@@ -74,8 +74,8 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   the Go menu's enabled push) over **`viewer-history.ts`** (pure history with scroll positions). See § "Links and
   history".
 - Presentational: **`ViewerToolbar`** (title-bar overlay, owns `data-tauri-drag-region`, disabled-not-hidden in media;
-  its magnifying-glass "Search" button toggles the current view's find bar, `aria-pressed` while open: it opens it as ⌘F
-  does, for people who don't know the shortcut, and closes it as Escape does, focus back on the view (`toggleFindBar`)),
+  its "Search" button toggles the current view's find bar, `aria-pressed` while open: it opens it as ⌘F does, for people
+  who don't know the shortcut, and closes it as Escape does, focus back on the view (`toggleFindBar`)),
   **`ViewerStatusBar`** (keeps `user-select: text`), **`ViewerSearchBar`** (the house `FindBar` plus the viewer's
   toggles, counter, Stop, and progress, bound whole to the `createViewerSearch` composable; `FindBar`'s `.search-bar`
   class is what the page's copy handler lets through), **`ViewerCopyDialogs`**, **`EncodingPicker`**,
@@ -766,6 +766,12 @@ The viewer window opens with `titleBarStyle: 'overlay'` and `trafficLightPositio
 `lib/file-viewer/open-viewer.ts` — kept in sync with the main window's `tauri.conf.json`). The toolbar at the top of
 `+page.svelte` reserves 80 px of left padding for the macOS traffic lights and lets the empty space remain draggable via
 `data-tauri-drag-region`. The pickers and indexing status sit on the right; the filename occupies the flexible middle.
+
+The Search and Tail toggles (in that order, Tail in the corner) each show their word plus the live key as a
+`ShortcutChip` in an `aria-hidden` slot, the way `Button`'s `keyHint` does: the visible word is the whole accessible
+name (no `aria-label`, WCAG 2.5.3) and the key rides `aria-keyshortcuts`. Below a 520 px window the chips hide and the
+tooltips still name the keys: at the 400 px minimum width the non-shrinking pickers group would otherwise overflow by
+about 60 px beside the macOS traffic-light gutter (estimated from measured 12 px system-font text widths, 2026-12-15).
 
 The encoding picker fetches its options once via `commands.viewerGetEncodingOptions(sessionId)` on open; the list is
 backend-authoritative (no FE-side encoding catalog). Switching encoding calls `commands.viewerSetEncoding`, clears the

@@ -132,7 +132,6 @@ describe('viewer toolbar + status bar (en)', () => {
     expect(tString('viewer.toolbar.encoding.group.western')).toBe('Western')
     expect(tString('viewer.toolbar.encoding.detectedSuffix', { label: 'UTF-8' })).toBe('UTF-8 (Detected)')
     expect(tString('viewer.toolbar.tail.label')).toBe('Tail')
-    expect(tString('viewer.toolbar.tail.ariaLabel')).toBe('Tail mode: follow file changes')
     expect(tString('viewer.toolbar.tail.tooltip')).toBe('Auto-follow file changes')
     expect(tString('viewer.toolbar.reindexing')).toBe('Reindexing…')
   })

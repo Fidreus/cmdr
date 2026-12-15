@@ -5452,8 +5452,7 @@
       }
     ],
     "confidence": "tentative",
-    "sources": "No source names a follow-the-end mode; DC: Auto Reload → Автообновление (a related, different feature); live macOS: Follow Live → Следить за ходом матча",
-    "note": "The aria (`viewer.toolbar.tail.ariaLabel`) must open with the visible label «Следить» (`viewer.toolbar.tail.label`)."
+    "sources": "No source names a follow-the-end mode; DC: Auto Reload → Автообновление (a related, different feature); live macOS: Follow Live → Следить за ходом матча"
   },
   "tap": {
     "chosen": "нажать",

@@ -96,9 +96,7 @@ describe('ViewerToolbar', () => {
     expect(target.querySelector('.viewer-toolbar-title')?.textContent).toBe('notes.md')
     expect(triggerByLabel(target, 'View mode')).not.toBeNull()
     expect(triggerByLabel(target, 'Encoding')).not.toBeNull()
-    const toggle = target.querySelector('.viewer-toolbar-toggle')
-    expect(toggle).not.toBeNull()
-    expect(toggle?.getAttribute('role')).toBe('switch')
+    expect(target.querySelector('button[role="switch"]')).not.toBeNull()
 
     void unmount(instance)
   })
@@ -117,7 +115,7 @@ describe('ViewerToolbar', () => {
     const { target, instance } = mountToolbar({ tailMode: true })
     await tick()
 
-    const toggle = target.querySelector('.viewer-toolbar-toggle') as HTMLButtonElement
+    const toggle = target.querySelector('button[role="switch"]') as HTMLButtonElement
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     expect(toggle.classList.contains('active')).toBe(true)
 
@@ -129,7 +127,7 @@ describe('ViewerToolbar', () => {
     const { target, instance } = mountToolbar({ onToggleTail })
     await tick()
 
-    const toggle = target.querySelector('.viewer-toolbar-toggle') as HTMLButtonElement
+    const toggle = target.querySelector('button[role="switch"]') as HTMLButtonElement
     toggle.click()
     await tick()
 
@@ -143,7 +141,7 @@ describe('ViewerToolbar', () => {
     const closed = mountToolbar({ search: { onToggleSearch } })
     await tick()
 
-    const button = closed.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')
+    const button = closed.target.querySelector<HTMLButtonElement>('button[aria-pressed]')
     expect(button).not.toBeNull()
     button?.click()
     expect(onToggleSearch).toHaveBeenCalledTimes(1)
@@ -152,7 +150,7 @@ describe('ViewerToolbar', () => {
     // A second click on the open bar's button is the same call: the page closes the bar.
     const open = mountToolbar({ search: { searchOpen: true, onToggleSearch } })
     await tick()
-    open.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')?.click()
+    open.target.querySelector<HTMLButtonElement>('button[aria-pressed]')?.click()
     expect(onToggleSearch).toHaveBeenCalledTimes(2)
     void unmount(open.instance)
   })
@@ -160,20 +158,68 @@ describe('ViewerToolbar', () => {
   it('shows the search button pressed while the bar is open, and disabled where nothing can be searched', async () => {
     const closed = mountToolbar()
     await tick()
-    expect(closed.target.querySelector('button[aria-label="Search"]')?.getAttribute('aria-pressed')).toBe('false')
+    expect(closed.target.querySelector('button[aria-pressed]')?.getAttribute('aria-pressed')).toBe('false')
     void unmount(closed.instance)
 
     const open = mountToolbar({ search: { searchOpen: true } })
     await tick()
-    const pressed = open.target.querySelector('button[aria-label="Search"]')
+    const pressed = open.target.querySelector('button[aria-pressed]')
     expect(pressed?.classList.contains('active')).toBe(true)
     expect(pressed?.getAttribute('aria-pressed')).toBe('true')
     void unmount(open.instance)
 
     const media = mountToolbar({ kind: 'image', search: { canSearch: false } })
     await tick()
-    expect(media.target.querySelector<HTMLButtonElement>('button[aria-label="Search"]')?.disabled).toBe(true)
+    expect(media.target.querySelector<HTMLButtonElement>('button[aria-pressed]')?.disabled).toBe(true)
     void unmount(media.instance)
+  })
+
+  describe('Search and Tail wear their label and key on the button', () => {
+    /** Each toggle's visible label and key chip, in toolbar order. */
+    function faces(target: HTMLElement) {
+      return Array.from(target.querySelectorAll<HTMLButtonElement>('.viewer-toolbar-toggle')).map((button) => ({
+        label: button.querySelector(':scope > span:not(.viewer-toolbar-key)')?.textContent,
+        key: button.querySelector('.viewer-toolbar-key kbd')?.textContent,
+      }))
+    }
+
+    it('shows Search with ⌘F, then Tail with F in the corner, on macOS', async () => {
+      onTestFinished(withPlatform('macos'))
+      const { target, instance } = mountToolbar()
+      await tick()
+      expect(faces(target)).toEqual([
+        { label: 'Search', key: '⌘F' },
+        { label: 'Tail', key: 'F' },
+      ])
+      // Tail is the group's last control: nothing but the indexing note may follow it.
+      const pickers = target.querySelector('.viewer-toolbar-pickers')
+      expect(pickers?.lastElementChild?.getAttribute('role')).toBe('switch')
+      void unmount(instance)
+    })
+
+    it('spells the search key the platform’s way elsewhere', async () => {
+      onTestFinished(withPlatform('windows'))
+      const { target, instance } = mountToolbar()
+      await tick()
+      expect(faces(target)[0]).toEqual({ label: 'Search', key: 'Ctrl+F' })
+      void unmount(instance)
+    })
+
+    it('names each button by its visible word alone, with the key on aria-keyshortcuts', async () => {
+      onTestFinished(withPlatform('macos'))
+      const { target, instance } = mountToolbar()
+      await tick()
+      const search = target.querySelector<HTMLButtonElement>('button[aria-pressed]')
+      const tail = target.querySelector<HTMLButtonElement>('button[role="switch"]')
+      // No aria-label: the visible word is the name (WCAG 2.5.3), and the chip stays out of it.
+      expect(search?.hasAttribute('aria-label')).toBe(false)
+      expect(tail?.hasAttribute('aria-label')).toBe(false)
+      expect(search?.querySelector('.viewer-toolbar-key')?.getAttribute('aria-hidden')).toBe('true')
+      expect(tail?.querySelector('.viewer-toolbar-key')?.getAttribute('aria-hidden')).toBe('true')
+      expect(search?.getAttribute('aria-keyshortcuts')).toBe('Meta+F')
+      expect(tail?.getAttribute('aria-keyshortcuts')).toBe('F')
+      void unmount(instance)
+    })
   })
 
   describe('tooltips name the shortcut', () => {
@@ -198,7 +244,7 @@ describe('ViewerToolbar', () => {
     }
 
     it('search: "Search" with ⌘F', async () => {
-      expect(await tooltipOf('button[aria-label="Search"]')).toBe('Search | ⌘F')
+      expect(await tooltipOf('button[aria-pressed]')).toBe('Search | ⌘F')
     })
 
     it('tail: its tooltip with F', async () => {
@@ -243,7 +289,7 @@ describe('ViewerToolbar', () => {
     // and tail are text-only, so in media mode they render disabled rather than hidden.
     expect(triggerByLabel(target, 'View mode')).not.toBeNull()
     expect(triggerByLabel(target, 'Encoding')?.hasAttribute('data-disabled')).toBe(true)
-    const tail = target.querySelector<HTMLButtonElement>('.viewer-toolbar-toggle')
+    const tail = target.querySelector<HTMLButtonElement>('button[role="switch"]')
     expect(tail).not.toBeNull()
     expect(tail?.disabled).toBe(true)
 

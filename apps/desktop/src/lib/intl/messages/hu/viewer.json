@@ -324,10 +324,6 @@
   "@viewer.toolbar.tail.label": {
     "sourceHash": "ae9c3bd"
   },
-  "viewer.toolbar.tail.ariaLabel": "Követés mód: a fájl változásainak figyelése",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "A fájl változásainak automatikus követése",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

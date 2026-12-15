@@ -325,10 +325,6 @@
   "@viewer.toolbar.tail.label": {
     "sourceHash": "ae9c3bd"
   },
-  "viewer.toolbar.tail.ariaLabel": "Следить: отслеживать изменения файла",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "Автоматически отслеживать изменения файла",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

@@ -3380,7 +3380,7 @@
   "tail": {
     "chosen": "Seguir",
     "accept": ["seguimiento"],
-    "forms": "the toolbar button and the status-bar hint → Seguir / seguir; the mode as a noun → el modo seguimiento (viewer.toolbar.tail.ariaLabel, commands.viewerToggleTail.label)",
+    "forms": "the toolbar button and the status-bar hint → Seguir / seguir; the mode as a noun → el modo seguimiento (commands.viewerToggleTail.label)",
     "confidence": "tentative",
     "sources": "composed (no macOS equivalent)"
   },

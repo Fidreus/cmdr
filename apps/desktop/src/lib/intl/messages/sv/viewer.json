@@ -327,10 +327,6 @@
     "sourceHash": "ae9c3bd",
     "sameAsSourceJustification": "'Tail' kept verbatim as the Unix tail -f term (glossary tail entry: no natural Swedish equivalent stays recognizable; loanword kept by design)."
   },
-  "viewer.toolbar.tail.ariaLabel": "Tail-läge: följ filändringar",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "Följ filändringar automatiskt",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

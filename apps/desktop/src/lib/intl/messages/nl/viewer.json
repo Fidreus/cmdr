@@ -326,10 +326,6 @@
     "sourceHash": "ae9c3bd",
     "sameAsSourceJustification": "'Tail' is a technical term (Unix tail -f follow mode) with no Dutch equivalent; kept verbatim (glossary: tail -> Tail, with the tooltip explaining it)."
   },
-  "viewer.toolbar.tail.ariaLabel": "Tail-modus: volg bestandswijzigingen",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "Volg bestandswijzigingen automatisch",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

@@ -536,14 +536,8 @@
   },
   "viewer.toolbar.tail.label": "Tail",
   "@viewer.toolbar.tail.label": {
-    "description": "Visible text of the toolbar toggle that makes the viewer auto-follow a file as it grows (like the Unix `tail -f` command, useful for logs). Keep it short. Its tooltip and accessibility label are separate strings.",
+    "description": "Visible text and accessibility label of the toolbar toggle that makes the viewer auto-follow a file as it grows (like the Unix `tail -f` command, useful for logs). The button shows its keyboard shortcut (F) as a small key chip after this word, so keep it very short. Its tooltip is a separate string.",
     "screenshot": "viewer-search.png"
-  },
-  "viewer.toolbar.tail.ariaLabel": "Tail mode: follow file changes",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "description": "Accessibility label for the Tail toggle, spelling out what it does: keep showing new content as the file changes on disk.",
-    "screenshot": "viewer-search.png",
-    "visibility": "screenReader"
   },
   "viewer.toolbar.tail.tooltip": "Auto-follow file changes",
   "@viewer.toolbar.tail.tooltip": {
@@ -553,9 +547,8 @@
   },
   "viewer.toolbar.search.label": "Search",
   "@viewer.toolbar.search.label": {
-    "description": "Accessibility label and tooltip of the magnifying-glass toggle button in the file viewer's toolbar. It opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views), and clicking it again closes the bar. A screen reader also hears it as pressed while the bar is open. The tooltip shows the keyboard shortcut (⌘F) beside this word. One short word, a verb or noun naming the action, as on a toolbar button.",
+    "description": "Visible text, accessibility label, and tooltip of the toolbar toggle button in the file viewer that opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views); clicking it again closes the bar. A screen reader also hears it as pressed while the bar is open. The button shows its keyboard shortcut (⌘F on macOS) as a small key chip after this word, so keep it short: one word, a verb or noun naming the action, as on a toolbar button.",
     "screenshot": "viewer-search.png",
-    "visibility": "tooltip",
     "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   },
   "viewer.toolbar.reindexing": "Reindexing…",

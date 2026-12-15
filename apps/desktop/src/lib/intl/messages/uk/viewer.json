@@ -323,10 +323,6 @@
   "@viewer.toolbar.tail.label": {
     "sourceHash": "ae9c3bd"
   },
-  "viewer.toolbar.tail.ariaLabel": "Режим стеження: стежити за змінами файлу",
-  "@viewer.toolbar.tail.ariaLabel": {
-    "sourceHash": "af0477f"
-  },
   "viewer.toolbar.tail.tooltip": "Автоматично стежити за змінами файлу",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"

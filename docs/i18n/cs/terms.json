@@ -4305,8 +4305,7 @@
     "accept": ["sledov"],
     "forms": "toggle label → Sledovat; Tail mode → režim sledování; F tail hint → F sledování; Auto-follow → Automaticky sledovat",
     "confidence": "confirmed",
-    "sources": "No tail equivalent in TC/DC/MC; Midnight Commander/Dolphin/Double Commander render follow as „Následovat“ (symlinks, dir switch) and the catalog uses „sledování změn souborů“ for the file watcher (settings.advanced.card.fileWatching), so „sledovat“ is the natural verb for following a growing file; confirmed by native reviewer (cs review queue, 2026-11)",
-    "note": "Aria pair: viewer.toolbar.tail.label „Sledovat“ is contained in viewer.toolbar.tail.ariaLabel „Režim sledování: sledovat změny souboru“ via the substring „sledovat“."
+    "sources": "No tail equivalent in TC/DC/MC; Midnight Commander/Dolphin/Double Commander render follow as „Následovat“ (symlinks, dir switch) and the catalog uses „sledování změn souborů“ for the file watcher (settings.advanced.card.fileWatching), so „sledovat“ is the natural verb for following a growing file; confirmed by native reviewer (cs review queue, 2026-11)"
   },
   "checklist": {
     "chosen": "seznam úkolů",
