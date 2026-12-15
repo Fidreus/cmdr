@@ -14,6 +14,7 @@ use std::sync::{Arc, LazyLock, Mutex, RwLock};
 
 mod archive_routing;
 mod git_routing;
+mod nested_archive_routing;
 mod restic_routing;
 mod sfx_routing;
 

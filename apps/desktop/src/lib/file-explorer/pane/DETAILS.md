@@ -568,8 +568,9 @@ It renders `viewMode: 'full'` regardless of the pane's own view mode, because `S
 It also passes the reactive display binding for `nav.parent`; `SelectionInfo` renders that beside the localized “Show in
 folder” footer hint, so a shortcut rebind updates the clue without remounting the pane.
 
-**Volume capabilities (`volume-capabilities.ts`).** Guard logic branches on a `VolumeCapabilities` record, ❌ never on a
-volume-id string. The record has two halves, and which half answers is the whole design:
+**Volume capabilities (`volume-capabilities.ts`; the per-ROW gates in `row-capabilities.ts`).** Guard logic branches on
+a `VolumeCapabilities` record, ❌ never on a volume-id string. The record has two halves, and which half answers is the
+whole design:
 
 - **Rust answers "what can it do."** `Volume::capabilities()` publishes `backendCanWrite`, `canExport`, `canShareLinks`,
   `canBeIndexed`, `renamesCanCopy`, and `canStoreXattrs` per volume; they ride on `VolumeInfo.capabilities` and land on
@@ -2126,9 +2127,9 @@ is derived from the PATH while all I/O routing happens in `VolumeManager::resolv
   are not portal paths, so they stay editable, renamable, and deletable. That's a constraint the backend defends too; ❌
   don't widen the predicate to "any `.git` segment".
 - **A `.git/` pane is writable, but its six category ROWS are the portal's** (`rowIsServedByGitPortal`, in
-  `volume-capabilities.ts`). `worktrees` and `branches` stand in for git's real folders at the same path, so renaming
-  the row would rename git's own folder and break every linked worktree (#529). F2 refuses it with the portal alert
-  (`file-operation-commands.ts::startRename`), and `rename-flow.svelte.ts::activateRename`, which every activation
+  `volume/row-capabilities.ts`). `worktrees` and `branches` stand in for git's real folders at the same path, so
+  renaming the row would rename git's own folder and break every linked worktree (#529). F2 refuses it with the portal
+  alert (`file-operation-commands.ts::startRename`), and `rename-flow.svelte.ts::activateRename`, which every activation
   passes (click-to-rename, a chained step, the Move dialog's in-place rename), refuses it again with the portal message
   as a toast. Multi-rename can't see its rows synchronously, so its Start refuses in the backend
   (`apps/desktop/src-tauri/src/multi_rename/app_host.rs`'s `rename_place`, `ReadOnly`).
@@ -2583,7 +2584,7 @@ row checks, ❌ not `rowIsOsVisible` (a tag goes through the volume, so a share 
 Why: `src-tauri/src/file_system/DETAILS.md` § "Finder tags".
 
 A share service takes file URLs, so the question is whether the right-clicked ROW has a real file behind it, and it
-needs three inputs rather than one kind lookup (`rowIsOsVisible` in `volume-capabilities.ts`):
+needs three inputs rather than one kind lookup (`rowIsOsVisible` in `volume/row-capabilities.ts`):
 
 1. The VOLUME's kind, via the pure `paneRowsAreOsVisible`: `local`, `smb`, and `search-results` yes; `mtp`, `adb`,
    `network`, `archive`, `git-portal` no.

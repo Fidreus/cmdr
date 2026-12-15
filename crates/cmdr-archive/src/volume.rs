@@ -57,14 +57,19 @@ use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress, LockedContainer, PasswordLocked,
     ScanBoundary, SequentialExtract, SpaceInfo, UnlockOutcome, Volume, VolumeError, VolumeReadStream, WatchCoverage,
 };
+use errors::to_volume_error;
 use paths::{entry_path, root_row_text};
 use remote_source::VolumeByteSource;
 use streams::{ArchiveSequentialExtract, ArchiveVolumeReadStream};
 
+#[path = "volume_errors.rs"]
+mod errors;
 #[path = "volume_load.rs"]
 mod load;
 #[path = "volume_local_copy.rs"]
 mod local_copy;
+#[path = "volume_password.rs"]
+mod password;
 #[path = "volume_paths.rs"]
 mod paths;
 #[path = "volume_remote_source.rs"]
@@ -201,32 +206,12 @@ impl ArchiveVolume {
         shifted_by(self.sfx_offset, source)
     }
 
-    /// Stores the password for this archive, overwriting any previous one (so a
-    /// fresh attempt replaces a rejected password). The host reaches it through
-    /// the [`PasswordLocked`] seam after the frontend prompts.
-    pub fn set_password(&self, password: String) {
-        *self.password.lock_ignore_poison() = Some(Zeroizing::new(password));
-    }
-
-    /// Forgets any stored password (the person cancelled the prompt, through the
-    /// [`PasswordLocked`] seam, and the internal wrong-password reset).
-    pub fn clear_password(&self) {
-        *self.password.lock_ignore_poison() = None;
-    }
-
     /// Drops the parsed index, so the next read re-parses the archive. The host
     /// calls it after its own edit: the cache key's `(size, mtime)` can come out
     /// unchanged at its resolution (a same-length rename on a remote parent,
     /// whose mtime is whole seconds), and a stale hit would show the old entries.
     pub fn forget_parsed_index(&self) {
         self.cache.clear();
-    }
-
-    /// A cloned snapshot of the stored password to move into the blocking read
-    /// closure. Cloning keeps it `Zeroizing`, so the transient copy is wiped when
-    /// the closure ends.
-    fn password_snapshot(&self) -> Option<Zeroizing<String>> {
-        self.password.lock_ignore_poison().clone()
     }
 
     /// Starts the live content watch on the backing `.zip` so an external edit
@@ -419,55 +404,6 @@ impl ArchiveVolume {
                 lease,
             }) as Box<dyn VolumeReadStream>)
         })
-    }
-}
-
-/// An archive stores the password unchecked: it can only tell a wrong one by
-/// decrypting, which happens on the next read (`NeedsPassword { wrong_attempt:
-/// true }`). It keeps the trait's `remember_password`, which files nothing: an
-/// archive's password lives on this instance only and is never saved anywhere.
-///
-/// An archive inside an archive that has no local copy yet can only have been
-/// refused by the archive AROUND it (its unpack reads the outer entry, which may be
-/// encrypted), so it hands the password there ([`Self::locked_level`]).
-impl PasswordLocked for ArchiveVolume {
-    fn unlock<'a>(
-        &'a self,
-        password: String,
-    ) -> Pin<Box<dyn Future<Output = Result<UnlockOutcome, VolumeError>> + Send + 'a>> {
-        // Inside the future, so a host that drops it unpolled stored nothing.
-        Box::pin(async move {
-            if let Some(outer) = self.locked_level() {
-                return outer.unlock(password).await;
-            }
-            self.set_password(password);
-            Ok(UnlockOutcome::Stored)
-        })
-    }
-
-    fn forget_password(&self) {
-        if let Some(outer) = self.locked_level() {
-            outer.forget_password();
-        }
-        self.clear_password();
-    }
-}
-
-impl ArchiveVolume {
-    /// The archive around this one when a password refusal can only have been its:
-    /// this archive reads through a local copy and has none (it was never unpacked,
-    /// or the unpack stopped). `None` when the refusal is this archive's own.
-    fn locked_level(&self) -> Option<&dyn PasswordLocked> {
-        if !self.reads_through_local_copy() {
-            return None;
-        }
-        // An unpack in flight holds the lock: it has no copy yet either.
-        let has_copy = self.local_copy.try_lock().is_ok_and(|held| held.is_some());
-        if has_copy {
-            None
-        } else {
-            self.parent.as_password_locked()
-        }
     }
 }
 
@@ -930,63 +866,6 @@ fn with_node_facts(row: FileEntry, node: &ArchiveNode) -> FileEntry {
         permissions: node.mode.unwrap_or(0),
         // The archive listing is complete in one pass — no deferred metadata.
         ..row
-    }
-}
-
-/// Maps the reading core's [`ArchiveError`] onto [`VolumeError`], typed only (no
-/// message-string classification).
-///
-/// The path-shaped errors map to their native `VolumeError` twins so
-/// path-aware callers keep working. Encryption maps to the typed
-/// `NeedsPassword { wrong_attempt }` the frontend prompts on; the rejection
-/// family (not-a-zip / unsupported / too-large) collapses to
-/// `NotSupported`, damaged data to `ArchiveDamaged`, and a faulted byte
-/// source to `IoError`: this is the mid-browse **backstop**. A listing words
-/// all of them as one "damaged archive" copy
-/// (`ListingErrorReason::ArchiveUnreadable`): `ArchiveDamaged` by its type, the
-/// other two from the path at the listing seam (`listing_host/events.rs`). A
-/// copy words `ArchiveDamaged` as its own "this archive entry is damaged".
-fn to_volume_error(err: ArchiveError) -> VolumeError {
-    // EXHAUSTIVE on purpose (no wildcard): a new `ArchiveError` variant must fail
-    // to compile here and force a conscious mapping, rather than silently
-    // defaulting to `NotSupported`. A future non-rejection variant (say a
-    // transient source error once remote-backed archives land) would be
-    // mis-served by a catch-all.
-    // This is the repo's compile-time-tripwire convention (see `analytics.rs`).
-    match err {
-        // Path-shaped errors keep their native `VolumeError` twins so path-aware
-        // callers keep working.
-        ArchiveError::NotFound(path) => VolumeError::NotFound(path),
-        ArchiveError::IsADirectory(path) => VolumeError::IsADirectory(path),
-        // A structurally broken archive or an entry whose bytes don't decode: a
-        // fact about the data, typed so a copy says "damaged" with no Retry and
-        // sends no error report (cmdr-reports#142).
-        ArchiveError::Corrupt(message) => VolumeError::ArchiveDamaged(message.into()),
-        // A live byte-source fault: a serious I/O condition on the path being read.
-        ArchiveError::Io { detail, raw_os_error } => VolumeError::IoError {
-            message: detail,
-            raw_os_error,
-        },
-        // Password-protected: a typed signal the frontend prompts on (distinct
-        // from the rejection family below so it never reads as "damaged"). No
-        // password tried yet vs. a rejected one:
-        ArchiveError::Encrypted => VolumeError::NeedsPassword {
-            container: LockedContainer::Archive,
-            wrong_attempt: false,
-        },
-        ArchiveError::WrongPassword => VolumeError::NeedsPassword {
-            container: LockedContainer::Archive,
-            wrong_attempt: true,
-        },
-        // The rejection family — "this backend can't or won't serve this
-        // archive": not-a-zip, an unsupported codec, or a synthesized tree past
-        // the node-count DoS cap. All collapse to `NotSupported`.
-        // A multi-volume set without one of its parts: typed, naming the part,
-        // so the listing and a copy both say which one to bring back.
-        ArchiveError::MissingVolume(name) => VolumeError::MissingArchivePart(name),
-        ArchiveError::NotAnArchive | ArchiveError::Unsupported(_) | ArchiveError::TooLarge(_) => {
-            VolumeError::NotSupported
-        }
     }
 }
 

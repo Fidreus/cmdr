@@ -488,7 +488,7 @@ the system.
 **Which rows may be shared at all is the FRONTEND's answer**, arriving as `PaneContextMenuFacts.canShare`. A service
 needs a real file behind the URL, which rules out phones, the SMB host list, an archive's insides, and the virtual
 `.git` portal, while the search-results snapshot (real files, no folder of its own) is fine. That mix isn't a single
-volume-kind lookup, so it lives in `src/lib/file-explorer/pane/volume/volume-capabilities.ts::rowIsOsVisible`. `Share` needs one
+volume-kind lookup, so it lives in `src/lib/file-explorer/pane/volume/row-capabilities.ts::rowIsOsVisible`. `Share` needs one
 more yes on top of it: a non-empty enumeration.
 
 ## Open terminal here (`terminal/`)

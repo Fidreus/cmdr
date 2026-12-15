@@ -24,13 +24,8 @@ import { boundShortcuts } from '#lib/shortcuts/index.js'
 import type { FileEntry, SelectPayload } from '../../types'
 import { getSetting, setSetting } from '#lib/settings/index.js'
 import { addToast } from '#lib/ui/toast/index.js'
-import {
-  capabilitiesFor,
-  paneFolderCanBeFavorited,
-  rowCanShareLink,
-  rowCanHoldTags,
-  rowIsOsVisible,
-} from '../volume/volume-capabilities'
+import { capabilitiesFor, paneFolderCanBeFavorited } from '../volume/volume-capabilities'
+import { rowCanShareLink, rowCanHoldTags, rowIsOsVisible } from '../volume/row-capabilities'
 import { canOpenTerminalIn } from '#lib/open-terminal/terminal-target.js'
 import { isFileListBackgroundClick } from './pane-background-dblclick'
 import { sameKindTargetFor } from '../../selection/select-same-kind'

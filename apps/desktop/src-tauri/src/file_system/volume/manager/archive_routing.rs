@@ -4,8 +4,9 @@
 //! how many stay registered.
 //!
 //! The plain registry (hold volumes by ID) lives in the parent `manager`
-//! module, the git-portal route in `git_routing.rs`, and the dispatcher over
-//! both in `routing.rs`. This is one more inherent `impl VolumeManager` block
+//! module, the git-portal route in `git_routing.rs`, archives inside an archive in
+//! `nested_archive_routing.rs`, and the dispatcher over them all in `routing.rs`. This
+//! is one more inherent `impl VolumeManager` block
 //! (a type's impl can span files within a crate), so every method stays at
 //! `VolumeManager::…` regardless of which file it's in.
 
@@ -21,7 +22,7 @@ use cmdr_archive::{
 };
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
 use cmdr_fs::archive_format::{
-    MAX_ARCHIVE_NESTING, archive_boundary_candidate_at, has_supported_archive_extension, sfx_boundary_candidate_at,
+    archive_boundary_candidate_at, has_supported_archive_extension, sfx_boundary_candidate_at,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -43,7 +44,7 @@ pub(super) struct ArchiveFile {
 
 impl ArchiveFile {
     /// An ordinary archive, read from byte 0.
-    fn plain(path: AppPathBuf) -> Self {
+    pub(super) fn plain(path: AppPathBuf) -> Self {
         Self { path, sfx_offset: None }
     }
 }
@@ -221,64 +222,6 @@ impl VolumeManager {
         )
     }
 
-    /// The archives nested inside the one `routed` serves (getcmdr/cmdr#1549):
-    /// each archive-named FILE below the current archive's root routes as
-    /// [`RoutedKind::NestedArchive`], reading through the archive around it, up
-    /// to [`MAX_ARCHIVE_NESTING`] levels, the outermost included. Answers the
-    /// innermost one, or `routed` itself when nothing below it routes.
-    ///
-    /// An inner archive's own path stays a FILE in the archive around it unless
-    /// a listing is entering it (`archive_root`), the way an archive inside a
-    /// snapshot does: copy, view, and drag act on the file.
-    ///
-    /// The confirm is a stat through the archive around it (a cached index
-    /// lookup): an archive's entries can't be sniffed without unpacking them, so
-    /// the unpack is the magic check, and a mislabeled one lists as unreadable.
-    /// Past the cap the deepest routed archive answers, and listing into the next
-    /// one answers `VolumeError::NestedArchive`.
-    pub(super) async fn resolve_nested_archives(
-        &self,
-        volume_id: &str,
-        routed: ResolvedVolume,
-        path: &AppPath,
-        archive_root: ArchiveRoot,
-    ) -> ResolvedVolume {
-        let mut routed = routed;
-        for _level in 1..MAX_ARCHIVE_NESTING {
-            let Some(around) = routed.volume.clone() else {
-                break;
-            };
-            let Some((zip_path, inner)) = archive_below(around.root(), path) else {
-                break;
-            };
-            if inner.is_empty() && archive_root == ArchiveRoot::File {
-                break;
-            }
-            // A folder named like an archive, a locked outer archive, or no such
-            // entry: the archive around it answers for the path.
-            if !around
-                .get_metadata(&zip_path)
-                .await
-                .is_ok_and(|entry| !entry.is_directory)
-            {
-                break;
-            }
-            let archive_id = nested_archive_volume_id(&around, &zip_path);
-            match self.register_archive(
-                archive_id,
-                volume_id,
-                around,
-                ArchiveFile::plain(zip_path),
-                path,
-                RoutedKind::NestedArchive,
-            ) {
-                Some(next) => routed = next,
-                None => break,
-            }
-        }
-        routed
-    }
-
     /// The archive half of [`resolve_local_only`](Self::resolve_local_only):
     /// confirms LOCAL boundaries only, because a remote confirm needs async I/O
     /// its caller can't do.
@@ -355,26 +298,6 @@ impl VolumeManager {
             }
             None => false,
         }
-    }
-
-    /// Whether `path`, inside the confirmed archive `zip`, is served by an
-    /// archive nested in it. A lexical gate first, so a plain in-archive path
-    /// resolves nothing more.
-    async fn reaches_a_nested_archive(
-        &self,
-        volume_id: &str,
-        zip: &AppPath,
-        path: &AppPath,
-        archive_root: ArchiveRoot,
-    ) -> bool {
-        if archive_below(zip, path).is_none() {
-            return false;
-        }
-        let resolved = match archive_root {
-            ArchiveRoot::File => self.resolve(volume_id, path).await,
-            ArchiveRoot::Folder => self.resolve_to_list(volume_id, path).await,
-        };
-        resolved.routed == Some(RoutedKind::NestedArchive)
     }
 
     /// Shared confirm behind the two async boundary predicates above: the
@@ -557,7 +480,7 @@ pub(super) fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(
 /// into the archive and the path inside it (empty for the archive itself): the
 /// archive inside a restic snapshot, where an archive-named folder at or above
 /// the view (outside the snapshot) isn't the one a listing is after.
-fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+pub(super) fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
     let path = path.to_canonical().ok()?;
     let mut ancestors: Vec<&AppPath> = std::iter::successors(Some(&*path), |ancestor| ancestor.parent()).collect();
     ancestors.reverse();
@@ -571,20 +494,6 @@ fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppPathBuf, Rel
     })?;
     let inner = path.strip_prefix(archive)?.into_owned();
     Some((archive.to_owned(), inner))
-}
-
-/// The registry id for an archive inside another archive: its path hashed with
-/// the archive AROUND it, by identity, the way [`archive_in_snapshot_volume_id`]
-/// keys on its view. An outer archive re-minted after an LRU eviction is a new
-/// volume, and an inner one keyed by path alone would keep reading through the
-/// evicted one. The address can't be reused while this archive lives, since it
-/// holds the one around it.
-fn nested_archive_volume_id(around: &Arc<dyn Volume>, zip_path: &AppPath) -> String {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    std::ptr::addr_of!(**around).cast::<()>().hash(&mut hasher);
-    zip_path.hash(&mut hasher);
-    format!("nested-archive-{:016x}", hasher.finish())
 }
 
 /// The registry id for an archive inside a restic snapshot: the zip's path
@@ -601,278 +510,5 @@ fn archive_in_snapshot_volume_id(view: &Arc<dyn Volume>, zip_path: &AppPath) -> 
 }
 
 #[cfg(test)]
-mod tests {
-    //! The registry half: routing, reuse, the LRU, and the two predicates' wiring.
-    //! The confirm itself (folders named `foo.zip`, mislabeled files, the sniff's
-    //! refuse-typed routing, the local-or-remote fork) is `cmdr-archive`'s,
-    //! tested in its `boundary_on_parent_test.rs`. Paths are app paths over an
-    //! `AppTestDir`, so a Windows run hands the route `C:/…`, as a pane does.
-
-    use super::*;
-    use crate::file_system::volume::InMemoryVolume;
-    use cmdr_fs::app_path;
-    use cmdr_fs::app_path::RelativeAppPath;
-    use cmdr_fs::testing::AppTestDir;
-
-    const ZIP_MAGIC: &[u8] = b"PK\x03\x04not-a-real-archive-body";
-
-    /// `inner` (`/`-separated names) under `root`, by the app path's own join.
-    fn at(root: &AppPath, inner: &str) -> AppPathBuf {
-        let relative = RelativeAppPath::new(inner).expect("a relative inner path");
-        root.join_relative(relative).expect("joins under the root")
-    }
-
-    /// A scratch dir holding `name`, a file whose first bytes are a valid zip
-    /// start-of-file signature: enough for the magic check (routing only; these
-    /// tests never parse the archive). Answers the dir and the zip's app path.
-    fn dir_with_zip(name: &str) -> (AppTestDir, AppPathBuf) {
-        let dir = AppTestDir::new("archive-routing");
-        let zip = write_zip_magic(&dir, name);
-        (dir, zip)
-    }
-
-    fn write_zip_magic(dir: &AppTestDir, name: &str) -> AppPathBuf {
-        std::fs::write(dir.native().join(name), ZIP_MAGIC).expect("write zip magic");
-        at(dir.app_path(), name)
-    }
-
-    /// A non-local `InMemoryVolume` holding zip magic at `zip_path`, so a resolve
-    /// against it takes the REMOTE confirm path (parent metadata + a four-byte
-    /// ranged read), the way a direct-SMB / MTP parent does.
-    async fn remote_parent_with_zip(zip_path: &AppPath) -> InMemoryVolume {
-        let parent = InMemoryVolume::new("Remote");
-        parent.create_file(zip_path, ZIP_MAGIC).await.expect("seed remote zip");
-        parent
-    }
-
-    #[tokio::test]
-    async fn resolve_passes_through_a_non_archive_path() {
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(InMemoryVolume::new("Root")));
-
-        let resolved = manager.resolve("root", app_path!("/some/plain/dir")).await;
-        assert!(!resolved.is_routed());
-        assert_eq!(resolved.path, *app_path!("/some/plain/dir"));
-        assert_eq!(resolved.volume.expect("volume").name(), "Root");
-    }
-
-    #[tokio::test]
-    async fn resolve_routes_an_archive_inner_path_to_an_archive_volume() {
-        let (_dir, zip) = dir_with_zip("bundle.zip");
-
-        let manager = VolumeManager::new();
-        // A LOCAL parent (real temp file) takes the std::fs confirm path.
-        manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
-
-        let inner = at(&zip, "docs/readme.txt");
-        let resolved = manager.resolve("root", &inner).await;
-        assert!(resolved.is_routed());
-        // The path is handed back unchanged (the ArchiveVolume maps it itself).
-        assert_eq!(resolved.path, inner);
-        // The resolved volume is the archive: its root is the `.zip` path.
-        assert_eq!(*resolved.volume.expect("archive volume").root(), *zip);
-    }
-
-    #[tokio::test]
-    async fn resolve_routes_a_remote_zip_via_the_parents_ranged_reads() {
-        // No local file exists; the parent is non-local and serves the `.zip`
-        // bytes from its in-memory store through `get_metadata` + `read_range`.
-        let zip = app_path!("/device/bundle.zip");
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(remote_parent_with_zip(zip).await));
-
-        let inner = at(zip, "docs/readme.txt");
-        let resolved = manager.resolve("root", &inner).await;
-        assert!(resolved.is_routed(), "a remote zip must route to an ArchiveVolume");
-        assert_eq!(resolved.path, inner);
-        assert_eq!(*resolved.volume.expect("archive volume").root(), *zip);
-    }
-
-    #[tokio::test]
-    async fn resolve_reuses_the_same_archive_volume_across_calls() {
-        let (_dir, zip) = dir_with_zip("bundle.zip");
-
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
-
-        let a = manager.resolve("root", &at(&zip, "a")).await.volume.expect("a");
-        let b = manager.resolve("root", &at(&zip, "b")).await.volume.expect("b");
-        // register_if_absent means the second resolve reuses the first volume.
-        assert!(Arc::ptr_eq(&a, &b));
-    }
-
-    #[tokio::test]
-    async fn mount_id_for_path_skips_a_registered_archive_and_names_its_parent_mount() {
-        // An `ArchiveVolume`'s root is the `.zip` itself, the longest prefix of every
-        // path inside it. It is not a mount: a path inside the archive belongs to the
-        // volume holding the `.zip` (what `inspect_file` and the index router route by).
-        let (dir, zip) = dir_with_zip("bundle.zip");
-
-        let manager = VolumeManager::new();
-        manager.register(
-            "ext",
-            Arc::new(
-                InMemoryVolume::new("Ext")
-                    .with_root(dir.native())
-                    .with_local_fs_access(),
-            ),
-        );
-        let inner = at(&zip, "docs/readme.txt");
-        assert!(manager.resolve("ext", &inner).await.is_routed());
-
-        assert_eq!(manager.mount_id_for_path(&inner.wire()).as_deref(), Some("ext"));
-        assert_eq!(manager.mount_id_for_path(&zip.wire()).as_deref(), Some("ext"));
-    }
-
-    #[tokio::test]
-    async fn resolve_evicts_the_least_recently_used_archive_past_the_cap() {
-        let dir = AppTestDir::new("archive-routing");
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
-
-        // Resolve one more archive than the cap allows.
-        let mut zips = Vec::new();
-        for i in 0..=ARCHIVE_LRU_CAP {
-            let zip = write_zip_magic(&dir, &format!("z{i}.zip"));
-            manager.resolve("root", &at(&zip, "inner")).await;
-            zips.push(zip);
-        }
-
-        // The registry holds the parent + exactly `ARCHIVE_LRU_CAP` archives:
-        // the oldest was evicted.
-        assert_eq!(manager.count(), 1 + ARCHIVE_LRU_CAP);
-
-        // The first (oldest) archive is gone from the registry...
-        let oldest_id = archive_volume_id_over(&zips[0], |native| std::fs::canonicalize(native).ok());
-        assert!(manager.get(&oldest_id).is_none());
-        // ...but re-resolving it re-registers lazily (eviction is harmless).
-        let re = manager.resolve("root", &at(&zips[0], "inner")).await;
-        assert!(re.is_routed());
-        assert!(manager.get(&oldest_id).is_some());
-    }
-
-    #[tokio::test]
-    async fn resolve_lists_a_real_zip_end_to_end() {
-        use std::io::Write;
-
-        let dir = AppTestDir::new("archive-routing");
-        {
-            let file = std::fs::File::create(dir.native().join("bundle.zip")).expect("create zip");
-            let mut writer = zip::ZipWriter::new(file);
-            let options = zip::write::SimpleFileOptions::default();
-            writer.start_file("readme.txt", options).expect("start file");
-            writer.write_all(b"hello").expect("write");
-            writer.add_directory("docs/", options).expect("add dir");
-            writer.finish().expect("finish zip");
-        }
-        let zip_path = at(dir.app_path(), "bundle.zip");
-
-        let manager = VolumeManager::new();
-        // The parent stands in for a local drive holding the `.zip`, so it must
-        // report local FS access (else the archive takes its remote read path and
-        // can't reach the real temp file).
-        manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
-
-        // Resolving the `.zip` path lists the archive root through the ArchiveVolume.
-        let resolved = manager.resolve("root", &zip_path).await;
-        assert!(resolved.is_routed());
-        let volume = resolved.volume.expect("archive volume");
-        let entries = volume
-            .list_directory(&resolved.path, None)
-            .await
-            .expect("list archive root");
-        let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
-        let names: Vec<&str> = names.iter().map(String::as_str).collect();
-        assert!(names.contains(&"readme.txt"), "got: {names:?}");
-        assert!(names.contains(&"docs"), "got: {names:?}");
-    }
-
-    #[tokio::test]
-    async fn resolve_without_a_registered_parent_yields_no_volume() {
-        let (_dir, zip) = dir_with_zip("orphan.zip");
-
-        let manager = VolumeManager::new();
-        // No parent registered under "root".
-        let resolved = manager.resolve("root", &at(&zip, "inner")).await;
-        assert!(!resolved.is_routed());
-        assert!(resolved.volume.is_none());
-    }
-
-    #[tokio::test]
-    async fn path_is_inside_archive_confirms_a_local_inner_path_but_not_the_zip_itself() {
-        let (dir, zip) = dir_with_zip("bundle.zip");
-
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
-
-        // A genuinely-inner path is inside the archive; the `.zip` file itself is a
-        // plain file (write-routing must treat deleting/renaming it as a normal op).
-        assert!(manager.path_is_inside_archive("root", &at(&zip, "inner.txt")).await);
-        assert!(!manager.path_is_inside_archive("root", &zip).await);
-        // `crosses` includes the `.zip` file itself (create-at-archive-root).
-        assert!(manager.path_crosses_archive_boundary("root", &zip).await);
-        assert!(
-            manager
-                .path_crosses_archive_boundary("root", &at(&zip, "inner.txt"))
-                .await
-        );
-        // A plain path is neither.
-        assert!(!manager.path_is_inside_archive("root", dir.app_path()).await);
-        assert!(!manager.path_crosses_archive_boundary("root", dir.app_path()).await);
-    }
-
-    #[tokio::test]
-    async fn path_is_inside_archive_confirms_a_remote_inner_path_through_the_parent() {
-        // The bug this pins: the sync `archive::path_is_inside_archive` is
-        // `std::fs`-only, so it silently returns false for an `smb://` / `mtp://`
-        // zip and the remote archive-inner write falls through to the parent volume.
-        // The async parent-aware method confirms through the parent's own I/O.
-        let zip = app_path!("/device/bundle.zip");
-        let manager = VolumeManager::new();
-        manager.register("root", Arc::new(remote_parent_with_zip(zip).await));
-
-        assert!(
-            manager
-                .path_is_inside_archive("root", &at(zip, "docs/readme.txt"))
-                .await,
-            "a remote archive-inner path must be detected so the write reaches the edit driver"
-        );
-        // The remote `.zip` file itself is still a plain file.
-        assert!(!manager.path_is_inside_archive("root", zip).await);
-        assert!(manager.path_crosses_archive_boundary("root", zip).await);
-    }
-
-    #[tokio::test]
-    async fn the_boundary_predicates_answer_false_for_an_unregistered_volume() {
-        let (_dir, zip) = dir_with_zip("bundle.zip");
-        let manager = VolumeManager::new();
-
-        assert!(!manager.path_crosses_archive_boundary("nobody", &zip).await);
-        assert!(!manager.path_is_inside_archive("nobody", &at(&zip, "inner")).await);
-    }
-
-    /// An archive inside a snapshot is the first archive-named folder BELOW the
-    /// view's root: one at or above the root is outside the snapshot.
-    #[test]
-    fn the_archive_below_a_view_skips_archive_names_at_and_above_its_root() {
-        let view_root = app_path!("/r/old.zip/Browse snapshots");
-        let (archive, inner) =
-            archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/a.zip/d/f.txt")).expect("one below");
-        assert_eq!(archive, *app_path!("/r/old.zip/Browse snapshots/latest/a.zip"));
-        assert_eq!(inner.wire(), "d/f.txt");
-
-        let (archive, inner) = archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/a.zip"))
-            .expect("the archive itself");
-        assert_eq!(archive, *app_path!("/r/old.zip/Browse snapshots/latest/a.zip"));
-        assert!(inner.is_empty());
-
-        assert_eq!(
-            archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/x")),
-            None
-        );
-    }
-}
-
-#[cfg(test)]
-#[path = "nested_archive_routing_tests.rs"]
-mod nested_archive_routing_tests;
+#[path = "archive_routing_tests.rs"]
+mod archive_routing_tests;

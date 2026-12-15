@@ -21,7 +21,7 @@ import {
   settleQuickLookOutcome,
 } from '#lib/file-explorer/quick-look/quick-look-state.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { rowIsOnPhoneOrServer } from '../pane/volume/volume-capabilities'
+import { rowIsOnPhoneOrServer } from '../pane/volume/row-capabilities'
 import type { FilePaneAPI } from '../pane/types'
 
 const log = getAppLogger('fileExplorer')

@@ -57,13 +57,14 @@ specific to retrofitting an existing backend:
 `src/volume.rs` is the one file in this backend that touches the `Volume` trait, with its stream adapters in the private
 child `src/volume_streams.rs` (`ArchiveVolumeReadStream`, the sequential extract's `MemberStream`, and
 `LocalArchiveFile`), the remote byte source in `src/volume_remote_source.rs` (`VolumeByteSource`; none of these touches
-`ArchiveVolume`'s fields), and its copy scan in `src/volume_scan.rs`: sizes from the central directory, plus every entry
-handed to a transfer tree's recorder from the same index, so a copy out of an archive draws a full tree rather than one
-opaque row per source. Every read stream reports its entry's date from the parsed index, so an extract keeps it
-(contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies keep the source's metadata"). It maps the
-archive-native core (`ArchiveIndex` / `ArchiveNode` / `ArchiveEntryReader` / `ArchiveError`) onto `FileEntry` /
-`VolumeReadStream` / `VolumeError`, and holds an `Arc<dyn Volume>` **parent** (the volume physically storing the
-`.zip`), the archive path, the display name, and an `Arc<ArchiveIndexCache>`.
+`ArchiveVolume`'s fields), the password and its unlock seam in `src/volume_password.rs`, the `ArchiveError` →
+`VolumeError` mapping in `src/volume_errors.rs`, and its copy scan in `src/volume_scan.rs`: sizes from the central
+directory, plus every entry handed to a transfer tree's recorder from the same index, so a copy out of an archive draws
+a full tree rather than one opaque row per source. Every read stream reports its entry's date from the parsed index, so
+an extract keeps it (contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies keep the source's
+metadata"). It maps the archive-native core (`ArchiveIndex` / `ArchiveNode` / `ArchiveEntryReader` / `ArchiveError`)
+onto `FileEntry` / `VolumeReadStream` / `VolumeError`, and holds an `Arc<dyn Volume>` **parent** (the volume physically
+storing the `.zip`), the archive path, the display name, and an `Arc<ArchiveIndexCache>`.
 
 **The namer is the format's, not the kind's**: `Volume::namer` answers `ArchiveFormat::namer` (a 7z stores UTF-16 names,
 a zip or tar bytes), where `BackendKind::Archive` alone would say bytes for all three. The operation log reads a
@@ -191,10 +192,10 @@ pinned for this phase. Raise it later if a real workload wants parallel extract.
 
 ### Decision: typed `ArchiveError → VolumeError` mapping, no message strings
 
-**Why**: `to_volume_error` maps the path-shaped errors to their `VolumeError` twins (`NotFound → NotFound`,
-`IsADirectory → IsADirectory`) so path-aware callers keep working, damaged data (`Corrupt → ArchiveDamaged`, typed so a
-copy says "this archive entry is damaged" with no Retry and no auto-sent report, cmdr-reports#142), a faulted byte
-source (`Io → IoError`, with the OS's errno), the encryption pair
+**Why**: `to_volume_error` (`src/volume_errors.rs`) maps the path-shaped errors to their `VolumeError` twins
+(`NotFound → NotFound`, `IsADirectory → IsADirectory`) so path-aware callers keep working, damaged data
+(`Corrupt → ArchiveDamaged`, typed so a copy says "this archive entry is damaged" with no Retry and no auto-sent report,
+cmdr-reports#142), a faulted byte source (`Io → IoError`, with the OS's errno), the encryption pair
 (`Encrypted → NeedsPassword { container: Archive, wrong_attempt: false }`,
 `WrongPassword → NeedsPassword { container: Archive, wrong_attempt: true }` — the typed signal the frontend prompts on,
 see below), and the rejection family (`NotAnArchive` / `Unsupported` / the `TooLarge` DoS cap `→ NotSupported`). This is

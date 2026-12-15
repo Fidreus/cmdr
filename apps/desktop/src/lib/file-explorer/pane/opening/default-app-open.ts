@@ -28,7 +28,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import type { FileEntry } from '../../types'
 import { announceOpening, OPENING_TOAST_ID } from './opening-toast'
-import { rowHasFileOnThisMac } from '../volume/volume-capabilities'
+import { rowHasFileOnThisMac } from '../volume/row-capabilities'
 
 const log = getAppLogger('fileExplorer')
 

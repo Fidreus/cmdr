@@ -145,9 +145,9 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
   typed before an archive edit could start. Its registry id hashes the zip path with the view's identity, so a view
   re-minted over a replaced parent never leaves an archive reading through the retired one.
 - **Archives nest inside archives, up to `MAX_ARCHIVE_NESTING` levels** (#1549, `RoutedKind::NestedArchive`). After any
-  archive route (a plain one or one inside a snapshot), `resolve_nested_archives` walks down: the next archive-named
-  FILE below the current archive's root (a stat through it) is served by an `ArchiveVolume` whose parent is that
-  archive, reading through a local copy (`crates/cmdr-archive/DETAILS.md` § "Archives inside archives"). Its id hashes
+  archive route (a plain one or one inside a snapshot), `resolve_nested_archives` (`manager/nested_archive_routing.rs`)
+  walks down: the next archive-named FILE below the current archive's root (a stat through it) is served by an
+  `ArchiveVolume` whose parent is that archive, reading through a local copy (`crates/cmdr-archive/DETAILS.md` § "Archives inside archives"). Its id hashes
   the path with the outer volume's identity, the snapshot rule. Read-only like a snapshot's archive, and the archive
   edit gates answer false inside one, so a write meets the routed refusal. An inner archive's own path follows the
   snapshot zip's rule below: a FILE for `resolve`, entered by `resolve_to_list` (and by a transfer's destination,

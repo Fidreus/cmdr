@@ -22,7 +22,7 @@ import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { openFileInEditor } from '#lib/text-editor/open-file-in-editor.js'
 import { viewShortcut } from './default-app-open'
-import { rowHasFileOnThisMac } from '../volume/volume-capabilities'
+import { rowHasFileOnThisMac } from '../volume/row-capabilities'
 
 /**
  * What an F4 press did: asked an app to open the file, refused the row on screen,
