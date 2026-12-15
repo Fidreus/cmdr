@@ -137,6 +137,7 @@ fn content_tool(name: &str) -> Option<ContentTool> {
         "search_photos" => Some(ContentTool::SearchPhotos),
         "multi_rename" => Some(ContentTool::MultiRename),
         "about_item" => Some(ContentTool::AboutItem),
+        "find_copies" => Some(ContentTool::FindCopies),
         _ => None,
     }
 }
