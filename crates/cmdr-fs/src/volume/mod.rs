@@ -1071,6 +1071,28 @@ pub trait Volume: Send + Sync {
         self.on_unmount();
     }
 
+    /// Asked of an instance the registry let go ([`on_unmount`](Self::on_unmount):
+    /// its last mount went away) by a holder still waiting on it, once
+    /// `successor` serves the same lane again (the share was mounted back).
+    /// Answers whether this instance now serves its holders as a SUPERSEDED one
+    /// would ([`on_superseded`](Self::on_superseded)): its id-scoped parts stay
+    /// retired, and [`attempt_reconnect`](Self::attempt_reconnect) dials again,
+    /// on its own credentials, until the last `Arc` drops.
+    ///
+    /// Why the holder keeps this instance instead of switching to `successor`:
+    /// a running operation holds its `Arc`s for its whole run, so carrying on
+    /// means this one serving again; and its own credentials keep the rights the
+    /// work started with (the successor may have signed in as someone else).
+    ///
+    /// The one caller is a transfer's outage wait
+    /// (`crates/cmdr-operations/src/transfer/volume_outage.rs`). ❗ Only a backend
+    /// whose `on_unmount` stops its reconnect for good overrides it (SMB). Default
+    /// `false`: a reconnect that was never stopped needs nothing, and a backend
+    /// with none has nothing to re-arm.
+    fn rejoin_as_superseded(&self, _successor: &dyn Volume) -> bool {
+        false
+    }
+
     /// Tries to rebuild this volume's underlying session in place after a
     /// transient connection loss. Idempotent and expected to be single-flight.
     ///

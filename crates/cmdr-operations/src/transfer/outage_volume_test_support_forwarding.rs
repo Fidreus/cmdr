@@ -7,8 +7,8 @@
 //! Routing, method by method, through the full forward
 //! (`forward_volume_methods!`):
 //!
-//! - **The session** (lane, connection state and generation, reconnects) is the
-//!   outage's. It owns its `lane_key` in both modes: the outage wait joins by
+//! - **The session** (lane, connection state and generation, retirement and
+//!   rejoining, reconnects) is the outage's. It owns its `lane_key` in both modes: the outage wait joins by
 //!   lane, and the lane is the session the outage drops.
 //! - **The calls the outage fires its arms on** (listings, stats, writes,
 //!   renames, deletes, read opens, scans, space) go through it, and so do the
@@ -70,7 +70,8 @@ impl ForwardingOutageVolume {
 
 crate::forward_volume_methods!(impl Volume for ForwardingOutageVolume, inner => every_other_method,
     outage => [
-        lane_key, connection_state, connection_generation, attempt_reconnect, reconnect_with_credentials,
+        lane_key, connection_state, connection_generation, retirement, rejoin_as_superseded, attempt_reconnect,
+        reconnect_with_credentials,
         remember_sign_in,
         list_directory, list_directory_with_cancel, list_directory_for_pane, list_directory_for_refresh,
         list_directory_as_source, list_directory_for_scan,

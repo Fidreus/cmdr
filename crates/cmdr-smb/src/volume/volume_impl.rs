@@ -883,9 +883,36 @@ impl Volume for SmbVolume {
         );
     }
 
+    /// An unmounted share comes back for the holders still waiting on it once
+    /// `successor` serves the SAME share (its volume id names server, port, and
+    /// share), as a superseded one: still retired, so the watcher, the scan
+    /// pool, and the id's events stay off, but its reconnect and transfer
+    /// session work again, on its own credentials. Refused while the registry
+    /// still serves this instance: only a holder of a let-go volume asks.
+    fn rejoin_as_superseded(&self, successor: &dyn Volume) -> bool {
+        let same_share = successor
+            .as_any()
+            .downcast_ref::<SmbVolume>()
+            .is_some_and(|successor| successor.inner.volume_id == self.inner.volume_id);
+        if !same_share || !self.inner.is_retired() {
+            return false;
+        }
+        // The transfer session first, so the first reconnect let through finds
+        // one it may open.
+        self.inner.transfer.reopen();
+        if self.inner.unmounted.swap(false, Ordering::Relaxed) {
+            debug!(
+                "SmbVolume share={:?}: unmounted, now served again by a successor; rejoining as superseded for its holders",
+                LogPrivate::volume(&self.inner.share_name)
+            );
+        }
+        true
+    }
+
     fn on_unmount(&self) {
-        // Mark the volume permanently dead so any in-flight reconnect bails
-        // out before installing a session into an orphaned volume.
+        // Mark the volume dead so any in-flight reconnect bails out before
+        // installing a session into an orphaned volume. Only a successor
+        // serving the same share undoes it (`rejoin_as_superseded`).
         self.inner.unmounted.store(true, Ordering::Relaxed);
 
         // Transition to Disconnected, whichever session is installed. We

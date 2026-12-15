@@ -60,10 +60,11 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   in; the live table stays in `transfer_probe.rs`, the registry and the watchdog in their own children (below). The seam
   is that nothing in the vocabulary takes a lock, holds an `Arc`, or reads the registry. ❌ Don't put a probe field or a
   counter here.
-- **`volume_outage.rs` is the wait for a volume that went away** (§ "Waiting out a volume that went away"), with
-  `volume_outage_tests.rs` beside it and `outage_volume_test_support.rs`'s `OutageVolume` as the double: a volume whose
-  session a test drops and restores, like the SMB share in `#398` (its arming API there, the `impl Volume` that fires it
-  in `outage_volume_test_support_impl.rs`). It has two modes: `OutageVolume::wrap` is SMB-shaped (it answers the
+- **`volume_outage.rs` is the wait for a volume that went away** (§ "Waiting out a volume that went away"), its lane's
+  shared outage record in `volume_outage_record.rs` (`Outages`), with `volume_outage_tests.rs` beside it and
+  `outage_volume_test_support.rs`'s `OutageVolume` as the double: a volume whose session a test drops and restores, like
+  the SMB share in `#398` (its arming API there, the `impl Volume` that fires it in
+  `outage_volume_test_support_impl.rs`). It has two modes: `OutageVolume::wrap` is SMB-shaped (it answers the
   capabilities from its own arming flags and takes the trait default for the rest, so an inner double's knobs vanish
   under it), and `OutageVolume::forwarding` (`outage_volume_test_support_forwarding.rs`) is transparent (every answer is
   the inner volume's, through `forward_volume_methods!`' full forward, and only the session is the wrapper's), so an
@@ -2500,6 +2501,18 @@ with no session to lose (a local disk, an OS-mounted share, MTP) answers `None` 
   fresh session's state: SMB (`crates/cmdr-smb/DETAILS.md` § "Which session a loss is about"), and SFTP, WebDAV, S3, and
   ADB through the shared `cmdr_fs::volume::ConnectionCell` (`crates/cmdr-fs/DETAILS.md` § "Three questions a remote
   volume gets asked"; ADB, with no session, counts the times a reconnect brought the device back).
+- **A volume the registry let go comes back under its successor.** A long outage can outlast the share's MOUNT: macOS
+  drops a dead SMB mount, the registry lets its volume go (`on_unmount`, then retired), and once the share is reachable
+  macOS mounts it again and a NEW instance takes the id. The operation still holds the old one, whose reconnect
+  `on_unmount` stopped for good, so before this the wait dialed it for the whole budget while the share was back
+  (2026-12-15, a New folder on a share that remounted). Now each attempt tick, a RETIRED volume asks the registry for
+  the volume at its root (`OperationVolumes::find_by_root`); one on the same lane that isn't itself is the successor,
+  and `Volume::rejoin_as_superseded` lets the held instance dial again as a superseded one (SMB:
+  `crates/cmdr-smb/DETAILS.md` § "Unmounted, then served again"). **Decision**: carry on with the HELD instance, ❌
+  never swap in the successor: every task holds its `Arc`s for the whole run (no seam to swap them through), and the
+  held one's credentials keep the rights the work started with (the successor may have signed in as someone else). With
+  no successor at the root (none yet, or a remount at another path) the wait gives up at its budget, as before. Cells:
+  `volume_outage_tests.rs` `a_volume_unmounted_mid_outage_*`.
 - **A wait that ends the work says it was the connection.** When the wait gives up (`OutageEnd::GaveUp { waited }`, the
   lane outage's length, fixed by the first waiter to give up so every task reports one wait) or has nothing to wait for
   (`NotWaitable`: a sign-in, or the item's outages spent), `volume_outage::lost_connection` reads what it saw: a

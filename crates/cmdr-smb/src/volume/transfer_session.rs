@@ -158,7 +158,8 @@ pub(super) struct TransferSession {
     /// must not lock (`credit_copy_capacity`'s owner, the liveness choice).
     up: AtomicBool,
     next_generation: AtomicU64,
-    /// Set by `on_unmount`: nothing opens or reconnects afterwards.
+    /// Set by `on_unmount`: nothing opens or reconnects afterwards, unless the
+    /// share rejoins ([`reopen`](Self::reopen)).
     closed: AtomicBool,
     /// [`TRANSFER_SESSION_IDLE`], in milliseconds; a suite shortens it.
     idle_ms: AtomicU64,
@@ -472,6 +473,20 @@ impl TransferSession {
             std::mem::replace(&mut *slot, Slot::Closed)
         };
         drop(dropped);
+    }
+
+    /// Lets a share that [`close`](Self::close)d open a transfer session again:
+    /// an unmounted share rejoining as a superseded one for the holders still
+    /// waiting on it (`SmbVolume::rejoin_as_superseded`). The slot is `Closed`
+    /// by then, so the next lease opens a fresh member.
+    pub(super) fn reopen(&self) {
+        self.closed.store(false, Ordering::Release);
+    }
+
+    /// Whether [`close`](Self::close) shut it for good.
+    #[cfg(test)]
+    pub(super) fn is_shut_for_test(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
     }
 
     /// The installed member, for the suites that assert on which session a

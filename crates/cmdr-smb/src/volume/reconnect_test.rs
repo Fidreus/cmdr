@@ -178,6 +178,50 @@ fn on_unmount_marks_volume_dead() {
     assert_eq!(vol.session_state(), ConnectionState::Disconnected);
 }
 
+/// A share macOS dropped mid-outage and mounted again: the registry let this
+/// instance go (`on_unmount`, then retired), a new one serves the same share,
+/// and a transfer still holds this one. It rejoins as a superseded volume, so
+/// its holder's wait can dial it back, while the id-scoped parts stay off.
+#[test]
+fn an_unmounted_share_rejoins_as_superseded_under_a_successor_of_the_same_share() {
+    let vol = make_test_volume_with_id("smb-testnas-share");
+    vol.on_unmount();
+    vol.inner.retirement.retire();
+    let successor = make_test_volume_with_id("smb-testnas-share");
+
+    assert!(vol.rejoin_as_superseded(&successor));
+
+    assert!(
+        !vol.inner.unmounted.load(Ordering::Relaxed),
+        "its reconnect works again"
+    );
+    assert!(
+        !vol.inner.transfer.is_shut_for_test(),
+        "and so does its transfer session"
+    );
+    assert!(vol.inner.is_retired(), "the id stays the successor's");
+}
+
+/// A successor on another share proves nothing about this one, and a volume
+/// the registry still serves isn't a holder's to revive.
+#[test]
+fn an_unmounted_share_stays_down_without_a_successor_of_the_same_share() {
+    let vol = make_test_volume_with_id("smb-testnas-share");
+    vol.on_unmount();
+    let stranger = make_test_volume_with_id("smb-testnas-other");
+    let successor = make_test_volume_with_id("smb-testnas-share");
+
+    assert!(
+        !vol.rejoin_as_superseded(&successor),
+        "not retired: the registry still serves it"
+    );
+    vol.inner.retirement.retire();
+    assert!(!vol.rejoin_as_superseded(&stranger), "another share");
+
+    assert!(vol.inner.unmounted.load(Ordering::Relaxed));
+    assert!(vol.inner.transfer.is_shut_for_test());
+}
+
 /// Being superseded is not being unmounted. The successor took the volume id,
 /// but this instance may still be serving a running copy, so its session and
 /// connection state must survive untouched. Only the id-scoped parts retire.
