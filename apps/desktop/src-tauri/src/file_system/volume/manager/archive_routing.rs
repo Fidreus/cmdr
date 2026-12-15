@@ -14,7 +14,6 @@ use super::super::{Volume, WatchCoverage};
 use super::VolumeManager;
 use super::routing::ArchiveRoot;
 use super::routing_disk::RoutingDisk;
-use super::sfx_routing::sfx_volume_id;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
 use crate::ignore_poison::IgnorePoison;
 use cmdr_archive::{
@@ -474,6 +473,13 @@ pub(super) fn archive_volume_id_over(zip_path: &AppPath, canonical: impl FnOnce(
         Err(_) => zip_path.wire().hash(&mut hasher),
     }
     format!("archive-{:016x}", hasher.finish())
+}
+
+/// The registry id of the `ArchiveVolume` over the self-extracting `exe`. The offset is in
+/// it, so a file replaced by one whose archive starts elsewhere gets a fresh volume, never
+/// the old one's offset. Lexical, never a `canonicalize`: the route may do no disk I/O.
+fn sfx_volume_id(exe: &AppPath, offset: u64) -> String {
+    format!("{}-sfx{offset}", archive_volume_id_over(exe, |_| None))
 }
 
 /// The first archive-named folder in `path` strictly below `view_root`, split

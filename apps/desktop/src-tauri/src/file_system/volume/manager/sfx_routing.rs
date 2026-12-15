@@ -7,7 +7,6 @@
 //! (and a path genuinely inside an `.exe`) scans.
 
 use super::VolumeManager;
-use super::archive_routing::archive_volume_id_over;
 use crate::file_system::volume::Volume;
 use crate::ignore_poison::IgnorePoison;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
@@ -115,13 +114,6 @@ impl SfxProbeVerdict {
             Self::Unreadable => "unreadable",
         }
     }
-}
-
-/// The registry id of the `ArchiveVolume` over the self-extracting `exe`. The offset is in
-/// it, so a file replaced by one whose archive starts elsewhere gets a fresh volume, never
-/// the old one's offset. Lexical, never a `canonicalize`: the route may do no disk I/O.
-pub(super) fn sfx_volume_id(exe: &AppPath, offset: u64) -> String {
-    format!("{}-sfx{offset}", archive_volume_id_over(exe, |_| None))
 }
 
 impl VolumeManager {
