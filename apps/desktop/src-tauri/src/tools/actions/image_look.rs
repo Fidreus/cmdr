@@ -178,6 +178,16 @@ mod tests {
         })
     }
 
+    /// A local file on this host as app text: `/tmp/<rel>` on macOS and Linux, `C:\tmp\<rel>` on
+    /// Windows, where `/tmp/...` names no local file, so nothing would be looked at.
+    fn local(rel: &str) -> String {
+        if cfg!(windows) {
+            format!("C:\\tmp\\{}", rel.replace('/', "\\"))
+        } else {
+            format!("/tmp/{rel}")
+        }
+    }
+
     fn unpack(result: ImageFactsResult) -> (Vec<FileFacts>, usize, usize, bool, Option<String>) {
         let ImageFactsResult::Ok {
             facts,
@@ -195,7 +205,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_dozen_photos_are_looked_at_in_one_call() {
-        let paths: Vec<String> = (0..12).map(|i| format!("/tmp/sort-me/photo-{i}.jpg")).collect();
+        let paths: Vec<String> = (0..12).map(|i| local(&format!("sort-me/photo-{i}.jpg"))).collect();
         let calls = Arc::new(AtomicUsize::new(0));
         let (facts, total, returned, truncated, note) =
             unpack(look_now(scripted(Arc::clone(&calls)), paths, &CancellationToken::new()).await);
@@ -211,20 +221,23 @@ mod tests {
 
     #[tokio::test]
     async fn past_the_cap_the_rest_are_a_visible_cut_and_never_looked_at() {
-        let paths: Vec<String> = (0..LOOK_MAX + 5).map(|i| format!("/tmp/many/p-{i}.jpg")).collect();
+        let paths: Vec<String> = (0..LOOK_MAX + 5).map(|i| local(&format!("many/p-{i}.jpg"))).collect();
         let calls = Arc::new(AtomicUsize::new(0));
         let (facts, total, returned, truncated, note) =
             unpack(look_now(scripted(Arc::clone(&calls)), paths, &CancellationToken::new()).await);
 
         assert_eq!((total, returned, truncated), (LOOK_MAX + 5, LOOK_MAX, true));
-        assert_eq!(facts.last().map(|row| row.path.as_str()), Some("/tmp/many/p-19.jpg"));
+        assert_eq!(
+            facts.last().map(|row| row.path.as_str()),
+            Some(local("many/p-19.jpg").as_str())
+        );
         assert_eq!(calls.load(Ordering::SeqCst), LOOK_MAX, "no decode past the cap");
         assert!(note.expect("a note").contains("ask about the rest"));
     }
 
     #[tokio::test]
     async fn an_image_the_engine_cant_read_answers_unreadable() {
-        let paths = vec!["/tmp/x/notes.txt".to_string(), "/tmp/x/a.jpg".to_string()];
+        let paths = vec![local("x/notes.txt"), local("x/a.jpg")];
         let (facts, ..) = unpack(look_now(scripted(Arc::default()), paths, &CancellationToken::new()).await);
         assert_eq!(facts[0].state, FactsState::Unreadable);
         assert_eq!(facts[0].text, None);
@@ -245,7 +258,7 @@ mod tests {
     #[tokio::test]
     async fn recognized_text_holding_a_private_key_refuses_the_row() {
         let look: LookFn = Arc::new(|path: &Path| Some(facts(path, Some("-----BEGIN OPENSSH PRIVATE KEY-----"), &[])));
-        let paths = vec!["/tmp/shots/shot.png".to_string()];
+        let paths = vec![local("shots/shot.png")];
         let (facts, ..) = unpack(look_now(look, paths, &CancellationToken::new()).await);
         assert_eq!(facts[0].state, FactsState::Protected);
         assert_eq!(facts[0].text, None);
@@ -263,7 +276,7 @@ mod tests {
             stop.cancel();
             Some(facts(path, None, &[]))
         });
-        let paths: Vec<String> = (0..5).map(|i| format!("/tmp/stop/p-{i}.jpg")).collect();
+        let paths: Vec<String> = (0..5).map(|i| local(&format!("stop/p-{i}.jpg"))).collect();
         let (_, total, returned, truncated, _) = unpack(look_now(look, paths, &cancel).await);
 
         assert_eq!(calls.load(Ordering::SeqCst), 1, "nothing after Stop is looked at");
