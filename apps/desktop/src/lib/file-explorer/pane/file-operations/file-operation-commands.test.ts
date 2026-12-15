@@ -232,7 +232,7 @@ describe('the read-only archive alert, worded by why the archive is read-only', 
     delete: (commands: ReturnType<typeof create>) => commands.openDeleteDialog({ permanent: false, initiator: 'user' }),
   }
 
-  async function alertFor(action: keyof typeof actions, path: string) {
+  async function alertFor(action: keyof typeof actions, path: string): Promise<[string, string] | undefined> {
     const access = buildAccess({
       paneRefs: { left: buildPaneRef({ listingId: 'lst-1', cursorIndex: 1 }) },
       volumes: [volume()],
@@ -240,7 +240,7 @@ describe('the read-only archive alert, worded by why the archive is read-only', 
     })
     const dialogs = buildDialogs()
     await actions[action](create(access, dialogs))
-    return dialogs.showAlert.mock.calls[0]
+    return dialogs.showAlert.mock.calls[0] as [string, string] | undefined
   }
 
   it.each(Object.keys(actions) as (keyof typeof actions)[])(
