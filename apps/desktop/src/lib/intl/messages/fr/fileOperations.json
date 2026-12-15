@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "En attente du retour de {volume}. Cmdr créera « {name} » dès que la connexion sera rétablie. Cliquez sur « Annuler » pour arrêter d’attendre.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Nouveau fichier",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

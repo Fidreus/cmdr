@@ -159,6 +159,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "正在等 {volume} 恢復連線。一恢復連線，Cmdr 就會建立「{name}」。按一下「取消」即可停止等待。",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "新增檔案",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

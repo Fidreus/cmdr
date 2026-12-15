@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Ожидаем, пока {volume} снова появится в сети. Как только связь вернется, Cmdr создаст «{name}». Нажмите «Отменить», чтобы больше не ждать.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Новый файл",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

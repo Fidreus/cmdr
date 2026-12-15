@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Đang chờ {volume} kết nối lại. Cmdr sẽ tạo “{name}” ngay khi kết nối lại. Bấm “Hủy” để ngừng chờ.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Tệp mới",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

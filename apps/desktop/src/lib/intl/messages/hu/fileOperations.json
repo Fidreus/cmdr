@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Várakozás, amíg újra elérhető lesz: {volume}. Amint újra elérhető, a Cmdr létrehozza ezt: „{name}”. A várakozás leállításához kattints a „Mégsem” gombra.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Új fájl",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

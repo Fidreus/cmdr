@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Čeká se, až se {volume} vrátí. Jakmile bude zpět, Cmdr vytvoří „{name}“. Čekání zastavíte tlačítkem „Zrušit“.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Nový soubor",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

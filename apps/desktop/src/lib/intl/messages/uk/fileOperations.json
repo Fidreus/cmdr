@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Очікування, поки том «{volume}» знову стане доступним. Щойно він повернеться, Cmdr створить «{name}». Натисніть «Скасувати», щоб зупинити очікування.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Новий файл",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"
