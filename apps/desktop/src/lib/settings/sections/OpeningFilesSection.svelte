@@ -15,7 +15,7 @@
      *      owns its frame and gates itself on search (`OpenRulesCard.rows.ts`). A rule on a
      *      type Enter browses says so on its row (`OpenRuleEnterNote`).
      *
-     *   3. **Send to** — `SendToCard`, the apps remembered from Open with → Other…, listed first
+     *   3. **Remembered apps** — `SendToCard`, the apps remembered from Open with → Other…, listed first
      *      in that menu (folders included). Backend-owned like the rules, so it owns its frame and
      *      gates itself on search (`SendToCard.rows.ts`).
      *

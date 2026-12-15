@@ -408,7 +408,8 @@ macOS's menu remembers, and Settings' card hides behind `openWithRules`.
 - **What the menu draws**: the entries the lookup finds, above the candidates and without repeating one
   (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is left out of the menu and shown as missing in
   Settings, never dropped from the file: it comes back with its disk.
-- **Settings** lists and removes (`send_to_list`, `send_to_remove`). There's no Add: an app joins from the menu.
+- **Settings** lists and removes (`send_to_list`, `send_to_remove`) on a card titled "Remembered apps": the UI's name
+  for the list, while the code keeps "Send to". There's no Add: an app joins from the menu.
 
 ## Default app (`default_app.rs`)
 

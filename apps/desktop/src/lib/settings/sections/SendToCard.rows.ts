@@ -1,5 +1,5 @@
 /**
- * The searchable non-setting row of `SendToCard.svelte`, the "Send to" card in
+ * The searchable non-setting row of `SendToCard.svelte`, the "Remembered apps" card in
  * Behavior › Opening files.
  *
  * Declaration only: it makes the card findable and never decides what renders. The

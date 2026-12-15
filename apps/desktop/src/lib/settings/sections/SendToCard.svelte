@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * The "Send to" card in `Behavior > Opening files`: the apps remembered from
+     * The "Remembered apps" card (internally "Send to") in `Behavior > Opening files`: the apps remembered from
      * Open with → Other… (and from picks on folders or mixed selections), which the Open with
      * submenu lists first. The menu is the only way in, so the card has no Add button: it shows
      * the list and removes entries.
@@ -18,7 +18,7 @@
      * focusable, so keyboard focus isn't dropped mid-removal. Every answer and event carries the list's
      * revision, and the card keeps the newest, whichever arrives first.
      *
-     * Rationale: `sections/DETAILS.md` § "Send to".
+     * Rationale: `sections/DETAILS.md` § "Remembered apps (Send to)".
      */
     import { onMount, tick } from 'svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'

@@ -1,5 +1,5 @@
 /**
- * Tier-3 a11y audit for the "Send to" card (`SendToCard.svelte`), one case per state a
+ * Tier-3 a11y audit for the "Remembered apps" card (`SendToCard.svelte`), one case per state a
  * person can reach: apps (one with its app gone) and no apps.
  */
 

@@ -1,5 +1,5 @@
 /**
- * Tier-3 tests for `SendToCard.svelte`, the "Send to" card in Behavior › Opening files.
+ * Tier-3 tests for `SendToCard.svelte`, the "Remembered apps" card in Behavior › Opening files.
  *
  * The list lives in the backend, so what's pinned here is the list → rendering map (rows,
  * the empty state, a missing app), that a removal names the app, renders what the backend
@@ -135,7 +135,7 @@ describe('the app list', () => {
     const target = await mountCard()
 
     expect(target.querySelector('.send-to-empty')?.textContent).toBe(
-      'No apps yet. Pick one with Open with → Other…, and it shows here.',
+      'No apps yet. Open a folder with an app, or pick one with Open with → Other…, and it shows here.',
     )
     expect(target.querySelector('.send-to-list')).toBeNull()
   })
@@ -207,7 +207,7 @@ describe('removing an app', () => {
     expect(ipc.sendToRemove).toHaveBeenCalledExactlyOnceWith(VLC)
     expect(rowTexts(target)).toEqual(['Code'])
     await vi.waitFor(() => {
-      expect(announced()).toBe('Removed VLC from Send to.')
+      expect(announced()).toBe('Removed VLC from remembered apps.')
     })
     expect(document.activeElement).toBe(removeButtons(target)[0])
   })
@@ -222,7 +222,7 @@ describe('removing an app', () => {
 
     expect(target.querySelector('.send-to-empty')).not.toBeNull()
     const heading = document.activeElement as HTMLElement
-    expect(heading.textContent.trim()).toBe('Send to')
+    expect(heading.textContent.trim()).toBe('Remembered apps')
     expect(heading.getAttribute('tabindex')).toBe('-1')
     heading.blur()
     expect(heading.hasAttribute('tabindex')).toBe(false)
