@@ -24309,6 +24309,15 @@ export type SftpUnattendedReconnect =
    */
   | 'rung_cannot'
 
+// What Enter does with an `.exe` after the probe.
+export type SfxProbeAnswer =
+  // A RAR archive follows the stub: browse the path as the archive.
+  | 'archive'
+  // A plain program (or the probe timed out or couldn't read it): launch it as ever.
+  | 'program'
+  // The person pressed Esc: do nothing.
+  | 'cancelled'
+
 // Information about a discovered share.
 export type ShareInfo = {
   // The share name as the server spells it (`archive`, never `//nas/archive`).
@@ -24630,23 +24639,6 @@ export type SignInShape =
  *  [`Signature::checked`] is [`ExecutableCheck::ExecutableMatches`], the card says
  *  "carries a signature from".
  */
-/**
- *  What Enter does with an `.exe` after the probe.
- */
-export type SfxProbeAnswer =
-  /**
-   *  A RAR archive follows the stub: browse the path as the archive.
-   */
-  | 'archive'
-  /**
-   *  A plain program (or the probe timed out or couldn't read it): launch it as ever.
-   */
-  | 'program'
-  /**
-   *  The person pressed Esc: do nothing.
-   */
-  | 'cancelled'
-
 export type Signature = {
   // Who the signature names.
   signer: Signer
@@ -31037,8 +31029,8 @@ export type WriteOperationStartResult = {
  *
  *  `ArchiveEdit` is the zip-mutation op (add / delete / rename / mkdir / mkfile
  *  inside a `.zip`, and copy/move INTO one), while `Compress` identifies a fresh
- *  archive built from selected sources. Both are O(archive) temp+rename rewrites
- *  that flow through `spawn_managed` with a real progress bar and the parent
+ *  archive built from selected sources. Both are temp+rename writes (an add to
+ *  an existing zip rewrites only its tail) that flow through `spawn_managed` with a real progress bar and the parent
  *  drive's lane, NOT the instant path (a rewrite is not a metadata syscall).
  *
  *  `Sync` is a synchronize run between two folders (`synchronize/`): one managed op over
