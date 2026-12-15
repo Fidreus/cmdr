@@ -353,8 +353,12 @@ mod tests {
     use super::routed_rows_hold_a_folder;
     use std::path::{Path, PathBuf};
 
+    /// Each row under an absolute root on every host: a bare `/Users/...` isn't absolute on
+    /// Windows, so the archive route would never be seen there.
     fn rows(paths: &[&str]) -> Vec<PathBuf> {
-        paths.iter().map(|row| Path::new(row).to_path_buf()).collect()
+        // allowed-fixed-temp-dir: only an absolute prefix for pure path checks; nothing is written.
+        let root = std::env::temp_dir();
+        paths.iter().map(|row| root.join(row)).collect()
     }
 
     /// A folder inside an archive anywhere in the selection, not only as the right-clicked row,
@@ -362,8 +366,8 @@ mod tests {
     #[test]
     fn a_folder_inside_an_archive_anywhere_in_the_selection_counts() {
         let selection = rows(&[
-            "/Users/test_user_1/bundle.zip/docs/report.pdf",
-            "/Users/test_user_1/bundle.zip/docs/images",
+            "test_user_1/bundle.zip/docs/report.pdf",
+            "test_user_1/bundle.zip/docs/images",
         ]);
         let is_folder = |path: &Path| Some(path.ends_with("images"));
         assert!(routed_rows_hold_a_folder(&selection, is_folder));
@@ -373,11 +377,11 @@ mod tests {
     /// row whose kind isn't known reads as a file, which the launch checks again.
     #[test]
     fn plain_folders_archived_files_and_unknown_rows_dont_count() {
-        let on_disk = rows(&["/Users/test_user_1/Photos", "/Users/test_user_1/bundle.zip/a.txt"]);
+        let on_disk = rows(&["test_user_1/Photos", "test_user_1/bundle.zip/a.txt"]);
         assert!(!routed_rows_hold_a_folder(&on_disk, |path| Some(
             path.ends_with("Photos")
         )));
-        let unknown = rows(&["/Users/test_user_1/bundle.zip/docs"]);
+        let unknown = rows(&["test_user_1/bundle.zip/docs"]);
         assert!(!routed_rows_hold_a_folder(&unknown, |_| None));
     }
 }
