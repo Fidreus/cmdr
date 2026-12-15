@@ -607,6 +607,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "App auswählen",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Wähle eine App aus, mit der sich die ausgewählten Dateien öffnen",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Wähle eine App aus, mit der sich die ausgewählten Objekte öffnen",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Cmdr-Regel für .{ext}-Dateien",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"

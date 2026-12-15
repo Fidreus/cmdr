@@ -2646,6 +2646,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Onthouden apps",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Apps waarmee je mappen opent, of die je kiest via ‘Open met → Andere…’, worden de volgende keer bovenaan in ‘Open met’ getoond.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Nog geen apps. Open een map met een app, of kies er een via ‘Open met → Andere…’, en hij verschijnt hier.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Verwijder",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "{appName} is niet geïnstalleerd",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr kon {appName} niet op tijd controleren. Misschien reageert de schijf waarop de app staat niet.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "{appName} verwijderd uit onthouden apps.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "open met, openen met, verstuur naar, andere, app kiezen, recente apps, map, applijst, bestanden openen",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Wanneer een andere app ‘Toon in Finder’ uitvoert, opent Cmdr die map met het bestand onder de cursor. Voor al het andere blijft Finder je standaard bestandsbeheer.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

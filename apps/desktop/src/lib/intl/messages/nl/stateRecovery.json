@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr kon de apps die het onthoudt voor ‘Open met’ niet lezen, dus de lijst begint leeg",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr kon niet lezen op welke dagen je Cmdr hebt geopend, dus de telling begint opnieuw",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

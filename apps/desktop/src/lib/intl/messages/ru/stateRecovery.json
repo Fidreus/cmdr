@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr не удалось прочитать приложения, которые он запоминает для «Открыть в приложении», поэтому список пока пуст",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr не удалось прочитать список дней, когда вы его открывали, поэтому отсчет начинается заново",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

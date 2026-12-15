@@ -11,34 +11,22 @@ use core_services::{LSCopyAllRoleHandlersForContentType, kLSRolesAll};
 
 use super::super::rules::normalize_extension;
 use super::super::{OpenRuleAppChoice, RuleApp};
-use super::resolve::{AppLocator, resolve_app};
 use crate::file_system::open_with::{
-    app_icon_data_url, counts_as_on_this_disk, installed_app_path, read_app_display_name, read_bundle_identifier,
+    app_icon_data_url, find_rule_app, installed_app_on_this_disk, read_app_display_name, read_bundle_identifier,
 };
 
 const LOG_TARGET: &str = "open_rules";
 
-/// The real Mac: LaunchServices for bundle ids, the filesystem for saved paths.
-struct ThisMac;
-
-impl AppLocator for ThisMac {
-    fn installed_bundle(&self, bundle_id: &str) -> Option<PathBuf> {
-        // LaunchServices keeps answering for a deleted bundle until it notices, and for copies on
-        // a backup disk or in the Trash, none of which count as installed.
-        installed_app_path(bundle_id).filter(|path| path.is_dir() && counts_as_on_this_disk(path))
-    }
-
-    fn app_exists(&self, path: &Path) -> bool {
-        path.is_dir()
-    }
-}
-
 pub(crate) fn find_app(app: &RuleApp) -> Option<PathBuf> {
-    resolve_app(app, &ThisMac)
+    find_rule_app(app)
 }
 
 pub(crate) fn app_icon(app_path: &Path) -> Option<String> {
     app_icon_data_url(app_path)
+}
+
+pub(crate) fn apps_generation() -> u64 {
+    crate::file_system::open_with::apps_changed_generation()
 }
 
 pub(crate) fn rule_app_at(app_path: &Path) -> RuleApp {
@@ -53,7 +41,10 @@ pub(crate) fn rule_app_at(app_path: &Path) -> RuleApp {
 pub(crate) fn pick_app(app: &tauri::AppHandle) -> Option<RuleApp> {
     let (tx, rx) = std::sync::mpsc::channel();
     if let Err(e) = app.run_on_main_thread(move || {
-        let _ = tx.send(crate::file_system::open_with::pick_app_via_open_panel());
+        // Settings' rule editor picks an app for files of a type.
+        let _ = tx.send(crate::file_system::open_with::pick_app_via_open_panel(
+            crate::file_system::open_with::OpenPanelFor::Files,
+        ));
     }) {
         log::warn!(target: LOG_TARGET, "Couldn't reach the main thread for the open panel: {e}");
         return None;
@@ -76,11 +67,10 @@ pub(crate) fn app_choices(extensions: &[String]) -> Vec<OpenRuleAppChoice> {
         .iter()
         .map(|key| crate::macos_icons::default_app_bundle_id_for_extension(key))
         .collect();
-    let mac = ThisMac;
     let mut choices: Vec<OpenRuleAppChoice> = intersect_ids(&lists)
         .into_iter()
         .filter_map(|id| {
-            let app_path = mac.installed_bundle(&id)?;
+            let app_path = installed_app_on_this_disk(&id)?;
             let is_default = defaults
                 .iter()
                 .all(|default| default.as_deref().is_some_and(|d| d.eq_ignore_ascii_case(&id)));

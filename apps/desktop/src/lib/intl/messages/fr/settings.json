@@ -2650,6 +2650,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Apps mémorisées",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Les apps avec lesquelles vous ouvrez des dossiers, ou que vous choisissez via « Ouvrir avec → Autre… », s’affichent en premier dans « Ouvrir avec » la prochaine fois.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Aucune app pour l’instant. Ouvrez un dossier avec une app, ou choisissez-en une via « Ouvrir avec → Autre… », et elle s’affichera ici.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Retirer",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "App non installée : {appName}",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr n’a pas pu vérifier {appName} à temps. Son disque ne répond peut-être pas.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Vous avez retiré {appName} des apps mémorisées.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "ouvrir avec, envoyer vers, autre, choisir une app, apps récentes, dossier, liste d’apps, ouverture de fichiers",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Quand une autre app lance « Afficher dans le Finder », Cmdr ouvre ce dossier avec le fichier sous le curseur. Pour tout le reste, le Finder reste votre gestionnaire de fichiers par défaut.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr 無法讀取它為「開啟檔案的應用程式」記住的 App，所以列表現在是空的",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr 無法讀取你開啟 Cmdr 的日期記錄，所以重新開始計算",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

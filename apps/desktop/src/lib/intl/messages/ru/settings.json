@@ -2635,6 +2635,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Запомненные приложения",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Приложения, в которых вы открываете папки или которые выбираете через «Открыть в приложении → Другое…», в следующий раз будут показаны первыми в меню «Открыть в приложении».",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Приложений пока нет. Откройте папку в приложении или выберите приложение через «Открыть в приложении → Другое…», и оно появится здесь.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Убрать",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "Приложение {appName} не установлено",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr не удалось вовремя проверить приложение {appName}. Возможно, его диск не отвечает.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Приложение {appName} убрано из запомненных приложений.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "открыть с помощью, отправить, послать, другое, выбрать приложение, недавние приложения, папка, список приложений, открытие файлов",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Когда другое приложение выполняет «Показать в Finder», Cmdr открывает папку и ставит курсор на файл. В остальных случаях Finder остается файловым менеджером по умолчанию.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

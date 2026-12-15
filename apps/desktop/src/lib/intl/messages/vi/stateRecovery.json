@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr không đọc được các ứng dụng đã ghi nhớ cho “Mở bằng”, nên danh sách đang trống",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr không đọc được ghi chép về những ngày bạn đã mở ứng dụng, nên số ngày được đếm lại từ đầu",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

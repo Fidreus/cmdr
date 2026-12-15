@@ -608,6 +608,18 @@
   "@menu.context.openWithOther": {
     "sourceHash": "1e37529"
   },
+  "menu.context.openWithPanelTitle": "Выбрать приложение",
+  "@menu.context.openWithPanelTitle": {
+    "sourceHash": "8b9b4f5"
+  },
+  "menu.context.openWithPanelMessageFiles": "Выберите приложение, чтобы открыть выделенные файлы",
+  "@menu.context.openWithPanelMessageFiles": {
+    "sourceHash": "5d28da2"
+  },
+  "menu.context.openWithPanelMessageItems": "Выберите приложение, чтобы открыть выделенные объекты",
+  "@menu.context.openWithPanelMessageItems": {
+    "sourceHash": "5f0d975"
+  },
   "menu.context.openWithAlways": "Правило Cmdr для файлов .{ext}",
   "@menu.context.openWithAlways": {
     "sourceHash": "afa3162"

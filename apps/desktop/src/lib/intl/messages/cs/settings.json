@@ -2636,6 +2636,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "Zapamatované aplikace",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "Aplikace, ve kterých otevíráte složky nebo které zvolíte přes „Otevřít v aplikaci → Jiné…“, se příště zobrazí v nabídce „Otevřít v aplikaci“ jako první.",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "Zatím žádné aplikace. Otevřete v aplikaci složku nebo nějakou aplikaci zvolte přes „Otevřít v aplikaci → Jiné…“ a zobrazí se tady.",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "Odstranit",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "Aplikace {appName} není nainstalovaná",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr nestihl zkontrolovat aplikaci {appName}. Její disk možná neodpovídá.",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "Aplikace {appName} odstraněna ze zapamatovaných aplikací.",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "otevřít pomocí, odeslat do, poslat do, jiné, vybrat aplikaci, nedávné aplikace, složka, seznam aplikací, otevírání souborů",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "Když jiná aplikace spustí „Zobrazit ve Finderu“, Cmdr otevře příslušnou složku se souborem pod kurzorem. Všude jinde zůstává vaším výchozím správcem souborů Finder.",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"

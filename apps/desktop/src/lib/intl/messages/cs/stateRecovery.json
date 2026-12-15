@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr nemohl přečíst aplikace, které si pamatuje pro „Otevřít v aplikaci“, takže seznam začíná prázdný",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr nemohl přečíst svůj záznam dnů, kdy byl otevřený, takže počítá znovu od začátku",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

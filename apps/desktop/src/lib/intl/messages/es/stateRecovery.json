@@ -79,6 +79,10 @@
   "@stateRecovery.openWithRules.title": {
     "sourceHash": "f2a9855"
   },
+  "stateRecovery.sendToApps.title": "Cmdr no ha podido leer las apps que recuerda para “Abrir con”, así que la lista empieza vacía",
+  "@stateRecovery.sendToApps.title": {
+    "sourceHash": "7842ed4"
+  },
   "stateRecovery.launchDays.title": "Cmdr no ha podido leer su registro de los días en que lo abriste, así que el recuento vuelve a empezar",
   "@stateRecovery.launchDays.title": {
     "sourceHash": "00f947b"

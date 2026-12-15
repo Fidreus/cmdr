@@ -2636,6 +2636,38 @@
   "@settings.behavior.openRules.keywords": {
     "sourceHash": "e9c33dd"
   },
+  "settings.sendTo.card.title": "記住的 App",
+  "@settings.sendTo.card.title": {
+    "sourceHash": "ca58816"
+  },
+  "settings.sendTo.intro": "你用來開啟資料夾的 App，或透過「開啟檔案的應用程式 → 其他⋯」選擇的 App，下次會顯示在「開啟檔案的應用程式」的最前面。",
+  "@settings.sendTo.intro": {
+    "sourceHash": "1aecfdc"
+  },
+  "settings.sendTo.empty": "還沒有 App。用某個 App 開啟資料夾，或透過「開啟檔案的應用程式 → 其他⋯」選擇一個 App，它就會出現在這裡。",
+  "@settings.sendTo.empty": {
+    "sourceHash": "8674a8b"
+  },
+  "settings.sendTo.remove": "移除",
+  "@settings.sendTo.remove": {
+    "sourceHash": "c3812fc"
+  },
+  "settings.sendTo.appMissing": "沒有安裝 {appName}",
+  "@settings.sendTo.appMissing": {
+    "sourceHash": "9cf5112"
+  },
+  "settings.sendTo.appNotChecked": "Cmdr 沒能及時檢查 {appName}。它所在的磁碟可能沒有回應。",
+  "@settings.sendTo.appNotChecked": {
+    "sourceHash": "e5950ee"
+  },
+  "settings.sendTo.announce.removed": "已從記住的 App 中移除 {appName}。",
+  "@settings.sendTo.announce.removed": {
+    "sourceHash": "1f8b9a3"
+  },
+  "settings.behavior.sendTo.keywords": "開啟方式, 傳送到, 其他, 選擇, 選 App, 最近, 資料夾, 應用程式列表, 開啟檔案",
+  "@settings.behavior.sendTo.keywords": {
+    "sourceHash": "e8a203c"
+  },
   "settings.revealHandler.description": "當其他 App 執行「在 Finder 中顯示」時，Cmdr 會開啟那個資料夾，並把游標停在那個檔案上。其餘情況下，Finder 仍是你的預設檔案管理程式。",
   "@settings.revealHandler.description": {
     "sourceHash": "9522e41"
