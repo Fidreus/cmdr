@@ -1,8 +1,8 @@
 # AI suggestions (`lib/suggested-ops/`)
 
 The review surface for what Ask Cmdr proposed (titled "AI suggestions"; code says "suggested ops"): a soft dialog
-listing pending sweeps and the groups inside them, every group's files shown at once, with per-group approve and reject
-and per-op selection. Backend: `apps/desktop/src-tauri/src/commands/agent/suggested_ops.rs` over the proposal spine
+listing pending sweeps and their groups, with per-group approve and reject and per-op selection. Backend:
+`apps/desktop/src-tauri/src/commands/agent/suggested_ops.rs` over the proposal spine
 (`apps/desktop/src-tauri/src/agent/store/proposals/CLAUDE.md`). Depth: `DETAILS.md`.
 
 ## Module map
