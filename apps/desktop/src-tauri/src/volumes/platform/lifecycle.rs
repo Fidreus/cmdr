@@ -326,6 +326,7 @@ fn try_upgrade_smb_mount(volume_path: &str) {
             &info.share,
             &mount_path,
             info.port,
+            info.username.as_deref(),
             crate::network::os_mount_notice::FallbackNotice::Announce,
             crate::network::smb_server_address::CredentialLookup::SessionOnly,
         )

@@ -527,6 +527,39 @@ pub(crate) async fn get_keychain_password(
     .flatten()
 }
 
+/// Who an auto upgrade signs in as.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum AutoSignIn {
+    /// The password Cmdr saved for this server.
+    Saved { username: String, password: String },
+    /// No account: the mount is a guest's too, or names no one.
+    Guest,
+    /// The mount is signed in as `account`, and Cmdr has no password for it.
+    StayOnMount { account: String },
+}
+
+/// Decides [`AutoSignIn`] from the account the kernel mount names and the password
+/// Cmdr saved for the server.
+///
+/// ❌ Never a guest behind an account's mount: a server that admits guests
+/// read-only lets that session list everything and then refuses every write
+/// with `STATUS_ACCESS_DENIED` at CREATE, while the mount beside it writes fine.
+/// The manual "Connect directly" asks for the password instead, and smb2 refuses
+/// a guest answer to a named account for the same reason. Only `guest` in any
+/// ASCII case is the guest, as in smb2's `is_guest_on_purpose`: `DOMAIN\Guest`
+/// is an account.
+pub(crate) fn auto_sign_in(mount_account: Option<&str>, saved: Option<(String, String)>) -> AutoSignIn {
+    if let Some((username, password)) = saved {
+        return AutoSignIn::Saved { username, password };
+    }
+    match mount_account {
+        Some(account) if !account.is_empty() && !account.eq_ignore_ascii_case("guest") => AutoSignIn::StayOnMount {
+            account: account.to_string(),
+        },
+        _ => AutoSignIn::Guest,
+    }
+}
+
 #[cfg(test)]
 #[path = "smb_server_address_test.rs"]
 mod tests;

@@ -21,7 +21,8 @@ use crate::network::smb_connect_failure::{
     log_direct_connect_failure, record_security_refusal,
 };
 use crate::network::smb_server_address::{
-    ServerAddress, dialable_name, discover_server, friendly_server_name, get_keychain_password, resolve_server_address,
+    AutoSignIn, ServerAddress, auto_sign_in, dialable_name, discover_server, friendly_server_name,
+    get_keychain_password, resolve_server_address,
 };
 use crate::volumes::SmbMountInfo;
 use cmdr_fs::log_private::LogPrivate;
@@ -543,7 +544,8 @@ pub(crate) async fn register_smb_volume(
 /// via statfs, but stored creds are keyed by the mDNS hostname (e.g.
 /// `smb://testnas/share`), and a service-name mount needs an address. A no-wait
 /// lookup races mDNS and misses. Fails open: if mDNS never warms, the IP-keyed
-/// lookup still runs, then guest. The browse stays held until the dial is done, so
+/// lookup still runs, then guest, but only for a mount that is a guest's too
+/// (`mount_account`, [`auto_sign_in`]). The browse stays held until the dial is done, so
 /// every identity answer on the way reads fresh evidence.
 ///
 /// `notice` is the caller's answer to "is anyone watching this share?"
@@ -556,17 +558,35 @@ pub(crate) async fn resolve_and_register_smb_volume(
     share: &str,
     mount_path: &str,
     port: u16,
+    mount_account: Option<&str>,
     notice: FallbackNotice,
     lookup: crate::network::smb_server_address::CredentialLookup,
 ) {
     let discovered = discover_server(server, std::time::Duration::from_millis(1500)).await;
     let creds = get_keychain_password(server, discovered.hostname.as_deref(), port, share, mount_path, lookup).await;
-    let (username, password) = match &creds {
-        Some((u, p)) => (Some(u.as_str()), Some(p.as_str())),
-        None => (None, None),
-    };
     let notice = crate::network::os_mount_notice::notice_for_lookup(notice, lookup, creds.is_some());
-    register_smb_volume(server, share, mount_path, username, password, port, notice).await;
+    match auto_sign_in(mount_account, creds) {
+        AutoSignIn::Saved { username, password } => {
+            register_smb_volume(
+                server,
+                share,
+                mount_path,
+                Some(&username),
+                Some(&password),
+                port,
+                notice,
+            )
+            .await;
+        }
+        AutoSignIn::Guest => register_smb_volume(server, share, mount_path, None, None, port, notice).await,
+        AutoSignIn::StayOnMount { account } => log::info!(
+            target: "smb_fallback",
+            "server={server:?}, share={share:?} is mounted as user={account:?}, and Cmdr has no saved password for it, so it stays on the kernel mount rather than connecting as a guest with fewer rights. \"Connect directly\" asks for the password.",
+            server = LogPrivate::host(server),
+            share = LogPrivate::volume(share),
+            account = LogPrivate::user(&account),
+        ),
+    }
 }
 
 /// Hands the share under `volume_id` back to the macOS mount it rides on, when a

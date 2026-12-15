@@ -754,3 +754,58 @@ async fn a_person_started_miss_is_not_read_again() {
         "every key's one read was spent on the miss"
     );
 }
+
+/// A mount signed in as an account, with no password saved in Cmdr, stays on the
+/// mount: dialing as a guest instead would hand the share to someone with fewer
+/// rights. A share that admits guests read-only then refused every copy and
+/// rename with `STATUS_ACCESS_DENIED` at CREATE, while the account's own kernel
+/// mount wrote fine (2026-12-15, a Samba NAS with a guest-readable share).
+#[test]
+fn an_account_mount_with_no_saved_password_is_never_upgraded_as_a_guest() {
+    assert_eq!(
+        auto_sign_in(Some("test_user_1"), None),
+        AutoSignIn::StayOnMount {
+            account: "test_user_1".to_string()
+        }
+    );
+}
+
+/// A guest's mount upgrades as a guest: the session has the rights the mount had.
+/// macOS writes a guest mount as `//GUEST:@server/share`, in any case.
+#[test]
+fn a_guest_mount_upgrades_as_a_guest() {
+    for account in [None, Some(""), Some("GUEST"), Some("guest"), Some("Guest")] {
+        assert_eq!(
+            auto_sign_in(account, None),
+            AutoSignIn::Guest,
+            "mount account {account:?}"
+        );
+    }
+}
+
+/// `DOMAIN\Guest` is an account, the same line smb2 draws (`is_guest_on_purpose`).
+#[test]
+fn a_domain_account_named_guest_is_an_account() {
+    assert_eq!(
+        auto_sign_in(Some("WORKGROUP\\Guest"), None),
+        AutoSignIn::StayOnMount {
+            account: "WORKGROUP\\Guest".to_string()
+        }
+    );
+}
+
+/// A saved password signs in, whatever the mount says.
+#[test]
+fn a_saved_password_signs_the_upgrade_in() {
+    let saved = Some(("test_user_1".to_string(), "test_password_1".to_string()));
+    for account in [None, Some("test_user_1"), Some("GUEST")] {
+        assert_eq!(
+            auto_sign_in(account, saved.clone()),
+            AutoSignIn::Saved {
+                username: "test_user_1".to_string(),
+                password: "test_password_1".to_string()
+            },
+            "mount account {account:?}"
+        );
+    }
+}
