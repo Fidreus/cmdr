@@ -127,7 +127,8 @@ macro_rules! forward_volume_methods {
             supports_foreground_yield_as_destination, connection_liveness, connection_bytes_received,
             foreground_pending, wait_until_foreground_idle, write_is_single_shot, publishes_writes_whole,
             cut_off_write_may_land_late, write_from_stream, continues_writes, continue_write_from_stream,
-            flush_writes, copy_within, copy_on_server, supports_copy_within, may_copy_on_server_from
+            flush_writes, copy_within, copy_on_server, supports_copy_within, may_copy_on_server_from,
+            supports_write_at_offset, write_at_offset
         ] }
     };
 
@@ -672,5 +673,16 @@ macro_rules! forward_volume_methods {
                 self.$i.copy_on_server(source, from, to, mode, progress).await
             })
         }
+    };
+
+    // A tail written in place, after a server copy (a remote zip edit's lean commit).
+    (@one $i:ident $w:tt, supports_write_at_offset) => { $crate::forward_volume_methods!(@sync $i $w, supports_write_at_offset() -> bool); };
+    (@one $i:ident $w:tt, write_at_offset) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, write_at_offset(
+            target: &'a ::cmdr_fs::app_path::AppPath,
+            at: u64,
+            stream: Box<dyn ::cmdr_fs::volume::VolumeReadStream>,
+            on_progress: &'a (dyn Fn(u64) -> ::std::ops::ControlFlow<()> + Sync)
+        ) -> Result<u64, ::cmdr_fs::volume::VolumeError>);
     };
 }
