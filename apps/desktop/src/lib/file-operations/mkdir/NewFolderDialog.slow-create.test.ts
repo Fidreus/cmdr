@@ -59,7 +59,7 @@ function slowCreate() {
   let refuse!: (e: unknown) => void
   vi.mocked(createDirectory).mockImplementationOnce(
     (_parent: string, _name: string, _volumeId?: string, _initiator?: unknown, wait?: MutationWaitOptions) => {
-      wait?.onStillRunning?.()
+      wait?.onStillRunning?.(null)
       return new Promise<void>((resolve, reject) => {
         land = resolve
         refuse = reject

@@ -32,7 +32,7 @@ use cmdr_archive::mutator::Changeset;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{RenameWork, Volume};
-use cmdr_operation_log::types::{Initiator, OpKind};
+use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 
 mod bulk;
 mod preflight;
@@ -59,8 +59,37 @@ impl super::Operations {
     ///
     /// `from`/`to` are already tilde-expanded (root) or volume-relative (non-root)
     /// by the command layer. `volume_id` is `"root"` for the local filesystem.
+    ///
+    /// Test door: it mints its own operation id. The app names one up front
+    /// through the `_as` twin, so its `StillRunning` reply can carry it.
+    #[cfg(any(test, feature = "testing", feature = "golden"))]
     pub async fn rename_managed(
         &self,
+        from: AppPathBuf,
+        to: RenameTarget,
+        force: bool,
+        volume_id: String,
+        initiator: Initiator,
+    ) -> Result<(), MutationError> {
+        self.rename_managed_as(
+            cmdr_operation_log::new_operation_id(),
+            from,
+            to,
+            force,
+            volume_id,
+            initiator,
+        )
+        .await
+    }
+
+    /// [`Self::rename_managed`] as the operation `operation_id`: the command layer
+    /// names it up front, so a `StillRunning` reply can say which queue operation
+    /// the rename is (`mutation_reply.rs`). A rename routed elsewhere (into an
+    /// archive, or a move on an object store) runs as its own managed op under
+    /// an id of its own.
+    pub async fn rename_managed_as(
+        &self,
+        operation_id: OperationId,
         from: AppPathBuf,
         to: RenameTarget,
         force: bool,
@@ -80,7 +109,7 @@ impl super::Operations {
         // The emit wraps the whole driver rather than sitting at its ends: the archive
         // route is an early return, so a per-branch emit would count the filesystem
         // renames and quietly miss every in-zip one.
-        let (result, target) = rename_managed_inner(self, typed, force, volume_id, initiator).await;
+        let (result, target) = rename_managed_inner(self, operation_id, typed, force, volume_id, initiator).await;
         if let Err(error) = &result {
             log_rename_refusal(RenameStage::Rename, &*attempted.wire(), &attempted_volume, error);
         }
@@ -155,6 +184,7 @@ struct RenameEnds {
 /// above can label the event without re-deriving the route.
 async fn rename_managed_inner(
     engine: &super::Operations,
+    operation_id: OperationId,
     typed: RenameEnds,
     force: bool,
     volume_id: String,
@@ -250,7 +280,7 @@ async fn rename_managed_inner(
             }
         }
     }
-    let descriptor = rename_descriptor(&from_app, &to_app, &volume_id, on_local_disk);
+    let descriptor = rename_descriptor(operation_id, &from_app, &to_app, &volume_id, on_local_disk);
     // Journal the rename as a single-item op under the REAL volume id. Snapshot the
     // source BEFORE the closure moves `from`/`to` and the rename fires: local reads
     // size + mtime from `symlink_metadata`; a volume asks `get_metadata` once (the
@@ -284,8 +314,12 @@ async fn rename_managed_inner(
     super::journal::open_volume_op(&scope, &op_id, OpKind::Rename, initiator, &journal_volume_id, None, 1);
     let journal_snapshot = Some((from_app.clone(), to_app.clone(), local_meta, volume_snapshot));
 
-    // The op's own state, which a share that drops under the rename waits with.
+    // The op's own state, which a share that drops under the rename waits with,
+    // and where it says so.
     let state = engine.instant_state();
+    let events = engine.host().operation_sink();
+    let announce =
+        super::instant_outage::instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::Rename);
     let result = engine
         .manager()
         .run_instant(descriptor, Arc::clone(&state), async move {
@@ -320,8 +354,15 @@ async fn rename_managed_inner(
                 // name is reported by the NAME, matching the local branch and the live
                 // validation the user just saw; everything else rides as the volume's
                 // own typed answer.
-                let renamed =
-                    super::instant_outage::rename_riding_out_drops(&state, &volume, &from_app, &to_app, force).await;
+                let renamed = super::instant_outage::rename_riding_out_drops(
+                    &state,
+                    announce.as_ref(),
+                    &volume,
+                    &from_app,
+                    &to_app,
+                    force,
+                )
+                .await;
                 return renamed.map_err(|e| match e {
                     cmdr_fs::volume::VolumeError::AlreadyExists(_) => MutationError::AlreadyExists {
                         name: app_name_of(&to_app),
@@ -610,7 +651,13 @@ fn leaf(inner_path: &str) -> String {
 /// basename summary, and the volume marked busy for its duration unless it's the
 /// local disk, which is never ejectable, so it marks nothing busy (no eject-menu
 /// churn for local renames).
-fn rename_descriptor(from: &AppPath, to: &AppPath, volume_id: &str, on_local_disk: bool) -> OperationDescriptor {
+fn rename_descriptor(
+    operation_id: OperationId,
+    from: &AppPath,
+    to: &AppPath,
+    volume_id: &str,
+    on_local_disk: bool,
+) -> OperationDescriptor {
     let name = app_name_of;
     let volume_ids = if on_local_disk {
         vec![]
@@ -618,7 +665,7 @@ fn rename_descriptor(from: &AppPath, to: &AppPath, volume_id: &str, on_local_dis
         vec![volume_id.to_string()]
     };
     OperationDescriptor {
-        operation_id: cmdr_operation_log::new_operation_id(),
+        operation_id,
         operation_type: WriteOperationType::Rename,
         lanes: vec![],
         volume_ids,

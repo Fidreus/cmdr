@@ -125,7 +125,8 @@ pub(crate) const MAX_OUTAGES_PER_ITEM: u32 = 3;
 
 /// Who to tell that the operation started waiting, for the waits that happen
 /// before the transfer probe is registered (the start gate), where nothing else
-/// would speak for the operation. Waits inside the transfer don't need one: the
+/// would speak for the operation, and for an instant op (`instant_outage.rs`),
+/// which never has a probe. Waits inside the transfer don't need one: the
 /// probe's heartbeat carries the wait to the UI within a second.
 pub(crate) struct OutageAnnounce<'a> {
     pub sink: &'a dyn OperationEventSink,
@@ -648,11 +649,18 @@ async fn attempt_once(
 /// re-sent so `enrich_progress` classifies it (`Reconnecting`, with the volume's
 /// name), or an opening scan tick when it hasn't emitted one yet.
 fn announce_wait(state: &Arc<WriteOperationState>, announce: &OutageAnnounce<'_>) {
+    // An instant op has no scan: its first event names the one call it's on.
+    let phase = match announce.operation_type {
+        WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => {
+            WriteOperationPhase::InstantChange
+        }
+        _ => WriteOperationPhase::Scanning,
+    };
     let event = state.last_progress().unwrap_or_else(|| {
         WriteProgressEvent::new(
             announce.operation_id.to_owned(),
             announce.operation_type,
-            WriteOperationPhase::Scanning,
+            phase,
             None,
             0,
             0,

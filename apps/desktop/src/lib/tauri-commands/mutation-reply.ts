@@ -29,8 +29,11 @@ export interface MutationWaitOptions {
   /**
    * Called once when the volume hasn't answered within the backend's reply
    * deadline. The wait goes on; this is the moment to tell the person it's slow.
+   * `operationId` is the queue operation the work runs as (`null` when it
+   * isn't one): its progress says when it's waiting for a dropped share, and
+   * cancelling it stops that wait.
    */
-  onStillRunning?: () => void
+  onStillRunning?: (operationId: string | null) => void
 }
 
 /**
@@ -43,7 +46,9 @@ export interface MutationWaitOptions {
  */
 async function awaitReply<V>(
   listen: (onEnd: (pendingId: string, end: LateEnd<V>) => void) => Promise<UnlistenFn>,
-  call: () => Promise<Answer<{ type: 'done'; value: V } | { type: 'stillRunning'; pendingId: string }>>,
+  call: () => Promise<
+    Answer<{ type: 'done'; value: V } | { type: 'stillRunning'; pendingId: string; operationId?: string | null }>
+  >,
   options?: MutationWaitOptions,
 ): Promise<V> {
   const early = new Map<string, LateEnd<V>>()
@@ -57,7 +62,7 @@ async function awaitReply<V>(
     if (res.status === 'error') throwMutationError(res.error)
     const reply = res.data
     if (reply.type === 'done') return reply.value
-    options?.onStillRunning?.()
+    options?.onStillRunning?.(reply.operationId ?? null)
     const end =
       early.get(reply.pendingId) ??
       (await new Promise<LateEnd<V>>((resolve) => {

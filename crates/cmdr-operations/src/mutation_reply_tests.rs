@@ -31,6 +31,7 @@ async fn an_answer_inside_the_deadline_is_the_reply_and_settles_nothing() {
     let (on_settled, rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
+        None,
         async {
             after(Duration::from_millis(300)).await;
             Ok::<_, MutationError>("/docs/new")
@@ -48,6 +49,7 @@ async fn a_refusal_inside_the_deadline_is_the_commands_own_error() {
     let (on_settled, _rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
+        None,
         async { Err::<(), _>(MutationError::AlreadyExists { name: "docs".into() }) },
         on_settled,
     )
@@ -64,6 +66,7 @@ async fn work_past_the_deadline_replies_still_running_then_settles_landed() {
     let (on_settled, rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
+        Some("op-1".to_owned()),
         async {
             after(Duration::from_secs(7)).await;
             Ok::<_, MutationError>(())
@@ -72,9 +75,18 @@ async fn work_past_the_deadline_replies_still_running_then_settles_landed() {
     )
     .await;
 
-    let Ok(MutationReply::StillRunning { pending_id }) = reply else {
+    let Ok(MutationReply::StillRunning {
+        pending_id,
+        operation_id,
+    }) = reply
+    else {
         panic!("a slow create is still running, not refused: {reply:?}");
     };
+    assert_eq!(
+        operation_id.as_deref(),
+        Some("op-1"),
+        "it names the operation the work runs as, so the dialog can read its wait and cancel it"
+    );
     let settled = rx.await.expect("the work settles");
     assert_eq!(settled.pending_id, pending_id);
     assert!(matches!(settled.outcome, MutationSettledOutcome::Landed), "{settled:?}");
@@ -85,6 +97,7 @@ async fn a_refusal_past_the_deadline_settles_with_the_typed_reason() {
     let (on_settled, rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
+        None,
         async {
             after(Duration::from_secs(7)).await;
             Err::<(), _>(MutationError::ParentNotWritable { path: "/docs".into() })
@@ -116,6 +129,7 @@ async fn a_panic_past_the_deadline_settles_as_unexpected() {
     let (on_settled, rx) = settle_channel();
     let reply = reply_within(
         Duration::from_secs(2),
+        None,
         async {
             after(Duration::from_secs(7)).await;
             fall_over()

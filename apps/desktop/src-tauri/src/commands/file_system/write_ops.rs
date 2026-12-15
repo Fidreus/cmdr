@@ -159,9 +159,12 @@ async fn create_directory_replying(
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
     let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
+    // Named up front, so a `StillRunning` reply can say which operation to watch and cancel.
+    let operation_id = cmdr_operation_log::new_operation_id();
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        engine.create_directory_managed(volume_id, parent, name, initiator),
+        Some(operation_id.as_str().to_owned()),
+        engine.create_directory_managed_as(operation_id, volume_id, parent, name, initiator),
         on_settled,
     )
     .await
@@ -197,9 +200,12 @@ async fn create_file_replying(
 ) -> Result<MutationReply, MutationError> {
     let engine = operations().map_err(refuse_instant_not_installed)?;
     let parent = wire_path::start_path(&expand_parent(volume_id.as_deref(), &parent_path))?;
+    // Named up front, so a `StillRunning` reply can say which operation to watch and cancel.
+    let operation_id = cmdr_operation_log::new_operation_id();
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        engine.create_file_managed(volume_id, parent, name, initiator),
+        Some(operation_id.as_str().to_owned()),
+        engine.create_file_managed_as(operation_id, volume_id, parent, name, initiator),
         on_settled,
     )
     .await
@@ -705,7 +711,7 @@ mod tests {
         )
         .await;
 
-        let Ok(MutationReply::StillRunning { pending_id }) = reply else {
+        let Ok(MutationReply::StillRunning { pending_id, .. }) = reply else {
             panic!("a 7 s create is still running at the deadline, not refused: {reply:?}");
         };
         let settled = rx.await.expect("the create settles");

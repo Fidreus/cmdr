@@ -10,6 +10,11 @@
 //! how the work really ended: [`MutationSettledOutcome::Landed`], or `Refused`
 //! with the same typed `MutationError` an in-time answer would have carried.
 //!
+//! A `StillRunning` reply also names the queue operation the work runs as
+//! (`operation_id`), so the surface waiting on it can read that operation's
+//! progress, which says when it's waiting for a share that dropped
+//! (`instant_outage.rs`), and cancel it.
+//!
 //! There's no hard limit behind the deadline. The work's own end is the truth,
 //! and a dead session already ends it (smb2 declares a silent server dead); a
 //! kernel mount that blocks for minutes keeps the frontend saying "still
@@ -43,6 +48,12 @@ pub enum MutationReply {
     StillRunning {
         /// Names this one mutation on the settle event.
         pending_id: String,
+        /// The queue operation the work runs as, when it runs as one the
+        /// caller named: its `write-progress` says what it's waiting on, and a
+        /// cancel by this id stops a wait for a dropped share. An operation that
+        /// never registers (the work routed to a managed op of its own, or
+        /// ended before it started one) never speaks under it.
+        operation_id: Option<String>,
     },
 }
 
@@ -71,13 +82,19 @@ pub enum MutationSettledOutcome {
 }
 
 /// Runs `work` detached and answers within `deadline`: its result if it ended
-/// by then, else `StillRunning`, handing how it ends to `on_settled` once it does.
+/// by then, else `StillRunning` naming `operation_id` (the operation `work`
+/// runs as), handing how it ends to `on_settled` once it does.
 ///
 /// `on_settled` runs only for a `StillRunning` reply, exactly once, from the
 /// task that waits the work out. The work itself is never dropped (see
 /// `deadline::race_detached`): an MTP rename abandoned mid-transaction wedges the
 /// phone.
-pub async fn reply_within<T, W, S>(deadline: Duration, work: W, on_settled: S) -> Result<MutationReply, MutationError>
+pub async fn reply_within<T, W, S>(
+    deadline: Duration,
+    operation_id: Option<String>,
+    work: W,
+    on_settled: S,
+) -> Result<MutationReply, MutationError>
 where
     T: Send + 'static,
     W: Future<Output = Result<T, MutationError>> + Send + 'static,
@@ -93,7 +110,10 @@ where
     .await?;
     Ok(match replied {
         Replied::Done(_) => MutationReply::Done,
-        Replied::StillRunning { pending_id } => MutationReply::StillRunning { pending_id },
+        Replied::StillRunning { pending_id } => MutationReply::StillRunning {
+            pending_id,
+            operation_id,
+        },
     })
 }
 

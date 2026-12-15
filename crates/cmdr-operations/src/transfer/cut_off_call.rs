@@ -11,7 +11,9 @@
 //! [`VolumeError::transport_fault`]) ends it at once with that answer. A cut-off
 //! waits for the share (`volume_outage.rs`, the same wait every transfer step
 //! takes: its budget, Cancel, Pause, and the lane's shared record), then asks
-//! the caller's `settle` what the volume shows:
+//! the caller's `settle` what the volume shows. A caller no transfer probe
+//! speaks for (an instant op) hands an `announce`, which hears the wait start
+//! and end, so the UI can say what it's waiting for.
 //!
 //! - [`Settled::Landed`]: the call happened. Done, ❌ never run again.
 //! - [`Settled::RunAgain`]: nothing shows it happened, and the caller has made
@@ -28,7 +30,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use super::super::state::WriteOperationState;
-use super::volume_outage::{OutageEnd, StartedOn, wait_after_failure};
+use super::volume_outage::{OutageAnnounce, OutageEnd, StartedOn, wait_after_failure, wait_after_failure_announced};
 use cmdr_fs::volume::{Volume, VolumeError};
 
 /// What the volume shows about a call the transport cut off, once it's back.
@@ -52,9 +54,11 @@ pub(crate) struct CutOff {
 
 /// Runs `call` on `volume`, riding out a dropped session: a call the transport
 /// cut off waits for the volume, then `settle` says whether it happened.
+/// `announce`, when given, hears each wait start and end (module docs).
 pub(crate) async fn ride_out_drops<C, CF, S, SF>(
     state: &Arc<WriteOperationState>,
     volume: &Arc<dyn Volume>,
+    announce: Option<&OutageAnnounce<'_>>,
     mut call: C,
     mut settle: S,
 ) -> Result<(), CutOff>
@@ -80,7 +84,13 @@ where
         };
         // The server may have performed it: wait, then look.
         let ended = loop {
-            match wait_after_failure(state, &error, &volumes, &started_on, &mut outages).await {
+            let waited = match announce {
+                Some(announce) => {
+                    wait_after_failure_announced(state, &error, &volumes, &started_on, &mut outages, announce).await
+                }
+                None => wait_after_failure(state, &error, &volumes, &started_on, &mut outages).await,
+            };
+            match waited {
                 OutageEnd::Back => {}
                 ended => break ended,
             }

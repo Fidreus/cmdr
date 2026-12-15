@@ -31,6 +31,13 @@
 //! gives up keeps the call's own transport error, the same answer a drop gave
 //! before.
 //!
+//! **Saying so.** No transfer probe speaks for an instant op, so the managed
+//! op hands an [`OutageAnnounce`]: the wait's start goes out as a
+//! `write-progress` (phase `InstantChange`, activity `Reconnecting` with the
+//! volume's name), and so does its end, with no activity. The queue row and
+//! the new-entry dialog read the wait from there; the dialog finds the op by
+//! the id the `StillRunning` reply carries (`mutation_reply.rs`).
+//!
 //! **Not covered.** The reads before the call (a rename target's look-alike
 //! listing, a new entry's placement) when no pane answers them, and Paste as
 //! file (`create_numbered.rs`): it claims a numbered name by the create's own
@@ -41,15 +48,40 @@ use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
 
 use super::create::CreatedKind;
+use super::event_sinks::OperationEventSink;
 use super::state::WriteOperationState;
 use super::transfer::cut_off_call::{CutOff, Settled, ride_out_drops};
 use super::transfer::volume::rename_settled;
-use super::transfer::volume_outage::{OutageEnd, cancelled};
+use super::transfer::volume_outage::{OutageAnnounce, OutageEnd, cancelled};
+use super::types::WriteOperationType;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
-/// Renames `from` onto `to` on `volume`, riding out a dropped session.
+/// What a managed instant op waits out a dropped share with: its own state, and
+/// where it says it's waiting (`None` with no sink to say it on).
+pub(crate) struct InstantWait<'a> {
+    pub(crate) state: &'a Arc<WriteOperationState>,
+    pub(crate) announce: Option<&'a OutageAnnounce<'a>>,
+}
+
+/// Where the instant op `operation_id` announces a wait: `events`, when the
+/// engine has a sink.
+pub(crate) fn instant_announce<'a>(
+    events: Option<&'a dyn OperationEventSink>,
+    operation_id: &'a str,
+    operation_type: WriteOperationType,
+) -> Option<OutageAnnounce<'a>> {
+    events.map(|sink| OutageAnnounce {
+        sink,
+        operation_id,
+        operation_type,
+    })
+}
+
+/// Renames `from` onto `to` on `volume`, riding out a dropped session;
+/// `announce` hears each wait (module docs).
 pub(crate) async fn rename_riding_out_drops(
     state: &Arc<WriteOperationState>,
+    announce: Option<&OutageAnnounce<'_>>,
     volume: &Arc<dyn Volume>,
     from: &AppPath,
     to: &AppPath,
@@ -58,6 +90,7 @@ pub(crate) async fn rename_riding_out_drops(
     let ridden = ride_out_drops(
         state,
         volume,
+        announce,
         || volume.rename(from, to, force),
         || rename_settled(volume.as_ref(), from, to),
     )
@@ -65,9 +98,11 @@ pub(crate) async fn rename_riding_out_drops(
     ridden.map_err(reported)
 }
 
-/// Makes the new `kind` at `path` on `volume`, riding out a dropped session.
+/// Makes the new `kind` at `path` on `volume`, riding out a dropped session;
+/// `announce` hears each wait (module docs).
 pub(crate) async fn create_riding_out_drops(
     state: &Arc<WriteOperationState>,
+    announce: Option<&OutageAnnounce<'_>>,
     volume: &Arc<dyn Volume>,
     path: &AppPath,
     kind: CreatedKind,
@@ -75,6 +110,7 @@ pub(crate) async fn create_riding_out_drops(
     let ridden = ride_out_drops(
         state,
         volume,
+        announce,
         || kind.make(volume.as_ref(), path),
         || create_settled(volume.as_ref(), path, kind),
     )

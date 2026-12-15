@@ -39,17 +39,21 @@ impl DemoOperations {
                 };
                 let engine = e.clone();
                 let make_dir = command == "create_directory";
+                // Named up front, as the desktop's: a `StillRunning` reply says which operation it is.
+                let operation_id = cmdr_operation_log::new_operation_id();
+                let named = Some(operation_id.as_str().to_owned());
                 answer(
                     reply_within(
                         MUTATION_REPLY_DEADLINE,
+                        named,
                         async move {
                             if make_dir {
                                 engine
-                                    .create_directory_managed(a.volume_id, parent, a.name, a.initiator)
+                                    .create_directory_managed_as(operation_id, a.volume_id, parent, a.name, a.initiator)
                                     .await
                             } else {
                                 engine
-                                    .create_file_managed(a.volume_id, parent, a.name, a.initiator)
+                                    .create_file_managed_as(operation_id, a.volume_id, parent, a.name, a.initiator)
                                     .await
                             }
                         },
@@ -69,10 +73,17 @@ impl DemoOperations {
                 };
                 let to = cmdr_operations::RenameTarget::edited_name(a.edited_name);
                 let engine = e.clone();
+                let operation_id = cmdr_operation_log::new_operation_id();
+                let named = Some(operation_id.as_str().to_owned());
                 answer(
                     reply_within(
                         MUTATION_REPLY_DEADLINE,
-                        async move { engine.rename_managed(from, to, a.force, volume_id, a.initiator).await },
+                        named,
+                        async move {
+                            engine
+                                .rename_managed_as(operation_id, from, to, a.force, volume_id, a.initiator)
+                                .await
+                        },
                         self.on_settled(),
                     )
                     .await,

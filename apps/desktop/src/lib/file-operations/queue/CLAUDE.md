@@ -21,8 +21,8 @@ The standalone macOS window for running, waiting, and couldn't-finish operations
   smoother in the store (membership and the latest tick only).
 - **Two streams, never poll**: `operations-changed` is the THIN membership + status snapshot (❌ don't fatten it),
   `write-progress` drives the bars, pruned to membership, seeded at mount (a paused op emits nothing).
-- **Rows cover the instant ops too** (`rename` / `create_folder` / `create_file`): no `write-progress`, so a spinner +
-  label. `operation-icon.ts` takes the SNAKE_CASE wire values.
+- **Instant ops get rows** (`rename` / `create_folder` / `create_file`): spinner, label, and a dropped share's wait
+  line. `operation-icon.ts` takes SNAKE_CASE wire values.
 - **A row with `snapshot.reverses` is an UNDO: name it from `../reversal-wording.ts`, ❌ never `operationType`**
   (undoing a copy runs as a delete, so it would read "Deleting"). Its status cell keeps the lifecycle word.
 - **The bar-is-moving truth is the SNAPSHOT `status`** (the backend's `LifecycleStatus`), and the status column names

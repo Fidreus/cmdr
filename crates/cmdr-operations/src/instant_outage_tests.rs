@@ -85,6 +85,7 @@ async fn a_rename_the_server_never_saw_runs_again_once_the_share_is_back() {
 
     rename_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/a.txt"),
         app_path!("/docs/c.txt"),
@@ -111,6 +112,7 @@ async fn a_rename_that_landed_unconfirmed_counts_as_done() {
 
     rename_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/a.txt"),
         app_path!("/docs/c.txt"),
@@ -135,6 +137,7 @@ async fn a_forced_rename_that_landed_unconfirmed_counts_as_done() {
 
     rename_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/a.txt"),
         app_path!("/docs/b.txt"),
@@ -162,6 +165,7 @@ async fn a_rename_whose_share_stays_gone_ends_with_the_drop() {
 
     let error = rename_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/a.txt"),
         app_path!("/docs/c.txt"),
@@ -184,6 +188,7 @@ async fn a_refused_rename_is_answered_at_once() {
 
     let error = rename_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/a.txt"),
         app_path!("/docs/b.txt"),
@@ -207,9 +212,15 @@ async fn a_new_folder_the_server_never_saw_is_made_once_the_share_is_back() {
     let state = outage_state(&engine, Duration::from_secs(30));
     reachable_once_waited_for(&state, &share);
 
-    create_riding_out_drops(&state, &dyn_volume(&share), app_path!("/docs/new"), CreatedKind::Folder)
-        .await
-        .expect("a share that comes back within the budget must not fail the new folder");
+    create_riding_out_drops(
+        &state,
+        None,
+        &dyn_volume(&share),
+        app_path!("/docs/new"),
+        CreatedKind::Folder,
+    )
+    .await
+    .expect("a share that comes back within the budget must not fail the new folder");
 
     assert!(share.reconnect_attempts() >= 1, "the share really dropped");
     assert!(inner.is_directory(app_path!("/docs/new")).await.unwrap());
@@ -225,9 +236,15 @@ async fn a_new_folder_that_landed_unconfirmed_counts_as_made() {
     let state = outage_state(&engine, Duration::from_secs(30));
     reachable_once_waited_for(&state, &share);
 
-    create_riding_out_drops(&state, &dyn_volume(&share), app_path!("/docs/new"), CreatedKind::Folder)
-        .await
-        .expect("a folder the server made is made, whatever the reply");
+    create_riding_out_drops(
+        &state,
+        None,
+        &dyn_volume(&share),
+        app_path!("/docs/new"),
+        CreatedKind::Folder,
+    )
+    .await
+    .expect("a folder the server made is made, whatever the reply");
 
     assert!(inner.is_directory(app_path!("/docs/new")).await.unwrap());
 }
@@ -244,6 +261,7 @@ async fn a_new_file_that_landed_unconfirmed_counts_as_made() {
 
     create_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/new.txt"),
         CreatedKind::EmptyFile,
@@ -276,9 +294,15 @@ async fn a_new_folder_whose_name_someone_else_took_during_the_drop_reads_as_take
         });
     }
 
-    let error = create_riding_out_drops(&state, &dyn_volume(&share), app_path!("/docs/new"), CreatedKind::Folder)
-        .await
-        .expect_err("a file at the name is not our folder");
+    let error = create_riding_out_drops(
+        &state,
+        None,
+        &dyn_volume(&share),
+        app_path!("/docs/new"),
+        CreatedKind::Folder,
+    )
+    .await
+    .expect_err("a file at the name is not our folder");
 
     assert!(matches!(error, VolumeError::AlreadyExists(_)), "{error:?}");
     assert_eq!(
@@ -312,6 +336,7 @@ async fn a_new_file_whose_name_holds_someone_elses_bytes_reads_as_taken() {
 
     let error = create_riding_out_drops(
         &state,
+        None,
         &dyn_volume(&share),
         app_path!("/docs/new.txt"),
         CreatedKind::EmptyFile,
@@ -445,5 +470,107 @@ async fn cancelling_a_managed_rename_while_it_waits_ends_it_at_once() {
     assert!(
         engine.manager().list().is_empty(),
         "the instant op's record went with it"
+    );
+}
+
+/// An engine whose operations report to `sink`, as the app's do.
+fn engine_reporting_to(sink: &Arc<crate::testing::CollectorEventSink>) -> TestOperations {
+    let sink = Arc::clone(sink);
+    TestOperations::with(move |builder| {
+        builder.operation_sinks(Box::new(move || Arc::clone(&sink) as Arc<dyn OperationEventSink>))
+    })
+}
+
+/// An instant op has no transfer probe to speak for it, so its wait goes out
+/// on `write-progress` under the id its caller named: the queue row and the
+/// new-entry dialog read "Waiting for Testnas to come back" from it. Once the
+/// share is back, a second event says the wait is over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiting_managed_create_says_what_it_waits_for_under_the_id_it_was_named() {
+    use crate::types::{TransferWaitReason, WriteOperationPhase, WriteOperationType};
+
+    let sink = Arc::new(crate::testing::CollectorEventSink::new());
+    let engine = engine_reporting_to(&sink);
+    let (inner, share) = registered_share(&engine, "instant-announce").await;
+    share.drop_at_create_of(Path::new("/docs/new"), RenameDrop::BeforeTheServerSeesIt);
+    let named = cmdr_operation_log::new_operation_id();
+
+    let creating = engine.create_directory_managed_as(
+        named.clone(),
+        Some("instant-announce".to_owned()),
+        app_path!("/docs").to_owned(),
+        "new".to_owned(),
+        Initiator::User,
+    );
+    let bring_back = async {
+        assert_eq!(
+            waiting_instant_op(&engine).await,
+            named,
+            "the op runs under the id it was named"
+        );
+        wait_until_async(WAIT, "the wait to be announced", || {
+            !sink.progress.lock().expect("progress").is_empty()
+        })
+        .await;
+        share.reconnected_elsewhere();
+    };
+    let (made, ()) = tokio::join!(creating, bring_back);
+    made.expect("the new folder is made once the share is back");
+    assert!(inner.is_directory(app_path!("/docs/new")).await.unwrap());
+
+    let progress = sink.progress.lock().expect("progress").clone();
+    let waiting = progress.first().expect("the wait went out");
+    assert_eq!(waiting.operation_id, named.as_str());
+    assert_eq!(waiting.operation_type, WriteOperationType::CreateFolder);
+    assert_eq!(
+        waiting.phase,
+        WriteOperationPhase::InstantChange,
+        "an instant op never scans"
+    );
+    let activity = waiting.activity.as_ref().expect("the wait names itself");
+    assert_eq!(activity.waiting_on, TransferWaitReason::Reconnecting);
+    assert_eq!(activity.reconnecting_volume.as_deref(), Some("Testnas"));
+    let over = progress.last().expect("and its end");
+    assert!(progress.len() >= 2, "the end of the wait goes out too: {progress:?}");
+    assert_eq!(over.activity, None, "once back, nothing is waited on");
+}
+
+/// The same for a rename, through `rename_managed_as`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiting_managed_rename_says_what_it_waits_for() {
+    use crate::types::{TransferWaitReason, WriteOperationType};
+
+    let sink = Arc::new(crate::testing::CollectorEventSink::new());
+    let engine = engine_reporting_to(&sink);
+    let (_inner, share) = registered_share(&engine, "instant-announce-rename").await;
+    share.drop_at_rename(0, RenameDrop::BeforeTheServerSeesIt);
+    let named = cmdr_operation_log::new_operation_id();
+
+    let renaming = engine.rename_managed_as(
+        named.clone(),
+        app_path!("/docs/a.txt").to_owned(),
+        crate::testing::rename_target(app_path!("/docs/c.txt")),
+        false,
+        "instant-announce-rename".to_owned(),
+        Initiator::User,
+    );
+    let bring_back = async {
+        waiting_instant_op(&engine).await;
+        wait_until_async(WAIT, "the wait to be announced", || {
+            !sink.progress.lock().expect("progress").is_empty()
+        })
+        .await;
+        share.reconnected_elsewhere();
+    };
+    let (renamed, ()) = tokio::join!(renaming, bring_back);
+    renamed.expect("the rename lands once the share is back");
+
+    let progress = sink.progress.lock().expect("progress").clone();
+    let waiting = progress.first().expect("the wait went out");
+    assert_eq!(waiting.operation_id, named.as_str());
+    assert_eq!(waiting.operation_type, WriteOperationType::Rename);
+    assert_eq!(
+        waiting.activity.as_ref().map(|activity| activity.waiting_on),
+        Some(TransferWaitReason::Reconnecting)
     );
 }

@@ -62,9 +62,11 @@ pub(super) async fn rename_riding_out_drops(
     source: &AppPath,
     dest: &AppPath,
 ) -> Result<(), PathedVolumeError> {
+    // No announce: the move's own probe carries its wait to the UI.
     let ridden = ride_out_drops(
         state,
         volume,
+        None,
         || volume.rename(source, dest, false),
         || rename_settled(volume.as_ref(), source, dest),
     )
