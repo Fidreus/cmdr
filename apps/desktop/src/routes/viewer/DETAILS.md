@@ -20,8 +20,8 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
   search-highlight and selection spans, and the continuation marker. See § "Rows, not lines".
 - **`viewer-byte-search.svelte.ts`**: the Hex and Binary views' byte search (start/poll/cancel/step over offsets), its
   fields mirroring `viewer-search`'s so one `ViewerSearchBar` draws either (`kind` tells them apart);
-  `byte-query-problem.ts` words its typed refusals, `viewer-raw-search-keys.ts` answers its keys. § "Byte search (Hex
-  and Binary)".
+  `byte-query-problem.ts` words its typed refusals, `viewer-raw-search-keys.ts` answers its keys, `hex-query-format.ts`
+  spells the hex field as the Hex view does. § "Byte search (Hex and Binary)".
 - **`RawByteView.svelte` / `raw-byte-view.ts`**: bounded raw-byte window, fixed-width binary and hex formatting, and a
   scaled scrollbar for huge files. It takes a reader, not a session, so the compare window's byte pane reuses it.
   `viewer-view-mode.ts` maps the unmodified `1` / `2` / `3` keys.
@@ -855,6 +855,11 @@ disabled for hex. Keys (`viewer-raw-search-keys.ts`, from the page's non-text br
 `viewer.toggleSearchCase` flips the shared case choice (text only), and Escape stops a running search, then closes the
 bar, then the window.
 
+- **The hex field reads like the Hex view.** `attachHexQueryFormatting` (`hex-query-format.ts`, wired by
+  `ViewerSearchBar` while hex input is on) rewrites each input upper case, one space between byte pairs, dropping
+  whitespace the person typed, and keeps the caret after the same digit. Backspace just after a separator (Delete just
+  before one) steps over it first, or the field would put the space back and the key would seem dead. A non-hex
+  character stays, so the bar can still name it. A text query is never touched.
 - **The backend answers offsets, the view marks them.** `RawByteView`'s `matches` prop (`RawMatches`: ascending offsets,
   one length, the current index) is cut per row by `rawMatchOwners`, a binary search, so a row with no match stays one
   plain string and 100,000 matches cost the same per row as ten. Touched rows render `markRawRow`'s runs as `<mark>`
