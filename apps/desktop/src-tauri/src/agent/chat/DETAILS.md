@@ -879,6 +879,14 @@ a whole call/result pair (crash case c). The race polls the call FIRST, so a han
 token (`list_dir`'s live read, `../../tools/DETAILS.md` § The live source) answers with its own,
 more specific `cancelled` in the same poll.
 
+**A call runs on the host runtime, not the turn's.** The turn drives itself on a current-thread
+runtime (it holds a non-`Send` connection across awaits), so `tool_gate::dispatch` spawns each call
+onto the app's shared runtime, the one every host seam is handed, behind an `AbortOnDropHandle`:
+abandoning the wait aborts the task, so Stop behaves as above. Why: handlers deep in the index call
+`tokio::task::block_in_place`, which panics on a current-thread runtime. `indexing rescan` from Ask
+Cmdr crashed that way (`CRASH-X9VUM`, 0.64.0) while the same call over MCP worked. A handler that
+panics on the host answers `{ problem }` and the turn goes on; the crash reporter still files it.
+
 ⚠️ **A `Propose` or `Memory` call is never abandoned mid-flight** (`stop_may_abandon`, exhaustive
 over `Access`). Both commit on a blocking thread that dropping the future doesn't stop, so
 abandoning would record `cancelled` beside a proposal the user can see, or a note the agent reads

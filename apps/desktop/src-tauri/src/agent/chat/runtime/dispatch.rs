@@ -120,6 +120,9 @@ pub struct AppHandleDispatcher<R: Runtime> {
     /// The chat thread this dispatcher serves. Evidence is scoped to it, so facts delivered
     /// here can't back a claim made in another thread.
     scope: EvidenceScope,
+    /// The app's shared runtime, the one every host seam is handed: calls run there, never on
+    /// the turn's own current-thread runtime (`tool_gate::dispatch` says why).
+    host: tokio::runtime::Handle,
 }
 
 impl<R: Runtime> AppHandleDispatcher<R> {
@@ -127,6 +130,7 @@ impl<R: Runtime> AppHandleDispatcher<R> {
         Self {
             app,
             scope: EvidenceScope::Thread(conversation_id),
+            host: tauri::async_runtime::handle().inner().clone(),
         }
     }
 }
@@ -138,7 +142,7 @@ impl<R: Runtime> ToolDispatcher for AppHandleDispatcher<R> {
             // turn's Stop race (`dispatch_until_stopped`), so a held call still stops.
             #[cfg(feature = "playwright-e2e")]
             e2e_hold::wait_while_held().await;
-            let outcome = crate::agent::tool_gate::dispatch(&self.app, self.scope, call, turn).await;
+            let outcome = crate::agent::tool_gate::dispatch(&self.app, &self.host, self.scope, call, turn).await;
             ToolDispatchOutcome {
                 result: outcome.result,
                 proposal: outcome.proposal,

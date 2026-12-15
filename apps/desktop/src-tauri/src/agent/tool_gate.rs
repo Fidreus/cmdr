@@ -12,7 +12,10 @@
 
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
+use tokio::runtime::Handle;
+use tokio::task::JoinError;
 use tokio_util::sync::CancellationToken;
+use tokio_util::task::AbortOnDropHandle;
 
 use crate::agent::llm::types::{AgentToolCall, AgentToolResult, ToolId};
 use crate::agent::types::TurnOrigin;
@@ -161,17 +164,71 @@ pub struct DispatchOutcome {
     pub proposal: Option<RenameProposalSnapshot>,
 }
 
+/// Run one agent call on `host`, the app's shared runtime, and shape its answer.
+///
+/// ❗ **Tools run on the host runtime, never the turn's.** A turn drives itself on a
+/// current-thread runtime of its own (it holds a non-`Send` connection across awaits), and
+/// handlers deeper down call `tokio::task::block_in_place`, which panics there: an
+/// `indexing rescan` from Ask Cmdr crashed exactly that way (`CRASH-X9VUM`, 0.64.0) while
+/// the same call from an MCP client, already on the host runtime, worked. Hopping here gives
+/// every caller one runtime, so a handler can't behave differently by who called it, and a
+/// task it spawns outlives the turn the way it does for an outside client.
 pub async fn dispatch<R: Runtime>(
     app: &AppHandle<R>,
+    host: &Handle,
     scope: EvidenceScope,
     call: &AgentToolCall,
     turn: CallContext<'_>,
 ) -> DispatchOutcome {
-    let mut outcome = route_call(app, scope, call, turn).await;
+    let routed = {
+        let (app, call, origin, cancel) = (app.clone(), call.clone(), turn.origin, turn.cancel.clone());
+        on_host(host, async move {
+            route_call(
+                &app,
+                scope,
+                &call,
+                CallContext {
+                    origin,
+                    cancel: &cancel,
+                },
+            )
+            .await
+        })
+    };
+    let mut outcome = routed.await.unwrap_or_else(|ended| ended_early(call, &ended));
     // The single exit every path funnels through, so no branch above can answer a propose call
     // without saying whether anything was staged.
     ensure_review_verdict(&call.tool, &mut outcome.result);
     outcome
+}
+
+/// Run `work` as a task on `host` and wait for it. Dropping the wait aborts the task, so Stop
+/// abandons a call on the host exactly as it drops one in place (`dispatch_until_stopped`).
+async fn on_host<T: Send + 'static>(
+    host: &Handle,
+    work: impl Future<Output = T> + Send + 'static,
+) -> Result<T, JoinError> {
+    AbortOnDropHandle::new(host.spawn(work)).await
+}
+
+/// The answer for a call whose task ended without one: its handler panicked (the crash
+/// reporter has already filed it), or the runtime stopped under it at quit. Either way it's a
+/// problem, and what it had done by then is unknown, so the result says both. The turn goes on.
+fn ended_early(call: &AgentToolCall, ended: &JoinError) -> DispatchOutcome {
+    let how = if ended.is_panic() { "panicked" } else { "was stopped" };
+    // allowed-log-private: a tool name from our own table and a provider's call id, neither the user's
+    log::warn!(target: "agent", "tool call {} ({}) {how} before answering", call.call_id, call.tool.as_wire_name());
+    DispatchOutcome {
+        result: AgentToolResult {
+            call_id: call.call_id.clone(),
+            content: json!({
+                "problem": "This tool hit an internal fault in Cmdr and stopped before answering, \
+                            so what it did before then is unknown.",
+            }),
+            elided: false,
+        },
+        proposal: None,
+    }
 }
 
 async fn route_call<R: Runtime>(
@@ -540,5 +597,86 @@ mod tests {
         let refusal = refuse_unavailable(&call.call_id, &call.tool, TurnOrigin::Wake).expect("refused on a wake");
         assert_eq!(refusal.content["refusal"], "refusedInBackground");
         assert_eq!(refusal.content["requested"], "delete");
+    }
+}
+
+/// The hop onto the host runtime, driven from a current-thread runtime the way a turn is.
+#[cfg(test)]
+mod host_hop_tests {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    use crate::test_support::wait_until_async;
+
+    fn host() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .expect("a test host runtime")
+    }
+
+    /// `CRASH-X9VUM`: `indexing rescan` reached `block_in_place` from a turn's current-thread
+    /// runtime and panicked. On the host it runs.
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_blocking_handler_runs_from_a_current_thread_turn() {
+        let host = host();
+        let answer = on_host(host.handle(), async { tokio::task::block_in_place(|| 42) }).await;
+        assert_eq!(answer.expect("ran on the host"), 42);
+        host.shutdown_background();
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_panicking_handler_comes_back_as_a_problem_and_the_turn_goes_on() {
+        let host = host();
+        let ended = on_host(host.handle(), async { panic!("a handler bug") })
+            .await
+            .expect_err("a panic is no answer");
+        let call = AgentToolCall {
+            call_id: "c1".to_string(),
+            tool: ToolId::Indexing,
+            arguments: json!({}),
+            reasoning: None,
+        };
+        let outcome = ended_early(&call, &ended);
+        assert!(outcome.result.reports_a_problem(), "{:?}", outcome.result.content);
+        assert_eq!(outcome.result.call_id, "c1");
+        host.shutdown_background();
+    }
+
+    /// Stop drops the wait; the task on the host has to go with it, as an in-place call did.
+    #[tokio::test(flavor = "current_thread")]
+    async fn dropping_the_wait_aborts_the_call_on_the_host() {
+        /// Flips when the call's future is dropped, which is what an abort does to it.
+        struct Dropped(Arc<AtomicBool>);
+        impl Drop for Dropped {
+            fn drop(&mut self) {
+                self.0.store(true, Ordering::SeqCst);
+            }
+        }
+
+        let host = host();
+        let dropped = Arc::new(AtomicBool::new(false));
+        let guard = Dropped(Arc::clone(&dropped));
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+        let mut wait = Box::pin(on_host(host.handle(), async move {
+            let _guard = guard;
+            let _ = started_tx.send(());
+            std::future::pending::<()>().await;
+        }));
+        tokio::select! {
+            _ = &mut wait => panic!("a call that never ends answered"),
+            _ = started_rx => {}
+        }
+        drop(wait);
+        wait_until_async(
+            Duration::from_secs(5),
+            "the abandoned call is aborted on the host",
+            || dropped.load(Ordering::SeqCst),
+        )
+        .await;
+        host.shutdown_background();
     }
 }

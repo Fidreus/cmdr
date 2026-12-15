@@ -449,7 +449,8 @@ the worst case is a brief wait on the busy timeout rather than a multi-second st
 
 ⚠️ **The wake thread is not a tokio task.** `run_turn` holds a rusqlite `Connection` across
 awaits, which is why `ask_cmdr_send_message` spawns a dedicated `std::thread` with a
-current-thread runtime. `runner.rs` copies that shape.
+current-thread runtime. `runner.rs` copies that shape. Tool calls still run on the app's shared
+runtime: `../chat/DETAILS.md` § Stop reaches every tool call.
 
 ## The three seatbelts on what a wake may cost
 
