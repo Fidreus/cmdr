@@ -86,11 +86,11 @@ test.describe('File viewer tail mode', () => {
     if (!viewer) throw new Error('viewer was not opened in beforeEach')
     const v = viewer
 
-    // Find and click the tail toggle. It carries `aria-label="Tail mode: ..."`.
-    await v.waitForSelector('button[aria-label^="Tail mode"]', 5000)
+    // Find and click the tail toggle. It is the toolbar's only `role="switch"` button.
+    await v.waitForSelector('.viewer-toolbar button[role="switch"]', 5000)
     await v.evaluate(`
       (function () {
-        const btn = document.querySelector('button[aria-label^="Tail mode"]')
+        const btn = document.querySelector('.viewer-toolbar button[role="switch"]')
         if (!btn) throw new Error('tail toggle not found')
         btn.click()
       })()
@@ -102,7 +102,7 @@ test.describe('File viewer tail mode', () => {
         async () => {
           return await v.evaluate<string | null>(`
             (function () {
-              const btn = document.querySelector('button[aria-label^="Tail mode"]')
+              const btn = document.querySelector('.viewer-toolbar button[role="switch"]')
               return btn ? btn.getAttribute('aria-checked') : null
             })()
           `)

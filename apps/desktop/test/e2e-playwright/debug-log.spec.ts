@@ -40,7 +40,7 @@ test.describe('Help > View debug log', () => {
         .poll(
           async () =>
             await viewer.evaluate<string | null>(
-              `document.querySelector('button[aria-label^="Tail mode"]')?.getAttribute('aria-checked') ?? null`,
+              `document.querySelector('.viewer-toolbar button[role="switch"]')?.getAttribute('aria-checked') ?? null`,
             ),
           { timeout: waitBudget(3000) },
         )
