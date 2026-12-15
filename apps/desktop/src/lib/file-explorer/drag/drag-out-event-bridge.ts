@@ -21,7 +21,8 @@
  */
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
-import { addToast } from '#lib/ui/toast/index.js'
+import { addToast, dismissToast } from '#lib/ui/toast/index.js'
+import { getSetting } from '#lib/settings/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { onDragOutEnded, onDragOutSessionComplete, onDragOutSessionStarted } from '#lib/tauri-commands/index.js'
@@ -103,6 +104,13 @@ function handleSessionComplete(payload: DragOutSessionComplete): void {
     payload.failures.length,
   )
   log.debug('Drag-out session {sessionKey} complete: {message}', { sessionKey, message })
+
+  // The person turned the "it worked" notifications off: a clean session takes the in-progress
+  // toast down and says nothing more. A partial or failed one still speaks.
+  if (level === 'success' && !getSetting('behavior.notifications.operationDone')) {
+    dismissToast(toastIdFor(sessionKey))
+    return
+  }
 
   // Replace the in-progress toast in place (same id). Transient so it
   // auto-dismisses; the user already has Finder's own result.

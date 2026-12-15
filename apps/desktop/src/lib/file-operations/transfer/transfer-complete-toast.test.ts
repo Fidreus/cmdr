@@ -670,7 +670,7 @@ describe('a delete or trash whose items were already gone', () => {
   it('says nothing about a finished delete when every item was already gone', () => {
     const plan = planCompletionToasts(
       { operationType: 'delete', filesProcessed: 0, filesSkipped: 0, alreadyGone: allGone },
-      false,
+      { keptOpen: false, doneToasts: true },
     )
     expect(plan.message).toBeNull()
   })
@@ -678,7 +678,7 @@ describe('a delete or trash whose items were already gone', () => {
   it('says nothing about a trash when every item was already gone', () => {
     const plan = planCompletionToasts(
       { operationType: 'trash', filesProcessed: 0, filesSkipped: 0, alreadyGone: allGone },
-      false,
+      { keptOpen: false, doneToasts: true },
     )
     expect(plan.message).toBeNull()
   })
@@ -691,8 +691,53 @@ describe('a delete or trash whose items were already gone', () => {
         filesSkipped: 0,
         alreadyGone: { itemCount: 1, totalCount: 2, name: 'gone.txt' },
       },
-      false,
+      { keptOpen: false, doneToasts: true },
     )
     expect(plan.message).toBe('Delete complete: 1 file')
+  })
+})
+
+describe('with the done notifications turned off', () => {
+  const off = { keptOpen: false, doneToasts: false }
+
+  it('says nothing about a clean copy, move, or delete', () => {
+    const copy = planCompletionToasts(
+      { operationType: 'copy', filesProcessed: 2, filesSkipped: 0, fileCount: 2, folderCount: 0 },
+      off,
+    )
+    const trash = planCompletionToasts({ operationType: 'trash', filesProcessed: 1, filesSkipped: 0 }, off)
+    const del = planCompletionToasts({ operationType: 'delete', filesProcessed: 3, filesSkipped: 0 }, off)
+    expect([copy.message, trash.message, del.message]).toEqual([null, null, null])
+  })
+
+  it('still speaks when every item was skipped, since nothing happened', () => {
+    const plan = planCompletionToasts(
+      { operationType: 'copy', filesProcessed: 2, filesSkipped: 2, fileCount: 2, folderCount: 0 },
+      off,
+    )
+    expect(plan.level).toBe('info')
+    expect(plan.message).not.toBeNull()
+  })
+
+  it('still speaks when the toast carries more than the counts', () => {
+    const plan = planCompletionToasts(
+      { operationType: 'move', filesProcessed: 1, filesSkipped: 0, lockedKept: { skipped: 1, systemLocked: 0 } },
+      off,
+    )
+    expect(plan.message).not.toBeNull()
+  })
+
+  it('still warns about a partial trash and an unconfirmed copy', () => {
+    const trash = planCompletionToasts(
+      { operationType: 'trash', filesProcessed: 2, filesSkipped: 0, refused: { itemCount: 1, reason: 'other' } },
+      off,
+    )
+    expect(trash.message).not.toBeNull()
+    expect(trash.refused).not.toBeNull()
+    const copy = planCompletionToasts(
+      { operationType: 'copy', filesProcessed: 1, filesSkipped: 0, durabilityUnconfirmed: { volumeName: null } },
+      off,
+    )
+    expect(copy.durability).not.toBeNull()
   })
 })

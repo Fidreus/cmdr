@@ -28,7 +28,9 @@ interface ToastOptionsLike {
   toastGroup?: string
 }
 
-const { listenMock, addToastMock, endNativeDragMock } = vi.hoisted(() => ({
+const { listenMock, addToastMock, dismissToastMock, getSettingMock, endNativeDragMock } = vi.hoisted(() => ({
+  dismissToastMock: vi.fn<(id: string) => void>(),
+  getSettingMock: vi.fn<(key: string) => unknown>(() => true),
   listenMock: vi.fn<(event: string, cb: unknown) => Promise<() => void>>(),
   addToastMock: vi.fn<(content: string, options?: ToastOptionsLike) => string>(() => 'toast-id'),
   endNativeDragMock: vi.fn(() => Promise.resolve()),
@@ -36,7 +38,8 @@ const { listenMock, addToastMock, endNativeDragMock } = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: listenMock }))
 vi.mock('./drag-drop', () => ({ endNativeDrag: endNativeDragMock }))
-vi.mock('#lib/ui/toast/index.js', () => ({ addToast: addToastMock }))
+vi.mock('#lib/ui/toast/index.js', () => ({ addToast: addToastMock, dismissToast: dismissToastMock }))
+vi.mock('#lib/settings/index.js', () => ({ getSetting: getSettingMock }))
 vi.mock('#lib/logging/logger.js', () => ({
   getAppLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }))
@@ -79,6 +82,8 @@ describe('drag-out event bridge', () => {
     listenMock.mockReset()
     addToastMock.mockReset()
     addToastMock.mockReturnValue('toast-id')
+    dismissToastMock.mockReset()
+    getSettingMock.mockReset().mockReturnValue(true)
   })
 
   it('shows a persistent default in-progress toast when a session starts', async () => {
@@ -107,6 +112,24 @@ describe('drag-out event bridge', () => {
     expect(message).toBe('Copied 2 files.')
     // Same id replaces the in-progress toast in place; transient so it self-dismisses.
     expect(options).toMatchObject({ id: 'drag-out:9', level: 'success', dismissal: 'transient' })
+  })
+
+  it('takes the in-progress toast down quietly on success when done notifications are off', async () => {
+    getSettingMock.mockImplementation((key) => key !== 'behavior.notifications.operationDone')
+    const { started, complete } = await mountBridge()
+    started({ payload: { sessionKey: 9, totalItems: 2 } })
+    complete({ payload: { sessionKey: 9, filesSucceeded: 2, foldersSucceeded: 0, failures: [] } })
+
+    expect(addToastMock).toHaveBeenCalledTimes(1)
+    expect(dismissToastMock).toHaveBeenCalledWith('drag-out:9')
+  })
+
+  it('still names a failure when done notifications are off', async () => {
+    getSettingMock.mockReturnValue(false)
+    const { complete } = await mountBridge()
+    complete({ payload: { sessionKey: 4, filesSucceeded: 1, foldersSucceeded: 0, failures: ['clip.mov'] } })
+    expect(addToastMock.mock.calls[0][1]).toMatchObject({ id: 'drag-out:4', level: 'warn' })
+    expect(dismissToastMock).not.toHaveBeenCalled()
   })
 
   it('surfaces a warn toast naming the failure on a partial session', async () => {

@@ -746,6 +746,7 @@ export interface SettingsValues {
 
   // Behavior › Notifications - on-screen notifications, downloads notifications + global go-to-latest shortcut.
   'behavior.notifications.keepUntilClosed': boolean
+  'behavior.notifications.operationDone': boolean
   // (The `fileSystemWatching` id prefix is a stable persistence key, kept across the section's rename.)
   'behavior.fileSystemWatching.downloadsNotifications': DownloadsNotificationsMode
   /** Internal: remembers whether the user last collapsed the new-download toast, so a new toast opens the same way. */

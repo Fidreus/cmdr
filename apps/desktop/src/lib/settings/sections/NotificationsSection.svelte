@@ -8,7 +8,9 @@
      * The section renders three card groups inside `SectionCard`s:
      *
      *   0. **On-screen notifications**: "Keep notifications until I close them",
-     *      which `ToastContainer` reads to put no toast on a timer.
+     *      which `ToastContainer` reads to put no toast on a timer. Then "Show a
+     *      notification when a copy, move, or delete finishes", which
+     *      `planCompletionToasts` reads to hold back the clean-success toasts.
      *   1. **Downloads** — both Downloads-folder features in one card: the
      *      4-option `downloadsNotifications` ToggleGroup, and the on/off
      *      `Switch` for the global go-to-latest hotkey (whose description
@@ -84,7 +86,9 @@
     const shouldShow = $derived(createShouldShow(searchQuery))
 
     const KEEP_UNTIL_CLOSED_KEY = 'behavior.notifications.keepUntilClosed'
+    const OPERATION_DONE_KEY = 'behavior.notifications.operationDone'
     const keepUntilClosedDef = getSettingDefinition(KEEP_UNTIL_CLOSED_KEY) ?? { label: '', description: '' }
+    const operationDoneDef = getSettingDefinition(OPERATION_DONE_KEY) ?? { label: '', description: '' }
     const notificationsDef = getSettingDefinition(DOWNLOADS_NOTIFICATIONS_SETTING_KEY) ?? {
         label: '',
         description: '',
@@ -197,16 +201,28 @@
 {/snippet}
 
 <SettingsSection title={tString('settings.section.notifications')}>
-    {#if shouldShow(KEEP_UNTIL_CLOSED_KEY)}
+    {#if anyVisible(shouldShow, KEEP_UNTIL_CLOSED_KEY, OPERATION_DONE_KEY)}
         <SectionCard label={tString('settings.notifications.cardOnScreen')}>
-            <SettingRow
-                id={KEEP_UNTIL_CLOSED_KEY}
-                label={keepUntilClosedDef.label}
-                description={keepUntilClosedDef.description}
-                {searchQuery}
-            >
-                <SettingSwitch id={KEEP_UNTIL_CLOSED_KEY} />
-            </SettingRow>
+            {#if shouldShow(KEEP_UNTIL_CLOSED_KEY)}
+                <SettingRow
+                    id={KEEP_UNTIL_CLOSED_KEY}
+                    label={keepUntilClosedDef.label}
+                    description={keepUntilClosedDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id={KEEP_UNTIL_CLOSED_KEY} />
+                </SettingRow>
+            {/if}
+            {#if shouldShow(OPERATION_DONE_KEY)}
+                <SettingRow
+                    id={OPERATION_DONE_KEY}
+                    label={operationDoneDef.label}
+                    description={operationDoneDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id={OPERATION_DONE_KEY} />
+                </SettingRow>
+            {/if}
         </SectionCard>
     {/if}
 

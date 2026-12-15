@@ -24,6 +24,7 @@
 
 import { getForegroundOperationId } from '#lib/file-operations/foreground-operation.svelte.js'
 import { addToast } from '#lib/ui/toast/index.js'
+import { getSetting } from '#lib/settings/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import { maybeShowAlreadyGoneToast } from '#lib/file-operations/delete/already-gone-toast.js'
@@ -175,7 +176,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
           durabilityUnconfirmed,
           alreadyGone,
         },
-        view.keptOpen,
+        { keptOpen: view.keptOpen, doneToasts: getSetting('behavior.notifications.operationDone') },
       )
       if (plan.message !== null) addToast(plan.message, { level: plan.level, timeoutMs: 7000 })
       if (plan.refused !== null) addToast(plan.refused, { level: 'warn', timeoutMs: 10000 })

@@ -98,26 +98,40 @@ export interface CompletionToastPlan {
   durability: string | null
 }
 
+/** Where a completion lands: what else on screen already says it, and what the person asked for. */
+export interface CompletionToastContext {
+  /** The progress dialog stays on its done state, which says the counts already. */
+  keptOpen: boolean
+  /** The person wants a notification when an operation finishes cleanly (`behavior.notifications.operationDone`). */
+  doneToasts: boolean
+}
+
 /**
  * Plans the toasts for a completed operation. A trash the OS refused part of, or a copy whose
  * files aren't confirmed on the disk, takes the level down to `warn`: nothing about either may
  * read as a clean success. `info` for the all-skipped case (nothing moved; a neutral outcome),
  * `success` everywhere else, including mixed. `keptOpen`: the progress dialog stays on its done
  * state, which says the counts, the skips, and what the OS refused, so only a completion toast
- * carrying something more still speaks.
+ * carrying something more still speaks. `doneToasts` off (the person's "Show a notification when a
+ * copy, move, or delete finishes" setting): a plain `success` says nothing either; a neutral or
+ * warning outcome, or one carrying more than the counts, still speaks.
  */
 export function planCompletionToasts(
   input: TransferCompleteToastInput & {
     refused?: TrashRefusedItems | null
     durabilityUnconfirmed?: DurabilityUnconfirmed | null
   },
-  keptOpen: boolean,
+  { keptOpen, doneToasts }: CompletionToastContext,
 ): CompletionToastPlan {
   const refused = composeTrashRefusedToast(input.refused)
   const durability = composeDurabilityUnconfirmedToast(input.durabilityUnconfirmed)
   const allSkipped = input.filesSkipped > 0 && input.filesSkipped === input.filesProcessed
   const level: NonErrorToastLevel = refused !== null || durability !== null ? 'warn' : allSkipped ? 'info' : 'success'
-  const quiet = (keptOpen && !completionToastCarriesMore(input)) || everyItemWasAlreadyGone(input.alreadyGone)
+  const saysOnlyCounts = !completionToastCarriesMore(input)
+  const quiet =
+    (keptOpen && saysOnlyCounts) ||
+    (!doneToasts && level === 'success' && saysOnlyCounts) ||
+    everyItemWasAlreadyGone(input.alreadyGone)
   return {
     message: quiet ? null : composeTransferCompleteToast(input),
     level,

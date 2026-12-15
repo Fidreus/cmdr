@@ -69,6 +69,8 @@ function setDefaultSettings(): void {
         return 5
       case 'behavior.notifications.keepUntilClosed':
         return false
+      case 'behavior.notifications.operationDone':
+        return true
       default:
         return undefined
     }
@@ -138,6 +140,22 @@ describe('NotificationsSection', () => {
     await tick()
 
     expect(setSettingMock).toHaveBeenCalledWith('behavior.notifications.keepUntilClosed', true)
+    target.remove()
+  })
+
+  it('offers to turn off the done notifications, on the same card, and writes the choice through', async () => {
+    const target = await mountSection()
+    const done = target.querySelector<HTMLInputElement>(
+      'input[type="checkbox"][aria-label="Show a notification when a copy, move, or delete finishes"]',
+    )
+    if (!done) throw new Error('Done-notifications switch not found')
+    expect(done.closest('.section-card-wrap')?.querySelector('.section-card-label')?.textContent.trim()).toBe(
+      'On-screen notifications',
+    )
+    done.click()
+    await tick()
+
+    expect(setSettingMock).toHaveBeenCalledWith('behavior.notifications.operationDone', false)
     target.remove()
   })
 

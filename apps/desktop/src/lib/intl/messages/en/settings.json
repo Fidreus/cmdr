@@ -1733,6 +1733,18 @@
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
     "description": "Search keywords for the “Keep notifications until I close them” setting (settings.behavior.notifications.keepUntilClosed.label) in Settings > Behavior > Notifications. What it does: keeps notifications on screen until you close them, instead of fading after a few seconds. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.behavior.notifications.operationDone.label": "Show a notification when a copy, move, or delete finishes",
+  "@settings.behavior.notifications.operationDone.label": {
+    "description": "Label for an on/off switch in Settings > Behavior > Notifications, on the “On-screen notifications” card. When on (the default), Cmdr shows a short message at the top right of its window after a copy, move, or delete finishes, like “Copied 2 files.” or “Moved 1 file to trash”. When off, those “it worked” messages don't appear. “notification” is Cmdr's own small in-window message box, not a system notification."
+  },
+  "settings.behavior.notifications.operationDone.description": "Warnings and anything that needs you still show.",
+  "@settings.behavior.notifications.operationDone.description": {
+    "description": "Short line under the “Show a notification when a copy, move, or delete finishes” switch. Explains that turning the switch off only hides the success messages: warnings, problems, and questions that need the user still appear."
+  },
+  "settings.behavior.notifications.operationDone.keywords": "toast, notification, done, finished, success, complete, copied, moved, deleted, quiet, distracting, hide",
+  "@settings.behavior.notifications.operationDone.keywords": {
+    "description": "Search keywords for the “Show a notification when a copy, move, or delete finishes” setting (settings.behavior.notifications.operationDone.label) in Settings > Behavior > Notifications. What it does: turns the “it worked” messages after a copy, move, or delete on or off. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "Low disk space warning",
   "@settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": {
     "description": "Label for the picker controlling how a low-free-space warning is shown. On the \"Low disk space\" card in Settings > Behavior > File system watching.",

@@ -568,6 +568,20 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     component: 'switch',
   },
   {
+    // Read by `planCompletionToasts` (`#lib/file-operations/transfer/transfer-complete-toast.ts`) and the
+    // drag-out bridge: off, a clean copy, move, compress, or delete finishes without a toast. Warnings,
+    // all-skipped outcomes, and anything that needs the person still show.
+    id: 'behavior.notifications.operationDone',
+    section: ['Behavior', 'Notifications'],
+    labelKey: 'settings.behavior.notifications.operationDone.label',
+    descriptionKey: 'settings.behavior.notifications.operationDone.description',
+    cardKey: 'settings.notifications.cardOnScreen',
+    keywordsKey: 'settings.behavior.notifications.operationDone.keywords',
+    type: 'boolean',
+    default: true,
+    component: 'switch',
+  },
+  {
     id: 'behavior.fileSystemWatching.downloadsNotifications',
     section: ['Behavior', 'Notifications'],
     labelKey: 'settings.behavior.fileSystemWatching.downloadsNotifications.label',

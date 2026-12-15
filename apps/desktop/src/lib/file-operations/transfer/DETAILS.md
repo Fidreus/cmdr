@@ -1524,6 +1524,12 @@ keep their own flows, and a backgrounded operation has no dialog to keep. It app
   (items a move left behind, metadata the destination couldn't keep, Locked items) still raises, and so does the
   durability warning. A trash is still remembered for Edit > Undo trash. The foreground slot stays held until the dialog
   unmounts, so the corner chip doesn't announce it either.
+- **The person can turn the "it worked" toasts off** ("Show a notification when a copy, move, or delete finishes",
+  `behavior.notifications.operationDone`, Settings > Behavior > Notifications). The callers read it and pass it to
+  `planCompletionToasts` as `doneToasts`; off, a plain `success` completion raises nothing, while an `info` (all
+  skipped) or `warn` outcome, one carrying more than the counts, the refused-trash toast, and the durability warning all
+  still raise. A trash is still remembered for Edit > Undo trash. The drag-out bridge (`file-explorer/drag/`) follows
+  the same switch: a clean session takes its in-progress toast down instead of replacing it.
 - **Undo is the operation log's finished-operation rollback, ❌ never a second path** (`transfer-done-undo.svelte.ts`).
   It waits for `write-settled` (journal rows are readable only then), reads the row with `getOperationLogDetail`, offers
   exactly what `rowRollbackAction` admits, asks through `RollbackConfirmDialog` with the variant the JOURNAL's kind

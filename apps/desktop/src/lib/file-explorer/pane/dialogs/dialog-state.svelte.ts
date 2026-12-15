@@ -29,6 +29,7 @@ import {
   setForegroundFailureId,
 } from '#lib/file-operations/foreground-operation.svelte.js'
 import { addToast, type NonErrorToastLevel } from '#lib/ui/toast/index.js'
+import { getSetting } from '#lib/settings/index.js'
 import { dismissQueueHandoffToast } from '#lib/file-operations/queue/queue-handoff-toast.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
@@ -325,7 +326,7 @@ export function createDialogState(deps: DialogStateDeps) {
         durabilityUnconfirmed,
         alreadyGone,
       },
-      view.keptOpen,
+      { keptOpen: view.keptOpen, doneToasts: getSetting('behavior.notifications.operationDone') },
     )
     raiseCompletionToasts(
       op,

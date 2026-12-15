@@ -3563,6 +3563,7 @@
     "behavior.fileSystemWatching.lowDiskSpaceNotifications": "in-app",
     "behavior.fileSystemWatching.lowDiskSpaceThresholdPercent": 5,
     "behavior.notifications.keepUntilClosed": false,
+    "behavior.notifications.operationDone": true,
     "behavior.openTerminalHereToastSeen": false,
     "behavior.revealActivationNoticeSeen": false,
     "behavior.serversPinHintSeen": false,
