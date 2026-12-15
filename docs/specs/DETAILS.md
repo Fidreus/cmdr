@@ -35,6 +35,10 @@ Read this before adding, wiping, or reorganizing a spec.
   on its own, then the Windows arms behind them, then native feel. Phases 0–5 are done (a one-line index each); the plan
   keeps the live "Windows build state" register, the open tasks, and the open decisions for David. Evidence and the
   build log in `docs/notes/windows-port/`. Issue: [#942](https://github.com/getcmdr/cmdr/issues/942).
+- `agent-access-plan.md`: **An agent on someone's computer can't use Cmdr's reach, index, journal, or rollback unless a
+  person sits at the window.** One Cmdr driven through the window or through a `cmdr` CLI and MCP binary, with standing
+  grants a person makes at the window, and a mode that runs with no window. Decided in shape; the spike comes first.
+  Issue: [#1213](https://github.com/getcmdr/cmdr/issues/1213) (the umbrella, with the milestone issues).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 
