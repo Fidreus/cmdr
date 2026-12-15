@@ -1055,7 +1055,7 @@
     },
     {
       "name": "ecdsa",
-      "version": "0.17.0",
+      "version": "0.17.1",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/RustCrypto/signatures"
     },
@@ -1085,7 +1085,7 @@
     },
     {
       "name": "elliptic-curve",
-      "version": "0.14.1",
+      "version": "0.14.3",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/RustCrypto/traits"
     },
@@ -2909,7 +2909,7 @@
     },
     {
       "name": "p521",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "license": "Apache-2.0 OR MIT",
       "url": "https://github.com/RustCrypto/elliptic-curves"
     },
