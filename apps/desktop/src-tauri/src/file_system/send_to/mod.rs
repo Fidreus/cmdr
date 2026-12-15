@@ -53,6 +53,10 @@ const _: [remember::PickedFrom; 3] = [
 ];
 const _: fn(Vec<cmdr_fs::file_extension::NameKind>) -> bool = remember::rows_hold_a_folder;
 const _: fn(&str, bool) -> cmdr_fs::file_extension::NameKind = remember::kind_by_name;
+/// `Lookup::get` with its generics filled in, to name it here.
+type PlainGet = fn(&lookup::Lookup<u32, u32>, u32, std::time::Duration, fn() -> u32) -> lookup::Answer<u32>;
+const _: PlainGet = lookup::Lookup::<u32, u32>::get::<fn() -> u32>;
+const _: fn(lookup::Answer<u32>) -> Option<u32> = lookup::Answer::latest;
 
 /// One remembered app.
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]

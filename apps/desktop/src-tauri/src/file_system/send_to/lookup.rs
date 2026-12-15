@@ -111,7 +111,10 @@ where
     /// `budget`. Past the budget, or when another lookup is already running (the caller doesn't
     /// wait then), the older answer if there is one, else [`Answer::Pending`]; a later call finds
     /// the fresh answer cached.
-    pub fn get(&self, key: K, budget: Duration, work: impl FnOnce() -> T + Send + 'static) -> Answer<T> {
+    pub fn get<W>(&self, key: K, budget: Duration, work: W) -> Answer<T>
+    where
+        W: FnOnce() -> T + Send + 'static,
+    {
         self.get_inner(key, budget, work, None)
     }
 
