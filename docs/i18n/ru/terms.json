@@ -5440,7 +5440,7 @@
   "tail": {
     "chosen": "Следить",
     "accept": ["следи", "слежени", "отслежива"],
-    "forms": "toolbar button «Следить»; hint «F: слежение» (`{key}: слежение`); toggle command: Включить или выключить режим «Следить»; aria «Следить: отслеживать изменения файла»",
+    "forms": "toolbar button «Следить» (also its accessible name); hint «F: слежение» (`{key}: слежение`); toggle command: Включить или выключить режим «Следить»",
     "avoid": [
       {
         "form": "Хвост",

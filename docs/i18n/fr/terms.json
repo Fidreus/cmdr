@@ -3558,7 +3558,7 @@
     "accept": ["suivre"],
     "chosen": "suivi",
     "confidence": "tentative",
-    "forms": "Mode suivi : suivre les changements",
+    "forms": "toolbar button Suivre; the mode → mode suivi",
     "sources": "descriptive FR; matches de Folgen"
   },
   "tamper": {

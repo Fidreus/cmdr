@@ -950,6 +950,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Archief in een archief",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr kan geen archief bewerken dat in een ander archief zit. Wil je het aanpassen, kopieer het dan naar een map, bewerk het daar en kopieer het terug.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Alleen-lezenapparaat",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

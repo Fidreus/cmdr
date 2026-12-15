@@ -944,6 +944,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Archive dans une archive",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr ne peut pas modifier une archive contenue dans une autre archive. Pour la changer, copiez-la dans un dossier, modifiez-la à cet endroit, puis recopiez-la à sa place.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Appareil en lecture seule",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

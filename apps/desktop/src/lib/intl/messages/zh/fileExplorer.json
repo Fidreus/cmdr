@@ -941,6 +941,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "压缩文件中的压缩文件",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr 无法编辑位于另一个压缩文件中的压缩文件。如需更改，请将它拷贝到文件夹，在那里编辑，再拷贝回去。",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "只读设备",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

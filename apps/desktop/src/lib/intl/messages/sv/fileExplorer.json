@@ -944,6 +944,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Arkiv inuti ett arkiv",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr kan inte redigera ett arkiv som ligger inuti ett annat arkiv. Om du vill ändra det kopierar du ut det till en mapp, redigerar det där och kopierar tillbaka det.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Skrivskyddad enhet",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

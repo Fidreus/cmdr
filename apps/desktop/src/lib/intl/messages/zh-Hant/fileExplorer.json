@@ -941,6 +941,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "封存檔裡的封存檔",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr 無法編輯位於另一個封存檔裡的封存檔。若要更改，請將它複製到資料夾，在那裡編輯，再複製回去。",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "唯讀裝置",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

@@ -945,6 +945,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Archiv in einem Archiv",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr kann ein Archiv, das in einem anderen Archiv liegt, nicht bearbeiten. Um es zu ändern, kopiere es in einen Ordner, bearbeite es dort und kopiere es zurück.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Schreibgeschütztes Gerät",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

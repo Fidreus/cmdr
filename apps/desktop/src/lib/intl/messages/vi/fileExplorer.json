@@ -944,6 +944,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Tệp nén nằm trong tệp nén khác",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr không thể chỉnh sửa tệp nén nằm bên trong một tệp nén khác. Để thay đổi, hãy sao chép tệp nén đó ra một thư mục, chỉnh sửa ở đó rồi sao chép trở lại.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Thiết bị chỉ đọc",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

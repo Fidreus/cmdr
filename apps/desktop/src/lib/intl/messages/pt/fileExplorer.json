@@ -944,6 +944,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Arquivo compactado dentro de outro",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "O Cmdr não consegue editar um arquivo compactado que está dentro de outro. Para alterá-lo, copie-o para uma pasta, edite-o lá e copie-o de volta.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Dispositivo somente leitura",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

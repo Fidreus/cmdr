@@ -943,6 +943,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Archívumban lévő archívum",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "A Cmdr nem tud szerkeszteni olyan archívumot, amely egy másik archívumban van. Ha módosítanád, másold ki egy mappába, ott szerkeszd, majd másold vissza.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Csak olvasható eszköz",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"

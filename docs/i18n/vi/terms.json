@@ -3216,7 +3216,7 @@
     "accept": ["bám theo"],
     "chosen": "Theo dõi",
     "confidence": "tentative",
-    "forms": "Tail mode → Chế độ theo dõi: bám theo thay đổi của tệp",
+    "forms": "Tail mode → chế độ theo dõi; Auto-follow → tự động bám theo",
     "sources": "catalog"
   },
   "tap": {

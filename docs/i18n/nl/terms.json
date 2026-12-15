@@ -3560,7 +3560,7 @@
   "tail": {
     "chosen": "Tail",
     "confidence": "tentative",
-    "forms": "kept verbatim; aria and tooltip explain it (volg bestandswijzigingen)",
+    "forms": "kept verbatim (also the button's accessible name); the tooltip explains it (volg bestandswijzigingen)",
     "sources": "technical term, no Dutch equivalent"
   },
   "tamper": {

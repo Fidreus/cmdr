@@ -943,6 +943,14 @@
   "@fileExplorer.readOnly.archiveMessage": {
     "sourceHash": "32a03f0"
   },
+  "fileExplorer.readOnly.nestedArchiveTitle": "Архив внутри архива",
+  "@fileExplorer.readOnly.nestedArchiveTitle": {
+    "sourceHash": "0ade5dc"
+  },
+  "fileExplorer.readOnly.nestedArchiveMessage": "Cmdr не может редактировать архив, который находится внутри другого архива. Чтобы изменить его, скопируйте его в папку, отредактируйте там и скопируйте обратно.",
+  "@fileExplorer.readOnly.nestedArchiveMessage": {
+    "sourceHash": "8dca086"
+  },
   "fileExplorer.readOnly.deviceTitle": "Устройство только для чтения",
   "@fileExplorer.readOnly.deviceTitle": {
     "sourceHash": "3f79690"
