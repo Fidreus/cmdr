@@ -16,7 +16,6 @@ pub(super) mod chunked_copy;
 pub(super) mod copy;
 #[cfg(not(target_family = "wasm"))]
 pub(super) mod copy_strategy;
-/// One volume call the transport cut off, waited out and settled by a look.
 pub(super) mod cut_off_call;
 pub(super) mod dest_name_index;
 mod interrupted_landing;

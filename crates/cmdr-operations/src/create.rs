@@ -28,6 +28,7 @@ use std::sync::Arc;
 
 use super::Operations;
 use super::archive_edit::{self, ArchiveEditRequest};
+use super::created_kind::CreatedKind;
 use super::host::{EngineHost, InstantMutationFact, InstantOp, InstantTarget};
 use super::instant_outage::{InstantWait, instant_announce};
 use super::look_alike::{NewEntry, place_new_entry};
@@ -547,23 +548,6 @@ impl CreatedEntry {
         };
         if let Some(parent) = native.parent() {
             patch_listings_after_create(host, volume_id, &native, parent);
-        }
-    }
-}
-
-/// What a create makes.
-#[derive(Clone, Copy)]
-pub(crate) enum CreatedKind {
-    Folder,
-    EmptyFile,
-}
-
-impl CreatedKind {
-    /// The one volume call that makes it at `path`.
-    pub(crate) async fn make(self, volume: &dyn Volume, path: &AppPath) -> Result<(), cmdr_fs::volume::VolumeError> {
-        match self {
-            Self::Folder => volume.create_directory(path).await,
-            Self::EmptyFile => volume.create_file(path, b"").await,
         }
     }
 }
