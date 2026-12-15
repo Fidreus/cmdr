@@ -36,7 +36,7 @@ describe('PageCrashPanel', () => {
     mounted = mount(PageCrashPanel, { target, props: { detail: null, onReload } })
     await tick()
 
-    const reload = Array.from(target.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Reload')
+    const reload = Array.from(target.querySelectorAll('button')).find((b) => b.textContent.trim() === 'Reload')
     expect(reload).toBeDefined()
     reload?.click()
 

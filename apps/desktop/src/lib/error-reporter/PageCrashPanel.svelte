@@ -51,7 +51,12 @@
     <div class="actions">
         <ReportOffer incident={{ kind: 'pageCrash', detail }} />
         <!-- Called bare, ❌ never `onclick={onReload}`: the click event would land in `reloadWindow`'s location slot. -->
-        <Button variant="primary" onclick={() => onReload()}>{tString('errorReporter.pageCrash.reload')}</Button>
+        <Button
+            variant="primary"
+            onclick={() => {
+                onReload()
+            }}>{tString('errorReporter.pageCrash.reload')}</Button
+        >
     </div>
 </main>
 
