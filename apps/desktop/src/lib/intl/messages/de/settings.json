@@ -1373,17 +1373,17 @@
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
     "sourceHash": "f681b77"
   },
-  "settings.behavior.notifications.operationDone.label": "Show a notification when a copy, move, or delete finishes",
+  "settings.behavior.notifications.operationDone.label": "Hinweis anzeigen, wenn ein Kopier-, Bewegungs- oder Löschvorgang abgeschlossen ist",
   "@settings.behavior.notifications.operationDone.label": {
     "sourceHash": "e85d98c"
   },
-  "settings.behavior.notifications.operationDone.description": "Warnings and anything that needs you still show.",
+  "settings.behavior.notifications.operationDone.description": "Warnungen und alles, was dich braucht, werden weiterhin angezeigt.",
   "@settings.behavior.notifications.operationDone.description": {
     "sourceHash": "f6c2070"
   },
-  "settings.behavior.notifications.operationDone.keywords": "toast, notification, done, finished, success, complete, copied, moved, deleted, quiet, distracting, hide",
+  "settings.behavior.notifications.operationDone.keywords": "Toast, Benachrichtigung, Mitteilung, Meldung, fertig, erledigt, Erfolg, kopiert, bewegt, verschoben, gelöscht, ruhig, störend, ablenkend, ausblenden",
   "@settings.behavior.notifications.operationDone.keywords": {
-    "sourceHash": "3658b01"
+    "sourceHash": "bd0596e"
   },
   "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "Warnung bei wenig Speicherplatz",
   "@settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": {

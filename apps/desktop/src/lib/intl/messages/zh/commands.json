@@ -468,11 +468,11 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInNewTab.label": "Open in new tab",
+  "commands.navOpenInNewTab.label": "在新标签页中打开",
   "@commands.navOpenInNewTab.label": {
     "sourceHash": "e0af5c0"
   },
-  "commands.navOpenInNewTab.description": "Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.",
+  "commands.navOpenInNewTab.description": "在新标签页中打开光标所在的文件夹。用鼠标中键点按文件夹也一样，但会在后台打开。",
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },

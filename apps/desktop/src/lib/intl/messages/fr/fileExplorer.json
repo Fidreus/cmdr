@@ -2402,7 +2402,7 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
-  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Récupération de {countText} élément…} many {Récupération de {countText} éléments…} other {Récupération de {countText} éléments…}}",
   "@fileExplorer.dragOut.downloading": {
     "sourceHash": "020266e"
   },

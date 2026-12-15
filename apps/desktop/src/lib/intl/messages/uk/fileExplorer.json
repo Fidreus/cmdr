@@ -2390,7 +2390,7 @@
   "@fileExplorer.dragOut.failed": {
     "sourceHash": "73468bd"
   },
-  "fileExplorer.dragOut.downloading": "{count, plural, one {Downloading {countText} item…} other {Downloading {countText} items…}}",
+  "fileExplorer.dragOut.downloading": "{count, plural, one {Викачування {countText} елемента…} few {Викачування {countText} елементів…} many {Викачування {countText} елементів…} other {Викачування {countText} елемента…}}",
   "@fileExplorer.dragOut.downloading": {
     "sourceHash": "020266e"
   },

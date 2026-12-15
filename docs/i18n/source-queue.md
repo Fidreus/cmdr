@@ -167,6 +167,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Nested-archive batch: the `extract` concept matches `unpack` but not `unpacks` / `unpacking` / `unpacked`, so
   `ui.loadingIcon.unpackingArchive` and its aria escape the termbase check; add the forms (sv's runtime exception).
   (all)
+- Open-in-new-tab batch: `fileExplorer.dragOut.downloading` says "Downloading", but its items come from a phone or a
+  network server, which is the `fetch` concept; fr, zh, zh-Hant used fetch (locale exceptions). Reword ("Getting") or
+  add a key-scoped `download` notMatch. (all)
 
 ## For the next translator pass
 
@@ -196,6 +199,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   now that `theme-mode` holds them (nl had `Themamodus`, zh accepted `浅色` / `深色`). (all, nl, zh)
 
 ## Process feedback
+
+- Open-in-new-tab batch (`--lang all`): still 13 `i18n:check-locale` calls (one tag each). The uk `tab` ruling missed
+  the locative `вкладці` (added the stem `вкладц`); a stem check across case forms when a ruling is written would catch
+  these. (all, uk)
 
 - F-keys batch (#1932): the termbase fired on four English senses outside their concepts in every locale ("brightness
   and volume" as `volume`, "keys go back" as `go-back`, "top row" as `row`, "Function keys" card as `function-key-bar`);

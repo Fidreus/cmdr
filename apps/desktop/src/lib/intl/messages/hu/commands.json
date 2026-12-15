@@ -468,11 +468,11 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInNewTab.label": "Open in new tab",
+  "commands.navOpenInNewTab.label": "Megnyitás új lapon",
   "@commands.navOpenInNewTab.label": {
     "sourceHash": "e0af5c0"
   },
-  "commands.navOpenInNewTab.description": "Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.",
+  "commands.navOpenInNewTab.description": "Megnyitja a kurzor alatti mappát egy új lapon. Ha a középső egérgombbal kattintasz egy mappára, ugyanez történik a háttérben.",
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },

@@ -1370,17 +1370,17 @@
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
     "sourceHash": "f681b77"
   },
-  "settings.behavior.notifications.operationDone.label": "Show a notification when a copy, move, or delete finishes",
+  "settings.behavior.notifications.operationDone.label": "拷贝、移动或删除完成后显示通知",
   "@settings.behavior.notifications.operationDone.label": {
     "sourceHash": "e85d98c"
   },
-  "settings.behavior.notifications.operationDone.description": "Warnings and anything that needs you still show.",
+  "settings.behavior.notifications.operationDone.description": "警告和需要你处理的内容仍会显示。",
   "@settings.behavior.notifications.operationDone.description": {
     "sourceHash": "f6c2070"
   },
-  "settings.behavior.notifications.operationDone.keywords": "toast, notification, done, finished, success, complete, copied, moved, deleted, quiet, distracting, hide",
+  "settings.behavior.notifications.operationDone.keywords": "提示、弹出、完成、成功、已拷贝、已移动、已删除、安静、打扰、分心、隐藏",
   "@settings.behavior.notifications.operationDone.keywords": {
-    "sourceHash": "3658b01"
+    "sourceHash": "bd0596e"
   },
   "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "磁盘空间不足警告",
   "@settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": {

@@ -468,11 +468,11 @@
   "@commands.navBrowseInside.description": {
     "sourceHash": "c6bd8ad"
   },
-  "commands.navOpenInNewTab.label": "Open in new tab",
+  "commands.navOpenInNewTab.label": "Відкрити в новій вкладці",
   "@commands.navOpenInNewTab.label": {
     "sourceHash": "e0af5c0"
   },
-  "commands.navOpenInNewTab.description": "Opens the folder under the cursor in a new tab. A middle click on a folder does the same in the background.",
+  "commands.navOpenInNewTab.description": "Відкриває папку під курсором у новій вкладці. Клацання середньою кнопкою миші на папці робить те саме у фоновому режимі.",
   "@commands.navOpenInNewTab.description": {
     "sourceHash": "6bb574c"
   },

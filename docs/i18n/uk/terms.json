@@ -4409,7 +4409,7 @@
   },
   "tab": {
     "chosen": "вкладка",
-    "accept": ["вкладк", "вкладок"],
+    "accept": ["вкладк", "вкладок", "вкладц"],
     "confidence": "high",
     "sources": "macOS AppKit New Tab → «Нова вкладка», tab → «вкладка»; TC «Вкладки тек»; Nautilus, Dolphin New Tab → «Нова вкладка»",
     "avoid": [

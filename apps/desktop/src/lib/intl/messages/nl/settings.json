@@ -1374,17 +1374,17 @@
   "@settings.behavior.notifications.keepUntilClosed.keywords": {
     "sourceHash": "f681b77"
   },
-  "settings.behavior.notifications.operationDone.label": "Show a notification when a copy, move, or delete finishes",
+  "settings.behavior.notifications.operationDone.label": "Melding tonen als kopiëren, verplaatsen of verwijderen klaar is",
   "@settings.behavior.notifications.operationDone.label": {
     "sourceHash": "e85d98c"
   },
-  "settings.behavior.notifications.operationDone.description": "Warnings and anything that needs you still show.",
+  "settings.behavior.notifications.operationDone.description": "Waarschuwingen en alles waarvoor je nodig bent, verschijnen nog steeds.",
   "@settings.behavior.notifications.operationDone.description": {
     "sourceHash": "f6c2070"
   },
-  "settings.behavior.notifications.operationDone.keywords": "toast, notification, done, finished, success, complete, copied, moved, deleted, quiet, distracting, hide",
+  "settings.behavior.notifications.operationDone.keywords": "pop-up, notificatie, klaar, voltooid, gelukt, succes, gekopieerd, verplaatst, verwijderd, stil, rustig, afleidend, storend, verbergen",
   "@settings.behavior.notifications.operationDone.keywords": {
-    "sourceHash": "3658b01"
+    "sourceHash": "bd0596e"
   },
   "settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": "Waarschuwing bij weinig schijfruimte",
   "@settings.behavior.fileSystemWatching.lowDiskSpaceNotifications.label": {
