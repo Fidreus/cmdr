@@ -1008,8 +1008,11 @@ so the page shows how far it got. Backend half: `apps/desktop/src-tauri/src/file
   scroll keys work, through `focusQuietly` (`quiet-focus.ts`). WebKit matches `:focus-visible` on a programmatic focus
   that follows a key press, so the `0`–`3` mode switch painted a window-sized accent ring (#761). The helper marks the
   element `data-quiet-focus` until its next blur and passes `focusVisible: false`; each view's ring rule reads
-  `:focus-visible:not([data-quiet-focus])`, so Tab focus still rings. The image stage only takes Tab or click focus. E2E
-  key presses are synthetic and never trip the heuristic, so Vitest pins this, not Playwright.
+  `:focus-visible:not([data-quiet-focus])`, so Tab focus still rings. The image stage only takes Tab or click focus.
+  Closing a find bar (Escape, its close button, the toolbar's Search) hands focus back the same way: each search's
+  `closeSearch` calls its `focusView` dep while the bar was open, since the removed input leaves focus nowhere and the
+  scroll keys go dead until a click. E2E key presses are synthetic and never trip the heuristic, so Vitest pins this,
+  not Playwright.
 - **`user-select: none` on `.file-content` is deliberate.** The viewer owns its own selection model (above); the
   browser's native selection would render a competing-and-broken one on top of ours that loses its anchor as soon as the
   line scrolls out. `.status-bar` opts back in with `user-select: text` so users can still copy the filename or line

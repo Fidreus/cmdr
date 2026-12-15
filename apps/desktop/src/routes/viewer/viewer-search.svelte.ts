@@ -31,6 +31,8 @@ interface SearchDeps {
   getContentRef: () => HTMLDivElement | undefined
   /** No-wrap mode only; wrap mode has no horizontal overflow to scroll. */
   isWordWrap: () => boolean
+  /** Hands keyboard focus back to the text when the bar closes, so the arrows and Page keys scroll it again. */
+  focusView: () => void
   /** Remembers a case-sensitivity change for the next viewer (`viewer.searchCaseSensitive`). */
   rememberCaseSensitive?: (next: boolean) => void
 }
@@ -187,6 +189,8 @@ export function createViewerSearch(deps: SearchDeps) {
   }
 
   function closeSearch() {
+    // The bar held focus, and a removed input leaves it nowhere.
+    if (searchVisible) deps.focusView()
     searchVisible = false
     searchQuery = ''
     void cancelSearch()

@@ -402,6 +402,9 @@
         getViewportHeight: () => scroll.viewportHeight,
         getContentRef: () => scroll.contentRef,
         isWordWrap: () => scroll.wordWrap,
+        focusView: () => {
+            if (scroll.contentRef) focusQuietly(scroll.contentRef)
+        },
         rememberCaseSensitive: (next) => {
             setSetting('viewer.searchCaseSensitive', next)
         },
@@ -750,15 +753,13 @@
 
     /**
      * The toolbar's search button: opens this view's find bar as ⌘F does, or closes an open one as
-     * Escape does (matches cleared). Focus goes back to the view, since the removed field leaves it
-     * nowhere; the byte search's `closeSearch` does that itself.
+     * Escape does (matches cleared). Each search's `closeSearch` hands focus back to its view.
      */
     function toggleFindBar() {
         if (byteSearch.searchVisible) {
             byteSearch.closeSearch()
         } else if (search.searchVisible) {
             search.closeSearch()
-            if (scroll.contentRef) focusQuietly(scroll.contentRef)
         } else if (isRawView) {
             byteSearch.openSearch()
         } else {

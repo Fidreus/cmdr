@@ -35,6 +35,7 @@ function emptyDeps() {
     getViewportHeight: () => 600,
     getContentRef: () => undefined,
     isWordWrap: () => false,
+    focusView: vi.fn(),
   }
 }
 
@@ -227,5 +228,19 @@ describe('createViewerSearch ESC behavior', () => {
     expect(queryAfterClose).toBe('')
     expect(statusAfterClose).toBe('idle')
     expect(cancelMock).toHaveBeenCalled()
+  })
+
+  it('hands focus back to the text when it closes the open bar, so the arrows and Page keys scroll again', () => {
+    const deps = emptyDeps()
+    const cleanup = $effect.root(() => {
+      const s = createViewerSearch(deps)
+      s.openSearch()
+      s.closeSearch()
+      expect(deps.focusView).toHaveBeenCalledOnce()
+      // A bar that's already closed held no focus, so there's nothing to hand back.
+      s.closeSearch()
+      expect(deps.focusView).toHaveBeenCalledOnce()
+    })
+    cleanup()
   })
 })
