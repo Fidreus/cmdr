@@ -13,7 +13,7 @@
  */
 import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 import { _setLocaleForTests } from '#lib/intl/locale.js'
-import { groupByCategory } from './volume-grouping'
+import { getIconForVolume, groupByCategory } from './volume-grouping'
 import type { VolumeInfo } from '../types'
 
 beforeAll(() => {
@@ -178,5 +178,18 @@ describe('groupByCategory: the Network group', () => {
     })
     const items = networkItems([mounted, serverRow({ connectionState: 'saved', pinned: true })])
     expect(items.map((v) => v.id)).toEqual(['network', 'smb-testshare-media', 'sftp-nas-22-test_user_1'])
+  })
+})
+
+describe('getIconForVolume: a cloud drive', () => {
+  it('shows the outlined cloud, never the filled "only in the cloud" file badge', () => {
+    const drive = {
+      id: 'cloud-test',
+      name: 'Test Drive',
+      path: '/Users/test_user_1/TestDrive',
+      category: 'cloud_drive',
+      isEjectable: false,
+    } as VolumeInfo
+    expect(getIconForVolume(drive)).toBe('/icons/cloud-drive.svg')
   })
 })
