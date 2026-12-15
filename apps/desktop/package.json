@@ -81,7 +81,7 @@
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
-    "@tauri-apps/cli": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@testing-library/svelte": "^5.4.2",
     "@types/css-tree": "3.2.0",
     "@types/estree": "1.0.11",
