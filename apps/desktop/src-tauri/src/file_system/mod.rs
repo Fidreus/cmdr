@@ -345,6 +345,7 @@ pub fn upgrade_existing_smb_mounts() {
                 &info.share,
                 &mount_path,
                 info.port,
+                info.username.as_deref(),
                 crate::network::os_mount_notice::FallbackNotice::StayQuiet,
                 crate::network::smb_server_address::CredentialLookup::SessionOnly,
             )
