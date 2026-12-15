@@ -85,7 +85,13 @@ export function getIntroText(count: number, productName: string, issuedManually:
 }
 
 /** The rendered mail, pure so tests can read every word a buyer gets. */
-export function renderLicenseEmail(params: RenderParams): { subject: string; html: string; text: string } {
+export function renderLicenseEmail(params: RenderParams): {
+  subject: string
+  html: string
+  text: string
+  /** The footer invites a reply, and the sender is `noreply@`, so a reply has to be routed to support. */
+  replyTo: string
+} {
   const escapedCustomerName = escapeHtml(params.customerName)
   const escapedOrgName = params.organizationName ? escapeHtml(params.organizationName) : undefined
   const licenseDescriptionHtml = getLicenseDescription(params.licenseType, escapedOrgName, params.expiresAt)
@@ -194,21 +200,21 @@ How to activate:
 ${offlineNoteText}
 ${licenseDescriptionText}
 
-Multiple machines? Each license lets you run ${params.productName} on multiple machines (like a laptop and desktop for remote debugging) as long as you're the one using that license.
+Multiple machines? Each license lets you run ${params.productName} on multiple machines (like a laptop and desktop for remote debugging) as long as you're the only one using that license.
 
-Questions? Contact ${params.supportEmail}
+Questions? Reply to this email or contact ${params.supportEmail}
 
 Happy file managing! ⌘
         `.trim()
 
-  return { subject, html, text }
+  return { subject, html, text, replyTo: params.supportEmail }
 }
 
 export async function sendLicenseEmail(params: EmailParams): Promise<void> {
-  const { subject, html, text } = renderLicenseEmail(params)
+  const { subject, html, text, replyTo } = renderLicenseEmail(params)
   await sendEmail(
     params.smtp2goApiKey,
-    { from: `${params.productName} <noreply@getcmdr.com>`, to: params.to, subject, html, text },
+    { from: `${params.productName} <noreply@getcmdr.com>`, to: params.to, subject, html, text, replyTo },
     'license',
   )
 }
