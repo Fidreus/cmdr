@@ -1405,13 +1405,15 @@ index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 K
   (no drive index looks inside one); a name that only looks like an archive (a folder `foo.zip`) resolves plain and is
   gated and listed whole. A resolve that couldn't decide an archive (`unconfirmed`, its parent hung) answers
   `unreachable`, ❌ never a plain read off a guess. An archive inside an archive lists through its own route; one
-  nested past the depth cap, or too large to unpack, answers `notAFolder` saying which.
+  nested past the depth cap, too large to unpack, or that can't be opened (damaged, or a file only named like an
+  archive: `ArchiveDamaged`, or `NotSupported` from an archive route) answers `notAFolder` saying which, ❌ never
+  `unreachable`.
 
 Its misses ride the same shape as the resolver's (`LocationMissResult::on`, `location` naming the volume):
 `needsDiskAccess` (the FDA question is open, or macOS privacy refused the read; the `detail` says which),
 `unreachable` (past the deadline, another read on the volume still stuck, or the volume dropping mid-read), `notFound`
 (nothing there, a link loop, or a link off the volume, whose `detail` names the volume and path to ask instead),
-`notAFolder` (a file, or an archive nested too deeply or too large to unpack, whose `detail` says which; each backend words a file read as a
+`notAFolder` (a file, or an archive nested too deeply, too large to unpack, or unreadable, whose `detail` says which; each backend words a file read as a
 folder its own way, macOS `ENOTDIR` and Windows a missing path, so `live.rs::names_a_file` asks the volume what is there
 after a vague failure),
 `excluded` (names the folder the index skips), `permissionDenied`

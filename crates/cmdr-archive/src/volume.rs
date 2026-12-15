@@ -326,8 +326,9 @@ impl ArchiveVolume {
 
     /// Why `inner` didn't list: `NestedArchive` when it is, or goes through, an
     /// archive-named FILE in this archive (its row reads as an archive, so Enter
-    /// lists it, and nested archives aren't browsable yet: getcmdr/cmdr#1549),
-    /// else `NotFound`. Named by the same predicate that marks a row `is_archive`.
+    /// lists it; the host's routing serves nested archives up to
+    /// `MAX_ARCHIVE_NESTING`, getcmdr/cmdr#1549, so one reaching here is one routing
+    /// didn't take, past that cap for one), else `NotFound`. Named by the same predicate that marks a row `is_archive`.
     fn unlistable(&self, index: &ArchiveIndex, inner: &str) -> VolumeError {
         let mut prefix_end = 0;
         for part in inner.split('/') {

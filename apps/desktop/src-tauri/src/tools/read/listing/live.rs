@@ -51,9 +51,23 @@ pub(crate) const LIVE_ENTRY_CAP: usize = 10_000;
 /// A listing's error as a live miss. Typed on the variant, never its message.
 /// `path` is the folder's native path, `None` where it has none (a provider's
 /// URL): only a local folder's denial can be the OS's privacy gate.
-fn volume_miss(error: &VolumeError, path: Option<&Path>, policy: &GatePolicy, local_fs: bool) -> LiveMiss {
+/// `in_archive`: an archive served the listing, so its `NotSupported` is the
+/// archive's rejection family (not an archive, an unsupported format, past the
+/// size cap), the way the pane's `listing_host/events.rs::reads_as_unreadable_archive` reads it.
+fn volume_miss(
+    error: &VolumeError,
+    path: Option<&Path>,
+    policy: &GatePolicy,
+    local_fs: bool,
+    in_archive: bool,
+) -> LiveMiss {
     match error {
         VolumeError::NotFound(_) => LiveMiss::NotFound,
+        // Bytes that don't decode, or an archive Cmdr can't read: a fact about the
+        // data. Read as a dropped volume, it sent the model off to report a
+        // disconnected share.
+        VolumeError::ArchiveDamaged(_) => LiveMiss::ArchiveUnreadable,
+        VolumeError::NotSupported if in_archive => LiveMiss::ArchiveUnreadable,
         VolumeError::NotADirectory(_) => LiveMiss::NotAFolder,
         VolumeError::NestedArchive(_) => LiveMiss::NestedArchive,
         VolumeError::NestedArchiveTooLarge { .. } => LiveMiss::NestedArchiveTooLarge,
@@ -214,7 +228,7 @@ pub(crate) async fn read_live(
         let resolved = route(volume_id, path.clone()).await;
         if resolved.routed.is_some_and(RoutedKind::is_archive) {
             let archive_volume = resolved.volume.ok_or(LiveMiss::Unreachable(Stall::Failed))?;
-            let entries = list_folder(archive_volume.as_ref(), &path, policy, &stop).await?;
+            let entries = list_folder(archive_volume.as_ref(), &path, policy, &stop, true).await?;
             return Ok(LiveRows {
                 entries,
                 from_archive: true,
@@ -235,7 +249,7 @@ pub(crate) async fn read_live(
     let Ok(folder) = crate::commands::wire_path::read_on_volume(&path) else {
         return Err(LiveMiss::NotFound);
     };
-    let entries = list_folder(volume.as_ref(), &folder, policy, &stop).await?;
+    let entries = list_folder(volume.as_ref(), &folder, policy, &stop, false).await?;
     Ok(LiveRows {
         entries,
         from_archive: false,
@@ -243,11 +257,13 @@ pub(crate) async fn read_live(
 }
 
 /// List `folder` on `volume`, the pane's open, its failure as a typed miss.
+/// `in_archive`: `volume` is the archive route's (see [`volume_miss`]).
 async fn list_folder(
     volume: &dyn Volume,
     folder: &AppPath,
     policy: GatePolicy,
     stop: &CancellationToken,
+    in_archive: bool,
 ) -> Result<Vec<FileEntry>, LiveMiss> {
     let local_fs = volume.supports_local_fs_access();
     let error = match cmdr_listing::entries_as_stored(volume, folder, Some(stop)).await {
@@ -260,13 +276,14 @@ async fn list_folder(
     // A privacy question is the OS's, asked of a local folder's native path only.
     let native = local_fs.then(|| folder.to_native().ok()).flatten();
     if !(local_fs && matches!(error, VolumeError::PermissionDenied { .. })) {
-        return Err(volume_miss(&error, native.as_deref(), &policy, local_fs));
+        return Err(volume_miss(&error, native.as_deref(), &policy, local_fs, in_archive));
     }
     // Telling a privacy refusal from the folder's own permissions reads the
     // gate's anchor: a blocking call.
-    let miss = tauri::async_runtime::spawn_blocking(move || volume_miss(&error, native.as_deref(), &policy, true))
-        .await
-        .unwrap_or(LiveMiss::Unreachable(Stall::Failed));
+    let miss =
+        tauri::async_runtime::spawn_blocking(move || volume_miss(&error, native.as_deref(), &policy, true, in_archive))
+            .await
+            .unwrap_or(LiveMiss::Unreachable(Stall::Failed));
     Err(miss)
 }
 

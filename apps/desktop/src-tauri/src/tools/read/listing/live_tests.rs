@@ -385,7 +385,7 @@ fn a_trailing_slash_and_a_dot_dot_through_a_link_land_where_the_os_does_today() 
 #[test]
 fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
     let error = VolumeError::MissingArchivePart("test_set.part2.rar".to_string());
-    let miss = volume_miss(&error, None, &answered(), true);
+    let miss = volume_miss(&error, None, &answered(), true, false);
     assert_eq!(
         miss,
         LiveMiss::MissingArchivePart {
@@ -400,4 +400,32 @@ fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
     assert_eq!(result.miss, MissToken::NotFound);
     assert!(result.detail.contains("`test_set.part2.rar`"), "{}", result.detail);
     assert!(!result.detail.contains("disconnect"), "{}", result.detail);
+}
+
+/// An archive Cmdr can't open is a fact about its bytes, ❌ never a volume that stopped
+/// answering. `NotSupported` means that only from an archive route: off one, it's a
+/// backend that can't list, which stays the generic miss.
+#[test]
+fn an_unreadable_archive_is_not_a_folder_and_not_an_unreachable_volume() {
+    let damaged = VolumeError::ArchiveDamaged("bad local header".into());
+    assert_eq!(
+        volume_miss(&damaged, None, &answered(), true, false),
+        LiveMiss::ArchiveUnreadable
+    );
+    let rejected = VolumeError::NotSupported;
+    assert_eq!(
+        volume_miss(&rejected, None, &answered(), true, true),
+        LiveMiss::ArchiveUnreadable
+    );
+    assert_eq!(
+        volume_miss(&rejected, None, &answered(), true, false),
+        LiveMiss::Unreachable(Stall::Failed)
+    );
+    let location = Location {
+        volume_id: "root".to_string(),
+        path: "/tmp/release.zip/inner.zip".to_string(),
+    };
+    let result = LiveMiss::ArchiveUnreadable.into_result(&location, "Macintosh HD", false);
+    assert_eq!(result.miss, MissToken::NotAFolder);
+    assert!(!result.detail.contains("answering"), "{}", result.detail);
 }

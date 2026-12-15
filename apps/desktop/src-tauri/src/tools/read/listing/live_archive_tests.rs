@@ -1,6 +1,7 @@
 //! `list_dir`'s live read inside an archive: the pane's archive-aware resolve
-//! serves it, the privacy gate still guards the archive's own path first, and an
-//! archive inside an archive answers `notAFolder`.
+//! serves it, the privacy gate still guards the archive's own path first, an
+//! archive inside an archive lists through its own route, and a file that only
+//! looks like one answers `notAFolder`.
 
 use std::io::Write;
 use std::path::Path;
@@ -22,9 +23,13 @@ const VOLUME_ID: &str = "lan";
 
 /// Writes a real zip to `path`. A `name` ending in `/` becomes a directory entry.
 fn build_zip(path: &Path, entries: &[(&str, &[u8])]) {
+    std::fs::write(path, zip_bytes(entries)).expect("write zip");
+}
+
+/// A real zip's bytes. A `name` ending in `/` becomes a directory entry.
+fn zip_bytes(entries: &[(&str, &[u8])]) -> Vec<u8> {
     use zip::write::SimpleFileOptions;
-    let file = std::fs::File::create(path).expect("create zip");
-    let mut writer = zip::ZipWriter::new(file);
+    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
     for (name, content) in entries {
         if let Some(dir) = name.strip_suffix('/') {
@@ -34,14 +39,16 @@ fn build_zip(path: &Path, entries: &[(&str, &[u8])]) {
             writer.write_all(content).expect("write entry");
         }
     }
-    writer.finish().expect("finish zip");
+    writer.finish().expect("finish zip").into_inner()
 }
 
-/// A folder holding `release.zip` (a `docs/` folder, a file, and a nested zip)
-/// under `guarded/`, so a policy can guard the archive's own path.
+/// A folder holding `release.zip` (a `docs/` folder, a file, a real nested zip
+/// `nested.zip`, and `inner.zip`, a file named like a zip that isn't one) under
+/// `guarded/`, so a policy can guard the archive's own path.
 fn folder_with_release_zip(label: &str) -> TestDir {
     let dir = TestDir::new(label);
     std::fs::create_dir_all(dir.join("guarded")).expect("dir");
+    let nested = zip_bytes(&[("notes.txt", b"nested notes")]);
     build_zip(
         &dir.join("guarded/release.zip"),
         &[
@@ -49,6 +56,7 @@ fn folder_with_release_zip(label: &str) -> TestDir {
             ("docs/guide.md", b"# Guide"),
             ("readme.txt", b"hello"),
             ("inner.zip", b"PK\x03\x04not-a-real-archive-body"),
+            ("nested.zip", &nested),
         ],
     );
     dir
@@ -150,7 +158,11 @@ async fn a_zip_root_lists_its_entries_and_says_they_come_from_an_archive() {
     let dir = folder_with_release_zip("live-archive-root");
     let (answer, _) = list(&dir, "guarded/release.zip", open_policy()).await;
 
-    assert_eq!(names(&answer), ["docs", "inner.zip", "readme.txt"], "{answer}");
+    assert_eq!(
+        names(&answer),
+        ["docs", "inner.zip", "nested.zip", "readme.txt"],
+        "{answer}"
+    );
     assert_eq!(answer["coverage"]["source"], "archive");
     assert_eq!(answer["coverage"]["authoritative"], true);
     assert!(
@@ -190,14 +202,28 @@ async fn the_privacy_gate_refuses_a_guarded_archive_before_anything_reads_it() {
     assert!(!routed, "the resolve stats and sniffs the archive, so it must not run");
 }
 
+/// An archive inside an archive lists through its own route, as the pane browses it.
 #[tokio::test]
-async fn an_archive_inside_an_archive_is_not_a_folder_and_names_the_issue() {
+async fn an_archive_inside_an_archive_lists_its_entries() {
     let dir = folder_with_release_zip("live-archive-nested");
+    let (answer, _) = list(&dir, "guarded/release.zip/nested.zip", open_policy()).await;
+
+    assert_eq!(names(&answer), ["notes.txt"], "{answer}");
+    assert_eq!(answer["coverage"]["source"], "archive");
+}
+
+/// A file inside an archive that's only NAMED like one: the archive can't be
+/// opened, a fact about its bytes, ❌ never the share having stopped answering.
+#[tokio::test]
+async fn a_nested_file_named_like_an_archive_that_isnt_one_is_not_a_folder() {
+    let dir = folder_with_release_zip("live-archive-not-nested");
     let (answer, _) = list(&dir, "guarded/release.zip/inner.zip", open_policy()).await;
 
     assert_eq!(answer["miss"], "notAFolder", "{answer}");
     assert!(
-        answer["detail"].as_str().is_some_and(|detail| detail.contains("#1549")),
+        answer["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("can't open it")),
         "{answer}"
     );
 }
