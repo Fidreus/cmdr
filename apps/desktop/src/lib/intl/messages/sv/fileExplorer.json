@@ -1551,6 +1551,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Det här är ett arkiv. Tryck på {shortcut} för att öppna det som en mapp.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Det här är ett arkiv. Välj ”{command}” i kommandopaletten för att öppna det som en mapp.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Det här är ett dokument eller appaket med filer i. Tryck på {shortcut} för att öppna det som en mapp.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Det här är ett dokument eller appaket med filer i. Välj ”{command}” i kommandopaletten för att öppna det som en mapp.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Synkroniserad",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

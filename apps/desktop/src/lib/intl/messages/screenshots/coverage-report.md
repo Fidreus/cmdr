@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4557 / 6834 keys have a screenshot (67%):** 2288 direct (33%), 2039 representative (30%), and 230 not shown
-(3%). 2072 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
+**Total: 4562 / 6846 keys have a screenshot (67%):** 2288 direct (33%), 2044 representative (30%), and 230 not shown
+(3%). 2079 remain uncoupled, and 205 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -35,9 +35,9 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      9 |              6 |         0 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    213 |            529 |         0 |         0 |      0 |   742 |  100% |
+| errors          |    213 |            533 |         0 |         0 |      0 |   746 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    171 |             71 |        11 |       387 |      0 |   640 |   40% |
+| fileExplorer    |    171 |             71 |        11 |       391 |      0 |   644 |   39% |
 | fileOperations  |    131 |            117 |         7 |       143 |      0 |   398 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
@@ -62,9 +62,9 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | suggestedOps    |     69 |              0 |        17 |        31 |      0 |   117 |   74% |
 | sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
 | transfer        |      2 |             22 |         0 |         0 |      0 |    24 |  100% |
-| ui              |     39 |              0 |         4 |        33 |      0 |    76 |   57% |
+| ui              |     39 |              0 |         4 |        36 |      0 |    79 |   54% |
 | updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
-| viewer          |     25 |            122 |         0 |         0 |      0 |   147 |  100% |
+| viewer          |     25 |            123 |         0 |         0 |      0 |   148 |  100% |
 | whatsNew        |      7 |              1 |         1 |         2 |      0 |    11 |   82% |
 
 ## Surfaces to review

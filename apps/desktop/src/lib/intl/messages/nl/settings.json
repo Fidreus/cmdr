@@ -788,9 +788,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Zip-archieven",
+  "settings.archives.zip.label": "Archieven",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archief, archieven, bladeren, openen, uitpakken, binnengaan, gecomprimeerd, ingepakt",
   "@settings.behavior.archiveEnter.zip.keywords": {

@@ -785,9 +785,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Zip 压缩文件",
+  "settings.archives.zip.label": "压缩文件",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "压缩文件、压缩包、归档、浏览、打开、解压、进入",
   "@settings.behavior.archiveEnter.zip.keywords": {

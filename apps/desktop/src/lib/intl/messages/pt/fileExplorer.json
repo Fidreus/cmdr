@@ -1556,6 +1556,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Este é um arquivo compactado. Pressione {shortcut} para abri-lo como pasta.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Este é um arquivo compactado. Escolha “{command}” na paleta de comandos para abri-lo como pasta.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Este é um documento ou pacote de app com arquivos dentro. Pressione {shortcut} para abri-lo como pasta.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Este é um documento ou pacote de app com arquivos dentro. Escolha “{command}” na paleta de comandos para abri-lo como pasta.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Sincronizado",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

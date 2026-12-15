@@ -1551,6 +1551,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Ez egy archívum. Mappaként nyithatod meg ezzel a billentyűvel: {shortcut}.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Ez egy archívum. Mappaként nyithatod meg, ha a parancspalettában ezt választod: „{command}”.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Ez egy dokumentum vagy alkalmazáscsomag, amelyben fájlok vannak. Mappaként nyithatod meg ezzel a billentyűvel: {shortcut}.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Ez egy dokumentum vagy alkalmazáscsomag, amelyben fájlok vannak. Mappaként nyithatod meg, ha a parancspalettában ezt választod: „{command}”.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Szinkronizálva",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

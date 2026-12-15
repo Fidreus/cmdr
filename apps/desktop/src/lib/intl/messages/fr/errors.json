@@ -771,7 +771,7 @@
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Ce fichier se trouve dans plusieurs autres archives. Cmdr ouvre les archives jusqu’à quatre niveaux d’imbrication, et celui-ci est plus profond.",
+  "errors.listing.nestedArchive.explanation": "Ce fichier se trouve dans plusieurs autres archives. Cmdr ouvre les archives jusqu’à quatre niveaux d’imbrication, et ce fichier est imbriqué plus profondément.",
   "@errors.listing.nestedArchive.explanation": {
     "sourceHash": "e2a90a4"
   },

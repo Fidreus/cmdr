@@ -786,9 +786,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Zip archívumok",
+  "settings.archives.zip.label": "Archívumok",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archívum, tömörített, tömörítés, böngészés, megnyitás, kicsomagolás, belépés",
   "@settings.behavior.archiveEnter.zip.keywords": {

@@ -1556,6 +1556,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Ceci est une archive. Appuyez sur {shortcut} pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Ceci est une archive. Choisissez « {command} » dans la palette de commandes pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Ceci est un document ou un paquet d’app qui contient des fichiers. Appuyez sur {shortcut} pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Ceci est un document ou un paquet d’app qui contient des fichiers. Choisissez « {command} » dans la palette de commandes pour l’ouvrir comme un dossier.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Synchronisé",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

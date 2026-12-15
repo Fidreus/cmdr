@@ -555,7 +555,8 @@
   "@viewer.toolbar.search.label": {
     "description": "Accessibility label and tooltip of the magnifying-glass toggle button in the file viewer's toolbar. It opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views), and clicking it again closes the bar. A screen reader also hears it as pressed while the bar is open. The tooltip shows the keyboard shortcut (⌘F) beside this word. One short word, a verb or noun naming the action, as on a toolbar button.",
     "screenshot": "viewer-search.png",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   },
   "viewer.toolbar.reindexing": "Reindexing…",
   "@viewer.toolbar.reindexing": {

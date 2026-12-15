@@ -788,9 +788,10 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Archives zip",
+  "settings.archives.zip.label": "Archives",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8",
+    "sameAsSourceJustification": "French archive is the same word (terms.json archive ruling); matches settings.archives.card.archives and settings.section.archives."
   },
   "settings.behavior.archiveEnter.zip.keywords": "archive, parcourir, ouvrir, extraire, décompresser, entrer, compressé",
   "@settings.behavior.archiveEnter.zip.keywords": {

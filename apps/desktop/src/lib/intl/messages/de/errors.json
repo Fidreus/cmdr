@@ -771,7 +771,7 @@
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
   },
-  "errors.listing.nestedArchive.explanation": "Diese Datei steckt in mehreren anderen Archiven. Cmdr öffnet Archive bis zu vier Ebenen tief, und dieses liegt noch tiefer.",
+  "errors.listing.nestedArchive.explanation": "Diese Datei steckt in mehreren anderen Archiven. Cmdr öffnet Archive bis zu vier Ebenen tief, und diese Datei liegt noch tiefer.",
   "@errors.listing.nestedArchive.explanation": {
     "sourceHash": "e2a90a4"
   },

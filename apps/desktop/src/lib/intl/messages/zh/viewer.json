@@ -331,9 +331,9 @@
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
   },
-  "viewer.toolbar.search.label": "在文件中查找",
+  "viewer.toolbar.search.label": "搜索",
   "@viewer.toolbar.search.label": {
-    "sourceHash": "214c422"
+    "sourceHash": "49c266b"
   },
   "viewer.toolbar.reindexing": "正在重建索引…",
   "@viewer.toolbar.reindexing": {

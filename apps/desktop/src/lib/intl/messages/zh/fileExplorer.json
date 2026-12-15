@@ -1547,6 +1547,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "这是一个压缩文件。按 {shortcut} 可以像文件夹一样打开它。",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "这是一个压缩文件。在命令面板中选择“{command}”，就能像文件夹一样打开它。",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "这是一个内含文件的文稿或软件包。按 {shortcut} 可以像文件夹一样打开它。",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "这是一个内含文件的文稿或软件包。在命令面板中选择“{command}”，就能像文件夹一样打开它。",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "已同步",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

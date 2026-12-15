@@ -784,9 +784,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Tệp nén zip",
+  "settings.archives.zip.label": "Tệp nén",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "tệp nén, nén, tệp lưu trữ, duyệt, mở, giải nén, vào trong",
   "@settings.behavior.archiveEnter.zip.keywords": {

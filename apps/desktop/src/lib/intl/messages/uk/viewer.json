@@ -331,9 +331,9 @@
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
   },
-  "viewer.toolbar.search.label": "Знайти у файлі",
+  "viewer.toolbar.search.label": "Пошук",
   "@viewer.toolbar.search.label": {
-    "sourceHash": "214c422"
+    "sourceHash": "49c266b"
   },
   "viewer.toolbar.reindexing": "Переіндексування…",
   "@viewer.toolbar.reindexing": {

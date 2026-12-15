@@ -1564,6 +1564,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Dit is een archief. Druk op {shortcut} om het als map te openen.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Dit is een archief. Kies ‘{command}’ in het opdrachtenpalet om het als map te openen.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Dit is een document of app-pakket met bestanden erin. Druk op {shortcut} om het als map te openen.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Dit is een document of app-pakket met bestanden erin. Kies ‘{command}’ in het opdrachtenpalet om het als map te openen.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Gesynchroniseerd",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

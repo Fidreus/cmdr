@@ -1550,6 +1550,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Это архив. Нажмите {shortcut}, чтобы открыть его как папку.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Это архив. Выберите «{command}» в палитре команд, чтобы открыть его как папку.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Это документ или пакет приложения с файлами внутри. Нажмите {shortcut}, чтобы открыть его как папку.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Это документ или пакет приложения с файлами внутри. Выберите «{command}» в палитре команд, чтобы открыть его как папку.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Синхронизировано",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

@@ -334,9 +334,9 @@
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
   },
-  "viewer.toolbar.search.label": "In Datei suchen",
+  "viewer.toolbar.search.label": "Suchen",
   "@viewer.toolbar.search.label": {
-    "sourceHash": "214c422"
+    "sourceHash": "49c266b"
   },
   "viewer.toolbar.reindexing": "Neuindizierung …",
   "@viewer.toolbar.reindexing": {

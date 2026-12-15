@@ -1547,6 +1547,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "這是封存檔。按 {shortcut} 就能像資料夾一樣開啟。",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "這是封存檔。在指令面板中選擇「{command}」，就能像資料夾一樣開啟。",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "這是內含檔案的文件或 App 套件。按 {shortcut} 就能像資料夾一樣開啟。",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "這是內含檔案的文件或 App 套件。在指令面板中選擇「{command}」，就能像資料夾一樣開啟。",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "已同步",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

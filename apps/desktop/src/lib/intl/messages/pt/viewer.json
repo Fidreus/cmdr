@@ -332,9 +332,9 @@
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
   },
-  "viewer.toolbar.search.label": "Localizar no arquivo",
+  "viewer.toolbar.search.label": "Buscar",
   "@viewer.toolbar.search.label": {
-    "sourceHash": "214c422"
+    "sourceHash": "49c266b"
   },
   "viewer.toolbar.reindexing": "Reindexando…",
   "@viewer.toolbar.reindexing": {

@@ -1554,6 +1554,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Đây là tệp nén. Nhấn {shortcut} để mở như một thư mục.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Đây là tệp nén. Chọn lệnh “{command}” trong bảng lệnh để mở như một thư mục.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Đây là tài liệu hoặc gói ứng dụng có tệp bên trong. Nhấn {shortcut} để mở như một thư mục.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Đây là tài liệu hoặc gói ứng dụng có tệp bên trong. Chọn lệnh “{command}” trong bảng lệnh để mở như một thư mục.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Đã đồng bộ hóa",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

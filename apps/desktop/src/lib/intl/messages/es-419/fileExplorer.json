@@ -55,6 +55,14 @@
   "@fileExplorer.openWith.notOnThisMac": {
     "sourceHash": "d5778f7"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Esto es un archivo comprimido. Presiona {shortcut} para abrirlo como una carpeta.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "9b0090d"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Esto es un documento o paquete de app con archivos dentro. Presiona {shortcut} para abrirlo como una carpeta.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "e312a1a"
+  },
   "fileExplorer.extensionChange.descriptionRemove": "{platform, select, macos {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”? macOS lo mostrará como una carpeta normal en lugar de como un solo elemento.} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que tu Mac no sepa con qué app abrir el archivo.}}} windows {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”?} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que Windows no sepa con qué app abrir el archivo.}}} other {{kind, select, folder {¿Seguro que quieres quitar la extensión “.{oldExt}”?} other {¿Seguro que quieres quitar la extensión “.{oldExt}”? Sin ella, puede que tu computadora no sepa con qué app abrir el archivo.}}}}",
   "@fileExplorer.extensionChange.descriptionRemove": {
     "sourceHash": "eb0a4fb"

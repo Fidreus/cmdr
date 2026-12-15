@@ -788,9 +788,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Zip-arkiv",
+  "settings.archives.zip.label": "Arkiv",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "arkiv, bläddra, öppna, extrahera, packa upp, gå in, komprimerad",
   "@settings.behavior.archiveEnter.zip.keywords": {

@@ -1550,6 +1550,22 @@
   "@fileExplorer.fileIcon.symlinkBadge": {
     "sourceHash": "fbd07df"
   },
+  "fileExplorer.fileIcon.archiveBadge": "Це архів. Натисніть {shortcut}, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Це архів. Виберіть «{command}» у палітрі команд, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Це документ або пакет програми з файлами всередині. Натисніть {shortcut}, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Це документ або пакет програми з файлами всередині. Виберіть «{command}» у палітрі команд, щоб відкрити його як папку.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Синхронізовано",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"

@@ -787,9 +787,9 @@
   "@settings.openingFiles.card.enter": {
     "sourceHash": "44afc6a"
   },
-  "settings.archives.zip.label": "Arquivos zip",
+  "settings.archives.zip.label": "Arquivos compactados",
   "@settings.archives.zip.label": {
-    "sourceHash": "ec0fd54"
+    "sourceHash": "e404aa8"
   },
   "settings.behavior.archiveEnter.zip.keywords": "arquivo compactado, compactado, comprimido, navegar, abrir, extrair, descompactar, entrar",
   "@settings.behavior.archiveEnter.zip.keywords": {

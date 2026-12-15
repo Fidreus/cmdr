@@ -1555,6 +1555,22 @@
     "sourceHash": "fbd07df",
     "sameAsSourceJustification": "German keeps the loanword Symlink for short labels (termbase symlink: short titles keep Symlink; catalog `fileExplorer.entry.brokenSymlink` „(defekter Symlink)“ and `errors.listing.symlinkLoopErrno.title` „Symlink-Schleife“)."
   },
+  "fileExplorer.fileIcon.archiveBadge": "Das ist ein Archiv. Drücke {shortcut}, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.archiveBadge": {
+    "sourceHash": "583627a"
+  },
+  "fileExplorer.fileIcon.archiveBadgeNoKey": "Das ist ein Archiv. Wähle „{command}“ in der Befehlspalette, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.archiveBadgeNoKey": {
+    "sourceHash": "f7371e5"
+  },
+  "fileExplorer.fileIcon.packageBadge": "Das ist ein Dokument oder App-Paket mit Dateien darin. Drücke {shortcut}, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.packageBadge": {
+    "sourceHash": "3492d6c"
+  },
+  "fileExplorer.fileIcon.packageBadgeNoKey": "Das ist ein Dokument oder App-Paket mit Dateien darin. Wähle „{command}“ in der Befehlspalette, um es als Ordner zu öffnen.",
+  "@fileExplorer.fileIcon.packageBadgeNoKey": {
+    "sourceHash": "da0877a"
+  },
   "fileExplorer.fileIcon.sync.synced": "Synchronisiert",
   "@fileExplorer.fileIcon.sync.synced": {
     "sourceHash": "5da22fe"
