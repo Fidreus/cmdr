@@ -931,21 +931,21 @@
   },
   "settings.openingFiles.card.enter": "What Enter does",
   "@settings.openingFiles.card.enter": {
-    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (zip archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it.",
+    "description": "Card title in Settings > Behavior > Opening files, above the rows that pick what pressing Enter does on each kind of archive (archives, documents and packages, app bundles): browse inside, open, or ask. \"Enter\" is the Return/Enter key; keep it as your locale's keyboards label it.",
     "screenshot": "settings-behavior-opening-files.png"
   },
-  "settings.archives.zip.label": "Zip archives",
+  "settings.archives.zip.label": "Archives",
   "@settings.archives.zip.label": {
-    "description": "Row label in Settings > Behavior > Opening files for the .zip format. \".zip\" is a file extension; do not translate it.",
+    "description": "Row label in Settings > Behavior > Opening files for every archive format Cmdr browses like a folder (.zip, .7z, .rar, .tar, .tar.gz, and more; the row’s help text lists them). \"Cmdr\" is the product name; do not translate it. The plural noun for archive files in general, not one format.",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.behavior.archiveEnter.zip.keywords": "archive, browse, open, extract, enter, compressed",
   "@settings.behavior.archiveEnter.zip.keywords": {
-    "description": "Search keywords for the “Zip archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a zip file browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+    "description": "Search keywords for the “Archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an archive (.zip, .7z, .rar, .tar, …) browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
   "settings.archives.zip.enterDescription": "What pressing Enter does on an archive: {extensions}.",
   "@settings.archives.zip.enterDescription": {
-    "description": "Help text under the “Zip archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
+    "description": "Help text under the “Archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
     "placeholders": {
       "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
     },

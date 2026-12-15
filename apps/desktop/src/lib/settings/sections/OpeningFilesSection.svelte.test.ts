@@ -100,8 +100,8 @@ describe('OpeningFilesSection escape-key hints', () => {
     setDefaultSettings(6, { zip: 'browse', ooxml: 'open' })
     const target = await mountSection()
 
-    expect(hintIn(target, 'Zip archives')?.kind).toBe('openInstead')
-    expect(hintIn(target, 'Zip archives')?.text).toMatch(/^Press .+ to open one in its app instead\.$/)
+    expect(hintIn(target, 'Archives')?.kind).toBe('openInstead')
+    expect(hintIn(target, 'Archives')?.text).toMatch(/^Press .+ to open one in its app instead\.$/)
     expect(hintIn(target, 'Documents and packages')?.kind).toBe('browseInstead')
     // The bundle row has no hint.
     expect(hintIn(target, 'App bundles')).toBeNull()
@@ -113,7 +113,7 @@ describe('OpeningFilesSection escape-key hints', () => {
     setDefaultSettings(6, { zip: 'ask' })
     const target = await mountSection()
 
-    expect(hintIn(target, 'Zip archives')?.kind).toBe('both')
+    expect(hintIn(target, 'Archives')?.kind).toBe('both')
 
     target.remove()
   })
@@ -123,11 +123,7 @@ describe('OpeningFilesSection Enter behavior rows', () => {
   it('gives each format its own row, in the "What Enter does" card', async () => {
     const target = await mountSection()
 
-    expect(rowLabelsInCard(target, 'What Enter does')).toEqual([
-      'Zip archives',
-      'Documents and packages',
-      'App bundles',
-    ])
+    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Archives', 'Documents and packages', 'App bundles'])
 
     target.remove()
   })
@@ -136,7 +132,7 @@ describe('OpeningFilesSection Enter behavior rows', () => {
     withCapabilities()
     const target = await mountSection()
 
-    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Zip archives', 'Documents and packages'])
+    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Archives', 'Documents and packages'])
 
     target.remove()
   })
@@ -145,7 +141,7 @@ describe('OpeningFilesSection Enter behavior rows', () => {
     setDefaultSettings(6, { zip: 'browse', ooxml: 'ask', bundle: 'open' })
     const target = await mountSection()
 
-    expect(selectedOption(target, 'Zip archives')).toBe('Browse')
+    expect(selectedOption(target, 'Archives')).toBe('Browse')
     expect(selectedOption(target, 'Documents and packages')).toBe('Ask')
     expect(selectedOption(target, 'App bundles')).toBe('Open')
 
@@ -155,7 +151,7 @@ describe('OpeningFilesSection Enter behavior rows', () => {
   it("writes a change to that row's own id, and to nothing else", async () => {
     const target = await mountSection()
 
-    clickOption(target, 'Zip archives', 'Browse')
+    clickOption(target, 'Archives', 'Browse')
 
     expect(setSettingMock).toHaveBeenCalledExactlyOnceWith('behavior.archiveEnter.zip', 'browse')
     target.remove()
