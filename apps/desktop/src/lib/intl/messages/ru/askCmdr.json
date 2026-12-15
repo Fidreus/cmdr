@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Скопировать ваше сообщение в формате Markdown",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "Скопировать этот ответ в формате Markdown",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Это занимает больше времени, чем обычно. Можно подождать или нажать «Остановить».",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

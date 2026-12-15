@@ -175,6 +175,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Open-in-new-tab batch: `fileExplorer.dragOut.downloading` says "Downloading", but its items come from a phone or a
   network server, which is the `fetch` concept; fr, zh, zh-Hant used fetch (locale exceptions). Reword ("Getting") or
   add a key-scoped `download` notMatch. (all)
+- `suggestedOps.rowGone`: the description says `{name}` is "the file's name", but it's `fileName(op.sourcePath)`, which
+  may name a folder an op moves or deletes; if so, say "the file's or folder's name". Translators named it the neutral
+  item noun meanwhile. (all)
 
 ## For the next translator pass
 

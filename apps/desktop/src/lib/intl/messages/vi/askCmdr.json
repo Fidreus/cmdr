@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Sao chép tin nhắn của bạn dưới dạng Markdown",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "Sao chép câu trả lời này dưới dạng Markdown",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Việc này đang mất nhiều thời gian hơn bình thường. Bạn có thể tiếp tục chờ hoặc dừng lại.",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

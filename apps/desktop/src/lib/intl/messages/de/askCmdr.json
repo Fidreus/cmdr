@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Deine Nachricht als Markdown kopieren",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "Diese Antwort als Markdown kopieren",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Das dauert länger als üblich. Du kannst weiter warten oder stoppen.",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

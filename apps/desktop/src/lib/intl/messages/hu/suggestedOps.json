@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "„{name}” már nincs ott: a javaslat óta valami áthelyezte vagy törölte.",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "Áthelyezve vagy törölve",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

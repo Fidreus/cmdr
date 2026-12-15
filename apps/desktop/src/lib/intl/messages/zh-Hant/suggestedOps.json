@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "「{name}」已經不在那裡了：建議提出後，它已被移走或刪除。",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "已移走或刪除",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

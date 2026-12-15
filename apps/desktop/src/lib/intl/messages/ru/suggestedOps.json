@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "Объекта «{name}» там больше нет: после предложения его переместили или удалили.",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "Перемещено или удалено",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "Položka „{name}“ už tam není: od návrhu ji něco přesunulo nebo smazalo.",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "Přesunuto nebo smazáno",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

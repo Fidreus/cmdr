@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "”{name}” finns inte där längre: något har flyttat eller raderat objektet sedan förslaget.",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "Flyttad eller raderad",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

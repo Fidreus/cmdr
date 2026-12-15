@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Zkopírovat vaši zprávu jako Markdown",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "Zkopírovat tuto odpověď jako Markdown",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Trvá to déle než obvykle. Můžete dál čekat, nebo to zastavit.",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

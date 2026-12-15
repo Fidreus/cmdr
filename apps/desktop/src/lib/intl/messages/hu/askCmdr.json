@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Az üzeneted másolása Markdown formátumban",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "A válasz másolása Markdown formátumban",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Ez a szokásosnál tovább tart. Várhatsz még, vagy leállíthatod.",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

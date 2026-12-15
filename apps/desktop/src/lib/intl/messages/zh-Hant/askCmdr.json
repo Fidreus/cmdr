@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "以 Markdown 格式複製你的訊息",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "以 Markdown 格式複製這則回覆",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "這次比平常久一些。你可以繼續等，也可以停止。",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"

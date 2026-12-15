@@ -288,6 +288,10 @@
   "@suggestedOps.factChangedTooltip": {
     "sourceHash": "8bf4166"
   },
+  "suggestedOps.rowGone": "“{name}” ya no está ahí: algo ha movido o eliminado el elemento desde la sugerencia.",
+  "@suggestedOps.rowGone": {
+    "sourceHash": "f2263f8"
+  },
   "suggestedOps.fileMissing": "Movido o eliminado",
   "@suggestedOps.fileMissing": {
     "sourceHash": "2073c5b"

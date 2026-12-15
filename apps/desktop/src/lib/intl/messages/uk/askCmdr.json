@@ -36,6 +36,14 @@
   "@askCmdr.thinking": {
     "sourceHash": "a02f1ce"
   },
+  "askCmdr.copyMessage.prompt": "Скопіювати ваше повідомлення у форматі Markdown",
+  "@askCmdr.copyMessage.prompt": {
+    "sourceHash": "5f80622"
+  },
+  "askCmdr.copyMessage.reply": "Скопіювати цю відповідь у форматі Markdown",
+  "@askCmdr.copyMessage.reply": {
+    "sourceHash": "26b34ef"
+  },
   "askCmdr.stalled": "Це триває довше, ніж зазвичай. Можна зачекати ще або зупинити.",
   "@askCmdr.stalled": {
     "sourceHash": "c171aab"
