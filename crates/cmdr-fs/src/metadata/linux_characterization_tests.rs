@@ -25,8 +25,14 @@ fn a_local_file_carries_its_mode_and_user_xattrs_and_no_flags() {
     let path = file_with(&dir, "a.txt", 0o640);
     let tagged = xattr::set(&path, "user.cmdr-test", b"value").is_ok();
     let file = File::open(&path).unwrap();
-    let carried = CarriedMetadata::of_local_file(&file, &file.metadata().unwrap());
+    let local = LocalCarried::read(&file, &file.metadata().unwrap());
+    let carried = local.carried();
 
+    assert_eq!(
+        local.streamed_fork_len(),
+        None,
+        "Linux has no resource fork to leave behind"
+    );
     assert_eq!(carried.mode, Some(0o640));
     assert_eq!(carried.flags, UserFlags::NONE, "Linux carries no user flags");
     if tagged {

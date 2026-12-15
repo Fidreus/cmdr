@@ -65,12 +65,46 @@ pub(crate) fn probe_umask() -> u32 {
     }
 }
 
-pub(crate) fn local_xattrs(file: &File) -> Vec<Xattr> {
+/// How an arm takes one xattr it reads its own way ([`local_xattrs_with`]).
+#[cfg_attr(
+    target_os = "linux",
+    allow(dead_code, reason = "only macOS reads an xattr its own way")
+)]
+pub(super) enum OwnRead {
+    /// Read whole.
+    Value(Vec<u8>),
+    /// Left at the source, its length answered instead.
+    Left(u64),
+    /// Couldn't be read; the arm logged why.
+    Lost,
+}
+
+/// Every carried xattr of the open `file`, each name first offered to `own`: a name it answers is
+/// read its own way, one it ignores goes through `fgetxattr`. Answers the length of the
+/// xattr `own` left at the source, if one.
+pub(super) fn local_xattrs_with(
+    file: &File,
+    own: impl Fn(&std::ffi::OsStr) -> Option<OwnRead>,
+) -> (Vec<Xattr>, Option<u64>) {
     use xattr::FileExt as _;
-    match file.list_xattr() {
-        Ok(names) => names
-            .filter(super::carries_xattr)
-            .filter_map(|name| match file.get_xattr(&name) {
+    let names = match file.list_xattr() {
+        Ok(names) => names,
+        Err(e) => {
+            log::debug!(target: "metadata", "couldn't list a source's xattrs: {e}");
+            return (Vec::new(), None);
+        }
+    };
+    let mut left = None;
+    let xattrs = names
+        .filter(super::carries_xattr)
+        .filter_map(|name| match own(&name) {
+            Some(OwnRead::Value(value)) => Some(Xattr { name, value }),
+            Some(OwnRead::Left(len)) => {
+                left = Some(len);
+                None
+            }
+            Some(OwnRead::Lost) => None,
+            None => match file.get_xattr(&name) {
                 Ok(Some(value)) => Some(Xattr { name, value }),
                 Ok(None) => None,
                 Err(e) => {
@@ -78,13 +112,10 @@ pub(crate) fn local_xattrs(file: &File) -> Vec<Xattr> {
                     log::debug!(target: "metadata", "couldn't read xattr {name:?}: {e}");
                     None
                 }
-            })
-            .collect(),
-        Err(e) => {
-            log::debug!(target: "metadata", "couldn't list a source's xattrs: {e}");
-            Vec::new()
-        }
-    }
+            },
+        })
+        .collect();
+    (xattrs, left)
 }
 
 pub(crate) fn local_xattr_names(file: &File) -> Vec<Xattr> {
@@ -176,20 +207,5 @@ pub(crate) fn open_parent_folder(child: &Path) -> ParentOpening {
             path: folder.to_path_buf(),
             restore: Some(restore),
         })
-    }
-}
-
-// Only the Unix xattr loop folds outcomes, so the fold lives beside it.
-impl ClassOutcome {
-    /// The outcome that says more about what the copy lost: a refusal outranks a
-    /// class the destination can't hold, which outranks a kept one.
-    fn worse(self, other: ClassOutcome) -> ClassOutcome {
-        use ClassOutcome::{Kept, NotApplicable, Refused};
-        match (self, other) {
-            (Refused, _) | (_, Refused) => Refused,
-            (NotApplicable, _) | (_, NotApplicable) => NotApplicable,
-            (Kept, other) | (other, Kept) => other,
-            (a, _) => a,
-        }
     }
 }

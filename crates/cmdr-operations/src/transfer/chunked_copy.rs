@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, StagedItem, StagedTimes, apply_staged};
+use cmdr_fs::metadata::{LandedMetadata, LocalCarried, StagedItem, StagedTimes, apply_staged_local};
 
 use super::super::overwrite::Staged;
 use super::super::types::WriteOperationError;
@@ -59,7 +59,7 @@ pub(crate) fn is_network_filesystem(path: &Path) -> bool {
 ///
 /// `dest` (the staged temp) is created owner-only, so a private file is never
 /// readable by others while its bytes stream. After the data and its flush, on
-/// the open fd (`cmdr_fs::metadata::apply_staged`): the xattrs, the source's
+/// the open fd (`cmdr_fs::metadata::apply_staged_local`): the xattrs, the source's
 /// exact mode, then birth, mtime, and atime in one call.
 ///
 /// The ACL and the user flags don't go on the temp: Locked and a `deny delete`
@@ -130,12 +130,13 @@ pub(crate) fn chunked_copy_with_metadata(
         })?;
 
     // Best effort: a refused class is logged and the copy stands (invariant 1).
-    let carried = CarriedMetadata::of_local_file(&src_file, &src_meta);
+    // A resource fork too large to hold streams from fd to fd (#410).
+    let carried = LocalCarried::read(&src_file, &src_meta);
     let times = StagedTimes {
         modified: src_meta.modified().ok(),
         accessed: src_meta.accessed().ok(),
     };
-    let report = apply_staged(StagedItem::File(&dst_file), &carried, times);
+    let report = apply_staged_local(StagedItem::File(&dst_file), &carried, times);
     if report.any_refused() {
         log::warn!(
             "chunked_copy: {} took only some of the metadata of {}: {report:?}",
@@ -153,7 +154,7 @@ pub(crate) fn chunked_copy_with_metadata(
 
     Ok(Staged {
         bytes,
-        landed: LandedMetadata::of_source_acl(source).with_flags(carried.flags),
+        landed: LandedMetadata::of_source_acl(source).with_flags(carried.carried().flags),
     })
 }
 

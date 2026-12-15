@@ -492,11 +492,11 @@ nearly every method and hide which answers are real.
   files and folders: a FILE's read-only attribute is Locked and the hidden attribute is Hidden, read off the source's
   stat (`flags_of`) and put on after the landing in one `SetFileAttributesW` (`add_flags`), the same flags the move's
   Locked question and `clear_blockers` speak. So a copy, and a cross-drive Move anyway, lands a read-only file read-only
-  (#1352), on both engines (the local one reads `CarriedMetadata::of_local_file`, the volume one `apply_metadata`).
-  **Decision**: the attributes ride as user flags, ❌ not as a mode. **Why**: they are what Finder's Hidden and Locked
-  are on macOS, so a copy between the two OSes (over SMB too, `cmdr-smb`'s `user_flags_of`) keeps them by the classes
-  the engine already carries, and a POSIX mode's `0444` has no honest Windows reading for a folder (its read-only bit is
-  Explorer's customization marker). The mode and xattrs stay `NotApplicable`; append-only and no-dump have no attribute.
+  (#1352), on both engines (the local one reads `LocalCarried::read`, the volume one `apply_metadata`). **Decision**:
+  the attributes ride as user flags, ❌ not as a mode. **Why**: they are what Finder's Hidden and Locked are on macOS,
+  so a copy between the two OSes (over SMB too, `cmdr-smb`'s `user_flags_of`) keeps them by the classes the engine
+  already carries, and a POSIX mode's `0444` has no honest Windows reading for a folder (its read-only bit is Explorer's
+  customization marker). The mode and xattrs stay `NotApplicable`; append-only and no-dump have no attribute.
 - **Write access** (`write_access_at`, `src/platform/local_windows/write_access.rs`) asks two things of the nearest
   folder that exists: the volume's `FILE_READ_ONLY_VOLUME` flag (`GetVolumeInformationByHandleW`) and whether the
   folder's DACL grants this process's token `FILE_ADD_FILE` (`AccessCheck`). What the two mean together is

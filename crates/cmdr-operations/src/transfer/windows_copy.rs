@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, StagedItem, StagedTimes, apply_staged};
+use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, MetadataClasses, StagedItem, StagedTimes, apply_staged};
 use windows_sys::Win32::Foundation::{
     ERROR_CALL_NOT_IMPLEMENTED, ERROR_INVALID_FUNCTION, ERROR_INVALID_PARAMETER, ERROR_NOT_SUPPORTED, HANDLE,
 };
@@ -102,7 +102,9 @@ pub(super) fn copy_single_file_windows(
         let src_meta = src_file
             .metadata()
             .map_err(|e| classify_copy_io_error(&e, source, temp))?;
-        let carried = CarriedMetadata::of_local_file(&src_file, &src_meta);
+        // Read whole: the source closes before the copy, and Windows has no resource fork
+        // to leave at it.
+        let carried = CarriedMetadata::of_local_file_wanting(&src_file, &src_meta, MetadataClasses::ALL);
         let times = StagedTimes {
             modified: src_meta.modified().ok(),
             accessed: src_meta.accessed().ok(),

@@ -3,22 +3,37 @@
 //! way macOS's Locked does.
 
 use std::ffi::OsString;
-use std::fs::Metadata;
+use std::fs::{File, Metadata};
 use std::path::Path;
 
-use super::super::{ClassOutcome, MetadataCaps, MetadataClasses, RemovalLock, Unblock, UserFlags};
+use super::super::{ClassOutcome, MetadataCaps, MetadataClasses, RemovalLock, StagedItem, Unblock, UserFlags, Xattr};
 use crate::log_private::LogPrivate;
 
 pub use super::unix::Acl;
 pub(crate) use super::unix::{
-    local_xattr_names, local_xattrs, mode_of, open_parent_folder, probe_umask, write_mode_at, write_mode_staged,
-    write_xattrs, xattrs_at,
+    local_xattr_names, mode_of, open_parent_folder, probe_umask, write_mode_at, write_mode_staged, write_xattrs,
+    xattrs_at,
 };
 
 /// Only `user.*`: `system.posix_acl_*` is the ACL (`exacl` carries it), and `trusted.*` and
 /// `security.*` need privileges a desktop app doesn't have.
 pub(crate) fn carries_xattr(name: &OsString) -> bool {
     name.as_encoded_bytes().starts_with(b"user.")
+}
+
+/// Every carried xattr, each read whole.
+pub(crate) fn local_xattrs(file: &File) -> Vec<Xattr> {
+    super::unix::local_xattrs_with(file, |_| None).0
+}
+
+/// No resource forks here: every xattr is read whole.
+pub(crate) fn local_xattrs_leaving_large_fork(file: &File) -> (Vec<Xattr>, Option<u64>) {
+    (local_xattrs(file), None)
+}
+
+/// Never reached: no source here leaves a fork behind.
+pub(crate) fn stream_fork(_source: &File, _len: u64, _item: StagedItem<'_>) -> ClassOutcome {
+    ClassOutcome::NotApplicable
 }
 
 pub(crate) fn flags_of(_meta: &Metadata) -> UserFlags {

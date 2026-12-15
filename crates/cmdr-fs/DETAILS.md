@@ -1139,10 +1139,26 @@ macOS 27.0, APFS, with a C helper replaying each syscall sequence, 2026-10-11).
   on reach the server at the handle's real close, and the server stamps that as the mtime (verified against the Docker
   Samba share, macOS 27.0, 2026-10-11). The chunked arm's own comment has the detail.
 - **`CarriedMetadata` holds no mtime or atime**: a stream's `modified_at` is the one source of mtime, and the dates
-  travel beside it in `StagedTimes`. `of_local_file` reads a source off the handle and `fstat` the copy already holds
-  (one `flistxattr` for a file without xattrs), `of_local_dir` a folder's by path, `of_local_link` a link's own. It
-  skips `com.apple.provenance` (the kernel ignores a write of it: verified on macOS 27.0 with `xattr -w`, 2026-10-11)
+  travel beside it in `StagedTimes`. `of_local_file_wanting` reads a source off the handle and `fstat` the copy already
+  holds (one `flistxattr` for a file without xattrs), `of_local_dir` a folder's by path, `of_local_link` a link's own.
+  It skips `com.apple.provenance` (the kernel ignores a write of it: verified on macOS 27.0 with `xattr -w`, 2026-10-11)
   and on Linux carries `user.*` only. Its `flags` go on after landing, through `LandedMetadata::with_flags`.
+- **A copy onto local disk streams a large resource fork; it never holds it whole** (#410). `LocalCarried::read` (the
+  chunked copy, the Linux copy, the archive rebuild) reads every xattr whole except a `com.apple.ResourceFork` past
+  `FORK_STREAM_THRESHOLD` (16 MiB, the archive codec's sidecar cap), which it measures and leaves at the source;
+  `apply_staged_local` streams it in the xattr step, 1 MiB at a time from the source's fd to the staged item, through
+  the position `fgetxattr` / `fsetxattr` take for the fork alone (verified on macOS 26.5, APFS: a 40 MiB fork copied
+  byte-identical in 1 MiB slices, 2026-12-15). A refused or unreadable slice removes what landed, since a fork cut short
+  is worse than none, and answers `Refused`. A fork past 4 GiB (the position is 32 bits) is `Refused` with a `warn!`. ❌
+  Never a cap that drops the fork: that trades a memory cost for lost data. A destination that needs every xattr's bytes
+  in hand (a share, an archive) still reads the fork whole through `of_local_file_wanting`; streaming it there waits on
+  a destination that can write in slices (SMB named streams).
+  - **Gotcha/Why the fork is never read through the `xattr` crate**: the crate reads into a 4 KiB buffer and grows it
+    only on `ERANGE`, but macOS answers a short buffer on the fork with its first bytes, so the crate hands back 4 KiB
+    of any larger fork as all of it (verified on macOS 26.5, APFS, a 100,000-byte fork read back 4,096, 2026-12-15).
+    Every local read measures the fork and reads it in slices (`platform/macos.rs`' `read_fork`), and the test fixture's
+    `xattrs` reads it the same way (`resource_fork`). Pinned by `metadata/tests.rs` and
+    `crates/cmdr-operations/src/transfer/metadata_fork_tests.rs`.
 - **Rename-blockers go on the LANDED item.** `uchg`/`uappnd` on an item refuses `rename(2)` with `EPERM`, a
   `deny delete` ACL with `EACCES`. So `LandedMetadata` (a folder's mode, the ACL, then the user flags) is applied after
   the landing rename, flags last because `uchg` also refuses a later `chmod` and ACL write. `apply_landed` ADDS flags to

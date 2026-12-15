@@ -47,7 +47,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 /// (the app-wide scratch convention, shortened when it wouldn't fit); the
 /// sibling placement keeps the final rename atomic on one filesystem.
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, LandedMetadata, StagedItem, StagedTimes, apply_landed, apply_staged};
+use cmdr_fs::metadata::{LandedMetadata, LocalCarried, StagedItem, StagedTimes, apply_landed, apply_staged_local};
 use cmdr_fs::staging::{StagingTemp, temp_sibling_prefix};
 
 pub use super::changeset::{AddEntry, AddSource, Changeset, MutationError};
@@ -669,7 +669,7 @@ fn carry_archive_metadata(original: &Path, temp: &File) -> LandedMetadata {
         }
     };
     let (file, meta) = source;
-    let carried = CarriedMetadata::of_local_file(&file, &meta);
+    let carried = LocalCarried::read(&file, &meta);
     // The birth date is the archive's own, but the modification date is the
     // edit's: the contents just changed, so sorting by date surfaces it and a
     // size + mtime backup check (rsync's default) can't skip it. Set here, in
@@ -678,11 +678,11 @@ fn carry_archive_metadata(original: &Path, temp: &File) -> LandedMetadata {
         modified: Some(cmdr_fs::rt::wall_now()),
         accessed: meta.accessed().ok(),
     };
-    let report = apply_staged(StagedItem::File(temp), &carried, times);
+    let report = apply_staged_local(StagedItem::File(temp), &carried, times);
     if report.any_refused() {
         log::warn!(target: "archive_mutator", "the rebuilt {} took only some of its metadata: {report:?}", LogPrivate::file_path(original));
     }
-    LandedMetadata::of_source_acl(original).with_flags(carried.flags)
+    LandedMetadata::of_source_acl(original).with_flags(carried.carried().flags)
 }
 
 /// Removes the in-progress temp on any early return (error or cancel), so a
