@@ -195,3 +195,8 @@ serde_json = "1"
 # The Finder-tag half of the metadata-preservation tests. Unix-only: `xattr`
 # doesn't build for Windows.
 xattr = "1"
+
+[target.'cfg(windows)'.dev-dependencies]
+# `FSCTL_SET_SPARSE` for the tail tests' >4 GB end-record files: NTFS files aren't
+# sparse by default, so a write past 4 GB would zero-fill the gap and time out.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Ioctl"] }

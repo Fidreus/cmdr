@@ -7,6 +7,35 @@ use std::io::{Seek, SeekFrom, Write};
 
 use super::*;
 
+/// APFS and ext4 files are sparse already. An NTFS file isn't until it's flagged,
+/// so a write past 4 GB there would zero-fill the gap (and time out on CI).
+#[cfg(not(windows))]
+fn mark_sparse(_file: &File) {}
+
+#[cfg(windows)]
+fn mark_sparse(file: &File) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+    use windows_sys::Win32::System::Ioctl::FSCTL_SET_SPARSE;
+
+    let mut returned = 0u32;
+    // SAFETY: the handle is the open `file`'s, valid for this call; FSCTL_SET_SPARSE
+    // takes no input buffer (it defaults to "set"), and no output buffer.
+    let ok = unsafe {
+        DeviceIoControl(
+            file.as_raw_handle(),
+            FSCTL_SET_SPARSE,
+            std::ptr::null(),
+            0,
+            std::ptr::null_mut(),
+            0,
+            &mut returned,
+            std::ptr::null_mut(),
+        )
+    };
+    assert_ne!(ok, 0, "FSCTL_SET_SPARSE: {}", io::Error::last_os_error());
+}
+
 /// A sparse file holding a central directory's first signature at `start`,
 /// `len` bytes long (its body zeros, which only the signature check reads),
 /// then the end records `write_end` makes for it.
@@ -19,6 +48,7 @@ fn file_with_directory(dir: &Path, directory: &Directory, comment: &[u8], zip64:
         .truncate(true)
         .open(path)
         .expect("create");
+    mark_sparse(&file);
     file.set_len(directory.start + directory.len).expect("sparse length");
     if directory.entries > 0 {
         file.seek(SeekFrom::Start(directory.start)).expect("seek");
