@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 )
@@ -53,6 +54,19 @@ func typeAwareFixPasses(scopeArgs []string, ci bool) []eslintPass {
 	return []eslintPass{{args: append(append([]string{}, scopeArgs...), safeFixArgs...), noTypecheck: true}}
 }
 
+// eslintHeapMB is node's heap for ESLint runs. The type-aware desktop pass ran out of memory at node's
+// 4 GB default twice on 2026-12-15 (local `pre-land` on a 10-branch integration) and passed at 8 GB.
+const eslintHeapMB = 8192
+
+// eslintNodeOptions keeps any NODE_OPTIONS the caller set and adds the heap size.
+func eslintNodeOptions() string {
+	heap := fmt.Sprintf("--max-old-space-size=%d", eslintHeapMB)
+	if existing := os.Getenv("NODE_OPTIONS"); existing != "" {
+		return existing + " " + heap
+	}
+	return heap
+}
+
 // runESLintPasses runs every pass in order in dir. The final pass is the verdict: a fix pass exits
 // non-zero on any unfixable finding, which the final full-config pass reports again alongside the
 // type-aware ones. An earlier failure surfaces only when the final pass is green (a fix-mode-only
@@ -63,8 +77,9 @@ func runESLintPasses(dir string, passes []eslintPass) (string, error) {
 	for _, p := range passes {
 		cmd := exec.Command("pnpm", append([]string{"exec", "eslint"}, p.args...)...)
 		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "NODE_OPTIONS="+eslintNodeOptions())
 		if p.noTypecheck {
-			cmd.Env = append(os.Environ(), "ESLINT_NO_TYPECHECK=1")
+			cmd.Env = append(cmd.Env, "ESLINT_NO_TYPECHECK=1")
 		}
 		output, err = RunCommand(cmd, true)
 		if err != nil && firstErr == nil {

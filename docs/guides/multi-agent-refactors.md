@@ -42,6 +42,14 @@ Lead's guardrails, learned the hard way:
   Why: each land run holds the macOS runner (mostly the M1's four slots, `docs/tooling/ci.md`) and many Linux ones for
   its whole run (`pnpm land eta` prints how long that is now), so one land run for the batch beats one per branch. Close
   the batched PRs, and remove their worktrees with `remove-worktree.sh --force` once the batch is on `main`.
+- **Many parallel agents: batch the heavy local checks too, not only the land.** Each agent runs only `--fast`,
+  `svelte-tests-related`, and its own touched Rust tests, commits, and pushes, with no `pnpm land` and no `pre-land`.
+  The lead (or an integrator agent) reconciles the branches onto one worktree first, then runs the heavy checks
+  (`pre-land`, `clippy`, `clippy-windows`, crate tests) once for all of them, and hands each failure back to the agent
+  that owns it (resume it with `SendMessage`) or to a fixer agent. Run one land for the batch. **Why:** on 2026-12-15,
+  ten board-clearing batches each ran their own `pre-land` and `pnpm land`. Load hit ~90 on the laptop and ~79 on the
+  M1, macOS tests timed out from load alone, and ten full suites queued 85 Linux CI jobs. The same ten branches,
+  reconciled and checked once, went green on the first land run.
 - **Parallel agents that edit code each get their own worktree** with `isolation: "worktree"`: the harness's
   `WorktreeCreate` hook makes it warm through `new-worktree.sh`, and the agent is pinned there. It can't join an
   existing worktree, and nothing removes it for you: the lead does, once its branch has landed.
