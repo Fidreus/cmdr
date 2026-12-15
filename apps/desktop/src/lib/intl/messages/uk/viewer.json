@@ -175,9 +175,10 @@
   "@viewer.search.hexInput": {
     "sourceHash": "9d43eff"
   },
-  "viewer.search.hexPlaceholder": "Шістнадцяткові байти, наприклад 50 4B 03 04",
+  "viewer.search.hexPlaceholder": "50 4B 03 04",
   "@viewer.search.hexPlaceholder": {
-    "sourceHash": "9dea611"
+    "sourceHash": "9c4657e",
+    "sameAsSourceJustification": "The placeholder is only the example bytes \"50 4B 03 04\", which the source asks to keep exactly as written; the 0x toggle beside the box says it takes hex."
   },
   "viewer.search.bytesTextPlaceholder": "Знайти текст у кодуванні {encoding}…",
   "@viewer.search.bytesTextPlaceholder": {
@@ -329,6 +330,10 @@
   "viewer.toolbar.tail.tooltip": "Автоматично стежити за змінами файлу",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
+  },
+  "viewer.toolbar.search.label": "Знайти у файлі",
+  "@viewer.toolbar.search.label": {
+    "sourceHash": "214c422"
   },
   "viewer.toolbar.reindexing": "Переіндексування…",
   "@viewer.toolbar.reindexing": {

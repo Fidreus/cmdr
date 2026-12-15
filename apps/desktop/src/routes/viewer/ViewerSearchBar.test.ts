@@ -14,7 +14,7 @@ function byteSearch(hexInput: boolean) {
     searchVisible: true,
     searchQuery: '',
     hexInput,
-    placeholder: 'Hex bytes, like 50 4B 03 04',
+    placeholder: '50 4B 03 04',
     searchMatches: [] as number[],
     matches: null,
     currentMatchIndex: -1,
@@ -59,6 +59,8 @@ describe('ViewerSearchBar — the hex field', () => {
     await typeInto(input, '50 4b0304')
     expect(input.value).toBe('50 4B 03 04')
     expect(search.searchQuery).toBe('50 4B 03 04')
+    // `Aa` folds text only, so a hex query has none: `0x` alone switches to text.
+    expect(document.querySelector('button[aria-label="Case sensitive"]')).toBeNull()
     await unmount(bar)
   })
 
@@ -67,6 +69,7 @@ describe('ViewerSearchBar — the hex field', () => {
     const { bar, input } = await mountBar(search)
     await typeInto(input, 'ab cd')
     expect(input.value).toBe('ab cd')
+    expect(document.querySelector('button[aria-label="Case sensitive"]')).not.toBeNull()
     await unmount(bar)
   })
 })

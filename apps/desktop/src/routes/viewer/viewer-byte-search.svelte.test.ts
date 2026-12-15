@@ -95,7 +95,7 @@ describe('createViewerByteSearch', () => {
 
   it('names the encoding a text query is matched in', () => {
     const { search } = setup()
-    expect(search.placeholder).toBe('Hex bytes, like 50 4B 03 04')
+    expect(search.placeholder).toBe('50 4B 03 04')
     search.toggleHexInput()
     expect(search.placeholder).toBe('Find UTF-16 LE text…')
   })

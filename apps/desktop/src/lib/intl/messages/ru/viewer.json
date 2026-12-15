@@ -176,9 +176,10 @@
   "@viewer.search.hexInput": {
     "sourceHash": "9d43eff"
   },
-  "viewer.search.hexPlaceholder": "Шестнадцатеричные байты, например 50 4B 03 04",
+  "viewer.search.hexPlaceholder": "50 4B 03 04",
   "@viewer.search.hexPlaceholder": {
-    "sourceHash": "9dea611"
+    "sourceHash": "9c4657e",
+    "sameAsSourceJustification": "The placeholder is only the example bytes \"50 4B 03 04\", which the source asks to keep exactly as written; the 0x toggle beside the box says it takes hex."
   },
   "viewer.search.bytesTextPlaceholder": "Найти текст в кодировке {encoding}…",
   "@viewer.search.bytesTextPlaceholder": {
@@ -331,6 +332,10 @@
   "viewer.toolbar.tail.tooltip": "Автоматически отслеживать изменения файла",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
+  },
+  "viewer.toolbar.search.label": "Найти в файле",
+  "@viewer.toolbar.search.label": {
+    "sourceHash": "214c422"
   },
   "viewer.toolbar.reindexing": "Повторная индексация…",
   "@viewer.toolbar.reindexing": {

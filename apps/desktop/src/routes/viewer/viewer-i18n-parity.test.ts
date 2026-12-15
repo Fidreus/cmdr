@@ -107,7 +107,7 @@ describe('viewer search states (en)', () => {
 
   it('matches the Hex and Binary views’ byte search labels and query problems', () => {
     expect(tString('viewer.search.hexInput')).toBe('Hex bytes')
-    expect(tString('viewer.search.hexPlaceholder')).toBe('Hex bytes, like 50 4B 03 04')
+    expect(tString('viewer.search.hexPlaceholder')).toBe('50 4B 03 04')
     expect(tString('viewer.search.bytesTextPlaceholder', { encoding: 'UTF-8' })).toBe('Find UTF-8 text…')
     expect(tString('viewer.search.bytesAriaLabel')).toBe('Search bytes')
     expect(tString('viewer.search.problem.empty')).toBe('Type the bytes to find, like 50 4B')

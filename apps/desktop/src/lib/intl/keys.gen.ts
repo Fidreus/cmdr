@@ -6820,6 +6820,7 @@ export type MessageKey =
   | 'viewer.toolbar.encoding.group.western'
   | 'viewer.toolbar.encoding.placeholder'
   | 'viewer.toolbar.reindexing'
+  | 'viewer.toolbar.search.label'
   | 'viewer.toolbar.tail.ariaLabel'
   | 'viewer.toolbar.tail.label'
   | 'viewer.toolbar.tail.tooltip'

@@ -176,9 +176,10 @@
   "@viewer.search.hexInput": {
     "sourceHash": "9d43eff"
   },
-  "viewer.search.hexPlaceholder": "Hexadecimální bajty, například 50 4B 03 04",
+  "viewer.search.hexPlaceholder": "50 4B 03 04",
   "@viewer.search.hexPlaceholder": {
-    "sourceHash": "9dea611"
+    "sourceHash": "9c4657e",
+    "sameAsSourceJustification": "The placeholder is only the example bytes \"50 4B 03 04\", which the source asks to keep exactly as written; the 0x toggle beside the box says it takes hex."
   },
   "viewer.search.bytesTextPlaceholder": "Hledat text v kódování {encoding}…",
   "@viewer.search.bytesTextPlaceholder": {
@@ -332,6 +333,10 @@
   "viewer.toolbar.tail.tooltip": "Automaticky sledovat změny souboru",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
+  },
+  "viewer.toolbar.search.label": "Hledat v souboru",
+  "@viewer.toolbar.search.label": {
+    "sourceHash": "214c422"
   },
   "viewer.toolbar.reindexing": "Znovu se indexuje…",
   "@viewer.toolbar.reindexing": {
