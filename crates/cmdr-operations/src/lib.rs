@@ -110,6 +110,7 @@ mod home_folder;
 pub mod host;
 mod human_wait;
 mod in_flight_temps;
+mod instant_outage;
 mod journal;
 mod journal_landed;
 mod journal_search;

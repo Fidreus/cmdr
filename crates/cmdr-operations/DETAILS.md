@@ -259,7 +259,8 @@ The full top-level inventory is here:
   builders), `host/` (the seams the app answers, § "The engine's host"), `error_classification.rs`, `transfer_sides.rs`
   (the two volumes a transfer runs between, the mount-table question, and the one boundary that words a stop; tests in
   `transfer_sides_tests.rs`), `target_names.rs` (the new NAME a renamed source takes in a move, § "Renames that run as
-  moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `name_rules.rs` (which names a folder's
+  moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `instant_outage.rs` (an instant op's
+  wait for a share that drops under its call, § "Managed instant ops"), `name_rules.rs` (which names a folder's
   filesystem takes, and the create and rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its
   reply within the deadline, and the late settle, § "A slow instant mutation says it is still running"), `validation.rs`
   (+ `validation_path_length.rs`, the path and name length limits), `leaf_validation.rs` (the one check of a transfer's
@@ -2130,9 +2131,9 @@ write-op test passes through the manager path unchanged.
 ### Managed instant ops (`run_instant`)
 
 Rename, make-folder, and make-file (`WriteOperationType::Rename` / `CreateFolder` / `CreateFile`) are **scan-free,
-near-instant, result-returning** metadata ops. They flow through `OperationManager::run_instant(descriptor, op)` instead
-of `spawn_managed`, so the "every write op goes through `spawn_managed`" framing above applies only to the streaming
-transfer/delete ops.
+near-instant, result-returning** metadata ops. They flow through `OperationManager::run_instant(descriptor, state, op)`
+instead of `spawn_managed`, so the "every write op goes through `spawn_managed`" framing above applies only to the
+streaming transfer/delete ops.
 
 - **No lane, no admission queue — deliberate.** `run_instant` registers a `Running` record and marks its volumes busy,
   but reserves NO lane and runs NO admission pass. Lanes exist to stop two big _transfers_ thrashing one device; a
@@ -2156,9 +2157,13 @@ transfer/delete ops.
   happy path calls `free_and_remove` + `emit_changed` explicitly, then `guard.disarm()`s so the Drop is a no-op. No
   admission pass on completion (instant ops reserve no lanes, so nothing waits on them). Pinned by
   `manager::tests::run_instant_releases_busy_and_record_when_{dropped_midflight,op_panics}`.
-- **No `WriteOperationState`.** Instant ops have no intent/pause/conflict oneshot, so `run_instant` inserts none.
-  Consequence: `cancel_operation` on an instant op is a safe no-op — `cancel_if_queued` is false for a Running op, then
-  `cancel_write_operation` finds no state. Acceptable: instant ops finish before a human can cancel.
+- **A state, for the outage wait alone.** An instant op has no driver, but its one volume call waits out a share that
+  drops under it (`instant_outage.rs`, #571), and that wait reads its budget, Cancel, and Pause from a
+  `WriteOperationState` (`Operations::instant_state`). `run_instant` registers it beside the record and the registry
+  forgets it with the record, so the queue row's Cancel, a Pause, and the quit's stop reach the wait. Outside a wait
+  nothing reads it: a Cancel can't call back a syscall already sent. A wait can last the outage budget (15 minutes);
+  past the reply deadline the person already reads "still working" (§ "A slow instant mutation says it is still
+  running").
 - **Queue surfacing.** They appear as a `Running` snapshot row that goes away almost immediately (the store prunes
   terminal/removed rows). A ~50 ms local rename may never render before it's pruned; a slow MTP rename shows a label +
   spinner with no progress bar (`fraction` is null). Local `root` ops cause NO busy-set churn (`root` is excluded), so

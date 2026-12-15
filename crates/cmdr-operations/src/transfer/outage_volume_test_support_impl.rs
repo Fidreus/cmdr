@@ -280,8 +280,11 @@ impl Volume for OutageVolume {
     }
     fn create_directory<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
-            self.gate()?;
-            self.inner.create_directory(path).await
+            let path_std = crate::testing::std_view(path);
+            self.under_path_drops(&path_std, &self.drop_at_create_of, None, || {
+                self.inner.create_directory(path)
+            })
+            .await
         })
     }
     fn create_directory_all<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<DirectoryCreation, VolumeError>> {
@@ -295,8 +298,11 @@ impl Volume for OutageVolume {
     }
     fn create_file<'a>(&'a self, path: &'a AppPath, content: &'a [u8]) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
-            self.gate()?;
-            self.inner.create_file(path, content).await
+            let path_std = crate::testing::std_view(path);
+            self.under_path_drops(&path_std, &self.drop_at_create_of, None, || {
+                self.inner.create_file(path, content)
+            })
+            .await
         })
     }
     fn delete<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
