@@ -290,6 +290,9 @@ describe('ViewerToolbar a11y', () => {
         tailMode: props.tailMode,
         onModeChange: () => {},
         onEncodingChange: () => {},
+        canSearch: props.kind !== 'image' && props.kind !== 'pdf',
+        searchOpen: false,
+        onSearch: () => {},
         onToggleTail: () => {},
       },
     })

@@ -52,6 +52,8 @@ interface MountOpts {
   onModeChange?: (mode: ViewerDisplayMode) => void
   onEncodingChange?: (encoding: FileEncoding) => void
   onToggleTail?: () => void
+  /** The search button's props, each defaulted on its own. */
+  search?: Partial<{ canSearch: boolean; searchOpen: boolean; onSearch: () => void }>
 }
 
 function defaultMode(kind?: ViewerContentKind): ViewerDisplayMode {
@@ -77,6 +79,7 @@ function mountToolbar(opts: MountOpts = {}) {
       onModeChange: opts.onModeChange ?? (() => {}),
       onEncodingChange: opts.onEncodingChange ?? (() => {}),
       onToggleTail: opts.onToggleTail ?? (() => {}),
+      ...{ canSearch: true, searchOpen: false, onSearch: () => {}, ...opts.search },
     },
   })
   return { target, instance }
@@ -132,6 +135,31 @@ describe('ViewerToolbar', () => {
     expect(onToggleTail).toHaveBeenCalledTimes(1)
 
     void unmount(instance)
+  })
+
+  it('opens the find bar from the search button, for people who don’t know ⌘F', async () => {
+    const onSearch = vi.fn()
+    const { target, instance } = mountToolbar({ search: { onSearch } })
+    await tick()
+
+    const button = target.querySelector<HTMLButtonElement>('button[aria-label="Find in file"]')
+    expect(button).not.toBeNull()
+    button?.click()
+    expect(onSearch).toHaveBeenCalledTimes(1)
+
+    void unmount(instance)
+  })
+
+  it('shows the search button pressed while the bar is open, and disabled where nothing can be searched', async () => {
+    const open = mountToolbar({ search: { searchOpen: true } })
+    await tick()
+    expect(open.target.querySelector('button[aria-label="Find in file"]')?.classList.contains('active')).toBe(true)
+    void unmount(open.instance)
+
+    const media = mountToolbar({ kind: 'image', search: { canSearch: false } })
+    await tick()
+    expect(media.target.querySelector<HTMLButtonElement>('button[aria-label="Find in file"]')?.disabled).toBe(true)
+    void unmount(media.instance)
   })
 
   it('calls onEncodingChange when the user picks a different encoding', async () => {

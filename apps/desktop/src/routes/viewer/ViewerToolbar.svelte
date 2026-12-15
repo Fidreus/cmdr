@@ -21,6 +21,7 @@
     import type { ViewerDisplayMode } from './viewer-view-mode'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
+    import Icon from '#lib/ui/Icon.svelte'
 
     interface Props {
         /** Filename shown in the flexible middle of the bar. */
@@ -52,6 +53,12 @@
         onEncodingChange: (encoding: FileEncoding) => void
         /** Called when the user toggles tail mode. */
         onToggleTail: () => void
+        /** Whether this view has a find bar (text, Binary, Hex); media has none, so the button is disabled there. */
+        canSearch: boolean
+        /** Whether the find bar is open, which the button shows as pressed-looking. */
+        searchOpen: boolean
+        /** Opens the view's find bar and focuses its field, as ⌘F does. */
+        onSearch: () => void
         /** Drawn at the toolbar's trailing end: the viewer's main-menu button where its menu bar is hidden. */
         trailing?: Snippet
     }
@@ -70,6 +77,9 @@
         onModeChange,
         onEncodingChange,
         onToggleTail,
+        canSearch,
+        searchOpen,
+        onSearch,
         trailing,
     }: Props = $props()
 
@@ -107,6 +117,17 @@
             use:tooltip={{ text: tString('viewer.toolbar.tail.tooltip'), shortcut: shortcutAsText('viewer.toggleTail', 'tooltip') }}
         >
             {tString('viewer.toolbar.tail.label')}
+        </button>
+        <button
+            type="button"
+            class="viewer-toolbar-toggle viewer-toolbar-search"
+            class:active={searchOpen}
+            aria-label={tString('viewer.toolbar.search.label')}
+            disabled={!canSearch}
+            onclick={onSearch}
+            use:tooltip={{ text: tString('viewer.toolbar.search.label'), shortcut: shortcutAsText('viewer.search', 'tooltip') }}
+        >
+            <Icon name="search" size={14} />
         </button>
         {#if isIndexing}
             <span class="viewer-toolbar-indexing type-small-note" role="status" aria-live="polite">{tString('viewer.toolbar.reindexing')}</span>
@@ -185,6 +206,13 @@
     .viewer-toolbar-toggle:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    /* The search button holds a glyph, not a word: square it off and centre the icon. */
+    .viewer-toolbar-search {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 6px;
     }
 
     .viewer-toolbar-toggle.active {

@@ -1312,6 +1312,12 @@
         onToggleTail={() => {
             void setTailMode(!tailMode)
         }}
+        canSearch={isTextView || isRawView}
+        searchOpen={search.searchVisible || byteSearch.searchVisible}
+        onSearch={() => {
+            if (isRawView) byteSearch.openSearch()
+            else search.openSearch()
+        }}
         trailing={pageDrawsMenuBar() && showsMainMenuButton(menuChrome) ? viewerMainMenuButton : undefined}
     />
     <!--

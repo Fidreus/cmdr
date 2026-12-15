@@ -175,9 +175,10 @@
   "@viewer.search.hexInput": {
     "sourceHash": "9d43eff"
   },
-  "viewer.search.hexPlaceholder": "十六進位位元組，例如 50 4B 03 04",
+  "viewer.search.hexPlaceholder": "50 4B 03 04",
   "@viewer.search.hexPlaceholder": {
-    "sourceHash": "9dea611"
+    "sourceHash": "9c4657e",
+    "sameAsSourceJustification": "The placeholder is only the example bytes \"50 4B 03 04\", which the source asks to keep exactly as written; the 0x toggle beside the box says it takes hex."
   },
   "viewer.search.bytesTextPlaceholder": "尋找 {encoding} 文字⋯",
   "@viewer.search.bytesTextPlaceholder": {
@@ -329,6 +330,10 @@
   "viewer.toolbar.tail.tooltip": "自動跟隨檔案變更",
   "@viewer.toolbar.tail.tooltip": {
     "sourceHash": "733e57f"
+  },
+  "viewer.toolbar.search.label": "在檔案中尋找",
+  "@viewer.toolbar.search.label": {
+    "sourceHash": "214c422"
   },
   "viewer.toolbar.reindexing": "正在重建索引⋯",
   "@viewer.toolbar.reindexing": {

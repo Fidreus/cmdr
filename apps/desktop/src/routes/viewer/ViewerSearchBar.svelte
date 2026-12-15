@@ -65,20 +65,20 @@
             <span>0x</span>
         </button>
     {/if}
-    <!-- Case folds text only: a hex query names exact bytes. -->
-    <button
+    <!-- Case folds text only, so a hex query has no `Aa` at all: greyed out beside `0x`, it read
+         as the way to switch to text. -->
+    {#if search.kind === 'text' || !search.hexInput}<button
         type="button"
         class="search-toggle"
         class:active={search.caseSensitive}
         aria-pressed={search.caseSensitive}
         aria-label={tString('viewer.search.caseSensitive')}
-        disabled={search.kind === 'bytes' && search.hexInput}
         onclick={() => { search.toggleCaseSensitive(); }}
         use:tooltip={{ text: tString('viewer.search.caseSensitive'), shortcut: '⌘⌥C' }}
     >
         <!-- eslint-disable-next-line cmdr/no-raw-user-facing-string -- typographic glyph for the case-sensitive toggle, not copy (the a11y label + tooltip carry the copy) -->
         <span>Aa</span>
-    </button>
+    </button>{/if}
     {#if search.kind === 'text'}<button
         type="button"
         class="search-toggle"

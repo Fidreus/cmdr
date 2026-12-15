@@ -73,7 +73,8 @@ Per-file inventory for the route. Locate symbols via `codegraph_search`; this is
 - Links between documents: **`viewer-navigation.svelte.ts`** (`createViewerNavigation`: follow a link, Back / Forward,
   the Go menu's enabled push) over **`viewer-history.ts`** (pure history with scroll positions). See § "Links and
   history".
-- Presentational: **`ViewerToolbar`** (title-bar overlay, owns `data-tauri-drag-region`, disabled-not-hidden in media),
+- Presentational: **`ViewerToolbar`** (title-bar overlay, owns `data-tauri-drag-region`, disabled-not-hidden in media;
+  its magnifying-glass button opens the current view's find bar, as ⌘F does, for people who don't know the shortcut),
   **`ViewerStatusBar`** (keeps `user-select: text`), **`ViewerSearchBar`** (the house `FindBar` plus the viewer's
   toggles, counter, Stop, and progress, bound whole to the `createViewerSearch` composable; `FindBar`'s `.search-bar`
   class is what the page's copy handler lets through), **`ViewerCopyDialogs`**, **`EncodingPicker`**,
@@ -847,13 +848,13 @@ either duplicate work or risk a different result.
 
 ### Byte search (Hex and Binary)
 
-⌘F in Binary or Hex opens the same `ViewerSearchBar` over `createViewerByteSearch` instead of `createViewerSearch`. The
-query is hex digit pairs (`50 4B 03 04`, the default, the `0x` toggle on) or text, which the backend encodes in the
-session's current encoding (the placeholder names it) and matches as bytes; `Aa` folds ASCII letters for text and is
-disabled for hex. Keys (`viewer-raw-search-keys.ts`, from the page's non-text branch, whatever has focus):
-`viewer.search` opens, Enter / ⇧Enter step, `viewer.toggleSearchHex` (`⌘⌥X` / `Alt+X`, fixed) flips hex input,
-`viewer.toggleSearchCase` flips the shared case choice (text only), and Escape stops a running search, then closes the
-bar, then the window.
+⌘F (or the toolbar's search button) in Binary or Hex opens the same `ViewerSearchBar` over `createViewerByteSearch`
+instead of `createViewerSearch`. The query is hex digit pairs (`50 4B 03 04`, the default, the `0x` toggle on) or text,
+which the backend encodes in the session's current encoding (the placeholder names it) and matches as bytes; `Aa` folds
+ASCII letters for text and is hidden for hex (greyed out beside `0x`, it read as the way to switch to text). Keys
+(`viewer-raw-search-keys.ts`, from the page's non-text branch, whatever has focus): `viewer.search` opens, Enter /
+⇧Enter step, `viewer.toggleSearchHex` (`⌘⌥X` / `Alt+X`, fixed) flips hex input, `viewer.toggleSearchCase` flips the
+shared case choice (text only), and Escape stops a running search, then closes the bar, then the window.
 
 - **The hex field reads like the Hex view.** `attachHexQueryFormatting` (`hex-query-format.ts`, wired by
   `ViewerSearchBar` while hex input is on) rewrites each input upper case, one space between byte pairs, dropping

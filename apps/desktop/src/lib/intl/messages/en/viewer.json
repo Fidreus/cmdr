@@ -311,9 +311,9 @@
     "screenshot": "viewer-search.png",
     "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   },
-  "viewer.search.hexPlaceholder": "Hex bytes, like 50 4B 03 04",
+  "viewer.search.hexPlaceholder": "50 4B 03 04",
   "@viewer.search.hexPlaceholder": {
-    "description": "Placeholder text in the file viewer's find box while it takes hex bytes (the Hex and Binary views, with the \"0x\" toggle on). Keep \"50 4B 03 04\" exactly as written: it's an example of what to type (the bytes that start every zip archive's entries).",
+    "description": "Placeholder text in the file viewer's find box while it takes hex bytes (the Hex and Binary views, with the \"0x\" toggle on). It's only an example of what to type, the bytes that start every zip archive's entries, so it reads the same in every language: keep \"50 4B 03 04\" exactly as written. The \"0x\" toggle beside the box already says the box takes hex.",
     "screenshot": "viewer-search.png",
     "screenshotNote": "The file viewer window, pictured here with its find bar open. Your string is part of its chrome (title, toolbar, status bar), one of the file-kind or media labels it shows there, or one of the messages it shows in place of content when a file can’t be loaded."
   },
@@ -548,6 +548,12 @@
   "viewer.toolbar.tail.tooltip": "Auto-follow file changes",
   "@viewer.toolbar.tail.tooltip": {
     "description": "Tooltip for the Tail toggle: automatically scroll to follow new content appended to the file.",
+    "screenshot": "viewer-search.png",
+    "visibility": "tooltip"
+  },
+  "viewer.toolbar.search.label": "Find in file",
+  "@viewer.toolbar.search.label": {
+    "description": "Accessibility label and tooltip of the magnifying-glass button in the file viewer's toolbar. It opens the find bar to search the open file (its text, or its bytes in the Hex and Binary views); the tooltip also shows the keyboard shortcut. Same wording as the find box's placeholder, \"Find in file…\", without the ellipsis.",
     "screenshot": "viewer-search.png",
     "visibility": "tooltip"
   },
