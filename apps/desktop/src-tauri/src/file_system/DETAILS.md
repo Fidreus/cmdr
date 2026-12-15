@@ -395,16 +395,20 @@ macOS's menu remembers, and Settings' card hides behind `openWithRules`.
   `SendToRefusal::NotListed`, so a double-click, or a list a menu pick reordered while Settings was open, can't take
   another app.
 - **Revisions**: the store counts its changes this session, and every answer (`send_to_list`, `send_to_remove`) and
-  every `send-to-changed` is a `SendToList` with that revision. An answer and an event can arrive in either order, so
-  a window keeps the highest it has seen.
+  every `send-to-changed` is a `SendToList` with that revision and a build number (`seq`). An answer and an event can
+  arrive in either order, so a window keeps the highest revision it has seen, and at the same revision the highest
+  `seq` (a late lookup's list is the same revision, checked).
 - **The stall guard**: finding an app is a LaunchServices lookup plus a `stat`, and an app saved on a mount that stopped
   answering can hang either. LaunchServices' answer is checked against `counts_as_on_this_disk` before any `stat`, so a
   copy on `/Volumes/…` or in the Trash is passed over without touching the disk (the open rules gain this too). A saved
   path is still `stat`ed, since a copy on another disk is a deliberate fallback; that's what `lookup.rs` bounds: each
   lookup runs on its own thread, at most one at a time, cached per list revision and set of installed apps
   (`apps_changed_generation`, 30 minutes at most). The menu waits 250 ms for the remembered apps and goes on without
-  them past it, so they never hold the candidates; Settings waits 5 s and shows every app as not found past it. The
-  answer, once it lands, serves the next right-click or read.
+  them past it, so they never hold the candidates; Settings waits 5 s, and past it shows each app as
+  not checked yet (`SendToAppStatus::NotCheckedYet`, never "isn't installed": nothing is known). The answer, once it
+  lands, serves the next right-click or read, and a Settings read that went without asked the lookup to call back
+  (`Lookup::get_or_call_back`), so `host.rs` re-reads and sends `send-to-changed`: the card corrects itself, nothing
+  polls.
 - **What the menu draws**: the entries the lookup finds, above the candidates and without repeating one
   (`menu/DETAILS.md`, the "Open with on a folder" entry). A gone app is left out of the menu and shown as missing in
   Settings, never dropped from the file: it comes back with its disk.

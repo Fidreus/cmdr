@@ -33,7 +33,7 @@ const APPS: SendToView[] = [
       path: '/Applications/VLC.app',
       displayName: 'VLC',
     },
-    resolvedPath: '/Applications/VLC.app',
+    status: { kind: 'found', path: '/Applications/VLC.app' },
     icon: 'data:image/webp;base64,AA',
   },
   {
@@ -42,7 +42,16 @@ const APPS: SendToView[] = [
       path: '/Applications/Gone.app',
       displayName: 'Gone',
     },
-    resolvedPath: null,
+    status: { kind: 'notFound' },
+    icon: null,
+  },
+  {
+    app: {
+      bundleId: 'com.example.slow',
+      path: '/Volumes/testdisk/Slow.app',
+      displayName: 'Slow',
+    },
+    status: { kind: 'notCheckedYet' },
     icon: null,
   },
 ]
@@ -64,7 +73,7 @@ async function mountCard(): Promise<HTMLElement> {
 beforeEach(() => {
   vi.clearAllMocks()
   withCapabilities('openWithRules')
-  ipc.sendToList.mockResolvedValue({ revision: 1, apps: APPS })
+  ipc.sendToList.mockResolvedValue({ revision: 1, seq: 1, apps: APPS })
 })
 
 afterEach(() => {
@@ -73,12 +82,12 @@ afterEach(() => {
 })
 
 describe('SendToCard a11y', () => {
-  it('with apps, one of them missing, has no violations', async () => {
+  it('with apps, one missing and one not checked yet, has no violations', async () => {
     await expectNoA11yViolations(await mountCard())
   })
 
   it('with no apps has no violations', async () => {
-    ipc.sendToList.mockResolvedValue({ revision: 0, apps: [] })
+    ipc.sendToList.mockResolvedValue({ revision: 0, seq: 1, apps: [] })
     await expectNoA11yViolations(await mountCard())
   })
 })

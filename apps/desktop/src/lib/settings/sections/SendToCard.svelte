@@ -15,8 +15,10 @@
      * gone; focus moves to the Remove now in that slot, or to the card heading past the end.
      * A removal names the app, not its row, and its Remove reads unavailable (and ignores a
      * press) until the answer lands, so a double-click can't take a second app; it stays
-     * focusable, so keyboard focus isn't dropped mid-removal. Every answer and event carries the list's
-     * revision, and the card keeps the newest, whichever arrives first.
+     * focusable, so keyboard focus isn't dropped mid-removal. Every answer and event carries the
+     * list's revision and build number (`seq`), and the card keeps the newest, whichever arrives
+     * first. An app shows as found, "isn't installed", or "couldn't check in time"; the last
+     * corrects itself when the backend's late lookup lands (`send-to-changed`).
      *
      * Rationale: `sections/DETAILS.md` § "Remembered apps (Send to)".
      */
@@ -51,18 +53,38 @@
 
     /** `null` until the first answer lands, so the empty state never flashes before a real list. */
     let apps = $state<SendToView[] | null>(null)
-    /** The revision `apps` is, so an older answer can't replace a newer one. */
-    let revision: number | null = null
+    /** The revision and build number `apps` is, so an older answer can't replace a newer one. */
+    let shown: { revision: number; seq: number } | null = null
     /** The apps whose removal is on its way, by `appKey`. */
     let removing = $state<ReadonlySet<string>>(new Set())
     let announcer: { announce: (message: string) => void } | undefined = $state()
     let cardElement = $state<HTMLElement | undefined>()
 
-    /** Takes `list` unless the card already shows a later revision. */
+    /**
+     * Takes `list` unless the card already shows a later revision, or, at the same revision, a
+     * later build: a late lookup's list (same revision, higher `seq`) corrects "not checked yet".
+     */
     function accept(list: SendToList): void {
-        if (revision !== null && list.revision < revision) return
-        revision = list.revision
+        if (
+            shown !== null &&
+            (list.revision < shown.revision || (list.revision === shown.revision && list.seq < shown.seq))
+        ) {
+            return
+        }
+        shown = { revision: list.revision, seq: list.seq }
         apps = list.apps
+    }
+
+    /** The status line under an app, or `null` for one that was found. */
+    function statusLine(view: SendToView): string | null {
+        switch (view.status.kind) {
+            case 'found':
+                return null
+            case 'notFound':
+                return tString('settings.sendTo.appMissing', { appName: view.app.displayName })
+            case 'notCheckedYet':
+                return tString('settings.sendTo.appNotChecked', { appName: view.app.displayName })
+        }
     }
 
     /** One app's identity in the list, as the backend matches it: bundle id, else path. */
@@ -157,6 +179,7 @@
                 {:else}
                     <ul class="send-to-list" aria-label={tString('settings.sendTo.card.title')}>
                         {#each apps as view, index (appKey(view.app))}
+                            {@const status = statusLine(view)}
                             <li class="send-to-row">
                                 <span class="send-to-icon" aria-hidden="true">
                                     {#if view.icon !== null}
@@ -171,14 +194,10 @@
                                         use:tooltip={{ text: view.app.displayName, overflowOnly: true }}
                                         >{view.app.displayName}</span
                                     >
-                                    {#if view.resolvedPath === null}
+                                    {#if status !== null}
                                         <span class="send-to-missing type-hint">
                                             <Icon name="triangle-alert" size={12} aria-hidden="true" />
-                                            <span
-                                                >{tString('settings.sendTo.appMissing', {
-                                                    appName: view.app.displayName,
-                                                })}</span
-                                            >
+                                            <span>{status}</span>
                                         </span>
                                     {/if}
                                 </span>

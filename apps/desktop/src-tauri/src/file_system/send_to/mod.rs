@@ -24,6 +24,8 @@ pub mod remember;
 pub mod store;
 
 #[cfg(test)]
+mod host_test;
+#[cfg(test)]
 mod list_test;
 #[cfg(test)]
 mod lookup_test;
@@ -66,10 +68,23 @@ pub struct SendToEntry {
 #[serde(rename_all = "camelCase")]
 pub struct SendToView {
     pub app: RuleApp,
-    /// The app's current path, or `None` when neither its bundle id nor its saved path finds it.
-    pub resolved_path: Option<PathBuf>,
+    /// Whether the app was found, and where.
+    pub status: SendToAppStatus,
     /// The app's icon as a WebP data URL, when it's found and has one.
     pub icon: Option<String>,
+}
+
+/// What looking for a remembered app found, for Settings.
+#[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum SendToAppStatus {
+    /// Its bundle id or its saved path finds it, at `path`.
+    Found { path: PathBuf },
+    /// Neither its bundle id nor its saved path finds it (uninstalled, moved, or its disk is gone).
+    NotFound,
+    /// The lookup didn't answer in time (an app saved on a disk that isn't responding), or another
+    /// was still running. When it lands, `send-to-changed` brings the checked list.
+    NotCheckedYet,
 }
 
 /// The whole list as of one revision: what `send_to_list` and `send_to_remove` answer.
@@ -79,6 +94,10 @@ pub struct SendToList {
     /// Counts the list's changes this session. An answer and an event can arrive in either
     /// order, so a window keeps the list with the highest revision it has seen.
     pub revision: u32,
+    /// Counts the lists built this session. Two at the same revision can differ in what the
+    /// lookup knew (a late lookup's list corrects "not checked yet"), so of those a window keeps
+    /// the higher `seq`.
+    pub seq: u32,
     /// Every entry, most recently used first.
     pub apps: Vec<SendToView>,
 }

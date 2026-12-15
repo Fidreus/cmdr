@@ -3308,6 +3308,13 @@
       "appName": "the app's name as macOS shows it, for example VLC (do not translate)"
     }
   },
+  "settings.sendTo.appNotChecked": "Cmdr couldn’t check on {appName} in time. Its disk may not be responding.",
+  "@settings.sendTo.appNotChecked": {
+    "description": "Status line under an app in Settings > Behavior > Opening files, in the \"Remembered apps\" card (settings.sendTo.card.title), when Cmdr ran out of time looking for the app, usually because it was saved on an external or network disk that is asleep or not answering. It does NOT mean the app is gone (that is settings.sendTo.appMissing): the line updates by itself once Cmdr hears back. \"Cmdr\" is the product name. Two short sentences; avoid the words \"error\" and \"failed\".",
+    "placeholders": {
+      "appName": "the app's name as macOS shows it, for example VLC (do not translate)"
+    }
+  },
   "settings.sendTo.announce.removed": "Removed {appName} from remembered apps.",
   "@settings.sendTo.announce.removed": {
     "description": "Spoken by screen readers after an app is removed in Settings > Behavior > Opening files, in the \"Remembered apps\" card (settings.sendTo.card.title), since its row disappears. \"Remembered apps\" is the card's title (settings.sendTo.card.title), here mid-sentence; keep it worded the same.",

@@ -55,14 +55,19 @@ const GONE: RuleApp = {
 function view(app: RuleApp, found = true): SendToView {
   return {
     app,
-    resolvedPath: found ? app.path : null,
+    status: found ? { kind: 'found', path: app.path } : { kind: 'notFound' },
     icon: found ? 'data:image/webp;base64,AA' : null,
   }
 }
 
-/** The list as of `revision`. */
-function list(revision: number, apps: SendToView[]): SendToList {
-  return { revision, apps }
+/** `app` as a lookup past its time shows it. */
+function unchecked(app: RuleApp): SendToView {
+  return { app, status: { kind: 'notCheckedYet' }, icon: null }
+}
+
+/** The list as of `revision`, built `seq`th (by default, as many as the revision). */
+function list(revision: number, apps: SendToView[], seq = revision): SendToList {
+  return { revision, seq, apps }
 }
 
 let changed: ((list: SendToList) => void) | null = null
@@ -170,6 +175,29 @@ describe('the app list', () => {
     await settle()
 
     expect(rowTexts(target)).toEqual(['Code'])
+  })
+
+  it('says it couldn’t check an app in time, without calling it uninstalled', async () => {
+    ipc.sendToList.mockResolvedValue(list(1, [unchecked(VLC)]))
+    const target = await mountCard()
+
+    expect(target.querySelector('.send-to-missing')?.textContent.trim()).toBe(
+      'Cmdr couldn’t check on VLC in time. Its disk may not be responding.',
+    )
+    expect(rowTexts(target).join(' ')).not.toContain('isn’t installed')
+  })
+
+  it('corrects “not checked yet” when the late lookup’s list arrives at the same revision', async () => {
+    ipc.sendToList.mockResolvedValue(list(1, [unchecked(VLC)], 5))
+    const target = await mountCard()
+
+    changed?.(list(1, [view(VLC)], 6))
+    await settle()
+    expect(target.querySelector('.send-to-missing')).toBeNull()
+
+    changed?.(list(1, [unchecked(VLC)], 4))
+    await settle()
+    expect(target.querySelector('.send-to-missing')).toBeNull()
   })
 
   it('listens before it reads, so a change in between isn’t lost', async () => {

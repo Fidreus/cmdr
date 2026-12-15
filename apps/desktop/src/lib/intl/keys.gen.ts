@@ -5979,6 +5979,7 @@ export type MessageKey =
   | 'settings.selection.recentSelections.maxCount.label'
   | 'settings.sendTo.announce.removed'
   | 'settings.sendTo.appMissing'
+  | 'settings.sendTo.appNotChecked'
   | 'settings.sendTo.card.title'
   | 'settings.sendTo.empty'
   | 'settings.sendTo.intro'

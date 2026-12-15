@@ -2,8 +2,13 @@
 //! `send-to-changed` broadcast (Settings' removal, a menu pick through `list::note_used`), each
 //! carrying the revision it shows. Portable: finding an app and its icon is the open rules' seam
 //! (`open_rules/platform/`).
+//!
+//! A lookup that doesn't answer in time shows its apps as "not checked yet", and when it lands,
+//! the list goes out again through `send-to-changed`, so Settings corrects itself without asking.
 
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
@@ -11,74 +16,113 @@ use tauri_specta::Event as _;
 
 use super::super::open_rules::{RuleApp, platform};
 use super::lookup::Lookup;
-use super::{SEND_TO, SendToChanged, SendToEntry, SendToList, SendToRefusal, SendToView, list};
+use super::{SEND_TO, SendToAppStatus, SendToChanged, SendToEntry, SendToList, SendToRefusal, SendToView, list};
 
 const LOG_TARGET: &str = "send_to";
 
 /// How long Settings waits for the apps to be found and their icons read: the open rules' wait,
-/// for the same lookups. Past it, every app reads as not found (one saved on a stalled mount is
-/// the lookup that hangs, and it couldn't launch either), and the lookup's answer, once it
-/// lands, serves the next read.
+/// for the same lookups. Past it, every app reads as not checked yet (one saved on a stalled
+/// mount is the lookup that hangs), and when the lookup lands, the list goes out again.
 const VIEWS_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The views per list revision and set of installed apps (`platform::apps_generation`), so a
 /// lookup stuck on a dead mount holds one thread, not one per read.
 static VIEWS: LazyLock<Lookup<(u32, u64), Vec<SendToView>>> = LazyLock::new(Lookup::default);
 
-/// The list as Settings shows it: each app found and drawn. Blocking.
-fn views(entries: Vec<SendToEntry>) -> Vec<SendToView> {
+/// Counts the lists built this session (`SendToList::seq`).
+static SEQ: AtomicU32 = AtomicU32::new(0);
+
+/// The list as Settings shows it, each app looked up with `find` and drawn with `icon`. Blocking.
+pub(super) fn views_with(
+    entries: Vec<SendToEntry>,
+    find: impl Fn(&RuleApp) -> Option<PathBuf>,
+    icon: impl Fn(&Path) -> Option<String>,
+) -> Vec<SendToView> {
     entries
         .into_iter()
-        .map(|entry| {
-            let resolved_path = platform::find_app(&entry.app);
-            SendToView {
-                icon: resolved_path.as_deref().and_then(platform::app_icon),
-                resolved_path,
+        .map(|entry| match find(&entry.app) {
+            Some(path) => SendToView {
+                icon: icon(&path),
+                status: SendToAppStatus::Found { path },
                 app: entry.app,
-            }
+            },
+            None => SendToView {
+                app: entry.app,
+                status: SendToAppStatus::NotFound,
+                icon: None,
+            },
         })
         .collect()
 }
 
-/// Every entry with its app not found: what a lookup past its time shows.
-fn not_found(entries: &[SendToEntry]) -> Vec<SendToView> {
+/// Every entry as not checked yet: what a lookup past its time shows.
+pub(super) fn not_checked(entries: &[SendToEntry]) -> Vec<SendToView> {
     entries
         .iter()
         .map(|entry| SendToView {
             app: entry.app.clone(),
-            resolved_path: None,
+            status: SendToAppStatus::NotCheckedYet,
             icon: None,
         })
         .collect()
 }
 
-/// The list at `revision` as Settings shows it, within [`VIEWS_TIMEOUT`]. Blocking.
-fn list_at(revision: u32, entries: Vec<SendToEntry>) -> SendToList {
-    let fallback = not_found(&entries);
-    let key = (revision, platform::apps_generation());
-    let apps = VIEWS.get(key, VIEWS_TIMEOUT, move || views(entries)).unwrap_or_else(|| {
-        log::warn!(target: LOG_TARGET, "Finding the Send to apps took over {VIEWS_TIMEOUT:?}, so none show as found");
-        fallback
-    });
-    SendToList { revision, apps }
+/// `apps` at `revision`, numbered as the next list built.
+fn numbered(revision: u32, apps: Vec<SendToView>) -> SendToList {
+    SendToList {
+        revision,
+        seq: SEQ.fetch_add(1, Ordering::Relaxed).wrapping_add(1),
+        apps,
+    }
 }
 
-/// [`list_at`] off the async workers. A lookup that stopped reads as "not found".
-async fn list_at_async(revision: u32, entries: Vec<SendToEntry>) -> SendToList {
-    let fallback = SendToList {
-        revision,
-        apps: not_found(&entries),
+/// The list at `revision` as Settings shows it, within [`VIEWS_TIMEOUT`]. Past it, the apps read
+/// as not checked yet, and once the lookup lands, [`announce_current`] tells every window.
+/// Blocking.
+fn list_at<R: Runtime>(app: &AppHandle<R>, revision: u32, entries: Vec<SendToEntry>) -> SendToList {
+    let fallback = not_checked(&entries);
+    let key = (revision, platform::apps_generation());
+    let landed = {
+        let app = app.clone();
+        move || announce_current(&app)
     };
-    tauri::async_runtime::spawn_blocking(move || list_at(revision, entries))
+    let apps = VIEWS
+        .get_or_call_back(
+            key,
+            VIEWS_TIMEOUT,
+            move || views_with(entries, platform::find_app, platform::app_icon),
+            landed,
+        )
+        .unwrap_or_else(|| {
+            log::warn!(target: LOG_TARGET, "Finding the Send to apps took over {VIEWS_TIMEOUT:?}, so they show as not checked yet");
+            fallback
+        });
+    numbered(revision, apps)
+}
+
+/// A lookup that was out has landed: reads the list as it is now (its answer is cached, so this
+/// is quick unless the list changed meanwhile) and tells every window. Blocking, on the lookup's
+/// own thread.
+fn announce_current<R: Runtime>(app: &AppHandle<R>) {
+    let (revision, entries) = SEND_TO.snapshot();
+    let list = list_at(app, revision, entries);
+    announce(app, "a late lookup", true, &list);
+}
+
+/// [`list_at`] off the async workers. A lookup that stopped reads as not checked yet.
+async fn list_at_async<R: Runtime>(app: &AppHandle<R>, revision: u32, entries: Vec<SendToEntry>) -> SendToList {
+    let fallback = not_checked(&entries);
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || list_at(&app, revision, entries))
         .await
         .unwrap_or_else(|e| {
             log::warn!(target: LOG_TARGET, "Finding the Send to apps stopped: {e}");
-            fallback
+            numbered(revision, fallback)
         })
 }
 
 /// Every entry, most recently used first, with where each app is now.
-pub async fn list() -> SendToList {
+pub async fn list<R: Runtime>(app: &AppHandle<R>) -> SendToList {
     // The first use reads the file: off the async workers, like the views.
     let (revision, entries) = tauri::async_runtime::spawn_blocking(|| SEND_TO.snapshot())
         .await
@@ -86,7 +130,7 @@ pub async fn list() -> SendToList {
             log::warn!(target: LOG_TARGET, "Reading the Send to apps stopped: {e}");
             (0, Vec::new())
         });
-    list_at_async(revision, entries).await
+    list_at_async(app, revision, entries).await
 }
 
 /// Changes the list as one step (with `list.rs`' functions), saves it, and when it changed, tells
@@ -98,7 +142,7 @@ pub async fn change<R: Runtime>(
 ) -> Result<SendToList, SendToRefusal> {
     // A small local file, written under the store's lock: no wait worth a deadline.
     let edited = SEND_TO.edit(op, change)?;
-    let list = list_at_async(edited.revision, edited.apps).await;
+    let list = list_at_async(app, edited.revision, edited.apps).await;
     announce(app, op, edited.changed, &list);
     Ok(list)
 }
@@ -113,7 +157,7 @@ pub fn note_used_blocking<R: Runtime>(app: &AppHandle<R>, rule_app: RuleApp, now
         Ok(())
     });
     match noted {
-        Ok(edited) => announce(app, op, edited.changed, &list_at(edited.revision, edited.apps)),
+        Ok(edited) => announce(app, op, edited.changed, &list_at(app, edited.revision, edited.apps)),
         Err(refusal) => log::warn!(target: LOG_TARGET, "The menu's pick wasn't remembered: {refusal:?}"),
     }
 }

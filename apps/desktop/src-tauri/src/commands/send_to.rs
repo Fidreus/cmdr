@@ -13,8 +13,8 @@ use crate::file_system::send_to::{SendToList, SendToRefusal, host};
 /// revision.
 #[tauri::command]
 #[specta::specta]
-pub async fn send_to_list() -> SendToList {
-    host::list().await
+pub async fn send_to_list(app: AppHandle) -> SendToList {
+    host::list(&app).await
 }
 
 /// Forgets `app` (matched by bundle id, else path, like every app in the list). Answers the

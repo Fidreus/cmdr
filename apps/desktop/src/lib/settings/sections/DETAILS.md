@@ -717,13 +717,16 @@ agree with the first.
 **Decision / removal by identity, newest revision wins.** `sendToRemove(app)` names the app (bundle id, else path),
 never a row: a double-click, or a list a menu pick reordered while Settings was open, would otherwise take another app.
 The row's Remove reads unavailable (`ariaDisabled`, still focusable) and ignores presses until its answer lands. Every
-answer and `send-to-changed` is a `SendToList` with a revision, and the card keeps the highest it has seen, since an
-answer and an event can arrive in either order; it listens before its first read, so a change in between isn't lost. A
-read that fails is logged and shows the empty state: there's no better place to say it, and nothing to retry by hand.
+answer and `send-to-changed` is a `SendToList` with a revision and a build number (`seq`), and the card keeps the
+highest revision it has seen (at the same revision, the highest `seq`), since an answer and an event can arrive in
+either order; it listens before its first read, so a change in between isn't lost. A read that fails is logged and shows
+the empty state: there's no better place to say it, and nothing to retry by hand.
 
 **Focus and announcement.** A removal is spoken through a `LiveAnnouncer`; focus lands on the Remove now in that slot,
-else on the card heading, which takes `tabindex="-1"` for that moment and drops it on blur. Missing apps show "{appName}
-isn't installed", like rules.
+else on the card heading, which takes `tabindex="-1"` for that moment and drops it on blur. Each row says what the
+backend found (`SendToView.status`): nothing for a found app, "{appName} isn't installed" for a gone one (like rules),
+and "Cmdr couldn't check on {appName} in time…" when the lookup ran out of time. The last isn't a verdict: the backend
+sends the checked list when its lookup lands (`file_system/DETAILS.md` § "Send to"), and the card takes it.
 
 ### The theme row (`ThemeSelect.svelte`, `ThemeStatusLine.svelte`)
 

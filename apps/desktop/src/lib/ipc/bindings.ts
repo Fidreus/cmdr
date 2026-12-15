@@ -23658,6 +23658,18 @@ export type SendResult = {
   id: string
 }
 
+// What looking for a remembered app found, for Settings.
+export type SendToAppStatus =
+  // Its bundle id or its saved path finds it, at `path`.
+  | { kind: 'found'; path: string }
+  // Neither its bundle id nor its saved path finds it (uninstalled, moved, or its disk is gone).
+  | { kind: 'notFound' }
+  /**
+   *  The lookup didn't answer in time (an app saved on a disk that isn't responding), or another
+   *  was still running. When it lands, `send-to-changed` brings the checked list.
+   */
+  | { kind: 'notCheckedYet' }
+
 /**
  *  `send-to-changed`: the list changed (a menu pick, a removal in Settings), so every window
  *  showing it reads this one, unless it already has a later revision.
@@ -23674,6 +23686,12 @@ export type SendToList = {
    *  order, so a window keeps the list with the highest revision it has seen.
    */
   revision: number
+  /**
+   *  Counts the lists built this session. Two at the same revision can differ in what the
+   *  lookup knew (a late lookup's list corrects "not checked yet"), so of those a window keeps
+   *  the higher `seq`.
+   */
+  seq: number
   // Every entry, most recently used first.
   apps: SendToView[]
 }
@@ -23686,8 +23704,8 @@ export type SendToRefusal =
 // An entry as Settings shows it.
 export type SendToView = {
   app: RuleApp
-  // The app's current path, or `None` when neither its bundle id nor its saved path finds it.
-  resolvedPath: string | null
+  // Whether the app was found, and where.
+  status: SendToAppStatus
   // The app's icon as a WebP data URL, when it's found and has one.
   icon: string | null
 }

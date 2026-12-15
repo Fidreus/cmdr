@@ -33,8 +33,8 @@ const editor: RuleApp = {
   path: '/Applications/Test Editor.app',
   displayName: 'Test Editor',
 }
-const view: SendToView = { app: editor, resolvedPath: editor.path, icon: null }
-const listed: SendToList = { revision: 3, apps: [view] }
+const view: SendToView = { app: editor, status: { kind: 'found', path: editor.path }, icon: null }
+const listed: SendToList = { revision: 3, seq: 7, apps: [view] }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -52,8 +52,8 @@ describe('send-to wrappers', () => {
   })
 
   it('removes by the app, answering the list after', async () => {
-    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'ok', data: { revision: 4, apps: [] } })
-    expect(await sendToRemove(editor)).toEqual({ revision: 4, apps: [] })
+    vi.mocked(commands.sendToRemove).mockResolvedValueOnce({ status: 'ok', data: { revision: 4, seq: 8, apps: [] } })
+    expect(await sendToRemove(editor)).toEqual({ revision: 4, seq: 8, apps: [] })
     expect(commands.sendToRemove).toHaveBeenCalledWith(editor)
   })
 
