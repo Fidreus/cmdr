@@ -49,8 +49,13 @@
         return tString('ui.loadingIcon.unpackingAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
     }
     const phaseAmountText = $derived(phase ? amountText(phase) : '')
-    // An index with nothing to read, or an unpack of unknown size, has no fraction; an empty bar beats NaN.
-    const phaseFraction = $derived(phase?.totalBytes ? phase.doneBytes / phase.totalBytes : 0)
+    // An unpack of unknown size (a lone `.gz`) gets a busy bar: an empty one under a climbing
+    // count reads as stuck. An index with nothing to read has no fraction; an empty bar beats NaN.
+    const phaseFraction = $derived.by(() => {
+        if (!phase) return 0
+        if (phase.kind === 'unpackingArchive' && phase.totalBytes === null) return null
+        return phase.totalBytes ? phase.doneBytes / phase.totalBytes : 0
+    })
 </script>
 
 {#snippet escKeyChip(children: Snippet)}<ShortcutChip key="Esc" />{@render children()}{/snippet}

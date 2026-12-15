@@ -49,6 +49,17 @@
 
         <div class="row">
             <div class="bar-cell">
+                <span class="bar-label type-fine-print">size sm, indeterminate</span>
+                <ProgressBar value={null} size="sm" ariaLabel="Indeterminate sample" />
+            </div>
+            <div class="bar-cell">
+                <span class="bar-label type-fine-print">size md, indeterminate</span>
+                <ProgressBar value={null} size="md" ariaLabel="Indeterminate sample" />
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="bar-cell">
                 <span class="bar-label type-fine-print">size sm, animated={false}</span>
                 <ProgressBar value={staticValue} size="sm" animated={false} ariaLabel="Halted sample" />
             </div>

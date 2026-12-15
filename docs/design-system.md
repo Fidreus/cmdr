@@ -307,8 +307,9 @@ Design decisions.
   `prefers-color-scheme`, since a forcing `appearance` picks it whatever the OS says), Increase contrast (both modes),
   Differentiate without color, Reduce transparency (re-pointing with `var()`s, like the house), the Rainbow sizes and
   Wilting dates, and the Windows look. Mica's `(0,3,0)` blocks still win: Mica is the OS material. Not themed: Finder
-  tag dots, volume tint swatches, the reference accents, the checkerboard, shadows and scrims, the black or white
-  overlays, and the native controls (which still follow the theme's accent through `--color-accent`).
+  tag dots, the openable file badges (`--color-file-badge-*`), volume tint swatches, the reference accents, the
+  checkerboard, shadows and scrims, the black or white overlays, and the native controls (which still follow the theme's
+  accent through `--color-accent`).
 
 Adding a themeable token: give it a key in `cmdr-theme`'s table (or derive it from existing inputs), declare it in
 `app-theme.css` in every block whose house variant touches it, then run the contrast checker's Go tests. Its parity test
@@ -1203,7 +1204,8 @@ design guidelines in AGENTS.md:
 
 1. **Spinner**: immediately on start. Use the existing LoadingIcon component.
 2. **Progress bar + counter**: when the total is known (for example, "Loading 42 of 318 files"). Use `--color-accent`
-   for the filled portion, `--color-bg-tertiary` for the track.
+   for the filled portion, `--color-bg-tertiary` for the track. A count with no known total gets the indeterminate bar
+   (`value={null}`, `apps/desktop/src/lib/ui/DETAILS.md` § ProgressBar), never an empty one.
 3. **Time estimate**: when we can extrapolate. Show in `--color-text-tertiary` below the progress bar.
 
 All long operations must be cancelable. The cancel action should be a secondary button or `Escape` key, and must stop

@@ -561,6 +561,14 @@ describe('ProgressBar a11y', () => {
     await expectNoA11yViolations(target)
   })
 
+  it('indeterminate (unknown total) has no a11y violations', async () => {
+    const target = container()
+    mount(ProgressBar, { target, props: { value: null, ariaLabel: 'Unpacking progress', ariaValuetext: '48 MB' } })
+    await tick()
+    expect(target.querySelector('[role="progressbar"]')?.hasAttribute('aria-valuenow')).toBe(false)
+    await expectNoA11yViolations(target)
+  })
+
   // A reader says "42 percent" from `aria-valuenow` alone; the words on screen ("1.2 GB of
   // 3 GB") ride `aria-valuetext`, and the bar names no value text it wasn't given.
   it('says the on-screen amount through aria-valuetext when given one', async () => {

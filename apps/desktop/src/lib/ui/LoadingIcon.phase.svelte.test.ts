@@ -96,10 +96,13 @@ describe('LoadingIcon: unpacking an archive inside an archive', () => {
     expect(bar(target)?.getAttribute('aria-label')).toBe('Unpacking the archive')
   })
 
-  it('counts up alone when the outer archive records no size', () => {
+  it('counts up alone, over a busy bar, when the outer archive records no size', () => {
     const { target } = mountLive({ phase: { kind: 'unpackingArchive', doneBytes: 48 * MB, totalBytes: null } })
 
     expect(text(target)).toBe('Unpacking the archive: 48 MB')
-    expect(bar(target)?.getAttribute('aria-valuenow')).toBe('0')
+    // An empty bar under a climbing count reads as stuck; an indeterminate one says "working".
+    expect(bar(target)?.hasAttribute('aria-valuenow')).toBe(false)
+    expect(bar(target)?.getAttribute('aria-valuetext')).toBe('48 MB')
+    expect(target.querySelector('.fill.indeterminate')).not.toBeNull()
   })
 })

@@ -1810,7 +1810,8 @@ Progressive status text driven by props (mutually exclusive, evaluated top-down)
 1. `finalizingCount` set → "All N file/files loaded. Sorting your files, preparing view..."
 2. `phase` set (the listing's typed `ListingPhase`, today only a restic backup's `loadingIndex`) → "Loading the backup
    index: 48 MB of 312 MB" plus a `ProgressBar` of the bytes. Above `loadedCount` because the progress events of a phase
-   still carry a `loadedCount` of 0.
+   still carry a `loadedCount` of 0. An `unpackingArchive` phase with `totalBytes: null` shows the bytes alone over an
+   indeterminate bar.
 3. `loadedCount` set → "Loaded N file/files..."
 4. `openingFolder` true → "Opening folder..."
 5. Default → "Loading..."
@@ -1828,7 +1829,7 @@ Props:
 
 | Prop            | Type           | Notes                                                                                         |
 | --------------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `value`         | `number`       | 0–1 fractional progress                                                                       |
+| `value`         | `number\|null` | 0–1 fractional progress; `null` = unknown total, an indeterminate (busy) bar                  |
 | `size`          | `'sm' \| 'md'` | Bar height + radius. `sm` = 4px / `--radius-xs`, `md` = 8px / `--radius-sm`. Default `'md'`   |
 | `ariaLabel`     | `string?`      | Accessible label for screen readers                                                           |
 | `ariaValuetext` | `string?`      | The amount shown beside the bar ("1.2 GB of 3 GB"); without it a reader says only the percent |
@@ -1841,6 +1842,11 @@ The shimmer (a highlight stripe sweeping the fill) says "this is moving", so it'
 inside `@media (prefers-reduced-motion: no-preference)`, and it only attaches to `.fill.animated`. Pass
 `animated={false}` for a bar that's stopped where it is (a paused operation) — a sweeping bar under a "Paused" label
 contradicts itself.
+
+`value={null}` is the indeterminate bar, for work whose total is unknown (an unpack of a lone `.gz`): ARIA drops
+`aria-valuenow` / `-valuemin` / `-valuemax` (a reader says "busy", not "0 percent"; `ariaValuetext` still carries the
+count), and a 35% segment slides across the track. Under reduced motion it holds still as a faint full-width fill. An
+empty bar under a climbing count reads as stuck, so don't pass `0` for "unknown".
 
 Consumers: `IndexingStatusIndicator` (size `sm`, in the indexing tooltip), `TransferProgressDialog` (size `md`, dual
 bars for size + file count), `#lib/status-corner/OperationChip` (size `sm`, `animated` off while paused).
