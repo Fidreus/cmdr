@@ -10,7 +10,9 @@ describe('getLicenseDescription', () => {
   it('promises no end date for a perpetual license', () => {
     const line = getLicenseDescription('commercial_perpetual', 'Acme')
 
-    expect(line).toBe('Your perpetual commercial license for Acme is valid forever, with no renewal and no expiry.')
+    expect(line).toBe(
+      'Your perpetual commercial license for Acme never expires. It also includes one year of updates, and you can keep those versions forever.',
+    )
   })
 
   it('names the end date for a dated license, and says nothing renews it', () => {
@@ -35,7 +37,7 @@ describe('getLicenseDescription', () => {
 
   it('leaves the organization out when there isn’t one', () => {
     expect(getLicenseDescription('commercial_perpetual')).toBe(
-      'Your perpetual commercial license is valid forever, with no renewal and no expiry.',
+      'Your perpetual commercial license never expires. It also includes one year of updates, and you can keep those versions forever.',
     )
   })
 })

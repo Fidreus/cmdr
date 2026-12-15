@@ -50,7 +50,8 @@ interface EmailParams extends RenderParams {
  * The one sentence saying how long the license lasts. Three shapes, and each has to be true on its
  * own, because this is what someone forwards to their IT department:
  *
- * - **Perpetual**: never ends.
+ * - **Perpetual**: never ends, and names the one year of updates the terms promise. ❌ Never say
+ *   "no renewal" here: the terms and `/renew` call buying another year of updates a renewal.
  * - **Dated**: ends on a day we name, and nothing renews it. A hand-issued evaluation is this.
  * - **Subscription**: renews on its own until it's canceled, so it names no end date. Only a Paddle
  *   purchase is this, and ❌ its wording must never reach a dated license: promising a renewal to
@@ -65,7 +66,7 @@ export function getLicenseDescription(type: LicenseType | undefined, orgName?: s
       }
       return `Your commercial license${licensee} is valid for one year and will auto-renew.`
     case 'commercial_perpetual':
-      return `Your perpetual commercial license${licensee} is valid forever, with no renewal and no expiry.`
+      return `Your perpetual commercial license${licensee} never expires. It also includes one year of updates, and you can keep those versions forever.`
     default:
       return 'This is an unknown license type. This is weird. Please contact support.'
   }
