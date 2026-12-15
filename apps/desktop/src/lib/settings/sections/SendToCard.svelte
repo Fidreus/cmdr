@@ -73,17 +73,18 @@
     onMount(() => {
         if (!offered) return
         let unlisten: (() => void) | null = null
-        let disposed = false
+        // An object, so TypeScript doesn't narrow the flag to `false` inside the async reader.
+        const lifetime = { disposed: false }
         void (async () => {
             // Listening first, so a change between the read and the listener isn't lost.
             try {
                 const stop = await onSendToChanged(accept)
-                if (disposed) stop()
+                if (lifetime.disposed) stop()
                 else unlisten = stop
             } catch (err) {
                 log.warn('Following the Send to apps did not work: {err}', { err })
             }
-            if (disposed) return
+            if (lifetime.disposed) return
             try {
                 accept(await sendToList())
             } catch (err) {
@@ -93,7 +94,7 @@
             }
         })()
         return () => {
-            disposed = true
+            lifetime.disposed = true
             unlisten?.()
         }
     })
@@ -116,7 +117,13 @@
         const heading = cardElement?.closest('section')?.querySelector<HTMLElement>('.section-card-label')
         if (!heading) return
         heading.setAttribute('tabindex', '-1')
-        heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
+        heading.addEventListener(
+            'blur',
+            () => {
+                heading.removeAttribute('tabindex')
+            },
+            { once: true },
+        )
         heading.focus()
     }
 

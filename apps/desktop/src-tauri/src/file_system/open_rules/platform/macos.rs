@@ -11,32 +11,14 @@ use core_services::{LSCopyAllRoleHandlersForContentType, kLSRolesAll};
 
 use super::super::rules::normalize_extension;
 use super::super::{OpenRuleAppChoice, RuleApp};
-use super::resolve::{AppLocator, resolve_app};
 use crate::file_system::open_with::{
-    app_icon_data_url, counts_as_on_this_disk, installed_app_path, read_app_display_name, read_bundle_identifier,
+    app_icon_data_url, find_rule_app, installed_app_on_this_disk, read_app_display_name, read_bundle_identifier,
 };
 
 const LOG_TARGET: &str = "open_rules";
 
-/// The real Mac: LaunchServices for bundle ids, the filesystem for saved paths.
-struct ThisMac;
-
-impl AppLocator for ThisMac {
-    fn installed_bundle(&self, bundle_id: &str) -> Option<PathBuf> {
-        // LaunchServices keeps answering for a deleted bundle until it notices, and for copies on
-        // a backup disk or in the Trash, none of which count as installed. The path check comes
-        // first and touches no disk, so a copy on a mount that stopped answering is passed over
-        // without a `stat` that could hang.
-        installed_app_path(bundle_id).filter(|path| counts_as_on_this_disk(path) && path.is_dir())
-    }
-
-    fn app_exists(&self, path: &Path) -> bool {
-        path.is_dir()
-    }
-}
-
 pub(crate) fn find_app(app: &RuleApp) -> Option<PathBuf> {
-    resolve_app(app, &ThisMac)
+    find_rule_app(app)
 }
 
 pub(crate) fn app_icon(app_path: &Path) -> Option<String> {
@@ -85,11 +67,10 @@ pub(crate) fn app_choices(extensions: &[String]) -> Vec<OpenRuleAppChoice> {
         .iter()
         .map(|key| crate::macos_icons::default_app_bundle_id_for_extension(key))
         .collect();
-    let mac = ThisMac;
     let mut choices: Vec<OpenRuleAppChoice> = intersect_ids(&lists)
         .into_iter()
         .filter_map(|id| {
-            let app_path = mac.installed_bundle(&id)?;
+            let app_path = installed_app_on_this_disk(&id)?;
             let is_default = defaults
                 .iter()
                 .all(|default| default.as_deref().is_some_and(|d| d.eq_ignore_ascii_case(&id)));

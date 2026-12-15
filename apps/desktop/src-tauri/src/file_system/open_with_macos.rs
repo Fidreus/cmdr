@@ -20,7 +20,8 @@ use std::time::{Duration, Instant};
 
 use cmdr_fs::file_extension::NameKind;
 
-use crate::file_system::open_rules::platform as rules_platform;
+use crate::file_system::open_rules::RuleApp;
+use crate::file_system::open_rules::platform::resolve::{AppLocator, resolve_app};
 use crate::file_system::send_to::SEND_TO;
 use crate::file_system::send_to::lookup::Lookup;
 use crate::file_system::send_to::remember::rows_hold_a_folder;
@@ -93,12 +94,7 @@ impl OpenWithMenu {
         let (revision, entries) = SEND_TO.snapshot();
         let key = (revision, apps_changed_generation());
         let found = SEND_TO_APPS.get(key, SEND_TO_BUDGET, move || {
-            send_to_candidates(
-                entries
-                    .iter()
-                    .filter_map(|entry| rules_platform::find_app(&entry.app))
-                    .collect(),
-            )
+            send_to_candidates(entries.iter().filter_map(|entry| find_rule_app(&entry.app)).collect())
         });
         if found.is_none() {
             log::debug!(target: "send_to", "The remembered apps weren't found in {SEND_TO_BUDGET:?}; this menu goes without them");
@@ -359,6 +355,38 @@ pub fn counts_as_on_this_disk(path: &Path) -> bool {
     !path.starts_with("/Volumes") && !path.components().any(|part| part.as_os_str() == ".Trash")
 }
 
+/// This Mac as the open rules' `AppLocator`: LaunchServices for bundle ids, the filesystem for
+/// saved paths. Here, beside the LaunchServices calls it makes, so "Open with" (the remembered
+/// apps) and the open rules (`open_rules/platform/macos.rs`) share it without a module cycle.
+struct ThisMac;
+
+impl AppLocator for ThisMac {
+    fn installed_bundle(&self, bundle_id: &str) -> Option<PathBuf> {
+        installed_app_on_this_disk(bundle_id)
+    }
+
+    fn app_exists(&self, path: &Path) -> bool {
+        path.is_dir()
+    }
+}
+
+/// Where LaunchServices would launch the app with this bundle id from, when that copy is on this
+/// computer's own disk (`counts_as_on_this_disk`) and still there.
+pub fn installed_app_on_this_disk(bundle_id: &str) -> Option<PathBuf> {
+    // LaunchServices keeps answering for a deleted bundle until it notices, and for copies on a
+    // backup disk or in the Trash, none of which count as installed. The path check comes first
+    // and touches no disk, so a copy on a mount that stopped answering is passed over without a
+    // `stat` that could hang.
+    installed_app_path(bundle_id).filter(|path| counts_as_on_this_disk(path) && path.is_dir())
+}
+
+/// Where a rule's (or a remembered) app is now: the bundle id first, the saved path second
+/// (`open_rules/platform/resolve.rs`). Blocking: a lookup, and a `stat` of a saved path that can
+/// hang on a dead mount.
+pub fn find_rule_app(app: &RuleApp) -> Option<PathBuf> {
+    resolve_app(app, &ThisMac)
+}
+
 /// The app's icon as a base64 WebP data URL, for a settings row. `None` when the
 /// bundle carries no readable icon.
 ///
@@ -599,177 +627,5 @@ pub fn pick_app_via_open_panel(purpose: OpenPanelFor) -> Option<PathBuf> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::test_support::TestDir;
-
-    /// Every plain folder shares one list, whatever its name says; a package opens like a file
-    /// of its type, so it keeps its extension (`Notes.rtfd` asks what `.rtfd` files open in).
-    #[test]
-    fn a_folder_is_keyed_as_a_folder_and_a_package_by_its_extension() {
-        assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/Photos"), NameKind::Folder),
-            Some(CacheKey::Folder)
-        );
-        assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/backup.2024"), NameKind::Folder),
-            Some(CacheKey::Folder)
-        );
-        assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/Notes.RTFD"), NameKind::Package),
-            Some(CacheKey::Ext("rtfd".to_string()))
-        );
-        assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/photo.JPG"), NameKind::File),
-            Some(CacheKey::Ext("jpg".to_string()))
-        );
-        assert_eq!(
-            cache_key(Path::new("/Users/test_user_1/Makefile"), NameKind::File),
-            None
-        );
-    }
-
-    fn app(bundle_id: &str, bundle: &str, is_default: bool) -> AppCandidate {
-        AppCandidate {
-            bundle_id: bundle_id.to_string(),
-            display_name: bundle.trim_start_matches('/').trim_end_matches(".app").to_string(),
-            app_path: PathBuf::from(bundle),
-            icon: None,
-            is_default,
-        }
-    }
-
-    fn menu_of(candidates: Vec<AppCandidate>) -> OpenWithMenu {
-        OpenWithMenu {
-            choices: OpenWithChoices {
-                candidates,
-                ..OpenWithChoices::default()
-            },
-            ..OpenWithMenu::default()
-        }
-    }
-
-    fn paths<'a>(apps: impl IntoIterator<Item = &'a AppCandidate>) -> Vec<&'a Path> {
-        apps.into_iter().map(|app| app.app_path.as_path()).collect()
-    }
-
-    /// A remembered app shows once, in "Send to", whether the candidates list it by the same id
-    /// in another case or (for a bundle without one) by the same path.
-    #[test]
-    fn a_remembered_app_leaves_the_candidates() {
-        let mut menu = menu_of(vec![
-            app("com.example.finder", "/Finder.app", true),
-            app("com.example.editor", "/Editor.app", false),
-            app("com.example.viewer", "/Viewer.app", false),
-        ]);
-        menu.add_send_to(vec![
-            app("COM.EXAMPLE.EDITOR", "/Applications/Editor.app", false),
-            app("", "/Viewer.app", false),
-            app("com.example.other", "/Other.app", false),
-        ]);
-        assert_eq!(paths(menu.listed()), vec![Path::new("/Finder.app")]);
-        assert_eq!(
-            menu.choices.candidates.len(),
-            3,
-            "the rule submenu still offers every app"
-        );
-        assert_eq!(
-            paths(&menu.send_to),
-            vec![
-                Path::new("/Applications/Editor.app"),
-                Path::new("/Viewer.app"),
-                Path::new("/Other.app")
-            ]
-        );
-    }
-
-    /// The OS default moved up into "Send to" keeps its "(default)" mark, and nothing else
-    /// gains one.
-    #[test]
-    fn the_default_keeps_its_mark_in_send_to() {
-        let mut menu = menu_of(vec![
-            app("com.example.finder", "/Finder.app", true),
-            app("com.example.editor", "/Editor.app", false),
-        ]);
-        menu.add_send_to(vec![
-            app("com.example.editor", "/Editor.app", false),
-            app("com.example.finder", "/Finder.app", false),
-        ]);
-        let marks: Vec<bool> = menu.send_to.iter().map(|app| app.is_default).collect();
-        assert_eq!(marks, vec![false, true]);
-        assert!(menu.listed().is_empty());
-    }
-
-    /// Two bundles with no id are the same app only at the same path.
-    #[test]
-    fn apps_without_a_bundle_id_compare_by_path() {
-        assert!(same_app(
-            &app("", "/A.app", false),
-            &app("com.example.a", "/A.app", false)
-        ));
-        assert!(!same_app(&app("", "/A.app", false), &app("", "/B.app", false)));
-        assert!(!same_app(
-            &app("com.example.a", "/A.app", false),
-            &app("com.example.b", "/A.app", false)
-        ));
-    }
-
-    /// An `.app` folder whose `Info.plist` names the app `plist_name`.
-    fn fake_bundle(dir: &Path, folder: &str, plist_name: &str) -> PathBuf {
-        let app = dir.join(folder);
-        std::fs::create_dir_all(app.join("Contents")).expect("create the bundle's Contents folder");
-        let plist = format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleDisplayName</key><string>{plist_name}</string>
-<key>CFBundleName</key><string>{plist_name}</string>
-</dict></plist>"#
-        );
-        std::fs::write(app.join("Contents/Info.plist"), plist).expect("write the bundle's Info.plist");
-        app
-    }
-
-    /// VS Code's plist says `Code`, while Finder, Spotlight, and the Dock all say
-    /// `Visual Studio Code`. A menu row or a settings row reads like the latter.
-    #[test]
-    fn an_app_is_named_the_way_finder_shows_it() {
-        let dir = TestDir::new("app_display_name");
-        let app = fake_bundle(&dir, "Visual Studio Code.app", "Code");
-        assert_eq!(read_app_display_name(&app), "Visual Studio Code");
-    }
-
-    /// TextEdit ships with macOS, so LaunchServices always knows where it is.
-    #[test]
-    fn launchservices_finds_textedit_by_bundle_id() {
-        assert!(installed_app_path("com.apple.TextEdit").is_some_and(|path| path.is_dir()));
-    }
-
-    #[test]
-    fn a_bundle_that_is_gone_is_named_by_its_folder() {
-        assert_eq!(
-            read_app_display_name(Path::new("/nonexistent/Gone Editor.app")),
-            "Gone Editor"
-        );
-    }
-
-    #[test]
-    fn an_app_on_another_volume_or_in_the_trash_isnt_on_this_disk() {
-        assert!(counts_as_on_this_disk(Path::new(
-            "/Library/Application Support/X/Helper.app"
-        )));
-        assert!(!counts_as_on_this_disk(Path::new(
-            "/Volumes/Backup/Applications/Tool.app"
-        )));
-        assert!(!counts_as_on_this_disk(Path::new("/Users/test_user_1/.Trash/Tool.app")));
-    }
-
-    /// Finder's "Show all filename extensions" makes the display name keep `.app`.
-    #[test]
-    fn a_trailing_app_extension_is_trimmed() {
-        assert_eq!(trim_app_extension("Visual Studio Code.app"), "Visual Studio Code");
-        assert_eq!(trim_app_extension("Notes.APP"), "Notes");
-        assert_eq!(trim_app_extension("Sublime Text"), "Sublime Text");
-        assert_eq!(trim_app_extension(".app"), ".app");
-    }
-}
+#[path = "open_with_macos_test.rs"]
+mod tests;

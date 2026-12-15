@@ -13,7 +13,8 @@
 //! - `lookup.rs`: those lookups bounded in time and cached, so an app saved on a stalled mount
 //!   holds neither the menu nor Settings.
 //!
-//! An app is the open rules' [`RuleApp`], and two are the same app by `rules::same_app`.
+//! An app is the open rules' [`RuleApp`](crate::file_system::open_rules::RuleApp), and two are
+//! the same app by `rules::same_app`.
 //! `file_system/DETAILS.md` § "Send to" has the decisions.
 
 pub mod host;

@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::RuleApp;
+use crate::file_system::open_rules::RuleApp;
 
 /// What resolving asks of the Mac, behind a seam so the order is testable anywhere.
 pub trait AppLocator {

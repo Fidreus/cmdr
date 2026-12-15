@@ -6,10 +6,10 @@
 //!   (macOS 12+; older macOS gets the single default app from `URLForApplicationToOpenURL:`).
 //!   Multi-selection picks the intersection of per-row candidate lists. A folder is asked about
 //!   at its own path, so a folder, or files and folders together, get the apps that open every
-//!   one of them (#772). Results are cached per [`CacheKey`] (a file's lowercased extension, or
+//!   one of them (#772). Results are cached per `CacheKey` (a file's lowercased extension, or
 //!   "a folder") for the session and invalidated when an app launches or terminates. The
-//!   remembered "Send to" apps (`send_to/`) ride along in [`OpenWithChoices::send_to`], and
-//!   [`OpenWithChoices::add_send_to`] keeps any app out of the candidates that's already there.
+//!   remembered "Send to" apps (`send_to/`) ride along in `OpenWithMenu::send_to`, and
+//!   `OpenWithMenu::add_send_to` keeps any app out of the candidates that's already there.
 //! - **Launching** the chosen app with the full selection via
 //!   `openURLs:withApplicationAtURL:configuration:completionHandler:` (one launch, multi-URL).
 //!
@@ -126,8 +126,8 @@ mod imp;
 #[cfg(target_os = "macos")]
 pub use imp::{
     OpenPanelFor, OpenWithMenu, app_icon_data_url, apps_changed_generation, compute_open_with_menu,
-    counts_as_on_this_disk, installed_app_path, open_paths_with, pick_app_via_open_panel, read_app_display_name,
-    read_bundle_identifier, start_invalidation_observer,
+    counts_as_on_this_disk, find_rule_app, installed_app_on_this_disk, installed_app_path, open_paths_with,
+    pick_app_via_open_panel, read_app_display_name, read_bundle_identifier, start_invalidation_observer,
 };
 
 #[cfg(target_os = "windows")]
