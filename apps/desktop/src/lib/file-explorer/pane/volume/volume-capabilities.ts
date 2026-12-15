@@ -64,7 +64,12 @@ import { isVirtualGitPath, virtualGitBoundaryIndex } from '../../git/path-detect
 import { isVirtualResticPath, resticViewComponentIndex } from '../../restic/path-detection'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
 import { isPlainFilesystemPath } from '#lib/path/canonical.js'
-import { archiveBoundaryIndex, isWritableArchiveName, pathInsideArchive } from './archive-paths'
+import {
+  archiveBoundaryIndex,
+  hasSupportedArchiveExtension,
+  isWritableArchiveName,
+  pathInsideArchive,
+} from './archive-paths'
 import { isShareListLocation } from '#lib/servers/share-list-path.js'
 
 /**
