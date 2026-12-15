@@ -205,25 +205,50 @@ async fn tools_list_omits_the_tool_search_pair_and_a_call_refuses() {
     }
 }
 
-/// The SDK reads a `tools/call` it can't parse as a method it doesn't know.
+/// The SDK checks a `tools/call`'s params before our handler sees it: one it can't parse gets an
+/// in-band `-32602` naming the method, with the parse failure in `data.detail`.
 #[tokio::test(flavor = "current_thread")]
-async fn a_call_missing_what_it_needs_is_method_not_found() {
+async fn a_tool_call_missing_what_it_needs_is_invalid_params() {
+    let _token_guard = TOKEN_TEST_LOCK.lock().await;
+    let app = app_with_stores();
+    let server = TestServer::start(&app).await;
+
+    for body in [
+        json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"arguments":{}}}),
+        json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"image_facts","arguments":3}}),
+    ] {
+        let reply = server.call(body.clone()).await;
+        assert_eq!(reply["id"], json!(1), "{body}");
+        assert_eq!(reply["error"]["code"], json!(INVALID_PARAMS), "{body}");
+        assert_eq!(
+            reply["error"]["message"],
+            json!("invalid parameters for tools/call"),
+            "{body}"
+        );
+        assert!(reply["error"]["data"]["detail"].is_string(), "{body}: {reply}");
+    }
+
+    // The 2026-07-28 path keeps it in-band, since the request's `_meta` is well formed.
+    let on_the_latest_revision = latest_revision_request(&server, "tools/call", None, json!({"arguments":{}}))
+        .send()
+        .await
+        .expect("the request should complete");
+    assert_eq!(on_the_latest_revision.status(), 200);
+    let reply: Value = on_the_latest_revision.json().await.expect("the reply is JSON");
+    assert_eq!(reply["error"]["code"], json!(INVALID_PARAMS));
+}
+
+/// The SDK reads any other request it can't parse as a method it doesn't know.
+#[tokio::test(flavor = "current_thread")]
+async fn a_request_missing_what_it_needs_is_method_not_found() {
     let _token_guard = TOKEN_TEST_LOCK.lock().await;
     let app = app_with_stores();
     let server = TestServer::start(&app).await;
 
     for (body, method) in [
         (
-            json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"arguments":{}}}),
-            "tools/call",
-        ),
-        (
             json!({"jsonrpc":"2.0","id":1,"method":"resources/read","params":{}}),
             "resources/read",
-        ),
-        (
-            json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"image_facts","arguments":3}}),
-            "tools/call",
         ),
         // Every real client sends both of the fields this leaves out.
         (
@@ -238,7 +263,7 @@ async fn a_call_missing_what_it_needs_is_method_not_found() {
     }
 
     // The 2026-07-28 path makes the same answer an HTTP 404.
-    let on_the_latest_revision = latest_revision_request(&server, "tools/call", None, json!({"arguments":{}}))
+    let on_the_latest_revision = latest_revision_request(&server, "resources/read", None, json!({}))
         .send()
         .await
         .expect("the request should complete");

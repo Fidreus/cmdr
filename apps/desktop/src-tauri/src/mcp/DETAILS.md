@@ -73,7 +73,8 @@ Directory module split by test category. Tool, resource, and store tests live wi
 What `rmcp` answers on its own, each with a cell in `transport_sdk_answers.rs`:
 
 - Malformed JSON, a wrong `jsonrpc`, `id: null` or a float, and an envelope with no `method` get a 400 carrying a JSON-RPC error (-32700 for a body that isn't JSON, -32600 otherwise), with a valid token (verified on rmcp 3.12.0, `tests/transport_sdk_answers.rs`, 2026-12-01). A bad token is answered first: in-band when an `id` can be read, else 403.
-- `tools/call` with no `name` or non-object `arguments`, `resources/read` with no `uri`, and `initialize` with no `capabilities` or `clientInfo` get `-32601` with the method as the message, since the SDK can't parse them as what they name. On the 2026 path `-32601` is HTTP 404.
+- `tools/call` with no `name` or non-object `arguments` gets `-32602` "invalid parameters for tools/call", with the parse failure in `data.detail`: the SDK validates its params before our handler sees it, and on the 2026 path it stays in-band at HTTP 200 (verified on rmcp 3.13.0, `transport_sdk_answers.rs`, 2026-12-16).
+- `resources/read` with no `uri` and `initialize` with no `capabilities` or `clientInfo` get `-32601` with the method as the message, since the SDK can't parse them as what they name. On the 2026 path `-32601` is HTTP 404.
 - A `Host` outside the loopback names gets 403, and an unknown `MCP-Protocol-Version` gets 400.
 - A successful tool reply also carries `isError: false`.
 
