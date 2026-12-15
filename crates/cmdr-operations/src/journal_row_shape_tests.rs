@@ -469,7 +469,14 @@ fn a_trash_with_no_known_landing_is_not_rollbackable() {
     let src = root.join("gone.txt");
 
     let st = state(&engine);
-    journal::open_local_op(st.scope(), "op", OpKind::Trash, Initiator::User, 1, None);
+    journal::open_local_op(
+        st.scope(),
+        &OperationId::from_wire("op"),
+        OpKind::Trash,
+        Initiator::User,
+        1,
+        None,
+    );
     journal::record_trashed(st.scope(), EntryType::File, &src, None, Some(1), None);
     journal::finalize_op(st.scope(), OpKind::Trash, ExecutionStatus::Done);
 
