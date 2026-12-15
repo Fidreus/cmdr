@@ -26,7 +26,8 @@ Full product and design values: `docs/design-principles.md`. The highest-level o
 3. **Delightful UX**, not just functional: thoughtful phrasing, real dark/light modes, OS-native everything, respect the
    system font, theme, and `prefers-reduced-motion`.
 4. **Humans to humans**: AI builds the internals (code); anything meeting human eyes (UI, copy, images, human docs) is
-   made or closely reviewed by a human. (Caveat: we'll human-review _translations_ much later. This is OK.)
+   made or closely reviewed by a human; lead agents may approve UI copy following `docs/style-guide.md`. Translations
+   get human review later.
 5. **Respect the user's resources**: minimize CPU, memory, and disk thrash.
 6. **Elegance above all**: clean architecture over hacks; we're here for the long run.
 
@@ -142,7 +143,7 @@ Writing them:
 - ❌ Never add a dep without `cargo deny check` and the registry's latest version (not training data). Cargo refuses
   crates under three days; `smb2` / `mtp-rs` override it (`docs/guides/update-dependencies.md`).
 - After bumping npm deps, run `pnpm dedupe`. Without it, nested transitive deps stay pinned to old versions and cause
-  false-positive failures (stylelint misparsing Svelte styles, Playwright version skew).
+  false-positive failures (stylelint, Playwright skew).
 
 ## Checker script
 
