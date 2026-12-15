@@ -46,9 +46,10 @@ Anything else in production, including employment, contract work, and business a
   (`product-facts.md`). If a Pro plan ships (`pricing.md`), a license bought before it keeps AI with the buyer's own key
   or the on-device model for the length of the update window; only the hosted allowance is Pro-only.
 - **One year of updates**, then the last entitled version stays theirs forever, renewal or not. Nothing enforces the
-  window yet (the updater ignores the license). ❌ When it's built, exempt the grandfathered licenses: the two
-  hand-issued ones (`manual-B435V8UCPQRJ`, `manual-DZ36G6MUPNR6`) get updates forever, because their email promised
-  "valid forever, with no renewal" (David's call, 2026-12-15; each ledger note says so).
+  window yet (the updater ignores the license). ❌ When it's built, exempt every hand-issued license
+  (`source = 'manual'`) issued before 2026-12-15: those get updates forever, because their email promised "valid
+  forever, with no renewal" (David's call, 2026-12-15; each one's ledger note says so). Purchases with that same email
+  are held to the year: the pricing page and terms told them before they paid.
 - A 30-day, no-questions-asked refund (`apps/website/src/pages/refund.astro`).
 - Paddle is the merchant of record, so the invoice comes from Paddle and VAT/sales tax is handled there. EU business
   buyers with a VAT number are reverse-charged. The checkout collects a company name and email up front so the invoice
