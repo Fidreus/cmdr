@@ -94,7 +94,9 @@ that file, answer differently per server, and neither answer says "file":
   by the Docker cell, 2026-09-30). Those read as "already there" and "parent missing".
 - Apache `mod_dav` answers **400 to everything addressed under a file**, a PROPFIND included, and to the file's own name
   when the URL carries the trailing slash a collection takes, which is how `mkcol` spells it (verified on httpd 2.4.68,
-  same way, same date). That is an unclassified `IoError`.
+  same way, same date). That is an unclassified `IoError`. From 2.4.72 a MKCOL there answers **404** instead (400 on
+  2.4.71, 404 on 2.4.72, `curl` against both fixture images, 2026-12-15), which reads as `NotFound` on a name that IS
+  taken, so the walk looks at the failed level itself too.
 
 So `create_directory_all` asks: `MakesDirectories::leads_to` is one `Depth: 0` PROPFIND, sent only after a MKCOL was
 refused, and the shared walk turns a non-collection at or above the failed level into `NotADirectory(path)`. The walk

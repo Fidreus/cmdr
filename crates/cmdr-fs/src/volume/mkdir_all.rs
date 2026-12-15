@@ -30,9 +30,10 @@
 //! - An ancestor that answers `AlreadyExists` costs none. If it isn't a folder
 //!   the level below it fails, and the look happens then.
 //! - A create that fails unclassified (or as `NotFound`, mid-walk) looks upward
-//!   from the failed level for the nearest thing that exists. Apache answers 400
-//!   to everything addressed under a file, the question included, which is why an
-//!   unclassified answer to the look means "keep going up".
+//!   from the failed level (itself included) for the nearest thing that exists.
+//!   Apache 2.4.71 answers 400 to everything addressed under a file, the question
+//!   included, which is why an unclassified answer to the look means "keep going
+//!   up"; 2.4.72 answers 404 to a create there AND at the file's own name.
 //!
 //! ## A link to a folder is a folder
 //!
@@ -211,9 +212,12 @@ async fn blamed_on_what_is_in_the_way(
     if !matches!(e, VolumeError::NotFound(_) | VolumeError::IoError { .. }) {
         return e;
     }
-    // `NotFound` already says nothing is at the failed level itself.
-    let first = usize::from(matches!(e, VolumeError::NotFound(_)));
-    for (_, level) in levels.iter().skip(first) {
+    // ❗ The failed level itself is looked at too, even after `NotFound`: Apache
+    // 2.4.72 answers 404 to a MKCOL addressed as a folder at a FILE's own name
+    // (2.4.71 answered 400), so `NotFound` there doesn't mean nothing is there
+    // (verified on httpd 2.4.71 vs 2.4.72, curl against the WebDAV fixture,
+    // 2026-12-15). One extra look, on a failure path only.
+    for (_, level) in levels {
         match maker.leads_to(level).await {
             Ok(LeadsTo::NotADirectory) => return VolumeError::NotADirectory(level.clone()),
             // Nothing here, or a server that can't even address the name, which

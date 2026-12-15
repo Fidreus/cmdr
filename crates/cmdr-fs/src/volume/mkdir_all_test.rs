@@ -28,6 +28,7 @@ struct FakeServer {
     asked: Mutex<Vec<String>>,
     refuses: Option<Refusal>,
     bad_request_under_a_file: bool,
+    not_found_at_or_under_a_file: bool,
 }
 
 impl FakeServer {
@@ -39,6 +40,7 @@ impl FakeServer {
             asked: Mutex::new(Vec::new()),
             refuses: None,
             bad_request_under_a_file: false,
+            not_found_at_or_under_a_file: false,
         }
     }
 
@@ -51,6 +53,15 @@ impl FakeServer {
     /// stat alike, answers 400, which no status table can classify.
     fn answering_bad_request_under_a_file(mut self) -> Self {
         self.bad_request_under_a_file = true;
+        self
+    }
+
+    /// Apache 2.4.72 `mod_dav`: a create addressed as a collection (trailing
+    /// slash) at a file's own name, or anywhere under one, answers 404, so a
+    /// TAKEN name reads as `NotFound`. 2.4.71 answered 400. A stat on the file
+    /// itself still finds it.
+    fn answering_not_found_at_or_under_a_file(mut self) -> Self {
+        self.not_found_at_or_under_a_file = true;
         self
     }
 
@@ -91,6 +102,9 @@ impl MakesDirectories for FakeServer {
             }
             if self.bad_request_under_a_file && self.is_under_a_file(remote) {
                 return Err(bad_request());
+            }
+            if self.not_found_at_or_under_a_file && (self.files.contains(remote) || self.is_under_a_file(remote)) {
+                return Err(VolumeError::NotFound(remote.to_string()));
             }
             let mut existing = self.existing.lock_ignore_poison();
             if existing.contains(remote) || self.files.contains(remote) {
@@ -229,6 +243,27 @@ async fn a_server_that_cannot_address_anything_under_a_file_still_has_the_file_n
 
         assert!(
             matches!(&outcome, Err(VolumeError::NotADirectory(path)) if path == "/a/b"),
+            "create_directory_all({asked}) got {outcome:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_server_that_answers_not_found_for_a_file_addressed_as_a_folder_still_has_the_file_named() {
+    // Apache 2.4.72 answers 404 to a MKCOL on a file's own name (the folder's
+    // trailing slash makes it a different resource), so even the failed level
+    // itself has to be looked at: `NotFound` there doesn't mean nothing is there.
+    for (asked, in_the_way) in [("/a/b", "/a/b"), ("/a/b/c", "/a/b"), ("/a/b/c/d", "/a/b")] {
+        let server = FakeServer::new(&["/a"])
+            .with_file("/a/b")
+            .answering_not_found_at_or_under_a_file();
+
+        let outcome = create_directory_all_at(&server, AppPath::from_normalized(asked).expect("a canonical literal"))
+            .await
+            .map(|made| made.leaf);
+
+        assert!(
+            matches!(&outcome, Err(VolumeError::NotADirectory(path)) if path == in_the_way),
             "create_directory_all({asked}) got {outcome:?}"
         );
     }
