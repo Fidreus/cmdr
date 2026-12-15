@@ -34,7 +34,7 @@
         {
             id: 'sync-online-only-light',
             caption: 'sync-online-only-light',
-            usage: 'The online-only badge in light mode: the same light-blue fill with a deeper outline (#0891d1, about 3.5:1 on white), so it keeps its look and still reads on a white document icon.',
+            usage: 'The online-only badge in light mode: one solid, slightly deeper light blue (#38bdf8, fill and outline alike), so it still reads as light blue and holds its shape on a white document icon.',
         },
         {
             id: 'cloud-drive',

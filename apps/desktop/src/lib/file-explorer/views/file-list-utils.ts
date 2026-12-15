@@ -50,8 +50,8 @@ export function getSyncIconPath(status: SyncStatus | undefined): string | undefi
 
 /**
  * The light-mode twin of `getSyncIconPath`, for the badges whose dark-mode colors lack contrast on a
- * light row or a white document icon. Only "only in the cloud" has one: the same light-blue fill with a
- * deeper outline (about 3.5:1 on white, so it reads at 10px), shown through a `<picture>` source.
+ * light row or a white document icon. Only "only in the cloud" has one: one solid, slightly deeper light blue
+ * (`#38bdf8`, fill and outline alike), shown through a `<picture>` source.
  */
 export function getSyncIconLightPath(status: SyncStatus | undefined): string | undefined {
   return status === 'online_only' ? asset('icons/sync-online-only-light.svg') : undefined
