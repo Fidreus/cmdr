@@ -45,6 +45,31 @@ pub(crate) fn format_of(file_name: &str) -> Option<Format> {
     Some(format)
 }
 
+/// What a file is, by its name: the split a caller needs to treat photos,
+/// videos, and music apart (an archive's photo dates read photos and videos).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaKind {
+    /// A still image: EXIF.
+    Photo,
+    /// A movie: a capture date in its container.
+    Video,
+    /// Music or another sound: tags.
+    Audio,
+}
+
+/// The kind of media `file_name` names by its extension, in any case, or `None`
+/// for a name [`is_media_name`](crate::is_media_name) doesn't count.
+pub fn media_kind(file_name: &str) -> Option<MediaKind> {
+    Some(match format_of(file_name)? {
+        Format::Photo => MediaKind::Photo,
+        Format::Audio => MediaKind::Audio,
+        Format::Mp4Video => MediaKind::Video,
+        // Matroska's audio-only twin shares the container.
+        Format::Matroska if file_name.to_ascii_lowercase().ends_with(".mka") => MediaKind::Audio,
+        Format::Matroska => MediaKind::Video,
+    })
+}
+
 /// Every field `file_name`'s bytes in `reader` carry. Dispatches by extension
 /// (`is_media_name`'s list): photos to our EXIF walks, audio to `lofty`, MP4/MOV
 /// to our box walk then `lofty`, MKV/WebM to our EBML walk. A field the file

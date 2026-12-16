@@ -9,9 +9,9 @@ use std::sync::atomic::AtomicBool;
 
 // `::exif` is the crate; a bare `exif` here is the sibling module the glob import brings in.
 use ::exif::experimental::Writer;
-use ::exif::{Exif, Field, In, Rational, Tag, Value};
+use ::exif::{Field, In, Rational, Tag, Value};
 
-use super::exif::exif_facts;
+use super::exif::{ExifField, ExifFields, exif_facts};
 use super::tests::assert_text_only;
 use super::*;
 use crate::file_system::volume::manager::get_volume_manager;
@@ -57,8 +57,11 @@ fn exif_blob(fields: &[Field]) -> Vec<u8> {
     buf.into_inner()
 }
 
-fn parse(blob: Vec<u8>) -> Exif {
-    ::exif::Reader::new().read_raw(blob).unwrap()
+/// `fields` as a camera would embed them in a JPEG, read by the one EXIF reader
+/// (`cmdr_media_meta::read_photo`) and shaped.
+fn shaped(fields: &[Field]) -> Option<ExifFacts> {
+    let facts = cmdr_media_meta::read_photo(&mut std::io::Cursor::new(jpeg_with_exif(fields))).unwrap();
+    exif_facts(&facts)
 }
 
 /// Every field the shaper reads, shot at 59° 20' 45.31" N, 18° 3' 55.2" E.
@@ -126,7 +129,7 @@ fn image_of(row: &FileRow) -> &ImageContent {
 
 #[test]
 fn every_field_is_shaped_and_spoken() {
-    let facts = exif_facts(&parse(exif_blob(&full_shot("N", "E")))).expect("a full block has facts");
+    let facts = shaped(&full_shot("N", "E")).expect("a full block has facts");
     assert_eq!(
         facts.date_taken.as_deref(),
         Some("2026:08:29 18:42:07"),
@@ -153,7 +156,7 @@ fn every_field_is_shaped_and_spoken() {
 
 #[test]
 fn gps_south_and_west_are_negative() {
-    let facts = exif_facts(&parse(exif_blob(&full_shot("S", "W")))).unwrap();
+    let facts = shaped(&full_shot("S", "W")).unwrap();
     let gps = facts.gps.unwrap();
     assert_eq!(gps.latitude.get(), -59.345919);
     assert_eq!(gps.longitude.get(), -18.065333);
@@ -161,53 +164,109 @@ fn gps_south_and_west_are_negative() {
 
 #[test]
 fn date_taken_falls_back_to_date_time_and_a_blank_date_is_absent() {
-    let facts = exif_facts(&parse(exif_blob(&[ascii(Tag::DateTime, "2026:08:30 10:00:00")]))).unwrap();
+    let facts = shaped(&[ascii(Tag::DateTime, "2026:08:30 10:00:00")]).unwrap();
     assert_eq!(facts.date_taken.as_deref(), Some("2026:08:30 10:00:00"));
 
     // The spec's "unknown" spelling: spaces where the digits go.
-    let blank = exif_facts(&parse(exif_blob(&[
+    let blank = shaped(&[
         ascii(Tag::DateTimeOriginal, "    :  :     :  :  "),
         ascii(Tag::Make, "Canon"),
-    ])))
+    ])
     .unwrap();
     assert_eq!(blank.date_taken, None);
 }
 
 #[test]
 fn a_lone_coordinate_or_a_zero_denominator_gives_no_gps() {
-    let lone = exif_facts(&parse(exif_blob(&[
+    let lone = shaped(&[
         ascii(Tag::Make, "Canon"),
         ascii(Tag::GPSLatitudeRef, "N"),
         rational(Tag::GPSLatitude, &[(59, 1), (20, 1), (0, 1)]),
-    ])))
+    ])
     .unwrap();
     assert_eq!(lone.gps, None, "a latitude without a longitude is not a place");
 
-    let broken = exif_facts(&parse(exif_blob(&[
+    let broken = shaped(&[
         ascii(Tag::Make, "Canon"),
         ascii(Tag::GPSLatitudeRef, "N"),
         rational(Tag::GPSLatitude, &[(59, 1), (20, 0), (0, 1)]),
         ascii(Tag::GPSLongitudeRef, "E"),
         rational(Tag::GPSLongitude, &[(18, 1), (3, 1), (0, 1)]),
-    ])))
+    ])
     .unwrap();
     assert_eq!(broken.gps, None, "a zero denominator is not a coordinate");
 }
 
 #[test]
 fn an_orientation_outside_the_table_is_absent() {
-    let facts = exif_facts(&parse(exif_blob(&[
-        ascii(Tag::Make, "Canon"),
-        short(Tag::Orientation, 9),
-    ])))
-    .unwrap();
+    let facts = shaped(&[ascii(Tag::Make, "Canon"), short(Tag::Orientation, 9)]).unwrap();
     assert_eq!(facts.orientation, None);
 }
 
 #[test]
 fn a_block_with_none_of_the_fields_is_no_facts() {
-    let facts = exif_facts(&parse(exif_blob(&[ascii(Tag::ImageDescription, "a picture")])));
+    let facts = shaped(&[ascii(Tag::ImageDescription, "a picture")]);
     assert_eq!(facts, None, "an empty struct would only cost tokens");
+}
+
+#[test]
+fn date_taken_falls_back_to_date_time_digitized_before_date_time() {
+    let facts = shaped(&[
+        ascii(Tag::DateTimeDigitized, "2026:08:29 18:42:08"),
+        ascii(Tag::DateTime, "2026:08:30 10:00:00"),
+    ])
+    .unwrap();
+    assert_eq!(facts.date_taken.as_deref(), Some("2026:08:29 18:42:08"));
+}
+
+#[test]
+fn a_phone_focal_length_keeps_its_decimals() {
+    let facts = shaped(&[rational(Tag::FocalLength, &[(6765, 1000)])]).unwrap();
+    assert_eq!(facts.focal_length.as_deref(), Some("6.765 mm"));
+}
+
+#[test]
+fn fields_keep_only_the_keys_named_and_nothing_left_is_no_facts() {
+    let full = shaped(&full_shot("N", "E")).unwrap();
+    let dated = ExifFields::of([ExifField::DateTaken]).keep(full.clone()).unwrap();
+    assert_eq!(dated.date_taken.as_deref(), Some("2026:08:29 18:42:07"));
+    assert_eq!((dated.camera_make.as_deref(), dated.gps.as_ref()), (None, None));
+
+    let without_gps = ExifFields::of(ExifField::ALL.into_iter().filter(|f| *f != ExifField::Gps))
+        .keep(full.clone())
+        .unwrap();
+    assert_eq!(without_gps.gps, None);
+    assert_eq!(without_gps.lens.as_deref(), Some("RF50mm F1.8 STM"));
+
+    let lensless = shaped(&[ascii(Tag::Make, "Canon")]).unwrap();
+    assert_eq!(
+        ExifFields::of([ExifField::Lens]).keep(lensless),
+        None,
+        "an empty object only costs tokens"
+    );
+}
+
+#[test]
+fn an_image_row_keeps_only_the_fields_the_call_named() {
+    let dir = TestDir::new("inspect_exif_fields");
+    let jpeg = write_bytes(&dir, "shot.jpg", &jpeg_with_exif(&full_shot("N", "E")));
+    let ask = Ask {
+        text: TextAsk::Window(WindowOpts::default()),
+        media: MediaAsk {
+            fields: Some(ExifFields::of([ExifField::DateTaken, ExifField::CameraModel])),
+            photo_dates: false,
+        },
+    };
+    let row = inspect_path_asking(
+        &crate::test_support::native_app_path(&jpeg).wire(),
+        &ask,
+        &AtomicBool::new(false),
+    );
+    let json = serde_json::to_value(&row).unwrap();
+    let exif = json["content"]["exif"].as_object().expect("the named keys are there");
+    let mut keys: Vec<&str> = exif.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(keys, ["cameraModel", "dateTaken"]);
 }
 
 // ── The container path ────────────────────────────────────────────────────────
@@ -290,7 +349,7 @@ fn an_image_inside_a_zip_carries_its_exif() {
     };
     let row = inspect_path_with(
         &crate::test_support::native_app_path(zip.join("shot.jpg")).wire(),
-        &TextAsk::Window(WindowOpts::default()),
+        &Ask::from(TextAsk::Window(WindowOpts::default())),
         &AtomicBool::new(false),
         &extract,
     );

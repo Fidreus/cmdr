@@ -99,7 +99,7 @@ fn inspect_extracting_to(path: &Path, extract_dir: &Path, cap: u64) -> FileRow {
     };
     inspect_path_with(
         &crate::test_support::native_app_path(path).wire(),
-        &TextAsk::Window(WindowOpts::default()),
+        &Ask::from(TextAsk::Window(WindowOpts::default())),
         &AtomicBool::new(false),
         &extract,
     )

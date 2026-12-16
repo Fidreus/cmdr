@@ -105,6 +105,17 @@ pub struct MediaFacts {
     pub height: Option<i64>,
     /// The EXIF orientation, 1–8.
     pub orientation: Option<i64>,
+    /// The exposure time in seconds, as the camera wrote it (`1/250`). Never a
+    /// placeholder; the agent's `inspect_file` speaks it.
+    pub exposure_time: Option<Ratio>,
+    /// The f-number, as the camera wrote it (`28/10` for f/2.8).
+    pub f_number: Option<Ratio>,
+    /// The focal length in millimeters, unrounded (`6765/1000`); `focal_mm` is
+    /// its whole-millimeter twin.
+    pub focal_length: Option<Ratio>,
+    /// Where it was taken. The sensitive one: a home address in two numbers, so
+    /// a caller that shows it to anyone decides that on purpose.
+    pub gps: Option<GpsPosition>,
     /// The title.
     pub title: Option<String>,
     /// The artist.
@@ -123,6 +134,26 @@ pub struct MediaFacts {
     pub disc: Option<i64>,
     /// The release year.
     pub year: Option<i64>,
+}
+
+/// An EXIF rational as written: never zero, never over a zero denominator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ratio {
+    /// The numerator.
+    pub num: u32,
+    /// The denominator.
+    pub denom: u32,
+}
+
+/// A position in whole micro-degrees, WGS 84 as EXIF has it, north and east
+/// positive: six decimals (about 11 cm), which is what the rationals carry, held
+/// as integers so the facts stay `Eq`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GpsPosition {
+    /// Latitude × 10⁶, within ±90°.
+    pub latitude_e6: i64,
+    /// Longitude × 10⁶, within ±180°.
+    pub longitude_e6: i64,
 }
 
 /// Why a file's facts couldn't be read.

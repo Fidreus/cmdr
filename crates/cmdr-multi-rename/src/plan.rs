@@ -359,6 +359,8 @@ fn example_media(taken: Option<DateTime>) -> MediaFacts {
         track: Some(3),
         disc: Some(1),
         year: Some(2001),
+        // No placeholder reads exposure, aperture, the unrounded focal length, or GPS.
+        ..MediaFacts::default()
     }
 }
 

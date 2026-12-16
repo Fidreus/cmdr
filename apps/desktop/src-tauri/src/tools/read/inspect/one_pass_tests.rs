@@ -64,7 +64,12 @@ fn counting_inspect(dir: PathBuf, extracts: Arc<AtomicUsize>) -> InspectFn {
             }
             Ok(made)
         };
-        inspect_path_with(path, &TextAsk::Window(WindowOpts::default()), cancel, &extract)
+        inspect_path_with(
+            path,
+            &Ask::from(TextAsk::Window(WindowOpts::default())),
+            cancel,
+            &extract,
+        )
     })
 }
 
@@ -82,7 +87,13 @@ fn counting_passes(paths: &[String], dir: PathBuf, opens: Arc<AtomicUsize>) -> P
                 temp_dir: dir.clone(),
                 cap: PREVIEW_CAP_BYTES,
             };
-            run_pass(paths, &TextAsk::Window(WindowOpts::default()), cancel, deliver, &seams);
+            run_pass(
+                paths,
+                &Ask::from(TextAsk::Window(WindowOpts::default())),
+                cancel,
+                deliver,
+                &seams,
+            );
         }),
     }
 }

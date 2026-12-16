@@ -11,12 +11,14 @@
 //!   matching lines take the window's place (`find.rs`), found with the viewer's search.
 //! - **image**: format and dimensions from the header, the camera's EXIF (date taken,
 //!   make and model, lens, exposure, orientation, GPS) when the container carries one
-//!   (`exif.rs`), and a pointer to `image_facts` for what's IN the picture. Image BYTES
-//!   never cross (the DTO is text-only).
+//!   (`exif.rs`, through `cmdr_media_meta`'s one EXIF reader), cut to the keys `fields`
+//!   names, and a pointer to `image_facts` for what's IN the picture. Image BYTES never
+//!   cross (the DTO is text-only).
 //! - **archive**: the immediate children of a `.zip` / tar / 7z, or of a directory inside
 //!   one, listed through the same volume routing the pane browses with; a FILE inside an
 //!   archive is extracted to the viewer's bounded temp and read as its own kind
-//!   (`archive.rs`).
+//!   (`archive.rs`). With `photoDates`, when every photo and video under it was taken, from
+//!   names and from a bounded prefix of each photo's bytes (`photo_dates.rs`).
 //! - **pdf**: the header version, the exact page count, title and author, and the text of
 //!   a page range (`pageStart` + `maxPages`, default three), or with `find` the matching
 //!   lines with their page (`pdf.rs`). A scan says `hasTextLayer: false`; an encrypted or
@@ -57,9 +59,13 @@ mod git_snapshot_tests;
 mod one_pass;
 #[cfg(test)]
 mod one_pass_tests;
+mod params;
 mod pdf;
 #[cfg(test)]
 mod pdf_tests;
+mod photo_dates;
+#[cfg(test)]
+mod photo_dates_tests;
 mod place;
 #[cfg(test)]
 mod restic_snapshot_tests;
@@ -90,7 +96,7 @@ use crate::file_viewer::content_kind::{
 use crate::file_viewer::encoding::detect_from_head;
 use crate::file_viewer::materialize::{MaterializedFile, extract_if_routed_for_inspect, materialize_for_inspect};
 use crate::file_viewer::media::read_image_dimensions;
-use crate::file_viewer::{ArchiveFailureKind, Matcher, ViewerError};
+use crate::file_viewer::{ArchiveFailureKind, ViewerError};
 use crate::search::{format_local_date, format_local_datetime, format_size};
 use crate::security_log::ContentTool;
 use crate::tools::sensitive::{self, GateStop, PROTECTED_NOTE, Protected};
@@ -98,11 +104,14 @@ use crate::tools::{ToolError, ToolResult, fit_to_result_budget, is_virtual_path}
 
 pub use archive::{ArchiveContent, ArchiveEntry};
 use archive::{ExtractFn, Routed};
+use exif::ExifFields;
 pub use exif::{Degrees, ExifFacts, GpsCoordinates, Orientation};
 pub use find::{FindHits, FindLine};
-use find::{find_schema, parse_find};
-use pdf::{DEFAULT_MAX_PAGES, MAX_MAX_PAGES};
+pub use params::inspect_file_schema;
+pub(crate) use params::{Ask, MediaAsk, TextAsk, WindowOpts};
+use params::{Params, parse_params};
 pub use pdf::{PdfContent, PdfPage, PdfTextUnavailable, PdfWindow};
+pub use photo_dates::{DateSource, DayCount, PhotoDates, PhotoEntry, StopReason, Stopped, Unread};
 pub use place::InspectRow;
 use place::{PlacedRows, needs_facts, place_rows, registry_owner};
 use runner::{InspectFn, RunnerConfig};
@@ -324,146 +333,6 @@ pub enum InspectResult {
     },
 }
 
-// ── Params ────────────────────────────────────────────────────────────────────
-
-pub fn inspect_file_schema() -> Value {
-    serde_json::json!({
-        "type": "object",
-        "properties": {
-            "paths": {
-                "type": "array",
-                "items": { "type": "string" },
-                "description": "Absolute file paths (~ ok), at most 200; check returned, total, truncated, and unanswered."
-            },
-            "startLine": {
-                "type": "integer", "minimum": 1,
-                "description": "Text: first window line (1-based, default 1)."
-            },
-            "maxLines": {
-                "type": "integer", "minimum": 1, "maximum": MAX_MAX_LINES,
-                "description": "Text: window lines (default 200)."
-            },
-            "find": find_schema(),
-            "pageStart": {
-                "type": "integer", "minimum": 1,
-                "description": "PDF: first page to read (default 1)."
-            },
-            "maxPages": {
-                "type": "integer", "minimum": 1, "maximum": MAX_MAX_PAGES,
-                "description": "PDF: pages to read (default 3)."
-            }
-        },
-        "required": ["paths"],
-        "additionalProperties": false
-    })
-}
-
-/// Which lines a text row's window covers, and which pages a PDF row's. Copied into every
-/// path's read; a text file ignores the page half and a PDF the line half.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct WindowOpts {
-    /// 1-based.
-    pub start_line: usize,
-    pub max_lines: usize,
-    /// 1-based.
-    pub page_start: usize,
-    pub max_pages: usize,
-}
-
-impl Default for WindowOpts {
-    /// The window the tool reads when the caller says nothing.
-    fn default() -> Self {
-        Self {
-            start_line: 1,
-            max_lines: DEFAULT_MAX_LINES,
-            page_start: 1,
-            max_pages: DEFAULT_MAX_PAGES,
-        }
-    }
-}
-
-/// What every text and PDF row in the call carries: its window, or the lines matching
-/// `find`.
-#[derive(Debug, Clone)]
-pub(crate) enum TextAsk {
-    Window(WindowOpts),
-    /// One matcher for the whole call, shared by every path, as the viewer builds one per
-    /// search: the regex compiles once.
-    Find(Arc<Matcher>),
-}
-
-#[derive(Debug)]
-struct Params {
-    paths: Vec<String>,
-    ask: TextAsk,
-}
-
-fn parse_params(params: &Value) -> Result<Params, ToolError> {
-    let raw = params
-        .get("paths")
-        .and_then(|v| v.as_array())
-        .ok_or_else(|| ToolError::invalid_params("Missing 'paths' parameter (an array of absolute file paths)"))?;
-    if raw.is_empty() {
-        return Err(ToolError::invalid_params("'paths' must list at least one file"));
-    }
-    if raw.len() > MAX_PATHS {
-        return Err(ToolError::invalid_params(format!(
-            "'paths' holds {} files, more than the {MAX_PATHS} this answers at once. Ask about them in batches.",
-            raw.len()
-        )));
-    }
-    let paths = raw
-        .iter()
-        .map(|v| {
-            v.as_str()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(super::expand_tilde)
-                .ok_or_else(|| ToolError::invalid_params("Every entry in 'paths' must be a non-empty file path"))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let start_line =
-        match params.get("startLine") {
-            None | Some(Value::Null) => 1,
-            Some(v) => v.as_u64().filter(|n| *n >= 1).map(|n| n as usize).ok_or_else(|| {
-                ToolError::invalid_params("'startLine' must be a positive integer (lines are 1-based)")
-            })?,
-        };
-    let max_lines = match params.get("maxLines") {
-        None | Some(Value::Null) => DEFAULT_MAX_LINES,
-        Some(v) => v
-            .as_u64()
-            .filter(|n| *n >= 1)
-            .map(|n| (n as usize).min(MAX_MAX_LINES))
-            .ok_or_else(|| ToolError::invalid_params("'maxLines' must be a positive integer"))?,
-    };
-    let page_start =
-        match params.get("pageStart") {
-            None | Some(Value::Null) => 1,
-            Some(v) => v.as_u64().filter(|n| *n >= 1).map(|n| n as usize).ok_or_else(|| {
-                ToolError::invalid_params("'pageStart' must be a positive integer (pages are 1-based)")
-            })?,
-        };
-    let max_pages = match params.get("maxPages") {
-        None | Some(Value::Null) => DEFAULT_MAX_PAGES,
-        Some(v) => v
-            .as_u64()
-            .filter(|n| *n >= 1)
-            .map(|n| (n as usize).min(MAX_MAX_PAGES))
-            .ok_or_else(|| ToolError::invalid_params("'maxPages' must be a positive integer"))?,
-    };
-    let ask = match parse_find(params)? {
-        Some(matcher) => TextAsk::Find(matcher),
-        None => TextAsk::Window(WindowOpts {
-            start_line,
-            max_lines,
-            page_start,
-            max_pages,
-        }),
-    };
-    Ok(Params { paths, ask })
-}
-
 // ── One path, on a blocking thread ────────────────────────────────────────────
 
 /// Why one path's read stopped short of a row.
@@ -496,12 +365,17 @@ impl From<ViewerError> for ReadFailure {
 /// Inspect one path. Blocking: runs on the pool under the runner's deadline, which flips
 /// `cancel` when the path is out of time (the line-index build and the search check it).
 pub(crate) fn inspect_path(path: &str, ask: &TextAsk, cancel: &AtomicBool) -> FileRow {
+    inspect_path_asking(path, &Ask::from(ask.clone()), cancel)
+}
+
+/// [`inspect_path`] with the whole [`Ask`], the media half included.
+pub(crate) fn inspect_path_asking(path: &str, ask: &Ask, cancel: &AtomicBool) -> FileRow {
     inspect_path_with(path, ask, cancel, &extract_if_routed_for_inspect)
 }
 
 /// [`inspect_path`] with the archive extract step injected (tests shrink its cap and
 /// redirect its temp).
-pub(crate) fn inspect_path_with(path: &str, ask: &TextAsk, cancel: &AtomicBool, extract: ExtractFn) -> FileRow {
+pub(crate) fn inspect_path_with(path: &str, ask: &Ask, cancel: &AtomicBool, extract: ExtractFn) -> FileRow {
     let owned = path.to_string();
     // Before anything opens the file, an archive's temp extraction included. A hung mount holds
     // this thread, and the runner abandons it (`unreachable`), which reads nothing either.
@@ -577,7 +451,7 @@ fn inspect_routed_path(
     owned: &str,
     at: &AppPath,
     volume_id: &str,
-    ask: &TextAsk,
+    ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> Option<FileRow> {
@@ -599,7 +473,7 @@ fn inspect_routed_path(
 fn inspect_materialized(
     owned: &str,
     source_path: &AppPath,
-    ask: &TextAsk,
+    ask: &Ask,
     cancel: &AtomicBool,
     materialized: MaterializedFile,
 ) -> FileRow {
@@ -696,7 +570,7 @@ fn status_for(path: String, failure: ReadFailure) -> FileRow {
 /// Read the head once, classify with the viewer's classifier, and shape the content for
 /// the kind. `ext = None` keeps SVG on the text path (its markup says more to a model
 /// than "an image").
-fn read_content(p: &Path, size: u64, ask: &TextAsk, cancel: &AtomicBool) -> Result<Content, ReadFailure> {
+fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<Content, ReadFailure> {
     if size == 0 {
         return Ok(Content::Empty {});
     }
@@ -704,8 +578,8 @@ fn read_content(p: &Path, size: u64, ask: &TextAsk, cancel: &AtomicBool) -> Resu
     std::fs::File::open(p)?.take(HEAD_LEN as u64).read_to_end(&mut head)?;
     let classify_head = &head[..head.len().min(CLASSIFY_HEAD_LEN)];
     match classify_viewer_content(classify_head, None) {
-        ViewerContentKind::Image => Ok(Content::Image(image_content(p, classify_head))),
-        ViewerContentKind::Pdf => Ok(Content::Pdf(pdf::read_pdf(p, size, &head, ask, cancel)?)),
+        ViewerContentKind::Image => Ok(Content::Image(image_content(p, classify_head, ask.media.fields))),
+        ViewerContentKind::Pdf => Ok(Content::Pdf(pdf::read_pdf(p, size, &head, &ask.text, cancel)?)),
         // The classifier never answers `Markdown` (that's the viewer's own call, by
         // extension); either way the agent reads the file's text.
         ViewerContentKind::Text | ViewerContentKind::Markdown => {
@@ -713,21 +587,26 @@ fn read_content(p: &Path, size: u64, ask: &TextAsk, cancel: &AtomicBool) -> Resu
             if looks_binary(&head, encoding) {
                 return Ok(Content::Binary {});
             }
-            Ok(Content::Text(text::read_text(p, encoding, ask, cancel)?))
+            Ok(Content::Text(text::read_text(p, encoding, &ask.text, cancel)?))
         }
     }
 }
 
-fn image_content(p: &Path, head: &[u8]) -> ImageContent {
+/// An image row: its header facts, and its EXIF cut to `fields` when the call named some.
+fn image_content(p: &Path, head: &[u8], fields: Option<ExifFields>) -> ImageContent {
     let dims = read_image_dimensions(p);
     let format = media_mime(head, ViewerContentKind::Image).unwrap_or("application/octet-stream");
+    let exif = exif::container_carries_exif(format)
+        .then(|| exif::read_exif(p))
+        .flatten();
     ImageContent {
         format: format.to_string(),
         width: dims.map(|d| d.0),
         height: dims.map(|d| d.1),
-        exif: exif::container_carries_exif(format)
-            .then(|| exif::read_exif(p))
-            .flatten(),
+        exif: match fields {
+            Some(fields) => exif.and_then(|facts| fields.keep(facts)),
+            None => exif,
+        },
         hint: IMAGE_HINT,
     }
 }
@@ -763,9 +642,10 @@ pub(crate) fn shape_ok(paths: &[String], placed: PlacedRows) -> InspectResult {
 /// path and per call; the members of one sequential archive share one decode,
 /// `one_pass.rs`), shape.
 pub(crate) async fn run(params: &Value) -> Result<InspectResult, ToolError> {
-    let Params { paths, ask } = parse_params(params)?;
+    let Params { paths, ask, media } = parse_params(params)?;
+    let ask = Ask { text: ask, media };
     let passes = one_pass::passes(&paths, ask.clone());
-    let inspect: InspectFn = Arc::new(move |path, cancel| inspect_path(path, &ask, cancel));
+    let inspect: InspectFn = Arc::new(move |path, cancel| inspect_path_asking(path, &ask, cancel));
     let rows = runner::run_paths(&paths, &RUNNER, inspect, passes).await;
     for row in rows.iter().flatten() {
         if let FileRow::Protected { reason, .. } = row {

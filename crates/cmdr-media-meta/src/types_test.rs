@@ -123,6 +123,7 @@ fn get_answers_each_field_with_its_kind_of_value() {
         track: Some(3),
         disc: Some(1),
         year: Some(2001),
+        ..MediaFacts::default()
     };
     assert_eq!(facts.get(MediaField::ExifTaken), Some(MediaValue::Date(taken)));
     assert_eq!(facts.get(MediaField::ExifIso), Some(MediaValue::Number(64)));

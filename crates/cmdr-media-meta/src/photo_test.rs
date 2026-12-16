@@ -10,7 +10,7 @@ use exif::{Context, Field, In, Rational, Tag, Value};
 
 use crate::photo::read_photo;
 use crate::test_fixtures::{CountingReader, at, atom, concat, ftyp};
-use crate::types::{MediaFacts, ReadError};
+use crate::types::{GpsPosition, MediaFacts, Ratio, ReadError};
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -205,6 +205,91 @@ fn out_of_range_numbers_are_absent() {
     ];
     let facts = read(jpeg(&[app1_exif(&fields)], 0)).unwrap();
     assert_eq!((facts.orientation, facts.focal_mm, facts.iso), (None, None, None));
+}
+
+fn rationals(tag: Tag, pairs: &[(u32, u32)]) -> Field {
+    Field {
+        tag,
+        ifd_num: In::PRIMARY,
+        value: Value::Rational(pairs.iter().map(|&(num, denom)| Rational { num, denom }).collect()),
+    }
+}
+
+/// Exposure, aperture, focal length, and a position at 59° 20' 45.31" N, 18° 3' 55.2" E,
+/// with `lat_ref` and `long_ref` as the hemisphere refs.
+fn exposure_and_place(lat_ref: &str, long_ref: &str) -> Vec<Field> {
+    vec![
+        rational(Tag::ExposureTime, 1, 250),
+        rational(Tag::FNumber, 28, 10),
+        rational(Tag::FocalLength, 6765, 1000),
+        ascii(Tag::GPSLatitudeRef, lat_ref),
+        rationals(Tag::GPSLatitude, &[(59, 1), (20, 1), (4531, 100)]),
+        ascii(Tag::GPSLongitudeRef, long_ref),
+        rationals(Tag::GPSLongitude, &[(18, 1), (3, 1), (552, 10)]),
+    ]
+}
+
+#[test]
+fn exposure_aperture_focal_length_and_position_are_kept_as_written() {
+    let facts = read(jpeg(&[app1_exif(&exposure_and_place("N", "E"))], 0)).unwrap();
+    assert_eq!(facts.exposure_time, Some(Ratio { num: 1, denom: 250 }));
+    assert_eq!(facts.f_number, Some(Ratio { num: 28, denom: 10 }));
+    assert_eq!(facts.focal_length, Some(Ratio { num: 6765, denom: 1000 }));
+    assert_eq!(facts.focal_mm, Some(7), "the rounded field stays as it was");
+    assert_eq!(
+        facts.gps,
+        Some(GpsPosition {
+            latitude_e6: 59_345_919,
+            longitude_e6: 18_065_333,
+        })
+    );
+}
+
+#[test]
+fn south_and_west_positions_are_negative() {
+    let facts = read(jpeg(&[app1_exif(&exposure_and_place("S", "w"))], 0)).unwrap();
+    assert_eq!(
+        facts.gps,
+        Some(GpsPosition {
+            latitude_e6: -59_345_919,
+            longitude_e6: -18_065_333,
+        })
+    );
+}
+
+#[test]
+fn a_lone_coordinate_a_zero_denominator_or_an_impossible_place_is_no_position() {
+    let lone = [rationals(Tag::GPSLatitude, &[(59, 1), (20, 1), (4531, 100)])];
+    assert_eq!(read(jpeg(&[app1_exif(&lone)], 0)).unwrap().gps, None);
+    let zero = [
+        rationals(Tag::GPSLatitude, &[(59, 0), (20, 1), (4531, 100)]),
+        rationals(Tag::GPSLongitude, &[(18, 1), (3, 1), (552, 10)]),
+    ];
+    assert_eq!(read(jpeg(&[app1_exif(&zero)], 0)).unwrap().gps, None);
+    let past_the_pole = [
+        rationals(Tag::GPSLatitude, &[(91, 1), (0, 1), (0, 1)]),
+        rationals(Tag::GPSLongitude, &[(18, 1), (3, 1), (552, 10)]),
+    ];
+    assert_eq!(read(jpeg(&[app1_exif(&past_the_pole)], 0)).unwrap().gps, None);
+    let short_triplet = [
+        rationals(Tag::GPSLatitude, &[(59, 1), (20, 1)]),
+        rationals(Tag::GPSLongitude, &[(18, 1), (3, 1), (552, 10)]),
+    ];
+    assert_eq!(read(jpeg(&[app1_exif(&short_triplet)], 0)).unwrap().gps, None);
+}
+
+#[test]
+fn a_zero_exposure_aperture_or_focal_length_is_absent() {
+    let fields = [
+        rational(Tag::ExposureTime, 0, 1),
+        rational(Tag::FNumber, 28, 0),
+        rational(Tag::FocalLength, 0, 1),
+    ];
+    let facts = read(jpeg(&[app1_exif(&fields)], 0)).unwrap();
+    assert_eq!(
+        (facts.exposure_time, facts.f_number, facts.focal_length),
+        (None, None, None)
+    );
 }
 
 #[test]

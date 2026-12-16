@@ -2021,7 +2021,7 @@
     },
     {
       "name": "inspect_file",
-      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs. Up to 200 paths; every cut is reported.",
+      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2072,6 +2072,29 @@
             "minimum": 1,
             "maximum": 20,
             "description": "PDF: pages to read (default 3)."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dateTaken",
+                "cameraMake",
+                "cameraModel",
+                "lens",
+                "orientation",
+                "exposureTime",
+                "fNumber",
+                "iso",
+                "focalLength",
+                "gps"
+              ]
+            },
+            "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry). Leave gps out unless the user asks where a photo was taken."
+          },
+          "photoDates": {
+            "type": "boolean",
+            "description": "An archive, or a folder inside one: date every photo and video under it in one call, from its name or else its EXIF, with a count per day. Never GPS unless fields names it."
           }
         },
         "required": [
