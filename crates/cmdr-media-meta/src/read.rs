@@ -33,9 +33,9 @@ pub(crate) fn format_of(file_name: &str) -> Option<Format> {
         _ => return None,
     };
     let format = match extension.as_str() {
-        "jpg" | "jpeg" | "heic" | "heif" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "cr3" | "nef" | "nrw"
-        | "arw" | "sr2" | "srf" | "orf" | "rw2" | "rwl" | "raf" | "pef" | "srw" | "3fr" | "fff" | "erf" | "dcr"
-        | "kdc" | "mef" | "gpr" => Format::Photo,
+        "jpg" | "jpeg" | "heic" | "heif" | "avif" | "jxl" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "cr3"
+        | "nef" | "nrw" | "arw" | "sr2" | "srf" | "orf" | "rw2" | "rwl" | "raf" | "pef" | "srw" | "3fr" | "fff"
+        | "erf" | "dcr" | "kdc" | "mef" | "gpr" => Format::Photo,
         "mp3" | "m4a" | "m4b" | "flac" | "ogg" | "oga" | "opus" | "wav" | "aif" | "aiff" | "ape" | "wv" | "mpc"
         | "aac" => Format::Audio,
         "mp4" | "mov" | "m4v" | "3gp" => Format::Mp4Video,

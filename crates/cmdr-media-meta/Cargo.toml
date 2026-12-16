@@ -18,6 +18,9 @@ workspace = true
 testing = []
 
 [dependencies]
+# Decodes a JPEG XL's Brotli-compressed `Exif` box (`brob`), which `cjxl` writes by
+# default. Dropbox's pure-Rust decoder, the version `cmdr-archive` already uses.
+brotli-decompressor = "6.4.0"
 # The `Volume` the byte source reads through (`read_range`), its errors, and the
 # `Deadline` a file's read runs under. The only crate below this one.
 cmdr-fs = { path = "../cmdr-fs" }
@@ -43,6 +46,9 @@ thiserror.workspace = true
 tokio = { version = "1", features = ["rt"] }
 
 [dev-dependencies]
+# The Brotli ENCODER for in-memory JPEG XL `brob` fixtures, as `cmdr-archive`'s
+# tests use it. Test builds only.
+compcol = { version = "0.8.0", default-features = false, features = ["std", "brotli"] }
 # `InMemoryVolume` and `WedgedVolume` (`testing`) for the byte source's tests.
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # The wire names the frontend keys messages off.

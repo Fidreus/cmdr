@@ -355,7 +355,7 @@ impl ReadError {
 /// `read.rs`'s `format_of`, which a test holds them to.
 pub(crate) const MEDIA_EXTENSIONS: &[&str] = &[
     // Photos (EXIF).
-    "jpg", "jpeg", "heic", "heif", "tif", "tiff", "png", "webp",
+    "jpg", "jpeg", "heic", "heif", "avif", "jxl", "tif", "tiff", "png", "webp",
     // Camera RAW: Canon CR3 and Fuji RAF by their own containers, the rest TIFF-based.
     "dng", "cr2", "cr3", "nef", "nrw", "arw", "sr2", "srf", "orf", "rw2", "rwl", "raf", "pef", "srw", "3fr", "fff",
     "erf", "dcr", "kdc", "mef", "gpr", // Audio (tags).
