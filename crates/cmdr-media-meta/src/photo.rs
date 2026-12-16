@@ -1,5 +1,6 @@
 //! Photos: our own walks find the EXIF block (JPEG, PNG, WebP, TIFF-based RAW,
-//! Canon CR3, Fuji RAF) by seeking past image data, and `kamadak-exif` parses it. Its own container
+//! Canon CR3, Fuji RAF, JPEG XL) by seeking past image data, and `kamadak-exif`
+//! parses it. Its own container
 //! code reads JPEG scans, PNG `IDAT`s, and whole TIFFs through to find a block,
 //! which would spend a file's whole byte budget on pixels; we keep it for HEIF
 //! only, whose walk seeks.
@@ -10,7 +11,7 @@ use exif::{Context, Exif, Field, In, Tag, Value};
 use jiff::civil::DateTime;
 
 use crate::bytes::{be_u16, be_u32, file_len, le_u32, read_exact_at, read_up_to_at, read_vec_at};
-use crate::isobmff::{children, find_moov};
+use crate::isobmff::{atom_at, children, find_moov};
 use crate::types::{MediaFacts, ReadError};
 
 /// How much of a TIFF-based RAW we read: its IFDs and EXIF sit at the start,
@@ -40,6 +41,14 @@ const CR3_BRAND: &[u8; 4] = b"crx ";
 const CANON_UUID: [u8; 16] = [
     0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48,
 ];
+
+/// A JPEG XL in its container starts with this signature box. A bare codestream
+/// (`FF 0A`) has no boxes, so no EXIF.
+const JXL_SIGNATURE: &[u8; 12] = b"\0\0\0\x0cJXL \r\n\x87\n";
+const JXL_CODESTREAM: &[u8; 2] = b"\xff\x0a";
+/// The most a JPEG XL `Exif` box may hold, stored or once decompressed: a
+/// camera's runs to tens of KiB, so more is garbage and isn't read.
+const MAX_JXL_EXIF: u64 = 1024 * 1024;
 
 /// The most one CR3 `CMTn` block may hold: Canon's are a few KiB, so a bigger
 /// one is garbage and is read no further than this.
@@ -73,6 +82,11 @@ pub(crate) fn read_photo<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, R
         webp(reader)
     } else if let Some(signature) = tiff_signature(head) {
         tiff(reader, signature)
+    } else if head.starts_with(JXL_SIGNATURE) {
+        jxl(reader)
+    } else if head.starts_with(JXL_CODESTREAM) {
+        // A bare JPEG XL codestream: a photo, with nowhere to keep EXIF.
+        Ok(Found::default())
     } else if head.starts_with(RAF_SIGNATURE) {
         raf(reader)
     } else if head.get(4..8) == Some(b"ftyp") && head.get(8..12) == Some(CR3_BRAND) {
@@ -360,6 +374,61 @@ fn cr3_blocks<R: Read + Seek>(reader: &mut R) -> io::Result<Cr3Blocks> {
         return Ok(blocks);
     }
     Ok(Cr3Blocks::default())
+}
+
+/// JPEG XL in its container: the top-level boxes, headers only, past the
+/// codestream (`jxlc`, `jxlp`). The `Exif` box holds a four-byte offset to the
+/// TIFF header and then the block; `cjxl` stores it Brotli-compressed by default,
+/// as a `brob` box whose first four bytes name the box inside (verified on cjxl
+/// 0.7 transcoding three camera JPEGs, 2026-12-16).
+fn jxl<R: Read + Seek>(reader: &mut R) -> io::Result<Found> {
+    let end = file_len(reader)?;
+    let mut pos = JXL_SIGNATURE.len() as u64;
+    for _ in 0..MAX_STEPS {
+        let Some(atom) = atom_at(reader, pos, end)? else {
+            break;
+        };
+        let len = atom.end - atom.body;
+        let payload = match &atom.kind {
+            b"Exif" if len <= MAX_JXL_EXIF => read_vec_at(reader, atom.body, len)?,
+            b"brob" if len <= MAX_JXL_EXIF => {
+                let mut inner = [0u8; 4];
+                if read_exact_at(reader, atom.body, &mut inner)? && &inner == b"Exif" {
+                    read_vec_at(reader, atom.body + 4, len - 4)?.and_then(|packed| brotli(&packed, MAX_JXL_EXIF))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        };
+        if let Some(block) = payload.as_deref().and_then(jxl_exif_block) {
+            return Ok(Found {
+                block: Some(block.to_vec()),
+                ..Found::default()
+            });
+        }
+        pos = atom.end;
+    }
+    Ok(Found::default())
+}
+
+/// The TIFF block in a JPEG XL `Exif` box's payload: past the big-endian offset
+/// that leads it.
+fn jxl_exif_block(payload: &[u8]) -> Option<&[u8]> {
+    let offset = usize::try_from(be_u32(payload, 0)?).ok()?;
+    payload
+        .get(4usize.checked_add(offset)?..)
+        .filter(|block| !block.is_empty())
+}
+
+/// `packed` Brotli-decompressed, or `None` when it's broken or would pass `limit`.
+fn brotli(packed: &[u8], limit: u64) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    brotli_decompressor::Decompressor::new(packed, 4096)
+        .take(limit + 1)
+        .read_to_end(&mut out)
+        .ok()?;
+    (out.len() as u64 <= limit).then_some(out)
 }
 
 /// HEIF / HEIC / AVIF: `kamadak-exif`'s own walk, which seeks past `mdat` and

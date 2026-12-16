@@ -480,3 +480,93 @@ fn a_cr3_without_canons_box_has_no_fields() {
     let bytes = concat(&[&ftyp(b"crx "), &atom(b"moov", &atom(b"uuid", &[0xAB; 24]))]);
     assert_eq!(read(bytes), Ok(MediaFacts::default()));
 }
+
+// ── JPEG XL ───────────────────────────────────────────────────────────────────
+
+const JXL_SIGNATURE: &[u8; 12] = b"\0\0\0\x0cJXL \r\n\x87\n";
+
+/// An `Exif` box's payload: the four-byte offset to the TIFF header, then the block.
+fn jxl_exif_payload(fields: &[Field]) -> Vec<u8> {
+    concat(&[&0u32.to_be_bytes(), &exif_block(fields)])
+}
+
+fn brotli_packed(plain: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut encoder = compcol::io::EncoderWriter::new(Vec::new(), compcol::brotli::Encoder::new());
+    encoder.write_all(plain).unwrap();
+    encoder.finish().unwrap()
+}
+
+/// A JPEG XL container: signature, `ftyp jxl `, `boxes`, then a codestream of
+/// `codestream_len` bytes.
+fn jxl(boxes: &[Vec<u8>], codestream_len: usize) -> Vec<u8> {
+    concat(&[
+        JXL_SIGNATURE,
+        &atom(b"ftyp", b"jxl \0\0\0\0jxl "),
+        &atom(b"jxlp", &[0, 0, 0, 0, 0xFF, 0x0A]),
+        &boxes.concat(),
+        &atom(b"jxlp", &vec![0x55; codestream_len]),
+    ])
+}
+
+#[test]
+fn a_jxl_reads_its_exif_box_and_never_the_codestream() {
+    let bytes = jxl(&[atom(b"Exif", &jxl_exif_payload(&iphone_shot()))], 3 * 1024 * 1024);
+    let (mut reader, read) = CountingReader::new(bytes);
+    let facts = read_photo(&mut reader).unwrap();
+    assert_eq!(facts.taken, Some(at(2026, 7, 14, 9, 5, 30)));
+    assert_eq!(facts.model.as_deref(), Some("iPhone 15 Pro"));
+    assert!(
+        read.get() < 64 * 1024,
+        "read {} bytes; the codestream was read",
+        read.get()
+    );
+}
+
+#[test]
+fn a_jxl_reads_brotli_compressed_exif_as_cjxl_writes_it() {
+    let packed = brotli_packed(&jxl_exif_payload(&iphone_shot()));
+    let xmp = atom(b"brob", &concat(&[b"xml ", &brotli_packed(b"<x:xmpmeta/>")]));
+    let exif = atom(b"brob", &concat(&[b"Exif", &packed]));
+    let facts = read(jxl(&[xmp, exif], 1024)).unwrap();
+    assert_eq!(facts.taken, Some(at(2026, 7, 14, 9, 5, 30)));
+    assert_eq!(
+        facts.lens.as_deref(),
+        Some("iPhone 15 Pro back triple camera 6.765mm f/1.78")
+    );
+}
+
+#[test]
+fn a_jxl_finds_exif_after_its_codestream_by_box_headers_alone() {
+    let bytes = concat(&[
+        &jxl(&[], 3 * 1024 * 1024),
+        &atom(b"Exif", &jxl_exif_payload(&iphone_shot())),
+    ]);
+    let (mut reader, read) = CountingReader::new(bytes);
+    assert_eq!(read_photo(&mut reader).unwrap().model.as_deref(), Some("iPhone 15 Pro"));
+    assert!(
+        read.get() < 64 * 1024,
+        "read {} bytes; the codestream was read",
+        read.get()
+    );
+}
+
+#[test]
+fn a_bare_jxl_codestream_is_a_photo_without_fields() {
+    assert_eq!(read(concat(&[b"\xff\x0a", &[0x55; 64]])), Ok(MediaFacts::default()));
+}
+
+#[test]
+fn a_jxl_whose_exif_unpacks_past_the_cap_has_no_fields() {
+    // Real EXIF, then two MiB of zeros that pack to a few bytes: a Brotli bomb,
+    // stopped at the cap though the block it starts with is valid.
+    let bomb = concat(&[&jxl_exif_payload(&iphone_shot()), &vec![0u8; 2 * 1024 * 1024]]);
+    let exif = atom(b"brob", &concat(&[b"Exif", &brotli_packed(&bomb)]));
+    assert_eq!(read(jxl(&[exif], 16)), Ok(MediaFacts::default()));
+}
+
+#[test]
+fn a_jxl_exif_offset_past_its_box_has_no_fields() {
+    let payload = concat(&[&u32::MAX.to_be_bytes(), &exif_block(&iphone_shot())]);
+    assert_eq!(read(jxl(&[atom(b"Exif", &payload)], 16)), Ok(MediaFacts::default()));
+}

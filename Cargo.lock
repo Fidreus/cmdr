@@ -1811,7 +1811,9 @@ dependencies = [
 name = "cmdr-media-meta"
 version = "0.0.0"
 dependencies = [
+ "brotli-decompressor",
  "cmdr-fs",
+ "compcol",
  "jiff 1.1.1",
  "kamadak-exif",
  "lofty",

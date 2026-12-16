@@ -29,8 +29,9 @@ links but never calls.
   `ReadError::from_io`, never by matching message text.
 - **Read a volume's file with `read_media_from`**, ❌ not `read_media` over a bare `BlockReader`: only it runs the
   cover-art pre-pass, without which an MP3's 3 MB cover is fetched.
-- **No walker reads media payloads**: `mdat`, clusters, JPEG scans, and PNG `IDAT`s are seeked past, never read.
-  `kamadak-exif`'s own container code reads them, so it runs on HEIF only (`DETAILS.md` § The readers).
+- **No walker reads media payloads**: `mdat`, clusters, JPEG scans, PNG `IDAT`s, and JPEG XL codestreams are seeked
+  past, never read. Decompressed metadata (JPEG XL's `brob`) is capped too. `kamadak-exif`'s own container code reads
+  them, so it runs on HEIF only (`DETAILS.md` § The readers).
 - **Dates are local wall-clock time.** Written wall times (EXIF, Apple's creation date, `DATE_RECORDED`) stay as
   written; container UTC (`mvhd`, `DateUTC`) goes through `clock.rs`'s injected `ToLocal`.
 - **Every extension `is_media_name` counts has a reader in `format_of`** (`every_media_extension_has_a_reader`): a name

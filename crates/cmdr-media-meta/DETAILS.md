@@ -29,7 +29,7 @@ compiles and tests alone, `index-crate-isolation` keeps `tauri` out of it, and t
 
 `is_media_name` goes by extension, in any case; a leading dot belongs to the name, as in the mask.
 
-- Photos: jpg, jpeg, heic, heif, tif, tiff, png, webp.
+- Photos: jpg, jpeg, heic, heif, avif, jxl, tif, tiff, png, webp.
 - Camera RAW: dng, cr2, cr3, nef, nrw, arw, sr2, srf, orf, rw2, rwl, raf, pef, srw, 3fr, fff, erf, dcr, kdc, mef, gpr.
 - Audio: mp3, m4a, m4b, flac, ogg, oga, opus, wav, aif, aiff, ape, wv, mpc, aac.
 - Video: mp4, mov, m4v, 3gp, mkv, webm, mka.
@@ -71,7 +71,14 @@ container is broken is `Io` (the row says it can't read it); a refusal comes bac
     the EXIF, read by the JPEG walk; the size is the directory's cropped size (`0x0111`: height, width), since the
     preview's frame and the size its EXIF states are the preview's (EXIF says 4416×2944 on every Fuji sampled). Three or
     four 64 KiB blocks, the sensor data never.
-  - HEIF/HEIC/AVIF: `kamadak-exif`'s `read_from_container`, whose ISOBMFF walk seeks.
+  - JPEG XL in its container (`JXL ` signature box): top-level box headers, past the codestream (`jxlc`, `jxlp`). `Exif`
+    holds a four-byte offset to the TIFF header, then the block. `cjxl` stores it Brotli-compressed as `brob` (its first
+    four bytes name the inner box) by default: all three camera JPEGs transcoded by cjxl 0.7 came out that way
+    (2026-12-16). Decoded with `brotli-decompressor`, the decoder `cmdr-archive` already ships, capped at 1 MiB out
+    (`MAX_JXL_EXIF`), so a bomb reads as no EXIF. A bare codestream (`FF 0A`) has nowhere to keep EXIF: a photo with no
+    fields. cjxl 0.7 drops EXIF when it re-encodes pixels (`-j 0`), so such files read empty too.
+  - HEIF/HEIC/AVIF: `kamadak-exif`'s `read_from_container`, whose ISOBMFF walk seeks. AVIF needed only its name
+    (verified on libavif's and nom-exif's EXIF samples and an avifenc'd camera JPEG, 2026-12-16).
   - Fields: `taken` from `DateTimeOriginal`, then `DateTimeDigitized`, then `DateTime`, the camera's wall time as
     written; blank or impossible dates are absent. `focal` rounds `FocalLength`; `orientation` only 1–8; zero ISO or
     size is absent. Size: the container's own (frame header, `IHDR`, `VP8X`) first, then `PixelXDimension`, then IFD0's
