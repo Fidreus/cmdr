@@ -21,7 +21,7 @@ export interface CreateWait {
   /** The footer's left button label: Close while a slow create carries on regardless, else Cancel. */
   readonly cancelButtonKey: MessageKey
   /** The footer's left button: stops a wait for a dropped share (nothing gets made), then closes. */
-  pressCancel(this: void): void
+  readonly pressCancel: () => void
 }
 
 /**
@@ -44,7 +44,7 @@ export function bindCreateWait(submission: CreateSubmission, close: () => void):
         ? 'fileOperations.button.close'
         : 'fileOperations.button.cancel'
     },
-    pressCancel(): void {
+    pressCancel: (): void => {
       if (waitingFor() !== null) void session.current?.cancel()
       close()
     },
