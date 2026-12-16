@@ -6,7 +6,7 @@ use std::ffi::OsString;
 use std::fs::{File, Metadata};
 use std::path::Path;
 
-use super::super::{ClassOutcome, MetadataCaps, MetadataClasses, RemovalLock, StagedItem, Unblock, UserFlags, Xattr};
+use super::super::{ClassOutcome, MetadataCaps, MetadataClasses, RemovalLock, Unblock, UserFlags, Xattr};
 use crate::log_private::LogPrivate;
 
 pub use super::unix::Acl;
@@ -26,15 +26,7 @@ pub(crate) fn local_xattrs(file: &File) -> Vec<Xattr> {
     super::unix::local_xattrs_with(file, |_| None).0
 }
 
-/// No resource forks here: every xattr is read whole.
-pub(crate) fn local_xattrs_leaving_large_fork(file: &File) -> (Vec<Xattr>, Option<u64>) {
-    (local_xattrs(file), None)
-}
-
-/// Never reached: no source here leaves a fork behind.
-pub(crate) fn stream_fork(_source: &File, _len: u64, _item: StagedItem<'_>) -> ClassOutcome {
-    ClassOutcome::NotApplicable
-}
+pub(crate) use super::no_forks::{local_xattrs_leaving_large_fork, stream_fork};
 
 pub(crate) fn flags_of(_meta: &Metadata) -> UserFlags {
     UserFlags::NONE

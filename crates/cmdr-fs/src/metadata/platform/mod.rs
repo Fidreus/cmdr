@@ -23,6 +23,9 @@ mod std_dates;
 #[cfg(any(target_os = "linux", target_os = "windows", target_family = "wasm"))]
 mod no_bulk_acls;
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_family = "wasm"))]
+mod no_forks;
+
 // Compiled into every OS's test run, so the attribute arithmetic is pinned everywhere.
 #[cfg(any(target_os = "windows", test))]
 mod windows_attributes;
