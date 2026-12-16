@@ -25,11 +25,11 @@ compiles and tests alone, `index-crate-isolation` keeps `tauri` out of it, and t
 - `MediaField::parse` takes the exact name only (case matters, as in every placeholder).
 - `exif.taken` covers videos too: a phone's videos sit beside its photos.
 - `MediaFacts` also holds what no placeholder reads, for the agent's `inspect_file`
-  (`apps/desktop/src-tauri/src/tools/read/inspect/exif.rs` speaks them): `exposure_time`, `f_number`, and
-  `focal_length` as the camera's own rationals (`Ratio`, zero dropped), and `gps` as whole micro-degrees
-  (`GpsPosition`, both coordinates or none, signed by the `Ref`, a zero denominator or a value past the pole dropped).
-  **Decision/Why**: integers keep `MediaFacts` `Eq`, and six decimals is what the rationals carry (about 11 cm).
-  Multi-Rename never reads them: a new placeholder is a `MediaField`, the sheet's own vocabulary.
+  (`apps/desktop/src-tauri/src/tools/read/inspect/exif.rs` speaks them): `exposure_time`, `f_number`, and `focal_length`
+  as the camera's own rationals (`Ratio`, zero dropped), and `gps` as whole micro-degrees (`GpsPosition`, both
+  coordinates or none, signed by the `Ref`, a zero denominator or a value past the pole dropped). **Decision/Why**:
+  integers keep `MediaFacts` `Eq`, and six decimals is what the rationals carry (about 11 cm). Multi-Rename never reads
+  them: a new placeholder is a `MediaField`, the sheet's own vocabulary.
 
 ## Dates in names (`name_date.rs`)
 
@@ -37,7 +37,7 @@ compiles and tests alone, `index-crate-isolation` keeps `tauri` out of it, and t
 name but not the bytes (the agent's archive photo dates). A digit run is read whole: eight digits are `YYYYMMDD` (then
 maybe `_` or `-` and six to nine digits, `HHMMSS` plus a phone's milliseconds: `IMG_20261128_143012`,
 `PXL_20261128_143012345`), fourteen are `YYYYMMDDHHMMSS`, anything else is no compact date (a 13-digit Unix-millisecond
-name is an id, not read). A dashed day is `YYYY-MM-DD`, then maybe ` `, `_`, `-`, `T`, or ` at ` and `HH.MM.SS` with `.`,
+name is an id, not read). A dashed day is `YYYY-MM-DD`, then maybe ` `, `_`, `-`, `T`, or `at` and `HH.MM.SS` with `.`,
 `:`, or `-` (`2026-11-28 14.30.12`, macOS's `Screenshot 2026-11-28 at 14.30.12`). Years outside 1970–2100 are no date.
 **Decision/Why: a day is a `NameDate::Day`, never a midnight `Moment`.** WhatsApp's `IMG-20261128-WA0001` says the day
 only, and a midnight timestamp would claim a time nobody wrote. A day whose time doesn't parse is still that day.
@@ -190,7 +190,7 @@ dev-dependencies turn it on.
 ## The agent reads EXIF through this crate too
 
 `apps/desktop/src-tauri/src/tools/read/inspect/exif.rs` calls `read_photo` (by content, so a name-less temp reads) and
-only SHAPES the model-facing strings (`1/250 s`, through `kamadak-exif`'s own display of a rebuilt field). **Decision/Why
-(#1924)**: one EXIF reader, so "date taken" means the same thing to Multi-Rename and to the agent, and the agent gets the
-walks that never read pixels, which a bounded prefix of a photo inside an archive needs (a prefix is a file that ends
-early: what lies past it is not found).
+only SHAPES the model-facing strings (`1/250 s`, through `kamadak-exif`'s own display of a rebuilt field).
+**Decision/Why (#1924)**: one EXIF reader, so "date taken" means the same thing to Multi-Rename and to the agent, and
+the agent gets the walks that never read pixels, which a bounded prefix of a photo inside an archive needs (a prefix is
+a file that ends early: what lies past it is not found).
