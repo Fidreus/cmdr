@@ -63,14 +63,19 @@
 //!   sibling's fresh session and failed for real, gets one re-run it didn't
 //!   need, which is safe (only re-runnable work reaches these waits) and
 //!   bounded.
+//! - **A volume the registry let go comes back under its successor.** An
+//!   outage can outlast the share's mount: the registry retires the instance
+//!   the operation holds, its own reconnect stops for good, and a new one takes
+//!   the id once the share is mounted again. Each attempt tick a retired volume
+//!   looks for that successor ([`rejoin_if_served_again`]) and, once
+//!   [`Volume::rejoin_as_superseded`] agrees, dials again: the operation carries
+//!   on with the instance it holds, ❌ never a swapped-in successor.
 //! - **Says it was the connection.** A wait that ends the work on a server
 //!   whose session is gone hands back what it saw ([`lost_connection`]), so the
 //!   person reads "Lost the connection to {server}" rather than a device error.
 
-use std::collections::HashMap;
 use std::future::Future;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::rt::time::Instant;
@@ -79,10 +84,14 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::state::WriteOperationState;
 use super::super::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use super::transfer_probe::{TaskPhase, current_task_phase, set_task_phase};
-use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::{ConnectionState, LaneKey, Volume, VolumeError};
+use cmdr_fs::volume::{ConnectionState, LaneKey, Retirement, Volume, VolumeError};
+
+#[path = "volume_outage_record.rs"]
+mod record;
+use record::Joined;
+pub(crate) use record::Outages;
 
 /// How a wait for a volume ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +125,8 @@ pub(crate) const MAX_OUTAGES_PER_ITEM: u32 = 3;
 
 /// Who to tell that the operation started waiting, for the waits that happen
 /// before the transfer probe is registered (the start gate), where nothing else
-/// would speak for the operation. Waits inside the transfer don't need one: the
+/// would speak for the operation, and for an instant op (`instant_outage.rs`),
+/// which never has a probe. Waits inside the transfer don't need one: the
 /// probe's heartbeat carries the wait to the UI within a second.
 pub(crate) struct OutageAnnounce<'a> {
     pub sink: &'a dyn OperationEventSink,
@@ -421,6 +431,7 @@ async fn wait_for_volume(
                 "volume outage: volumeName={name:?} already timed out for work queued before; trying it once",
                 name = LogPrivate::volume(&name)
             );
+            rejoin_if_served_again(state, volume);
             return match attempt_once(state, volume, None).await {
                 Attempt::Reconnected => {
                     outages.back(&lane);
@@ -447,6 +458,7 @@ async fn wait_for_volume(
     let started = crate::rt::time::now();
     let mut failed_attempts = 0;
     let mut next_attempt = crate::rt::time::now();
+    let mut rejoined = false;
     loop {
         if state.work_stopped() {
             return OutageEnd::Cancelled;
@@ -480,6 +492,14 @@ async fn wait_for_volume(
             return OutageEnd::GaveUp { waited };
         }
         if now >= next_attempt {
+            if !rejoined && rejoin_if_served_again(state, volume) {
+                rejoined = true;
+                log::info!(
+                    target: "copy",
+                    "volume outage: volumeName={name:?} left the registry and is served again; rejoining it to carry on",
+                    name = LogPrivate::volume(&name),
+                );
+            }
             match attempt_once(state, volume, Some(deadline)).await {
                 Attempt::Reconnected => return came_back(outages, &lane, &name, started),
                 Attempt::Cancelled => return OutageEnd::Cancelled,
@@ -501,6 +521,28 @@ async fn wait_for_volume(
             () = crate::rt::time::sleep_until(wake) => {}
         }
     }
+}
+
+/// Whether `volume`, which the registry let go mid-outage (its share's last
+/// mount went away, so its own reconnect stopped for good), may dial again
+/// because a successor now serves its share: the registered volume at its root,
+/// on its lane, that isn't itself. The backend decides
+/// ([`Volume::rejoin_as_superseded`]); `false` leaves the wait as it was, which
+/// gives up at the budget if nothing changes.
+///
+/// ❗ The operation carries on with the instance it HOLDS, never the successor:
+/// every task of a running operation holds its `Arc`s for the whole run, and
+/// that instance's own credentials keep the rights the work started with.
+fn rejoin_if_served_again(state: &Arc<WriteOperationState>, volume: &Arc<dyn Volume>) -> bool {
+    if !volume.retirement().is_some_and(Retirement::is_retired) {
+        return false;
+    }
+    let Some((_, successor)) = state.scope().host().volumes().find_by_root(volume.root()) else {
+        return false;
+    };
+    !std::ptr::addr_eq(Arc::as_ptr(&successor), Arc::as_ptr(volume))
+        && successor.lane_key() == volume.lane_key()
+        && volume.rejoin_as_superseded(successor.as_ref())
 }
 
 /// Holds the current copy task (if any) in a phase, and puts back the one it
@@ -607,11 +649,18 @@ async fn attempt_once(
 /// re-sent so `enrich_progress` classifies it (`Reconnecting`, with the volume's
 /// name), or an opening scan tick when it hasn't emitted one yet.
 fn announce_wait(state: &Arc<WriteOperationState>, announce: &OutageAnnounce<'_>) {
+    // An instant op has no scan: its first event names the one call it's on.
+    let phase = match announce.operation_type {
+        WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => {
+            WriteOperationPhase::InstantChange
+        }
+        _ => WriteOperationPhase::Scanning,
+    };
     let event = state.last_progress().unwrap_or_else(|| {
         WriteProgressEvent::new(
             announce.operation_id.to_owned(),
             announce.operation_type,
-            WriteOperationPhase::Scanning,
+            phase,
             None,
             0,
             0,
@@ -620,166 +669,6 @@ fn announce_wait(state: &Arc<WriteOperationState>, announce: &OutageAnnounce<'_>
         )
     });
     state.emit_progress_via_sink(announce.sink, event);
-}
-
-// ============================================================================
-// The lane's outage record
-// ============================================================================
-
-/// One outage per lane (`Volume::lane_key`, the physical resource: one share,
-/// one server, one device), shared by every operation on one engine waiting
-/// on it.
-pub(crate) struct Outages {
-    records: Mutex<HashMap<LaneKey, Outage>>,
-    /// The next outage's id.
-    next_id: AtomicU64,
-}
-
-struct Outage {
-    /// Tells a stale membership from this record's, so a waiter leaving an
-    /// outage that ended (and was replaced) can't remove the new one.
-    id: u64,
-    started: Instant,
-    gave_up_at: Option<crate::rt::Instant>,
-    /// How long the outage had lasted when it was given up on, kept with the
-    /// give-up so a job queued behind it can say how long Cmdr waited.
-    waited: Duration,
-    waiters: usize,
-}
-
-enum Joined {
-    Waiting { deadline: Instant, membership: Membership },
-    AlreadyGaveUp { waited: Duration },
-}
-
-impl Outages {
-    /// No lane is in an outage, which is true until a waiter starts one.
-    pub(crate) fn new() -> Self {
-        Self {
-            records: Mutex::new(HashMap::new()),
-            next_id: AtomicU64::new(1),
-        }
-    }
-
-    /// Join the lane's current outage, or start one.
-    ///
-    /// - None running: start one now, with the full budget.
-    /// - One running: share its deadline.
-    /// - One that gave up, for an operation created BEFORE it gave up and within
-    ///   a budget of it: [`Joined::AlreadyGaveUp`]. That's a job queued behind
-    ///   the one that waited, and the outage it would wait out has already been
-    ///   waited out once.
-    /// - One that gave up, for an operation created after it (a Retry, a new
-    ///   copy) or long after: a fresh outage, because that's a fresh question.
-    ///
-    /// The membership holds the record table until it leaves, so it outlives
-    /// nothing but its own wait.
-    fn join(outages: &Arc<Self>, lane: &LaneKey, born: crate::rt::Instant, budget: Duration) -> Joined {
-        let mut records = outages.records.lock_ignore_poison();
-        let now = crate::rt::time::now();
-        if let Some(outage) = records.get_mut(lane) {
-            match outage.gave_up_at {
-                None => {
-                    outage.waiters += 1;
-                    return Joined::Waiting {
-                        deadline: outage.started + budget,
-                        membership: Membership {
-                            outages: Arc::clone(outages),
-                            lane: lane.clone(),
-                            id: outage.id,
-                        },
-                    };
-                }
-                Some(gave_up_at) if born <= gave_up_at && crate::rt::since(gave_up_at) < budget => {
-                    return Joined::AlreadyGaveUp { waited: outage.waited };
-                }
-                Some(_) => {}
-            }
-        }
-        let id = outages.next_id.fetch_add(1, Ordering::Relaxed);
-        records.insert(
-            lane.clone(),
-            Outage {
-                id,
-                started: now,
-                gave_up_at: None,
-                waited: Duration::ZERO,
-                waiters: 1,
-            },
-        );
-        Joined::Waiting {
-            deadline: now + budget,
-            membership: Membership {
-                outages: Arc::clone(outages),
-                lane: lane.clone(),
-                id,
-            },
-        }
-    }
-
-    /// Whether the lane's outage was already waited out and given up on, as
-    /// [`join`](Self::join) judges it for an operation born at `born`: a
-    /// stopped operation's cleanup then gets one look and no second wait
-    /// (`leftover_cleanup.rs`).
-    pub(crate) fn gave_up_on(&self, lane: &LaneKey, born: crate::rt::Instant, budget: Duration) -> bool {
-        self.records
-            .lock_ignore_poison()
-            .get(lane)
-            .and_then(|outage| outage.gave_up_at)
-            .is_some_and(|gave_up_at| born <= gave_up_at && crate::rt::since(gave_up_at) < budget)
-    }
-
-    /// The volume is back: the outage is over for everyone.
-    fn back(&self, lane: &LaneKey) {
-        self.records.lock_ignore_poison().remove(lane);
-    }
-
-    /// The outage outlasted its budget. Kept, so the jobs queued behind the one
-    /// that waited don't each wait again (see [`join`](Self::join)). Answers how
-    /// long it had lasted: the first waiter to give up fixes it, so every
-    /// waiter on the lane reports the same wait.
-    fn gave_up(&self, lane: &LaneKey) -> Duration {
-        let mut records = self.records.lock_ignore_poison();
-        let Some(outage) = records.get_mut(lane) else {
-            return Duration::ZERO;
-        };
-        if outage.gave_up_at.is_none() {
-            outage.gave_up_at = Some(crate::rt::now());
-            outage.waited = crate::rt::time::now().saturating_duration_since(outage.started);
-        }
-        outage.waited
-    }
-
-    fn leave(&self, membership: &Membership) {
-        let mut records = self.records.lock_ignore_poison();
-        let Some(outage) = records.get_mut(&membership.lane) else {
-            return;
-        };
-        if outage.id != membership.id {
-            return;
-        }
-        outage.waiters = outage.waiters.saturating_sub(1);
-        // Everyone who waited stopped (cancelled, or the work ended some other
-        // way) without a verdict: there's no outage left to share. A give-up
-        // stays, for the queued jobs that come after it.
-        if outage.waiters == 0 && outage.gave_up_at.is_none() {
-            records.remove(&membership.lane);
-        }
-    }
-}
-
-/// A waiter's place in its lane's outage; leaving drops it, whichever way the
-/// wait ended.
-struct Membership {
-    outages: Arc<Outages>,
-    lane: LaneKey,
-    id: u64,
-}
-
-impl Drop for Membership {
-    fn drop(&mut self) {
-        self.outages.leave(self);
-    }
 }
 
 #[cfg(test)]

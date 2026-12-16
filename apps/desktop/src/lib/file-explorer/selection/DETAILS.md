@@ -201,7 +201,14 @@ Props: `file: FileEntry`, `syncStatus?: SyncStatus` (picks the sync badge's imag
 - Symlink badge: the `link` glyph via `<Icon>` (size 10, `--color-accent-pop`, a mode-aware higher-contrast accent),
   bottom-right by default, moving to top-left when a sync badge is present.
 - Sync badge: 10×10px `<img>` at bottom-right; image and name come from `getSyncIconPath` / `getSyncStatusLabelKey`
-  (`../views/file-list-utils.ts`), which cover the same statuses.
+  (`../views/file-list-utils.ts`), which cover the same statuses. The online-only cloud is filled light blue (`#7dd3fc`,
+  outline `#38bdf8`): it's the state with a consequence (opening downloads the file), and an outline-only grey cloud all
+  but vanished at 10px, worst on a coloured icon. Light blue, not the accent, and not the transfer badges' `#3b82f6`, so
+  "only in the cloud" never reads as "downloading now". In light mode a `<picture>` source swaps in
+  `sync-online-only-light.svg` (`getSyncIconLightPath`): one solid, slightly deeper light blue (`#38bdf8`, fill and
+  outline alike, about 2.1:1 on white where the dark-mode fill is 1.7:1), so it still reads as light blue but holds its
+  shape on a white document icon. A darker outline met 3:1 but read as a dark-blue ring, which David rejected. Its
+  volume-row twin is `cloud-drive.svg`.
 - **Both badges name themselves** (the symlink one `role="img"` + `aria-label`, the sync one its `alt`), since they say
   something the row's text doesn't. A row's accessible name is built from its content, so the names fold into it
   ("Symlink, Synced, report.md, …"; WCAG 1.1.1). The file-kind icon and the image-index badge stay unnamed: the first is

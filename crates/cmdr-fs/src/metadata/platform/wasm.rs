@@ -34,6 +34,8 @@ pub(crate) fn carries_xattr(name: &OsString) -> bool {
     name.as_encoded_bytes().starts_with(b"user.")
 }
 
+pub(crate) use super::no_forks::{local_xattrs_leaving_large_fork, stream_fork};
+
 pub(crate) fn local_xattrs(_file: &File) -> Vec<Xattr> {
     Vec::new()
 }

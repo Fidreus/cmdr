@@ -65,6 +65,7 @@ export type WriteOperationPhase =
   | 'trashing'
   | 'rolling_back'
   | 'flushing'
+  | 'instant_change'
 
 /** How to handle conflicts when destination files already exist. */
 export type ConflictResolution = 'stop' | 'skip' | 'overwrite' | 'rename' | 'overwrite_smaller' | 'overwrite_older'

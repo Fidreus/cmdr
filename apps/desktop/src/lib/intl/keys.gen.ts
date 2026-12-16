@@ -3215,6 +3215,7 @@ export type MessageKey =
   | 'fileOperations.mkfile.placeholder'
   | 'fileOperations.mkfile.title'
   | 'fileOperations.newEntry.stillCreating'
+  | 'fileOperations.newEntry.waitingForVolume'
   | 'fileOperations.operationConflict.context'
   | 'fileOperations.operationConflict.pausedNote'
   | 'fileOperations.resticPassword.checking'

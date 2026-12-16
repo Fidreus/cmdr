@@ -40,6 +40,7 @@ mod carried;
 mod classes;
 mod flags;
 mod items;
+mod local_carried;
 mod mode;
 mod platform;
 mod staged;
@@ -55,8 +56,9 @@ pub use carried::CarriedMetadata;
 pub use classes::MetadataClasses;
 pub use flags::UserFlags;
 pub use items::{MARK_OF_THE_WEB_XATTR, QUARANTINE_XATTR, StagedItem, StagedTimes, Xattr, is_download_mark};
+pub use local_carried::{FORK_STREAM_THRESHOLD, LocalCarried};
 pub use mode::{default_file_mode, default_folder_mode, routed_mode};
-pub use staged::apply_staged;
+pub use staged::{apply_staged, apply_staged_local};
 
 // The blockers' public doors sit here, not in `blockers.rs`: that module holds the types the
 // per-OS arms answer in, so a door there would make it and `platform/` import each other.
@@ -139,6 +141,21 @@ pub enum ClassOutcome {
     NotApplicable,
     /// The source had nothing of this class to carry.
     Absent,
+}
+
+impl ClassOutcome {
+    /// The outcome that says more about what the copy lost, for one class written in several
+    /// steps (each xattr): a refusal outranks a class the destination can't hold, which
+    /// outranks a kept one.
+    pub(in crate::metadata) fn worse(self, other: ClassOutcome) -> ClassOutcome {
+        use ClassOutcome::{Kept, NotApplicable, Refused};
+        match (self, other) {
+            (Refused, _) | (_, Refused) => Refused,
+            (NotApplicable, _) | (_, NotApplicable) => NotApplicable,
+            (Kept, other) | (other, Kept) => other,
+            (a, _) => a,
+        }
+    }
 }
 
 /// Per class, what one apply call did. Returned by every apply function in

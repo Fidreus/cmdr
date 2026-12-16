@@ -4,6 +4,11 @@
      * creating the entry (`create-submission.svelte.ts`, phase `stillCreating`).
      * `role="status"` announces it without taking focus from the name field. Its
      * "Taking long? Send a report" link reports the wait, measured from OK.
+     *
+     * While the volume is GONE rather than slow (`waitingFor`, from the
+     * backend's own progress: `create-wait.svelte.ts`), it says what it's
+     * waiting for and that Cancel stops it, and offers no report: a share that
+     * dropped is no Cmdr slowness.
      */
     import Spinner from '#lib/ui/Spinner.svelte'
     import ReportOffer from '#lib/error-reporter/ReportOffer.svelte'
@@ -15,18 +20,26 @@
         kind: 'folder' | 'file'
         /** When OK was pressed, in `Date.now()` time. */
         since: number
+        /** The volume the create is waiting to come back, or `null` while it's only slow. */
+        waitingFor: string | null
     }
 
-    const { name, kind, since }: Props = $props()
+    const { name, kind, since, waitingFor }: Props = $props()
 </script>
 
 <div class="still-creating type-caption">
     <Spinner size="sm" />
     <div class="text">
-        <p class="message" role="status">{tString('fileOperations.newEntry.stillCreating', { name })}</p>
-        <ReportOffer
-            incident={{ kind: 'slow', operation: kind === 'folder' ? 'create_folder' : 'create_file', since, waitingOn: null }}
-        />
+        {#if waitingFor !== null}
+            <p class="message" role="status">
+                {tString('fileOperations.newEntry.waitingForVolume', { volume: waitingFor, name })}
+            </p>
+        {:else}
+            <p class="message" role="status">{tString('fileOperations.newEntry.stillCreating', { name })}</p>
+            <ReportOffer
+                incident={{ kind: 'slow', operation: kind === 'folder' ? 'create_folder' : 'create_file', since, waitingOn: null }}
+            />
+        {/if}
     </div>
 </div>
 

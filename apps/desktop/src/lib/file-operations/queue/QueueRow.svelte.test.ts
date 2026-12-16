@@ -880,4 +880,35 @@ describe('QueueRow reporting', () => {
     expect(target.textContent).toContain('Waiting for Testnas to come back…')
     expect(reportControl('Taking long? Send a report')).toBeNull()
   })
+
+  // #571: an instant op riding out a dropped share has no readout to carry the
+  // wait line, so its row says it on a line of its own.
+  it('says what an instant op waits for while its volume is gone, and nothing once it is back', () => {
+    const waiting = (reconnecting: boolean): WriteProgressEvent => ({
+      operationId: 'op-1',
+      operationType: 'create_folder',
+      phase: 'instant_change',
+      currentFile: null,
+      filesDone: 0,
+      filesTotal: 0,
+      bytesDone: 0,
+      bytesTotal: 0,
+      activity: reconnecting
+        ? {
+            inFlight: 0,
+            stillForSeconds: 0,
+            waitingOn: 'reconnecting',
+            openingSource: false,
+            sourceInboundBytesPerSecond: null,
+            reconnectingVolume: 'Testnas',
+          }
+        : null,
+    })
+    render({ row: buildRow('running', 'create_folder', waiting(true)) })
+    expect(target.textContent).toContain('Waiting for Testnas to come back…')
+    expect(target.textContent).not.toContain('0 files')
+
+    render({ row: buildRow('running', 'create_folder', waiting(false)) })
+    expect(target.textContent).not.toContain('Waiting for')
+  })
 })

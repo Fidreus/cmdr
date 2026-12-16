@@ -7,9 +7,11 @@
 //! that HAD landed as `device_disconnected`, and the person's Retry then met
 //! the source gone and read "source not found".
 //!
-//! **What settles it.** The same wait every transfer step takes
-//! (`../volume_outage.rs`), then one look at both ends, the way a cut-off
-//! Overwrite aside is settled (`displaced_destination.rs`):
+//! **What settles it.** The shared cut-off loop (`../cut_off_call.rs`: the
+//! same wait every transfer step takes, then a look), whose look here is one
+//! stat at each end, the way a cut-off Overwrite aside is settled
+//! (`displaced_destination.rs`). An instant rename settles by the same look
+//! (`../../instant_outage.rs`):
 //!
 //! - **Source gone, and an entry at the destination**: the rename landed. The
 //!   destination name was free when the move checked it (a `force = false`
@@ -39,7 +41,8 @@ use std::sync::Arc;
 
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::WriteOperationError;
-use super::super::volume_outage::{OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure};
+use super::super::cut_off_call::{CutOff, Settled, ride_out_drops};
+use super::super::volume_outage::{OutageEnd, OutageFailure, lost_connection};
 use super::preflight::{SourceHint, source_merges_as_a_directory};
 use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -59,59 +62,30 @@ pub(super) async fn rename_riding_out_drops(
     source: &AppPath,
     dest: &AppPath,
 ) -> Result<(), PathedVolumeError> {
-    let volumes = [volume];
-    let mut outages = 0;
-    loop {
-        let mut started_on = StartedOn::now(&volumes);
-        let mut error = match volume.rename(source, dest, false).await {
-            Ok(()) => {
-                state.placed.note_app(dest);
-                return Ok(());
-            }
-            Err(refused) if refused.transport_fault().is_none() => {
-                return Err(PathedVolumeError::new(PathRole::Source, source, refused));
-            }
-            Err(cut_off) => cut_off,
-        };
-        // The server may have performed it: wait, then ask both ends.
-        let ended = loop {
-            match wait_after_failure(state, &error, &volumes, &started_on, &mut outages).await {
-                OutageEnd::Back => {}
-                ended => break ended,
-            }
-            started_on = StartedOn::now(&volumes);
-            match landed(volume.as_ref(), source, dest).await {
-                Ok(true) => {
-                    log::info!(
-                        target: "copy",
-                        "a rename the connection cut off had landed; counting it as moved"
-                    );
-                    state.placed.note_app(dest);
-                    return Ok(());
-                }
-                // It didn't land: run it again.
-                Ok(false) => break OutageEnd::Back,
-                Err(look) if look.transport_fault().is_some() => error = look,
-                // The share answers but won't say: nothing proves the rename
-                // either way, so it ends as a give-up would.
-                Err(look) => {
-                    error = look;
-                    break OutageEnd::NotWaitable;
-                }
-            }
-        };
-        if ended == OutageEnd::Back {
-            continue;
+    // No announce: the move's own probe carries its wait to the UI.
+    let ridden = ride_out_drops(
+        state,
+        volume,
+        None,
+        || volume.rename(source, dest, false),
+        || rename_settled(volume.as_ref(), source, dest),
+    )
+    .await;
+    let CutOff { error, ended } = match ridden {
+        Ok(()) => {
+            state.placed.note_app(dest);
+            return Ok(());
         }
-        let failure = PathedVolumeError::new(PathRole::Source, source, error);
-        return Err(match ended {
-            OutageEnd::Cancelled => failure.into_cancelled(),
-            _ => {
-                let lost = lost_connection(ended, failure.volume_error(), &volumes);
-                failure.with_lost_connection(lost)
-            }
-        });
-    }
+        Err(cut_off) => cut_off,
+    };
+    let failure = PathedVolumeError::new(PathRole::Source, source, error);
+    Err(match ended {
+        OutageEnd::Cancelled => failure.into_cancelled(),
+        _ => {
+            let lost = lost_connection(ended, failure.volume_error(), &[volume]);
+            failure.with_lost_connection(lost)
+        }
+    })
 }
 
 /// `error` as the person should read it about a move of `source` onto `dest`:
@@ -152,6 +126,25 @@ pub(super) async fn moved_source_is_a_folder(
         Err(error) => Err(name_an_item_already_moved(volume.as_ref(), source, dest, error).await),
         answered => answered,
     }
+}
+
+/// What a rename of `source` onto `dest` the transport cut off shows, for
+/// [`ride_out_drops`]: landed when `source` is positively gone and `dest` holds
+/// an entry (the name was free when it was checked, or a forced rename was
+/// asked to replace it, and a rename is atomic); run it again for every other
+/// answer, which a re-run settles truthfully (a missing source refuses, a
+/// `force = false` rename refuses a taken name); `Err` when a look didn't
+/// answer.
+pub(crate) async fn rename_settled(
+    volume: &dyn Volume,
+    source: &AppPath,
+    dest: &AppPath,
+) -> Result<Settled, VolumeError> {
+    Ok(if landed(volume, source, dest).await? {
+        Settled::Landed
+    } else {
+        Settled::RunAgain
+    })
 }
 
 /// Whether the rename landed: `source` is positively gone and `dest` holds an

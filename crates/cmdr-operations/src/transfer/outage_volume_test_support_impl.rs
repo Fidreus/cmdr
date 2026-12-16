@@ -11,7 +11,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataReport};
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, ConnectionState, CopyScanResult, DirectoryCreation, LaneKey, ListingProgress,
-    ScanBoundary, ScanConflict, ScanSource, SourceItemInfo, SourceVersion, SpaceInfo, StreamLength,
+    Retirement, ScanBoundary, ScanConflict, ScanSource, SourceItemInfo, SourceVersion, SpaceInfo, StreamLength,
     StreamWriteProgress, StreamWritten, Volume, VolumeError, VolumeReadStream, WriteMode, scan_walk,
 };
 use std::path::{Path, PathBuf};
@@ -189,9 +189,27 @@ impl Volume for OutageVolume {
             },
         )
     }
+    fn retirement(&self) -> Option<&Retirement> {
+        Some(&self.retirement)
+    }
+    /// Let back in when `successor` serves the same lane, as `cmdr-smb`'s is.
+    fn rejoin_as_superseded(&self, successor: &dyn Volume) -> bool {
+        if !self.retirement.is_retired() || successor.lane_key() != self.lane_key() {
+            return false;
+        }
+        if self.unmounted.swap(false, Ordering::SeqCst) {
+            self.rejoins.fetch_add(1, Ordering::SeqCst);
+        }
+        true
+    }
     fn attempt_reconnect<'a>(&'a self) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
             self.reconnect_attempts.fetch_add(1, Ordering::SeqCst);
+            if self.unmounted.load(Ordering::SeqCst) {
+                return Err(VolumeError::DeviceDisconnected(
+                    "the volume was unmounted".to_owned().into(),
+                ));
+            }
             if self.hang_reconnects.load(Ordering::SeqCst) {
                 let _abandoned = CountOnDrop(&self.abandoned_reconnects);
                 std::future::pending::<()>().await;
@@ -280,8 +298,11 @@ impl Volume for OutageVolume {
     }
     fn create_directory<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
-            self.gate()?;
-            self.inner.create_directory(path).await
+            let path_std = crate::testing::std_view(path);
+            self.under_path_drops(&path_std, &self.drop_at_create_of, None, || {
+                self.inner.create_directory(path)
+            })
+            .await
         })
     }
     fn create_directory_all<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<DirectoryCreation, VolumeError>> {
@@ -295,8 +316,11 @@ impl Volume for OutageVolume {
     }
     fn create_file<'a>(&'a self, path: &'a AppPath, content: &'a [u8]) -> Fut<'a, Result<(), VolumeError>> {
         Box::pin(async move {
-            self.gate()?;
-            self.inner.create_file(path, content).await
+            let path_std = crate::testing::std_view(path);
+            self.under_path_drops(&path_std, &self.drop_at_create_of, None, || {
+                self.inner.create_file(path, content)
+            })
+            .await
         })
     }
     fn delete<'a>(&'a self, path: &'a AppPath) -> Fut<'a, Result<(), VolumeError>> {

@@ -185,6 +185,11 @@ pub enum WriteOperationPhase {
     /// piece…" so the bar doesn't sit frozen at 100% pretending the work is
     /// done. See `transfer/CLAUDE.md` § "Durability".
     Flushing,
+    /// The one volume call of an instant op (a rename, a new folder, a new
+    /// file). Only ever on the events that say it's waiting for its volume to
+    /// come back, and that the wait is over (`instant_outage.rs`). Both totals
+    /// are zero: there's nothing to count.
+    InstantChange,
 }
 
 /// Lifecycle status of a managed operation, as shown in the queue window.

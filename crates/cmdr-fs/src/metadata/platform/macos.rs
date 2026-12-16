@@ -3,20 +3,20 @@
 //! those flags and ACLs make.
 
 use std::ffi::OsString;
-use std::fs::Metadata;
+use std::fs::{File, Metadata};
 use std::path::Path;
 use std::time::SystemTime;
 
 use super::super::{
     ClassOutcome, LandedMetadata, MetadataCaps, MetadataClasses, RemovalLock, StagedItem, StagedTimes, Unblock,
-    UserFlags,
+    UserFlags, Xattr,
 };
 use crate::log_private::LogPrivate;
 
 pub use super::unix::Acl;
 pub(crate) use super::unix::{
-    local_xattr_names, local_xattrs, mode_of, open_parent_folder, probe_umask, write_mode_at, write_mode_staged,
-    write_xattrs, xattrs_at,
+    local_xattr_names, mode_of, open_parent_folder, probe_umask, write_mode_at, write_mode_staged, write_xattrs,
+    xattrs_at,
 };
 
 /// The xattr macOS stamps on every file a process writes. The kernel ignores a
@@ -28,6 +28,228 @@ const PROVENANCE_XATTR: &str = "com.apple.provenance";
 /// Everything but provenance.
 pub(crate) fn carries_xattr(name: &OsString) -> bool {
     name != PROVENANCE_XATTR
+}
+
+/// The resource fork, the one xattr macOS reads and writes in slices: `fgetxattr` and
+/// `fsetxattr` take a position for it alone.
+const RESOURCE_FORK: &std::ffi::CStr = c"com.apple.ResourceFork";
+
+/// The most of a streamed fork in memory at once (the chunked copy's own chunk size).
+const FORK_CHUNK: usize = 1 << 20;
+
+/// Every carried xattr, read whole, the resource fork included, read in slices: the generic
+/// read gets only its first 4 KiB (below).
+pub(crate) fn local_xattrs(file: &File) -> Vec<Xattr> {
+    super::unix::local_xattrs_with(file, |name| is_fork(name).then(|| read_fork(file, u64::MAX))).0
+}
+
+/// [`local_xattrs`], except a resource fork past the threshold, measured instead. Only a file
+/// listing a fork pays the call measuring it.
+pub(crate) fn local_xattrs_leaving_large_fork(file: &File) -> (Vec<Xattr>, Option<u64>) {
+    super::unix::local_xattrs_with(file, |name| {
+        is_fork(name).then(|| read_fork(file, super::super::FORK_STREAM_THRESHOLD))
+    })
+}
+
+fn is_fork(name: &std::ffi::OsStr) -> bool {
+    use std::os::unix::ffi::OsStrExt as _;
+    name.as_bytes() == RESOURCE_FORK.to_bytes()
+}
+
+/// `file`'s resource fork, read whole when it's at most `whole_up_to` bytes, else measured.
+///
+/// ❗ Never through the `xattr` crate: it reads into a 4 KiB buffer first and grows it only on
+/// `ERANGE`, but macOS answers a short buffer on the fork with the fork's first bytes, so the
+/// crate hands back 4 KiB of any larger fork as if it were all of it (verified on macOS 26.5,
+/// APFS, a 100,000-byte fork read back 4,096, 2026-12-15). The fork is measured first and read
+/// in slices to its end.
+fn read_fork(file: &File, whole_up_to: u64) -> super::unix::OwnRead {
+    use super::unix::OwnRead;
+    let Some(len) = fork_len(file) else {
+        log::debug!(target: "metadata", "couldn't measure a resource fork: {}", std::io::Error::last_os_error());
+        return OwnRead::Lost;
+    };
+    if len > whole_up_to {
+        return OwnRead::Left(len);
+    }
+    let Ok(len) = usize::try_from(len) else {
+        return OwnRead::Lost;
+    };
+    let mut value = vec![0u8; len];
+    let mut filled = 0;
+    while filled < len {
+        match read_fork_at(file, &mut value[filled..], filled) {
+            Ok(0) => break,
+            Ok(read) => filled += read,
+            Err(e) => {
+                log::debug!(target: "metadata", "couldn't read a resource fork at {filled}: {e}");
+                return OwnRead::Lost;
+            }
+        }
+    }
+    // A fork that shrank since it was measured: what it holds now.
+    value.truncate(filled);
+    OwnRead::Value(value)
+}
+
+/// The length of `file`'s resource fork; `None` when it can't be measured.
+fn fork_len(file: &File) -> Option<u64> {
+    use std::os::fd::AsRawFd as _;
+    // SAFETY: a null buffer with size 0 asks only for the length, so nothing is written;
+    // `RESOURCE_FORK` is NUL-terminated, and the fd is open for the borrow of `file`.
+    let len = unsafe { libc::fgetxattr(file.as_raw_fd(), RESOURCE_FORK.as_ptr(), std::ptr::null_mut(), 0, 0, 0) };
+    u64::try_from(len).ok()
+}
+
+/// Up to `buf.len()` bytes of `file`'s resource fork from `position` into `buf`: how many,
+/// `0` past its end.
+fn read_fork_at(file: &File, buf: &mut [u8], position: usize) -> std::io::Result<usize> {
+    use std::os::fd::AsRawFd as _;
+    let position = u32::try_from(position)
+        .map_err(|_| std::io::Error::other("a resource fork past the 4 GiB macOS can address"))?;
+    // SAFETY: `buf` is a live, writable buffer of `buf.len()` bytes; `RESOURCE_FORK` is
+    // NUL-terminated; the fd is open for the borrow of `file`.
+    let read = unsafe {
+        libc::fgetxattr(
+            file.as_raw_fd(),
+            RESOURCE_FORK.as_ptr(),
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+            position,
+            0,
+        )
+    };
+    usize::try_from(read).map_err(|_| std::io::Error::last_os_error())
+}
+
+/// Where a fork streams to: the staged file's fd, or a path (a folder, a link's own), never
+/// followed.
+enum ForkTarget {
+    Fd(std::os::fd::RawFd),
+    Path(std::ffi::CString),
+}
+
+impl ForkTarget {
+    fn of(item: StagedItem<'_>) -> std::io::Result<Self> {
+        use std::os::fd::AsRawFd as _;
+        use std::os::unix::ffi::OsStrExt as _;
+        match item {
+            StagedItem::File(file) => Ok(Self::Fd(file.as_raw_fd())),
+            StagedItem::Path(path) | StagedItem::Link(path) => {
+                Ok(Self::Path(std::ffi::CString::new(path.as_os_str().as_bytes())?))
+            }
+        }
+    }
+
+    fn write(&self, bytes: &[u8], position: u32) -> std::io::Result<()> {
+        let written = match self {
+            // SAFETY: `bytes` is a live buffer of `bytes.len()` bytes, only read; `RESOURCE_FORK`
+            // is NUL-terminated; the fd belongs to the staged file the caller holds open.
+            Self::Fd(fd) => unsafe {
+                libc::fsetxattr(
+                    *fd,
+                    RESOURCE_FORK.as_ptr(),
+                    bytes.as_ptr().cast(),
+                    bytes.len(),
+                    position,
+                    0,
+                )
+            },
+            // SAFETY: as above, with `path` a NUL-terminated `CString` this target owns.
+            Self::Path(path) => unsafe {
+                libc::setxattr(
+                    path.as_ptr(),
+                    RESOURCE_FORK.as_ptr(),
+                    bytes.as_ptr().cast(),
+                    bytes.len(),
+                    position,
+                    libc::XATTR_NOFOLLOW,
+                )
+            },
+        };
+        if written == 0 {
+            Ok(())
+        } else {
+            Err(std::io::Error::last_os_error())
+        }
+    }
+
+    /// Removes the fork, best effort: one already there would keep a longer tail past what a
+    /// stream writes, and one cut short by a refusal is worse than none.
+    fn remove(&self) {
+        let removed = match self {
+            // SAFETY: `RESOURCE_FORK` is NUL-terminated and the fd is the caller's open staged file.
+            Self::Fd(fd) => unsafe { libc::fremovexattr(*fd, RESOURCE_FORK.as_ptr(), 0) },
+            // SAFETY: both strings are NUL-terminated, the path owned by this target.
+            Self::Path(path) => unsafe {
+                libc::removexattr(path.as_ptr(), RESOURCE_FORK.as_ptr(), libc::XATTR_NOFOLLOW)
+            },
+        };
+        if removed != 0 {
+            let e = std::io::Error::last_os_error();
+            if e.raw_os_error() != Some(libc::ENOATTR) {
+                log::debug!(target: "metadata", "couldn't clear a resource fork: {e}");
+            }
+        }
+    }
+}
+
+/// `len` bytes of `source`'s resource fork onto `item`, at most [`FORK_CHUNK`] in memory at
+/// once. A refused or unreadable chunk removes what landed: a fork cut short is worse than
+/// none, and the loss is the `Refused` this answers.
+pub(crate) fn stream_fork(source: &File, len: u64, item: StagedItem<'_>) -> ClassOutcome {
+    let Ok(len) = u32::try_from(len) else {
+        // `fgetxattr`'s position is 32 bits, so a fork past 4 GiB can't be read in slices.
+        log::warn!(target: "metadata", "a {len}-byte resource fork is past the 4 GiB macOS can stream; left behind");
+        return ClassOutcome::Refused;
+    };
+    let target = match ForkTarget::of(item) {
+        Ok(target) => target,
+        Err(e) => {
+            log::debug!(target: "metadata", "couldn't name the resource fork's destination: {e}");
+            return ClassOutcome::Refused;
+        }
+    };
+    target.remove();
+    let mut chunk = vec![0u8; FORK_CHUNK.min(len as usize)];
+    let mut position: u32 = 0;
+    while position < len {
+        let want = chunk.len().min((len - position) as usize);
+        let read = match read_fork_at(source, &mut chunk[..want], position as usize) {
+            Ok(0) => break, // the fork shrank under the copy: what it holds now has landed
+            Ok(read) => read,
+            Err(e) => {
+                log::debug!(target: "metadata", "couldn't read a resource fork at {position}: {e}");
+                target.remove();
+                return ClassOutcome::Refused;
+            }
+        };
+        if let Err(e) = target.write(&chunk[..read], position) {
+            log::debug!(target: "metadata", "couldn't write a resource fork at {position}: {e}");
+            target.remove();
+            return super::refusal(&e);
+        }
+        note_fork_chunk(read);
+        // `read <= want <= len - position`, so this can't pass `len`.
+        position += u32::try_from(read).expect("a read is at most one chunk, under 4 GiB");
+    }
+    ClassOutcome::Kept
+}
+
+#[cfg(test)]
+thread_local! {
+    static LARGEST_FORK_CHUNK: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn note_fork_chunk(_bytes: usize) {
+    #[cfg(test)]
+    LARGEST_FORK_CHUNK.with(|largest| largest.set(largest.get().max(_bytes)));
+}
+
+/// Test seam: the most bytes of a fork one chunk of [`stream_fork`] held on this thread.
+#[cfg(test)]
+pub(crate) fn largest_fork_chunk_on_this_thread() -> usize {
+    LARGEST_FORK_CHUNK.with(std::cell::Cell::get)
 }
 
 impl UserFlags {

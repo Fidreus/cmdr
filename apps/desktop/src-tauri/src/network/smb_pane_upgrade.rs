@@ -158,6 +158,7 @@ async fn dial(upgrade: PaneUpgrade) {
         &upgrade.info.share,
         &upgrade.mount_path,
         upgrade.info.port,
+        upgrade.info.username.as_deref(),
         FallbackNotice::Announce,
         crate::network::smb_server_address::CredentialLookup::PersonStarted,
     )

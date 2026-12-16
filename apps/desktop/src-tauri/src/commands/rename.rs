@@ -240,9 +240,12 @@ pub(crate) async fn rename_file_replying(
     // Detached: the deadline bounds the FE's wait, not the rename. On MTP the
     // rename is a PTP `SetObjectPropValue`, and dropping it mid-transaction
     // wedges the phone.
+    // Named up front, so a `StillRunning` reply can say which operation to watch and cancel.
+    let operation_id = cmdr_operation_log::new_operation_id();
     reply_within(
         MUTATION_REPLY_DEADLINE,
-        engine.rename_managed(from_path, to_path, force, volume_id_str, initiator),
+        Some(operation_id.as_str().to_owned()),
+        engine.rename_managed_as(operation_id, from_path, to_path, force, volume_id_str, initiator),
         on_settled,
     )
     .await
@@ -480,7 +483,7 @@ mod tests {
         )
         .await;
 
-        let Ok(MutationReply::StillRunning { pending_id }) = reply else {
+        let Ok(MutationReply::StillRunning { pending_id, .. }) = reply else {
             panic!("a 6 s rename is still running at the deadline, not refused: {reply:?}");
         };
         let settled = rx.await.expect("the rename settles");

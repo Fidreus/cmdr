@@ -31,7 +31,8 @@ function controllableCreate() {
   })
   return {
     create,
-    stillRunning: () => wait.onStillRunning?.(),
+    /** Past the deadline, the backend names the queue operation the create runs as. */
+    stillRunning: (operationId: string | null = 'op-1') => wait.onStillRunning?.(operationId),
     land: () => {
       land()
     },
@@ -173,6 +174,19 @@ describe('CreateSubmission', () => {
     expect(onCreated).toHaveBeenCalledExactlyOnceWith('photos')
   })
 
+  it('names the queue operation a slow create runs as, until the create ends', async () => {
+    const { backend, submission } = setup()
+    const done = submission.submit('photos')
+    expect(submission.operationId).toBeNull()
+
+    backend.stillRunning('op-7')
+    expect(submission.operationId).toBe('op-7')
+
+    backend.land()
+    await done
+    expect(submission.operationId).toBeNull()
+  })
+
   it('shows a late refusal inline and lets the person try again', async () => {
     const { backend, onRefused, submission } = setup()
     const done = submission.submit('photos')
@@ -217,5 +231,19 @@ describe('CreateSubmission', () => {
     expect(onRefused).not.toHaveBeenCalled()
     expect(addToast).toHaveBeenCalledOnce()
     expect(addToast.mock.calls[0][1]).toMatchObject({ level: 'error', dismissal: 'persistent' })
+  })
+
+  it('says nothing when the person cancelled the wait and closed the dialog', async () => {
+    const { backend, onRefused, submission } = setup()
+    const done = submission.submit('photos')
+    backend.stillRunning()
+    submission.close()
+
+    backend.refuse(
+      new MutationFailure({ type: 'volume', error: { type: 'cancelled', data: 'Operation cancelled by user' } }),
+    )
+    await done
+    expect(onRefused).not.toHaveBeenCalled()
+    expect(addToast).not.toHaveBeenCalled()
   })
 })

@@ -11,6 +11,7 @@
     import { NewEntryNameCheck } from '#lib/file-operations/new-entry-name-check.svelte.js'
     import NewEntryNameField from '#lib/file-operations/NewEntryNameField.svelte'
     import StillCreatingNotice from '#lib/file-operations/StillCreatingNotice.svelte'
+    import { bindCreateWait } from '#lib/file-operations/create-wait.svelte.js'
     import type { CreateConfirmer } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
@@ -87,6 +88,11 @@
     onMount(() => {
         // Fetch AI suggestions if AI is available
         void fetchAiSuggestions()
+    })
+
+    // A create waiting for a share that dropped: the notice says so, and Cancel stops the wait.
+    const outageWait = bindCreateWait(submission, () => {
+        onCancel()
     })
 
     // An MCP `dialog_confirm` is the OK button, under the name it brings.
@@ -199,7 +205,12 @@
         />
 
         {#if submission.phase === 'stillCreating'}
-            <StillCreatingNotice name={submission.submittedName} kind="folder" since={submission.submittedAt} />
+            <StillCreatingNotice
+                name={submission.submittedName}
+                kind="folder"
+                since={submission.submittedAt}
+                waitingFor={outageWait.waitingFor}
+            />
         {/if}
 
         {#if aiAvailable !== false}
@@ -239,9 +250,7 @@
     </div>
 
     {#snippet footer()}
-        <Button variant="secondary" onclick={onCancel}
-            >{tString(submission.phase === 'stillCreating' ? 'fileOperations.button.close' : 'fileOperations.button.cancel')}</Button
-        >
+        <Button variant="secondary" onclick={outageWait.pressCancel}>{tString(outageWait.cancelButtonKey)}</Button>
         <Button
             variant="primary"
             isDefault

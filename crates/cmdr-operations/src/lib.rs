@@ -103,6 +103,7 @@ mod finished_trees;
 mod free_space;
 mod handle;
 // Two engines share nothing.
+mod created_kind;
 #[cfg(test)]
 mod handle_tests;
 mod hidden_links;
@@ -110,6 +111,7 @@ mod home_folder;
 pub mod host;
 mod human_wait;
 mod in_flight_temps;
+mod instant_outage;
 mod journal;
 mod journal_landed;
 mod journal_search;

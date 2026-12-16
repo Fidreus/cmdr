@@ -162,6 +162,76 @@ async fn a_reconnect_attempt_that_never_returns_is_abandoned_and_tried_again() {
     );
 }
 
+/// The share's mount drops mid-outage and comes back (macOS gives up on a dead
+/// SMB mount, then mounts it again): the registry let the instance the
+/// operation holds go, and a NEW one now serves its id. The held instance's own
+/// reconnect stopped for good at the unmount, so the wait asks it to rejoin as
+/// a superseded volume once the successor shows, and then dials it back.
+/// Before, the wait dialed the retired instance for the whole budget while the
+/// share was back (2026-12-15, a New folder on a share that remounted).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_volume_unmounted_mid_outage_rejoins_once_a_successor_serves_its_share() {
+    let engine = TestOperations::new();
+    let op = engine.register_state("outage-successor", quick_state(&engine));
+    let (nas, volume) = nas("outage-successor");
+    nas.unmount();
+    let control = Arc::clone(&nas);
+    let registry = Arc::clone(engine.volumes());
+    tokio::spawn(async move {
+        // Dialing the unmounted instance gets nowhere, however long it tries.
+        wait_until_async(WAIT, "two failed attempts", || control.reconnect_attempts() >= 2).await;
+        assert_eq!(control.rejoins(), 0, "no successor yet, so nothing to rejoin under");
+        control.become_reachable();
+        let (_, successor) = self::nas("outage-successor");
+        registry.register("smb-testnas-share", successor);
+    });
+
+    let ended = wait_while_out(op.state(), &[&volume], None).await;
+
+    assert_eq!(ended, OutageEnd::Back, "the share is back, so the work carries on");
+    assert_eq!(nas.rejoins(), 1, "the held instance rejoined once, under the successor");
+    assert_eq!(
+        volume.connection_state(),
+        Some(ConnectionState::Direct),
+        "on its own reconnected session"
+    );
+}
+
+/// A successor at the same place but on ANOTHER lane is a different share: the
+/// held instance stays out, and the wait ends at its budget as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_volume_unmounted_mid_outage_ignores_a_successor_on_another_lane() {
+    let engine = TestOperations::new();
+    let op = engine.register_state("outage-other-lane", quick_state(&engine));
+    let (nas, volume) = nas("outage-other-lane");
+    nas.unmount();
+    nas.become_reachable();
+    let (_, stranger) = self::nas("another-share");
+    engine.volumes().register("smb-testnas-other", stranger);
+
+    let ended = wait_while_out(op.state(), &[&volume], None).await;
+
+    assert!(matches!(ended, OutageEnd::GaveUp { .. }), "got {ended:?}");
+    assert_eq!(nas.rejoins(), 0);
+}
+
+/// An unmounted volume nothing serves again stays out: the wait keeps looking
+/// (the share may still be mounted back) and gives up at its budget, as before.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_volume_unmounted_mid_outage_with_no_successor_is_given_up_on_at_the_budget() {
+    let engine = TestOperations::new();
+    let op = engine.register_state("outage-no-successor", quick_state(&engine));
+    let (nas, volume) = nas("outage-no-successor");
+    nas.unmount();
+    nas.become_reachable();
+
+    let ended = wait_while_out(op.state(), &[&volume], None).await;
+
+    assert!(matches!(ended, OutageEnd::GaveUp { .. }), "got {ended:?}");
+    assert_eq!(nas.rejoins(), 0);
+    assert_eq!(volume.connection_state(), Some(ConnectionState::Disconnected));
+}
+
 /// A Cancel ends the wait while an attempt hangs, and drops that attempt
 /// rather than leaving it dialing behind a finished operation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

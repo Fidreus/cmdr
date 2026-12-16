@@ -68,8 +68,13 @@ impl super::Operations {
         // `CreateFile` operation exactly like mkfile, without a bespoke recorder. It
         // journals under the REAL volume id (`"root"` for the local drive), so a write
         // onto SMB / MTP is captured too.
-        let descriptor =
-            super::create::instant_descriptor(self.host(), WriteOperationType::CreateFile, volume_id.as_deref(), stem);
+        let descriptor = super::create::instant_descriptor(
+            self.host(),
+            cmdr_operation_log::new_operation_id(),
+            WriteOperationType::CreateFile,
+            volume_id.as_deref(),
+            stem,
+        );
         let op_id = descriptor.operation_id.clone();
         // The op's own scope on the engine, which journals it: an instant op has no
         // state to carry one.
@@ -104,7 +109,12 @@ impl super::Operations {
                 }
             }
         };
-        let result = self.manager().run_instant(descriptor, write).await;
+        // Its state waits for nothing: a paste claims its numbered name by the create's own
+        // refusal, so a drop fails it at once (`instant_outage.rs`, "Not covered").
+        let result = self
+            .manager()
+            .run_instant(descriptor, self.instant_state(), write)
+            .await;
 
         super::journal::journal_instant_create(
             &scope,

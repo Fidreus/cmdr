@@ -252,6 +252,14 @@
       "name": "the folder or filename being created, e.g. photos"
     }
   },
+  "fileOperations.newEntry.waitingForVolume": "Waiting for {volume} to come back. Cmdr creates “{name}” as soon as it’s back. Press Cancel to stop waiting.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "description": "Notice in the new-folder and new-file dialogs while the network drive or server the entry goes on dropped off the network mid-create (a router restart, a NAS waking up, Wi-Fi switching). Cmdr reconnects on its own and makes the entry once the drive is reachable again, for up to about 15 minutes. While this shows, the dialog’s left button reads Cancel and stops the wait (nothing gets created); closing the dialog any other way lets the wait carry on in the background. Replaces the “still creating, the volume is slow” notice for as long as the drive is gone. “Come back” means the drive is reachable again, not that someone returns it.",
+    "placeholders": {
+      "volume": "the name of the network drive or server, as the volume list shows it (for example Testnas)",
+      "name": "the folder or filename being created, e.g. photos"
+    }
+  },
   "fileOperations.mkfile.title": "New file",
   "@fileOperations.mkfile.title": {
     "description": "Title of the dialog that creates a new empty file (Shift+F4).",

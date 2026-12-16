@@ -750,9 +750,10 @@ async fn run_instant_marks_volume_busy_and_registers_record_for_op_duration() {
     let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![vol.clone()]);
     let op_id = op.clone();
     let manager = Arc::clone(engine.manager());
+    let state = engine.new_state();
     let handle = tokio::spawn(async move {
         manager
-            .run_instant(desc, async move {
+            .run_instant(desc, state, async move {
                 started_in.notify_one();
                 release_in.notified().await;
                 7_u32
@@ -804,9 +805,10 @@ async fn run_instant_marks_only_nonroot_volumes_busy() {
     let (s_in, r_in) = (Arc::clone(&started), Arc::clone(&release));
     let desc = instant_descriptor(&op, WriteOperationType::CreateFolder, vec![vol.clone()]);
     let manager = Arc::clone(engine.manager());
+    let state = engine.new_state();
     let h = tokio::spawn(async move {
         manager
-            .run_instant(desc, async move {
+            .run_instant(desc, state, async move {
                 s_in.notify_one();
                 r_in.notified().await;
             })
@@ -832,9 +834,10 @@ async fn run_instant_marks_only_nonroot_volumes_busy() {
         vec![DEFAULT_VOLUME_ID.to_string()],
     );
     let manager = Arc::clone(engine.manager());
+    let state = engine.new_state();
     let h2 = tokio::spawn(async move {
         manager
-            .run_instant(desc_root, async move {
+            .run_instant(desc_root, state, async move {
                 s2.notify_one();
                 r2.notified().await;
             })
@@ -882,9 +885,10 @@ async fn run_instant_does_not_reserve_a_lane() {
         reverses: None,
     };
     let manager = Arc::clone(engine.manager());
+    let state = engine.new_state();
     let h = tokio::spawn(async move {
         manager
-            .run_instant(desc, async move {
+            .run_instant(desc, state, async move {
                 s_in.notify_one();
                 r_in.notified().await;
             })
@@ -929,7 +933,7 @@ async fn run_instant_releases_busy_and_record_when_dropped_midflight() {
     let (s_in, p_in) = (Arc::clone(&started), Arc::clone(&parked));
     let desc = instant_descriptor(&op, WriteOperationType::Rename, vec![vol.clone()]);
 
-    let mut fut = Box::pin(engine.manager().run_instant(desc, async move {
+    let mut fut = Box::pin(engine.manager().run_instant(desc, engine.new_state(), async move {
         s_in.notify_one();
         p_in.notified().await;
     }));
@@ -969,9 +973,10 @@ async fn run_instant_releases_busy_and_record_when_op_panics() {
     let desc = instant_descriptor(&op, WriteOperationType::CreateFile, vec![vol.clone()]);
 
     let manager = Arc::clone(engine.manager());
+    let state = engine.new_state();
     let handle = tokio::spawn(async move {
         manager
-            .run_instant(desc, async { panic!("simulated instant-op panic") })
+            .run_instant(desc, state, async { panic!("simulated instant-op panic") })
             .await
     });
     assert!(handle.await.is_err(), "the panic propagates out of the awaited op");
@@ -996,6 +1001,7 @@ async fn run_instant_returns_the_ops_result_unchanged() {
         .manager()
         .run_instant(
             instant_descriptor(&op_ok, WriteOperationType::CreateFolder, vec![]),
+            engine.new_state(),
             async { Ok(11) },
         )
         .await;
@@ -1008,9 +1014,11 @@ async fn run_instant_returns_the_ops_result_unchanged() {
     let op_err = OperationId::from_wire("inst-err");
     let err: Result<u32, String> = engine
         .manager()
-        .run_instant(instant_descriptor(&op_err, WriteOperationType::Rename, vec![]), async {
-            Err("boom".to_string())
-        })
+        .run_instant(
+            instant_descriptor(&op_err, WriteOperationType::Rename, vec![]),
+            engine.new_state(),
+            async { Err("boom".to_string()) },
+        )
         .await;
     assert_eq!(err, Err("boom".to_string()), "Err result propagates unchanged");
     assert!(
@@ -1073,6 +1081,7 @@ async fn operations_changed_fires_on_register_admit_and_settle_with_todays_count
     let instant = OperationId::from_wire("emits-instant");
     mgr.run_instant(
         instant_descriptor(&instant, WriteOperationType::Rename, vec![]),
+        engine.new_state(),
         async {},
     )
     .await;

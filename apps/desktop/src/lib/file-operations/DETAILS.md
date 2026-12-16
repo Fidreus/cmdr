@@ -68,8 +68,8 @@ Umbrella-level files:
   only if the field still holds it: ❗ the shown `errorMessage` can be about an older text (the debounce hasn't fired,
   or its lookup is still out), so reading it at the press dropped Enter right after fixing a bad name and passed a new
   clash (#1501, `mkdir/NewFolderDialog.enter-during-check.test.ts`).
-- `create-submission.svelte.ts` + `StillCreatingNotice.svelte`: the same two dialogs' submit, from OK to how the create
-  really ended, slow volumes included (§ "Mutation refusals").
+- `create-submission.svelte.ts` + `StillCreatingNotice.svelte` + `create-wait.svelte.ts`: the same two dialogs' submit,
+  from OK to how the create really ended, slow and gone volumes included (§ "Mutation refusals").
 - `cursor-entry.ts`: `getCursorEntry()`, the entry under the pane's cursor through its checked `refreshCursorEntry`
   (`..` reads as none), so the two dialogs' pre-fills (`getInitialFolderName` / `getInitialFileName`) can't drift.
 - `S3CostLine.svelte` + `s3-cost-line.ts`: the list-price cost estimate under the Copy, Move, and Delete dialogs' scan
@@ -141,7 +141,13 @@ technical detail beside it there.)
   becomes Close (closing doesn't stop a write already in flight), with a "Taking long? Send a report" link measured from
   OK (`submittedAt`). A landing closes the dialog like any create; a refusal goes under the name with its report offer.
   Once the dialog is gone, a landing steers nothing (no cursor yank), and a refusal is a persistent toast, the only word
-  the person would otherwise get.
+  the person would otherwise get; a cancel stays quiet.
+- **A volume that's GONE is no slow volume.** The `StillRunning` reply names the create's queue operation
+  (`submission.operationId`); `create-wait.svelte.ts` binds its session and reads the backend's
+  `activity.waitingOn: 'reconnecting'` (`crates/cmdr-operations/DETAILS.md` § "Managed instant ops"). While it holds,
+  the notice says "Waiting for {volume} to come back" with no report offer, and the left button stays Cancel and cancels
+  the wait through the session before closing. Escape still only closes, and the wait carries on (the queue row cancels
+  it too).
 - `mutation-error-messages.test.ts` walks every variant of both enums: exhaustiveness is compiler-enforced, so what it
   catches is a missing catalog key (which renders the key itself) and a message that breaks the error-copy writing
   rules.

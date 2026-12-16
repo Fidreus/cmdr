@@ -9,12 +9,16 @@
  *
  * - `editing`: the person is naming it.
  * - `creating`: OK was pressed; the dialog goes busy at once.
- * - `stillCreating`: the volume is being slow, so the dialog says so.
+ * - `stillCreating`: the volume is being slow, so the dialog says so. Past the
+ *   deadline the reply names the queue operation the create runs as
+ *   (`operationId`): its progress says when it's waiting for a share that
+ *   dropped, and that wait can be cancelled (`create-wait.svelte.ts`).
  *
  * Closing the dialog doesn't stop the create (an in-flight write can't be taken
  * back). After that, a landing steers nothing (the person has moved on, and the
  * listing shows the entry), and a refusal is the one end that still speaks, in a
- * toast, since nothing else would tell them.
+ * toast, since nothing else would tell them. A cancel is the person's own, so it
+ * stays quiet.
  */
 
 import type { MutationWaitOptions } from '#lib/tauri-commands/index.js'
@@ -53,6 +57,8 @@ export class CreateSubmission {
   submittedName = $state('')
   /** When OK was pressed, in `Date.now()` time: a slowness report measures from here. */
   submittedAt = $state(0)
+  /** The queue operation a create past its deadline runs as, while it runs; `null` otherwise. */
+  operationId = $state<string | null>(null)
   #closed = false
   readonly #deps: CreateSubmissionDeps
 
@@ -96,15 +102,18 @@ export class CreateSubmission {
     this.phase = 'creating'
     try {
       await this.#deps.create(name, {
-        onStillRunning: () => {
+        onStillRunning: (operationId) => {
+          this.operationId = operationId
           if (!this.#closed) this.phase = 'stillCreating'
           onStillRunning()
         },
       })
     } catch (e) {
+      this.operationId = null
       this.#refused(name, e)
       return 'refused'
     }
+    this.operationId = null
     if (!this.#closed) this.#deps.onCreated(name)
     return 'created'
   }
@@ -119,6 +128,11 @@ export class CreateSubmission {
     const failure = asMutationError(e)
     if (!failure) log.warn('A create call threw an untyped value: {error}', { error: e })
     const typed = failure ?? { type: 'unexpected', detail: '' }
+    if (this.#closed && typed.type === 'volume' && typed.error.type === 'cancelled') {
+      // The person cancelled the wait from the dialog (or the queue) on the way out.
+      log.info('A create was cancelled after its dialog closed')
+      return
+    }
     const reason = renderMutationError(typed, kind, name)
     const incident: ReportIncident = { kind: 'createRefused', entry: kind, refusal: typed.type, reason }
     if (this.#closed) {

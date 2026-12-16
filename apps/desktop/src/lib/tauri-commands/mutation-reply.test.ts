@@ -69,12 +69,14 @@ describe('awaitMutation', () => {
   it('says it is still running, then resolves when the work lands', async () => {
     const onStillRunning = vi.fn()
     let settled = false
-    const wait = awaitMutation(() => ok({ type: 'stillRunning', pendingId: 'p1' }), { onStillRunning }).then(() => {
+    const wait = awaitMutation(() => ok({ type: 'stillRunning', pendingId: 'p1', operationId: 'op-1' }), {
+      onStillRunning,
+    }).then(() => {
       settled = true
     })
     await flush()
 
-    expect(onStillRunning).toHaveBeenCalledOnce()
+    expect(onStillRunning, 'with the operation to watch and cancel').toHaveBeenCalledExactlyOnceWith('op-1')
     expect(settled, 'still waiting for the real end').toBe(false)
 
     settle({ pendingId: 'someone-else', outcome: { type: 'landed' } })
@@ -88,7 +90,9 @@ describe('awaitMutation', () => {
   })
 
   it('throws the typed refusal a late end carries', async () => {
-    const wait = awaitMutation(() => ok({ type: 'stillRunning', pendingId: 'p2' })).catch((e: unknown) => e)
+    const wait = awaitMutation(() => ok({ type: 'stillRunning', pendingId: 'p2', operationId: null })).catch(
+      (e: unknown) => e,
+    )
     await flush()
     settle({ pendingId: 'p2', outcome: { type: 'refused', error: { type: 'parentNotWritable', path: '/docs' } } })
     expect(asMutationError(await wait)).toEqual({ type: 'parentNotWritable', path: '/docs' })
@@ -98,7 +102,7 @@ describe('awaitMutation', () => {
     // The backend emits from another task, so the event can overtake the reply.
     const wait = awaitMutation(() => {
       settle({ pendingId: 'p3', outcome: { type: 'landed' } })
-      return ok({ type: 'stillRunning', pendingId: 'p3' })
+      return ok({ type: 'stillRunning', pendingId: 'p3', operationId: null })
     })
     await expect(wait).resolves.toBeUndefined()
   })

@@ -60,10 +60,11 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   in; the live table stays in `transfer_probe.rs`, the registry and the watchdog in their own children (below). The seam
   is that nothing in the vocabulary takes a lock, holds an `Arc`, or reads the registry. ❌ Don't put a probe field or a
   counter here.
-- **`volume_outage.rs` is the wait for a volume that went away** (§ "Waiting out a volume that went away"), with
-  `volume_outage_tests.rs` beside it and `outage_volume_test_support.rs`'s `OutageVolume` as the double: a volume whose
-  session a test drops and restores, like the SMB share in `#398` (its arming API there, the `impl Volume` that fires it
-  in `outage_volume_test_support_impl.rs`). It has two modes: `OutageVolume::wrap` is SMB-shaped (it answers the
+- **`volume_outage.rs` is the wait for a volume that went away** (§ "Waiting out a volume that went away"), its lane's
+  shared outage record in `volume_outage_record.rs` (`Outages`), with `volume_outage_tests.rs` beside it and
+  `outage_volume_test_support.rs`'s `OutageVolume` as the double: a volume whose session a test drops and restores, like
+  the SMB share in `#398` (its arming API there, the `impl Volume` that fires it in
+  `outage_volume_test_support_impl.rs`). It has two modes: `OutageVolume::wrap` is SMB-shaped (it answers the
   capabilities from its own arming flags and takes the trait default for the rest, so an inner double's knobs vanish
   under it), and `OutageVolume::forwarding` (`outage_volume_test_support_forwarding.rs`) is transparent (every answer is
   the inner volume's, through `forward_volume_methods!`' full forward, and only the session is the wrapper's), so an
@@ -72,9 +73,10 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   The operation-side slot it fills lives one level up, in `../outage_slot.rs`, so the activity classifier can read it
   without reaching into this layer. `interrupted_landing.rs` holds the proofs a landing or a single-shot write the drop
   cut off is settled by, and `staged_write_landing_cut_off.rs` the landing's settle itself,
-  `CutOffLanding::{resume, give_up}` (§ "A landing the drop cut off"). `leftover_cleanup.rs` is the background pass that
-  finishes a stopped transfer's cleanup (§ "File writes are staged"), one level above `volume/` because its engine store
-  (`LeftoverCleanups`, in `EngineStores`) is the crate root's.
+  `CutOffLanding::{resume, give_up}` (§ "A landing the drop cut off"). `cut_off_call.rs` is the loop for ONE call the
+  drop cut off (call, wait, look, run again or done), shared by a same-volume move's renames and the instant ops.
+  `leftover_cleanup.rs` is the background pass that finishes a stopped transfer's cleanup (§ "File writes are staged"),
+  one level above `volume/` because its engine store (`LeftoverCleanups`, in `EngineStores`) is the crate root's.
 - **`transfer_probe_ends.rs` is what the probe asks the two volumes**, another `#[path]` child: `TransferEnds` (the
   source and destination, held only for their connections' liveness and the source's received-byte count) and
   `InboundWindow` (the receive rate across the last few ticks, pure and tested on its own).
@@ -2499,6 +2501,18 @@ with no session to lose (a local disk, an OS-mounted share, MTP) answers `None` 
   fresh session's state: SMB (`crates/cmdr-smb/DETAILS.md` § "Which session a loss is about"), and SFTP, WebDAV, S3, and
   ADB through the shared `cmdr_fs::volume::ConnectionCell` (`crates/cmdr-fs/DETAILS.md` § "Three questions a remote
   volume gets asked"; ADB, with no session, counts the times a reconnect brought the device back).
+- **A volume the registry let go comes back under its successor.** A long outage can outlast the share's MOUNT: macOS
+  drops a dead SMB mount, the registry lets its volume go (`on_unmount`, then retired), and once the share is reachable
+  macOS mounts it again and a NEW instance takes the id. The operation still holds the old one, whose reconnect
+  `on_unmount` stopped for good, so before this the wait dialed it for the whole budget while the share was back
+  (2026-12-15, a New folder on a share that remounted). Now each attempt tick, a RETIRED volume asks the registry for
+  the volume at its root (`OperationVolumes::find_by_root`); one on the same lane that isn't itself is the successor,
+  and `Volume::rejoin_as_superseded` lets the held instance dial again as a superseded one (SMB:
+  `crates/cmdr-smb/DETAILS.md` § "Unmounted, then served again"). **Decision**: carry on with the HELD instance, ❌
+  never swap in the successor: every task holds its `Arc`s for the whole run (no seam to swap them through), and the
+  held one's credentials keep the rights the work started with (the successor may have signed in as someone else). With
+  no successor at the root (none yet, or a remount at another path) the wait gives up at its budget, as before. Cells:
+  `volume_outage_tests.rs` `a_volume_unmounted_mid_outage_*`.
 - **A wait that ends the work says it was the connection.** When the wait gives up (`OutageEnd::GaveUp { waited }`, the
   lane outage's length, fixed by the first waiter to give up so every task reports one wait) or has nothing to wait for
   (`NotWaitable`: a sign-in, or the item's outages spent), `volume_outage::lost_connection` reads what it saw: a
@@ -2564,11 +2578,12 @@ again:
   compress's displaced publish): the rename the transport cut off is settled by one stat of the aside after the wait
   (`volume/DETAILS.md`, the aside bullets).
 - A same-volume move's renames, top-level (`volume/move_same.rs`) and each merged child (`volume/rename_merge.rs`),
-  through `volume/cut_off_rename.rs::rename_riding_out_drops`: a rename the transport cut off waits, then looks at both
-  ends. Source gone and something at the destination is the rename landing (the name was free, and a rename is atomic);
-  anything else runs it again, which a `force = false` rename makes safe. A look the share refuses ends the item with
-  that answer, and a give-up reads as "Lost the connection". A NAS stalling 30 s on a folder rename used to report a
-  move that had landed as `device_disconnected` (ERR-QYM6X, cmdr-reports#131). Pinned by
+  through `volume/cut_off_rename.rs::rename_riding_out_drops`, on the shared cut-off loop (`cut_off_call.rs`: a refusal
+  ends it, a cut-off waits and then asks a look whether the call landed): a rename the transport cut off waits, then
+  looks at both ends. Source gone and something at the destination is the rename landing (the name was free, and a
+  rename is atomic); anything else runs it again, which a `force = false` rename makes safe. A look the share refuses
+  ends the item with that answer, and a give-up reads as "Lost the connection". A NAS stalling 30 s on a folder rename
+  used to report a move that had landed as `device_disconnected` (ERR-QYM6X, cmdr-reports#131). Pinned by
   `volume/move_same_outage_tests.rs`.
 - Outside the transfer engine, the archive edits take the same wait and settle: a remote zip edit's pull, upload, and
   swap (a `StageOverOriginal` landing), and a fresh compress's production, upload, validation, and publish
@@ -2582,10 +2597,16 @@ again:
   merged folder's "is the source gone?"), and each rename-merge level's listing (`volume/rename_merge.rs::volume_list`).
   Pinned by `volume/move_same_outage_tests.rs`.
 
-**Not covered, deliberately.** Trash, the local engines, and the instant ops (rename, new folder, new file). Each fails
-on an outage as it always did. A volume delete has its own wait, which re-checks each entry against its walk before
-deleting again (`../delete/DETAILS.md` § "Waiting out a dropped share"), and a compress's planning walk waits per read
-(`../archive_edit/DETAILS.md` § "The driver, op by op", its compress bullet).
+- Outside the transfer engine, the instant ops (rename, new folder, new file; `../instant_outage.rs`, #571): their one
+  volume call, on the same cut-off loop, with the op's own state registered for its duration so the queue row's Cancel
+  reaches the wait. A rename settles by the move's look; a new folder or new file counts as made when a folder, or an
+  empty file, holds the name (the create placed it on a free name), and reads as taken when anything else does. The
+  reads before the call and Paste as file stay out (the module's "Not covered").
+
+**Not covered, deliberately.** Trash and the local engines. Each fails on an outage as it always did. A volume delete
+has its own wait, which re-checks each entry against its walk before deleting again (`../delete/DETAILS.md` § "Waiting
+out a dropped share"), and a compress's planning walk waits per read (`../archive_edit/DETAILS.md` § "The driver, op by
+op", its compress bullet).
 
 **A landing the drop cut off (`interrupted_landing.rs`, `staged_write_landing_cut_off.rs`).** A rename or a delete whose
 reply never arrives may have happened or not: the drop can come before the server saw it, or after it performed it. Run

@@ -24,10 +24,13 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder};
 use std::path::Path;
 #[cfg(any(test, feature = "testing"))]
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use super::Operations;
 use super::archive_edit::{self, ArchiveEditRequest};
+use super::created_kind::CreatedKind;
 use super::host::{EngineHost, InstantMutationFact, InstantOp, InstantTarget};
+use super::instant_outage::{InstantWait, instant_announce};
 use super::look_alike::{NewEntry, place_new_entry};
 use super::manager::{OperationDescriptor, OperationSummaryText};
 use super::mutation_error::MutationError;
@@ -36,6 +39,7 @@ use super::types::{ReadOnlySide, WriteOperationType};
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{MutationEvent, Volume};
+use cmdr_operation_log::types::OperationId;
 
 /// Whether a routed archive add creates a directory entry or an empty file.
 enum ArchiveEntryKind {
@@ -83,6 +87,10 @@ impl Operations {
     /// Wraps `create_directory_core_on` in `manager::run_instant` (busy-marking the
     /// volume + registering a brief `Running` record) and emits the synthetic
     /// listing diff on success for local-FS-backed volumes.
+    ///
+    /// Test door: it mints its own operation id. The app names one up front
+    /// through the `_as` twin, so its `StillRunning` reply can carry it.
+    #[cfg(any(test, feature = "testing", feature = "golden"))]
     pub async fn create_directory_managed(
         &self,
         volume_id: Option<String>,
@@ -90,19 +98,23 @@ impl Operations {
         name: String,
         initiator: cmdr_operation_log::types::Initiator,
     ) -> Result<String, MutationError> {
-        // Wrapped, not emitted per branch: the archive route is an early return and
-        // the instant path has three `?`s after it, so any in-body emit would count a
-        // biased subset. See `rename_managed`, which is wrapped for the same reason.
-        let (result, target) = create_directory_managed_inner(self, volume_id, parent, name, initiator).await;
-        let fact = InstantMutationFact::of(InstantOp::CreateFolder, initiator, target, &result);
-        self.host().events().instant_mutation_settled(fact);
-        result
+        self.create_directory_managed_as(
+            cmdr_operation_log::new_operation_id(),
+            volume_id,
+            parent,
+            name,
+            initiator,
+        )
+        .await
     }
 
-    /// Creates an empty file as a managed instant op and returns its new path.
-    /// Same shape as [`Self::create_directory_managed`].
-    pub async fn create_file_managed(
+    /// [`Self::create_directory_managed`] as the operation `operation_id`: the
+    /// command layer names it up front, so a `StillRunning` reply can say which
+    /// queue operation the create is (`mutation_reply.rs`). A create routed into
+    /// an archive runs as its own managed op under an id of its own.
+    pub async fn create_directory_managed_as(
         &self,
+        operation_id: OperationId,
         volume_id: Option<String>,
         parent: AppPathBuf,
         name: String,
@@ -111,7 +123,47 @@ impl Operations {
         // Wrapped, not emitted per branch: the archive route is an early return and
         // the instant path has three `?`s after it, so any in-body emit would count a
         // biased subset. See `rename_managed`, which is wrapped for the same reason.
-        let (result, target) = create_file_managed_inner(self, volume_id, parent, name, initiator).await;
+        let (result, target) =
+            create_directory_managed_inner(self, operation_id, volume_id, parent, name, initiator).await;
+        let fact = InstantMutationFact::of(InstantOp::CreateFolder, initiator, target, &result);
+        self.host().events().instant_mutation_settled(fact);
+        result
+    }
+
+    /// Creates an empty file as a managed instant op and returns its new path.
+    /// Same shape as [`Self::create_directory_managed`], a test door too.
+    #[cfg(any(test, feature = "testing", feature = "golden"))]
+    pub async fn create_file_managed(
+        &self,
+        volume_id: Option<String>,
+        parent: AppPathBuf,
+        name: String,
+        initiator: cmdr_operation_log::types::Initiator,
+    ) -> Result<String, MutationError> {
+        self.create_file_managed_as(
+            cmdr_operation_log::new_operation_id(),
+            volume_id,
+            parent,
+            name,
+            initiator,
+        )
+        .await
+    }
+
+    /// [`Self::create_file_managed`] as the operation `operation_id`; see
+    /// [`Self::create_directory_managed_as`].
+    pub async fn create_file_managed_as(
+        &self,
+        operation_id: OperationId,
+        volume_id: Option<String>,
+        parent: AppPathBuf,
+        name: String,
+        initiator: cmdr_operation_log::types::Initiator,
+    ) -> Result<String, MutationError> {
+        // Wrapped, not emitted per branch: the archive route is an early return and
+        // the instant path has three `?`s after it, so any in-body emit would count a
+        // biased subset. See `rename_managed`, which is wrapped for the same reason.
+        let (result, target) = create_file_managed_inner(self, operation_id, volume_id, parent, name, initiator).await;
         let fact = InstantMutationFact::of(InstantOp::CreateFile, initiator, target, &result);
         self.host().events().instant_mutation_settled(fact);
         result
@@ -122,6 +174,7 @@ impl Operations {
 /// the wrapper above can label the event without re-deriving the route.
 async fn create_directory_managed_inner(
     engine: &Operations,
+    operation_id: OperationId,
     volume_id: Option<String>,
     parent: AppPathBuf,
     name: String,
@@ -152,6 +205,7 @@ async fn create_directory_managed_inner(
         .to_string();
     let descriptor = instant_descriptor(
         engine.host(),
+        operation_id,
         WriteOperationType::CreateFolder,
         volume_id.as_deref(),
         &name,
@@ -170,11 +224,28 @@ async fn create_directory_managed_inner(
         1,
     );
 
+    // The op's own state, which a share that drops under the create waits with,
+    // and where it says so.
+    let state = engine.instant_state();
+    let events = engine.host().operation_sink();
+    let announce = instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::CreateFolder);
+    let wait = InstantWait {
+        state: &state,
+        announce: announce.as_ref(),
+    };
     let result = engine
         .manager()
         .run_instant(
             descriptor,
-            create_entry_core_on(engine.host(), volume_id, &parent, &name, CreatedKind::Folder),
+            Arc::clone(&state),
+            create_entry_core_on(
+                engine.host(),
+                volume_id,
+                &parent,
+                &name,
+                CreatedKind::Folder,
+                Some(&wait),
+            ),
         )
         .await;
     super::journal::journal_instant_create(
@@ -203,6 +274,7 @@ async fn create_directory_managed_inner(
 /// the wrapper above can label the event without re-deriving the route.
 async fn create_file_managed_inner(
     engine: &Operations,
+    operation_id: OperationId,
     volume_id: Option<String>,
     parent: AppPathBuf,
     name: String,
@@ -228,6 +300,7 @@ async fn create_file_managed_inner(
         .to_string();
     let descriptor = instant_descriptor(
         engine.host(),
+        operation_id,
         WriteOperationType::CreateFile,
         volume_id.as_deref(),
         &name,
@@ -246,11 +319,28 @@ async fn create_file_managed_inner(
         1,
     );
 
+    // The op's own state, which a share that drops under the create waits with,
+    // and where it says so.
+    let state = engine.instant_state();
+    let events = engine.host().operation_sink();
+    let announce = instant_announce(events.as_deref(), op_id.as_str(), WriteOperationType::CreateFile);
+    let wait = InstantWait {
+        state: &state,
+        announce: announce.as_ref(),
+    };
     let result = engine
         .manager()
         .run_instant(
             descriptor,
-            create_entry_core_on(engine.host(), volume_id, &parent, &name, CreatedKind::EmptyFile),
+            Arc::clone(&state),
+            create_entry_core_on(
+                engine.host(),
+                volume_id,
+                &parent,
+                &name,
+                CreatedKind::EmptyFile,
+                Some(&wait),
+            ),
         )
         .await;
     super::journal::journal_instant_create(
@@ -358,6 +448,7 @@ async fn route_archive_create(
 /// managed `CreateFile` instant op (and journals for free).
 pub(super) fn instant_descriptor(
     host: &EngineHost,
+    operation_id: OperationId,
     op_type: WriteOperationType,
     volume_id: Option<&str>,
     name: &str,
@@ -369,7 +460,7 @@ pub(super) fn instant_descriptor(
         vec![id.to_string()]
     };
     OperationDescriptor {
-        operation_id: cmdr_operation_log::new_operation_id(),
+        operation_id,
         operation_type: op_type,
         lanes: vec![],
         volume_ids,
@@ -433,7 +524,7 @@ pub async fn create_directory_core_on(
     parent: &AppPath,
     name: &str,
 ) -> Result<PathBuf, MutationError> {
-    create_entry_core_on(host, volume_id, parent, name, CreatedKind::Folder)
+    create_entry_core_on(host, volume_id, parent, name, CreatedKind::Folder, None)
         .await
         .map(|created| crate::testing::start_native_of(&created.placed))
 }
@@ -461,21 +552,19 @@ impl CreatedEntry {
     }
 }
 
-/// What a create makes.
-#[derive(Clone, Copy)]
-enum CreatedKind {
-    Folder,
-    EmptyFile,
-}
-
 /// The one body behind `create_directory_core_on` and `create_file_core_on`, which differ only
 /// in the volume call that makes the entry.
+///
+/// `outage_wait` is the managed op's state and where it announces a wait: a share that drops
+/// under the create is waited for and the create settled (`instant_outage.rs`). `None` for the
+/// test doors, which own no engine to wait with: a drop fails the create at once.
 async fn create_entry_core_on(
     host: &EngineHost,
     volume_id: Option<String>,
     parent: &AppPath,
     name: &str,
     kind: CreatedKind,
+    outage_wait: Option<&InstantWait<'_>>,
 ) -> Result<CreatedEntry, MutationError> {
     let volume_id = refuse_unless_creatable(host, volume_id, parent, name).await?;
 
@@ -491,9 +580,12 @@ async fn create_entry_core_on(
         // outside ~/Downloads, and for a volume with no local twin.
         let _announced = host.announce_app_on(volume.as_ref(), &placed);
 
-        let created = match kind {
-            CreatedKind::Folder => volume.create_directory(&new_path_app).await,
-            CreatedKind::EmptyFile => volume.create_file(&new_path_app, b"").await,
+        let created = match outage_wait {
+            Some(wait) => {
+                super::instant_outage::create_riding_out_drops(wait.state, wait.announce, &volume, &new_path_app, kind)
+                    .await
+            }
+            None => kind.make(volume.as_ref(), &new_path_app).await,
         };
         created.map_err(|e| named_conflict_or_volume(e, name))?;
 
@@ -568,7 +660,7 @@ pub(crate) async fn create_file_core_on(
     parent: &AppPath,
     name: &str,
 ) -> Result<PathBuf, MutationError> {
-    create_entry_core_on(host, volume_id, parent, name, CreatedKind::EmptyFile)
+    create_entry_core_on(host, volume_id, parent, name, CreatedKind::EmptyFile, None)
         .await
         .map(|created| crate::testing::start_native_of(&created.placed))
 }

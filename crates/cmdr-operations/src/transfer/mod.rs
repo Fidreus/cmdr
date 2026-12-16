@@ -16,6 +16,7 @@ pub(super) mod chunked_copy;
 pub(super) mod copy;
 #[cfg(not(target_family = "wasm"))]
 pub(super) mod copy_strategy;
+pub(super) mod cut_off_call;
 pub(super) mod dest_name_index;
 mod interrupted_landing;
 pub(super) mod left_in_source;
@@ -70,6 +71,8 @@ mod folder_over_file_rollback_tests;
 mod hardlink_progress_tests;
 #[cfg(test)]
 pub(crate) mod liveness_test_support;
+#[cfg(test)]
+mod metadata_fork_tests;
 #[cfg(test)]
 mod metadata_matrix_tests;
 #[cfg(test)]

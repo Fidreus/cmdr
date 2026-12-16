@@ -160,6 +160,10 @@
   "@fileOperations.newEntry.stillCreating": {
     "sourceHash": "74e376f"
   },
+  "fileOperations.newEntry.waitingForVolume": "Wachten tot {volume} terug is. Cmdr maakt ‘{name}’ aan zodra de verbinding terug is. Klik op ‘Annuleer’ om te stoppen met wachten.",
+  "@fileOperations.newEntry.waitingForVolume": {
+    "sourceHash": "7df5200"
+  },
   "fileOperations.mkfile.title": "Nieuw bestand",
   "@fileOperations.mkfile.title": {
     "sourceHash": "44dedd0"

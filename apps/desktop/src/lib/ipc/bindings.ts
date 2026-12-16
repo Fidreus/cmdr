@@ -18126,6 +18126,14 @@ export type MutationReply =
       type: 'stillRunning'
       // Names this one mutation on the settle event.
       pendingId: string
+      /**
+       *  The queue operation the work runs as, when it runs as one the
+       *  caller named: its `write-progress` says what it's waiting on, and a
+       *  cancel by this id stops a wait for a dropped share. An operation that
+       *  never registers (the work routed to a managed op of its own, or
+       *  ended before it started one) never speaks under it.
+       */
+      operationId: string | null
     }
 
 /**
@@ -31102,6 +31110,13 @@ export type WriteOperationPhase =
    *  done. See `transfer/CLAUDE.md` § "Durability".
    */
   | 'flushing'
+  /**
+   *  The one volume call of an instant op (a rename, a new folder, a new
+   *  file). Only ever on the events that say it's waiting for its volume to
+   *  come back, and that the wait is over (`instant_outage.rs`). Both totals
+   *  are zero: there's nothing to count.
+   */
+  | 'instant_change'
 
 // Result of starting a write operation.
 export type WriteOperationStartResult = {

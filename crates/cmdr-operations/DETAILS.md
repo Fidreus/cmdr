@@ -259,7 +259,8 @@ The full top-level inventory is here:
   builders), `host/` (the seams the app answers, § "The engine's host"), `error_classification.rs`, `transfer_sides.rs`
   (the two volumes a transfer runs between, the mount-table question, and the one boundary that words a stop; tests in
   `transfer_sides_tests.rs`), `target_names.rs` (the new NAME a renamed source takes in a move, § "Renames that run as
-  moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `name_rules.rs` (which names a folder's
+  moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `instant_outage.rs` (an instant op's
+  wait for a share that drops under its call, § "Managed instant ops"), `name_rules.rs` (which names a folder's
   filesystem takes, and the create and rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its
   reply within the deadline, and the late settle, § "A slow instant mutation says it is still running"), `validation.rs`
   (+ `validation_path_length.rs`, the path and name length limits), `leaf_validation.rs` (the one check of a transfer's
@@ -2130,9 +2131,9 @@ write-op test passes through the manager path unchanged.
 ### Managed instant ops (`run_instant`)
 
 Rename, make-folder, and make-file (`WriteOperationType::Rename` / `CreateFolder` / `CreateFile`) are **scan-free,
-near-instant, result-returning** metadata ops. They flow through `OperationManager::run_instant(descriptor, op)` instead
-of `spawn_managed`, so the "every write op goes through `spawn_managed`" framing above applies only to the streaming
-transfer/delete ops.
+near-instant, result-returning** metadata ops. They flow through `OperationManager::run_instant(descriptor, state, op)`
+instead of `spawn_managed`, so the "every write op goes through `spawn_managed`" framing above applies only to the
+streaming transfer/delete ops.
 
 - **No lane, no admission queue — deliberate.** `run_instant` registers a `Running` record and marks its volumes busy,
   but reserves NO lane and runs NO admission pass. Lanes exist to stop two big _transfers_ thrashing one device; a
@@ -2144,9 +2145,9 @@ transfer/delete ops.
 - **Runs inline and returns the op's result.** Unlike the fire-and-forget spawn path, `run_instant` awaits `op` inline
   and returns its `T` to the caller. The inline-rename editor and the new-file/new-folder dialogs need the result
   synchronously (new path for cursor placement / editor-open; conflict/timeout/success for the rename flow). The command
-  layer wraps `run_instant` in its own IPC timeout; nothing inside spawns. Instant ops emit no `write-progress` /
-  `write-complete` / `write-error` (the command return is the result channel) and no completion analytics (explicit
-  no-op arms in `analytics::emit_completion_analytics`).
+  layer wraps `run_instant` in its own IPC timeout; nothing inside spawns. Instant ops emit no `write-complete` /
+  `write-error` (the command return is the result channel) and no completion analytics (explicit no-op arms in
+  `analytics::emit_completion_analytics`). Their only `write-progress` is the outage wait's (next bullet).
 - **RAII cleanup on drop/panic is mandatory, not happy-path only.** The command wraps `run_instant` in a
   `tokio::time::timeout`, so a slow op that exceeds it makes the timeout **drop the `run_instant` future
   mid-`op.await`**; the async volume path can also panic. Either exit MUST still free the record AND unregister the busy
@@ -2156,9 +2157,22 @@ transfer/delete ops.
   happy path calls `free_and_remove` + `emit_changed` explicitly, then `guard.disarm()`s so the Drop is a no-op. No
   admission pass on completion (instant ops reserve no lanes, so nothing waits on them). Pinned by
   `manager::tests::run_instant_releases_busy_and_record_when_{dropped_midflight,op_panics}`.
-- **No `WriteOperationState`.** Instant ops have no intent/pause/conflict oneshot, so `run_instant` inserts none.
-  Consequence: `cancel_operation` on an instant op is a safe no-op — `cancel_if_queued` is false for a Running op, then
-  `cancel_write_operation` finds no state. Acceptable: instant ops finish before a human can cancel.
+- **A state, for the outage wait alone.** An instant op has no driver, but its one volume call waits out a share that
+  drops under it (`instant_outage.rs`, #571), and that wait reads its budget, Cancel, and Pause from a
+  `WriteOperationState` (`Operations::instant_state`). `run_instant` registers it beside the record and the registry
+  forgets it with the record, so the queue row's Cancel, a Pause, and the quit's stop reach the wait. Outside a wait
+  nothing reads it: a Cancel can't call back a syscall already sent. A wait can last the outage budget (15 minutes);
+  past the reply deadline the person already reads "still working" (§ "A slow instant mutation says it is still
+  running").
+- **The wait says so, under an id the caller named.** No transfer probe speaks for an instant op, so the managed op
+  hands `ride_out_drops` an `OutageAnnounce` (`instant_outage::instant_announce`, over the host's operation sink): the
+  wait's start goes out as a `write-progress` with phase `InstantChange`, zero totals, and the activity `Reconnecting`
+  naming the volume, and its end as one with no activity. The command layer mints the operation id up front
+  (`create_directory_managed_as` / `create_file_managed_as` / `rename_managed_as`; the plain names mint their own), and
+  `reply_within` puts it on the `StillRunning` reply, so the new-entry dialog binds that operation's session to show the
+  wait and cancel it, and the queue row shows the wait line (`apps/desktop/src/lib/file-operations/DETAILS.md` §
+  "Mutation refusals"). A routed start (into an archive, a copying rename) runs under an id of its own; the named one
+  then never speaks, and the dialog reads it as only slow.
 - **Queue surfacing.** They appear as a `Running` snapshot row that goes away almost immediately (the store prunes
   terminal/removed rows). A ~50 ms local rename may never render before it's pruned; a slow MTP rename shows a label +
   spinner with no progress bar (`fraction` is null). Local `root` ops cause NO busy-set churn (`root` is excluded), so

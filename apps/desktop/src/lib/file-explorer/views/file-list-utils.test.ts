@@ -3,6 +3,7 @@
  */
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 import {
+  getSyncIconLightPath,
   getSyncIconPath,
   createParentEntry,
   getEntryAt,
@@ -62,6 +63,12 @@ describe('getSyncIconPath', () => {
 
   it('returns correct icon for online_only status', () => {
     expect(getSyncIconPath('online_only')).toBe('/icons/sync-online-only.svg')
+  })
+
+  it('gives only the online_only badge a light-mode twin', () => {
+    expect(getSyncIconLightPath('online_only')).toBe('/icons/sync-online-only-light.svg')
+    expect(getSyncIconLightPath('synced')).toBeUndefined()
+    expect(getSyncIconLightPath(undefined)).toBeUndefined()
   })
 
   it('returns correct icon for always_kept status', () => {

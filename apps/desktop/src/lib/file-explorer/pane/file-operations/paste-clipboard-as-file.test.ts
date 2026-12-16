@@ -174,7 +174,7 @@ describe('pasteClipboardContentAsFile on a slow volume, and when the volume refu
   /** A paste the backend says is still running, ending the way `end` says. */
   function slowPaste(end: () => Promise<{ name: string; kind: 'text' } | null>) {
     pasteClipboardAsFileSpy.mockImplementationOnce(((_v: string, _d: string, wait?: MutationWaitOptions) => {
-      wait?.onStillRunning?.()
+      wait?.onStillRunning?.(null)
       return end()
     }) as () => Promise<null>)
   }

@@ -1056,7 +1056,9 @@ switch. To change a section heading or the Servers row's name, edit the catalog,
    saved servers over a permission they don't need. Its footer says networking is off instead (`../network/DETAILS.md` §
    "The Servers list as a listing").
 
-`getIconForVolume(volume)`: returns the appropriate icon path for a volume based on its category.
+`getIconForVolume(volume)`: returns the appropriate icon path for a volume based on its category. A cloud drive takes
+`cloud-drive.svg`, the outlined cloud; the file badge `sync-online-only.svg` is the same shape filled light blue, so
+recolouring the badge never changes the volume rows (the switcher's `rowIcon` uses the same file).
 
 ### The three-things rule, and which side enforces it
 

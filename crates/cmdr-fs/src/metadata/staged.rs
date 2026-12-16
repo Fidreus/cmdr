@@ -9,7 +9,8 @@
 
 use std::time::SystemTime;
 
-use super::{CarriedMetadata, ClassOutcome, MetadataReport, StagedItem, StagedTimes, platform};
+use super::local_carried::SourceFork;
+use super::{CarriedMetadata, ClassOutcome, LocalCarried, MetadataReport, StagedItem, StagedTimes, platform};
 
 /// Puts `carried` and `times` on the staged `item`: each xattr, then the mode,
 /// then birth, mtime, and atime in ONE call. Each class is independent, so a
@@ -19,8 +20,35 @@ use super::{CarriedMetadata, ClassOutcome, MetadataReport, StagedItem, StagedTim
 /// ([`super::apply_landed`]), and this report reads `Absent` for them and for
 /// the ACL.
 pub fn apply_staged(item: StagedItem<'_>, carried: &CarriedMetadata, times: StagedTimes) -> MetadataReport {
+    apply(item, carried, None, times)
+}
+
+/// [`apply_staged`] for a local source read with [`LocalCarried::read`]: a resource fork it
+/// left at the source streams onto `item` in the xattr step, chunk by chunk, before the mode
+/// and the dates. Its outcome folds into the report's `xattrs`.
+pub fn apply_staged_local(item: StagedItem<'_>, source: &LocalCarried<'_>, times: StagedTimes) -> MetadataReport {
+    apply(item, source.carried(), source.fork(), times)
+}
+
+fn apply(
+    item: StagedItem<'_>,
+    carried: &CarriedMetadata,
+    fork: Option<SourceFork<'_>>,
+    times: StagedTimes,
+) -> MetadataReport {
     super::note_helper_call();
     let xattrs = platform::write_xattrs(item, &carried.xattrs);
+    let xattrs = match fork {
+        None => xattrs,
+        Some(fork) => {
+            let streamed = platform::stream_fork(fork.file, fork.len, item);
+            if xattrs == ClassOutcome::Absent {
+                streamed
+            } else {
+                xattrs.worse(streamed)
+            }
+        }
+    };
     let mode = match (carried.mode, item) {
         (None, _) => ClassOutcome::Absent,
         (Some(_), StagedItem::Link(_)) => ClassOutcome::NotApplicable,

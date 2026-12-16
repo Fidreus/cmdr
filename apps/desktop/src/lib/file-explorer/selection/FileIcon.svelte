@@ -15,6 +15,7 @@
     import Icon from '#lib/ui/Icon.svelte'
     import type { IconName } from '#lib/ui/icons/icon-map.js'
     import {
+        getSyncIconLightPath,
         getSyncIconPath,
         getSyncStatusLabelKey,
         type ImageIndexBadge,
@@ -68,6 +69,7 @@
     // The symlink and sync badges carry meaning the row's text doesn't, so each names itself.
     // The row's accessible name is built from its content, which folds these names into it.
     const syncIcon = $derived(getSyncIconPath(syncStatus))
+    const syncIconLight = $derived(getSyncIconLightPath(syncStatus))
     const syncLabelKey = $derived(getSyncStatusLabelKey(syncStatus))
 
     // Subscribe to cache version - this makes getIconUrl reactive
@@ -227,7 +229,10 @@
         >
     {/if}
     {#if syncIcon && syncLabelKey}
-        <img class="sync-badge" src={syncIcon} alt={tString(syncLabelKey)} width="10" height="10" />
+        <picture>
+            {#if syncIconLight}<source srcset={syncIconLight} media="(prefers-color-scheme: light)" />{/if}
+            <img class="sync-badge" src={syncIcon} alt={tString(syncLabelKey)} width="10" height="10" />
+        </picture>
     {/if}
     {#if statusBadge}
         <!-- Decorative for a screen reader (the row's name says the words), a tooltip for a pointer. -->

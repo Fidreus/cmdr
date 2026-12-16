@@ -269,6 +269,13 @@ impl Operations {
         WriteOperationState::scoped(progress_interval, Arc::new(self.op_scope()))
     }
 
+    /// A fresh state for one instant op (rename, new folder, new file): what its
+    /// wait for a dropped share reads its budget, Cancel, and Pause from
+    /// (`instant_outage.rs`). It emits no progress, so the interval is the default.
+    pub(super) fn instant_state(&self) -> Arc<WriteOperationState> {
+        Arc::new(self.new_operation_state(Duration::from_millis(super::types::DEFAULT_PROGRESS_INTERVAL_MS)))
+    }
+
     /// Keeps a failed operation's row readable after its record settles: what
     /// the app's terminal side effects call when an operation's `write-error`
     /// goes out. Not every error is a failure; see

@@ -33,7 +33,8 @@
 //! tell a landing resumed from its temp from a file streamed again.
 //!
 //! The session can also drop as a copy's start-up steps start: the
-//! destination folder's creation, or the free-space query.
+//! destination folder's creation, or the free-space query; and around an
+//! instant op's new folder or new file, on either side of it.
 //!
 //! Its copy scan is the shared walk (`scan_walk`) over its own stat and listing,
 //! so the session can drop at a listing mid-walk.
@@ -52,7 +53,7 @@
 //! `outage_volume_test_support_impl.rs` is the `impl Volume` that fires them.
 
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::volume::{BackendKind, InMemoryVolume, VolumeError};
+use cmdr_fs::volume::{BackendKind, InMemoryVolume, Retirement, VolumeError};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -147,6 +148,9 @@ pub(crate) struct OutageVolume {
     /// Refuse the next deletes of this path that reach a live session, this
     /// many times.
     refuse_deletes_of: Mutex<Option<(PathBuf, usize)>>,
+    /// Drop the session around the next `create_directory` or `create_file` of
+    /// this path, once.
+    drop_at_create_of: Mutex<Option<(PathBuf, RenameDrop)>>,
     /// Drop the session as the next `create_directory_all` starts, once.
     drop_at_directory_creation: AtomicBool,
     /// Drop the session as the next space query starts, once.
@@ -156,6 +160,14 @@ pub(crate) struct OutageVolume {
     server_copies: AtomicUsize,
     /// Which session is up: bumped each time a reconnect brings it back.
     generation: AtomicU64,
+    /// The registry let it go: [`unmount`](Self::unmount) retires it, as the
+    /// app's registry does when a share's last mount goes away.
+    retirement: Retirement,
+    /// Its reconnect stopped for good, as `cmdr-smb`'s `on_unmount` stops it,
+    /// until a successor lets it rejoin (`Volume::rejoin_as_superseded`).
+    unmounted: AtomicBool,
+    /// How many times it was let back in as a superseded volume.
+    rejoins: AtomicUsize,
     /// Which backend it stands in for: an SMB share unless a test says
     /// otherwise ([`serve_as`](Self::serve_as)).
     backend: Mutex<BackendKind>,
@@ -216,11 +228,15 @@ impl OutageVolume {
             drop_at_apply_metadata_of: Mutex::new(None),
             refuse_metadata_of: Mutex::new(None),
             refuse_deletes_of: Mutex::new(None),
+            drop_at_create_of: Mutex::new(None),
             drop_at_directory_creation: AtomicBool::new(false),
             drop_at_space_query: AtomicBool::new(false),
             copies_on_server: AtomicBool::new(false),
             server_copies: AtomicUsize::new(0),
             generation: AtomicU64::new(0),
+            retirement: Retirement::new(),
+            unmounted: AtomicBool::new(false),
+            rejoins: AtomicUsize::new(0),
             backend: Mutex::new(BackendKind::Smb),
             shape_is_the_inners: false,
         }
@@ -252,6 +268,22 @@ impl OutageVolume {
     /// reconnects it.
     pub(crate) fn become_reachable(&self) {
         self.reachable.store(true, Ordering::SeqCst);
+    }
+
+    /// The share's last mount went away while its session was down: the
+    /// registry retired this instance, and its own reconnect stopped for good,
+    /// as `cmdr-smb`'s `on_unmount` does. Only
+    /// [`rejoin_as_superseded`](cmdr_fs::volume::Volume::rejoin_as_superseded)
+    /// lets it dial again.
+    pub(crate) fn unmount(&self) {
+        self.go_away();
+        self.retirement.retire();
+        self.unmounted.store(true, Ordering::SeqCst);
+    }
+
+    /// How many times a successor let it rejoin.
+    pub(crate) fn rejoins(&self) -> usize {
+        self.rejoins.load(Ordering::SeqCst)
     }
 
     /// Somebody else (a pane's own backoff, a sibling task's wait) reconnected
@@ -437,6 +469,13 @@ impl OutageVolume {
     /// is up).
     pub(crate) fn refuse_deletes_of(&self, path: &Path, times: usize) {
         *self.refuse_deletes_of.lock_ignore_poison() = Some((path.to_path_buf(), times));
+    }
+
+    /// The session drops (and the server goes away) around the next
+    /// `create_directory` or `create_file` of `path`, on the given side of it:
+    /// an instant new folder or new file whose reply the drop swallows.
+    pub(crate) fn drop_at_create_of(&self, path: &Path, side: RenameDrop) {
+        *self.drop_at_create_of.lock_ignore_poison() = Some((path.to_path_buf(), side));
     }
 
     /// The session drops (and the server goes away) as the next

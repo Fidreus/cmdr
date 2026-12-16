@@ -400,6 +400,21 @@ hooks close that, both funneling through the ONE reconnect path (`do_attempt_rec
   disconnected); a rescan restores Fresh. Canonical detail lives in `indexing/DETAILS.md` § "SMB indexing and the
   freshness model"; this bullet is the volume-side trigger map.
 
+### Unmounted, then served again
+
+`on_unmount` stops this instance for good: `unmounted` makes every reconnect bail, and the transfer session is closed.
+Right for a share that left, wrong for one a long outage only knocked off its mount: macOS drops a dead SMB mount, the
+registry lets the instance go (and retires it), and once the share answers again macOS mounts it back and a NEW instance
+takes the id, while a transfer waiting out the outage still holds the old one.
+
+`SmbVolume::rejoin_as_superseded(successor)` is how that holder carries on (asked by the transfer's outage wait:
+`crates/cmdr-operations/src/transfer/DETAILS.md` § "Waiting out a volume that went away"). It says yes only when this
+instance is RETIRED (the registry let it go; a registered one isn't a holder's to revive) and `successor` is an
+`SmbVolume` on the same volume id (server, port, and share). Then it reopens the transfer session and clears
+`unmounted`, leaving the instance exactly as `on_superseded` would: retired, so the watcher, the scan pool, the link
+watches, and the id's events stay off, but its own reconnect and transfer session work for its holders, on its OWN
+credentials, until the last `Arc` drops. Cells: `reconnect_test.rs` `an_unmounted_share_*`.
+
 ### Carrying a handle across a reconnect
 
 A handle outlives the call that opened it in two places: the random reader (`random_reader.rs`, held by the viewer for a

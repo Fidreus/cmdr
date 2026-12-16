@@ -93,7 +93,9 @@ function belongsInSwitcher(volume: VolumeInfo): boolean {
 export function getIconForVolume(volume: VolumeInfo | undefined): string | undefined {
   if (!volume) return undefined
   if (volume.category === 'cloud_drive') {
-    return asset('icons/sync-online-only.svg')
+    // The outlined cloud: the file badge for "only in the cloud" (`sync-online-only.svg`) is the
+    // same shape, filled light blue to stand out on a file icon, which a volume row doesn't need.
+    return asset('icons/cloud-drive.svg')
   }
   if (volume.category === 'mobile_device') {
     return asset('icons/mobile-device.svg')
