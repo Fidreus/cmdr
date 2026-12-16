@@ -164,7 +164,7 @@ fn an_archive_path_is_refused_before_it_materializes() {
 
     let row = inspect_path_with(
         &crate::test_support::native_app_path(inner).wire(),
-        &window(1, 200),
+        &Ask::from(window(1, 200)),
         &AtomicBool::new(false),
         &extract,
     );

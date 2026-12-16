@@ -690,7 +690,7 @@ mcp_tools! {
     "inspect_file" => {
         id: InspectFile,
         brief: "Read inside files: metadata, text windows, PDF text, archive entries, image facts.",
-        desc: "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs. Up to 200 paths; every cut is reported.",
+        desc: "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
         schema: crate::tools::read::inspect::inspect_file_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,

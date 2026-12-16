@@ -72,6 +72,8 @@
 //!   weeks or months old, and offer a new folder (a move group the user approves) where a kind
 //!   has no home. The date rides in the note's text, never here: the context line says today
 //!   (#1921),
+//! - **a photo's date comes from `inspect_file`**, indexing on or off, GPS left out unless asked,
+//!   and `photoDates` dates a whole archive in one call (#1924),
 //! - **how to read an elided result again**, so a set-aside result is a re-fetch rather
 //!   than a gap the model fills in,
 //! - a short style note so replies match the app's friendly, concise voice.
@@ -751,6 +753,14 @@ mod tests {
             SYSTEM_PROMPT.contains("offer one as a move group into a new folder"),
             "missing structure is offered as a plan the user approves, never made outright"
         );
+    }
+
+    /// #1924: the agent reached for `image_facts` (off) and never dated event photos; GPS is a home (#210).
+    #[test]
+    fn prompt_dates_photos_with_inspect_file_and_keeps_gps_out_unless_asked() {
+        for rule in ["image indexing is on", "with photoDates", "gps out unless"] {
+            assert!(SYSTEM_PROMPT.contains(rule), "the photo-date rule lost {rule:?}");
+        }
     }
 
     /// A guessed mount path once came back as an empty listing and read as "the folder is

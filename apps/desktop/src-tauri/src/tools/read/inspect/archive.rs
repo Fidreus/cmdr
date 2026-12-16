@@ -19,7 +19,8 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 
 use serde::Serialize;
 
-use super::{Content, FileRow, ReadFailure, TextAsk, UnreadableReason, ok_row, spoken_modified, status_for};
+use super::photo_dates::{self, PhotoDates};
+use super::{Ask, Content, FileRow, ReadFailure, UnreadableReason, ok_row, spoken_modified, status_for};
 use crate::file_system::volume::RoutedKind;
 use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_system::volume::{Volume, VolumeError};
@@ -82,6 +83,10 @@ pub struct ArchiveContent {
     pub truncated: bool,
     /// Whether any entry anywhere in the archive is encrypted.
     pub has_encrypted_entries: bool,
+    /// When the photos and videos under it were taken, when the call asked
+    /// (`photoDates`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo_dates: Option<PhotoDates>,
 }
 
 // ── Routing ─────────────────────────────────────────────────────────────────
@@ -100,7 +105,7 @@ pub(super) enum Routed {
 pub(super) fn route_archive_path(
     path: &str,
     volume_id: &str,
-    ask: &TextAsk,
+    ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> Routed {
@@ -195,7 +200,7 @@ struct Located<'a> {
 fn inspect_archive_path(
     at: Located<'_>,
     archive: &ArchiveVolume,
-    ask: &TextAsk,
+    ask: &Ask,
     cancel: &AtomicBool,
     extract: ExtractFn,
 ) -> FileRow {
@@ -232,13 +237,23 @@ fn inspect_archive_path(
             .and_then(|name| format_for_name(&name))
             .map_or("archive", |f| f.label());
         let children = index.list(inner).unwrap_or_default();
-        let content = listing(
+        let mut content = listing(
             format,
             inner,
             &children,
             index.has_encrypted_entries(),
             MAX_ARCHIVE_ENTRIES,
         );
+        if ask.media.photo_dates {
+            content.photo_dates = Some(photo_dates::summarize(
+                archive,
+                &index,
+                inner,
+                ask.media,
+                cancel,
+                photo_dates::Limits::DEFAULT,
+            ));
+        }
         return ok_row(owned, at, size, modified, Content::Archive(content));
     }
 
@@ -266,7 +281,7 @@ pub(super) fn row_from_extracted(
     at: &AppPath,
     node: &ArchiveNode,
     extracted: MaterializedFile,
-    ask: &TextAsk,
+    ask: &Ask,
     cancel: &AtomicBool,
 ) -> FileRow {
     let _cleanup = TempCleanup(extracted.cleanup_dir);
@@ -337,6 +352,7 @@ pub(crate) fn listing(
         truncated: entries.len() < children.len(),
         has_encrypted_entries,
         entries,
+        photo_dates: None,
     }
 }
 

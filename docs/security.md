@@ -448,9 +448,11 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
     16,000 characters per row, 2,000 per line);
   - PDF: the text of the requested pages (default three, at most 20 per call, 8,000 characters a page under the row's
     16,000) plus the Info dictionary's title and author. A contract's pages are the contract;
-  - archive: the entry names, sizes, and dates of one directory level (up to 200), never the entries' bytes;
-  - image: dimensions and the EXIF block, `gps { latitude, longitude }` included when the photo carries it. A photo's
-    coordinates are a home address;
+  - archive: the entry names, sizes, and dates of one directory level (up to 200), never the entries' bytes; with
+    `photoDates`, also the names of the photos and videos at any depth below and when each was taken, from its name or
+    from the EXIF in the first 256 KiB of its bytes (read in memory, never extracted), GPS only when `fields` names it;
+  - image: dimensions and the EXIF block, `gps { latitude, longitude }` included when the photo carries it, unless
+    `fields` leaves it out (the prompt says to, unless the user asks where). A photo's coordinates are a home address;
   - `find`: matching lines from every text and PDF path in the call (up to 50 per row, 300 characters around the first
     match), so one call can search many files. Every cut is reported (`truncated`, `linesCut`, `returnedLines` /
     `totalMatches`, `unanswered`); a path the tool can't or won't read answers a typed status (`folder`, `missing`,

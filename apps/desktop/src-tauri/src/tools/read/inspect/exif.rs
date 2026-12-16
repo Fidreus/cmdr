@@ -1,24 +1,28 @@
 //! EXIF for an image row: what the camera wrote about the shot, never the pixels.
 //!
-//! `kamadak-exif` (`exif` in code) finds the EXIF block inside the container (JPEG,
-//! TIFF, HEIF/HEIC, PNG, WebP; GIF and BMP carry none, so they are never opened for it)
-//! and parses it; [`exif_facts`] is the pure shaper from its fields to the model-facing
-//! [`ExifFacts`]. A container without a block, or with one that doesn't parse, is "no
-//! EXIF": the image is still described, the `exif` key is simply absent.
+//! The reader is `cmdr_media_meta::read_photo`, Multi-Rename's own (one EXIF reader in the
+//! app): it finds the block by the CONTENT (JPEG, PNG, WebP, TIFF and TIFF-based RAW, HEIF /
+//! HEIC / AVIF, JPEG XL, Canon CR3, Fuji RAF), seeking past pixel data, and hands back
+//! `MediaFacts`. [`exif_facts`] is the pure shaper from those facts to the model-facing
+//! [`ExifFacts`], and [`ExifFields`] the caller's `fields` filter over it. A container
+//! without a block, or with one that doesn't parse, is "no EXIF": the image is still
+//! described, the `exif` key is simply absent.
 
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
-use exif::{Exif, Field, In, Tag, Value};
+use cmdr_media_meta::{GpsPosition, MediaFacts, Ratio};
+use exif::{Field, In, Tag, Value};
 use serde::Serialize;
 
-/// The EXIF fields the model gets. Each is absent when the block doesn't carry it.
+/// The EXIF fields the model gets. Each is absent when the block doesn't carry it, or
+/// when the call's `fields` left it out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExifFacts {
-    /// `DateTimeOriginal`, else `DateTime`, as the camera wrote it (`YYYY:MM:DD HH:MM:SS`,
-    /// local to the camera). No time zone is invented.
+    /// `DateTimeOriginal`, else `DateTimeDigitized`, else `DateTime`, as the camera wrote
+    /// it (`YYYY:MM:DD HH:MM:SS`, local to the camera). No time zone is invented.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date_taken: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,21 +69,19 @@ pub struct GpsCoordinates {
     pub longitude: Degrees,
 }
 
-/// A finite coordinate in decimal degrees, rounded to six places (about 11 cm: what
-/// the rationals carry, without float noise in the JSON). Serializes as a bare number.
+/// A coordinate in decimal degrees, six places (about 11 cm: what the rationals carry,
+/// without float noise in the JSON). Serializes as a bare number.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct Degrees(f64);
 
-/// Sound because [`Degrees::new`] is the one constructor and it rejects every
-/// non-finite value: over finite floats `PartialEq` is already reflexive.
+/// Sound because [`Degrees::from_e6`] is the one constructor, and a whole number of
+/// micro-degrees over 10⁶ is always finite: over finite floats `PartialEq` is reflexive.
 impl Eq for Degrees {}
 
 impl Degrees {
-    /// `None` for NaN or infinity (a zero denominator in the file), or past `limit`
-    /// in either direction (90 for a latitude, 180 for a longitude).
-    fn new(value: f64, limit: f64) -> Option<Self> {
-        (value.is_finite() && value.abs() <= limit).then(|| Self((value * 1e6).round() / 1e6))
+    fn from_e6(micro: i64) -> Self {
+        Self(micro as f64 / 1e6)
     }
 
     #[cfg(test)]
@@ -88,8 +90,136 @@ impl Degrees {
     }
 }
 
-/// True when the classifier's MIME names a container `kamadak-exif` reads. GIF and BMP
-/// carry no EXIF; skipping them here saves an open that could only say so.
+// ── The `fields` filter ──────────────────────────────────────────────────────
+
+/// One [`ExifFacts`] key the caller can ask for by its wire name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExifField {
+    DateTaken,
+    CameraMake,
+    CameraModel,
+    Lens,
+    Orientation,
+    ExposureTime,
+    FNumber,
+    Iso,
+    FocalLength,
+    Gps,
+}
+
+impl ExifField {
+    pub(crate) const ALL: [Self; 10] = [
+        Self::DateTaken,
+        Self::CameraMake,
+        Self::CameraModel,
+        Self::Lens,
+        Self::Orientation,
+        Self::ExposureTime,
+        Self::FNumber,
+        Self::Iso,
+        Self::FocalLength,
+        Self::Gps,
+    ];
+
+    /// The [`ExifFacts`] key it names (its camelCase serde name), which is what `fields`
+    /// spells.
+    pub(crate) fn wire(self) -> &'static str {
+        match self {
+            Self::DateTaken => "dateTaken",
+            Self::CameraMake => "cameraMake",
+            Self::CameraModel => "cameraModel",
+            Self::Lens => "lens",
+            Self::Orientation => "orientation",
+            Self::ExposureTime => "exposureTime",
+            Self::FNumber => "fNumber",
+            Self::Iso => "iso",
+            Self::FocalLength => "focalLength",
+            Self::Gps => "gps",
+        }
+    }
+
+    pub(crate) fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|field| field.wire() == name)
+    }
+
+    fn bit(self) -> u16 {
+        1 << (self as u16)
+    }
+}
+
+/// The set of [`ExifField`]s a call asked for. Never empty (the param parser refuses
+/// an empty list).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ExifFields(u16);
+
+impl ExifFields {
+    pub(crate) fn of(fields: impl IntoIterator<Item = ExifField>) -> Self {
+        Self(fields.into_iter().fold(0, |bits, field| bits | field.bit()))
+    }
+
+    pub(crate) fn contains(self, field: ExifField) -> bool {
+        self.0 & field.bit() != 0
+    }
+
+    /// Whether it names anything beyond `dateTaken`: a reason to read a photo's EXIF even
+    /// when its name already dates it.
+    pub(crate) fn wants_more_than_the_date(self) -> bool {
+        self.0 & !ExifField::DateTaken.bit() != 0
+    }
+
+    /// `facts` with every key outside the set dropped, or `None` when nothing is left (an
+    /// empty object would only cost tokens).
+    pub(crate) fn keep(self, facts: ExifFacts) -> Option<ExifFacts> {
+        let kept = |field: ExifField| self.contains(field);
+        let ExifFacts {
+            date_taken,
+            camera_make,
+            camera_model,
+            lens,
+            orientation,
+            exposure_time,
+            f_number,
+            iso,
+            focal_length,
+            gps,
+        } = facts;
+        let filtered = ExifFacts {
+            date_taken: date_taken.filter(|_| kept(ExifField::DateTaken)),
+            camera_make: camera_make.filter(|_| kept(ExifField::CameraMake)),
+            camera_model: camera_model.filter(|_| kept(ExifField::CameraModel)),
+            lens: lens.filter(|_| kept(ExifField::Lens)),
+            orientation: orientation.filter(|_| kept(ExifField::Orientation)),
+            exposure_time: exposure_time.filter(|_| kept(ExifField::ExposureTime)),
+            f_number: f_number.filter(|_| kept(ExifField::FNumber)),
+            iso: iso.filter(|_| kept(ExifField::Iso)),
+            focal_length: focal_length.filter(|_| kept(ExifField::FocalLength)),
+            gps: gps.filter(|_| kept(ExifField::Gps)),
+        };
+        (!filtered.is_empty()).then_some(filtered)
+    }
+}
+
+impl ExifFacts {
+    fn is_empty(&self) -> bool {
+        self.date_taken.is_none()
+            && self.camera_make.is_none()
+            && self.camera_model.is_none()
+            && self.lens.is_none()
+            && self.orientation.is_none()
+            && self.exposure_time.is_none()
+            && self.f_number.is_none()
+            && self.iso.is_none()
+            && self.focal_length.is_none()
+            && self.gps.is_none()
+    }
+}
+
+// ── Reading and shaping ───────────────────────────────────────────────────────
+
+/// True when the classifier's MIME names a container that can carry EXIF. GIF and BMP
+/// carry none; skipping them here saves an open that could only say so. (The viewer's
+/// classifier names no AVIF, JPEG XL, or RAW other than TIFF-shaped ones, so those rows
+/// are `binary` and never reach here.)
 pub(super) fn container_carries_exif(format: &str) -> bool {
     matches!(
         format,
@@ -98,82 +228,60 @@ pub(super) fn container_carries_exif(format: &str) -> bool {
 }
 
 /// The EXIF facts of the image at `p`, when its container carries a block that parses
-/// and says something. A separate open from the dimensions read: `kamadak-exif` needs a
-/// seekable reader (HEIF boxes point across the file).
+/// and says something. A separate open from the dimensions read, through a buffered
+/// seekable reader (HEIF boxes point across the file); the reader's walks read the
+/// metadata, never the pixels.
 pub(super) fn read_exif(p: &Path) -> Option<ExifFacts> {
     let mut reader = BufReader::new(File::open(p).ok()?);
-    let parsed = exif::Reader::new().read_from_container(&mut reader).ok()?;
-    exif_facts(&parsed)
+    let facts = cmdr_media_meta::read_photo(&mut reader).ok()?;
+    exif_facts(&facts)
 }
 
-/// Shape the parsed block. Pure. `None` when none of the fields the model gets is
+/// Shape what the reader found. Pure. `None` when none of the fields the model gets is
 /// present (an empty struct would only cost tokens).
-pub(super) fn exif_facts(parsed: &Exif) -> Option<ExifFacts> {
-    let field = |tag| parsed.get_field(tag, In::PRIMARY);
-    let facts = ExifFacts {
-        date_taken: field(Tag::DateTimeOriginal)
-            .and_then(date_string)
-            .or_else(|| field(Tag::DateTime).and_then(date_string)),
-        camera_make: field(Tag::Make).and_then(ascii_string),
-        camera_model: field(Tag::Model).and_then(ascii_string),
-        lens: field(Tag::LensModel).and_then(ascii_string),
-        orientation: field(Tag::Orientation).and_then(orientation),
-        exposure_time: field(Tag::ExposureTime).map(|f| spoken(parsed, f)),
-        f_number: field(Tag::FNumber).map(|f| spoken(parsed, f)),
-        iso: field(Tag::PhotographicSensitivity).map(|f| spoken(parsed, f)),
-        focal_length: field(Tag::FocalLength).map(|f| spoken(parsed, f)),
-        gps: gps(parsed),
+pub(super) fn exif_facts(facts: &MediaFacts) -> Option<ExifFacts> {
+    let shaped = ExifFacts {
+        date_taken: facts.taken.map(|taken| taken.strftime("%Y:%m:%d %H:%M:%S").to_string()),
+        camera_make: text(facts.make.as_deref()),
+        camera_model: text(facts.model.as_deref()),
+        lens: text(facts.lens.as_deref()),
+        orientation: facts
+            .orientation
+            .and_then(|value| u32::try_from(value).ok())
+            .and_then(orientation),
+        exposure_time: facts.exposure_time.map(|r| spoken(Tag::ExposureTime, r)),
+        f_number: facts.f_number.map(|r| spoken(Tag::FNumber, r)),
+        iso: facts.iso.map(|iso| iso.to_string()),
+        focal_length: facts.focal_length.map(|r| spoken(Tag::FocalLength, r)),
+        gps: facts.gps.map(gps),
     };
-    let empty = facts.date_taken.is_none()
-        && facts.camera_make.is_none()
-        && facts.camera_model.is_none()
-        && facts.lens.is_none()
-        && facts.orientation.is_none()
-        && facts.exposure_time.is_none()
-        && facts.f_number.is_none()
-        && facts.iso.is_none()
-        && facts.focal_length.is_none()
-        && facts.gps.is_none();
-    (!empty).then_some(facts)
+    (!shaped.is_empty()).then_some(shaped)
 }
 
-/// The value as `kamadak-exif` speaks it for the tag, with the tag's unit where it has
-/// one: "1/250 s", "f/2.8", "400", "50 mm".
-fn spoken(parsed: &Exif, field: &Field) -> String {
-    field.display_value().with_unit(parsed).to_string()
+/// The value as `kamadak-exif` speaks it for the tag, with the tag's unit: "1/250 s",
+/// "f/2.8", "50 mm". These tags' units are fixed, so no block is needed to say them.
+fn spoken(tag: Tag, ratio: Ratio) -> String {
+    let field = Field {
+        tag,
+        ifd_num: In::PRIMARY,
+        value: Value::Rational(vec![exif::Rational {
+            num: ratio.num,
+            denom: ratio.denom,
+        }]),
+    };
+    field.display_value().with_unit(()).to_string()
 }
 
-/// An ASCII field's first string, trailing NULs and blanks dropped, lossy on the odd
-/// camera that writes Latin-1 into it. `None` when empty. (`display_value` would quote
-/// it and escape the non-ASCII bytes: a display form, not the value.)
-fn ascii_string(field: &Field) -> Option<String> {
-    let Value::Ascii(strings) = &field.value else {
-        return None;
-    };
-    let bytes = strings.first()?;
-    let end = bytes
-        .iter()
-        .rposition(|b| !matches!(b, 0 | b' ' | b'\t' | b'\r' | b'\n'))
-        .map_or(0, |i| i + 1);
-    let text = String::from_utf8_lossy(&bytes[..end]).into_owned();
-    (!text.is_empty()).then_some(text)
-}
-
-/// A date field as the camera wrote it, when it is a date: the spec's blank "unknown"
-/// spelling and a malformed value are absent rather than relayed.
-fn date_string(field: &Field) -> Option<String> {
-    let Value::Ascii(strings) = &field.value else {
-        return None;
-    };
-    let bytes = strings.first()?;
-    exif::DateTime::from_ascii(bytes).ok()?;
-    ascii_string(field)
+/// Text as the camera wrote it, without the spaces and NULs EXIF pads with; blank is
+/// absent.
+fn text(text: Option<&str>) -> Option<String> {
+    let text = text?.trim_matches(|c: char| c.is_whitespace() || c == '\0');
+    (!text.is_empty()).then(|| text.to_string())
 }
 
 /// The EXIF orientation table: the turn a viewer applies to show the stored pixels
 /// upright (the spec's "row 0" / "column 0" wording, spoken).
-fn orientation(field: &Field) -> Option<Orientation> {
-    let value = field.value.get_uint(0)?;
+fn orientation(value: u32) -> Option<Orientation> {
     let spoken = match value {
         1 => "upright",
         2 => "mirrored horizontally",
@@ -188,31 +296,9 @@ fn orientation(field: &Field) -> Option<Orientation> {
     Some(Orientation { value, spoken })
 }
 
-/// Both coordinates as decimal degrees, or nothing: one alone is not a place. The
-/// sign comes from the `Ref` field (`S` and `W` negative); a missing `Ref` reads as
-/// north / east, as EXIF readers conventionally do.
-fn gps(parsed: &Exif) -> Option<GpsCoordinates> {
-    let latitude = coordinate(parsed, Tag::GPSLatitude, Tag::GPSLatitudeRef, b'S', 90.0)?;
-    let longitude = coordinate(parsed, Tag::GPSLongitude, Tag::GPSLongitudeRef, b'W', 180.0)?;
-    Some(GpsCoordinates { latitude, longitude })
-}
-
-/// One coordinate: degrees, minutes, seconds as three rationals, signed by `Ref`.
-fn coordinate(parsed: &Exif, tag: Tag, ref_tag: Tag, negative_ref: u8, limit: f64) -> Option<Degrees> {
-    let Value::Rational(dms) = &parsed.get_field(tag, In::PRIMARY)?.value else {
-        return None;
-    };
-    let [degrees, minutes, seconds] = dms.get(..3)? else {
-        return None;
-    };
-    let magnitude = degrees.to_f64() + minutes.to_f64() / 60.0 + seconds.to_f64() / 3600.0;
-    let negative = parsed
-        .get_field(ref_tag, In::PRIMARY)
-        .and_then(ascii_string)
-        .is_some_and(|r| {
-            r.as_bytes()
-                .first()
-                .is_some_and(|b| b.eq_ignore_ascii_case(&negative_ref))
-        });
-    Degrees::new(if negative { -magnitude } else { magnitude }, limit)
+fn gps(position: GpsPosition) -> GpsCoordinates {
+    GpsCoordinates {
+        latitude: Degrees::from_e6(position.latitude_e6),
+        longitude: Degrees::from_e6(position.longitude_e6),
+    }
 }

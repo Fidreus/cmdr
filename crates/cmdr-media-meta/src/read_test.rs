@@ -6,7 +6,7 @@ use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use lofty::config::WriteOptions;
 use lofty::tag::TagType;
 
-use crate::read::{format_of, read_media, read_media_in};
+use crate::read::{MediaKind, format_of, media_kind, read_media, read_media_in};
 use crate::test_fixtures::{
     CountingReader, at, atom, concat, el, flac_stream, ftyp, info_with_date, m4a_file, mac_seconds, matroska_nanos,
     mp3_frames, music_tag, mvhd_v0, tagged, two_hours_ahead,
@@ -111,6 +111,32 @@ fn every_media_extension_has_a_reader() {
         assert!(
             format_of(&format!("x.{extension}")).is_some(),
             "no reader takes the media extension {extension}"
+        );
+    }
+}
+
+#[test]
+fn a_name_says_which_kind_of_media_it_is() {
+    for (name, kind) in [
+        ("IMG_0001.JPG", Some(MediaKind::Photo)),
+        ("a.heic", Some(MediaKind::Photo)),
+        ("a.CR3", Some(MediaKind::Photo)),
+        ("VID_0001.mp4", Some(MediaKind::Video)),
+        ("a.MOV", Some(MediaKind::Video)),
+        ("a.webm", Some(MediaKind::Video)),
+        ("a.mkv", Some(MediaKind::Video)),
+        ("a.mka", Some(MediaKind::Audio)),
+        ("a.m4a", Some(MediaKind::Audio)),
+        ("a.mp3", Some(MediaKind::Audio)),
+        ("notes.txt", None),
+        (".jpg", None),
+    ] {
+        assert_eq!(media_kind(name), kind, "{name}");
+    }
+    for extension in MEDIA_EXTENSIONS {
+        assert!(
+            media_kind(&format!("x.{extension}")).is_some(),
+            "{extension} has no kind"
         );
     }
 }

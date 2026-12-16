@@ -12,7 +12,7 @@ use jiff::civil::DateTime;
 
 use crate::bytes::{be_u16, be_u32, file_len, le_u32, read_exact_at, read_up_to_at, read_vec_at};
 use crate::isobmff::{atom_at, children, find_moov};
-use crate::types::{MediaFacts, ReadError};
+use crate::types::{GpsPosition, MediaFacts, Ratio, ReadError};
 
 /// How much of a TIFF-based RAW we read: its IFDs and EXIF sit at the start,
 /// and the pixels after them are never needed.
@@ -67,10 +67,12 @@ struct Found {
     height: Option<i64>,
 }
 
-/// Every EXIF field `reader`'s photo carries, by its content (a `.jpg` that's
-/// really a PNG reads as a PNG). A photo without EXIF has no fields but its
-/// size; content we don't know is `NotSupported`.
-pub(crate) fn read_photo<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, ReadError> {
+/// Every EXIF field `reader`'s photo carries, by its content, whatever its name
+/// says (a `.jpg` that's really a PNG reads as a PNG). A photo without EXIF has
+/// no fields but its size; content we don't know is `NotSupported`. A reader
+/// that ends early (a prefix of a file, read from inside an archive) is a file
+/// that ends there: what lies past it is simply not found.
+pub fn read_photo<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, ReadError> {
     let mut head = [0u8; 16];
     let len = read_up_to_at(reader, 0, &mut head).map_err(ReadError::from_io)?;
     let head = &head[..len];
@@ -515,8 +517,62 @@ fn facts_from<'a>(field: impl Fn(Tag) -> Option<&'a Value>) -> MediaFacts {
         width: uint(Tag::PixelXDimension).or_else(|| ifd0_size(Tag::ImageWidth)),
         height: uint(Tag::PixelYDimension).or_else(|| ifd0_size(Tag::ImageLength)),
         orientation: uint(Tag::Orientation).filter(|o| (1..=8).contains(o)),
+        exposure_time: ratio(field(Tag::ExposureTime)),
+        f_number: ratio(field(Tag::FNumber)),
+        focal_length: ratio(field(Tag::FocalLength)),
+        gps: gps(&field),
         ..MediaFacts::default()
     }
+}
+
+/// A rational field's first value, when it's a real number above zero.
+fn ratio(value: Option<&Value>) -> Option<Ratio> {
+    match value? {
+        Value::Rational(values) => values.first().filter(|r| r.num != 0 && r.denom != 0).map(|r| Ratio {
+            num: r.num,
+            denom: r.denom,
+        }),
+        _ => None,
+    }
+}
+
+/// Both coordinates, or nothing: one alone is not a place. Each is degrees,
+/// minutes, and seconds as three rationals, signed by its `Ref` (`S` and `W`
+/// negative; a missing `Ref` reads as north or east, as EXIF readers do). A zero
+/// denominator or a value past the pole or the antimeridian drops it.
+fn gps<'a>(field: &impl Fn(Tag) -> Option<&'a Value>) -> Option<GpsPosition> {
+    let latitude_e6 = coordinate(field, Tag::GPSLatitude, Tag::GPSLatitudeRef, b'S', 90.0)?;
+    let longitude_e6 = coordinate(field, Tag::GPSLongitude, Tag::GPSLongitudeRef, b'W', 180.0)?;
+    Some(GpsPosition {
+        latitude_e6,
+        longitude_e6,
+    })
+}
+
+/// One coordinate in micro-degrees.
+fn coordinate<'a>(
+    field: &impl Fn(Tag) -> Option<&'a Value>,
+    tag: Tag,
+    ref_tag: Tag,
+    negative_ref: u8,
+    limit: f64,
+) -> Option<i64> {
+    let Value::Rational(dms) = field(tag)? else {
+        return None;
+    };
+    let [degrees, minutes, seconds] = dms.get(..3)? else {
+        return None;
+    };
+    let magnitude = degrees.to_f64() + minutes.to_f64() / 60.0 + seconds.to_f64() / 3600.0;
+    let negative = match field(ref_tag) {
+        Some(Value::Ascii(strings)) => strings
+            .first()
+            .and_then(|r| r.iter().find(|b| !b.is_ascii_whitespace() && **b != 0))
+            .is_some_and(|b| b.eq_ignore_ascii_case(&negative_ref)),
+        _ => false,
+    };
+    let value = if negative { -magnitude } else { magnitude };
+    (value.is_finite() && value.abs() <= limit).then(|| (value * 1e6).round() as i64)
 }
 
 /// EXIF's `2026:07:14 09:05:30`, the camera's wall-clock time. A blank or

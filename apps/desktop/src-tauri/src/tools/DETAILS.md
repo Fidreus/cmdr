@@ -674,9 +674,13 @@ tool-result JSON the model reads.
   the header `version` still answered. Images give `format` + dimensions, the camera's `exif` when the container carries a block (`dateTaken`,
   `cameraMake`, `cameraModel`, `lens`, `orientation { value, spoken }`, `exposureTime`, `fNumber`, `iso`,
   `focalLength`, and `gps { latitude, longitude }` in decimal degrees: a photo's coordinates are a home address, and
-  they egress on request), and point at `image_facts`; an archive (`.zip`, tar, 7z), or a directory inside
+  they egress on request), and point at `image_facts`. `fields` (those key names) keeps only the keys named, on every
+  image row and every `photoDates` entry: the way to leave `gps` out, and an unknown or empty list is
+  `INVALID_PARAMS` naming the valid ones. An archive (`.zip`, tar, 7z), or a directory inside
   one, lists its immediate children (`format`, `inner`, up to 200 `entries` with `isDir`, `size` + `sizeHuman`,
-  `modified` + `modifiedHuman`, `encrypted`, plus `total` / `returned` / `truncated` and `hasEncryptedEntries`), and a
+  `modified` + `modifiedHuman`, `encrypted`, plus `total` / `returned` / `truncated` and `hasEncryptedEntries`), and
+  with `photoDates: true` adds `photoDates`, when every photo and video under it at any depth was taken (§ Reading a
+  file the way the viewer does, Photo dates), and a
   FILE inside an archive is read as its own kind through the viewer's bounded temp; empty and binary carry metadata
   only. Per-path statuses: `ok` / `folder` / `missing` / `noVolumeAtPath` /
   `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToExtract }` / `unreachable` /
@@ -879,16 +883,20 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   `Image` → `content_kind::media_mime` for the format and `media::read_image_dimensions` for the size (`None` for HEIC).
   `Pdf` → `pdf.rs` (below).
 - **EXIF** (`exif.rs`): for a JPEG / TIFF / HEIC / PNG / WebP row (by the format above; GIF and BMP carry none and are
-  never opened for it), a second open through `exif::Reader::read_from_container` on a `BufReader<File>`
-  (`kamadak-exif` needs a seekable reader: HEIF boxes point across the file), then the pure `exif_facts`. `dateTaken`
-  is `DateTimeOriginal`, else `DateTime`, the camera's own `YYYY:MM:DD HH:MM:SS` with no time zone invented (a blank
-  or malformed date is absent); the strings come from the raw ASCII value, not `display_value` (which quotes and
-  escapes); the numbers are `display_value().with_unit()` ("1/250 s", "f/2.8", "400", "50 mm"); `orientation`
-  is the 1–8 code plus a spoken twin from a fixed table (a code outside it is absent); `gps` needs BOTH coordinates
-  (three rationals each, signed by the `Ref`, a zero denominator or an out-of-range value drops it) and rounds to six
-  decimals so the JSON carries no float noise. No block, a block that doesn't parse, and a block with none of these
-  fields are all "no `exif` key", never an error row. Inside an archive the same branch runs on the extracted
-  temp, so a photo in a zip carries its EXIF too.
+  never opened for it), a second open on a `BufReader<File>` through `cmdr_media_meta::read_photo`, Multi-Rename's own
+  reader (by content, walks that never read pixels: `crates/cmdr-media-meta/DETAILS.md` § The readers), then the pure
+  `exif_facts` over its `MediaFacts`. **Decision/Why (#1924): one EXIF reader**, so "date taken" means the same thing to
+  Multi-Rename and to the agent, and a bounded prefix of a photo inside an archive parses with no file behind it.
+  `dateTaken` is `DateTimeOriginal`, else `DateTimeDigitized`, else `DateTime`, the camera's own `YYYY:MM:DD HH:MM:SS`
+  with no time zone invented (a blank or malformed date is absent); text is trimmed of spaces and NULs, blank is absent;
+  the numbers are `kamadak-exif`'s `display_value().with_unit(())` of a field rebuilt from the reader's rational ("1/250
+  s", "f/2.8", "400", "6.765 mm"); `orientation` is the 1–8 code plus a spoken twin from a fixed table (a code outside
+  it is absent); `gps` needs BOTH coordinates (three rationals each, signed by the `Ref`, a zero denominator or an
+  out-of-range value drops it), six decimals so the JSON carries no float noise. No block, a block that doesn't parse,
+  and a block with none of these fields are all "no `exif` key", never an error row; so is a block `fields` cut to
+  nothing. Inside an archive the same branch runs on the extracted temp, so a photo in a zip carries its EXIF too. The
+  viewer's classifier names no AVIF, JPEG XL, CR3, or RAF, so such a loose file is a `binary` row (a follow-up); inside
+  an archive, `photoDates` dates them by name and content.
 - **Text vs binary**: `content_kind::looks_binary(head, encoding)`, the seam the viewer doesn't need (it leaves the
   warning to the FE's extension list). UTF-16 is never binary; a NUL or a control-byte share over 5% is.
 - **Encoding**: `encoding::detect_from_head` → `FileEncoding::label()` is the string the row carries. Never
@@ -981,6 +989,25 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   (the archive layer's unsupported-codec / non-archive / over-cap collapse) → `unsupported`: an unsupported codec is
   not a damaged file. `materialize` preserves that same distinction when the codec refusal appears only at EXTRACT
   time. The extract step is injected (`ExtractFn`) so the tests shrink the cap and watch the temp dir.
+- **Photo dates** (`photo_dates.rs`, `photoDates: true` on an archive or a folder inside one): every photo and video
+  under the folder at any depth (`cmdr_media_meta::media_kind`, music skipped), a folder's own files first, then each
+  subfolder's. A name that carries a date dates its entry with no I/O (`cmdr_media_meta::date_in_name`: a moment, or a
+  day alone for WhatsApp's `IMG-20261128-WA0001`, never a midnight). A photo whose name doesn't (or every photo, when
+  `fields` asks for more than `dateTaken`) is read: before any byte, its encrypted flag, the 256 MiB
+  refuse-before-extract cap, and `sensitive::path_gate` on its full path (a refusal is logged like any other), then a
+  256 KiB PREFIX of its decoded bytes, never extracted to disk, parsed in memory by `read_photo`. A zip opens each
+  entry on its own; a sequential archive (`extraction_is_sequential`) decodes ONCE over every wanted entry, as
+  `one_pass.rs` does. EXIF sits at the start of every format the reader takes, so a block past the prefix reads as
+  undated, never guessed. The section: `media`, `dated`, `fromName`, `fromExif`, `earliest` / `latest`, `days` (a
+  count per day, oldest first, cut at 120 with `daysTruncated`), and `entries` (`path` relative to the folder,
+  `dateTaken` as `2026-11-28T14:30:12` or `2026-11-28`, `source` `name` / `exif`, `unread` for a photo its name
+  doesn't date and whose bytes weren't read: `encrypted` / `tooLargeToExtract` / `protected` / `unreadable` /
+  `stopped`, and `exif` with only the keys `fields` named besides the date). **GPS never rides along unless `fields`
+  names it** (#210). Bounds, each visible: the path's cancel flag (the runner's deadline), 128 MiB of prefixes, and
+  10,000 photos and videos stop reading with `stopped { reason: timeLimit | byteLimit | entryLimit, unread }`; the
+  entries are cut to the row's 16,000 characters with `returned` / `truncated`, while the counts and `days` still cover
+  every entry. Egress is what the rest of the tool already sends (entry names, a photo's EXIF), only more of it per
+  call: `docs/security.md` § Cloud AI egress.
 - **Every other route** (`inspect_routed_path` in `mod.rs`): a file in a repo's virtual `.git` trees has no inode to
   `stat` either, so once the archive branch declines, `volume::manager::path_routes_over_its_parent` gates the same
   cancellable route extraction and the row is built from the temp with the ordinary per-kind pipeline. It reports no

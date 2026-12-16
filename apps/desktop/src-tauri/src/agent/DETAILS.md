@@ -77,7 +77,8 @@ extra steps.
 **What reaches the provider.** Names, paths, and metadata reach the provider on every turn; file contents reach it only on request, through
 three read tools whose egress the cloud AI disclosure names item by item: `search_photos` and `image_facts` (image-derived
 text) and `inspect_file` (bounded text windows, `find` lines, PDF pages plus title and author, one level of archive
-entry names, EXIF including GPS). No tool can return bytes: every result DTO is text-only by construction, each pinned
+entry names, EXIF including GPS, and with `photoDates` an archive's photo names and dates at any depth, GPS only when
+`fields` asks). No tool can return bytes: every result DTO is text-only by construction, each pinned
 by a test.
 
 `inspect_file`'s text window reads through the viewer's backends, so what it receives are ROWS, not physical lines
