@@ -6,10 +6,10 @@
 use std::io::Cursor;
 
 use exif::experimental::Writer;
-use exif::{Field, In, Rational, Tag, Value};
+use exif::{Context, Field, In, Rational, Tag, Value};
 
 use crate::photo::read_photo;
-use crate::test_fixtures::{CountingReader, at, concat};
+use crate::test_fixtures::{CountingReader, at, atom, concat, ftyp};
 use crate::types::{MediaFacts, ReadError};
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -346,4 +346,137 @@ fn hostile_lengths_end_the_walk() {
         let facts = read(bytes);
         assert!(matches!(facts, Ok(ref f) if f.taken.is_none()), "{facts:?}");
     }
+}
+
+// ── Canon CR3 and Fuji RAF ────────────────────────────────────────────────────
+
+/// A Fuji RAF: the fixed header with its preview's offset and length at byte 84,
+/// the JPEG preview, then `raw_len` bytes standing in for the sensor data.
+fn raf(preview: &[u8], raw_len: usize) -> Vec<u8> {
+    let preview_at: u32 = 148;
+    let len = |bytes: &[u8]| u32::try_from(bytes.len()).unwrap();
+    // The RAF directory: a count, then tag, length, data. 0x0110 is a decoy
+    // before the cropped size (0x0111: height, then width).
+    let directory = concat(&[
+        &2u32.to_be_bytes(),
+        &[0x01, 0x10, 0, 4, 0, 13, 0, 6],
+        &[0x01, 0x11, 0, 4],
+        &4160u16.to_be_bytes(),
+        &6240u16.to_be_bytes(),
+    ]);
+    let directory_at = preview_at + len(preview);
+    let mut header = b"FUJIFILMCCD-RAW 0201FF383501".to_vec();
+    header.resize(84, 0);
+    header.extend(preview_at.to_be_bytes());
+    header.extend(len(preview).to_be_bytes());
+    header.extend(directory_at.to_be_bytes());
+    header.extend(len(&directory).to_be_bytes());
+    header.resize(preview_at as usize, 0);
+    concat(&[&header, preview, &directory, &vec![0x55; raw_len]])
+}
+
+/// The EXIF IFD's fields as CR3's `CMT2` holds them: a TIFF of their own, so
+/// they sit in its IFD0.
+fn as_ifd0(fields: &[Field]) -> Vec<Field> {
+    fields
+        .iter()
+        .map(|field| Field {
+            tag: Tag(Context::Tiff, field.tag.number()),
+            ..field.clone()
+        })
+        .collect()
+}
+
+const CANON_UUID: [u8; 16] = [
+    0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48,
+];
+
+/// A Canon CR3: `ftyp crx`, `moov` with Canon's `uuid` box (`CMT1` IFD0,
+/// `CMT2` EXIF IFD), then `mdat` of `raw_len` bytes.
+fn cr3(ifd0: &[Field], exif_ifd: &[Field], raw_len: usize) -> Vec<u8> {
+    let canon = atom(
+        b"uuid",
+        &concat(&[
+            &CANON_UUID,
+            &atom(b"CMTx", b"not a block we read"),
+            &atom(b"CMT1", &exif_block_in(ifd0, true)),
+            &atom(b"CMT2", &exif_block_in(&as_ifd0(exif_ifd), true)),
+        ]),
+    );
+    let other_uuid = atom(b"uuid", &[0xAB; 24]);
+    concat(&[
+        &ftyp(b"crx "),
+        &atom(b"moov", &concat(&[&other_uuid, &canon])),
+        &atom(b"mdat", &vec![0x55; raw_len]),
+    ])
+}
+
+fn fuji_shot() -> Vec<Field> {
+    vec![
+        ascii(Tag::Make, "FUJIFILM"),
+        ascii(Tag::Model, "X-T4"),
+        ascii(Tag::DateTimeOriginal, "2020:05:08 11:18:35"),
+        short(Tag::PhotographicSensitivity, 160),
+        // What Fuji's preview EXIF really says: the preview's size, not the photo's.
+        long(Tag::PixelXDimension, 4416),
+        long(Tag::PixelYDimension, 2944),
+    ]
+}
+
+#[test]
+fn a_raf_reads_its_previews_exif_and_never_the_sensor_data() {
+    let preview = jpeg(&[app1_exif(&fuji_shot()), sof(1920, 1280)], 600 * 1024);
+    let (mut reader, read) = CountingReader::new(raf(&preview, 3 * 1024 * 1024));
+    let facts = read_photo(&mut reader).unwrap();
+    assert_eq!(facts.taken, Some(at(2020, 5, 8, 11, 18, 35)));
+    assert_eq!(facts.model.as_deref(), Some("X-T4"));
+    assert_eq!(facts.iso, Some(160));
+    // Neither the preview's frame nor its EXIF: the RAF directory's cropped size.
+    assert_eq!((facts.width, facts.height), (Some(6240), Some(4160)));
+    assert!(
+        read.get() < 64 * 1024,
+        "read {} bytes; the preview's scan or the raw data was read",
+        read.get()
+    );
+}
+
+#[test]
+fn a_raf_whose_offsets_point_nowhere_has_no_fields() {
+    let mut bytes = raf(&jpeg(&[app1_exif(&fuji_shot())], 16), 1024);
+    bytes[84..88].copy_from_slice(&u32::MAX.to_be_bytes());
+    bytes[92..96].copy_from_slice(&u32::MAX.to_be_bytes());
+    assert_eq!(read(bytes), Ok(MediaFacts::default()));
+}
+
+#[test]
+fn a_cr3_reads_its_canon_blocks_and_never_the_media_data() {
+    let ifd0 = [
+        ascii(Tag::Make, "Canon"),
+        ascii(Tag::Model, "Canon EOS R6"),
+        short(Tag::Orientation, 1),
+        long(Tag::ImageWidth, 5472),
+        long(Tag::ImageLength, 3648),
+    ];
+    let exif_ifd = [
+        ascii(Tag::DateTimeOriginal, "2021:05:12 12:21:21"),
+        short(Tag::PhotographicSensitivity, 100),
+        rational(Tag::FocalLength, 50, 1),
+        ascii(Tag::LensModel, "RF50mm F1.8 STM"),
+    ];
+    let (mut reader, read) = CountingReader::new(cr3(&ifd0, &exif_ifd, 3 * 1024 * 1024));
+    let facts = read_photo(&mut reader).unwrap();
+    assert_eq!(facts.taken, Some(at(2021, 5, 12, 12, 21, 21)));
+    assert_eq!(facts.make.as_deref(), Some("Canon"));
+    assert_eq!(facts.model.as_deref(), Some("Canon EOS R6"));
+    assert_eq!(facts.lens.as_deref(), Some("RF50mm F1.8 STM"));
+    assert_eq!(facts.iso, Some(100));
+    assert_eq!(facts.focal_mm, Some(50));
+    assert_eq!((facts.width, facts.height), (Some(5472), Some(3648)));
+    assert!(read.get() < 64 * 1024, "read {} bytes; mdat was read", read.get());
+}
+
+#[test]
+fn a_cr3_without_canons_box_has_no_fields() {
+    let bytes = concat(&[&ftyp(b"crx "), &atom(b"moov", &atom(b"uuid", &[0xAB; 24]))]);
+    assert_eq!(read(bytes), Ok(MediaFacts::default()));
 }

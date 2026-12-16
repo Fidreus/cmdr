@@ -351,13 +351,14 @@ impl ReadError {
     }
 }
 
-/// The extensions [`is_media_name`] takes, lowercase. CR3 and RAF are here
-/// though no reader takes them yet: such a photo is honestly unreadable, never
-/// a photo without a date.
-const MEDIA_EXTENSIONS: &[&str] = &[
+/// The extensions [`is_media_name`] takes, lowercase. ❗ The same list as
+/// `read.rs`'s `format_of`, which a test holds them to.
+pub(crate) const MEDIA_EXTENSIONS: &[&str] = &[
     // Photos (EXIF).
-    "jpg", "jpeg", "heic", "heif", "tif", "tiff", "png", "webp", "dng", "cr2", "cr3", "nef", "arw", "orf", "rw2", "raf",
-    // Audio (tags).
+    "jpg", "jpeg", "heic", "heif", "tif", "tiff", "png", "webp",
+    // Camera RAW: Canon CR3 and Fuji RAF by their own containers, the rest TIFF-based.
+    "dng", "cr2", "cr3", "nef", "nrw", "arw", "sr2", "srf", "orf", "rw2", "rwl", "raf", "pef", "srw", "3fr", "fff",
+    "erf", "dcr", "kdc", "mef", "gpr", // Audio (tags).
     "mp3", "m4a", "m4b", "flac", "ogg", "oga", "opus", "wav", "aif", "aiff", "ape", "wv", "mpc", "aac",
     // Video (capture date, and tags where the container has them).
     "mp4", "mov", "m4v", "3gp", "mkv", "webm", "mka",

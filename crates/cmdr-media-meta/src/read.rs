@@ -14,7 +14,7 @@ use crate::{ebml, holes, isobmff, photo};
 
 /// Which reader a file's extension sends it to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Format {
+pub(crate) enum Format {
     /// EXIF, through our container walks and `kamadak-exif`.
     Photo,
     /// Tags, through `lofty`.
@@ -25,16 +25,17 @@ enum Format {
     Matroska,
 }
 
-/// The reader for `file_name`, or `None` for a file no reader takes (CR3 and RAF
-/// among them: `is_media_name` counts them, so they read as `NotSupported`).
-fn format_of(file_name: &str) -> Option<Format> {
+/// The reader for `file_name`, or `None` for a file no reader takes. ❗ Every
+/// extension `is_media_name` counts has a reader here, which a test holds.
+pub(crate) fn format_of(file_name: &str) -> Option<Format> {
     let extension = match file_name.rfind('.') {
         Some(dot) if dot > 0 => file_name[dot + 1..].to_ascii_lowercase(),
         _ => return None,
     };
     let format = match extension.as_str() {
-        "jpg" | "jpeg" | "heic" | "heif" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "nef" | "arw" | "orf"
-        | "rw2" => Format::Photo,
+        "jpg" | "jpeg" | "heic" | "heif" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "cr3" | "nef" | "nrw"
+        | "arw" | "sr2" | "srf" | "orf" | "rw2" | "rwl" | "raf" | "pef" | "srw" | "3fr" | "fff" | "erf" | "dcr"
+        | "kdc" | "mef" | "gpr" => Format::Photo,
         "mp3" | "m4a" | "m4b" | "flac" | "ogg" | "oga" | "opus" | "wav" | "aif" | "aiff" | "ape" | "wv" | "mpc"
         | "aac" => Format::Audio,
         "mp4" | "mov" | "m4v" | "3gp" => Format::Mp4Video,

@@ -33,7 +33,7 @@ links but never calls.
   `kamadak-exif`'s own container code reads them, so it runs on HEIF only (`DETAILS.md` § The readers).
 - **Dates are local wall-clock time.** Written wall times (EXIF, Apple's creation date, `DATE_RECORDED`) stay as
   written; container UTC (`mvhd`, `DateUTC`) goes through `clock.rs`'s injected `ToLocal`.
-- **CR3 and RAF count as media but no reader takes them**: they read as `NotSupported` (an honest "can't read"), never
-  as a photo without a date.
+- **Every extension `is_media_name` counts has a reader in `format_of`** (`every_media_extension_has_a_reader`): a name
+  counted as media but unread would say "no date taken", a quiet lie.
 
 Formats, costs per file, and decisions: `DETAILS.md`.

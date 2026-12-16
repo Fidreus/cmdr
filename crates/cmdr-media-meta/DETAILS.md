@@ -29,13 +29,17 @@ compiles and tests alone, `index-crate-isolation` keeps `tauri` out of it, and t
 
 `is_media_name` goes by extension, in any case; a leading dot belongs to the name, as in the mask.
 
-- Photos: jpg, jpeg, heic, heif, tif, tiff, png, webp, dng, cr2, cr3, nef, arw, orf, rw2, raf.
+- Photos: jpg, jpeg, heic, heif, tif, tiff, png, webp.
+- Camera RAW: dng, cr2, cr3, nef, nrw, arw, sr2, srf, orf, rw2, rwl, raf, pef, srw, 3fr, fff, erf, dcr, kdc, mef, gpr.
 - Audio: mp3, m4a, m4b, flac, ogg, oga, opus, wav, aif, aiff, ape, wv, mpc, aac.
 - Video: mp4, mov, m4v, 3gp, mkv, webm, mka.
 
-**Decision**: CR3 and RAF are in the list though `kamadak-exif` reads neither (ISOBMFF and Fuji containers). **Why**:
-leaving them out would make such a photo `NotMedia`, which the preview words as "no date taken", a quiet lie. In the
-list, `read_media` answers `NotSupported` without fetching a byte, and the row says it can't read the file.
+**Decision**: a RAW joins the list only with a reader that answers it, and the two lists (`MEDIA_EXTENSIONS`,
+`format_of`) are held together by a test. **Why**: a name counted as media but unread would make the preview say "no
+date taken", a quiet lie. The TIFF-based ones (PEF, SRW, NRW, RWL, 3FR, FFF, SR2, SRF, GPR, ERF, DCR, KDC, MEF) needed
+nothing but the name: the TIFF walk already read them (verified on one raw.pixls.us sample each, 2026-12-16). Left out:
+CRW, MRW, X3F, and old compacts' `.raw` (their own containers, no reader), and IIQ and MOS (they parse, but the samples
+gave no date, so they're unproven).
 
 ## Errors through `Read`
 
@@ -57,6 +61,16 @@ container is broken is `Io` (the row says it can't read it); a refusal comes bac
     (`IHDR` size, `eXIf` block). WebP: RIFF chunks (`VP8X` canvas, `EXIF`, with or without `Exif\0\0`).
   - TIFF and TIFF-based RAW (DNG, CR2, NEF, ARW, ORF, RW2): the first 256 KiB as the block; a value pointing past it is
     skipped. ORF (`IIRO`, `IISR`, `MMOR`) and RW2 (`IIU\0`) differ from TIFF only in their magic, patched to `42`.
+  - **Gotcha**: an SR2 or MEF states its IFD0 thumbnail's size (640×424 and 144×192 on the samples) with no
+    `NewSubfileType` to say it's a preview, so the size reads small; the date and camera are right.
+  - Canon CR3 (ISOBMFF, major brand `crx `): `moov`'s Canon `uuid` box (`85c0b687-820f-11e0-8111-f4ce462b6a48`) holds
+    `CMT1` (IFD0: make, model, size) and `CMT2` (the EXIF IFD: date, lens, ISO) as separate TIFF blocks. Parsed apart,
+    `CMT2`'s tags come out under IFD0's context, so an EXIF tag is looked up by its number there. Header boxes only;
+    `mdat` is never read (one 64 KiB block on real files).
+  - Fuji RAF: the header's big-endian offsets (preview at byte 84, its directory at 92). The preview JPEG's `APP1` is
+    the EXIF, read by the JPEG walk; the size is the directory's cropped size (`0x0111`: height, width), since the
+    preview's frame and the size its EXIF states are the preview's (EXIF says 4416×2944 on every Fuji sampled). Three or
+    four 64 KiB blocks, the sensor data never.
   - HEIF/HEIC/AVIF: `kamadak-exif`'s `read_from_container`, whose ISOBMFF walk seeks.
   - Fields: `taken` from `DateTimeOriginal`, then `DateTimeDigitized`, then `DateTime`, the camera's wall time as
     written; blank or impossible dates are absent. `focal` rounds `FocalLength`; `orientation` only 1–8; zero ISO or

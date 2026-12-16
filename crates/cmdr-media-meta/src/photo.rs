@@ -1,15 +1,16 @@
-//! Photos: our own walks find the EXIF block (JPEG, PNG, WebP, TIFF-based RAW)
-//! by seeking past image data, and `kamadak-exif` parses it. Its own container
+//! Photos: our own walks find the EXIF block (JPEG, PNG, WebP, TIFF-based RAW,
+//! Canon CR3, Fuji RAF) by seeking past image data, and `kamadak-exif` parses it. Its own container
 //! code reads JPEG scans, PNG `IDAT`s, and whole TIFFs through to find a block,
 //! which would spend a file's whole byte budget on pixels; we keep it for HEIF
 //! only, whose walk seeks.
 
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 
-use exif::{Context, Exif, In, Tag, Value};
+use exif::{Context, Exif, Field, In, Tag, Value};
 use jiff::civil::DateTime;
 
 use crate::bytes::{be_u16, be_u32, file_len, le_u32, read_exact_at, read_up_to_at, read_vec_at};
+use crate::isobmff::{children, find_moov};
 use crate::types::{MediaFacts, ReadError};
 
 /// How much of a TIFF-based RAW we read: its IFDs and EXIF sit at the start,
@@ -20,6 +21,29 @@ const TIFF_HEAD_BYTES: usize = 256 * 1024;
 const MAX_STEPS: usize = 4096;
 
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+
+/// A Fuji RAF starts with this, then a fixed header of big-endian offsets: its
+/// JPEG preview's at byte 84, and its own directory's offset and length at 92.
+const RAF_SIGNATURE: &[u8; 16] = b"FUJIFILMCCD-RAW ";
+const RAF_PREVIEW_AT: u64 = 84;
+const RAF_DIRECTORY_AT: u64 = 92;
+/// The RAF directory's entry for the photo's size after the sensor's border is
+/// cropped: height, then width, big-endian `u16`s.
+const RAF_CROPPED_SIZE: u16 = 0x0111;
+/// The most of a RAF directory we read; Fuji's run about 22 KiB.
+const MAX_RAF_DIRECTORY: u64 = 64 * 1024;
+
+/// A Canon CR3 is ISO-BMFF with this major brand. Its EXIF sits in `moov`'s
+/// Canon `uuid` box as plain TIFF blocks: `CMT1` is IFD0 (make, model), `CMT2`
+/// the EXIF IFD (date, lens, ISO), each with its own TIFF header.
+const CR3_BRAND: &[u8; 4] = b"crx ";
+const CANON_UUID: [u8; 16] = [
+    0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48,
+];
+
+/// The most one CR3 `CMTn` block may hold: Canon's are a few KiB, so a bigger
+/// one is garbage and is read no further than this.
+const MAX_CR3_BLOCK: u64 = 256 * 1024;
 
 /// `NewSubfileType`, which `kamadak-exif` doesn't name: 1 marks IFD0 as a
 /// reduced-size preview (DNG, NEF), whose size isn't the photo's.
@@ -49,6 +73,10 @@ pub(crate) fn read_photo<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, R
         webp(reader)
     } else if let Some(signature) = tiff_signature(head) {
         tiff(reader, signature)
+    } else if head.starts_with(RAF_SIGNATURE) {
+        raf(reader)
+    } else if head.get(4..8) == Some(b"ftyp") && head.get(8..12) == Some(CR3_BRAND) {
+        return cr3(reader);
     } else if head.get(4..8) == Some(b"ftyp") {
         return heif(reader);
     } else {
@@ -68,8 +96,13 @@ pub(crate) fn read_photo<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, R
 /// JPEG: the segments before the scan. `APP1` with `Exif\0\0` is the block, a
 /// frame header (`SOFn`) the size. The scan (`SOS`) ends the walk unread.
 fn jpeg<R: Read + Seek>(reader: &mut R) -> io::Result<Found> {
+    jpeg_at(reader, 0)
+}
+
+/// [`jpeg`] for a JPEG that starts at `start` (a RAW's embedded preview).
+fn jpeg_at<R: Read + Seek>(reader: &mut R, start: u64) -> io::Result<Found> {
     let mut found = Found::default();
-    let mut pos = 2;
+    let mut pos = start + 2;
     for _ in 0..MAX_STEPS {
         let mut marker = [0u8; 4];
         if !read_exact_at(reader, pos, &mut marker)? || marker[0] != 0xFF {
@@ -221,6 +254,114 @@ fn tiff<R: Read + Seek>(reader: &mut R, signature: [u8; 4]) -> io::Result<Found>
     })
 }
 
+/// Fuji RAF: the EXIF of its JPEG preview, found through the header's offset,
+/// and read by the JPEG walk (which stops at the preview's scan). The size comes
+/// from the RAF's own directory: the preview's frame, and the size its EXIF
+/// states, are the preview's, not the photo's (verified on X-T4, X-T30, X100V,
+/// and X-H2 samples from raw.pixls.us, 2026-12-16: EXIF says 4416×2944 for all).
+fn raf<R: Read + Seek>(reader: &mut R) -> io::Result<Found> {
+    let mut header = [0u8; 16];
+    if !read_exact_at(reader, RAF_PREVIEW_AT, &mut header)? {
+        return Ok(Found::default());
+    }
+    let mut found = Found::default();
+    let preview = u64::from(be_u32(&header, 0).unwrap_or(0));
+    let mut soi = [0u8; 3];
+    if preview != 0 && read_exact_at(reader, preview, &mut soi)? && soi == [0xFF, 0xD8, 0xFF] {
+        found.block = jpeg_at(reader, preview)?.block;
+    }
+    let at = RAF_DIRECTORY_AT - RAF_PREVIEW_AT;
+    let directory = u64::from(be_u32(&header, at as usize).unwrap_or(0));
+    let directory_len = u64::from(be_u32(&header, at as usize + 4).unwrap_or(0)).min(MAX_RAF_DIRECTORY);
+    if directory != 0
+        && let Some(entries) = read_vec_at(reader, directory, directory_len)?
+        && let Some((width, height)) = raf_cropped_size(&entries)
+    {
+        found.width = Some(width);
+        found.height = Some(height);
+    }
+    Ok(found)
+}
+
+/// The cropped size a RAF directory states, as (width, height): a big-endian
+/// entry count, then entries of tag, length, and data.
+fn raf_cropped_size(directory: &[u8]) -> Option<(i64, i64)> {
+    let count = be_u32(directory, 0)?;
+    let mut pos = 4;
+    for _ in 0..count.min(MAX_STEPS as u32) {
+        let tag = be_u16(directory, pos)?;
+        let len = usize::from(be_u16(directory, pos + 2)?);
+        let data = pos + 4;
+        if tag == RAF_CROPPED_SIZE && len >= 4 {
+            let height = i64::from(be_u16(directory, data)?);
+            let width = i64::from(be_u16(directory, data + 2)?);
+            return (width > 0 && height > 0).then_some((width, height));
+        }
+        pos = data + len;
+    }
+    None
+}
+
+/// Canon CR3: `moov`'s Canon `uuid` box holds `CMT1` (IFD0) and `CMT2` (the EXIF
+/// IFD) as separate TIFF blocks. Each parses on its own, so the EXIF IFD's tags
+/// come out under IFD0's context, and are looked up by number there.
+fn cr3<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, ReadError> {
+    let blocks = cr3_blocks(reader).map_err(ReadError::from_io)?;
+    let ifd0 = blocks.ifd0.map(parse_block).transpose()?.flatten();
+    let exif_ifd = blocks.exif_ifd.map(parse_block).transpose()?.flatten();
+    let field = |tag: Tag| -> Option<&Value> {
+        let in_ifd0 = ifd0.as_ref().and_then(|exif| exif.get_field(tag, In::PRIMARY));
+        let in_exif_ifd = || {
+            (tag.context() == Context::Exif)
+                .then(|| {
+                    exif_ifd
+                        .as_ref()?
+                        .get_field(Tag(Context::Tiff, tag.number()), In::PRIMARY)
+                })
+                .flatten()
+        };
+        in_ifd0.or_else(in_exif_ifd).map(|field: &Field| &field.value)
+    };
+    Ok(facts_from(field))
+}
+
+/// A CR3's EXIF, each block a TIFF structure of its own.
+#[derive(Default)]
+struct Cr3Blocks {
+    /// `CMT1`: IFD0.
+    ifd0: Option<Vec<u8>>,
+    /// `CMT2`: the EXIF IFD.
+    exif_ifd: Option<Vec<u8>>,
+}
+
+/// The `CMT1` and `CMT2` blocks of a CR3.
+fn cr3_blocks<R: Read + Seek>(reader: &mut R) -> io::Result<Cr3Blocks> {
+    let Some(moov) = find_moov(reader)? else {
+        return Ok(Cr3Blocks::default());
+    };
+    for uuid in children(reader, moov.body, moov.end)?
+        .into_iter()
+        .filter(|atom| &atom.kind == b"uuid")
+    {
+        let mut id = [0u8; 16];
+        if !read_exact_at(reader, uuid.body, &mut id)? || id != CANON_UUID {
+            continue;
+        }
+        let mut blocks = Cr3Blocks::default();
+        for block in children(reader, uuid.body + 16, uuid.end)? {
+            let slot = match &block.kind {
+                b"CMT1" => &mut blocks.ifd0,
+                b"CMT2" => &mut blocks.exif_ifd,
+                _ => continue,
+            };
+            let len = (block.end - block.body).min(MAX_CR3_BLOCK);
+            *slot = read_vec_at(reader, block.body, len)?;
+        }
+        return Ok(blocks);
+    }
+    Ok(Cr3Blocks::default())
+}
+
 /// HEIF / HEIC / AVIF: `kamadak-exif`'s own walk, which seeks past `mdat` and
 /// reads the `meta` box and the EXIF item.
 fn heif<R: Read + Seek>(reader: &mut R) -> Result<MediaFacts, ReadError> {
@@ -263,7 +404,11 @@ fn exif_error(error: exif::Error) -> ReadError {
 
 /// The fields one parsed EXIF holds.
 fn facts_from_exif(exif: &Exif) -> MediaFacts {
-    let field = |tag: Tag| exif.get_field(tag, In::PRIMARY).map(|f| &f.value);
+    facts_from(|tag: Tag| exif.get_field(tag, In::PRIMARY).map(|f| &f.value))
+}
+
+/// The fields `field` answers, by tag.
+fn facts_from<'a>(field: impl Fn(Tag) -> Option<&'a Value>) -> MediaFacts {
     let text = |tag: Tag| match field(tag)? {
         Value::Ascii(strings) => strings
             .iter()
