@@ -6,12 +6,12 @@ use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use lofty::config::WriteOptions;
 use lofty::tag::TagType;
 
-use crate::read::{read_media, read_media_in};
+use crate::read::{format_of, read_media, read_media_in};
 use crate::test_fixtures::{
     CountingReader, at, atom, concat, el, flac_stream, ftyp, info_with_date, m4a_file, mac_seconds, matroska_nanos,
     mp3_frames, music_tag, mvhd_v0, tagged, two_hours_ahead,
 };
-use crate::types::{MediaFacts, ReadError};
+use crate::types::{MEDIA_EXTENSIONS, MediaFacts, ReadError};
 
 fn read(bytes: Vec<u8>, name: &str) -> Result<MediaFacts, ReadError> {
     read_media_in(&mut Cursor::new(bytes), name, &two_hours_ahead)
@@ -106,8 +106,37 @@ fn matroska_and_photos_dispatch_to_their_readers() {
 }
 
 #[test]
+fn every_media_extension_has_a_reader() {
+    for extension in MEDIA_EXTENSIONS {
+        assert!(
+            format_of(&format!("x.{extension}")).is_some(),
+            "no reader takes the media extension {extension}"
+        );
+    }
+}
+
+#[test]
+fn the_tiff_based_raws_read_as_photos() {
+    for name in [
+        "a.pef", "a.SRW", "a.nrw", "a.rwl", "a.3fr", "a.fff", "a.sr2", "a.srf", "a.gpr", "a.erf", "a.dcr", "a.kdc",
+        "a.mef",
+    ] {
+        let bytes = crate::test_fixtures::exif_tiff(&[exif::Field {
+            tag: exif::Tag::Model,
+            ifd_num: exif::In::PRIMARY,
+            value: exif::Value::Ascii(vec![b"Test Camera".to_vec()]),
+        }]);
+        assert_eq!(
+            read(bytes, name).unwrap().model.as_deref(),
+            Some("Test Camera"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn unread_formats_are_not_supported_without_reading_a_byte() {
-    for name in ["photo.CR3", "photo.raf", "notes.txt", "no-extension", ".jpg"] {
+    for name in ["notes.txt", "photo.x3f", "no-extension", ".jpg"] {
         let (mut reader, read) = CountingReader::new(vec![0xFF; 64]);
         assert_eq!(read_media(&mut reader, name), Err(ReadError::NotSupported), "{name}");
         assert_eq!(read.get(), 0, "{name}");

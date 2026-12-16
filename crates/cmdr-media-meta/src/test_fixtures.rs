@@ -189,6 +189,20 @@ pub fn seek_head(entries: &[(u32, u64)]) -> Vec<u8> {
 
 // ── Photos ────────────────────────────────────────────────────────────────────
 
+/// A bare TIFF structure (big-endian) holding `fields`, the way a TIFF-based
+/// RAW starts.
+pub fn exif_tiff(fields: &[exif::Field]) -> Vec<u8> {
+    let mut writer = exif::experimental::Writer::new();
+    for field in fields {
+        writer.push_field(field);
+    }
+    let mut block = Cursor::new(Vec::new());
+    writer
+        .write(&mut block, false)
+        .expect("kamadak-exif writes the fixture's TIFF");
+    block.into_inner()
+}
+
 /// A minimal JPEG whose EXIF (an APP1 segment, written by `kamadak-exif`) holds
 /// `fields`: SOI, APP1, a tiny scan, EOI.
 pub fn exif_jpeg(fields: &[exif::Field]) -> Vec<u8> {
