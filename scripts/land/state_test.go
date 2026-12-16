@@ -435,22 +435,47 @@ func TestCIVerdictAcrossReRuns(t *testing.T) {
 }
 
 func TestLeftoverRuns(t *testing.T) {
-	ours := func(id int64, status string) workflowRun {
-		run := workflowRun{ID: id, Status: status}
+	const landed, older = "9f110070872e", "329d28cd2a0d"
+	ours := func(id int64, sha, status, conclusion string) workflowRun {
+		run := workflowRun{ID: id, HeadSHA: sha, Status: status, Conclusion: conclusion}
 		// The org the repo moved to (#476): the match follows the resolved name, not a pin.
 		run.HeadRepository.FullName = "getcmdr/cmdr"
 		return run
 	}
-	fork := workflowRun{ID: 4, Status: "in_progress"}
+	fork := workflowRun{ID: 9, HeadSHA: landed, Status: "completed", Conclusion: "cancelled"}
 	fork.HeadRepository.FullName = "someone/cmdr"
-	runs := []workflowRun{ours(1, "completed"), ours(2, "in_progress"), ours(3, "queued"), fork}
-
-	var got []int64
-	for _, run := range leftoverRuns(runs, "getcmdr/cmdr") {
-		got = append(got, run.ID)
+	runs := []workflowRun{
+		ours(1, older, "completed", "success"),
+		ours(2, older, "in_progress", ""),
+		ours(3, older, "queued", ""),
+		ours(4, older, "completed", "cancelled"),
+		// PR #2046 (2026-12-16): the light run the label's land run cancelled, and the CodeQL PR
+		// run still analyzing, both on the head that became `main`'s tip.
+		ours(5, landed, "completed", "cancelled"),
+		ours(6, landed, "in_progress", ""),
+		ours(7, landed, "completed", "success"),
+		fork,
 	}
-	if want := []int64{2, 3}; !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v: only this repo's unfinished runs", got, want)
+	ids := func(runs []workflowRun) []int64 {
+		var out []int64
+		for _, run := range runs {
+			out = append(out, run.ID)
+		}
+		return out
+	}
+
+	got := leftoverRuns(runs, "getcmdr/cmdr", landed)
+	if want := []int64{2, 3}; !slices.Equal(ids(got.stop), want) {
+		t.Errorf("stop: got %v, want %v: this repo's unfinished runs, except on the landed head", ids(got.stop), want)
+	}
+	if want := []int64{5}; !slices.Equal(ids(got.drop), want) {
+		t.Errorf("drop: got %v, want %v: only this repo's cancelled runs on the landed head", ids(got.drop), want)
+	}
+
+	// No known landed head (origin's branch was already gone): stop as before, drop nothing.
+	got = leftoverRuns(runs, "getcmdr/cmdr", "")
+	if want := []int64{2, 3, 6}; !slices.Equal(ids(got.stop), want) || len(got.drop) != 0 {
+		t.Errorf("no landed head: stop %v, drop %v; want stop %v, drop none", ids(got.stop), ids(got.drop), want)
 	}
 }
 

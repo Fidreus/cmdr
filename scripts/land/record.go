@@ -202,16 +202,20 @@ func confirmRecorded(r runner, cfg config, pr pullRequest) error {
 	return nil
 }
 
-// tidyRecord deletes the record branch on origin, stops its leftover runs, and drops the local
-// refs. Best-effort, like `finish`: the record is done either way.
+// tidyRecord deletes the record branch on origin, sorts its leftover runs (`tidyLeftoverRuns`),
+// and drops the local refs. Best-effort, like `finish`: the record is done either way.
 func tidyRecord(r runner, n int) {
 	branch := recordBranch(n)
+	landed := ""
 	if remote, err := r.remoteSHA(branch); err == nil && remote != "" {
+		if _, err := r.git("fetch", "--quiet", "origin", "main"); err == nil && r.isAncestor(remote, "origin/main") {
+			landed = remote
+		}
 		if _, err := r.git("push", "--quiet", "--no-verify", "origin", "--delete", branch); err != nil {
 			say("Couldn't delete origin/%s: %v", branch, err)
 		}
 	}
-	stopLeftoverRuns(r, branch)
+	tidyLeftoverRuns(r, branch, landed)
 	for _, ref := range []string{prHeadRef(n), "refs/remotes/origin/" + branch} {
 		_, _ = r.git("update-ref", "-d", ref)
 	}

@@ -316,6 +316,7 @@ func needsSquash(commits []commit, msg string) bool {
 // workflowRun is one of `repos/{repo}/actions/workflows/{file}/runs`' `workflow_runs`.
 type workflowRun struct {
 	ID         int64     `json:"id"`
+	HeadSHA    string    `json:"head_sha"`
 	Status     string    `json:"status"`
 	Conclusion string    `json:"conclusion"`
 	CreatedAt  time.Time `json:"created_at"`
@@ -332,15 +333,33 @@ type workflowRun struct {
 	} `json:"head_repository"`
 }
 
-// leftoverRuns picks the runs a landed branch leaves behind: unfinished, and on this repo's
-// branch, not a fork's namesake. GitHub keeps them going after the PR merges and the branch is
-// deleted, holding runners (the five macOS ones above all) that nobody waits on anymore. `repo`
-// is this repo's current name (`resolveRepo`).
-func leftoverRuns(runs []workflowRun, repo string) []workflowRun {
-	var out []workflowRun
+// leftovers is what `finish` does with a landed branch's runs (`leftoverRuns`).
+type leftovers struct {
+	// stop: unfinished runs on an older head. GitHub keeps them going after the PR merges and the
+	// branch is deleted, holding runners (the five macOS ones above all) that nobody waits on.
+	stop []workflowRun
+	// drop: cancelled runs on the landed head, which turn its status badge red on `main` though
+	// nothing failed (DETAILS.md § Decision: drop the landed head's cancelled runs).
+	drop []workflowRun
+}
+
+// leftoverRuns sorts a landed branch's runs, this repo's only (never a fork's namesake branch).
+// Unfinished runs on the landed head keep going: they finish within minutes, and a cancel there
+// would leave the red that dropping removes. `repo` is this repo's current name
+// (`resolveRepo`); `landed` is the head that landed, or "" when unknown, which stops every
+// unfinished run and drops none.
+func leftoverRuns(runs []workflowRun, repo, landed string) leftovers {
+	var out leftovers
 	for _, run := range runs {
-		if run.Status != "completed" && run.HeadRepository.FullName == repo {
-			out = append(out, run)
+		if run.HeadRepository.FullName != repo {
+			continue
+		}
+		onLanded := landed != "" && run.HeadSHA == landed
+		switch {
+		case onLanded && run.Status == "completed" && run.Conclusion == "cancelled":
+			out.drop = append(out.drop, run)
+		case !onLanded && run.Status != "completed":
+			out.stop = append(out.stop, run)
 		}
 	}
 	return out

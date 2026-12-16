@@ -5,43 +5,46 @@ import (
 	"net/url"
 )
 
-// The tidy-up after a land: sync local `main`, delete the landed remote branch, and stop the
-// branch's leftover runs.
+// The tidy-up after a land: sync local `main`, delete the landed remote branch, stop the
+// branch's leftover runs, and drop the cancelled ones on the landed head.
 
 // finish syncs local `main` with origin's and deletes the landed remote branch. Both are
 // best-effort: the land already happened, so trouble here is a message, not a failure.
 func finish(r runner, branch string) error {
 	syncMain(r)
-	deleteLandedBranch(r, branch)
-	stopLeftoverRuns(r, branch)
+	landed := deleteLandedBranch(r, branch)
+	tidyLeftoverRuns(r, branch, landed)
 	return nil
 }
 
 // deleteLandedBranch deletes origin's branch once `origin/main` holds all of it, whichever way it
 // landed (a fast-forward, or a merge commit with the head as a parent). It asks `main`, never the
 // local HEAD: a worktree that committed more while CI ran still has a fully landed remote branch.
-// Best-effort, like the rest of `finish`.
-func deleteLandedBranch(r runner, branch string) {
+// Best-effort, like the rest of `finish`. It returns the landed head it found on origin, or "" when
+// origin's branch is gone or holds commits `main` lacks.
+func deleteLandedBranch(r runner, branch string) string {
 	remote, err := r.fetchBranch(branch)
 	if err != nil {
 		say("Couldn't read origin/%s, so I left it: %v", branch, err)
-		return
+		return ""
 	}
 	if remote == "" {
-		return
+		return ""
 	}
 	if !r.isAncestor(remote, "origin/main") {
 		say("Left origin/%s alone: it points at %s, which has commits main doesn't.", branch, remote[:12])
-		return
+		return ""
 	}
 	if _, err := r.git("push", "--quiet", "--no-verify", "origin", "--delete", branch); err != nil {
 		say("Couldn't delete origin/%s: %v", branch, err)
 	}
+	return remote
 }
 
-// stopLeftoverRuns cancels the landed branch's unfinished runs (`leftoverRuns`): an older push's
-// CI, CodeQL, a land run. Best-effort, like the rest of `finish`.
-func stopLeftoverRuns(r runner, branch string) {
+// tidyLeftoverRuns sorts the landed branch's runs (`leftoverRuns`): it cancels the unfinished ones on
+// older heads (an older push's CI, CodeQL, a land run) and deletes the cancelled ones on the landed
+// head, so `main`'s badge reads what passed. Best-effort, like the rest of `finish`.
+func tidyLeftoverRuns(r runner, branch, landed string) {
 	var runs struct {
 		WorkflowRuns []workflowRun `json:"workflow_runs"`
 	}
@@ -49,13 +52,21 @@ func stopLeftoverRuns(r runner, branch string) {
 		say("Couldn't list %s's runs to stop the leftovers: %v", branch, err)
 		return
 	}
-	for _, run := range leftoverRuns(runs.WorkflowRuns, repo) {
+	sorted := leftoverRuns(runs.WorkflowRuns, repo, landed)
+	for _, run := range sorted.stop {
 		// A run can finish between the list and the cancel, so a refusal is only a note.
 		if _, err := r.gh("api", "-X", "POST", fmt.Sprintf("repos/%s/actions/runs/%d/cancel", repo, run.ID), "--silent"); err != nil {
 			say("Couldn't stop leftover run %d (it may have just finished): %v", run.ID, err)
 			continue
 		}
 		say("Stopped leftover run https://github.com/%s/actions/runs/%d, which nothing waits on now.", repo, run.ID)
+	}
+	for _, run := range sorted.drop {
+		if _, err := r.gh("api", "-X", "DELETE", fmt.Sprintf("repos/%s/actions/runs/%d", repo, run.ID), "--silent"); err != nil {
+			say("Couldn't delete cancelled run %d on the landed head, so main's badge may read red: %v", run.ID, err)
+			continue
+		}
+		say("Deleted cancelled run %d on the landed head (%q), so main's badge reads green.", run.ID, run.DisplayTitle)
 	}
 }
 
