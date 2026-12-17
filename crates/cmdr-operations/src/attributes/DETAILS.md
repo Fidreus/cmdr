@@ -136,6 +136,9 @@ once (16, capped by `max_concurrent_ops`), each `read_attributes` (a link is cou
 
 - A backend whose listing names no node (SMB, SFTP) can't tell a swap between the scan and the read; the read's identity
   still guards the write.
+- On Samba 4.20 and older, a Unix symlink on a share reads as its target, so "never through a link" doesn't hold there:
+  a change to the link lands on its target, journaled and undoable. Waits for the SMB3 POSIX extensions (#2062);
+  evidence and why nothing cheaper tells it: `crates/cmdr-smb/DETAILS.md` § "Changing attributes".
 
 ## Tests
 
