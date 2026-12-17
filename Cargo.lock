@@ -2035,6 +2035,7 @@ name = "cmdr-search"
 version = "0.0.0"
 dependencies = [
  "cmdr-fs",
+ "cmdr-image-formats",
  "cmdr-recents",
  "log",
  "proptest",

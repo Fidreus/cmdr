@@ -332,7 +332,7 @@ export function restoreProjects(root = DEMO_ROOT): void {
 function stageProject(root: string, project: (typeof QUEUE_SOURCES)[number]): void {
   const p = QUEUE_SOURCES.indexOf(project)
   const rand = prng(7 + p)
-  const kinds = ['.psd', '.pdf', '.key', '.png', '.docx', '.mp3', '.txt'] // allowed-stale-selector: file extensions
+  const kinds = ['.psd', '.pdf', '.key', '.png', '.docx', '.mp3', '.txt']
   const dir = join(root, DEMO.projects, project)
   mkdirSync(dir, { recursive: true })
   for (let i = 0; i < 16; i++) {

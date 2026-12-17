@@ -51,6 +51,8 @@ RAWs; that's an index change of its own, measured and argued there first.
 
 ## The viewer is not a consumer
 
+Its content classifier, that is. The F3 banner's name list (`binary-warning.ts`) is one: its test reads every row.
+
 `cmdr-viewer`'s `content_kind.rs` classifies by magic bytes, never the extension (a `.jpg` that's really a PDF/HTML
 polyglot must never reach an `<embed>`), and only for formats WKWebView renders in `<img>`. Neither half is an extension
 question, so a capability here couldn't drive it.

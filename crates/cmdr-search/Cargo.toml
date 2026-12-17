@@ -21,6 +21,9 @@ testing = []
 # (the browser-safe clock). No app crate and no `cmdr-index`: the desktop and the
 # browser demo both host this, and `cmdr-index` doesn't build for `wasm32`.
 cmdr-fs = { path = "../cmdr-fs" }
+# What "photos" covers: the one image-format table's EXIF photos. No dependencies,
+# so it builds for `wasm32` like the rest of this crate.
+cmdr-image-formats = { path = "../cmdr-image-formats" }
 # The list rules a recent search follows (`history`), the same every host keeps.
 cmdr-recents = { path = "../cmdr-recents" }
 log = "0.4"

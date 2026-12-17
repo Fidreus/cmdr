@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 
 import { categorizeForViewerWarning } from './binary-warning'
@@ -104,5 +106,25 @@ describe('categorizeForViewerWarning', () => {
         ext: '',
       })
     })
+  })
+})
+
+/**
+ * The image-format table (`crates/cmdr-image-formats`) is the one list of pictures and
+ * camera RAWs; every row it names opens the viewer with the image banner. Read from the
+ * Rust source, as `filename-validation.test.ts` reads `cmdr-fs`'s shared cases, so a new
+ * row fails here until this list takes it.
+ */
+describe('the image-format table', () => {
+  const source = readFileSync(resolve(process.cwd(), '../../crates/cmdr-image-formats/src/lib.rs'), 'utf8')
+  const extensions = [...source.matchAll(/ImageFormat::(?:picture|raw)\("([^"]+)"\)/g)].map((match) => match[1])
+
+  it('is read from the source', () => {
+    expect(extensions.length).toBeGreaterThan(30)
+    expect(extensions).toContain('cr3')
+  })
+
+  it.each(extensions)('.%s warns as an image', (extension) => {
+    expect(categorizeForViewerWarning(`shot.${extension}`)).toEqual({ shouldWarn: true, category: 'image', ext: '' })
   })
 })

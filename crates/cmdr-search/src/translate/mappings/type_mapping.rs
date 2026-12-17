@@ -1,5 +1,24 @@
 // ── Type mapping ─────────────────────────────────────────────────────
 
+use std::sync::LazyLock;
+
+/// Formats "photos" takes beyond the image-format table's EXIF photos: a GIF has no
+/// EXIF, but a person asking for photos still means it.
+const PHOTOS_BEYOND_EXIF: &[&str] = &["gif"];
+
+/// The "photos" pattern: every format `cmdr_image_formats` marks `exif` (pictures and
+/// camera RAW, the set Multi-Rename reads), plus [`PHOTOS_BEYOND_EXIF`]. Built once,
+/// so the type table keeps handing out `&'static str` patterns.
+static PHOTOS_PATTERN: LazyLock<String> = LazyLock::new(|| {
+    let extensions: Vec<&str> = cmdr_image_formats::IMAGE_FORMATS
+        .iter()
+        .filter(|format| format.exif)
+        .map(|format| format.extension)
+        .chain(PHOTOS_BEYOND_EXIF.iter().copied())
+        .collect();
+    format!(r"\.({})$", extensions.join("|"))
+});
+
 /// A file type filter: regex pattern to match filenames, plus optional flags.
 ///
 /// Write these WITHOUT inline flags. `keyword_mapping::merge_keyword_and_type` is the
@@ -29,7 +48,7 @@ fn with_system_dirs(pattern: &'static str) -> TypeFilter {
 /// Map a `type` enum value to its filename regex pattern and flags.
 pub fn type_to_filter(t: &str) -> Option<TypeFilter> {
     Some(match t {
-        "photos" => filter(r"\.(jpg|jpeg|png|heic|webp|gif)$"),
+        "photos" => filter(LazyLock::force(&PHOTOS_PATTERN)),
         "screenshots" => filter(r"^Screenshot.*\.(png|jpg|heic)$"),
         "videos" => filter(r"\.(mp4|mov|avi|mkv|webm)$"),
         "documents" => filter(r"\.(pdf|doc|docx|txt|odt|xls|xlsx)$"),
@@ -102,6 +121,25 @@ mod tests {
     fn type_logs_includes_system_dirs() {
         let f = type_to_filter("logs").unwrap();
         assert!(f.include_system_dirs);
+    }
+
+    /// "photos" is the image-format table's EXIF photos plus GIF: a RAW, an AVIF, or a
+    /// JPEG XL is a photo here exactly when Multi-Rename reads it as one.
+    #[test]
+    fn type_photos_is_every_exif_format_in_the_table_plus_gif() {
+        let f = type_to_filter("photos").unwrap();
+        let re = regex::RegexBuilder::new(f.pattern)
+            .case_insensitive(true)
+            .build()
+            .unwrap();
+        for format in cmdr_image_formats::IMAGE_FORMATS {
+            let name = format!("shot.{}", format.extension.to_ascii_uppercase());
+            let photo = format.exif || PHOTOS_BEYOND_EXIF.contains(&format.extension);
+            assert_eq!(re.is_match(&name), photo, "{name}");
+        }
+        assert!(re.is_match("party.gif"));
+        assert!(!re.is_match("shot.jpg.txt"));
+        assert!(!re.is_match("notes.txt"));
     }
 
     #[test]

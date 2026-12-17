@@ -9,6 +9,9 @@ Depth and rationale for the NL → `SearchQuery` pipeline. `CLAUDE.md` holds the
   don't branch on the string.
 - **`folders` ≠ the `type` enum.** `folders: yes|no` is the file-vs-folder dimension (→ `is_directory`); `type:` is the
   file CATEGORY (photos, code, …). Don't add a Rust-side default that forces `yes`/`no` (next section).
+- **`photos` is the image-format table's, not a hand list**: every `crates/cmdr-image-formats` row with `exif`
+  (pictures, camera RAW, AVIF, JPEG XL) plus `gif`, built once into `PHOTOS_PATTERN` so `TypeFilter.pattern` stays
+  `&'static str`.
 - **Caveat priority**: an LLM-provided `note` (sanitized: strip `<>`, truncate 200 chars) wins over any Rust-inferred
   caveat. The "no filename filter" fallback fires only when both `name_pattern` is `None` and the LLM omitted `note`.
 - **The label** truncates by Unicode scalar (emoji-safe), reserving one char for the `…`. A blank or missing label is

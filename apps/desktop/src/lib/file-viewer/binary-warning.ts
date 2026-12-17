@@ -16,6 +16,11 @@
 
 import { fileExtension } from '#lib/utils/file-extension.js'
 
+/**
+ * Every row of the image-format table (`crates/cmdr-image-formats`), which the test reads
+ * from the Rust source so a new row can't miss this list, plus formats only the viewer
+ * cares about (`icns`, `raw`).
+ */
 const IMAGE_EXTS = new Set([
   'jpg',
   'jpeg',
@@ -30,11 +35,30 @@ const IMAGE_EXTS = new Set([
   'ico',
   'icns',
   'avif',
+  'jxl',
+  'psd',
   'raw',
   'cr2',
+  'cr3',
   'nef',
+  'nrw',
   'dng',
   'arw',
+  'sr2',
+  'srf',
+  'raf',
+  'orf',
+  'rw2',
+  'rwl',
+  'srw',
+  'pef',
+  '3fr',
+  'fff',
+  'erf',
+  'dcr',
+  'kdc',
+  'mef',
+  'gpr',
 ])
 
 const DOCUMENT_EXTS = new Set([

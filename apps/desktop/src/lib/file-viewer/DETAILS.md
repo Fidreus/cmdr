@@ -70,8 +70,9 @@ Depth and rationale for the frontend file viewer. `CLAUDE.md` holds the must-kno
 
 ## Binary-warning suppression
 
-`binary-warning.ts` classifies image / document / binary extensions by name. The viewer page shows the banner only in
-Text mode when the extension is flagged and the backend's current or remembered kind has no dedicated image/PDF viewer.
-Thus a supported image or PDF never warns, even after switching to Text; unsupported formats (`.cr2`, `.avif`, `.ico`,
-`.docx`, `.epub`, archives, etc.) still warn. Don't trim the extension lists to suppress rendered formats: that would
-silence the unrendered ones too.
+`binary-warning.ts` classifies image / document / binary extensions by name. Its image set holds every row of
+`crates/cmdr-image-formats` (the test reads the Rust source, so a new row fails until it's added), plus `icns` and
+`raw`. The viewer page shows the banner only in Text mode when the extension is flagged and the backend's current or
+remembered kind has no dedicated image/PDF viewer. Thus a supported image or PDF never warns, even after switching to
+Text; unsupported formats (`.cr2`, `.avif`, `.ico`, `.docx`, `.epub`, archives, etc.) still warn. Don't trim the
+extension lists to suppress rendered formats: that would silence the unrendered ones too.
