@@ -301,7 +301,9 @@ RC):
   API. The route that opened: svelte-check 4.8.0 (2026-12-11, in the tree) can DRIVE tsrs 7.1 for `.svelte` (it picks
   tsrs automatically with no TS 5/6 present, and accepts it for `--tsgo`; language-tools#3214), and adds experimental TS
   7.1 support (#3219). Next step: once TS 7.1 and a tsrs 7.1 are stable, trial `desktop-svelte-check` on tsrs through
-  svelte-check, with a parity diff against the TS 6 backstop on a clean tree and on seeded errors.
+  svelte-check, with a parity diff against the TS 6 backstop on a clean tree and on seeded errors. David's call
+  (2026-12-17): that tsrs trial comes first, since tsrs is the fastest checker; move the lane to TS 7.1 only if tsrs
+  doesn't hold parity.
 - **Upstream to watch**: sveltejs/language-tools#3142 (the `paths` mirror), #3187, and #3185 (the `--tsgo` gaps that
   drop errors) all closed between 2026-12-05 and 2026-12-08. But on svelte-check 4.8.0, `--tsgo` without the mirror
   still reports 11 false "Cannot find module" errors on desktop, all extensionless `.ts` subpath imports
