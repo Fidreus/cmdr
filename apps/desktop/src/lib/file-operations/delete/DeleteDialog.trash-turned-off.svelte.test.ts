@@ -57,7 +57,7 @@ function mountDialog(options: { trashTurnedOff: boolean; supportsTrash?: boolean
 }
 
 function bannerText(target: HTMLElement): string {
-  return target.querySelector('#delete-warning-text')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+  return target.querySelector('#delete-warning-text')?.textContent.replace(/\s+/g, ' ').trim() ?? ''
 }
 
 describe('DeleteDialog with the trash turned off', () => {
