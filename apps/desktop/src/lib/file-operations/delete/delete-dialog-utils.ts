@@ -27,6 +27,28 @@ export function bucketVersionsNoteKey(state: S3BucketVersioning | null): Message
   }
 }
 
+/**
+ * The words of the delete dialog's no-trash banner (bold lead, then the rest), or
+ * `null` for none. The volume having no trash wins over the "Use the trash" setting:
+ * it holds whatever the setting says, and it's the reason the person can act on.
+ * Archive and online-only content have banners of their own, picked before this.
+ */
+export function noTrashBannerKeys(opts: {
+  supportsTrash: boolean
+  trashTurnedOff: boolean
+}): { strong: MessageKey; rest: MessageKey } | null {
+  if (!opts.supportsTrash) {
+    return { strong: 'fileOperations.delete.noTrashWarningStrong', rest: 'fileOperations.delete.noTrashWarningRest' }
+  }
+  if (opts.trashTurnedOff) {
+    return {
+      strong: 'fileOperations.delete.trashTurnedOffWarningStrong',
+      rest: 'fileOperations.delete.trashTurnedOffWarningRest',
+    }
+  }
+  return null
+}
+
 /** Minimal item info needed by DeleteDialog for display.
  *  Group A wire-format: IPC sends `null` for absent FileEntry fields, not `undefined`.
  *  Accept both so the constructed item shape matches whatever the caller passes through. */

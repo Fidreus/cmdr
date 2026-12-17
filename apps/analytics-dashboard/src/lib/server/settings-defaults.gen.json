@@ -3749,6 +3749,7 @@
     "fileOperations.showAlreadyGoneToast": true,
     "fileOperations.skipConfirmation": false,
     "fileOperations.trashThroughFinder": false,
+    "fileOperations.useTrash": true,
     "fileViewer.suppressBinaryWarning": false,
     "indexing.askForEachDrive": true,
     "indexing.enabled": true,
