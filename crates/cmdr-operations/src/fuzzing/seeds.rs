@@ -8,9 +8,9 @@
 //! entries rode that aside, the cross-type Overwrite whose folder aside the
 //! share couldn't classify, the move out whose skipped entries rode an
 //! archive's aside, and the entry headed onto its own archive, now refused),
-//! as `judge_tests.rs` pins them.
+//! as `judge_tests.rs` pins them, and the Change attributes programs, whose
+//! bodies live in `seeds_attributes.rs`.
 
-use super::attribute_steps::Pick;
 use super::personality::{Backend, OUTAGE_BIT, Pair, Personality};
 use super::program::{
     Barriers, Fault, Interrupt, InterruptKind, Layout, Preview, Program, Step, StepKind, World, ZipEditKind, ZipOn,
@@ -92,34 +92,6 @@ pub(crate) fn step(kind: StepKind, side: Side, sources: u8, to: u8, policy: Conf
             k: 0,
         },
     }
-}
-
-/// One Change attributes step on side A's picks: `pick` names the change by its tables'
-/// indexes (`attribute_steps.rs`).
-fn change(sources: u8, pick: Pick) -> Step {
-    pick.into_step(step(
-        StepKind::ChangeAttributes,
-        Side::A,
-        sources,
-        0,
-        ConflictResolution::Stop,
-    ))
-}
-
-/// An undo of the program's change number `which`.
-fn undo(which: u8) -> Step {
-    step(StepKind::UndoAttributes, Side::A, which, 0, ConflictResolution::Stop)
-}
-
-/// A step with an interrupt at call `k`.
-fn interrupted(mut step: Step, kind: InterruptKind, k: u8) -> Step {
-    step.interrupt = Interrupt { kind, k };
-    step
-}
-
-/// A Nested world on side A (`backend`) beside an SMB share, for the attribute seeds.
-fn attributes_world(backend: Backend, seed: u16) -> World {
-    world(Layout::Nested, two(backend, Backend::Smb), 6, seed)
 }
 
 /// A mirrored world: every name clashes, so an Overwrite lands on a file.
@@ -662,205 +634,63 @@ pub(crate) const SEEDS: &[Seed] = &[
     },
     Seed {
         name: "an SFTP folder its owner loses access to changes after its contents, and the undo opens it first",
-        program: || Program {
-            world: attributes_world(Backend::Sftp, 3),
-            steps: vec![
-                change(
-                    0b1,
-                    Pick {
-                        mode: 1,
-                        flags: 0,
-                        dos: 0,
-                        inside: 1,
-                    },
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::access_revoked,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "an NFS folder its owner can't enter is opened first, then what it holds changes, and the undo closes it last",
-        program: || Program {
-            world: attributes_world(Backend::Nfs, 3),
-            steps: vec![
-                change(
-                    0b1000,
-                    Pick {
-                        mode: 1,
-                        flags: 0,
-                        dos: 0,
-                        inside: 0,
-                    },
-                ),
-                change(
-                    0b1000,
-                    Pick {
-                        mode: 2,
-                        flags: 0,
-                        dos: 0,
-                        inside: 1,
-                    },
-                ),
-                undo(1),
-            ],
-        },
+        program: attributes::access_granted,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a local disk locks a file beside a selected link, which stays as it is, then undoes it",
-        program: || Program {
-            world: attributes_world(Backend::Local, 3),
-            steps: vec![
-                change(
-                    0b110,
-                    Pick {
-                        mode: 3,
-                        flags: 1,
-                        dos: 0,
-                        inside: 2,
-                    },
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::a_link_beside_a_locked_file,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "an SMB share sets read-only inside a folder, never on the folder itself, then undoes it",
-        program: || Program {
-            world: world(Layout::Nested, two(Backend::Smb, Backend::Sftp), 6, 3),
-            steps: vec![
-                change(
-                    0b100,
-                    Pick {
-                        mode: 0,
-                        flags: 0,
-                        dos: 1,
-                        inside: 1,
-                    },
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::smb_read_only_inside,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a folders-only change changes the folder and leaves the files inside as they are",
-        program: || Program {
-            world: attributes_world(Backend::Sftp, 3),
-            steps: vec![change(
-                0b1000,
-                Pick {
-                    mode: 4,
-                    flags: 0,
-                    dos: 0,
-                    inside: 3,
-                },
-            )],
-        },
+        program: attributes::folders_only,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a change cancelled midway keeps what changed, and the undo puts exactly that back",
-        program: || Program {
-            world: attributes_world(Backend::Nfs, 3),
-            steps: vec![
-                interrupted(
-                    change(
-                        0b1000,
-                        Pick {
-                            mode: 14,
-                            flags: 0,
-                            dos: 0,
-                            inside: 1,
-                        },
-                    ),
-                    InterruptKind::Cancel,
-                    7,
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::cancelled_midway,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a write the volume refuses is counted skipped and journals nothing",
-        program: || Program {
-            world: attributes_world(Backend::Sftp, 3),
-            steps: vec![
-                interrupted(
-                    change(
-                        0b1000,
-                        Pick {
-                            mode: 4,
-                            flags: 0,
-                            dos: 0,
-                            inside: 1,
-                        },
-                    ),
-                    InterruptKind::Fail(Fault::PermissionDenied),
-                    6,
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::a_refused_write,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "an undo leaves what a later change moved on, and counts it",
-        program: || Program {
-            world: attributes_world(Backend::Local, 3),
-            steps: vec![
-                change(
-                    0b1000,
-                    Pick {
-                        mode: 4,
-                        flags: 0,
-                        dos: 0,
-                        inside: 1,
-                    },
-                ),
-                change(
-                    0b1000,
-                    Pick {
-                        mode: 7,
-                        flags: 0,
-                        dos: 0,
-                        inside: 1,
-                    },
-                ),
-                undo(0),
-            ],
-        },
+        program: attributes::undo_after_a_later_change,
         routes: &[],
         refused_at: None,
     },
     Seed {
         name: "a change on a WebDAV server, which keeps no attributes, is refused before anything changes",
-        program: || Program {
-            world: attributes_world(Backend::Webdav, 3),
-            steps: vec![change(
-                0b1,
-                Pick {
-                    mode: 1,
-                    flags: 0,
-                    dos: 0,
-                    inside: 1,
-                },
-            )],
-        },
+        program: attributes::refused_on_webdav,
         routes: &[],
         refused_at: Some(0),
     },
 ];
+
+/// The Change attributes programs.
+#[path = "seeds_attributes.rs"]
+mod attributes;
 
 #[cfg(test)]
 #[path = "seeds_tests.rs"]

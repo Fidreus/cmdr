@@ -386,8 +386,9 @@ different calls or ended differently until the named fix.
 
 ## Seeds and the replay (`seeds.rs`)
 
-- **Listed as code, committed as bytes**: each `Seed` in `seeds.rs` is a program, a name, and the `Route`s it must
-  reach. `fuzz/seeds/write_sequences/<name, kebab-cased>` holds its `encode`, and
+- **Listed as code, committed as bytes**: each `Seed` in `seeds.rs` (an attribute program's body in
+  `seeds_attributes.rs`) is a program, a name, and the `Route`s it must reach.
+  `fuzz/seeds/write_sequences/<name, kebab-cased>` holds its `encode`, and
   `seeds_tests.rs::every_seed_file_is_its_listed_program` fails on a file that isn't (or a stray one). After a format
   change or a new seed: `CMDR_SEQ_WRITE_SEEDS=1 cargo nextest run -p cmdr-operations every_seed_file` rewrites the
   folder. At most 64 seeds.
