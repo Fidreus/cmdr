@@ -909,13 +909,14 @@ change left as it was journals nothing.
   (`ActRefusal::NotTheCheckedItem` ⇒ `Drift`). A refusal on an item wearing `schg` / `sappnd` is `Locked`; the rest is
   `Failed`. Act: `InverseAct::WriteAttributes`; the executor notifies the item's folder (`Modified`), since a write
   doesn't (`crates/cmdr-fs/DETAILS.md` § "Changing attributes").
-- **The order is the forward walk's, reversed** (Decision/Why). The walk writes a folder whose change REVOKES the
-  owner's access after its contents, and one that GRANTS it before them, journaling each item right after its write, so
-  `seq` is write order. The undo streams `seq DESC`, which gives a revoked folder its access back before its contents
-  and takes a granted one's away after them. ❗ So this kind's folder rows stay in the stream: every other kind holds
-  folders back for a deepest-first sweep after the files (§ "Streaming + ordering"), which here would restore a `000`
-  folder AFTER the items it locks away, skipping each as `Failed`. `action_table.rs::sweeps_folders_last` decides it per
-  kind, exhaustively. No kind-specific sort: the journal's order IS the plan.
+- **The order is the forward walk's, reversed** (Decision/Why). The walk orders each folder's write against its contents
+  by whether its owner can enter it (`crates/cmdr-operations/src/attributes/DETAILS.md` § "Access order"), journaling
+  each item right after its write, so `seq` is write order. The undo streams `seq DESC`, which gives a revoked folder
+  its access back before its contents and takes a granted one's away after them. ❗ So this kind's folder rows stay in
+  the stream: every other kind holds folders back for a deepest-first sweep after the files (§ "Streaming + ordering"),
+  which here would restore a `000` folder AFTER the items it locks away, skipping each as `Failed`.
+  `action_table.rs::sweeps_folders_last` decides it per kind, exhaustively. No kind-specific sort: the journal's order
+  IS the plan.
 - **No redo.** Its inverse is an `attributes` op whose rows hold the values swapped (what it wrote over what it found),
   as a record only: an undo is never rolled back (§ "No rollback of a rollback"), so the swap is never checked. A
   reversal's write that lands something other than `before` (setgid dropped again) still counts reversed.
@@ -929,7 +930,7 @@ decoding), `writer/tests.rs` (round trip, a damaged column), and `store/tests.rs
 
 ### Per-kind inverse table
 
-The op kind + item entry-type map to one of four inverse actions (`inverse_action`); `item_action` adds the
+The op kind + item entry-type map to one of six inverse actions (`inverse_action`); `item_action` adds the
 created-in-place override below and is the ONE per-item decision: the reversal acts on it and the dispatch summary
 (`summarize_inverse`) names it, so the queue row can't say "move back" for a folder the reversal removes:
 

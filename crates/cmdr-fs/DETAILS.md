@@ -2114,8 +2114,8 @@ the app path's own arithmetic, ❌ never relative text or a `..` (a typed path r
   `assert_attributes_never_follow_a_link`, `assert_attributes_of_a_missing_path_are_not_found`, and
   `assert_a_write_refuses_a_different_item` (`src/volume/conformance/attributes.rs`): "Change attributes" lands exact
   targets, keeps each item's untouched bits, never reaches through a link, and never lands one node's target on another
-  (§ "Changing attributes"). Run by local (macOS, Linux, Windows) and the in-memory double; each bit flipped is chosen
-  from the model the path offers.
+  (§ "Changing attributes"). Run by local (macOS, Linux, Windows), the Docker-gated SFTP, NFS, and SMB backends, and the
+  in-memory double; each bit flipped is chosen from the model the path offers.
 
 `InMemoryVolume`, `LocalPosixVolume`, `AdbVolume`, and the Docker-gated `SmbVolume`, `SftpVolume`, and `WebdavVolume`
 run every one (InMemory's writability cell sits in `capabilities_test.rs`, next to the predicate it speaks for).

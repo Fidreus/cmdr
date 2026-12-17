@@ -635,9 +635,10 @@ Both siblings answer "Change attributes" through `attributes.rs`: three `Volume`
   container's `/tmp` is on `overlay`.
 - The table: apfs and hfs offer the mode plus Locked and Hidden on macOS; ext2/3/4, btrfs, xfs, zfs, nfs, nfs4, tmpfs,
   overlay, and f2fs offer the mode alone (Linux keeps no flag a process sets: `chattr` needs a capability). msdos, vfat,
-  and exfat fake one mode for all (`NoPermissionsOnThisFilesystem`); smbfs and cifs point at the direct connection
-  (`ThroughOsMount`); a read-only mount, and NTFS on macOS (a read-only driver), offer nothing (`ReadOnlyVolume`);
-  anything else is `UnknownFilesystem`. Windows offers the four DOS attributes on NTFS, ReFS, FAT, FAT32, and exFAT.
+  fat, fat32, and exfat fake one mode for all (`NoPermissionsOnThisFilesystem`; whether `chflags hidden` holds there is
+  unverified, #2063); smbfs, smb3, and cifs point at the direct connection (`ThroughOsMount`); a read-only mount, and
+  NTFS on macOS (a read-only driver), offer nothing (`ReadOnlyVolume`); anything else is `UnknownFilesystem`. Windows
+  offers the four DOS attributes on NTFS, ReFS, FAT, FAT32, and exFAT.
 - The read-only flag is `statvfs`'s `ST_RDONLY` on Unix (a mounted DMG, the sealed system volume). Windows' probe has no
   such flag, so a read-only Windows volume offers the attributes and each write meets the refusal, a counted skip.
 - Linux without `/proc/self/fd` (a bare container) answers `NotSupportedHere`: the write goes through it, and ❌ never

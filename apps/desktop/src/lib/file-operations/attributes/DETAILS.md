@@ -37,6 +37,8 @@
 ## Layout
 
 - Subtitle: the one item's name, or "3 files and 2 folders"; the owner and group line shows only where there's a mode.
+  **Decision**: owner and group are shown, never changed. There's no backend-neutral way to list a person's own groups
+  (SFTP has none), and editing them doubles the dialog's state (#2060). ACLs are noted, never edited (#2064).
 - Cards (`SectionCard`): Permissions (grid on the left, octal field and symbolic line on the right, "Special bits"
   disclosure under them, open from the start when a special bit is on or mixed), Flags (macOS Locked and Hidden, only
   those the selection offers), Attributes (the DOS four, with Read-only's note). Then the folder options, the cautions
@@ -96,8 +98,9 @@
   journaled); the done state's Undo is the shared `createDoneUndo`. A cancel keeps what changed; History undoes it.
 - The op-type selects that needed an `attributes` arm: `transferProgress.titleActive` / `titleDone` /
   `canceledAlertTitle` / `canceledAlertMessage` / `scanTitleAttributes`, `transferDialog.titleVerbOnly` /
-  `titleWithCounts`, `queue.row.label`, `queue.failureToast.title`; the `Set`s and maps: `UNDOABLE_TYPES`,
-  `SHOWABLE_TYPES` (`foreground-request.ts`), `TRANSFER_TO_OP_KIND`, the log labels.
+  `titleWithCounts`, `queue.row.label`, `queue.failureToast.title`; `UNDOABLE_TYPES` (`TransferProgressDialog.svelte`, a
+  `Set`: silent), and the log labels. `SHOWABLE_TYPES` (`foreground-request.ts`) and `TRANSFER_TO_OP_KIND`
+  (`op-kind.ts`) are `Record`s the compiler checks.
 
 ## The E2E spec
 
