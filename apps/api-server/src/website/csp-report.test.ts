@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { app } from '../index'
-import { parseCspReports, isActionableViolation } from './csp-report'
+import { parseCspReports, isActionableViolation, knownInjector } from './csp-report'
 import { createSqliteD1 } from '../sqlite-d1-test-helper'
 
 function createKv() {
@@ -207,6 +207,50 @@ describe('isActionableViolation', () => {
     expect(isActionableViolation({ ...retain, blockedUrl: 'https://public.profitwell.com/js/other.js' })).toBe(true)
   })
 
+  describe('known third-party injectors', () => {
+    // Regression anchor: Kaspersky's script on /demo/ alerted on 2026-12-16; many visitors share one antivirus.
+    const kaspersky = {
+      documentUrl: 'https://getcmdr.com/demo/',
+      blockedUrl: 'https://ff.kis.v2.scr.kaspersky-labs.com/3F1A2B4C-0000-1111-2222-333344445555/main.js',
+      directive: 'script-src-elem',
+    }
+
+    it('ignores what antivirus software, extensions, and local apps inject', () => {
+      expect(isActionableViolation(kaspersky)).toBe(false)
+      expect(
+        isActionableViolation({ ...kaspersky, blockedUrl: 'https://gc.kis.v2.scr.kaspersky-labs.com/x.css' }),
+      ).toBe(false)
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'http://KASPERSKY-LABS.COM./x.js' })).toBe(false)
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'https://webappstoolbarba.texthelp.com/x.js' })).toBe(
+        false,
+      )
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'http://127.0.0.1:4001/isrunning' })).toBe(false)
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'http://localhost:8080/x.js' })).toBe(false)
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'http://[::1]:8080/x.js' })).toBe(false)
+    })
+
+    it('ignores a block raised by an injected script', () => {
+      expect(
+        isActionableViolation({
+          ...base,
+          sourceFile: 'https://ff.kis.v2.scr.kaspersky-labs.com/3F1A2B4C/main.js',
+        }),
+      ).toBe(false)
+    })
+
+    it('still alerts on a lookalike host', () => {
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'https://kaspersky-labs.com.evil.test/x.js' })).toBe(
+        true,
+      )
+      expect(isActionableViolation({ ...kaspersky, blockedUrl: 'https://notkaspersky-labs.com/x.js' })).toBe(true)
+    })
+
+    it('names the injector, and nothing for our own breakage', () => {
+      expect(knownInjector(kaspersky)).toBe('Kaspersky')
+      expect(knownInjector(base)).toBeUndefined()
+    })
+  })
+
   it("ignores a same-origin block under a directive our policies give 'self', which only a sandboxed page can raise", () => {
     // Regression anchor: `frame-src` "blocked" the home page's own /demo/ embed, which `'self'` allows.
     const demo = {
@@ -305,6 +349,30 @@ describe('POST /csp-report', () => {
     expect(res.status).toBe(204)
     expect(fetchMock).not.toHaveBeenCalled()
     expect(store.size).toBe(0)
+  })
+
+  it('counts a known injector in the log and never alerts on it, however many visitors share it', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const { kv, store } = createKv()
+    const bindings = createBindings({ CSP_ALERTS: kv })
+    const kaspersky = legacyReport({
+      'document-uri': 'https://getcmdr.com/demo/?utm_source=x',
+      'blocked-uri': 'https://ff.kis.v2.scr.kaspersky-labs.com/3F1A2B4C/main.js',
+      'effective-directive': 'script-src-elem',
+    })
+
+    for (const ip of ['203.0.113.7', otherVisitor, '192.0.2.99']) {
+      expect((await post(kaspersky, bindings, 'application/csp-report', ip)).status).toBe(204)
+    }
+
+    expect(cspAlerts(bindings)).toEqual([])
+    expect(store.size).toBe(0)
+    expect(log.mock.calls).toHaveLength(3)
+    expect(log.mock.calls[0]).toEqual([
+      'CSP violation from a known injector on getcmdr.com',
+      { injector: 'Kaspersky', directive: 'script-src-elem', documentUrl: 'https://getcmdr.com/demo/' },
+    ])
+    log.mockRestore()
   })
 
   it('logs a report-only violation on our page with its sample, and never alerts on it', async () => {

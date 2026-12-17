@@ -10,8 +10,8 @@ import { cspViolationMessage, recordOpsEvent } from '../ops-events'
  * so this is the one place a CSP that's too strict for our own site shows up at all. The blog's
  * like button was blocked that way for six months with no trace anywhere.
  *
- * Browsers send violations from every visitor, including ones caused by extensions, so only
- * violations that look like OUR breakage count, and a (directive, blocked origin) pair alerts once
+ * Browsers send violations from every visitor, including ones caused by extensions and antivirus
+ * software (`knownInjectors`), so only violations that look like OUR breakage count, and a (directive, blocked origin) pair alerts once
  * two different visitors have reported it within a day, at most once a day. Our own breakage hits
  * everyone who loads the page; an extension or a sandboxed preview hits one browser. To tell two
  * visitors apart, the pair's KV entry holds a peppered pseudonym per visitor until the alert fires
@@ -132,9 +132,46 @@ function parseHttpUrl(value: string | undefined): URL | null {
 }
 
 /**
+ * Software on the visitor's machine that injects into every page over plain `https` (or loopback),
+ * so the extension-scheme test can't catch it. Each matches its domain and every subdomain. Many
+ * visitors share one antivirus, so these beat the two-visitor gate; the site never loads any of them.
+ * Extension schemes (`chrome-extension:`, `moz-extension:`, `safari-web-extension:`,
+ * `webkit-masked-url:`) need no entry: they aren't `http(s)`, so `isActionableViolation` drops them.
+ * Add a vendor only with its real injection host verified (DETAILS § CSP reports names the sources).
+ */
+const knownInjectors: readonly { name: string; domains: readonly string[] }[] = [
+  // Kaspersky's traffic scanner: `{gc,ff,me}.kis.v2.scr.kaspersky-labs.com/<GUID>/main.js`.
+  { name: 'Kaspersky', domains: ['kaspersky-labs.com'] },
+  // Texthelp Read&Write's toolbar.
+  { name: 'Texthelp Read&Write', domains: ['webappstoolbarba.texthelp.com'] },
+  // A local app polling its own server (Cacaoweb on `127.0.0.1:4001`): the site never loads loopback.
+  { name: 'Local software', domains: ['localhost', '127.0.0.1', '[::1]'] },
+]
+
+function injectorOf(value: string | undefined): string | undefined {
+  const host = parseHttpUrl(value)?.hostname.toLowerCase().replace(/\.$/, '')
+  if (!host) return undefined
+  return knownInjectors.find(({ domains }) => domains.some((d) => host === d || host.endsWith(`.${d}`)))?.name
+}
+
+/**
+ * The known third-party injector behind a violation, by its blocked URL or the script that raised
+ * it, or `undefined` when there's none.
+ */
+export function knownInjector(v: CspViolation): string | undefined {
+  return injectorOf(v.blockedUrl) ?? injectorOf(v.sourceFile)
+}
+
+function isOurPage(v: CspViolation): boolean {
+  const page = parseHttpUrl(v.documentUrl)
+  return page !== null && page.protocol === 'https:' && ourPageHosts.has(page.hostname)
+}
+
+/**
  * Whether a violation looks like our own site breaking: raised on one of our pages, for a real
  * network URL (not `inline`, `eval`, `data`, or an extension resource), by page code rather than a
- * browser extension. Extensions are most of the raw report volume, and none of it is actionable.
+ * browser extension or a known injector (`knownInjectors`). Extensions are most of the raw report
+ * volume, and none of it is actionable.
  *
  * `font-src` never alerts: the site self-hosts every font, so a blocked font is always an
  * extension's or a browser's, and some arrive attributed to our own scripts (PostHog's recorder
@@ -156,6 +193,7 @@ export function isActionableViolation(v: CspViolation): boolean {
   if (!blocked) return false
   if (blocked.origin === page.origin && selfAllowedDirectives.has(v.directive)) return false
   if (v.sourceFile && !parseHttpUrl(v.sourceFile)) return false
+  if (knownInjector(v)) return false
   return true
 }
 
@@ -168,8 +206,7 @@ export function isActionableViolation(v: CspViolation): boolean {
  */
 export function isReportOnlyFinding(v: CspViolation): boolean {
   if (v.disposition !== 'report') return false
-  const page = parseHttpUrl(v.documentUrl)
-  if (!page || page.protocol !== 'https:' || !ourPageHosts.has(page.hostname)) return false
+  if (!isOurPage(v)) return false
   if (v.sourceFile && !parseHttpUrl(v.sourceFile)) return false
   return true
 }
@@ -270,6 +307,14 @@ cspReport.post('/csp-report', async (c) => {
   }
 
   const violations = parseCspReports(payload)
+  for (const v of violations) {
+    const injector = knownInjector(v)
+    // Logged, never alerted, so the Workers log still counts how often each one hits our pages.
+    if (injector && v.disposition !== 'report' && isOurPage(v)) {
+      const { directive, documentUrl } = cleanViolation(v)
+      console.log('CSP violation from a known injector on getcmdr.com', { injector, directive, documentUrl })
+    }
+  }
   for (const v of violations.filter(isReportOnlyFinding)) {
     console.log('CSP report-only violation on getcmdr.com', { ...cleanViolation(v), sample: v.sample })
   }

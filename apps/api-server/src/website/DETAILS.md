@@ -20,11 +20,12 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   and `isValidCode` are unit-tested.
 - **`csp-report.ts`**: `POST /csp-report` (plus its `OPTIONS` preflight) — getcmdr.com's CSP violation reports, our own
   breakage raised as a `csp-violation` ops alert.
-- Tests: `csp-report.test.ts` (both report formats, the noise filter, the two-visitor window and its daily dedupe, query
-  stripping, the size cap, the rate limit, CORS), `listmonk-signup.test.ts` (every signup route: the Listmonk call, the
-  failed-send 502, no enumeration, the no-install-id invariant, rate limit, the signup count, the site routes' CORS),
-  `likes.test.ts` (the slug gate, the rate limit, the salt requirement, and the pseudonym's per-salt/per-slug/per-IP
-  separation), `link-codes.test.ts` (the public map, CORS, cache, admin CRUD auth, and the validators).
+- Tests: `csp-report.test.ts` (both report formats, the noise filter, the known-injector list, the two-visitor window
+  and its daily dedupe, query stripping, the size cap, the rate limit, CORS), `listmonk-signup.test.ts` (every signup
+  route: the Listmonk call, the failed-send 502, no enumeration, the no-install-id invariant, rate limit, the signup
+  count, the site routes' CORS), `likes.test.ts` (the slug gate, the rate limit, the salt requirement, and the
+  pseudonym's per-salt/per-slug/per-IP separation), `link-codes.test.ts` (the public map, CORS, cache, admin CRUD auth,
+  and the validators).
 
 ## Signups (beta, newsletter, and subprocessor updates)
 
@@ -113,6 +114,22 @@ privacy policy doesn't cover. A same-origin block under a directive where both n
 (`selfAllowedDirectives`) never alerts either: the policy can't have raised it, so the page ran with an opaque origin (a
 sandboxed preview, proxy, or translator; regression anchor: `frame-src` "blocking" the home page's own `/demo/` embed on
 2026-11-06). Keep that set in sync with both nginx files.
+
+**Decision: known third-party injectors never alert, and are counted in the log instead.** Some software injects over
+plain `https` or loopback, so the extension-scheme test can't catch it, and an antivirus is shared by many visitors, so
+the two-visitor gate below can't either (regression anchor: Kaspersky's
+`ff.kis.v2.scr.kaspersky-labs.com/<GUID>/main.js` under `script-src-elem` on `/demo/` alerted on 2026-12-16).
+`knownInjectors` matches a host and its subdomains against the blocked URL and the source file: Kaspersky
+(`kaspersky-labs.com`), Texthelp Read&Write (`webappstoolbarba.texthelp.com`), and loopback (`localhost`, `127.0.0.1`,
+`[::1]`, for local apps like Cacaoweb; the site never loads loopback). Extension schemes (`chrome-extension:`,
+`moz-extension:`, `safari-web-extension:`, `webkit-masked-url:`) need no entry, since they aren't `http(s)`. Each
+enforced hit on our page logs `CSP violation from a known injector on getcmdr.com` with the injector's name, directive,
+and page, so the volume stays visible. Add a vendor only with its injection host verified; this list came from
+[Sentry Relay's browser-extension filter](https://github.com/getsentry/relay/blob/master/relay-filter/src/browser_extensions.rs)
+and
+[go-csp-collector's sample domain list](https://github.com/jacobbednarz/go-csp-collector/blob/master/sample.domainlist.txt)
+(verified 2026-12-17, `gh api`). A vendor whose web protection ships as a browser extension needs no entry for the same
+reason.
 
 **Decision: alert only once two different visitors hit the same `(directive, blocked origin)` within a day.** Our own
 breakage hits everyone who loads the page; an extension or browser feature that sends no `source-file` hits one browser
