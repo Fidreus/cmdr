@@ -1701,6 +1701,18 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.changeAttributes.doing": "正在開啟更改屬性對話方塊",
+  "@askCmdr.tool.changeAttributes.doing": {
+    "sourceHash": "399541d"
+  },
+  "askCmdr.tool.changeAttributes.done": "已開啟更改屬性對話方塊",
+  "@askCmdr.tool.changeAttributes.done": {
+    "sourceHash": "c7d7a7e"
+  },
+  "askCmdr.tool.changeAttributes.tried": "沒能開啟更改屬性對話方塊",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "sourceHash": "6c5e472"
+  },
   "askCmdr.tool.compareFolders.doing": "正在比對兩個資料夾和裡面的子資料夾",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"

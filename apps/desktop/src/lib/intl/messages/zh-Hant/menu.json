@@ -816,6 +816,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "更改屬性⋯",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "同步資料夾⋯",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

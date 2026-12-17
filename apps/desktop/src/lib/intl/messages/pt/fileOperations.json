@@ -517,13 +517,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} other {Mover para a Lixeira}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} other {Mover para o Lixo}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} attributes {Alterar atributos} other {Mover para a Lixeira}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} attributes {Alterar atributos} other {Mover para o Lixo}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Apagar {phrase}} other {Mover {phrase} para a Lixeira}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} other {Mover para o Lixo}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Apagar {phrase}} attributes {Alterar atributos de {phrase}} other {Mover {phrase} para a Lixeira}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Apagar} attributes {Alterar atributos de} other {Mover para o Lixo}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {arquivo} many {arquivos} other {arquivos}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -565,6 +565,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {item} many {itens} other {itens}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {pasta} many {pastas} other {pastas}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -580,6 +584,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Verificando antes de sincronizar…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Contando itens a alterar…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Verificando antes de comprimir…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -613,6 +621,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "A reversão não está disponível durante a alteração de atributos. Cancelar interrompe antes do próximo item e mantém o que já foi alterado. Você pode desfazer a alteração no Registro de operações.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "A reversão não está disponível para esta operação.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -641,6 +653,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Devolvendo os atributos antigos} one {Devolvendo os atributos antigos a {countText} item} many {Devolvendo os atributos antigos a {countText} itens} other {Devolvendo os atributos antigos a {countText} itens}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Devolvendo os nomes antigos} one {Devolvendo o nome antigo} many {Devolvendo {countText} nomes antigos} other {Devolvendo {countText} nomes antigos}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -649,13 +665,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para a Lixeira cancelado} other {Cancelado}}} other {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para o Lixo cancelado} other {Cancelado}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para a Lixeira cancelado} attributes {Alteração de atributos cancelada} other {Cancelado}}} other {{type, select, copy {Cópia cancelada} move {Movimentação cancelada} compress {Compressão cancelada} delete {Operação de apagar cancelada} sync {Sincronização cancelada} trash {Mover para o Lixo cancelado} attributes {Alteração de atributos cancelada} other {Cancelado}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para a Lixeira. Os arquivos movidos até agora ficam na Lixeira e o resto continua onde estava.} other {Você cancelou esta operação.}}} other {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para o Lixo. Os arquivos movidos até agora ficam no Lixo e o resto continua onde estava.} other {Você cancelou esta operação.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para a Lixeira. Os arquivos movidos até agora ficam na Lixeira e o resto continua onde estava.} attributes {Você cancelou esta alteração. Os itens alterados até agora ficam com os novos atributos e o resto continua como estava.} other {Você cancelou esta operação.}}} other {{type, select, copy {Você cancelou esta cópia. Os arquivos copiados até agora ficam onde estão.} move {Você cancelou esta movimentação. Os arquivos movidos até agora ficam onde foram parar.} compress {Você cancelou esta compressão.} delete {Você cancelou esta operação de apagar. Os arquivos apagados até agora não existem mais e o resto continua onde estava.} sync {Você cancelou esta sincronização. As mudanças feitas até agora ficam como estão.} trash {Você cancelou esta operação de mover para o Lixo. Os arquivos movidos até agora ficam no Lixo e o resto continua onde estava.} attributes {Você cancelou esta alteração. Os itens alterados até agora ficam com os novos atributos e o resto continua como estava.} other {Você cancelou esta operação.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Cancelando… (limpando)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -753,9 +769,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para a Lixeira} one {{countText} arquivo movido para a Lixeira} many {{countText} arquivos movidos para a Lixeira} other {{countText} arquivos movidos para a Lixeira}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} other {Concluído}}} other {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para o Lixo} one {{countText} arquivo movido para o Lixo} many {{countText} arquivos movidos para o Lixo} other {{countText} arquivos movidos para o Lixo}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} other {Concluído}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para a Lixeira} one {{countText} arquivo movido para a Lixeira} many {{countText} arquivos movidos para a Lixeira} other {{countText} arquivos movidos para a Lixeira}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} attributes {{count, plural, =0 {Nada foi alterado} one {Atributos alterados em {countText} item} many {Atributos alterados em {countText} itens} other {Atributos alterados em {countText} itens}}} other {Concluído}}} other {{type, select, copy {{count, plural, =0 {Nada foi copiado} one {{countText} arquivo copiado} many {{countText} arquivos copiados} other {{countText} arquivos copiados}}} move {{count, plural, =0 {Nada foi movido} one {{countText} arquivo movido} many {{countText} arquivos movidos} other {{countText} arquivos movidos}}} delete {{count, plural, =0 {Nada foi apagado} one {{countText} arquivo apagado} many {{countText} arquivos apagados} other {{countText} arquivos apagados}}} trash {{count, plural, =0 {Nada foi movido para o Lixo} one {{countText} arquivo movido para o Lixo} many {{countText} arquivos movidos para o Lixo} other {{countText} arquivos movidos para o Lixo}}} compress {{count, plural, =0 {Nada foi comprimido} one {{countText} arquivo comprimido} many {{countText} arquivos comprimidos} other {{countText} arquivos comprimidos}}} sync {{count, plural, =0 {Nada foi sincronizado} one {{countText} arquivo sincronizado} many {{countText} arquivos sincronizados} other {{countText} arquivos sincronizados}}} attributes {{count, plural, =0 {Nada foi alterado} one {Atributos alterados em {countText} item} many {Atributos alterados em {countText} itens} other {Atributos alterados em {countText} itens}}} other {Concluído}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> em {duration}, <rate></rate>/s em média",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -801,9 +817,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} other {Movendo para a Lixeira}}…} other {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} other {Movendo para o Lixo}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} attributes {Alterando atributos} other {Movendo para a Lixeira}}…} other {{gerund, select, copy {Copiando} move {Movendo} compress {Comprimindo} delete {Apagando} sync {Sincronizando} attributes {Alterando atributos} other {Movendo para o Lixo}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Analisando",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1203,6 +1219,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Isso devolve aos itens os atributos que eles tinham antes. O Cmdr pula todo item cujos atributos mudaram desde então, então alguns podem manter os atributos atuais.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Deixar como está",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1242,6 +1262,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Isso devolve aos arquivos selecionados as etiquetas que eles tinham antes. O Cmdr pula todo arquivo cujas etiquetas mudaram desde então, então alguns podem manter as etiquetas atuais.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Isso devolve aos itens selecionados os atributos que eles tinham antes. O Cmdr pula todo item cujos atributos mudaram desde então, então alguns podem manter os atributos atuais.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {O Cmdr apagou o item que tinha gravado} many {O Cmdr apagou todos os {countText} itens que tinha gravado} other {O Cmdr apagou todos os {countText} itens que tinha gravado}}.",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1598,5 +1622,302 @@
   "fileOperations.transferTree.state.failed": "Não foi possível concluir",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Nada foi alterado.} one {O Cmdr alterou os atributos de {countText} item.} many {O Cmdr alterou os atributos de {countText} itens.} other {O Cmdr alterou os atributos de {countText} itens.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} destes itens pertence a outra conta, então ficou como estava.} many {{countText} destes itens pertencem a outra conta, então ficaram como estavam.} other {{countText} destes itens pertencem a outra conta, então ficaram como estavam.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} item bloqueado ficou como estava.} many {{countText} itens bloqueados ficaram como estavam.} other {{countText} itens bloqueados ficaram como estavam.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {O Cmdr não teve permissão para alterar {countText} item.} many {O Cmdr não teve permissão para alterar {countText} itens.} other {O Cmdr não teve permissão para alterar {countText} itens.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} item está em um disco somente leitura e ficou como estava.} many {{countText} itens estão em um disco somente leitura e ficaram como estavam.} other {{countText} itens estão em um disco somente leitura e ficaram como estavam.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} item está em um disco onde nada disso pode ser alterado.} many {{countText} itens estão em um disco onde nada disso pode ser alterado.} other {{countText} itens estão em um disco onde nada disso pode ser alterado.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {O Cmdr ignorou {countText} link, porque nunca altera nem segue um link.} many {O Cmdr ignorou {countText} links, porque nunca altera nem segue um link.} other {O Cmdr ignorou {countText} links, porque nunca altera nem segue um link.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {O Cmdr não entrou em {countText} pasta que contém outro disco.} many {O Cmdr não entrou em {countText} pastas que contêm outro disco.} other {O Cmdr não entrou em {countText} pastas que contêm outro disco.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {O Cmdr não conseguiu olhar dentro de {countText} pasta, então o conteúdo dela ficou como estava.} many {O Cmdr não conseguiu olhar dentro de {countText} pastas, então o conteúdo delas ficou como estava.} other {O Cmdr não conseguiu olhar dentro de {countText} pastas, então o conteúdo delas ficou como estava.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} item foi movido ou substituído antes que o Cmdr chegasse até ele.} many {{countText} itens foram movidos ou substituídos antes que o Cmdr chegasse até eles.} other {{countText} itens foram movidos ou substituídos antes que o Cmdr chegasse até eles.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} item foi alterado, mas o disco deixou alguns ajustes como estavam.} many {{countText} itens foram alterados, mas o disco deixou alguns ajustes como estavam.} other {{countText} itens foram alterados, mas o disco deixou alguns ajustes como estavam.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} item ficou como estava por outro motivo.} many {{countText} itens ficaram como estavam por outro motivo.} other {{countText} itens ficaram como estavam por outro motivo.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Desfazer",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Devolvendo os atributos…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {O Cmdr devolveu os atributos de {countText} item.} many {O Cmdr devolveu os atributos de {countText} itens.} other {O Cmdr devolveu os atributos de {countText} itens.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} item mudou depois disso, então o Cmdr deixou o item como está.} many {{countText} itens mudaram depois disso, então o Cmdr deixou os itens como estão.} other {{countText} itens mudaram depois disso, então o Cmdr deixou os itens como estão.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Não sobrou nada para devolver.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Alterar atributos",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {arquivo} many {arquivos} other {arquivos}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {pasta} many {pastas} other {pastas}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {arquivo} many {arquivos} other {arquivos}} e {foldersText} {folders, plural, one {pasta} many {pastas} other {pastas}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Proprietário: {owner} · Grupo: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "vários",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "desconhecido",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Permissões",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Ler",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Gravar",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Executar",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Proprietário",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Grupo",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Outros",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: two headings joined by a colon, with no space before it in pt-BR (mechanics.json), so the English frame is already correct."
+  },
+  "fileOperations.attributes.octal": "Octal",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f",
+    "sameAsSourceJustification": "Same word in pt-BR (octal, Priberam/Houaiss); the chmod number base needs no change."
+  },
+  "fileOperations.attributes.special": "Bits especiais",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod bit name, kept verbatim in pt-BR tools (Nautilus and Dolphin pt-BR show no translated name; the @key says it's usually kept)."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod bit name, kept verbatim in pt-BR tools (Nautilus and Dolphin pt-BR show no translated name; the @key says it's usually kept)."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod bit name; the only pile rendering (Double Commander pt-BR Espesso) is a mistranslation, so the technical name stays verbatim like Setuid and Setgid."
+  },
+  "fileOperations.attributes.flags": "Sinalizadores",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Bloqueado",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Oculto",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Atributos",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Somente leitura",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "Sistema",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "Arquivo morto",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "“Somente leitura” vale para arquivos, e só há pastas selecionadas.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "“Somente leitura” só muda nos arquivos. As pastas ficam como estão.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Alterar também o que está dentro",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Quais itens de dentro",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Arquivos",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Pastas",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Ambos",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Aplicar “Executar” só a pastas e a arquivos que já têm essa permissão",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Uma pasta sem “Ler” e “Executar” para o dono deixa você sem acesso ao que tem dentro. Você pode desfazer a alteração no Registro de operações.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Isso altera todos os itens dentro da sua pasta pessoal.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Isso altera todos os itens dentro de uma pasta que contém a sua pasta pessoal.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} link fica como está: o Cmdr nunca altera um link nem o destino dele.} many {{countText} links ficam como estão: o Cmdr nunca altera um link nem o destino dele.} other {{countText} links ficam como estão: o Cmdr nunca altera um link nem o destino dele.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} item está em um disco onde o Cmdr não consegue alterar atributos, então fica como está.} many {{countText} itens estão em um disco onde o Cmdr não consegue alterar atributos, então ficam como estão.} other {{countText} itens estão em um disco onde o Cmdr não consegue alterar atributos, então ficam como estão.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {O Cmdr não conseguiu ler {countText} item, então ele fica como está.} many {O Cmdr não conseguiu ler {countText} itens, então eles ficam como estão.} other {O Cmdr não conseguiu ler {countText} itens, então eles ficam como estão.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Alguns destes itens têm uma lista de acesso, que o Cmdr deixa como está.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Alguns destes itens estão bloqueados pelo sistema, e só um administrador pode desbloqueá-los.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Lendo os atributos…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "O formato deste disco não mantém permissões, então não há nada para alterar aqui.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Este compartilhamento está conectado pelo macOS. Conecte-se ao servidor no Cmdr para alterar atributos aqui.} windows {Este compartilhamento está conectado pelo Windows. Conecte-se ao servidor no Cmdr para alterar atributos aqui.} other {Este compartilhamento está conectado pelo sistema. Conecte-se ao servidor no Cmdr para alterar atributos aqui.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Este disco é somente leitura, então nada aqui pode ser alterado.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "O Cmdr não sabe como o formato deste disco mantém atributos, então não mexe neles.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Não é possível alterar atributos aqui.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Todos estes itens são links, e o Cmdr nunca altera um link nem o destino dele.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Ler estes itens demorou demais. Tente de novo com menos itens ou confira a conexão.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Este disco não está mais disponível.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "O Cmdr não conseguiu ler os atributos destes itens. Tente de novo.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "A pasta ainda está mudando. Tente novamente em instantes.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Selecione primeiro os itens a alterar.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Alterar",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

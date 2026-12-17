@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "已回復屬性",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "已略過",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -287,6 +291,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, other {已更改 {countText} 個項目的屬性}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "已編輯一個封存檔",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -390,6 +398,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "復原會把所選項目原本的標籤改回去。",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "復原會把所選項目原本的屬性改回去。",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "這一項已經在復原了。可以在「操作佇列」裡看它的進度。",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

@@ -181,6 +181,31 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Reject-with-reason batch: `suggestedOps.rejectWithReason.info` says "Ask Cmdr remembers it", but the `ask-cmdr` ruling
   keeps the brand for the panel only and `suggestedOps.*` prose says Cmdr or AI. Kept the brand per the `@key`; pick
   one. (all)
+- Change attributes (#2055), per-OS splits under plain values: `fileOperations.attributes.readOnly` (plus
+  `readOnlyNoFiles`, `readOnlyFilesOnly`, which quote it) is File Explorer's checkbox, whose word differs from macOS (hu
+  `Írásvédett` vs `Csak olvasható`, cs `Jen pro čtení` vs `Jen ke čtení`); `.hidden` (de Windows `Versteckt`, macOS
+  `Verborgen`); `.owner`, `.ownerAndGroup`, `.lockOutCaution` (de `Besitzer` vs `Eigentümer`); and every plain
+  "permissions" (uk Windows `дозволи`, macOS `привілеї`). Make them `{platform, select, …}` blocks. (de, hu, cs, uk)
+- Change attributes: `fileOperations.transferDialog.titleWithCounts`'s `other` branch puts `{phrase}` after the verb
+  select; de, zh, and zh-Hant moved it into each arm (old arms render the same), and ru needs the genitive after
+  "attributes" (shipped `Изменить атрибуты: {phrase}`). Put `{phrase}` inside each arm in English, as `windows` does, or
+  give the `attributes` arm a count-free title. (de, ru, zh, zh-Hant)
+- Change attributes `@key` gaps: `.flags` (no OS names the group; say any plain word fits), `.sticky` (say "usually kept
+  as is" like Setuid/Setgid; locales split between `Sticky` and a translation), `.nameMixed` / `.nameUnknown` (one word
+  fills both Owner and Group, so it must be agreement-free; say it reads "Owner: mixed"), `.skipped.notOwner` (allow the
+  item as subject, which dodges gendering the user), `.insideBoth` (name the implied noun), `.smartExecute` /
+  `.lockOutCaution` (say they quote the grid's column headings), `.skipped.unavailable` ("nothing like this" is vague),
+  `.readOnlyFilesOnly` (reads as "changes" the verb). (cs, de, es, fr, hu, nl, pt, ru, uk, vi, zh-Hant)
+- Change attributes: `fileOperations.transferProgress.titleDone`'s `{count}` description lists copied/moved/… files but
+  not the `attributes` arm's items; the `attributes` arms of `titleVerbOnly` / `titleWithCounts` don't say when they
+  show beside `fileOperations.attributes.title`; `operationLog.summary.attributes` (like its siblings) has empty
+  placeholder descriptions. (fr, nl, all)
+- Change attributes: the toast Undo says "Putting the attributes back…" (`fileOperations.attributes.undoing`) and the
+  rollback "Putting the old attributes back" (`queue.row.reversalRestoringAttributes`); locales whose trash and tag
+  families differ (fr `Remise en place` vs `Restauration`) end up with two verbs for one idea. Align or document. (fr)
+- Pile gap: no source carries File Explorer's attribute checkboxes (Read-only, Hidden, System, Archive), so pt, ru, sv,
+  and vi chose those labels from memory or the TBX and recorded them `tentative`. Add Windows' shell32/attrib strings to
+  the pile. (pt, ru, sv, vi)
 
 ## For the next translator pass
 
@@ -398,3 +423,15 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   `put-back` ruling `đưa trở lại`); fixed by adding it to `accept`, but the termbase match could allow a short gap for
   separable or pronoun-split verbs. The es-419 values file again had no slot in a run directory (wrote
   `es-419-values.json` in the es one). Ran 14 separate `i18n:check-locale` calls; no scripts written. (vi, es)
+- Change attributes batch (#2055, 13 parallel translators): a same-English sense split (Windows Archive attribute vs a
+  zip) left `term-consistency` red in nine locales, since its only levers (a `concepts.json` key-scoped `notMatch`, the
+  shared allowlist) are off-limits in a parallel run; `terms.json` exceptions and `concepts-proposed.json` don't feed
+  it, and ru hand-edited the shared allowlist instead. The lead added the notMatches. Let the check read a locale's
+  proposed key-scoped `notMatch`, or have the brief warn when a batch key hits a concept's other sense. (cs, es, hu, pt,
+  ru, uk, vi, zh, zh-Hant)
+- Same batch: `pnpm i18n:pile` with 10+ terms overflowed the tool output (38–50 KB, mostly TBX and git.po noise), and
+  six translators grepped the saved file; add `--exact-only` or a `--sources` filter and a lower multi-term `--limit`.
+  `decisions.md` budgets were full in cs, de, nl, pt, and sv, so entries were cut; the brief could print the room left.
+  `i18n:apply --help` is unsupported; es-419 apply lists un-forked keys as if missing. Old ru allowlist reasons
+  ("System", "Both") silently covered new divergences they never argued for. No scripts written. (cs, de, es, fr, hu,
+  nl, pt, ru, sv, vi, zh, zh-Hant)

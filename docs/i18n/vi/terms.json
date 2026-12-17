@@ -4272,5 +4272,11 @@
     "confidence": "high",
     "forms": "in the cloud → trên đám mây; from the cloud → từ đám mây",
     "sources": "macOS Finder (trên đám mây, Bộ lưu trữ đám mây, dịch vụ đám mây); Microsoft TBX đám mây"
+  },
+  "attribute": {
+    "chosen": "thuộc tính",
+    "confidence": "high",
+    "forms": "Change attributes (dialog, command, menu) → Thay đổi thuộc tính (macOS AppKit Undo “Thay đổi Thuộc tính”, sentence-cased); a named dialog → hộp thoại Thay đổi thuộc tính; changed the attributes of N items → Đã thay đổi thuộc tính của N mục; putting the old attributes back → đặt lại thuộc tính cũ (as đặt lại thẻ cũ)",
+    "sources": "macOS AppKit Undo.json (Change Attributes → Thay đổi Thuộc tính); MS TBX attribute (file sense: read-only, hidden, archive) → thuộc tính; Total Commander WCMD.LNG 5041 Đổi thuộc tính; Nautilus/Thunar/Dolphin Properties → Thuộc tính"
   }
 }

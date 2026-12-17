@@ -515,13 +515,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {拷贝} move {移动} compress {压缩} delete {删除} other {移到回收站}}} other {{verb, select, copy {拷贝} move {移动} compress {压缩} delete {删除} other {移到废纸篓}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {拷贝} move {移动} compress {压缩} delete {删除} attributes {更改属性} other {移到回收站}}} other {{verb, select, copy {拷贝} move {移动} compress {压缩} delete {删除} attributes {更改属性} other {移到废纸篓}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {拷贝 {phrase}} move {移动 {phrase}} compress {压缩 {phrase}} delete {删除 {phrase}} other {将 {phrase}移到回收站}}} other {{verb, select, copy {拷贝} move {移动} compress {压缩} delete {删除} other {移到废纸篓}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {拷贝 {phrase}} move {移动 {phrase}} compress {压缩 {phrase}} delete {删除 {phrase}} attributes {更改 {phrase}的属性} other {将 {phrase}移到回收站}}} other {{verb, select, copy {拷贝 {phrase}} move {移动 {phrase}} compress {压缩 {phrase}} delete {删除 {phrase}} attributes {更改 {phrase}的属性} other {移到废纸篓 {phrase}}}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} 个{count, plural, other {文件}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -563,6 +563,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, other {个项目}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, other {个文件夹}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -578,6 +582,10 @@
   "fileOperations.transferProgress.scanTitleSync": "同步前正在核对…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "正在统计要更改的项目…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "压缩前正在核对…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -611,6 +619,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "更改属性时无法回滚。“取消”会在下一个项目之前停下，并保留已经更改的部分。你可以在操作历史记录中撤销这次更改。",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "这项操作无法回滚。",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -639,6 +651,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {正在恢复原来的属性} other {正在恢复 {countText} 个项目原来的属性}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {正在还原旧名字} other {正在还原 {countText} 个旧名字}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -647,13 +663,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消拷贝} move {已取消移动} compress {已取消压缩} delete {已取消删除} sync {已取消同步} trash {已取消移到回收站} other {已取消}}} other {{type, select, copy {已取消拷贝} move {已取消移动} compress {已取消压缩} delete {已取消删除} sync {已取消同步} trash {已取消移到废纸篓} other {已取消}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消拷贝} move {已取消移动} compress {已取消压缩} delete {已取消删除} sync {已取消同步} trash {已取消移到回收站} attributes {已取消更改属性} other {已取消}}} other {{type, select, copy {已取消拷贝} move {已取消移动} compress {已取消压缩} delete {已取消删除} sync {已取消同步} trash {已取消移到废纸篓} attributes {已取消更改属性} other {已取消}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消这次拷贝。目前已拷贝的文件会留在原处。} move {你已取消这次移动。目前已移动的文件会留在新位置。} compress {你已取消这次压缩。} delete {你已取消这次删除。目前已删除的文件已经没有了，其余文件仍在原处。} sync {你已取消这次同步。目前已做的更改会保持原样。} trash {你已取消这次移到回收站的操作。目前已移走的文件会留在回收站中，其余文件仍在原处。} other {你已取消这项操作。}}} other {{type, select, copy {你已取消这次拷贝。目前已拷贝的文件会留在原处。} move {你已取消这次移动。目前已移动的文件会留在新位置。} compress {你已取消这次压缩。} delete {你已取消这次删除。目前已删除的文件已经没有了，其余文件仍在原处。} sync {你已取消这次同步。目前已做的更改会保持原样。} trash {你已取消这次移到废纸篓的操作。目前已移走的文件会留在废纸篓中，其余文件仍在原处。} other {你已取消这项操作。}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消这次拷贝。目前已拷贝的文件会留在原处。} move {你已取消这次移动。目前已移动的文件会留在新位置。} compress {你已取消这次压缩。} delete {你已取消这次删除。目前已删除的文件已经没有了，其余文件仍在原处。} sync {你已取消这次同步。目前已做的更改会保持原样。} trash {你已取消这次移到回收站的操作。目前已移走的文件会留在回收站中，其余文件仍在原处。} attributes {你已取消这次更改。目前已更改的项目会保留新的属性，其余项目保持原样。} other {你已取消这项操作。}}} other {{type, select, copy {你已取消这次拷贝。目前已拷贝的文件会留在原处。} move {你已取消这次移动。目前已移动的文件会留在新位置。} compress {你已取消这次压缩。} delete {你已取消这次删除。目前已删除的文件已经没有了，其余文件仍在原处。} sync {你已取消这次同步。目前已做的更改会保持原样。} trash {你已取消这次移到废纸篓的操作。目前已移走的文件会留在废纸篓中，其余文件仍在原处。} attributes {你已取消这次更改。目前已更改的项目会保留新的属性，其余项目保持原样。} other {你已取消这项操作。}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "正在取消…（正在清理）",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -751,9 +767,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {没有拷贝任何文件} other {已拷贝 {countText} 个文件}}} move {{count, plural, =0 {没有移动任何文件} other {已移动 {countText} 个文件}}} delete {{count, plural, =0 {没有删除任何文件} other {已删除 {countText} 个文件}}} trash {{count, plural, =0 {没有将任何文件移到回收站} other {已将 {countText} 个文件移到回收站}}} compress {{count, plural, =0 {没有压缩任何文件} other {已压缩 {countText} 个文件}}} sync {{count, plural, =0 {没有同步任何文件} other {已同步 {countText} 个文件}}} other {已完成}}} other {{type, select, copy {{count, plural, =0 {没有拷贝任何文件} other {已拷贝 {countText} 个文件}}} move {{count, plural, =0 {没有移动任何文件} other {已移动 {countText} 个文件}}} delete {{count, plural, =0 {没有删除任何文件} other {已删除 {countText} 个文件}}} trash {{count, plural, =0 {没有将任何文件移到废纸篓} other {已将 {countText} 个文件移到废纸篓}}} compress {{count, plural, =0 {没有压缩任何文件} other {已压缩 {countText} 个文件}}} sync {{count, plural, =0 {没有同步任何文件} other {已同步 {countText} 个文件}}} other {已完成}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {没有拷贝任何文件} other {已拷贝 {countText} 个文件}}} move {{count, plural, =0 {没有移动任何文件} other {已移动 {countText} 个文件}}} delete {{count, plural, =0 {没有删除任何文件} other {已删除 {countText} 个文件}}} trash {{count, plural, =0 {没有将任何文件移到回收站} other {已将 {countText} 个文件移到回收站}}} compress {{count, plural, =0 {没有压缩任何文件} other {已压缩 {countText} 个文件}}} sync {{count, plural, =0 {没有同步任何文件} other {已同步 {countText} 个文件}}} attributes {{count, plural, =0 {没有更改任何项目} other {已更改 {countText} 个项目的属性}}} other {已完成}}} other {{type, select, copy {{count, plural, =0 {没有拷贝任何文件} other {已拷贝 {countText} 个文件}}} move {{count, plural, =0 {没有移动任何文件} other {已移动 {countText} 个文件}}} delete {{count, plural, =0 {没有删除任何文件} other {已删除 {countText} 个文件}}} trash {{count, plural, =0 {没有将任何文件移到废纸篓} other {已将 {countText} 个文件移到废纸篓}}} compress {{count, plural, =0 {没有压缩任何文件} other {已压缩 {countText} 个文件}}} sync {{count, plural, =0 {没有同步任何文件} other {已同步 {countText} 个文件}}} attributes {{count, plural, =0 {没有更改任何项目} other {已更改 {countText} 个项目的属性}}} other {已完成}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "共 <size></size>，用时 {duration}，平均 <rate></rate>/秒",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -799,9 +815,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在拷贝} move {正在移动} compress {正在压缩} delete {正在删除} sync {正在同步} other {正在移到回收站}}…} other {{gerund, select, copy {正在拷贝} move {正在移动} compress {正在压缩} delete {正在删除} sync {正在同步} other {正在移到废纸篓}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在拷贝} move {正在移动} compress {正在压缩} delete {正在删除} sync {正在同步} attributes {正在更改属性} other {正在移到回收站}}…} other {{gerund, select, copy {正在拷贝} move {正在移动} compress {正在压缩} delete {正在删除} sync {正在同步} attributes {正在更改属性} other {正在移到废纸篓}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "扫描",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1199,6 +1215,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "这会让项目恢复原来的属性。Cmdr 会跳过之后属性又改过的项目，所以可能有些项目会保留现在的属性。",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "保持原样",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1238,6 +1258,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "这会让所选文件恢复原来的标签。Cmdr 会跳过之后标签又改过的文件，所以可能有些文件会保留现在的标签。",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "这会让所选项目恢复原来的属性。Cmdr 会跳过之后属性又改过的项目，所以可能有些项目会保留现在的属性。",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, =1 {已删除 Cmdr 写入的这一项。} other {已删除 Cmdr 写入的全部 {countText} 个项目。}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1594,5 +1618,300 @@
   "fileOperations.transferTree.state.failed": "无法完成",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {没有更改任何项目。} other {已更改 {countText} 个项目的属性。}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, other {其中有 {countText} 个项目不归你所有，所以保持原样。}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, other {有 {countText} 个已锁定的项目保持原样。}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, other {Cmdr 没有权限更改 {countText} 个项目。}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, other {有 {countText} 个项目位于只读驱动器上，所以保持原样。}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, other {有 {countText} 个项目所在的驱动器无法更改这类属性。}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, other {已跳过 {countText} 个链接：Cmdr 从不更改或跟随链接。}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, other {没有进入 {countText} 个装载了另一个驱动器的文件夹。}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, other {无法查看 {countText} 个文件夹的内容，所以里面的项目保持原样。}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, other {有 {countText} 个项目在 Cmdr 处理到之前被移走或替换了。}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, other {已更改 {countText} 个项目，但它们所在的驱动器让部分设置保持原样。}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, other {有 {countText} 个项目因为其他原因保持原样。}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "撤销",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "正在恢复属性…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, other {已恢复 {countText} 个项目的属性。}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, other {有 {countText} 个项目之后又有改动，所以 Cmdr 让它们保持原样。}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "没有要恢复的内容了。",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "更改属性",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} 个{count, plural, other {文件}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} 个{count, plural, other {文件夹}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, other {个文件}}和 {foldersText} {folders, plural, other {个文件夹}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "所有者：{owner} · 群组：{group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "混合",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "未知",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "权限",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "读取",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "写入",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "执行",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "所有者",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "群组",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "其他",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}：{permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b"
+  },
+  "fileOperations.attributes.octal": "八进制",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "特殊权限位",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod's own bit name; Chinese Unix docs keep setuid/SUID Latin, and the pile (Double Commander, Nautilus, Thunar zh) has no Chinese label for it"
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod's own bit name; Chinese Unix docs keep setgid/SGID Latin, and the pile has no Chinese label for it"
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod's sticky bit, kept Latin to match its Setuid/Setgid siblings in the same row; Double Commander zh's 固定 reads as 'pinned', a different idea"
+  },
+  "fileOperations.attributes.flags": "标志",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "已锁定",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "隐藏",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "属性",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "只读",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "系统",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "存档",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "“只读”只适用于文件，而当前选中的都是文件夹。",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "“只读”只会更改文件，文件夹保留各自的设置。",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "同时更改里面的内容",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "里面的哪些项目",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "文件",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "文件夹",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "两者",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "只给文件夹和原本就可执行的文件设置“执行”",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "文件夹的所有者如果没有“读取”和“执行”权限，你就打不开里面的内容了。你可以在操作历史记录中撤销这次更改。",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "这会更改你个人文件夹里的每一个项目。",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "这个文件夹里有你的个人文件夹，这会更改其中的每一个项目。",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, other {{countText} 个链接会保持原样：Cmdr 从不更改链接或它指向的内容。}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, other {有 {countText} 个项目位于 Cmdr 无法更改属性的驱动器上，所以会保持原样。}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, other {Cmdr 无法读取 {countText} 个项目，所以它们会保持原样。}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "其中一些项目带有访问控制列表，Cmdr 不会改动这些列表。",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "其中一些项目被系统锁定了，只有管理员才能解锁。",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "正在读取属性…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "这个驱动器的格式不保留权限，所以这里没有要更改的内容。",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {这个共享是通过 macOS 连接的。在 Cmdr 中连接这台服务器，就能在这里更改属性。} windows {这个共享是通过 Windows 连接的。在 Cmdr 中连接这台服务器，就能在这里更改属性。} other {这个共享是通过系统连接的。在 Cmdr 中连接这台服务器，就能在这里更改属性。}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "这个驱动器是只读的，所以这里的内容都无法更改。",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr 不清楚这个驱动器的格式如何保存属性，所以不会改动它们。",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "这里的属性无法更改。",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "这些都是链接，Cmdr 从不更改链接或它指向的内容。",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "读取这些项目耗时太久。请少选一些项目再试一次，或者检查一下连接。",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "这个驱动器已经不可用了。",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr 无法读取这些项目的属性。请再试一次。",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "这个文件夹还在变化。请稍后再试。",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "请先选择要更改的项目。",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "更改",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

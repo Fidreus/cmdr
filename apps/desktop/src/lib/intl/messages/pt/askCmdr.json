@@ -1706,6 +1706,18 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.changeAttributes.doing": "Abrindo o diálogo Alterar atributos",
+  "@askCmdr.tool.changeAttributes.doing": {
+    "sourceHash": "399541d"
+  },
+  "askCmdr.tool.changeAttributes.done": "Abriu o diálogo Alterar atributos",
+  "@askCmdr.tool.changeAttributes.done": {
+    "sourceHash": "c7d7a7e"
+  },
+  "askCmdr.tool.changeAttributes.tried": "Tentou abrir o diálogo Alterar atributos",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "sourceHash": "6c5e472"
+  },
   "askCmdr.tool.compareFolders.doing": "Comparando duas árvores de pastas",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"

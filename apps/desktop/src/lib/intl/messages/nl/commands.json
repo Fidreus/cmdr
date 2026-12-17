@@ -575,6 +575,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Wijzig kenmerken…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Wijzigt de bevoegdheden of kenmerken van de geselecteerde onderdelen (of het onderdeel onder de cursor), en desgewenst van alles in de geselecteerde mappen",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Synchroniseer mappen…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Змінити атрибути…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Змінює привілеї або атрибути вибраних елементів (або елемента під курсором) і, за бажанням, усього, що лежить у вибраних папках",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Синхронізувати папки…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

@@ -515,13 +515,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {複製} move {移動} compress {壓縮} delete {刪除} other {移到資源回收筒}}} other {{verb, select, copy {複製} move {移動} compress {壓縮} delete {刪除} other {移至垃圾桶}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {複製} move {移動} compress {壓縮} delete {刪除} attributes {更改屬性} other {移到資源回收筒}}} other {{verb, select, copy {複製} move {移動} compress {壓縮} delete {刪除} attributes {更改屬性} other {移至垃圾桶}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {複製 {phrase}} move {移動 {phrase}} compress {壓縮 {phrase}} delete {刪除 {phrase}} other {把 {phrase}移到資源回收筒}}} other {{verb, select, copy {複製} move {移動} compress {壓縮} delete {刪除} other {移至垃圾桶}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {複製 {phrase}} move {移動 {phrase}} compress {壓縮 {phrase}} delete {刪除 {phrase}} attributes {更改 {phrase}的屬性} other {把 {phrase}移到資源回收筒}}} other {{verb, select, copy {複製 {phrase}} move {移動 {phrase}} compress {壓縮 {phrase}} delete {刪除 {phrase}} attributes {更改 {phrase}的屬性} other {移至垃圾桶 {phrase}}}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} 個{count, plural, other {檔案}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -563,6 +563,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, other {個項目}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, other {個資料夾}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -578,6 +582,10 @@
   "fileOperations.transferProgress.scanTitleSync": "同步前正在核對⋯",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "正在統計要更改的項目⋯",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "壓縮前正在核對⋯",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -611,6 +619,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "更改屬性期間無法復原。「取消」會在下一個項目之前停止，已經更改的部分會保留下來。你可以從「操作記錄」還原這次更改。",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "這項操作無法復原。",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -639,6 +651,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {正在把原本的屬性改回去} other {正在把 {countText} 個項目的屬性改回去}}⋯",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {正在把原本的名稱改回去} other {正在把 {countText} 個原本的名稱改回去}}⋯",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -647,13 +663,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移到資源回收筒} other {已取消}}} other {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移至垃圾桶} other {已取消}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移到資源回收筒} attributes {已取消更改屬性} other {已取消}}} other {{type, select, copy {已取消複製} move {已取消移動} compress {已取消壓縮} delete {已取消刪除} sync {已取消同步} trash {已取消移至垃圾桶} attributes {已取消更改屬性} other {已取消}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移到資源回收筒的操作。目前為止移過去的檔案會留在資源回收筒中，其餘檔案仍在原處。} other {你已取消這項操作。}}} other {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移至垃圾桶的操作。目前為止移過去的檔案會留在垃圾桶中，其餘檔案仍在原處。} other {你已取消這項操作。}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移到資源回收筒的操作。目前為止移過去的檔案會留在資源回收筒中，其餘檔案仍在原處。} attributes {你已取消這次更改。目前為止更改過的項目會保留新的屬性，其餘項目維持原樣。} other {你已取消這項操作。}}} other {{type, select, copy {你已取消這次複製。目前為止複製好的檔案會留在原處。} move {你已取消這次移動。目前為止移動過的檔案會留在新位置。} compress {你已取消這次壓縮。} delete {你已取消這次刪除。目前為止刪除的檔案已經不在了，其餘檔案仍在原處。} sync {你已取消這次同步。目前為止做出的變更會維持原樣。} trash {你已取消這次移至垃圾桶的操作。目前為止移過去的檔案會留在垃圾桶中，其餘檔案仍在原處。} attributes {你已取消這次更改。目前為止更改過的項目會保留新的屬性，其餘項目維持原樣。} other {你已取消這項操作。}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "正在取消⋯（正在清理）",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -751,9 +767,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移到資源回收筒} other {已將 {countText} 個檔案移到資源回收筒}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} other {完成}}} other {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移至垃圾桶} other {已將 {countText} 個檔案移至垃圾桶}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} other {完成}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移到資源回收筒} other {已將 {countText} 個檔案移到資源回收筒}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} attributes {{count, plural, =0 {沒有更改任何項目} other {已更改 {countText} 個項目的屬性}}} other {完成}}} other {{type, select, copy {{count, plural, =0 {沒有複製任何檔案} other {已複製 {countText} 個檔案}}} move {{count, plural, =0 {沒有移動任何檔案} other {已移動 {countText} 個檔案}}} delete {{count, plural, =0 {沒有刪除任何檔案} other {已刪除 {countText} 個檔案}}} trash {{count, plural, =0 {沒有檔案移至垃圾桶} other {已將 {countText} 個檔案移至垃圾桶}}} compress {{count, plural, =0 {沒有壓縮任何檔案} other {已壓縮 {countText} 個檔案}}} sync {{count, plural, =0 {沒有同步任何檔案} other {已同步 {countText} 個檔案}}} attributes {{count, plural, =0 {沒有更改任何項目} other {已更改 {countText} 個項目的屬性}}} other {完成}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size>，花了 {duration}，平均 <rate></rate>/秒",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -799,9 +815,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} other {正在移到資源回收筒}}⋯} other {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} other {正在移至垃圾桶}}⋯}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} attributes {正在更改屬性} other {正在移到資源回收筒}}⋯} other {{gerund, select, copy {正在複製} move {正在移動} compress {正在壓縮} delete {正在刪除} sync {正在同步} attributes {正在更改屬性} other {正在移至垃圾桶}}⋯}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "掃描",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1199,6 +1215,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "這會把項目原本的屬性改回去。Cmdr 會略過之後屬性又被改過的項目，所以可能有些會保留現在的屬性。",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "維持原樣",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1238,6 +1258,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "這會把所選檔案原本的標籤改回去。Cmdr 會略過之後標籤又被改過的檔案，所以可能有些會保留現在的標籤。",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "這會把所選項目原本的屬性改回去。Cmdr 會略過之後屬性又被改過的項目，所以可能有些會保留現在的屬性。",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, =1 {已刪除 Cmdr 寫入的那個項目。} other {已刪除 Cmdr 寫入的全部 {countText} 個項目。}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1594,5 +1618,300 @@
   "fileOperations.transferTree.state.failed": "無法完成",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {沒有更改任何項目。} other {已更改 {countText} 個項目的屬性。}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, other {其中有 {countText} 個項目不屬於你，所以維持原樣。}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, other {有 {countText} 個已鎖定的項目維持原樣。}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, other {Cmdr 沒有權限更改 {countText} 個項目。}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, other {有 {countText} 個項目位於唯讀的磁碟機上，所以維持原樣。}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, other {有 {countText} 個項目所在的磁碟機無法更改這類屬性。}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, other {已略過 {countText} 個連結：Cmdr 從不更改連結，也不會跟著連結走。}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, other {沒有進入 {countText} 個裝載了另一個磁碟機的資料夾。}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, other {無法查看 {countText} 個資料夾裡的內容，所以那些內容維持原樣。}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, other {有 {countText} 個項目在 Cmdr 處理到之前被移動或取代了。}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, other {有 {countText} 個項目已更改，但所在的磁碟機讓部分設定維持原樣。}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, other {有 {countText} 個項目因為其他原因維持原樣。}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "還原",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "正在把屬性改回去⋯",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, other {已把 {countText} 個項目的屬性改回去。}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, other {有 {countText} 個項目之後又有更動，所以 Cmdr 讓它們維持原樣。}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "沒有可以改回去的東西了。",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "更改屬性",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} 個{count, plural, other {檔案}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} 個{count, plural, other {資料夾}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} 個{files, plural, other {檔案}}和 {foldersText} 個{folders, plural, other {資料夾}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "擁有者：{owner} · 群組：{group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "多個",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "未知",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "權限",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "讀取",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "寫入",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "執行",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "擁有者",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "群組",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "其他",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}：{permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b"
+  },
+  "fileOperations.attributes.octal": "八進位",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "特殊位元",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "POSIX chmod bit name, kept in Latin as a technical term (Double Commander zh-TW keeps its special-bit labels Latin, for example Sticky → Sticky)."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "POSIX chmod bit name, kept in Latin as a technical term (Double Commander zh-TW keeps its special-bit labels Latin, for example Sticky → Sticky)."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "POSIX sticky bit, kept in Latin: Double Commander zh-TW TFRMSETFILEPROPERTIES.CBSTICKY.CAPTION Sticky → Sticky."
+  },
+  "fileOperations.attributes.flags": "旗標",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "已鎖定",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "隱藏",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "屬性",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "唯讀",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "系統",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "封存",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "「唯讀」只適用於檔案，而目前選取的都是資料夾。",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "「唯讀」只會更改檔案，資料夾會保留各自的設定。",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "一併更改裡面的項目",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "裡面的哪些項目",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "檔案",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "資料夾",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "兩者",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "只在資料夾和原本就可執行的檔案上設定「執行」",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "如果資料夾的擁有者沒有「讀取」和「執行」權限，你就無法存取資料夾裡的內容。你可以從「操作記錄」還原這次更改。",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "這會更改你個人專屬資料夾裡的每個項目。",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "這個資料夾裡有你的個人專屬資料夾，這會更改其中的每個項目。",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, other {有 {countText} 個連結會維持原樣：Cmdr 從不更改連結或它指向的項目。}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, other {有 {countText} 個項目所在的磁碟機無法讓 Cmdr 更改屬性，所以它們會維持原樣。}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, other {Cmdr 無法讀取 {countText} 個項目，所以它們會維持原樣。}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "其中有些項目帶有存取控制列表，Cmdr 會讓它維持原樣。",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "其中有些項目被系統鎖定了，只有管理者能解鎖。",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "正在讀取屬性⋯",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "這個磁碟機的格式不保留權限，所以這裡沒有東西可以更改。",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {這個共享資料夾是透過 macOS 連接的。請在 Cmdr 中連接伺服器，才能在這裡更改屬性。} windows {這個共享資料夾是透過 Windows 連接的。請在 Cmdr 中連接伺服器，才能在這裡更改屬性。} other {這個共享資料夾是透過系統連接的。請在 Cmdr 中連接伺服器，才能在這裡更改屬性。}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "這個磁碟機是唯讀的，所以這裡的東西都無法更改。",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr 不知道這個磁碟機的格式如何保存屬性，所以會讓屬性維持原樣。",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "這裡的屬性無法更改。",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "這些都是連結，而 Cmdr 從不更改連結或它指向的項目。",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "讀取這些項目花太久了。請選取少一點的項目再試一次，或檢查連線。",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "這個磁碟機已經無法使用了。",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr 無法讀取這些項目的屬性。請再試一次。",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "這個資料夾還在變動。請稍後再試一次。",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "請先選取要更改的項目。",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "更改",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

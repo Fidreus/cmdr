@@ -271,3 +271,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   `Bijwerken →`, `Spiegelen →`) beside imperative row actions; `sync.back` → `Vorige` and `sync.column.action` →
   `Bewerking` to match their same-English siblings; `Sla over of neem weer mee` for "Skip or plan again";
   `{column} links` for the column aria; `u` as the hour unit. Confirm.
+- Wijzig kenmerken, judgment calls: `Vlaggen` (DC) for the macOS flags section, `verschillend` (Thunar) for a mixed
+  owner, `toegangslijst` for "access list" (MS `toegangsbeheerlijst`), chmod names `Setuid`/`Setgid`/`Sticky` kept
+  English. Confirm.

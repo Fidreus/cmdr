@@ -817,6 +817,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "Attribútumok módosítása…",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "Mappák szinkronizálása…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

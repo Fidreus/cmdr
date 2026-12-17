@@ -516,13 +516,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover a la papelera}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar atributos} other {Mover a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar atributos} other {Mover a la papelera}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Eliminar {phrase}} other {Mover {phrase} a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover a la papelera}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Eliminar {phrase}} attributes {Cambiar los atributos de {phrase}} other {Mover {phrase} a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar los atributos de} other {Mover a la papelera}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {archivo} many {archivos} other {archivos}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -564,6 +564,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {elemento} many {elementos} other {elementos}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {carpeta} many {carpetas} other {carpetas}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -579,6 +583,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Verificando antes de sincronizar…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Contando elementos para cambiar…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Verificando antes de comprimir…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -612,6 +620,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "La reversión no está disponible al cambiar atributos. Cancelar se detiene antes del siguiente elemento y conserva lo ya cambiado. Puedes deshacer el cambio desde el historial de operaciones.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "La reversión no está disponible para esta operación.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -640,6 +652,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Restaurando los atributos anteriores} one {Restaurando los atributos anteriores de {countText} elemento} many {Restaurando los atributos anteriores de {countText} elementos} other {Restaurando los atributos anteriores de {countText} elementos}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Devolviendo los nombres anteriores} one {Devolviendo el nombre anterior} many {Devolviendo {countText} nombres anteriores} other {Devolviendo {countText} nombres anteriores}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -648,13 +664,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la Papelera de reciclaje cancelado} other {Operación cancelada}}} other {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la papelera cancelado} other {Operación cancelada}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la Papelera de reciclaje cancelado} attributes {Cambio de atributos cancelado} other {Operación cancelada}}} other {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la papelera cancelado} attributes {Cambio de atributos cancelado} other {Operación cancelada}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} other {Has cancelado esta operación.}}} other {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la papelera. Los archivos movidos hasta ahora se quedan en la papelera y el resto sigue donde estaba.} other {Has cancelado esta operación.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}} other {{type, select, copy {Has cancelado esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Has cancelado este movimiento. Los archivos movidos hasta ahora se quedan donde han llegado.} compress {Has cancelado esta compresión.} delete {Has cancelado esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Has cancelado esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Has cancelado este movimiento a la papelera. Los archivos movidos hasta ahora se quedan en la papelera y el resto sigue donde estaba.} attributes {Has cancelado este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Has cancelado esta operación.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Cancelando… (limpiando)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -752,9 +768,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {No se ha copiado nada} one {Se ha copiado {countText} archivo} many {Se han copiado {countText} archivos} other {Se han copiado {countText} archivos}}} move {{count, plural, =0 {No se ha movido nada} one {Se ha movido {countText} archivo} many {Se han movido {countText} archivos} other {Se han movido {countText} archivos}}} delete {{count, plural, =0 {No se ha eliminado nada} one {Se ha eliminado {countText} archivo} many {Se han eliminado {countText} archivos} other {Se han eliminado {countText} archivos}}} trash {{count, plural, =0 {No se ha movido nada a la Papelera de reciclaje} one {Se ha movido {countText} archivo a la Papelera de reciclaje} many {Se han movido {countText} archivos a la Papelera de reciclaje} other {Se han movido {countText} archivos a la Papelera de reciclaje}}} compress {{count, plural, =0 {No se ha comprimido nada} one {Se ha comprimido {countText} archivo} many {Se han comprimido {countText} archivos} other {Se han comprimido {countText} archivos}}} sync {{count, plural, =0 {No se ha sincronizado nada} one {Se ha sincronizado {countText} archivo} many {Se han sincronizado {countText} archivos} other {Se han sincronizado {countText} archivos}}} other {Hecho}}} other {{type, select, copy {{count, plural, =0 {No se ha copiado nada} one {Se ha copiado {countText} archivo} many {Se han copiado {countText} archivos} other {Se han copiado {countText} archivos}}} move {{count, plural, =0 {No se ha movido nada} one {Se ha movido {countText} archivo} many {Se han movido {countText} archivos} other {Se han movido {countText} archivos}}} delete {{count, plural, =0 {No se ha eliminado nada} one {Se ha eliminado {countText} archivo} many {Se han eliminado {countText} archivos} other {Se han eliminado {countText} archivos}}} trash {{count, plural, =0 {No se ha movido nada a la papelera} one {Se ha movido {countText} archivo a la papelera} many {Se han movido {countText} archivos a la papelera} other {Se han movido {countText} archivos a la papelera}}} compress {{count, plural, =0 {No se ha comprimido nada} one {Se ha comprimido {countText} archivo} many {Se han comprimido {countText} archivos} other {Se han comprimido {countText} archivos}}} sync {{count, plural, =0 {No se ha sincronizado nada} one {Se ha sincronizado {countText} archivo} many {Se han sincronizado {countText} archivos} other {Se han sincronizado {countText} archivos}}} other {Hecho}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {No se ha copiado nada} one {Se ha copiado {countText} archivo} many {Se han copiado {countText} archivos} other {Se han copiado {countText} archivos}}} move {{count, plural, =0 {No se ha movido nada} one {Se ha movido {countText} archivo} many {Se han movido {countText} archivos} other {Se han movido {countText} archivos}}} delete {{count, plural, =0 {No se ha eliminado nada} one {Se ha eliminado {countText} archivo} many {Se han eliminado {countText} archivos} other {Se han eliminado {countText} archivos}}} trash {{count, plural, =0 {No se ha movido nada a la Papelera de reciclaje} one {Se ha movido {countText} archivo a la Papelera de reciclaje} many {Se han movido {countText} archivos a la Papelera de reciclaje} other {Se han movido {countText} archivos a la Papelera de reciclaje}}} compress {{count, plural, =0 {No se ha comprimido nada} one {Se ha comprimido {countText} archivo} many {Se han comprimido {countText} archivos} other {Se han comprimido {countText} archivos}}} sync {{count, plural, =0 {No se ha sincronizado nada} one {Se ha sincronizado {countText} archivo} many {Se han sincronizado {countText} archivos} other {Se han sincronizado {countText} archivos}}} attributes {{count, plural, =0 {No se ha cambiado nada} one {Se han cambiado los atributos de {countText} elemento} many {Se han cambiado los atributos de {countText} elementos} other {Se han cambiado los atributos de {countText} elementos}}} other {Hecho}}} other {{type, select, copy {{count, plural, =0 {No se ha copiado nada} one {Se ha copiado {countText} archivo} many {Se han copiado {countText} archivos} other {Se han copiado {countText} archivos}}} move {{count, plural, =0 {No se ha movido nada} one {Se ha movido {countText} archivo} many {Se han movido {countText} archivos} other {Se han movido {countText} archivos}}} delete {{count, plural, =0 {No se ha eliminado nada} one {Se ha eliminado {countText} archivo} many {Se han eliminado {countText} archivos} other {Se han eliminado {countText} archivos}}} trash {{count, plural, =0 {No se ha movido nada a la papelera} one {Se ha movido {countText} archivo a la papelera} many {Se han movido {countText} archivos a la papelera} other {Se han movido {countText} archivos a la papelera}}} compress {{count, plural, =0 {No se ha comprimido nada} one {Se ha comprimido {countText} archivo} many {Se han comprimido {countText} archivos} other {Se han comprimido {countText} archivos}}} sync {{count, plural, =0 {No se ha sincronizado nada} one {Se ha sincronizado {countText} archivo} many {Se han sincronizado {countText} archivos} other {Se han sincronizado {countText} archivos}}} attributes {{count, plural, =0 {No se ha cambiado nada} one {Se han cambiado los atributos de {countText} elemento} many {Se han cambiado los atributos de {countText} elementos} other {Se han cambiado los atributos de {countText} elementos}}} other {Hecho}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> en {duration}, <rate></rate>/s de media",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -800,9 +816,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} other {Moviendo a la Papelera de reciclaje}}…} other {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} other {Moviendo a la papelera}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} attributes {Cambiando atributos} other {Moviendo a la Papelera de reciclaje}}…} other {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} attributes {Cambiando atributos} other {Moviendo a la papelera}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Analizando",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1202,6 +1218,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Esto devuelve a los elementos los atributos que tenían antes. Cmdr omite los elementos cuyos atributos hayan cambiado desde entonces, así que puede que alguno conserve los atributos que tiene ahora.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Dejarlo así",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1241,6 +1261,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Esto devuelve a los archivos seleccionados las etiquetas que tenían antes. Cmdr omite los archivos cuyas etiquetas hayan cambiado desde entonces, así que puede que alguno conserve las etiquetas que tiene ahora.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Esto devuelve a los elementos seleccionados los atributos que tenían antes. Cmdr omite los elementos cuyos atributos hayan cambiado desde entonces, así que puede que alguno conserve los atributos que tiene ahora.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Se ha eliminado el elemento que Cmdr había creado.} many {Se han eliminado todos los {countText} elementos que Cmdr había creado.} other {Se han eliminado todos los {countText} elementos que Cmdr había creado.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1597,5 +1621,302 @@
   "fileOperations.transferTree.state.failed": "No se ha podido completar",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {No se ha cambiado nada.} one {Se han cambiado los atributos de {countText} elemento.} many {Se han cambiado los atributos de {countText} elementos.} other {Se han cambiado los atributos de {countText} elementos.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} de estos elementos no es tuyo, así que se ha quedado como estaba.} many {{countText} de estos elementos no son tuyos, así que se han quedado como estaban.} other {{countText} de estos elementos no son tuyos, así que se han quedado como estaban.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} elemento bloqueado se ha quedado como estaba.} many {{countText} elementos bloqueados se han quedado como estaban.} other {{countText} elementos bloqueados se han quedado como estaban.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr no ha tenido permiso para cambiar {countText} elemento.} many {Cmdr no ha tenido permiso para cambiar {countText} elementos.} other {Cmdr no ha tenido permiso para cambiar {countText} elementos.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} elemento está en una unidad de solo lectura y se ha quedado como estaba.} many {{countText} elementos están en una unidad de solo lectura y se han quedado como estaban.} other {{countText} elementos están en una unidad de solo lectura y se han quedado como estaban.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} elemento está en una unidad donde no se puede cambiar nada de esto.} many {{countText} elementos están en una unidad donde no se puede cambiar nada de esto.} other {{countText} elementos están en una unidad donde no se puede cambiar nada de esto.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Se ha omitido {countText} enlace: Cmdr nunca cambia ni sigue un enlace.} many {Se han omitido {countText} enlaces: Cmdr nunca cambia ni sigue un enlace.} other {Se han omitido {countText} enlaces: Cmdr nunca cambia ni sigue un enlace.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Cmdr no ha entrado en {countText} carpeta que contiene otra unidad.} many {Cmdr no ha entrado en {countText} carpetas que contienen otra unidad.} other {Cmdr no ha entrado en {countText} carpetas que contienen otra unidad.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {No se ha podido mirar dentro de {countText} carpeta, así que lo que contiene se ha quedado como estaba.} many {No se ha podido mirar dentro de {countText} carpetas, así que lo que contienen se ha quedado como estaba.} other {No se ha podido mirar dentro de {countText} carpetas, así que lo que contienen se ha quedado como estaba.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} elemento se ha movido o se ha reemplazado antes de que Cmdr llegara a él.} many {{countText} elementos se han movido o se han reemplazado antes de que Cmdr llegara a ellos.} other {{countText} elementos se han movido o se han reemplazado antes de que Cmdr llegara a ellos.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} elemento ha cambiado, pero su unidad no ha aplicado todo el cambio.} many {{countText} elementos han cambiado, pero su unidad no ha aplicado todo el cambio.} other {{countText} elementos han cambiado, pero su unidad no ha aplicado todo el cambio.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} elemento se ha quedado como estaba por otro motivo.} many {{countText} elementos se han quedado como estaban por otro motivo.} other {{countText} elementos se han quedado como estaban por otro motivo.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Deshacer",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Restaurando los atributos…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Se han restaurado los atributos de {countText} elemento.} many {Se han restaurado los atributos de {countText} elementos.} other {Se han restaurado los atributos de {countText} elementos.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} elemento ha cambiado desde entonces, así que Cmdr lo ha dejado como estaba.} many {{countText} elementos han cambiado desde entonces, así que Cmdr los ha dejado como estaban.} other {{countText} elementos han cambiado desde entonces, así que Cmdr los ha dejado como estaban.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "No queda nada que restaurar.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Cambiar atributos",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {archivo} many {archivos} other {archivos}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {carpeta} many {carpetas} other {carpetas}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {archivo} many {archivos} other {archivos}} y {foldersText} {folders, plural, one {carpeta} many {carpetas} other {carpetas}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Propietario: {owner} · Grupo: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "varios",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "desconocido",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Permisos",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Lectura",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Escritura",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Ejecución",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Propietario",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Grupo",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Otros",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: the row and column headings arrive already translated, and Spanish writes the colon pair the same way."
+  },
+  "fileOperations.attributes.octal": "Octal",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f",
+    "sameAsSourceJustification": "Spanish spells it the same: Double Commander es `Octal:` → `Octal`, KDE Dolphin es `Numérico (octal)`."
+  },
+  "fileOperations.attributes.special": "Bits especiales",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod's own term for the bit, kept as is in Spanish file managers (Double Commander es keeps the special-bit names)."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod's own term for the bit, kept as is in Spanish file managers (Double Commander es keeps the special-bit names)."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod's own term; Double Commander es keeps `Sticky` as the checkbox label (tfrmattributesedit.cbsticky)."
+  },
+  "fileOperations.attributes.flags": "Marcas",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Bloqueado",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Oculto",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Atributos",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Solo lectura",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "Sistema",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "Listo para archivar",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "“Solo lectura” se aplica a los archivos, y solo hay carpetas seleccionadas.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "“Solo lectura” solo cambia en los archivos. Las carpetas se quedan como están.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Cambiar también lo que hay dentro",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Qué elementos de dentro",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Archivos",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Carpetas",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Ambos",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Aplicar Ejecución solo a las carpetas y a los archivos que ya la tienen",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Una carpeta sin Lectura ni Ejecución para su propietario te deja sin acceso a lo que contiene. Puedes deshacer el cambio desde el historial de operaciones.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Esto cambia todos los elementos de tu carpeta de inicio.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Esto cambia todos los elementos de una carpeta que contiene tu carpeta de inicio.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} enlace se queda como está: Cmdr nunca cambia un enlace ni aquello a lo que apunta.} many {{countText} enlaces se quedan como están: Cmdr nunca cambia un enlace ni aquello a lo que apunta.} other {{countText} enlaces se quedan como están: Cmdr nunca cambia un enlace ni aquello a lo que apunta.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} elemento está en una unidad donde Cmdr no puede cambiar atributos, así que se queda como está.} many {{countText} elementos están en una unidad donde Cmdr no puede cambiar atributos, así que se quedan como están.} other {{countText} elementos están en una unidad donde Cmdr no puede cambiar atributos, así que se quedan como están.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr no ha podido leer {countText} elemento, así que se queda como está.} many {Cmdr no ha podido leer {countText} elementos, así que se quedan como están.} other {Cmdr no ha podido leer {countText} elementos, así que se quedan como están.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Algunos de estos elementos tienen una lista de acceso, que Cmdr deja como está.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Algunos de estos elementos tienen un bloqueo del sistema y solo se pueden desbloquear con permisos de administrador.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Leyendo los atributos…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "El formato de esta unidad no guarda permisos, así que aquí no hay nada que cambiar.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Este recurso compartido está conectado a través de macOS. Conéctate al servidor desde Cmdr para cambiar los atributos aquí.} windows {Este recurso compartido está conectado a través de Windows. Conéctate al servidor desde Cmdr para cambiar los atributos aquí.} other {Este recurso compartido está conectado a través del sistema. Conéctate al servidor desde Cmdr para cambiar los atributos aquí.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Esta unidad es de solo lectura, así que aquí no se puede cambiar nada.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr no sabe cómo guarda los atributos el formato de esta unidad, así que los deja como están.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Aquí no se pueden cambiar los atributos.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Todos son enlaces, y Cmdr nunca cambia un enlace ni aquello a lo que apunta.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Leer estos elementos ha tardado demasiado. Inténtalo de nuevo con menos elementos o comprueba la conexión.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Esta unidad ya no está disponible.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr no ha podido leer los atributos de estos elementos. Inténtalo de nuevo.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "La carpeta sigue cambiando. Inténtalo de nuevo en un momento.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Primero selecciona los elementos que quieres cambiar.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Cambiar",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

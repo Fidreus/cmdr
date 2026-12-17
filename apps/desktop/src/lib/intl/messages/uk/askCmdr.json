@@ -1702,6 +1702,18 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.changeAttributes.doing": "Відкриття діалогового вікна «Змінити атрибути»",
+  "@askCmdr.tool.changeAttributes.doing": {
+    "sourceHash": "399541d"
+  },
+  "askCmdr.tool.changeAttributes.done": "Відкрито діалогове вікно «Змінити атрибути»",
+  "@askCmdr.tool.changeAttributes.done": {
+    "sourceHash": "c7d7a7e"
+  },
+  "askCmdr.tool.changeAttributes.tried": "Спроба відкрити діалогове вікно «Змінити атрибути»",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "sourceHash": "6c5e472"
+  },
   "askCmdr.tool.compareFolders.doing": "Порівняння двох дерев папок",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"

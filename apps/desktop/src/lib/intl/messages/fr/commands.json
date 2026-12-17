@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Modifier les attributs…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Modifie les permissions ou les attributs des éléments sélectionnés (ou de l’élément sous le curseur) et, si vous le souhaitez, de tout le contenu des dossiers sélectionnés",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Synchroniser les dossiers…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

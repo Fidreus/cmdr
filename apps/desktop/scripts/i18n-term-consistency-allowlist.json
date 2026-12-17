@@ -633,7 +633,7 @@
     "ru": [
       {
         "source": "System",
-        "reason": "`settings.theme.mode.opt.system` is the theme that follows the system (Системная, agreeing with тема); the notification options `settings.behavior.fileSystemWatching.*Notifications.opt.macos` (Linux branch) name where the notice shows, next to their siblings `В приложении` and `Оба варианта` (В системе)."
+        "reason": "`settings.theme.mode.opt.system` is the theme that follows the system (Системная, agreeing with тема); the notification options `settings.behavior.fileSystemWatching.*Notifications.opt.macos` (Linux branch) name where the notice shows, next to their siblings `В приложении` and `Оба варианта` (В системе). `fileOperations.attributes.system` is the Windows System file attribute checkbox, an adjective agreeing with атрибут (Системный, as Double Commander's attribute dialog writes it)."
       },
       {
         "source": "Added",

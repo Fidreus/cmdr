@@ -99,33 +99,33 @@
   "@fileOperations.transferDialog.conflictsUnknown": {
     "sourceHash": "5be2792"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover al basurero}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar atributos} other {Mover a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar atributos} other {Mover al basurero}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "9850144"
+    "sourceHash": "03be70d"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Eliminar {phrase}} other {Mover {phrase} a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} other {Mover al basurero}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copiar {phrase}} move {Mover {phrase}} compress {Comprimir {phrase}} delete {Eliminar {phrase}} attributes {Cambiar los atributos de {phrase}} other {Mover {phrase} a la Papelera de reciclaje}}} other {{verb, select, copy {Copiar} move {Mover} compress {Comprimir} delete {Eliminar} attributes {Cambiar los atributos de} other {Mover al basurero}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "928155e"
+    "sourceHash": "bb63c29"
   },
   "fileOperations.transferProgress.scanTitleTrash": "{platform, select, windows {Contando elementos para mover a la Papelera de reciclaje…} other {Contando elementos para el basurero…}}",
   "@fileOperations.transferProgress.scanTitleTrash": {
     "sourceHash": "00b29c1"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la Papelera de reciclaje cancelado} other {Operación cancelada}}} other {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento al basurero cancelado} other {Operación cancelada}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento a la Papelera de reciclaje cancelado} attributes {Cambio de atributos cancelado} other {Operación cancelada}}} other {{type, select, copy {Copia cancelada} move {Movimiento cancelado} compress {Compresión cancelada} delete {Eliminación cancelada} sync {Sincronización cancelada} trash {Movimiento al basurero cancelado} attributes {Cambio de atributos cancelado} other {Operación cancelada}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "f4cb8e2"
+    "sourceHash": "9bf2043"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Cancelaste esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Cancelaste este movimiento. Los archivos movidos hasta ahora se quedan donde llegaron.} compress {Cancelaste esta compresión.} delete {Cancelaste esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Cancelaste esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Cancelaste este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} other {Cancelaste esta operación.}}} other {{type, select, copy {Cancelaste esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Cancelaste este movimiento. Los archivos movidos hasta ahora se quedan donde llegaron.} compress {Cancelaste esta compresión.} delete {Cancelaste esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Cancelaste esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Cancelaste este movimiento al basurero. Los archivos movidos hasta ahora se quedan en el basurero y el resto sigue donde estaba.} other {Cancelaste esta operación.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Cancelaste esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Cancelaste este movimiento. Los archivos movidos hasta ahora se quedan donde llegaron.} compress {Cancelaste esta compresión.} delete {Cancelaste esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Cancelaste esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Cancelaste este movimiento a la Papelera de reciclaje. Los archivos movidos hasta ahora se quedan en la Papelera de reciclaje y el resto sigue donde estaba.} attributes {Cancelaste este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Cancelaste esta operación.}}} other {{type, select, copy {Cancelaste esta copia. Los archivos copiados hasta ahora se quedan donde están.} move {Cancelaste este movimiento. Los archivos movidos hasta ahora se quedan donde llegaron.} compress {Cancelaste esta compresión.} delete {Cancelaste esta eliminación. Los archivos eliminados hasta ahora ya no están y el resto sigue ahí.} sync {Cancelaste esta sincronización. Los cambios hechos hasta ahora se quedan como están.} trash {Cancelaste este movimiento al basurero. Los archivos movidos hasta ahora se quedan en el basurero y el resto sigue donde estaba.} attributes {Cancelaste este cambio. Los elementos cambiados hasta ahora conservan sus atributos nuevos y el resto sigue como estaba.} other {Cancelaste esta operación.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "acb7a9a"
+    "sourceHash": "6e85915"
   },
   "fileOperations.transferProgress.stallUnknown": "La transferencia dejó de avanzar. Cancélala o déjala en ejecución en segundo plano.",
   "@fileOperations.transferProgress.stallUnknown": {
     "sourceHash": "af54155"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {No se copió nada} one {Se copió {countText} archivo} many {Se copiaron {countText} archivos} other {Se copiaron {countText} archivos}}} move {{count, plural, =0 {No se movió nada} one {Se movió {countText} archivo} many {Se movieron {countText} archivos} other {Se movieron {countText} archivos}}} delete {{count, plural, =0 {No se eliminó nada} one {Se eliminó {countText} archivo} many {Se eliminaron {countText} archivos} other {Se eliminaron {countText} archivos}}} trash {{count, plural, =0 {No se movió nada a la Papelera de reciclaje} one {Se movió {countText} archivo a la Papelera de reciclaje} many {Se movieron {countText} archivos a la Papelera de reciclaje} other {Se movieron {countText} archivos a la Papelera de reciclaje}}} compress {{count, plural, =0 {No se comprimió nada} one {Se comprimió {countText} archivo} many {Se comprimieron {countText} archivos} other {Se comprimieron {countText} archivos}}} sync {{count, plural, =0 {No se sincronizó nada} one {Se sincronizó {countText} archivo} many {Se sincronizaron {countText} archivos} other {Se sincronizaron {countText} archivos}}} other {Hecho}}} other {{type, select, copy {{count, plural, =0 {No se copió nada} one {Se copió {countText} archivo} many {Se copiaron {countText} archivos} other {Se copiaron {countText} archivos}}} move {{count, plural, =0 {No se movió nada} one {Se movió {countText} archivo} many {Se movieron {countText} archivos} other {Se movieron {countText} archivos}}} delete {{count, plural, =0 {No se eliminó nada} one {Se eliminó {countText} archivo} many {Se eliminaron {countText} archivos} other {Se eliminaron {countText} archivos}}} trash {{count, plural, =0 {No se movió nada al basurero} one {Se movió {countText} archivo al basurero} many {Se movieron {countText} archivos al basurero} other {Se movieron {countText} archivos al basurero}}} compress {{count, plural, =0 {No se comprimió nada} one {Se comprimió {countText} archivo} many {Se comprimieron {countText} archivos} other {Se comprimieron {countText} archivos}}} sync {{count, plural, =0 {No se sincronizó nada} one {Se sincronizó {countText} archivo} many {Se sincronizaron {countText} archivos} other {Se sincronizaron {countText} archivos}}} other {Hecho}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {No se copió nada} one {Se copió {countText} archivo} many {Se copiaron {countText} archivos} other {Se copiaron {countText} archivos}}} move {{count, plural, =0 {No se movió nada} one {Se movió {countText} archivo} many {Se movieron {countText} archivos} other {Se movieron {countText} archivos}}} delete {{count, plural, =0 {No se eliminó nada} one {Se eliminó {countText} archivo} many {Se eliminaron {countText} archivos} other {Se eliminaron {countText} archivos}}} trash {{count, plural, =0 {No se movió nada a la Papelera de reciclaje} one {Se movió {countText} archivo a la Papelera de reciclaje} many {Se movieron {countText} archivos a la Papelera de reciclaje} other {Se movieron {countText} archivos a la Papelera de reciclaje}}} compress {{count, plural, =0 {No se comprimió nada} one {Se comprimió {countText} archivo} many {Se comprimieron {countText} archivos} other {Se comprimieron {countText} archivos}}} sync {{count, plural, =0 {No se sincronizó nada} one {Se sincronizó {countText} archivo} many {Se sincronizaron {countText} archivos} other {Se sincronizaron {countText} archivos}}} attributes {{count, plural, =0 {No se cambió nada} one {Se cambiaron los atributos de {countText} elemento} many {Se cambiaron los atributos de {countText} elementos} other {Se cambiaron los atributos de {countText} elementos}}} other {Hecho}}} other {{type, select, copy {{count, plural, =0 {No se copió nada} one {Se copió {countText} archivo} many {Se copiaron {countText} archivos} other {Se copiaron {countText} archivos}}} move {{count, plural, =0 {No se movió nada} one {Se movió {countText} archivo} many {Se movieron {countText} archivos} other {Se movieron {countText} archivos}}} delete {{count, plural, =0 {No se eliminó nada} one {Se eliminó {countText} archivo} many {Se eliminaron {countText} archivos} other {Se eliminaron {countText} archivos}}} trash {{count, plural, =0 {No se movió nada al basurero} one {Se movió {countText} archivo al basurero} many {Se movieron {countText} archivos al basurero} other {Se movieron {countText} archivos al basurero}}} compress {{count, plural, =0 {No se comprimió nada} one {Se comprimió {countText} archivo} many {Se comprimieron {countText} archivos} other {Se comprimieron {countText} archivos}}} sync {{count, plural, =0 {No se sincronizó nada} one {Se sincronizó {countText} archivo} many {Se sincronizaron {countText} archivos} other {Se sincronizaron {countText} archivos}}} attributes {{count, plural, =0 {No se cambió nada} one {Se cambiaron los atributos de {countText} elemento} many {Se cambiaron los atributos de {countText} elementos} other {Se cambiaron los atributos de {countText} elementos}}} other {Hecho}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "941d9d3"
+    "sourceHash": "c1c5257"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> en {duration}, <rate></rate>/s en promedio",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -143,9 +143,9 @@
   "@fileOperations.transferProgress.undoWaitingTooltip": {
     "sourceHash": "f706531"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} other {Moviendo a la Papelera de reciclaje}}…} other {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} other {Moviendo al basurero}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} attributes {Cambiando atributos} other {Moviendo a la Papelera de reciclaje}}…} other {{gerund, select, copy {Copiando} move {Moviendo} compress {Comprimiendo} delete {Eliminando} sync {Sincronizando} attributes {Cambiando atributos} other {Moviendo al basurero}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "871da56"
+    "sourceHash": "494440e"
   },
   "fileOperations.transferProgress.rollbackTooltipStopAndMoveBack": "Detener y devolver a su lugar todos los archivos movidos hasta ahora",
   "@fileOperations.transferProgress.rollbackTooltipStopAndMoveBack": {
@@ -346,5 +346,69 @@
   "fileOperations.validation.pathShareMissing": "Agrega el nombre del recurso compartido después del servidor, como \\\\servidor\\recurso",
   "@fileOperations.validation.pathShareMissing": {
     "sourceHash": "8a4290e"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {No se cambió nada.} one {Se cambiaron los atributos de {countText} elemento.} many {Se cambiaron los atributos de {countText} elementos.} other {Se cambiaron los atributos de {countText} elementos.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "effee8f"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} de estos elementos no es tuyo, así que se quedó como estaba.} many {{countText} de estos elementos no son tuyos, así que se quedaron como estaban.} other {{countText} de estos elementos no son tuyos, así que se quedaron como estaban.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "ab5cb09"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} elemento bloqueado se quedó como estaba.} many {{countText} elementos bloqueados se quedaron como estaban.} other {{countText} elementos bloqueados se quedaron como estaban.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "c72d06a"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr no tuvo permiso para cambiar {countText} elemento.} many {Cmdr no tuvo permiso para cambiar {countText} elementos.} other {Cmdr no tuvo permiso para cambiar {countText} elementos.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "381ac51"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} elemento está en una unidad de solo lectura y se quedó como estaba.} many {{countText} elementos están en una unidad de solo lectura y se quedaron como estaban.} other {{countText} elementos están en una unidad de solo lectura y se quedaron como estaban.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "cf8b298"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Se omitió {countText} enlace: Cmdr nunca cambia ni sigue un enlace.} many {Se omitieron {countText} enlaces: Cmdr nunca cambia ni sigue un enlace.} other {Se omitieron {countText} enlaces: Cmdr nunca cambia ni sigue un enlace.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "c3d11fa"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Cmdr no entró en {countText} carpeta que contiene otra unidad.} many {Cmdr no entró en {countText} carpetas que contienen otra unidad.} other {Cmdr no entró en {countText} carpetas que contienen otra unidad.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "97bb5e9"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {No se pudo mirar dentro de {countText} carpeta, así que lo que contiene se quedó como estaba.} many {No se pudo mirar dentro de {countText} carpetas, así que lo que contienen se quedó como estaba.} other {No se pudo mirar dentro de {countText} carpetas, así que lo que contienen se quedó como estaba.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "34026bd"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} elemento se movió o se reemplazó antes de que Cmdr llegara a él.} many {{countText} elementos se movieron o se reemplazaron antes de que Cmdr llegara a ellos.} other {{countText} elementos se movieron o se reemplazaron antes de que Cmdr llegara a ellos.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "8fefbdd"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} elemento cambió, pero su unidad no aplicó todo el cambio.} many {{countText} elementos cambiaron, pero su unidad no aplicó todo el cambio.} other {{countText} elementos cambiaron, pero su unidad no aplicó todo el cambio.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "72da258"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} elemento se quedó como estaba por otro motivo.} many {{countText} elementos se quedaron como estaban por otro motivo.} other {{countText} elementos se quedaron como estaban por otro motivo.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "6cb773c"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Se restauraron los atributos de {countText} elemento.} many {Se restauraron los atributos de {countText} elementos.} other {Se restauraron los atributos de {countText} elementos.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "12478cf"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} elemento cambió desde entonces, así que Cmdr lo dejó como estaba.} many {{countText} elementos cambiaron desde entonces, así que Cmdr los dejó como estaban.} other {{countText} elementos cambiaron desde entonces, así que Cmdr los dejó como estaban.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "9a34312"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr no pudo leer {countText} elemento, así que se queda como está.} many {Cmdr no pudo leer {countText} elementos, así que se quedan como están.} other {Cmdr no pudo leer {countText} elementos, así que se quedan como están.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "95b9dda"
+  },
+  "fileOperations.attributes.failed.timedOut": "Leer estos elementos tardó demasiado. Inténtalo de nuevo con menos elementos o comprueba la conexión.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "1315e29"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr no pudo leer los atributos de estos elementos. Inténtalo de nuevo.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "fffcb66"
   }
 }

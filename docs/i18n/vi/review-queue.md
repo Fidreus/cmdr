@@ -99,6 +99,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   `nằm sau tường lửa`; `liên kết` stands apart from `liên kết mềm` only by context. Confirm it reads as a network link.
 - **HTTP header** (`onboarding.cloudSetup.headers.*`, `ai.secretError.authorizationHeader*`): `đầu đề` (MS TBX), since
   `tiêu đề` is the catalog's title; developers often keep `header`. Confirm, or switch to the loanword (`http-header`).
+- **Change attributes dialog labels** (`fileOperations.attributes.*`): `Cờ` for the macOS Flags section (git's `cờ`; no
+  Apple or MS UI label to quote), `Lưu trữ` for the Windows Archive attribute (MS TBX; not checked against a live vi
+  File Explorer), `Bit dính` for Sticky (Total Commander) beside kept `Setuid` / `Setgid`, and `Bát phân` for Octal
+  (Dolphin). Confirm each against a vi Windows Properties dialog and a native ear.
 
 ## Layout
 

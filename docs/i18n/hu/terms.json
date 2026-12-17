@@ -4905,5 +4905,12 @@
     "confidence": "high",
     "forms": "in the cloud → a felhőben; from the cloud → a felhőből; compounds close up (Felhőtárhely, felhős mappák)",
     "sources": "macOS Finder (a felhőben tárolja, Felhőtárhely, Felhőalapú szolgáltatás); Microsoft TBX felhő; GNOME felhőfiók"
+  },
+  "attribute": {
+    "chosen": "attribútum",
+    "accept": ["attribútum"],
+    "forms": "Change attributes (the dialog, command, and menu item) → Attribútumok módosítása(…); a named dialog → az Attribútumok módosítása párbeszédablak; possessive → {countText} elem attribútumai / attribútumainak módosítása; the Windows attribute checkboxes → Csak olvasható, Rejtett, Rendszer, Archív (tentative: Double Commander's set-file-properties dialog; the pile has no Microsoft label for the archive attribute)",
+    "confidence": "high",
+    "sources": "macOS AppKit Undo.json (Change Attributes → Attribútumok módosítása); ms TBX (attribute, the file sense → attribútum); Double Commander (Change attributes → Attribútumok módosítása, Attributes → Attribútumok)"
   }
 }

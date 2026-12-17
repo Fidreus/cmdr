@@ -643,6 +643,14 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "642bed7"
   },
+  "askCmdr.tool.changeAttributes.done": "Se abrió el diálogo Cambiar atributos",
+  "@askCmdr.tool.changeAttributes.done": {
+    "sourceHash": "86275be"
+  },
+  "askCmdr.tool.changeAttributes.tried": "Se intentó abrir el diálogo Cambiar atributos",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "sourceHash": "fe43008"
+  },
   "askCmdr.tool.compareFolders.done": "Se compararon dos árboles de carpetas",
   "@askCmdr.tool.compareFolders.done": {
     "sourceHash": "180377a"

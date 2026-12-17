@@ -139,3 +139,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`Visa rapporten eller lägg till en notering`** (42 against 31) in the auto-sent toast.
 - **`Lossa från volymväljaren`** (24 characters against 19) in the narrow volume dropdown (`menu.network.unpin`).
 - **The online-only warning box**, which sits in a narrow strip above the file list.
+- **Change attributes grid** (`fileOperations.attributes.read`/`.write`/`.execute`, `.octal`, `.smartExecute`):
+  infinitive `Läsa` / `Skriva` / `Köra` as column heads and quoted mid-sentence; `Sätt Köra bara på …` may read stiff.
+  Confirm against the live UI.

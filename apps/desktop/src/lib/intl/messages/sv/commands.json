@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Ändra attribut…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Ändrar behörigheter eller attribut för de markerade objekten (eller objektet under markören) och, om du vill, för allt inuti de markerade mapparna",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Synkronisera mappar…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

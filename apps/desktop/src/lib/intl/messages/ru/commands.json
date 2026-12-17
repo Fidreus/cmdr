@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Изменить атрибуты…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Изменить права доступа или атрибуты выделенных объектов (или объекта под курсором), а при желании и всего, что лежит внутри выделенных папок",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Синхронизировать папки…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

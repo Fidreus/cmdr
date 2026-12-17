@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Атрибуты восстановлены",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Пропущено",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {Изменены атрибуты у {countText} объекта} few {Изменены атрибуты у {countText} объектов} many {Изменены атрибуты у {countText} объектов} other {Изменены атрибуты у {countText} объекта}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Изменен архив",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -391,6 +399,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "При откате выбранные объекты получат прежние теги.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "При откате выбранные объекты получат прежние атрибуты.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "Эта операция уже откатывается. Следите за ней в очереди операций.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

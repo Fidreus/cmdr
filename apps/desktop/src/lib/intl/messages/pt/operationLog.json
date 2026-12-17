@@ -100,6 +100,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Atributos restaurados",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Ignorado",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -289,6 +293,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {Alterou os atributos de {countText} item} many {Alterou os atributos de {countText} itens} other {Alterou os atributos de {countText} itens}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Editou um arquivo compactado",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -392,6 +400,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "A reversão devolve aos itens selecionados as etiquetas que eles tinham antes.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "A reversão devolve aos itens selecionados os atributos que eles tinham antes.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "Esta já está sendo revertida. Acompanhe na fila.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

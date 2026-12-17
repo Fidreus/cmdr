@@ -813,6 +813,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "Змінити атрибути…",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "Синхронізувати папки…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

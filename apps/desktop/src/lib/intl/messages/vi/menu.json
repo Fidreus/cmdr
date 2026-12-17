@@ -818,6 +818,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "Thay đổi thuộc tính…",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "Đồng bộ hóa thư mục…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

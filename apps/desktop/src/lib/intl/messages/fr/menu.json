@@ -818,6 +818,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "Modifier les attributs…",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "Synchroniser les dossiers…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

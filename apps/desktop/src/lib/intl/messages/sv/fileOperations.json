@@ -518,13 +518,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} other {Flytta till Papperskorgen}}} other {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} other {Flytta till papperskorgen}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} attributes {Ändra attribut} other {Flytta till Papperskorgen}}} other {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} attributes {Ändra attribut} other {Flytta till papperskorgen}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopiera {phrase}} move {Flytta {phrase}} compress {Komprimera {phrase}} delete {Radera {phrase}} other {Flytta {phrase} till Papperskorgen}}} other {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} other {Flytta till papperskorgen}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopiera {phrase}} move {Flytta {phrase}} compress {Komprimera {phrase}} delete {Radera {phrase}} attributes {Ändra attribut för {phrase}} other {Flytta {phrase} till Papperskorgen}}} other {{verb, select, copy {Kopiera} move {Flytta} compress {Komprimera} delete {Radera} attributes {Ändra attribut för} other {Flytta till papperskorgen}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {fil} other {filer}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -566,6 +566,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {objekt} other {objekt}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {mapp} other {mappar}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -581,6 +585,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Verifierar före synkronisering…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Räknar objekt att ändra…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Verifierar före komprimering…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -614,6 +622,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Det går inte att ångra medan attributen ändras. Avbryt stoppar före nästa objekt och behåller det som redan är ändrat. Du kan ångra ändringen i åtgärdshistoriken efteråt.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Den här åtgärden går inte att ångra.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -642,6 +654,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Återställer de gamla attributen} one {Återställer de gamla attributen på {countText} objekt} other {Återställer de gamla attributen på {countText} objekt}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Ger tillbaka de gamla namnen} one {Ger tillbaka det gamla namnet} other {Ger tillbaka {countText} gamla namn}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -650,13 +666,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till Papperskorgen avbruten} other {Avbruten}}} other {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till papperskorgen avbruten} other {Avbruten}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till Papperskorgen avbruten} attributes {Ändring av attribut avbruten} other {Avbruten}}} other {{type, select, copy {Kopiering avbruten} move {Flytt avbruten} compress {Komprimering avbruten} delete {Radering avbruten} sync {Synkronisering avbruten} trash {Flytt till papperskorgen avbruten} attributes {Ändring av attribut avbruten} other {Avbruten}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till Papperskorgen. Filerna som flyttats hittills ligger kvar i Papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}} other {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till papperskorgen. Filerna som flyttats hittills ligger kvar i papperskorgen och resten ligger kvar där de var.} other {Du har avbrutit den här åtgärden.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till Papperskorgen. Filerna som flyttats hittills ligger kvar i Papperskorgen och resten ligger kvar där de var.} attributes {Du har avbrutit den här ändringen. Objekten som ändrats hittills behåller sina nya attribut och resten är som de var.} other {Du har avbrutit den här åtgärden.}}} other {{type, select, copy {Du har avbrutit den här kopieringen. Filerna som kopierats hittills ligger kvar där de är.} move {Du har avbrutit den här flytten. Filerna som flyttats hittills ligger kvar där de hamnade.} compress {Du har avbrutit den här komprimeringen.} delete {Du har avbrutit den här raderingen. Filerna som raderats hittills är borta och resten finns kvar.} sync {Du har avbrutit den här synkroniseringen. Ändringarna som gjorts hittills är kvar som de är.} trash {Du har avbrutit den här flytten till papperskorgen. Filerna som flyttats hittills ligger kvar i papperskorgen och resten ligger kvar där de var.} attributes {Du har avbrutit den här ändringen. Objekten som ändrats hittills behåller sina nya attribut och resten är som de var.} other {Du har avbrutit den här åtgärden.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Avbryter… (rensar upp)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -754,9 +770,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till Papperskorgen} one {Flyttade {countText} fil till Papperskorgen} other {Flyttade {countText} filer till Papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} other {Klart}}} other {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till papperskorgen} one {Flyttade {countText} fil till papperskorgen} other {Flyttade {countText} filer till papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} other {Klart}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till Papperskorgen} one {Flyttade {countText} fil till Papperskorgen} other {Flyttade {countText} filer till Papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} attributes {{count, plural, =0 {Inget ändrat} one {Ändrade attributen på {countText} objekt} other {Ändrade attributen på {countText} objekt}}} other {Klart}}} other {{type, select, copy {{count, plural, =0 {Inget kopierat} one {Kopierade {countText} fil} other {Kopierade {countText} filer}}} move {{count, plural, =0 {Inget flyttat} one {Flyttade {countText} fil} other {Flyttade {countText} filer}}} delete {{count, plural, =0 {Inget raderat} one {Raderade {countText} fil} other {Raderade {countText} filer}}} trash {{count, plural, =0 {Inget flyttat till papperskorgen} one {Flyttade {countText} fil till papperskorgen} other {Flyttade {countText} filer till papperskorgen}}} compress {{count, plural, =0 {Inget komprimerat} one {Komprimerade {countText} fil} other {Komprimerade {countText} filer}}} sync {{count, plural, =0 {Inget synkroniserat} one {Synkroniserade {countText} fil} other {Synkroniserade {countText} filer}}} attributes {{count, plural, =0 {Inget ändrat} one {Ändrade attributen på {countText} objekt} other {Ändrade attributen på {countText} objekt}}} other {Klart}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> på {duration}, i genomsnitt <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -802,9 +818,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} other {Flyttar till Papperskorgen}}…} other {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} other {Flyttar till papperskorgen}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} attributes {Ändrar attribut} other {Flyttar till Papperskorgen}}…} other {{gerund, select, copy {Kopierar} move {Flyttar} compress {Komprimerar} delete {Raderar} sync {Synkroniserar} attributes {Ändrar attribut} other {Flyttar till papperskorgen}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Söker igenom",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1203,6 +1219,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Det här ger objekten tillbaka de attribut de hade förut. Cmdr hoppar över varje objekt vars attribut har ändrats sedan dess, så en del kan behålla attributen de har nu.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Låt det vara",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1242,6 +1262,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Det här ger de markerade filerna tillbaka de taggar de hade förut. Cmdr hoppar över varje fil vars taggar har ändrats sedan dess, så en del kan behålla taggarna de har nu.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Det här ger de markerade objekten tillbaka de attribut de hade förut. Cmdr hoppar över varje objekt vars attribut har ändrats sedan dess, så en del kan behålla attributen de har nu.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Raderade objektet som Cmdr hade skrivit.} other {Raderade alla {countText} objekt som Cmdr hade skrivit.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1598,5 +1622,302 @@
   "fileOperations.transferTree.state.failed": "Gick inte att slutföra",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Inget ändrades.} one {Ändrade attributen på {countText} objekt.} other {Ändrade attributen på {countText} objekt.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {Du äger inte {countText} av de här objekten, så det förblev som det var.} other {Du äger inte {countText} av de här objekten, så de förblev som de var.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} låst objekt förblev som det var.} other {{countText} låsta objekt förblev som de var.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr fick inte ändra {countText} objekt.} other {Cmdr fick inte ändra {countText} objekt.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} objekt ligger på en skrivskyddad enhet och förblev som det var.} other {{countText} objekt ligger på en skrivskyddad enhet och förblev som de var.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} objekt ligger på en enhet där inget sådant kan ändras.} other {{countText} objekt ligger på en enhet där inget sådant kan ändras.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Hoppade över {countText} länk: Cmdr ändrar eller följer aldrig en länk.} other {Hoppade över {countText} länkar: Cmdr ändrar eller följer aldrig en länk.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Gick inte in i {countText} mapp där en annan enhet är ansluten.} other {Gick inte in i {countText} mappar där en annan enhet är ansluten.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {Det gick inte att titta in i {countText} mapp, så innehållet i den förblev som det var.} other {Det gick inte att titta in i {countText} mappar, så innehållet i dem förblev som det var.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} objekt flyttades eller ersattes innan Cmdr kom fram till det.} other {{countText} objekt flyttades eller ersattes innan Cmdr kom fram till dem.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} objekt ändrades, men enheten behöll vissa inställningar som de var.} other {{countText} objekt ändrades, men enheten behöll vissa inställningar som de var.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} objekt förblev som det var av en annan anledning.} other {{countText} objekt förblev som de var av en annan anledning.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Ångra",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Återställer attributen…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Återställde attributen på {countText} objekt.} other {Återställde attributen på {countText} objekt.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} objekt har ändrats sedan dess, så Cmdr lät det vara som det är.} other {{countText} objekt har ändrats sedan dess, så Cmdr lät dem vara som de är.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Det finns inget kvar att återställa.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Ändra attribut",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {fil} other {filer}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {mapp} other {mappar}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {fil} other {filer}} och {foldersText} {folders, plural, one {mapp} other {mappar}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Ägare: {owner} · Grupp: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "blandad",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "okänd",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Behörigheter",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Läsa",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Skriva",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Köra",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Ägare",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Grupp",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Övriga",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: a colon between the translated row and column headings, which is also the Swedish form (Dolphin: Användare: %1 | Grupp: %2)."
+  },
+  "fileOperations.attributes.octal": "Oktalt",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "Specialbitar",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod technical term (the bit's name in the man page), kept as is in Swedish like the command itself."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod technical term (the bit's name in the man page), kept as is in Swedish like the command itself."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod technical term (the sticky bit), kept as is: the pile has no Swedish file-permission rendering, and Swedish Unix docs say sticky-bit."
+  },
+  "fileOperations.attributes.flags": "Flaggor",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Låst",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Dold",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Attribut",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Skrivskyddad",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "System",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b",
+    "sameAsSourceJustification": "Swedish word is identical: Microsoft terminology System → System, and the catalog's settings.theme.mode.opt.system is System too."
+  },
+  "fileOperations.attributes.archive": "Arkiv",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "Skrivskyddad gäller filer, och bara mappar är markerade.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "Skrivskyddad ändras bara för filer. Mapparna behåller sin egen inställning.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Ändra även det som finns inuti",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Vilka objekt inuti",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Filer",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Mappar",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Båda",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Sätt Köra bara på mappar och på filer som redan har det",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "En mapp där ägaren saknar Läsa och Köra låser ute dig från det som finns i den. Du kan ångra ändringen i åtgärdshistoriken.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Det här ändrar alla objekt i din hemmapp.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Det här ändrar alla objekt i en mapp som innehåller din hemmapp.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} länk förblir som den är: Cmdr ändrar aldrig en länk eller det den pekar på.} other {{countText} länkar förblir som de är: Cmdr ändrar aldrig en länk eller det den pekar på.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} objekt ligger på en enhet där Cmdr inte kan ändra attribut, så det förblir som det är.} other {{countText} objekt ligger på en enhet där Cmdr inte kan ändra attribut, så de förblir som de är.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr kunde inte läsa {countText} objekt, så det förblir som det är.} other {Cmdr kunde inte läsa {countText} objekt, så de förblir som de är.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Några av objekten har en åtkomstlista, som Cmdr lämnar orörd.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Några av objekten är låsta av systemet, och bara en administratör kan låsa upp dem.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Läser attributen…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "Enhetens format sparar inga behörigheter, så det finns inget att ändra här.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Den här delade mappen är ansluten via macOS. Anslut till servern i Cmdr för att ändra attribut här.} windows {Den här delade mappen är ansluten via Windows. Anslut till servern i Cmdr för att ändra attribut här.} other {Den här delade mappen är ansluten via systemet. Anslut till servern i Cmdr för att ändra attribut här.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Enheten är skrivskyddad, så inget här kan ändras.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr vet inte hur den här enhetens format sparar attribut, så Cmdr låter dem vara som de är.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Det går inte att ändra attribut här.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Alla markerade objekt är länkar, och Cmdr ändrar aldrig en länk eller det den pekar på.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Det tog för lång tid att läsa objekten. Försök igen med färre objekt eller kontrollera anslutningen.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Enheten är inte längre tillgänglig.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr kunde inte läsa objektens attribut. Försök igen.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "Mappen ändras fortfarande. Försök igen om en stund.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Markera först objekten du vill ändra.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Ändra",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

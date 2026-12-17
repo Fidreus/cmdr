@@ -826,6 +826,10 @@
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
   },
+  "menu.file.changeAttributes": "Wijzig kenmerken…",
+  "@menu.file.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
   "menu.file.synchronizeFolders": "Synchroniseer mappen…",
   "@menu.file.synchronizeFolders": {
     "sourceHash": "6afcd31"

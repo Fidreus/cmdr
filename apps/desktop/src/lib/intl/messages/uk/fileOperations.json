@@ -516,13 +516,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Скопіювати} move {Перемістити} compress {Створити архів} delete {Видалити} other {Перемістити в Кошик}}} other {{verb, select, copy {Скопіювати} move {Перемістити} compress {Створити архів} delete {Видалити} other {Перемістити в Смітник}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Скопіювати} move {Перемістити} compress {Створити архів} delete {Видалити} attributes {Змінити атрибути} other {Перемістити в Кошик}}} other {{verb, select, copy {Скопіювати} move {Перемістити} compress {Створити архів} delete {Видалити} attributes {Змінити атрибути} other {Перемістити в Смітник}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Скопіювати {phrase}} move {Перемістити {phrase}} compress {Стиснути {phrase}} delete {Видалити {phrase}} other {Перемістити {phrase} у Кошик}}} other {{verb, select, copy {Скопіювати {phrase}} move {Перемістити {phrase}} compress {Стиснути {phrase}} delete {Видалити {phrase}} other {Перемістити {phrase} у Смітник}}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Скопіювати {phrase}} move {Перемістити {phrase}} compress {Стиснути {phrase}} delete {Видалити {phrase}} attributes {Змінити атрибути: {phrase}} other {Перемістити {phrase} у Кошик}}} other {{verb, select, copy {Скопіювати {phrase}} move {Перемістити {phrase}} compress {Стиснути {phrase}} delete {Видалити {phrase}} attributes {Змінити атрибути: {phrase}} other {Перемістити {phrase} у Смітник}}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {файл} few {файли} many {файлів} other {файлу}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -564,6 +564,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {елемент} few {елементи} many {елементів} other {елемента}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {папка} few {папки} many {папок} other {папки}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -579,6 +583,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Перевірка перед синхронізацією…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Підрахунок елементів для зміни…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Перевірка перед архівуванням…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -612,6 +620,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Під час зміни атрибутів відкат недоступний. Кнопка «Скасувати» зупиняє зміну перед наступним елементом і залишає те, що вже змінено. Відмінити зміну можна пізніше в журналі операцій.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Для цієї операції відкат недоступний.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -640,6 +652,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Повернення старих атрибутів} one {Повернення старих атрибутів {countText} елемента} few {Повернення старих атрибутів {countText} елементів} many {Повернення старих атрибутів {countText} елементів} other {Повернення старих атрибутів {countText} елемента}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Повернення старих назв} =1 {Повернення старої назви} one {Повернення старих назв {countText} файлу} few {Повернення старих назв {countText} файлів} many {Повернення старих назв {countText} файлів} other {Повернення старих назв {countText} файлу}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -648,13 +664,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Кошик скасовано} other {Скасовано}}} other {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Смітник скасовано} other {Скасовано}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Кошик скасовано} attributes {Зміну атрибутів скасовано} other {Скасовано}}} other {{type, select, copy {Копіювання скасовано} move {Переміщення скасовано} compress {Архівування скасовано} delete {Видалення скасовано} sync {Синхронізацію скасовано} trash {Переміщення в Смітник скасовано} attributes {Зміну атрибутів скасовано} other {Скасовано}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Кошик. Файли, які вже переміщено, лишаються в Кошику, а решта там, де й були.} other {Ви скасували цю операцію.}}} other {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Смітник. Файли, які вже переміщено, лишаються в Смітнику, а решта там, де й були.} other {Ви скасували цю операцію.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Кошик. Файли, які вже переміщено, лишаються в Кошику, а решта там, де й були.} attributes {Ви скасували цю зміну. Елементи, які вже змінено, зберігають нові атрибути, а решта лишаються такими, як були.} other {Ви скасували цю операцію.}}} other {{type, select, copy {Ви скасували це копіювання. Файли, які вже скопійовано, лишаються там, де є.} move {Ви скасували це переміщення. Файли, які вже переміщено, лишаються там, куди потрапили.} compress {Ви скасували це архівування.} delete {Ви скасували це видалення. Файли, які вже видалено, зникли, а решта на місці.} sync {Ви скасували цю синхронізацію. Зміни, які вже внесено, лишаються як є.} trash {Ви скасували це переміщення в Смітник. Файли, які вже переміщено, лишаються в Смітнику, а решта там, де й були.} attributes {Ви скасували цю зміну. Елементи, які вже змінено, зберігають нові атрибути, а решта лишаються такими, як були.} other {Ви скасували цю операцію.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Скасування… (очищення)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -752,9 +768,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Кошик} one {Переміщено в Кошик {countText} файл} few {Переміщено в Кошик {countText} файли} many {Переміщено в Кошик {countText} файлів} other {Переміщено в Кошик {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} other {Готово}}} other {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Смітник} one {Переміщено в Смітник {countText} файл} few {Переміщено в Смітник {countText} файли} many {Переміщено в Смітник {countText} файлів} other {Переміщено в Смітник {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} other {Готово}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Кошик} one {Переміщено в Кошик {countText} файл} few {Переміщено в Кошик {countText} файли} many {Переміщено в Кошик {countText} файлів} other {Переміщено в Кошик {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} attributes {{count, plural, =0 {Нічого не змінено} one {Змінено атрибути {countText} елемента} few {Змінено атрибути {countText} елементів} many {Змінено атрибути {countText} елементів} other {Змінено атрибути {countText} елемента}}} other {Готово}}} other {{type, select, copy {{count, plural, =0 {Нічого не скопійовано} one {Скопійовано {countText} файл} few {Скопійовано {countText} файли} many {Скопійовано {countText} файлів} other {Скопійовано {countText} файлу}}} move {{count, plural, =0 {Нічого не переміщено} one {Переміщено {countText} файл} few {Переміщено {countText} файли} many {Переміщено {countText} файлів} other {Переміщено {countText} файлу}}} delete {{count, plural, =0 {Нічого не видалено} one {Видалено {countText} файл} few {Видалено {countText} файли} many {Видалено {countText} файлів} other {Видалено {countText} файлу}}} trash {{count, plural, =0 {Нічого не переміщено в Смітник} one {Переміщено в Смітник {countText} файл} few {Переміщено в Смітник {countText} файли} many {Переміщено в Смітник {countText} файлів} other {Переміщено в Смітник {countText} файлу}}} compress {{count, plural, =0 {Нічого не заархівовано} one {Заархівовано {countText} файл} few {Заархівовано {countText} файли} many {Заархівовано {countText} файлів} other {Заархівовано {countText} файлу}}} sync {{count, plural, =0 {Нічого не синхронізовано} one {Синхронізовано {countText} файл} few {Синхронізовано {countText} файли} many {Синхронізовано {countText} файлів} other {Синхронізовано {countText} файлу}}} attributes {{count, plural, =0 {Нічого не змінено} one {Змінено атрибути {countText} елемента} few {Змінено атрибути {countText} елементів} many {Змінено атрибути {countText} елементів} other {Змінено атрибути {countText} елемента}}} other {Готово}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> за {duration}, у середньому <rate></rate>/с",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -800,9 +816,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} other {Переміщення в Кошик}}…} other {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} other {Переміщення в Смітник}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} attributes {Зміна атрибутів} other {Переміщення в Кошик}}…} other {{gerund, select, copy {Копіювання} move {Переміщення} compress {Архівування} delete {Видалення} sync {Синхронізація} attributes {Зміна атрибутів} other {Переміщення в Смітник}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Сканування",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1201,6 +1217,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Елементам буде повернуто атрибути, які вони мали раніше. Cmdr пропускає кожен елемент, атрибути якого відтоді змінилися, тож деякі елементи можуть залишитися з теперішніми атрибутами.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Залишити як є",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1240,6 +1260,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Вибраним файлам буде повернуто теги, які вони мали раніше. Cmdr пропускає кожен файл, теги якого відтоді змінилися, тож деякі файли можуть залишитися з теперішніми тегами.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Вибраним елементам буде повернуто атрибути, які вони мали раніше. Cmdr пропускає кожен елемент, атрибути якого відтоді змінилися, тож деякі елементи можуть залишитися з теперішніми атрибутами.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, =1 {Видалено елемент, який записав Cmdr.} one {Видалено все, що записав Cmdr: {countText} елемент.} few {Видалено все, що записав Cmdr: {countText} елементи.} many {Видалено все, що записав Cmdr: {countText} елементів.} other {Видалено все, що записав Cmdr: {countText} елемента.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1596,5 +1620,301 @@
   "fileOperations.transferTree.state.failed": "Не завершено",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Нічого не змінено.} one {Змінено атрибути {countText} елемента.} few {Змінено атрибути {countText} елементів.} many {Змінено атрибути {countText} елементів.} other {Змінено атрибути {countText} елемента.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} елемент належить не вам, тож лишився без змін.} few {{countText} елементи належать не вам, тож лишилися без змін.} many {{countText} елементів належать не вам, тож лишилися без змін.} other {{countText} елемента належать не вам, тож лишилися без змін.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} замкнений елемент лишився без змін.} few {{countText} замкнені елементи лишилися без змін.} many {{countText} замкнених елементів лишилися без змін.} other {{countText} замкненого елемента лишилися без змін.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr не дозволено змінити {countText} елемент.} few {Cmdr не дозволено змінити {countText} елементи.} many {Cmdr не дозволено змінити {countText} елементів.} other {Cmdr не дозволено змінити {countText} елемента.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} елемент лежить на диску, доступному лише для читання, тож лишився без змін.} few {{countText} елементи лежать на диску, доступному лише для читання, тож лишилися без змін.} many {{countText} елементів лежать на диску, доступному лише для читання, тож лишилися без змін.} other {{countText} елемента лежать на диску, доступному лише для читання, тож лишилися без змін.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} елемент лежить на диску, де такі зміни неможливі.} few {{countText} елементи лежать на диску, де такі зміни неможливі.} many {{countText} елементів лежать на диску, де такі зміни неможливі.} other {{countText} елемента лежать на диску, де такі зміни неможливі.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Пропущено {countText} посилання: Cmdr ніколи не змінює посилань і не переходить за ними.} few {Пропущено {countText} посилання: Cmdr ніколи не змінює посилань і не переходить за ними.} many {Пропущено {countText} посилань: Cmdr ніколи не змінює посилань і не переходить за ними.} other {Пропущено {countText} посилання: Cmdr ніколи не змінює посилань і не переходить за ними.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Cmdr не заходив у {countText} папку, де змонтовано інший диск.} few {Cmdr не заходив у {countText} папки, де змонтовано інші диски.} many {Cmdr не заходив у {countText} папок, де змонтовано інші диски.} other {Cmdr не заходив у {countText} папки, де змонтовано інші диски.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {Не вдалося зазирнути в {countText} папку, тож її вміст лишився без змін.} few {Не вдалося зазирнути в {countText} папки, тож їхній вміст лишився без змін.} many {Не вдалося зазирнути в {countText} папок, тож їхній вміст лишився без змін.} other {Не вдалося зазирнути в {countText} папки, тож їхній вміст лишився без змін.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} елемент перемістили або замінили, перш ніж Cmdr до нього дійшов.} few {{countText} елементи перемістили або замінили, перш ніж Cmdr до них дійшов.} many {{countText} елементів перемістили або замінили, перш ніж Cmdr до них дійшов.} other {{countText} елемента перемістили або замінили, перш ніж Cmdr до них дійшов.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} елемент змінено, але його диск залишив деякі параметри без змін.} few {{countText} елементи змінено, але їхній диск залишив деякі параметри без змін.} many {{countText} елементів змінено, але їхній диск залишив деякі параметри без змін.} other {{countText} елемента змінено, але їхній диск залишив деякі параметри без змін.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} елемент лишився без змін з іншої причини.} few {{countText} елементи лишилися без змін з іншої причини.} many {{countText} елементів лишилися без змін з іншої причини.} other {{countText} елемента лишилися без змін з іншої причини.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Відмінити",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Повернення атрибутів…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Повернуто атрибути {countText} елемента.} few {Повернуто атрибути {countText} елементів.} many {Повернуто атрибути {countText} елементів.} other {Повернуто атрибути {countText} елемента.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} елемент відтоді змінився, тож Cmdr залишив його як є.} few {{countText} елементи відтоді змінилися, тож Cmdr залишив їх як є.} many {{countText} елементів відтоді змінилися, тож Cmdr залишив їх як є.} other {{countText} елемента відтоді змінилися, тож Cmdr залишив їх як є.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Повертати вже нічого.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Змінити атрибути",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {файл} few {файли} many {файлів} other {файлу}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {папка} few {папки} many {папок} other {папки}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {файл} few {файли} many {файлів} other {файлу}} і {foldersText} {folders, plural, one {папка} few {папки} many {папок} other {папки}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Власник: {owner} · Група: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "різні",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "невідомо",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Привілеї",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Читання",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Запис",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Виконання",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Власник",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Група",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Інші",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame; the colon form reads the same in Ukrainian («Власник: Читання»)."
+  },
+  "fileOperations.attributes.octal": "Вісімковий код",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "Спеціальні біти",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod bit name kept in Latin, as Ukrainian Unix docs and Dolphin's permission dialogs leave setuid untranslated."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod bit name kept in Latin, as Ukrainian Unix docs leave setgid untranslated."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod bit name kept in Latin beside Setuid and Setgid (Ukrainian docs say «sticky-біт»); the pile has no Ukrainian UI label for it."
+  },
+  "fileOperations.attributes.flags": "Прапорці",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Замкнено",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Прихований",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Атрибути",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Тільки читання",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "Системний",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "Архівний",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "«Тільки читання» стосується тільки файлів, а вибрано лише папки.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "«Тільки читання» зміниться тільки для файлів. Папки збережуть свій стан.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Також змінити вміст",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Які елементи всередині змінити",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Файли",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Папки",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Усе",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Встановлювати «Виконання» лише для папок і файлів, у яких воно вже є",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Якщо власник папки не має привілеїв «Читання» і «Виконання», ви втратите доступ до її вмісту. Відмінити зміну можна в журналі операцій.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Це змінить усі елементи у вашій домашній папці.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Це змінить усі елементи в папці, що містить вашу домашню папку.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} посилання лишається без змін: Cmdr ніколи не змінює посилання й те, на що воно вказує.} few {{countText} посилання лишаються без змін: Cmdr ніколи не змінює посилання й те, на що воно вказує.} many {{countText} посилань лишаються без змін: Cmdr ніколи не змінює посилання й те, на що воно вказує.} other {{countText} посилання лишаються без змін: Cmdr ніколи не змінює посилання й те, на що воно вказує.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} елемент лежить на диску, де Cmdr не може змінювати атрибути, тож він лишається без змін.} few {{countText} елементи лежать на диску, де Cmdr не може змінювати атрибути, тож вони лишаються без змін.} many {{countText} елементів лежать на диску, де Cmdr не може змінювати атрибути, тож вони лишаються без змін.} other {{countText} елемента лежать на диску, де Cmdr не може змінювати атрибути, тож вони лишаються без змін.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr не вдалося прочитати {countText} елемент, тож він лишається без змін.} few {Cmdr не вдалося прочитати {countText} елементи, тож вони лишаються без змін.} many {Cmdr не вдалося прочитати {countText} елементів, тож вони лишаються без змін.} other {Cmdr не вдалося прочитати {countText} елемента, тож вони лишаються без змін.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Деякі з цих елементів мають список доступу, який Cmdr залишає як є.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Деякі з цих елементів замкнула система, і відімкнути їх може лише адміністратор.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Читання атрибутів…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "Формат цього диска не зберігає привілеїв, тож тут нічого змінювати.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Цю спільну папку підʼєднано через macOS. Щоб змінювати тут атрибути, підʼєднайтеся до сервера в Cmdr.} windows {Цю спільну папку підʼєднано через Windows. Щоб змінювати тут атрибути, підʼєднайтеся до сервера в Cmdr.} other {Цю спільну папку підʼєднано через систему. Щоб змінювати тут атрибути, підʼєднайтеся до сервера в Cmdr.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Цей диск доступний лише для читання, тож тут нічого не можна змінити.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr не знає, як формат цього диска зберігає атрибути, тож залишає їх як є.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Тут атрибути змінити неможливо.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Тут лише посилання, а Cmdr ніколи не змінює посилання й те, на що воно вказує.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Читання цих елементів тривало надто довго. Виберіть менше елементів і спробуйте ще раз або перевірте підʼєднання.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Цей диск більше недоступний.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr не вдалося прочитати атрибути цих елементів. Спробуйте ще раз.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "Вміст папки ще змінюється. Спробуйте ще раз за мить.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Спершу виберіть елементи, які треба змінити.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Змінити",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

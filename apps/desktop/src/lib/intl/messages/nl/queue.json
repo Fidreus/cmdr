@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} delete {Bezig met verwijderen} trash {Naar prullenbak verplaatsen} rename {Bezig met naam wijzigen} create_folder {Bezig met map aanmaken} create_file {Bezig met bestand aanmaken} archive_edit {Bezig met archief bewerken} compress {Bezig met comprimeren} sync {Bezig met synchroniseren} tag {Bezig met tags wijzigen} other {Bezig}}} other {{type, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} delete {Bezig met verwijderen} trash {Naar prullenmand verplaatsen} rename {Bezig met naam wijzigen} create_folder {Bezig met map aanmaken} create_file {Bezig met bestand aanmaken} archive_edit {Bezig met archief bewerken} compress {Bezig met comprimeren} sync {Bezig met synchroniseren} tag {Bezig met tags wijzigen} other {Bezig}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} delete {Bezig met verwijderen} trash {Naar prullenbak verplaatsen} rename {Bezig met naam wijzigen} create_folder {Bezig met map aanmaken} create_file {Bezig met bestand aanmaken} archive_edit {Bezig met archief bewerken} compress {Bezig met comprimeren} sync {Bezig met synchroniseren} tag {Bezig met tags wijzigen} attributes {Bezig met kenmerken wijzigen} other {Bezig}}} other {{type, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} delete {Bezig met verwijderen} trash {Naar prullenmand verplaatsen} rename {Bezig met naam wijzigen} create_folder {Bezig met map aanmaken} create_file {Bezig met bestand aanmaken} archive_edit {Bezig met archief bewerken} compress {Bezig met comprimeren} sync {Bezig met synchroniseren} tag {Bezig met tags wijzigen} attributes {Bezig met kenmerken wijzigen} other {Bezig}}}}",
   "@queue.row.label": {
-    "sourceHash": "341c9d3"
+    "sourceHash": "60bc6c4"
   },
   "queue.row.reversalMovingBack": "Bezig met bestanden terugzetten",
   "@queue.row.reversalMovingBack": {
@@ -34,6 +34,10 @@
   "queue.row.reversalRestoringTags": "Bezig met oude tags terugzetten",
   "@queue.row.reversalRestoringTags": {
     "sourceHash": "1b063e8"
+  },
+  "queue.row.reversalRestoringAttributes": "Bezig met oude kenmerken terugzetten",
+  "@queue.row.reversalRestoringAttributes": {
+    "sourceHash": "7dcf677"
   },
   "queue.row.reversalInFolder": "in {folder}",
   "@queue.row.reversalInFolder": {
@@ -161,9 +165,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Kopiëren niet voltooid} move {Verplaatsen niet voltooid} delete {Verwijderen niet voltooid} trash {Verplaatsen naar prullenbak niet voltooid} rename {Naam wijzigen niet voltooid} create_folder {Map aanmaken niet voltooid} create_file {Bestand aanmaken niet voltooid} archive_edit {Archief bewerken niet voltooid} sync {Synchroniseren niet voltooid} other {Niet voltooid}}} other {{type, select, copy {Kopiëren niet voltooid} move {Verplaatsen niet voltooid} delete {Verwijderen niet voltooid} trash {Naar prullenmand verplaatsen niet voltooid} rename {Naam wijzigen niet voltooid} create_folder {Map aanmaken niet voltooid} create_file {Bestand aanmaken niet voltooid} archive_edit {Archief bewerken niet voltooid} sync {Synchroniseren niet voltooid} other {Niet voltooid}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Kopiëren niet voltooid} move {Verplaatsen niet voltooid} delete {Verwijderen niet voltooid} trash {Verplaatsen naar prullenbak niet voltooid} rename {Naam wijzigen niet voltooid} create_folder {Map aanmaken niet voltooid} create_file {Bestand aanmaken niet voltooid} archive_edit {Archief bewerken niet voltooid} sync {Synchroniseren niet voltooid} attributes {Kenmerken wijzigen niet voltooid} other {Niet voltooid}}} other {{type, select, copy {Kopiëren niet voltooid} move {Verplaatsen niet voltooid} delete {Verwijderen niet voltooid} trash {Naar prullenmand verplaatsen niet voltooid} rename {Naam wijzigen niet voltooid} create_folder {Map aanmaken niet voltooid} create_file {Bestand aanmaken niet voltooid} archive_edit {Archief bewerken niet voltooid} sync {Synchroniseren niet voltooid} attributes {Kenmerken wijzigen niet voltooid} other {Niet voltooid}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "4f14c9f"
+    "sourceHash": "d43d894"
   },
   "queue.failureToast.action": "Toon in de bewerkingenwachtrij",
   "@queue.failureToast.action": {

@@ -517,13 +517,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} other {Přesunout do koše}}} other {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} other {Přesunout do koše}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} attributes {Změnit atributy} other {Přesunout do koše}}} other {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} attributes {Změnit atributy} other {Přesunout do koše}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopírovat {phrase}} move {Přesunout {phrase}} compress {Komprimovat {phrase}} delete {Smazat {phrase}} other {Přesunout {phrase} do koše}}} other {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} other {Přesunout do koše}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopírovat {phrase}} move {Přesunout {phrase}} compress {Komprimovat {phrase}} delete {Smazat {phrase}} attributes {Změnit atributy pro {phrase}} other {Přesunout {phrase} do koše}}} other {{verb, select, copy {Kopírovat} move {Přesunout} compress {Komprimovat} delete {Smazat} attributes {Změnit atributy pro} other {Přesunout do koše}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {soubor} few {soubory} many {souboru} other {souborů}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -565,6 +565,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {položka} few {položky} many {položky} other {položek}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {složka} few {složky} many {složky} other {složek}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -580,6 +584,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Kontrola před synchronizací…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Počítání položek ke změně…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Kontrola před komprimováním…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -613,6 +621,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Během změny atributů nejde vrátit změny. Zrušit zastaví před další položkou a ponechá, co se už změnilo. Změnu můžete odvolat z historie operací.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "U této operace nejde vrátit změny.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -641,6 +653,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Vracení původních atributů} one {Vracení původních atributů u {countText} položky} few {Vracení původních atributů u {countText} položek} many {Vracení původních atributů u {countText} položky} other {Vracení původních atributů u {countText} položek}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Vracení původních názvů} one {Vracení původního názvu} few {Vracení {countText} původních názvů} many {Vracení {countText} původního názvu} other {Vracení {countText} původních názvů}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -649,13 +665,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} other {Zrušeno}}} other {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} other {Zrušeno}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} attributes {Změna atributů zrušena} other {Zrušeno}}} other {{type, select, copy {Kopírování zrušeno} move {Přesun zrušen} compress {Komprimování zrušeno} delete {Mazání zrušeno} sync {Synchronizace zrušena} trash {Přesun do koše zrušen} attributes {Změna atributů zrušena} other {Zrušeno}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}} other {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} other {Operace je zrušená.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} attributes {Změna atributů je zrušená. Položky, které se už změnily, si ponechají nové atributy, a zbytek zůstává, jak byl.} other {Operace je zrušená.}}} other {{type, select, copy {Kopírování je zrušené. Soubory, které se už zkopírovaly, zůstávají, kde jsou.} move {Přesun je zrušený. Soubory, které se už přesunuly, zůstávají tam, kam se dostaly.} compress {Komprimování je zrušené.} delete {Mazání je zrušené. Soubory, které se už smazaly, jsou pryč, a zbytek je pořád na místě.} sync {Synchronizace je zrušená. Změny, které už proběhly, zůstávají, jak jsou.} trash {Přesun do koše je zrušený. Soubory, které se už přesunuly, zůstávají v koši, a zbytek je tam, kde byl.} attributes {Změna atributů je zrušená. Položky, které se už změnily, si ponechají nové atributy, a zbytek zůstává, jak byl.} other {Operace je zrušená.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Rušení… (uklidí se rozpracované soubory)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -753,9 +769,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} other {Hotovo}}} other {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} other {Hotovo}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} attributes {{count, plural, =0 {Nic se nezměnilo} one {Změněny atributy u {countText} položky} few {Změněny atributy u {countText} položek} many {Změněny atributy u {countText} položky} other {Změněny atributy u {countText} položek}}} other {Hotovo}}} other {{type, select, copy {{count, plural, =0 {Nic se nezkopírovalo} one {Zkopírován {countText} soubor} few {Zkopírovány {countText} soubory} many {Zkopírováno {countText} souboru} other {Zkopírováno {countText} souborů}}} move {{count, plural, =0 {Nic se nepřesunulo} one {Přesunut {countText} soubor} few {Přesunuty {countText} soubory} many {Přesunuto {countText} souboru} other {Přesunuto {countText} souborů}}} delete {{count, plural, =0 {Nic se nesmazalo} one {Smazán {countText} soubor} few {Smazány {countText} soubory} many {Smazáno {countText} souboru} other {Smazáno {countText} souborů}}} trash {{count, plural, =0 {Nic se nepřesunulo do koše} one {Do koše přesunut {countText} soubor} few {Do koše přesunuty {countText} soubory} many {Do koše přesunuto {countText} souboru} other {Do koše přesunuto {countText} souborů}}} compress {{count, plural, =0 {Nic se nezkomprimovalo} one {Zkomprimován {countText} soubor} few {Zkomprimovány {countText} soubory} many {Zkomprimováno {countText} souboru} other {Zkomprimováno {countText} souborů}}} sync {{count, plural, =0 {Nic se nesynchronizovalo} one {Synchronizován {countText} soubor} few {Synchronizovány {countText} soubory} many {Synchronizováno {countText} souboru} other {Synchronizováno {countText} souborů}}} attributes {{count, plural, =0 {Nic se nezměnilo} one {Změněny atributy u {countText} položky} few {Změněny atributy u {countText} položek} many {Změněny atributy u {countText} položky} other {Změněny atributy u {countText} položek}}} other {Hotovo}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> za {duration}, průměrně <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -801,9 +817,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} other {Přesouvání do koše}}…} other {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} other {Přesouvání do koše}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} attributes {Změna atributů} other {Přesouvání do koše}}…} other {{gerund, select, copy {Kopírování} move {Přesouvání} compress {Komprimování} delete {Mazání} sync {Synchronizace} attributes {Změna atributů} other {Přesouvání do koše}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Prohledávání",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1202,6 +1218,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Tímto se položkám vrátí atributy, které měly dřív. Cmdr přeskočí každou položku, jejíž atributy se od té doby změnily, takže pár položek si může ponechat současné atributy.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Nechat beze změny",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1241,6 +1261,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Tímto se vybraným souborům vrátí značky, které měly dřív. Cmdr přeskočí každý soubor, jehož značky se od té doby změnily, takže pár souborů si může ponechat současné značky.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Tímto se vybraným položkám vrátí atributy, které měly dřív. Cmdr přeskočí každou položku, jejíž atributy se od té doby změnily, takže pár položek si může ponechat současné atributy.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Položka, kterou Cmdr zapsal, byla odstraněna.} few {Všechny {countText} položky, které Cmdr zapsal, byly odstraněny.} many {Všech {countText} položky, které Cmdr zapsal, bylo odstraněno.} other {Všech {countText} položek, které Cmdr zapsal, bylo odstraněno.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1597,5 +1621,301 @@
   "fileOperations.transferTree.state.failed": "Nedokončeno",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Nic se nezměnilo.} one {Změněny atributy u {countText} položky.} few {Změněny atributy u {countText} položek.} many {Změněny atributy u {countText} položky.} other {Změněny atributy u {countText} položek.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} položku nevlastníte, takže zůstala beze změny.} few {{countText} položky nevlastníte, takže zůstaly beze změny.} many {{countText} položky nevlastníte, takže zůstaly beze změny.} other {{countText} položek nevlastníte, takže zůstaly beze změny.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} zamčená položka zůstala beze změny.} few {{countText} zamčené položky zůstaly beze změny.} many {{countText} zamčené položky zůstalo beze změny.} other {{countText} zamčených položek zůstalo beze změny.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr neměl povoleno změnit {countText} položku.} few {Cmdr neměl povoleno změnit {countText} položky.} many {Cmdr neměl povoleno změnit {countText} položky.} other {Cmdr neměl povoleno změnit {countText} položek.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} položka je na disku jen ke čtení a zůstala beze změny.} few {{countText} položky jsou na disku jen ke čtení a zůstaly beze změny.} many {{countText} položky je na disku jen ke čtení a zůstalo beze změny.} other {{countText} položek je na disku jen ke čtení a zůstalo beze změny.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} položka je na disku, kde nic takového změnit nejde.} few {{countText} položky jsou na disku, kde nic takového změnit nejde.} many {{countText} položky je na disku, kde nic takového změnit nejde.} other {{countText} položek je na disku, kde nic takového změnit nejde.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Přeskočen {countText} odkaz: Cmdr odkazy nikdy nemění ani nesleduje.} few {Přeskočeny {countText} odkazy: Cmdr odkazy nikdy nemění ani nesleduje.} many {Přeskočeno {countText} odkazu: Cmdr odkazy nikdy nemění ani nesleduje.} other {Přeskočeno {countText} odkazů: Cmdr odkazy nikdy nemění ani nesleduje.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Cmdr nevstoupil do {countText} složky, ve které je připojený jiný disk.} few {Cmdr nevstoupil do {countText} složek, ve kterých je připojený jiný disk.} many {Cmdr nevstoupil do {countText} složky, ve které je připojený jiný disk.} other {Cmdr nevstoupil do {countText} složek, ve kterých je připojený jiný disk.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {Do {countText} složky se nepodařilo nahlédnout, takže její obsah zůstal beze změny.} few {Do {countText} složek se nepodařilo nahlédnout, takže jejich obsah zůstal beze změny.} many {Do {countText} složky se nepodařilo nahlédnout, takže její obsah zůstal beze změny.} other {Do {countText} složek se nepodařilo nahlédnout, takže jejich obsah zůstal beze změny.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} položka se přesunula nebo byla nahrazena dřív, než se k ní Cmdr dostal.} few {{countText} položky se přesunuly nebo byly nahrazeny dřív, než se k nim Cmdr dostal.} many {{countText} položky se přesunulo nebo bylo nahrazeno dřív, než se k nim Cmdr dostal.} other {{countText} položek se přesunulo nebo bylo nahrazeno dřív, než se k nim Cmdr dostal.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} položka se změnila, ale její disk některá nastavení ponechal beze změny.} few {{countText} položky se změnily, ale jejich disk některá nastavení ponechal beze změny.} many {{countText} položky se změnilo, ale jejich disk některá nastavení ponechal beze změny.} other {{countText} položek se změnilo, ale jejich disk některá nastavení ponechal beze změny.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} položka zůstala beze změny z jiného důvodu.} few {{countText} položky zůstaly beze změny z jiného důvodu.} many {{countText} položky zůstalo beze změny z jiného důvodu.} other {{countText} položek zůstalo beze změny z jiného důvodu.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Odvolat",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Vracení atributů zpět…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Atributy vráceny zpět u {countText} položky.} few {Atributy vráceny zpět u {countText} položek.} many {Atributy vráceny zpět u {countText} položky.} other {Atributy vráceny zpět u {countText} položek.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} položka se mezitím změnila, takže ji Cmdr nechal beze změny.} few {{countText} položky se mezitím změnily, takže je Cmdr nechal beze změny.} many {{countText} položky se mezitím změnilo, takže je Cmdr nechal beze změny.} other {{countText} položek se mezitím změnilo, takže je Cmdr nechal beze změny.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Už není co vrátit zpět.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Změnit atributy",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {soubor} few {soubory} many {souboru} other {souborů}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {složka} few {složky} many {složky} other {složek}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {soubor} few {soubory} many {souboru} other {souborů}} a {foldersText} {folders, plural, one {složka} few {složky} many {složky} other {složek}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Vlastník: {owner} · Skupina: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "různé",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "neznámo",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Oprávnění",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Čtení",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Zápis",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Spouštění",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Vlastník",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Skupina",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Ostatní",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: the row and column headings are translated keys, and Czech joins them with the same colon (Dolphin cs: Uživatel: %1 | Skupina: %2)."
+  },
+  "fileOperations.attributes.octal": "Osmičkově",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "Speciální bity",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "The chmod bit's technical name, kept as is in Czech tools (Double Commander cs keeps the special bits' names untranslated)."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "The chmod bit's technical name, kept as is in Czech tools (Double Commander cs keeps the special bits' names untranslated)."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "The chmod sticky bit's technical name; Double Commander cs keeps it as Sticky (TFRMATTRIBUTESEDIT.CBSTICKY)."
+  },
+  "fileOperations.attributes.flags": "Příznaky",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Zamčeno",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Skryté",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Atributy",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Jen pro čtení",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "Systémové",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "Archivní",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "Atribut „Jen pro čtení“ platí jen pro soubory a vybrané jsou pouze složky.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "Atribut „Jen pro čtení“ se změní jen u souborů. Složky si ponechají svůj.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Změnit i to, co je uvnitř",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Které položky uvnitř",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Soubory",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Složky",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Obojí",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Nastavit „Spouštění“ jen u složek a souborů, které ho už mají",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Složka bez „Čtení“ a „Spouštění“ pro vlastníka vám zablokuje přístup k tomu, co je uvnitř. Změnu můžete odvolat z historie operací.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Tímto se změní všechny položky ve vaší domovské složce.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Tímto se změní všechny položky ve složce, ve které je vaše domovská složka.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} odkaz zůstane beze změny: Cmdr nikdy nemění odkaz ani to, na co odkazuje.} few {{countText} odkazy zůstanou beze změny: Cmdr nikdy nemění odkaz ani to, na co odkazuje.} many {{countText} odkazu zůstane beze změny: Cmdr nikdy nemění odkaz ani to, na co odkazuje.} other {{countText} odkazů zůstane beze změny: Cmdr nikdy nemění odkaz ani to, na co odkazuje.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} položka je na disku, kde Cmdr nemůže měnit atributy, takže zůstane beze změny.} few {{countText} položky jsou na disku, kde Cmdr nemůže měnit atributy, takže zůstanou beze změny.} many {{countText} položky je na disku, kde Cmdr nemůže měnit atributy, takže zůstane beze změny.} other {{countText} položek je na disku, kde Cmdr nemůže měnit atributy, takže zůstane beze změny.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr nemohl přečíst {countText} položku, takže zůstane beze změny.} few {Cmdr nemohl přečíst {countText} položky, takže zůstanou beze změny.} many {Cmdr nemohl přečíst {countText} položky, takže zůstanou beze změny.} other {Cmdr nemohl přečíst {countText} položek, takže zůstanou beze změny.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Některé z těchto položek mají seznam řízení přístupu, který Cmdr nechává beze změny.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Některé z těchto položek zamkl systém a odemknout je může jen správce.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Načítají se atributy…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "Formát tohoto disku oprávnění neukládá, takže tu není co měnit.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Tato sdílená složka je připojená přes macOS. Chcete-li tu měnit atributy, připojte se k serveru v Cmdru.} windows {Tato sdílená složka je připojená přes systém Windows. Chcete-li tu měnit atributy, připojte se k serveru v Cmdru.} other {Tato sdílená složka je připojená přes systém. Chcete-li tu měnit atributy, připojte se k serveru v Cmdru.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Tento disk je jen ke čtení, takže se tu nic změnit nemůže.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr neví, jak formát tohoto disku ukládá atributy, takže je nechává beze změny.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Atributy tu změnit nejde.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Všechno jsou to odkazy a Cmdr nikdy nemění odkaz ani to, na co odkazuje.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Načítání těchto položek trvalo příliš dlouho. Zkuste to znovu s méně položkami, nebo zkontrolujte připojení.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Tento disk už není k dispozici.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr nemohl načíst atributy těchto položek. Zkuste to znovu.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "Složka se pořád mění. Zkuste to za chvíli znovu.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Nejdřív vyberte položky, které chcete změnit.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Změnit",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

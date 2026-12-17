@@ -518,13 +518,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopieren} move {Bewegen} compress {Komprimieren} delete {Löschen} other {In den Papierkorb bewegen}}} other {{verb, select, copy {Kopieren} move {Bewegen} compress {Komprimieren} delete {Löschen} other {In den Papierkorb bewegen}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopieren} move {Bewegen} compress {Komprimieren} delete {Löschen} attributes {Attribute ändern} other {In den Papierkorb bewegen}}} other {{verb, select, copy {Kopieren} move {Bewegen} compress {Komprimieren} delete {Löschen} attributes {Attribute ändern} other {In den Papierkorb bewegen}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {{phrase} kopieren} move {{phrase} bewegen} compress {{phrase} komprimieren} delete {{phrase} löschen} other {{phrase} in den Papierkorb bewegen}}} other {{phrase} {verb, select, copy {kopieren} move {bewegen} compress {komprimieren} delete {löschen} other {in den Papierkorb bewegen}}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {{phrase} kopieren} move {{phrase} bewegen} compress {{phrase} komprimieren} delete {{phrase} löschen} attributes {Attribute für {phrase} ändern} other {{phrase} in den Papierkorb bewegen}}} other {{verb, select, copy {{phrase} kopieren} move {{phrase} bewegen} compress {{phrase} komprimieren} delete {{phrase} löschen} attributes {Attribute für {phrase} ändern} other {{phrase} in den Papierkorb bewegen}}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {Datei} other {Dateien}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -566,6 +566,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {Objekt} other {Objekte}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {Ordner} other {Ordner}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -581,6 +585,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Prüfung vor dem Synchronisieren …",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Zu ändernde Objekte werden gezählt …",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Prüfung vor dem Komprimieren …",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -614,6 +622,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Während Attribute geändert werden, ist kein Rollback möglich. Mit Abbrechen stoppt Cmdr vor dem nächsten Objekt, und was schon geändert ist, bleibt. Du kannst die Änderung danach im Vorgangsprotokoll rückgängig machen.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Für diesen Vorgang ist kein Rollback möglich.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -642,6 +654,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Alte Attribute werden zurückgesetzt} one {Alte Attribute werden für {countText} Objekt zurückgesetzt} other {Alte Attribute werden für {countText} Objekte zurückgesetzt}} …",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Alte Namen werden zurückgegeben} one {Alter Name wird zurückgegeben} other {{countText} alte Namen werden zurückgegeben}} …",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -650,13 +666,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopieren abgebrochen} move {Bewegen abgebrochen} compress {Komprimieren abgebrochen} delete {Löschen abgebrochen} sync {Synchronisieren abgebrochen} trash {Bewegen in den Papierkorb abgebrochen} other {Abgebrochen}}} other {{type, select, copy {Kopieren abgebrochen} move {Bewegen abgebrochen} compress {Komprimieren abgebrochen} delete {Löschen abgebrochen} sync {Synchronisieren abgebrochen} trash {Bewegen in den Papierkorb abgebrochen} other {Abgebrochen}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopieren abgebrochen} move {Bewegen abgebrochen} compress {Komprimieren abgebrochen} delete {Löschen abgebrochen} sync {Synchronisieren abgebrochen} trash {Bewegen in den Papierkorb abgebrochen} attributes {Ändern der Attribute abgebrochen} other {Abgebrochen}}} other {{type, select, copy {Kopieren abgebrochen} move {Bewegen abgebrochen} compress {Komprimieren abgebrochen} delete {Löschen abgebrochen} sync {Synchronisieren abgebrochen} trash {Bewegen in den Papierkorb abgebrochen} attributes {Ändern der Attribute abgebrochen} other {Abgebrochen}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du hast das Kopieren abgebrochen. Die bisher kopierten Dateien bleiben, wo sie sind.} move {Du hast das Bewegen abgebrochen. Die bisher bewegten Dateien bleiben dort, wo sie gelandet sind.} compress {Du hast das Komprimieren abgebrochen.} delete {Du hast das Löschen abgebrochen. Die bisher gelöschten Dateien sind weg, die übrigen sind noch da.} sync {Du hast das Synchronisieren abgebrochen. Die bisherigen Änderungen bleiben, wie sie sind.} trash {Du hast das Bewegen in den Papierkorb abgebrochen. Die bisher bewegten Dateien bleiben im Papierkorb, die übrigen sind noch dort, wo sie waren.} other {Du hast diesen Vorgang abgebrochen.}}} other {{type, select, copy {Du hast das Kopieren abgebrochen. Die bisher kopierten Dateien bleiben, wo sie sind.} move {Du hast das Bewegen abgebrochen. Die bisher bewegten Dateien bleiben dort, wo sie gelandet sind.} compress {Du hast das Komprimieren abgebrochen.} delete {Du hast das Löschen abgebrochen. Die bisher gelöschten Dateien sind weg, die übrigen sind noch da.} sync {Du hast das Synchronisieren abgebrochen. Die bisherigen Änderungen bleiben, wie sie sind.} trash {Du hast das Bewegen in den Papierkorb abgebrochen. Die bisher bewegten Dateien bleiben im Papierkorb, die übrigen sind noch dort, wo sie waren.} other {Du hast diesen Vorgang abgebrochen.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Du hast das Kopieren abgebrochen. Die bisher kopierten Dateien bleiben, wo sie sind.} move {Du hast das Bewegen abgebrochen. Die bisher bewegten Dateien bleiben dort, wo sie gelandet sind.} compress {Du hast das Komprimieren abgebrochen.} delete {Du hast das Löschen abgebrochen. Die bisher gelöschten Dateien sind weg, die übrigen sind noch da.} sync {Du hast das Synchronisieren abgebrochen. Die bisherigen Änderungen bleiben, wie sie sind.} trash {Du hast das Bewegen in den Papierkorb abgebrochen. Die bisher bewegten Dateien bleiben im Papierkorb, die übrigen sind noch dort, wo sie waren.} attributes {Du hast das Ändern der Attribute abgebrochen. Die bisher geänderten Objekte behalten ihre neuen Attribute, die übrigen sind noch wie vorher.} other {Du hast diesen Vorgang abgebrochen.}}} other {{type, select, copy {Du hast das Kopieren abgebrochen. Die bisher kopierten Dateien bleiben, wo sie sind.} move {Du hast das Bewegen abgebrochen. Die bisher bewegten Dateien bleiben dort, wo sie gelandet sind.} compress {Du hast das Komprimieren abgebrochen.} delete {Du hast das Löschen abgebrochen. Die bisher gelöschten Dateien sind weg, die übrigen sind noch da.} sync {Du hast das Synchronisieren abgebrochen. Die bisherigen Änderungen bleiben, wie sie sind.} trash {Du hast das Bewegen in den Papierkorb abgebrochen. Die bisher bewegten Dateien bleiben im Papierkorb, die übrigen sind noch dort, wo sie waren.} attributes {Du hast das Ändern der Attribute abgebrochen. Die bisher geänderten Objekte behalten ihre neuen Attribute, die übrigen sind noch wie vorher.} other {Du hast diesen Vorgang abgebrochen.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Wird abgebrochen … (wird aufgeräumt)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -754,9 +770,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nichts kopiert} one {{countText} Datei kopiert} other {{countText} Dateien kopiert}}} move {{count, plural, =0 {Nichts bewegt} one {{countText} Datei bewegt} other {{countText} Dateien bewegt}}} delete {{count, plural, =0 {Nichts gelöscht} one {{countText} Datei gelöscht} other {{countText} Dateien gelöscht}}} trash {{count, plural, =0 {Nichts in den Papierkorb bewegt} one {{countText} Datei in den Papierkorb bewegt} other {{countText} Dateien in den Papierkorb bewegt}}} compress {{count, plural, =0 {Nichts komprimiert} one {{countText} Datei komprimiert} other {{countText} Dateien komprimiert}}} sync {{count, plural, =0 {Nichts synchronisiert} one {{countText} Datei synchronisiert} other {{countText} Dateien synchronisiert}}} other {Fertig}}} other {{type, select, copy {{count, plural, =0 {Nichts kopiert} one {{countText} Datei kopiert} other {{countText} Dateien kopiert}}} move {{count, plural, =0 {Nichts bewegt} one {{countText} Datei bewegt} other {{countText} Dateien bewegt}}} delete {{count, plural, =0 {Nichts gelöscht} one {{countText} Datei gelöscht} other {{countText} Dateien gelöscht}}} trash {{count, plural, =0 {Nichts in den Papierkorb bewegt} one {{countText} Datei in den Papierkorb bewegt} other {{countText} Dateien in den Papierkorb bewegt}}} compress {{count, plural, =0 {Nichts komprimiert} one {{countText} Datei komprimiert} other {{countText} Dateien komprimiert}}} sync {{count, plural, =0 {Nichts synchronisiert} one {{countText} Datei synchronisiert} other {{countText} Dateien synchronisiert}}} other {Fertig}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nichts kopiert} one {{countText} Datei kopiert} other {{countText} Dateien kopiert}}} move {{count, plural, =0 {Nichts bewegt} one {{countText} Datei bewegt} other {{countText} Dateien bewegt}}} delete {{count, plural, =0 {Nichts gelöscht} one {{countText} Datei gelöscht} other {{countText} Dateien gelöscht}}} trash {{count, plural, =0 {Nichts in den Papierkorb bewegt} one {{countText} Datei in den Papierkorb bewegt} other {{countText} Dateien in den Papierkorb bewegt}}} compress {{count, plural, =0 {Nichts komprimiert} one {{countText} Datei komprimiert} other {{countText} Dateien komprimiert}}} sync {{count, plural, =0 {Nichts synchronisiert} one {{countText} Datei synchronisiert} other {{countText} Dateien synchronisiert}}} attributes {{count, plural, =0 {Nichts geändert} one {Attribute von {countText} Objekt geändert} other {Attribute von {countText} Objekten geändert}}} other {Fertig}}} other {{type, select, copy {{count, plural, =0 {Nichts kopiert} one {{countText} Datei kopiert} other {{countText} Dateien kopiert}}} move {{count, plural, =0 {Nichts bewegt} one {{countText} Datei bewegt} other {{countText} Dateien bewegt}}} delete {{count, plural, =0 {Nichts gelöscht} one {{countText} Datei gelöscht} other {{countText} Dateien gelöscht}}} trash {{count, plural, =0 {Nichts in den Papierkorb bewegt} one {{countText} Datei in den Papierkorb bewegt} other {{countText} Dateien in den Papierkorb bewegt}}} compress {{count, plural, =0 {Nichts komprimiert} one {{countText} Datei komprimiert} other {{countText} Dateien komprimiert}}} sync {{count, plural, =0 {Nichts synchronisiert} one {{countText} Datei synchronisiert} other {{countText} Dateien synchronisiert}}} attributes {{count, plural, =0 {Nichts geändert} one {Attribute von {countText} Objekt geändert} other {Attribute von {countText} Objekten geändert}}} other {Fertig}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> in {duration}, durchschnittlich <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -802,9 +818,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Wird kopiert} move {Wird bewegt} compress {Wird komprimiert} delete {Wird gelöscht} sync {Wird synchronisiert} other {Wird in den Papierkorb bewegt}} …} other {{gerund, select, copy {Wird kopiert} move {Wird bewegt} compress {Wird komprimiert} delete {Wird gelöscht} sync {Wird synchronisiert} other {Wird in den Papierkorb bewegt}} …}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Wird kopiert} move {Wird bewegt} compress {Wird komprimiert} delete {Wird gelöscht} sync {Wird synchronisiert} attributes {Attribute werden geändert} other {Wird in den Papierkorb bewegt}} …} other {{gerund, select, copy {Wird kopiert} move {Wird bewegt} compress {Wird komprimiert} delete {Wird gelöscht} sync {Wird synchronisiert} attributes {Attribute werden geändert} other {Wird in den Papierkorb bewegt}} …}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Wird durchsucht",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1206,6 +1222,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Das gibt den Objekten ihre vorherigen Attribute zurück. Cmdr überspringt jedes Objekt, dessen Attribute sich seitdem geändert haben, also behält womöglich das eine oder andere seine jetzigen Attribute.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "So lassen",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1245,6 +1265,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Das gibt den ausgewählten Dateien ihre vorherigen Tags zurück. Cmdr überspringt jede Datei, deren Tags sich seitdem geändert haben, also behält womöglich die eine oder andere ihre jetzigen Tags.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Das gibt den ausgewählten Objekten ihre vorherigen Attribute zurück. Cmdr überspringt jedes Objekt, dessen Attribute sich seitdem geändert haben, also behält womöglich das eine oder andere seine jetzigen Attribute.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Cmdr hat das Objekt entfernt, das es geschrieben hatte.} other {Cmdr hat alle {countText} Objekte entfernt, die es geschrieben hatte.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1601,5 +1625,303 @@
   "fileOperations.transferTree.state.failed": "Nicht abgeschlossen",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Nichts geändert.} one {Attribute von {countText} Objekt geändert.} other {Attribute von {countText} Objekten geändert.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} dieser Objekte gehört dir nicht und ist deshalb unverändert geblieben.} other {{countText} dieser Objekte gehören dir nicht und sind deshalb unverändert geblieben.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} geschütztes Objekt ist unverändert geblieben.} other {{countText} geschützte Objekte sind unverändert geblieben.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr durfte {countText} Objekt nicht ändern.} other {Cmdr durfte {countText} Objekte nicht ändern.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} Objekt liegt auf einem schreibgeschützten Laufwerk und ist unverändert geblieben.} other {{countText} Objekte liegen auf einem schreibgeschützten Laufwerk und sind unverändert geblieben.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} Objekt liegt auf einem Laufwerk, auf dem sich so etwas nicht ändern lässt.} other {{countText} Objekte liegen auf einem Laufwerk, auf dem sich so etwas nicht ändern lässt.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {{countText} Link übersprungen: Cmdr ändert nie einen Link und folgt ihm auch nicht.} other {{countText} Links übersprungen: Cmdr ändert nie einen Link und folgt ihm auch nicht.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {{countText} Ordner enthält ein anderes Laufwerk, deshalb ist Cmdr dort nicht hineingegangen.} other {{countText} Ordner enthalten ein anderes Laufwerk, deshalb ist Cmdr dort nicht hineingegangen.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {In {countText} Ordner konnte Cmdr nicht hineinschauen, deshalb ist sein Inhalt unverändert geblieben.} other {In {countText} Ordner konnte Cmdr nicht hineinschauen, deshalb ist ihr Inhalt unverändert geblieben.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} Objekt wurde bewegt oder ersetzt, bevor Cmdr es erreicht hat.} other {{countText} Objekte wurden bewegt oder ersetzt, bevor Cmdr sie erreicht hat.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} Objekt wurde geändert, aber sein Laufwerk hat einige Einstellungen beibehalten.} other {{countText} Objekte wurden geändert, aber ihr Laufwerk hat einige Einstellungen beibehalten.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} Objekt ist aus einem anderen Grund unverändert geblieben.} other {{countText} Objekte sind aus einem anderen Grund unverändert geblieben.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Widerrufen",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Attribute werden zurückgesetzt …",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Attribute von {countText} Objekt zurückgesetzt.} other {Attribute von {countText} Objekten zurückgesetzt.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} Objekt hat sich seitdem geändert, deshalb hat Cmdr es unverändert gelassen.} other {{countText} Objekte haben sich seitdem geändert, deshalb hat Cmdr sie unverändert gelassen.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Es gibt nichts mehr zurückzusetzen.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Attribute ändern",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {Datei} other {Dateien}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {Ordner} other {Ordner}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {Datei} other {Dateien}} und {foldersText} {folders, plural, one {Ordner} other {Ordner}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Eigentümer: {owner} · Gruppe: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "unterschiedlich",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "unbekannt",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Zugriffsrechte",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Lesen",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Schreiben",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Ausführen",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Eigentümer",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Gruppe",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Andere",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: the row and column headings joined by a colon, which German writes the same way."
+  },
+  "fileOperations.attributes.octal": "Oktal",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "Spezielle Bits",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "chmod's technical bit name, kept as is in German file managers (Double Commander de keeps SUID/Sticky untranslated)."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "chmod's technical bit name, kept as is in German file managers (Double Commander de keeps SUID/Sticky untranslated)."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "chmod's sticky bit; Double Commander de keeps „Sticky“ (tfrmattributesedit.cbsticky.caption)."
+  },
+  "fileOperations.attributes.flags": "Flags",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995",
+    "sameAsSourceJustification": "German IT uses the loanword „Flags“ for file flags (chflags); no Apple or Microsoft German label exists for this section."
+  },
+  "fileOperations.attributes.locked": "Geschützt",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Verborgen",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Attribute",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Schreibgeschützt",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "System",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b",
+    "sameAsSourceJustification": "Windows' German System attribute is „System“ (Microsoft TBX; Double Commander de chksystem.caption)."
+  },
+  "fileOperations.attributes.archive": "Archiv",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "„Schreibgeschützt“ gilt nur für Dateien, und es sind nur Ordner ausgewählt.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "„Schreibgeschützt“ ändert sich nur bei Dateien. Ordner behalten ihre Einstellung.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Auch den Inhalt ändern",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Welche Objekte darin",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Dateien",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Ordner",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Beide",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "„Ausführen“ nur für Ordner und bereits ausführbare Dateien setzen",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Ein Ordner ohne „Lesen“ und „Ausführen“ für den Eigentümer sperrt dich aus seinem Inhalt aus. Du kannst die Änderung im Vorgangsprotokoll rückgängig machen.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Damit änderst du jedes Objekt in deinem persönlichen Ordner.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Damit änderst du jedes Objekt in einem Ordner, der deinen persönlichen Ordner enthält.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} Link bleibt unverändert: Cmdr ändert nie einen Link oder das, worauf er verweist.} other {{countText} Links bleiben unverändert: Cmdr ändert nie einen Link oder das, worauf er verweist.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} Objekt liegt auf einem Laufwerk, auf dem Cmdr keine Attribute ändern kann, und bleibt deshalb unverändert.} other {{countText} Objekte liegen auf einem Laufwerk, auf dem Cmdr keine Attribute ändern kann, und bleiben deshalb unverändert.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr konnte {countText} Objekt nicht lesen, deshalb bleibt es unverändert.} other {Cmdr konnte {countText} Objekte nicht lesen, deshalb bleiben sie unverändert.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Einige dieser Objekte haben eine Zugriffsliste, die Cmdr unverändert lässt.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Einige dieser Objekte sind vom System geschützt, und nur jemand mit Administratorrechten kann den Schutz aufheben.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Attribute werden gelesen …",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "Das Format dieses Laufwerks speichert keine Zugriffsrechte, deshalb gibt es hier nichts zu ändern.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Diese Freigabe ist über macOS verbunden. Verbinde dich in Cmdr mit dem Server, um hier Attribute zu ändern.} windows {Diese Freigabe ist über Windows verbunden. Verbinde dich in Cmdr mit dem Server, um hier Attribute zu ändern.} other {Diese Freigabe ist über das System verbunden. Verbinde dich in Cmdr mit dem Server, um hier Attribute zu ändern.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Dieses Laufwerk ist schreibgeschützt, deshalb lässt sich hier nichts ändern.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr weiß nicht, wie das Format dieses Laufwerks Attribute speichert, und lässt sie deshalb unverändert.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Hier lassen sich keine Attribute ändern.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Das sind alles Links, und Cmdr ändert nie einen Link oder das, worauf er verweist.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Das Lesen dieser Objekte hat zu lange gedauert. Versuche es mit weniger Objekten noch einmal oder prüfe die Verbindung.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Dieses Laufwerk ist nicht mehr verfügbar.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr konnte die Attribute dieser Objekte nicht lesen. Versuche es noch einmal.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "Der Ordner ändert sich noch. Versuche es gleich noch einmal.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Wähle zuerst die Objekte aus, die du ändern willst.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Ändern",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

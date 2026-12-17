@@ -3945,7 +3945,7 @@
     "windows": {
       "chosen": "только для чтения",
       "accept": ["только для чтения", "Только чтение"],
-      "note": "The attribute checkbox in a file's Properties is quoted «Только чтение» (tentative: built from Windows itself; MS TBX read-only attribute → атрибут только для чтения)."
+      "note": "The Windows attribute checkbox (file Properties, Cmdr's `fileOperations.attributes.readOnly`) is «Только для чтения», as Russian Windows' Properties labels it («Только для чтения (применимо только к файлам в папке)», tentative: from memory of Windows itself, not in the pile) and as Double Commander's attribute dialog does (TFRMATTRIBUTESEDIT.CBREADONLY → «Только для чтения»); MS TBX read-only attribute → атрибут только для чтения. Prose quoting it copies «Только для чтения»."
     }
   },
   "ready": {
@@ -4615,7 +4615,9 @@
       "settings.search.autoApply.description": "Windows' select here means pressing a control, the click ruling's нажать, not marking files.",
       "fileOperations.delete.cloudOnlineOnlyHandedBack": "\"Your selection\" is the marked files, «выделенных файлов» (marking stays выделить); no pick from a menu here.",
       "fileOperations.delete.symlinkNoticeMany": "«В выделенном» refers to the marked files (the base ruling «выделение»), not to picking a menu row, which is what the windows form «выбрать» covers.",
-      "operationLog.dialog.checkedCount": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked). «Выбрано: {selectedText} из {selectableText}», like `queue.toolbar.selectedCount`."
+      "operationLog.dialog.checkedCount": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked). «Выбрано: {selectedText} из {selectableText}», like `queue.toolbar.selectedCount`.",
+      "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked).",
+      "operationLog.rollback.rollbackableNoticeAttributesBack": "Items ticked by checkbox in the Operation log’s item tree: list-item choosing like the queue, so «выбранные / выбрано», never «выделенные» (nothing in a pane is marked)."
     },
     "decision": "Selection: выделение",
     "windows": {

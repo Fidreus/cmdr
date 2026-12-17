@@ -311,7 +311,14 @@
     "distinct": ["archive-chat", "app-bundle"],
     "en": "archive",
     "match": ["archive", "archives", "zip archive", "zip archives"],
-    "notMatch": ["photo archive", "archive chat"],
+    "notMatch": [
+      "photo archive",
+      "archive chat",
+      {
+        "key": "fileOperations.attributes.archive",
+        "why": "The Windows Archive file attribute checkbox (changed since the last backup), not a zip, tar, or 7z file; languages name it with an adjective or Windows' own phrase."
+      }
+    ],
     "sense": "A zip, tar, or 7z file that Cmdr can browse like a folder, create, or edit."
   },
   "archive-chat": {
@@ -1838,6 +1845,14 @@
       {
         "key": "aboutThis.ownerPlace.groupContainers",
         "why": "the literal macOS Library folder name Group Containers, kept as the system names it"
+      },
+      {
+        "key": "fileOperations.attributes.group",
+        "why": "The POSIX group that owns an item (the unix-group sense), a permissions-grid row heading."
+      },
+      {
+        "key": "fileOperations.attributes.ownerAndGroup",
+        "why": "The POSIX group that owns the items (the unix-group sense), beside their owner."
       }
     ],
     "sense": "A labelled group of rows or items (the volume switcher's Network group, a tool group in an Ask Cmdr answer)."
@@ -2273,6 +2288,18 @@
       {
         "key": "errors.write.linksNeedDeveloperMode.suggestion",
         "why": "\"the link\" here is the symbolic link the message names (the symlink concept)"
+      },
+      {
+        "key": "fileOperations.attributes.skipped.link",
+        "why": "\"link\" here is a symbolic link Change attributes never follows (the symlink concept), shortened in prose."
+      },
+      {
+        "key": "fileOperations.attributes.links",
+        "why": "\"links\" here are symbolic links (the symlink concept), shortened in a label."
+      },
+      {
+        "key": "fileOperations.attributes.onlyLinks",
+        "why": "\"links\" here are symbolic links (the symlink concept), shortened in prose."
       }
     ],
     "note": "The DFS sense (a folder in an SMB share that points to another server: `*.linkTargetUnreachable`, `*.linkNeedsConsent`, the SMB link sign-ins) shares the word: Windows and Samba call it a DFS link. A filesystem symlink is the `symlink` concept.",
@@ -3091,7 +3118,17 @@
     "distinct": ["undo", "rollback"],
     "en": "Put back",
     "match": ["put back", "puts back", "putting back", "put them back"],
-    "sense": "Returning trashed items, or old filenames, to where they were."
+    "sense": "Returning trashed items, or old filenames, to where they were.",
+    "notMatch": [
+      {
+        "key": "fileOperations.attributes.undone",
+        "why": "Old attributes restored in place on the same items (the tags-rollback sense), nothing returns from the Trash or to an old name."
+      },
+      {
+        "key": "fileOperations.attributes.undoUnavailable",
+        "why": "Old attributes restored in place on the same items (the tags-rollback sense), nothing returns from the Trash or to an old name."
+      }
+    ]
   },
   "query": {
     "distinct": ["search"],
@@ -3149,7 +3186,13 @@
     "distinct": ["locked"],
     "en": "read-only",
     "match": ["read-only", "read only"],
-    "sense": "A volume, device, or archive that can be read but not changed."
+    "sense": "A volume, device, or archive that can be read but not changed.",
+    "notMatch": [
+      {
+        "key": "fileOperations.attributes.readOnly",
+        "why": "The Read-only file attribute checkbox in Change attributes, quoted in File Explorer's own word, which differs from the read-only state of a drive in several languages (cs Jen pro čtení vs Jen ke čtení)."
+      }
+    ]
   },
   "ready": {
     "en": "ready",
@@ -3719,7 +3762,11 @@
       "desktop’s keyboard settings",
       "a higher setting",
       "windows settings",
-      "developer settings"
+      "developer settings",
+      {
+        "key": "fileOperations.attributes.skipped.notFullyApplied",
+        "why": "\"some settings\" are the permission and attribute bits a drive refused to change, not Cmdr's Settings window."
+      }
     ],
     "sense": "Cmdr's Settings window and its sections."
   },
@@ -4405,7 +4452,11 @@
       "unlock the device",
       "phone is unlocked",
       "cable and unlock it",
-      "unlock your phone"
+      "unlock your phone",
+      {
+        "key": "fileOperations.attributes.systemLocked",
+        "why": "Clearing a macOS system lock flag (schg, sappnd) that only an administrator can clear: the locked sense, no password involved."
+      }
     ],
     "sense": "Opening something password-protected with its password: an archive, a restic backup, or the Keychain or a keyring."
   },

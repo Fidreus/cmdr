@@ -1706,6 +1706,18 @@
   "@askCmdr.tool.compress.tried": {
     "sourceHash": "05ee679"
   },
+  "askCmdr.tool.changeAttributes.doing": "Ouverture de la boîte de dialogue Modifier les attributs",
+  "@askCmdr.tool.changeAttributes.doing": {
+    "sourceHash": "399541d"
+  },
+  "askCmdr.tool.changeAttributes.done": "A ouvert la boîte de dialogue Modifier les attributs",
+  "@askCmdr.tool.changeAttributes.done": {
+    "sourceHash": "c7d7a7e"
+  },
+  "askCmdr.tool.changeAttributes.tried": "A essayé d’ouvrir la boîte de dialogue Modifier les attributs",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "sourceHash": "6c5e472"
+  },
   "askCmdr.tool.compareFolders.doing": "Comparaison de deux arborescences de dossiers",
   "@askCmdr.tool.compareFolders.doing": {
     "sourceHash": "f8f196a"

@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Atributy obnoveny",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Přeskočeno",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {Změněny atributy u {countText} položky} few {Změněny atributy u {countText} položek} many {Změněny atributy u {countText} položky} other {Změněny atributy u {countText} položek}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Upraven archiv",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -392,6 +400,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "Vrácením změn se vybraným položkám vrátí značky, které měly dřív.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "Vrácením změn se vybraným položkám vrátí atributy, které měly dřív.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "U této operace se změny už vracejí. Průběh uvidíte ve frontě operací.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

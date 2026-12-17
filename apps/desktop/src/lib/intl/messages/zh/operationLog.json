@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "已恢复属性",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "已跳过",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -287,6 +291,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, other {已更改 {countText} 个项目的属性}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "已编辑压缩文件",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -390,6 +398,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "回滚会让所选项目恢复原来的标签。",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "回滚会让所选项目恢复原来的属性。",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "这项已经在回滚了。可以在队列里查看。",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

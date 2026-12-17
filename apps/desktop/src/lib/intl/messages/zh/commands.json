@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "更改属性…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "更改所选项目（或光标所在的项目）的权限或属性，也可以一并更改所选文件夹里的所有内容",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "同步文件夹…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

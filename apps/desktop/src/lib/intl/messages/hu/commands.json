@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Attribútumok módosítása…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Módosítja a kijelölt elemek (vagy a kurzor alatti elem) engedélyeit vagy attribútumait, igény szerint a kijelölt mappák teljes tartalmán is",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Mappák szinkronizálása…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

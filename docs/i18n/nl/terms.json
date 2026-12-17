@@ -4723,5 +4723,18 @@
       }
     ],
     "sources": "macOS Finder (Cloudopslag, cloudvoorziening); Microsoft TBX cloud; GNOME cloudaccounts"
+  },
+  "attribute": {
+    "chosen": "kenmerk",
+    "confidence": "high",
+    "accept": ["kenmerken", "bestandskenmerk", "Wijzig kenmerken"],
+    "forms": "pl. kenmerken; the command and dialog → Wijzig kenmerken (… van {phrase}); progress Bezig met kenmerken wijzigen; undo Bezig met (oude) kenmerken terugzetten; the Windows section label → Kenmerken (checkboxes Alleen-lezen, Verborgen, Systeem, Archief)",
+    "avoid": [
+      {
+        "form": "attribuut",
+        "why": "Tier-3 only (Double Commander); macOS says Wijzig kenmerken and Microsoft's TBX gives kenmerk"
+      }
+    ],
+    "sources": "nl/macOS/AppKit/Undo.json (Change Attributes → Wijzig kenmerken); nl/microsoft-terminology/DUTCH.tbx (attribute → kenmerk); catalog errors.listing.attributeNotFound.* already kenmerk; Double Commander Wijzig attributen (Tier 3)"
   }
 }

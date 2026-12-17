@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "Změnit atributy…",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "Změní oprávnění nebo atributy vybraných položek (nebo položky pod kurzorem) a volitelně i všeho uvnitř vybraných složek",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "Synchronizovat složky…",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

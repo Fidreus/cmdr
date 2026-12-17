@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Атрибути відновлено",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Пропущено",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {Змінено атрибути {countText} елемента} few {Змінено атрибути {countText} елементів} many {Змінено атрибути {countText} елементів} other {Змінено атрибути {countText} елемента}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Відредаговано архів",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -391,6 +399,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "Відкат поверне вибраним елементам теги, які вони мали раніше.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "Відкат поверне вибраним елементам атрибути, які вони мали раніше.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "Цю операцію вже відкочують. Стежте за нею у вікні «Черга операцій».",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

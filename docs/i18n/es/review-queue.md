@@ -26,6 +26,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **host → `host`** kept as-is (no `anfitrión` in the pile).
 - **home folder → `carpeta de inicio`**: composed from macOS `Inicio`.
 - **Enter → `Intro`**: Apple's Spanish keyboard labelling, no direct string hit.
+- **Windows Archive attribute → `Listo para archivar`** (`fileOperations.attributes.archive`): condensed from Windows'
+  `El archivo está listo para archivarse`, not mined from a live Windows checkbox; DC says `Archivo`.
+- **macOS flags → `Marcas`** (`fileOperations.attributes.flags`): MS TBX `flag` → `marca`; no macOS source names the
+  Locked / Hidden group.
 - **zoom in / out → `Aumentar el zoom` / `Reducir el zoom`**: Safari's bare `Ampliar` / `Reducir` only work inside a
   Zoom submenu.
 - **redact → `depurar`** and debug → `depuración` share a root; the object tells them apart today

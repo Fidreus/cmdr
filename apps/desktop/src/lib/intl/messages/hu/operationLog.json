@@ -99,6 +99,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Attribútumok visszaállítva",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Kihagyva",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -288,6 +292,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {{countText} elem attribútumainak módosítása} other {{countText} elem attribútumainak módosítása}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Archívum szerkesztése",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -391,6 +399,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "A visszagörgetés visszaadja a kijelölt elemek korábbi címkéit.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "A visszagörgetés visszaadja a kijelölt elemek korábbi attribútumait.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "Ennek a visszagörgetése már fut. A műveleti sorban látod.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

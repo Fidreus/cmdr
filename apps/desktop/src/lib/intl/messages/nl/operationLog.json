@@ -100,6 +100,10 @@
   "@operationLog.tree.statusTagsRestored": {
     "sourceHash": "062e231"
   },
+  "operationLog.tree.statusAttributesRestored": "Kenmerken hersteld",
+  "@operationLog.tree.statusAttributesRestored": {
+    "sourceHash": "4eaabad"
+  },
   "operationLog.tree.statusSkipped": "Overgeslagen",
   "@operationLog.tree.statusSkipped": {
     "sourceHash": "12698ce"
@@ -290,6 +294,10 @@
   "@operationLog.summary.tag": {
     "sourceHash": "6409218"
   },
+  "operationLog.summary.attributes": "{count, plural, one {Kenmerken van {countText} onderdeel gewijzigd} other {Kenmerken van {countText} onderdelen gewijzigd}}",
+  "@operationLog.summary.attributes": {
+    "sourceHash": "51fcd4f"
+  },
   "operationLog.summary.archiveEdit": "Een archief bewerkt",
   "@operationLog.summary.archiveEdit": {
     "sourceHash": "a1bbfcb"
@@ -394,6 +402,10 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "Terugdraaien geeft de geselecteerde onderdelen de tags terug die ze eerder hadden.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "sourceHash": "d45b11b"
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "Terugdraaien geeft de geselecteerde onderdelen de kenmerken terug die ze eerder hadden.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "sourceHash": "33292dc"
   },
   "operationLog.rollback.refusalAlreadyRollingBack": "Deze wordt al teruggedraaid. Volg het in de wachtrij.",
   "@operationLog.rollback.refusalAlreadyRollingBack": {

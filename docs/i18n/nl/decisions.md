@@ -312,3 +312,7 @@ constantly).
 - Name `Synchroniseer mappen` everywhere, title and shortcut group too (DC `Synchroniseer mappen`, macOS
   `synchroniseer`), like `Vergelijk op inhoud`. Modes are infinitive names (`Alleen vergelijken`, `Bijwerken →`,
   `Spiegelen →`, DC/GNOME `Spiegelen`); a run in prose is `de synchronisatie`. Sides: `links` / `rechts`, `linkermap`.
+
+## Wijzig kenmerken (`fileOperations.attributes.*`, `commands.fileChangeAttributes.*`, `menu.file.changeAttributes`)
+
+`kenmerk` (macOS, MS) over DC `attribuut`; one name, titles too, like `Synchroniseer mappen`. Undo `Zet terug`.

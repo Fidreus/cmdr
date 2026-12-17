@@ -572,6 +572,14 @@
   "@commands.fileMultiRename.description": {
     "sourceHash": "d3a52f1"
   },
+  "commands.fileChangeAttributes.label": "更改屬性⋯",
+  "@commands.fileChangeAttributes.label": {
+    "sourceHash": "c7bcb70"
+  },
+  "commands.fileChangeAttributes.description": "更改所選項目（或游標所在的項目）的權限或屬性，也可以一併更改所選資料夾裡的所有內容",
+  "@commands.fileChangeAttributes.description": {
+    "sourceHash": "97592a4"
+  },
   "commands.fileSynchronizeFolders.label": "同步資料夾⋯",
   "@commands.fileSynchronizeFolders.label": {
     "sourceHash": "6afcd31"

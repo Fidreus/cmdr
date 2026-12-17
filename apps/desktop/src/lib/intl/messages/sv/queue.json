@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till Papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} other {Arbetar}}} other {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} other {Arbetar}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till Papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} other {Arbetar}}} other {{type, select, copy {Kopierar} move {Flyttar} delete {Raderar} trash {Flyttar till papperskorgen} rename {Byter namn} create_folder {Skapar mapp} create_file {Skapar fil} archive_edit {Redigerar arkiv} compress {Komprimerar} sync {Synkroniserar} tag {Ändrar taggar} attributes {Ändrar attribut} other {Arbetar}}}}",
   "@queue.row.label": {
-    "sourceHash": "341c9d3"
+    "sourceHash": "60bc6c4"
   },
   "queue.row.reversalMovingBack": "Flyttar tillbaka filerna",
   "@queue.row.reversalMovingBack": {
@@ -34,6 +34,10 @@
   "queue.row.reversalRestoringTags": "Återställer de gamla taggarna",
   "@queue.row.reversalRestoringTags": {
     "sourceHash": "1b063e8"
+  },
+  "queue.row.reversalRestoringAttributes": "Återställer de gamla attributen",
+  "@queue.row.reversalRestoringAttributes": {
+    "sourceHash": "7dcf677"
   },
   "queue.row.reversalInFolder": "i {folder}",
   "@queue.row.reversalInFolder": {
@@ -159,9 +163,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Gick inte att slutföra kopieringen} move {Gick inte att slutföra flytten} delete {Gick inte att slutföra raderingen} trash {Gick inte att slutföra flytten till Papperskorgen} rename {Gick inte att slutföra namnbytet} create_folder {Gick inte att slutföra skapandet av mappen} create_file {Gick inte att slutföra skapandet av filen} archive_edit {Gick inte att slutföra redigeringen av arkivet} sync {Gick inte att slutföra synkroniseringen} other {Gick inte att slutföra}}} other {{type, select, copy {Gick inte att slutföra kopieringen} move {Gick inte att slutföra flytten} delete {Gick inte att slutföra raderingen} trash {Gick inte att slutföra flytten till papperskorgen} rename {Gick inte att slutföra namnbytet} create_folder {Gick inte att slutföra skapandet av mappen} create_file {Gick inte att slutföra skapandet av filen} archive_edit {Gick inte att slutföra redigeringen av arkivet} sync {Gick inte att slutföra synkroniseringen} other {Gick inte att slutföra}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Gick inte att slutföra kopieringen} move {Gick inte att slutföra flytten} delete {Gick inte att slutföra raderingen} trash {Gick inte att slutföra flytten till Papperskorgen} rename {Gick inte att slutföra namnbytet} create_folder {Gick inte att slutföra skapandet av mappen} create_file {Gick inte att slutföra skapandet av filen} archive_edit {Gick inte att slutföra redigeringen av arkivet} sync {Gick inte att slutföra synkroniseringen} attributes {Gick inte att slutföra ändringen av attribut} other {Gick inte att slutföra}}} other {{type, select, copy {Gick inte att slutföra kopieringen} move {Gick inte att slutföra flytten} delete {Gick inte att slutföra raderingen} trash {Gick inte att slutföra flytten till papperskorgen} rename {Gick inte att slutföra namnbytet} create_folder {Gick inte att slutföra skapandet av mappen} create_file {Gick inte att slutföra skapandet av filen} archive_edit {Gick inte att slutföra redigeringen av arkivet} sync {Gick inte att slutföra synkroniseringen} attributes {Gick inte att slutföra ändringen av attribut} other {Gick inte att slutföra}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "4f14c9f"
+    "sourceHash": "d43d894"
   },
   "queue.failureToast.action": "Visa i åtgärdskön",
   "@queue.failureToast.action": {

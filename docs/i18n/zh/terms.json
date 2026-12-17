@@ -4598,5 +4598,11 @@
     "confidence": "high",
     "forms": "in the cloud → 在云端 / 存放在云端; from the cloud → 从云端",
     "sources": "macOS zh-CN Finder (储存在云端, 云端储存空间, 云服务); Microsoft TBX 云; Dolphin 云服务"
+  },
+  "attribute": {
+    "chosen": "属性",
+    "confidence": "high",
+    "sources": "macOS AppKit Undo (Change Attributes → 更改属性); Double Commander zh (Change attributes → 更改属性, Attributes → 属性); Microsoft TBX (attribute, read-only attribute → 只读属性)",
+    "note": "The Change attributes dialog and its family: 更改属性 (title, menu, command), 正在更改属性 / 已更改…的属性, restoring them 恢复原来的属性 (like the tags rollback 恢复原来的标签). The Windows Archive attribute checkbox is 存档 (Windows attrib: 存档文件属性), not the zip archive 压缩文件."
   }
 }

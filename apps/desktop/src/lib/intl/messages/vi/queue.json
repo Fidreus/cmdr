@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Đang sao chép} move {Đang di chuyển} delete {Đang xóa} trash {Đang chuyển vào Thùng rác} rename {Đang đổi tên} create_folder {Đang tạo thư mục} create_file {Đang tạo tệp} archive_edit {Đang chỉnh sửa tệp nén} compress {Đang nén} sync {Đang đồng bộ hóa} tag {Đang thay đổi thẻ} other {Đang xử lý}}} other {{type, select, copy {Đang sao chép} move {Đang di chuyển} delete {Đang xóa} trash {Đang chuyển vào thùng rác} rename {Đang đổi tên} create_folder {Đang tạo thư mục} create_file {Đang tạo tệp} archive_edit {Đang chỉnh sửa tệp nén} compress {Đang nén} sync {Đang đồng bộ hóa} tag {Đang thay đổi thẻ} other {Đang xử lý}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Đang sao chép} move {Đang di chuyển} delete {Đang xóa} trash {Đang chuyển vào Thùng rác} rename {Đang đổi tên} create_folder {Đang tạo thư mục} create_file {Đang tạo tệp} archive_edit {Đang chỉnh sửa tệp nén} compress {Đang nén} sync {Đang đồng bộ hóa} tag {Đang thay đổi thẻ} attributes {Đang thay đổi thuộc tính} other {Đang xử lý}}} other {{type, select, copy {Đang sao chép} move {Đang di chuyển} delete {Đang xóa} trash {Đang chuyển vào thùng rác} rename {Đang đổi tên} create_folder {Đang tạo thư mục} create_file {Đang tạo tệp} archive_edit {Đang chỉnh sửa tệp nén} compress {Đang nén} sync {Đang đồng bộ hóa} tag {Đang thay đổi thẻ} attributes {Đang thay đổi thuộc tính} other {Đang xử lý}}}}",
   "@queue.row.label": {
-    "sourceHash": "341c9d3"
+    "sourceHash": "60bc6c4"
   },
   "queue.row.reversalMovingBack": "Đang đưa các tệp về chỗ cũ",
   "@queue.row.reversalMovingBack": {
@@ -34,6 +34,10 @@
   "queue.row.reversalRestoringTags": "Đang đặt lại thẻ cũ",
   "@queue.row.reversalRestoringTags": {
     "sourceHash": "1b063e8"
+  },
+  "queue.row.reversalRestoringAttributes": "Đang đặt lại thuộc tính cũ",
+  "@queue.row.reversalRestoringAttributes": {
+    "sourceHash": "7dcf677"
   },
   "queue.row.reversalInFolder": "trong {folder}",
   "@queue.row.reversalInFolder": {
@@ -159,9 +163,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Chưa hoàn tất được thao tác sao chép} move {Chưa hoàn tất được thao tác di chuyển} delete {Chưa hoàn tất được thao tác xóa} trash {Chưa hoàn tất được thao tác chuyển vào Thùng rác} rename {Chưa hoàn tất được thao tác đổi tên} create_folder {Chưa hoàn tất được thao tác tạo thư mục} create_file {Chưa hoàn tất được thao tác tạo tệp} archive_edit {Chưa hoàn tất được thao tác chỉnh sửa tệp nén} sync {Chưa hoàn tất được thao tác đồng bộ hóa} other {Chưa hoàn tất được thao tác}}} other {{type, select, copy {Chưa hoàn tất được thao tác sao chép} move {Chưa hoàn tất được thao tác di chuyển} delete {Chưa hoàn tất được thao tác xóa} trash {Chưa hoàn tất được thao tác chuyển vào thùng rác} rename {Chưa hoàn tất được thao tác đổi tên} create_folder {Chưa hoàn tất được thao tác tạo thư mục} create_file {Chưa hoàn tất được thao tác tạo tệp} archive_edit {Chưa hoàn tất được thao tác chỉnh sửa tệp nén} sync {Chưa hoàn tất được thao tác đồng bộ hóa} other {Chưa hoàn tất được thao tác}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Chưa hoàn tất được thao tác sao chép} move {Chưa hoàn tất được thao tác di chuyển} delete {Chưa hoàn tất được thao tác xóa} trash {Chưa hoàn tất được thao tác chuyển vào Thùng rác} rename {Chưa hoàn tất được thao tác đổi tên} create_folder {Chưa hoàn tất được thao tác tạo thư mục} create_file {Chưa hoàn tất được thao tác tạo tệp} archive_edit {Chưa hoàn tất được thao tác chỉnh sửa tệp nén} sync {Chưa hoàn tất được thao tác đồng bộ hóa} attributes {Chưa hoàn tất được thao tác thay đổi thuộc tính} other {Chưa hoàn tất được thao tác}}} other {{type, select, copy {Chưa hoàn tất được thao tác sao chép} move {Chưa hoàn tất được thao tác di chuyển} delete {Chưa hoàn tất được thao tác xóa} trash {Chưa hoàn tất được thao tác chuyển vào thùng rác} rename {Chưa hoàn tất được thao tác đổi tên} create_folder {Chưa hoàn tất được thao tác tạo thư mục} create_file {Chưa hoàn tất được thao tác tạo tệp} archive_edit {Chưa hoàn tất được thao tác chỉnh sửa tệp nén} sync {Chưa hoàn tất được thao tác đồng bộ hóa} attributes {Chưa hoàn tất được thao tác thay đổi thuộc tính} other {Chưa hoàn tất được thao tác}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "4f14c9f"
+    "sourceHash": "d43d894"
   },
   "queue.failureToast.action": "Hiển thị trong hàng đợi thao tác",
   "@queue.failureToast.action": {

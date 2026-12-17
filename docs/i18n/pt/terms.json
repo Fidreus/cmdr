@@ -2459,10 +2459,10 @@
   },
   "put-back": {
     "chosen": "colocar de volta",
-    "accept": ["de volta", "restaur"],
+    "accept": ["de volta", "restaur", "devolv"],
     "confidence": "confirmed",
     "sources": "macOS Finder pt-BR (N153.1 Colocar de Volta)",
-    "note": "Three families: colocar de volta (out of the Trash), restaurar (an old NAME), levar de volta (a rollback moving files back).",
+    "note": "Three families: colocar de volta (out of the Trash), restaurar (an old NAME), levar de volta (a rollback moving files back). Restoring metadata in place (tags, attributes) says devolver, as the shipped titleReversalRestoringTags / rollbackableNoticeTagsBack (Devolvendo as etiquetas antigas) do.",
     "decision": "Rollback outcome notice"
   },
   "query": {
@@ -3782,11 +3782,12 @@
     "sources": "shipped pt catalog (errors.listing.*.suggestion “conceda acesso ao Cmdr”)"
   },
   "owner": {
-    "chosen": "dono",
-    "accept": ["dono", "quem cuida do servidor"],
-    "forms": "a file’s owner → o dono; the person running a server → quem cuida do servidor (avoids a gendered o dono for a person)",
-    "confidence": "tentative",
-    "sources": "shipped pt catalog (errors.listing.*.suggestion “verificar o dono e as permissões”; servers decision “quem cuida do servidor”)"
+    "chosen": "proprietário",
+    "accept": ["proprietário", "dono", "quem cuida do servidor"],
+    "forms": "a label or heading naming a file's owner (the permissions grid row, Owner: {owner}) → Proprietário; running prose about a file's owner may say o dono (errors.listing.*.suggestion “verificar o dono e as permissões”); the person running a server → quem cuida do servidor (avoids a gendered o dono for a person); never say the user is dono (gendered): rephrase with outra conta / pertence a",
+    "confidence": "high",
+    "sources": "macOS Finder pt-BR (IN_S20.2 “novo proprietário”, IN_S28 “o grupo e o proprietário”); Nautilus, Thunar, Dolphin, Double Commander pt-BR (Owner → Proprietário); Microsoft pt-BR TBX (owner → proprietário); shipped pt catalog prose (dono)",
+    "proseAccept": ["dono"]
   },
   "batch-rename": {
     "chosen": "renomear em lote",
@@ -4360,5 +4361,12 @@
     "confidence": "high",
     "forms": "in the cloud → na nuvem; from the cloud → da nuvem",
     "sources": "macOS pt-BR Finder (na nuvem, Armazenamento na Nuvem, serviço de nuvem); Microsoft TBX nuvem; Dolphin Nuvem"
+  },
+  "attribute": {
+    "chosen": "atributo",
+    "accept": ["atributos"],
+    "forms": "Change attributes (command, menu row, dialog title) → Alterar atributos / Alterar atributos…; progress Alterando atributos; noun phrase a alteração de atributos; a Windows attribute's own name (Somente leitura, Oculto, Sistema, Arquivo morto) quotes Windows pt-BR",
+    "confidence": "high",
+    "sources": "Double Commander pt-BR (TFRMSETFILEPROPERTIES.CAPTION Alterar atributos; GBUNIXATTRIBUTES / GBWINATTRIBUTES Atributos); Microsoft pt-BR TBX (read-only attribute → atributo somente leitura; text attributes → atributos de texto)"
   }
 }

@@ -517,13 +517,13 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "sourceHash": "76f1ab1"
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} other {Naar prullenbak}}} other {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} other {Naar prullenmand}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} attributes {Wijzig kenmerken} other {Naar prullenbak}}} other {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} attributes {Wijzig kenmerken} other {Naar prullenmand}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
-    "sourceHash": "61043bf"
+    "sourceHash": "72c6ef1"
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopieer {phrase}} move {Verplaats {phrase}} compress {Comprimeer {phrase}} delete {Verwijder {phrase}} other {Verplaats {phrase} naar de prullenbak}}} other {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} other {Naar prullenmand}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Kopieer {phrase}} move {Verplaats {phrase}} compress {Comprimeer {phrase}} delete {Verwijder {phrase}} attributes {Wijzig kenmerken van {phrase}} other {Verplaats {phrase} naar de prullenbak}}} other {{verb, select, copy {Kopieer} move {Verplaats} compress {Comprimeer} delete {Verwijder} attributes {Wijzig kenmerken van} other {Naar prullenmand}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
-    "sourceHash": "9892d81"
+    "sourceHash": "f8a766d"
   },
   "fileOperations.transferDialog.filesPart": "{countText} {count, plural, one {bestand} other {bestanden}}",
   "@fileOperations.transferDialog.filesPart": {
@@ -565,6 +565,10 @@
   "@fileOperations.scanPhase.scanFile": {
     "sourceHash": "46012b1"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {onderdeel} other {onderdelen}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "sourceHash": "16a8b08"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {map} other {mappen}}",
   "@fileOperations.scanPhase.scanDir": {
     "sourceHash": "46b23b5"
@@ -580,6 +584,10 @@
   "fileOperations.transferProgress.scanTitleSync": "Controleren voor het synchroniseren…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Onderdelen tellen om te wijzigen…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "sourceHash": "608662d"
   },
   "fileOperations.transferProgress.scanTitleCompress": "Controleren voor het comprimeren…",
   "@fileOperations.transferProgress.scanTitleCompress": {
@@ -613,6 +621,10 @@
   "@fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip": {
     "sourceHash": "e627620"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Terugdraaien kan niet tijdens het wijzigen van kenmerken. Met Annuleer stopt Cmdr voor het volgende onderdeel, en wat al gewijzigd is, blijft. Je kunt de wijziging ongedaan maken vanuit de bewerkingsgeschiedenis.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "sourceHash": "11cf1dd"
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Deze bewerking kun je niet terugdraaien.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "sourceHash": "e9f64aa"
@@ -641,6 +653,10 @@
   "@fileOperations.transferProgress.titleReversalRestoringTags": {
     "sourceHash": "71e6947"
   },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Bezig met oude kenmerken terugzetten} one {Bezig met oude kenmerken terugzetten op {countText} onderdeel} other {Bezig met oude kenmerken terugzetten op {countText} onderdelen}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "sourceHash": "0205277"
+  },
   "fileOperations.transferProgress.titleReversalRenamingBack": "{count, plural, =0 {Bezig met oude namen terugzetten} one {Bezig met de oude naam terugzetten} other {Bezig met {countText} oude namen terugzetten}}…",
   "@fileOperations.transferProgress.titleReversalRenamingBack": {
     "sourceHash": "2ad8510"
@@ -649,13 +665,13 @@
   "@fileOperations.transferProgress.titleCancelling": {
     "sourceHash": "7d0901a"
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenbak geannuleerd} other {Geannuleerd}}} other {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenmand geannuleerd} other {Geannuleerd}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenbak geannuleerd} attributes {Kenmerken wijzigen geannuleerd} other {Geannuleerd}}} other {{type, select, copy {Kopiëren geannuleerd} move {Verplaatsen geannuleerd} compress {Comprimeren geannuleerd} delete {Verwijderen geannuleerd} sync {Synchroniseren geannuleerd} trash {Verplaatsen naar prullenmand geannuleerd} attributes {Kenmerken wijzigen geannuleerd} other {Geannuleerd}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
-    "sourceHash": "cc23f62"
+    "sourceHash": "6ed4f5c"
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenbak geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenbak en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}} other {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenmand geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenmand en de rest staat er nog.} other {Je hebt deze bewerking geannuleerd.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenbak geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenbak en de rest staat er nog.} attributes {Je hebt het wijzigen geannuleerd. De onderdelen die tot nu toe zijn gewijzigd, houden hun nieuwe kenmerken en de rest is zoals het was.} other {Je hebt deze bewerking geannuleerd.}}} other {{type, select, copy {Je hebt het kopiëren geannuleerd. De bestanden die tot nu toe zijn gekopieerd, blijven waar ze zijn.} move {Je hebt het verplaatsen geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven waar ze terechtgekomen zijn.} compress {Je hebt het comprimeren geannuleerd.} delete {Je hebt het verwijderen geannuleerd. De bestanden die tot nu toe zijn verwijderd, zijn weg en de rest staat er nog.} sync {Je hebt het synchroniseren geannuleerd. De wijzigingen die tot nu toe zijn gemaakt, blijven zoals ze zijn.} trash {Je hebt het verplaatsen naar de prullenmand geannuleerd. De bestanden die tot nu toe zijn verplaatst, blijven in de prullenmand en de rest staat er nog.} attributes {Je hebt het wijzigen geannuleerd. De onderdelen die tot nu toe zijn gewijzigd, houden hun nieuwe kenmerken en de rest is zoals het was.} other {Je hebt deze bewerking geannuleerd.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
-    "sourceHash": "5931cf4"
+    "sourceHash": "035cac8"
   },
   "fileOperations.transferProgress.titleCancellingSlow": "Bezig met annuleren… (opschonen)",
   "@fileOperations.transferProgress.titleCancellingSlow": {
@@ -753,9 +769,9 @@
   "@fileOperations.transferProgress.policyName.rename": {
     "sourceHash": "3064d79"
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenbak verplaatst} one {{countText} bestand naar de prullenbak verplaatst} other {{countText} bestanden naar de prullenbak verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} other {Gereed}}} other {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenmand verplaatst} one {{countText} bestand naar de prullenmand verplaatst} other {{countText} bestanden naar de prullenmand verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} other {Gereed}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenbak verplaatst} one {{countText} bestand naar de prullenbak verplaatst} other {{countText} bestanden naar de prullenbak verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} attributes {{count, plural, =0 {Niets gewijzigd} one {Kenmerken van {countText} onderdeel gewijzigd} other {Kenmerken van {countText} onderdelen gewijzigd}}} other {Gereed}}} other {{type, select, copy {{count, plural, =0 {Niets gekopieerd} one {{countText} bestand gekopieerd} other {{countText} bestanden gekopieerd}}} move {{count, plural, =0 {Niets verplaatst} one {{countText} bestand verplaatst} other {{countText} bestanden verplaatst}}} delete {{count, plural, =0 {Niets verwijderd} one {{countText} bestand verwijderd} other {{countText} bestanden verwijderd}}} trash {{count, plural, =0 {Niets naar de prullenmand verplaatst} one {{countText} bestand naar de prullenmand verplaatst} other {{countText} bestanden naar de prullenmand verplaatst}}} compress {{count, plural, =0 {Niets gecomprimeerd} one {{countText} bestand gecomprimeerd} other {{countText} bestanden gecomprimeerd}}} sync {{count, plural, =0 {Niets gesynchroniseerd} one {{countText} bestand gesynchroniseerd} other {{countText} bestanden gesynchroniseerd}}} attributes {{count, plural, =0 {Niets gewijzigd} one {Kenmerken van {countText} onderdeel gewijzigd} other {Kenmerken van {countText} onderdelen gewijzigd}}} other {Gereed}}}}",
   "@fileOperations.transferProgress.titleDone": {
-    "sourceHash": "747bef2"
+    "sourceHash": "2c6e87d"
   },
   "fileOperations.transferProgress.doneSummaryRate": "<size></size> in {duration}, gemiddeld <rate></rate>/s",
   "@fileOperations.transferProgress.doneSummaryRate": {
@@ -801,9 +817,9 @@
   "@fileOperations.transferProgress.titleRemovingOriginals": {
     "sourceHash": "15a457d"
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} other {Naar prullenbak verplaatsen}}…} other {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} other {Naar prullenmand verplaatsen}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} attributes {Bezig met kenmerken wijzigen} other {Naar prullenbak verplaatsen}}…} other {{gerund, select, copy {Bezig met kopiëren} move {Bezig met verplaatsen} compress {Bezig met comprimeren} delete {Bezig met verwijderen} sync {Bezig met synchroniseren} attributes {Bezig met kenmerken wijzigen} other {Naar prullenmand verplaatsen}}…}}",
   "@fileOperations.transferProgress.titleActive": {
-    "sourceHash": "d89b4a9"
+    "sourceHash": "82cfa87"
   },
   "fileOperations.transferProgress.stageScanning": "Doorzoeken",
   "@fileOperations.transferProgress.stageScanning": {
@@ -1203,6 +1219,10 @@
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTags": {
     "sourceHash": "9dc7b0d"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "Dit geeft de onderdelen de kenmerken terug die ze eerder hadden. Cmdr slaat elk onderdeel over waarvan de kenmerken sindsdien zijn gewijzigd, dus sommige houden misschien hun huidige kenmerken.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "sourceHash": "85f3a7c"
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Laat het zo",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "sourceHash": "2352119"
@@ -1242,6 +1262,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "Dit geeft de geselecteerde bestanden de tags terug die ze eerder hadden. Cmdr slaat elk bestand over waarvan de tags sindsdien zijn gewijzigd, dus sommige houden misschien hun huidige tags.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "sourceHash": "e388f91"
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "Dit geeft de geselecteerde onderdelen de kenmerken terug die ze eerder hadden. Cmdr slaat elk onderdeel over waarvan de kenmerken sindsdien zijn gewijzigd, dus sommige houden misschien hun huidige kenmerken.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "sourceHash": "c236334"
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Het onderdeel dat Cmdr had geschreven, is verwijderd.} other {Alles wat Cmdr had geschreven, is verwijderd: {countText} onderdelen.}}",
   "@fileOperations.cancelRollback.doneDeleting": {
@@ -1598,5 +1622,301 @@
   "fileOperations.transferTree.state.failed": "Niet voltooid",
   "@fileOperations.transferTree.state.failed": {
     "sourceHash": "a59364b"
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Niets gewijzigd.} one {Kenmerken van {countText} onderdeel gewijzigd.} other {Kenmerken van {countText} onderdelen gewijzigd.}}",
+  "@fileOperations.attributes.changedCount": {
+    "sourceHash": "f6e80c3"
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} onderdeel is niet van jou en bleef zoals het was.} other {{countText} onderdelen zijn niet van jou en bleven zoals ze waren.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "sourceHash": "1054edd"
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} beveiligd onderdeel bleef zoals het was.} other {{countText} beveiligde onderdelen bleven zoals ze waren.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "sourceHash": "9c104bd"
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr mocht {countText} onderdeel niet wijzigen.} other {Cmdr mocht {countText} onderdelen niet wijzigen.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "sourceHash": "d677086"
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} onderdeel staat op een alleen-lezenschijf en bleef zoals het was.} other {{countText} onderdelen staan op een alleen-lezenschijf en bleven zoals ze waren.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "sourceHash": "61ca49f"
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} onderdeel staat op een schijf waar zoiets niet te wijzigen is.} other {{countText} onderdelen staan op een schijf waar zoiets niet te wijzigen is.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "sourceHash": "ef9c70e"
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {{countText} link overgeslagen: Cmdr wijzigt of volgt nooit een link.} other {{countText} links overgeslagen: Cmdr wijzigt of volgt nooit een link.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "sourceHash": "9c42bdc"
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Cmdr is niet in {countText} map gegaan waarop een andere schijf is aangekoppeld.} other {Cmdr is niet in {countText} mappen gegaan waarop een andere schijf is aangekoppeld.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "sourceHash": "1aed024"
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {Kon niet in {countText} map kijken, dus wat erin zit, bleef zoals het was.} other {Kon niet in {countText} mappen kijken, dus wat erin zit, bleef zoals het was.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "sourceHash": "3d3acd3"
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} onderdeel is verplaatst of vervangen voordat Cmdr eraan toe kwam.} other {{countText} onderdelen zijn verplaatst of vervangen voordat Cmdr eraan toe kwam.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "sourceHash": "00e2326"
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} onderdeel is gewijzigd, maar de schijf liet sommige instellingen zoals ze waren.} other {{countText} onderdelen zijn gewijzigd, maar de schijf liet sommige instellingen zoals ze waren.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "sourceHash": "e701598"
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} onderdeel bleef om een andere reden zoals het was.} other {{countText} onderdelen bleven om een andere reden zoals ze waren.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "sourceHash": "b4565f5"
+  },
+  "fileOperations.attributes.undoAction": "Zet terug",
+  "@fileOperations.attributes.undoAction": {
+    "sourceHash": "a8283ad"
+  },
+  "fileOperations.attributes.undoing": "Bezig met kenmerken terugzetten…",
+  "@fileOperations.attributes.undoing": {
+    "sourceHash": "668dd21"
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Kenmerken van {countText} onderdeel teruggezet.} other {Kenmerken van {countText} onderdelen teruggezet.}}",
+  "@fileOperations.attributes.undone": {
+    "sourceHash": "6670ae6"
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} onderdeel is sindsdien gewijzigd, dus Cmdr heeft het ongemoeid gelaten.} other {{countText} onderdelen zijn sindsdien gewijzigd, dus Cmdr heeft ze ongemoeid gelaten.}}",
+  "@fileOperations.attributes.undoKept": {
+    "sourceHash": "0d058c9"
+  },
+  "fileOperations.attributes.undoUnavailable": "Er is niets meer terug te zetten.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "sourceHash": "0dde567"
+  },
+  "fileOperations.attributes.title": "Wijzig kenmerken",
+  "@fileOperations.attributes.title": {
+    "sourceHash": "f927b40"
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {bestand} other {bestanden}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "sourceHash": "76ef0a6"
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {map} other {mappen}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "sourceHash": "9bd56b2"
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {bestand} other {bestanden}} en {foldersText} {folders, plural, one {map} other {mappen}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "sourceHash": "887711d"
+  },
+  "fileOperations.attributes.ownerAndGroup": "Eigenaar: {owner} · Groep: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "sourceHash": "215ba48"
+  },
+  "fileOperations.attributes.nameMixed": "verschillend",
+  "@fileOperations.attributes.nameMixed": {
+    "sourceHash": "3f8fee6"
+  },
+  "fileOperations.attributes.nameUnknown": "onbekend",
+  "@fileOperations.attributes.nameUnknown": {
+    "sourceHash": "b23a6a8"
+  },
+  "fileOperations.attributes.permissions": "Bevoegdheden",
+  "@fileOperations.attributes.permissions": {
+    "sourceHash": "abccc78"
+  },
+  "fileOperations.attributes.read": "Lezen",
+  "@fileOperations.attributes.read": {
+    "sourceHash": "9b9a8d0"
+  },
+  "fileOperations.attributes.write": "Schrijven",
+  "@fileOperations.attributes.write": {
+    "sourceHash": "3f00927"
+  },
+  "fileOperations.attributes.execute": "Uitvoeren",
+  "@fileOperations.attributes.execute": {
+    "sourceHash": "e3a67d9"
+  },
+  "fileOperations.attributes.owner": "Eigenaar",
+  "@fileOperations.attributes.owner": {
+    "sourceHash": "4b1b8aa"
+  },
+  "fileOperations.attributes.group": "Groep",
+  "@fileOperations.attributes.group": {
+    "sourceHash": "34ca0e7"
+  },
+  "fileOperations.attributes.others": "Anderen",
+  "@fileOperations.attributes.others": {
+    "sourceHash": "ebdad9b"
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "sourceHash": "567100b",
+    "sameAsSourceJustification": "Placeholder-only frame: the row and column headings arrive already translated, joined by a colon as in Dutch."
+  },
+  "fileOperations.attributes.octal": "Octaal",
+  "@fileOperations.attributes.octal": {
+    "sourceHash": "62bfe3f"
+  },
+  "fileOperations.attributes.special": "Speciale bits",
+  "@fileOperations.attributes.special": {
+    "sourceHash": "c13d862"
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "sourceHash": "b3955ee",
+    "sameAsSourceJustification": "The chmod bit name, kept verbatim like the setuid in Dutch Unix documentation; no Dutch file manager in the pile translates it."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "sourceHash": "462ee9b",
+    "sameAsSourceJustification": "The chmod bit name, kept verbatim like setuid; no Dutch file manager in the pile translates it."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "sourceHash": "8747176",
+    "sameAsSourceJustification": "The chmod sticky bit's name, kept verbatim beside Setuid and Setgid; Double Commander's Klevend/Kleverig is inconsistent even within its own catalog."
+  },
+  "fileOperations.attributes.flags": "Vlaggen",
+  "@fileOperations.attributes.flags": {
+    "sourceHash": "f38d995"
+  },
+  "fileOperations.attributes.locked": "Beveiligd",
+  "@fileOperations.attributes.locked": {
+    "sourceHash": "a424e33"
+  },
+  "fileOperations.attributes.hidden": "Verborgen",
+  "@fileOperations.attributes.hidden": {
+    "sourceHash": "7e6feff"
+  },
+  "fileOperations.attributes.dosAttributes": "Kenmerken",
+  "@fileOperations.attributes.dosAttributes": {
+    "sourceHash": "4b0ed88"
+  },
+  "fileOperations.attributes.readOnly": "Alleen-lezen",
+  "@fileOperations.attributes.readOnly": {
+    "sourceHash": "72bb908"
+  },
+  "fileOperations.attributes.system": "Systeem",
+  "@fileOperations.attributes.system": {
+    "sourceHash": "6725e7b"
+  },
+  "fileOperations.attributes.archive": "Archief",
+  "@fileOperations.attributes.archive": {
+    "sourceHash": "66f4804"
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "Alleen-lezen geldt voor bestanden, en er zijn alleen mappen geselecteerd.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "sourceHash": "e35736c"
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "Alleen-lezen verandert alleen bij bestanden. Mappen behouden hun eigen instelling.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "sourceHash": "63449dd"
+  },
+  "fileOperations.attributes.inside": "Ook de inhoud wijzigen",
+  "@fileOperations.attributes.inside": {
+    "sourceHash": "8465159"
+  },
+  "fileOperations.attributes.insideWhich": "Welke onderdelen in de mappen",
+  "@fileOperations.attributes.insideWhich": {
+    "sourceHash": "56c6b85"
+  },
+  "fileOperations.attributes.insideFiles": "Bestanden",
+  "@fileOperations.attributes.insideFiles": {
+    "sourceHash": "abc7e98"
+  },
+  "fileOperations.attributes.insideFolders": "Mappen",
+  "@fileOperations.attributes.insideFolders": {
+    "sourceHash": "c4d6bb2"
+  },
+  "fileOperations.attributes.insideBoth": "Beide",
+  "@fileOperations.attributes.insideBoth": {
+    "sourceHash": "b6c1d86"
+  },
+  "fileOperations.attributes.smartExecute": "Uitvoeren alleen aanzetten voor mappen en voor bestanden die het al hebben",
+  "@fileOperations.attributes.smartExecute": {
+    "sourceHash": "66bd247"
+  },
+  "fileOperations.attributes.lockOutCaution": "Zonder Lezen en Uitvoeren voor de eigenaar kun je niet meer in een map. Je kunt de wijziging ongedaan maken vanuit de bewerkingsgeschiedenis.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "sourceHash": "879d0e1"
+  },
+  "fileOperations.attributes.homeIsHome": "Dit wijzigt elk onderdeel in je thuismap.",
+  "@fileOperations.attributes.homeIsHome": {
+    "sourceHash": "1796794"
+  },
+  "fileOperations.attributes.homeHoldsHome": "Dit wijzigt elk onderdeel in een map waarin je thuismap staat.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "sourceHash": "a35d63f"
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} link blijft zoals hij is: Cmdr wijzigt nooit een link of waar die naar verwijst.} other {{countText} links blijven zoals ze zijn: Cmdr wijzigt nooit een link of waar die naar verwijst.}}",
+  "@fileOperations.attributes.links": {
+    "sourceHash": "1204abc"
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} onderdeel staat op een schijf waar Cmdr geen kenmerken kan wijzigen, dus het blijft zoals het is.} other {{countText} onderdelen staan op een schijf waar Cmdr geen kenmerken kan wijzigen, dus ze blijven zoals ze zijn.}}",
+  "@fileOperations.attributes.leftOut": {
+    "sourceHash": "18c51b9"
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr kon {countText} onderdeel niet lezen, dus het blijft zoals het is.} other {Cmdr kon {countText} onderdelen niet lezen, dus ze blijven zoals ze zijn.}}",
+  "@fileOperations.attributes.unreadable": {
+    "sourceHash": "7aa8736"
+  },
+  "fileOperations.attributes.accessList": "Sommige hiervan hebben een toegangslijst, en die laat Cmdr zoals hij is.",
+  "@fileOperations.attributes.accessList": {
+    "sourceHash": "cfd90a2"
+  },
+  "fileOperations.attributes.systemLocked": "Sommige hiervan zijn door het systeem beveiligd, en alleen een beheerder kan die beveiliging opheffen.",
+  "@fileOperations.attributes.systemLocked": {
+    "sourceHash": "41713a6"
+  },
+  "fileOperations.attributes.reading": "Kenmerken lezen…",
+  "@fileOperations.attributes.reading": {
+    "sourceHash": "39472a5"
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "Het formaat van deze schijf bewaart geen bevoegdheden, dus hier valt niets te wijzigen.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "sourceHash": "c9e3e62"
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {Deze gedeelde map is verbonden via macOS. Maak in Cmdr verbinding met de server om hier kenmerken te wijzigen.} windows {Deze gedeelde map is verbonden via Windows. Maak in Cmdr verbinding met de server om hier kenmerken te wijzigen.} other {Deze gedeelde map is verbonden via het systeem. Maak in Cmdr verbinding met de server om hier kenmerken te wijzigen.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "sourceHash": "d6fe696"
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "Deze schijf is alleen-lezen, dus hier kan niets veranderen.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "sourceHash": "9243632"
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr weet niet hoe het formaat van deze schijf kenmerken bewaart, dus het laat ze zoals ze zijn.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "sourceHash": "481c751"
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Hier kun je geen kenmerken wijzigen.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "sourceHash": "dfd6b47"
+  },
+  "fileOperations.attributes.onlyLinks": "Dit zijn allemaal links, en Cmdr wijzigt nooit een link of waar die naar verwijst.",
+  "@fileOperations.attributes.onlyLinks": {
+    "sourceHash": "3ca3b54"
+  },
+  "fileOperations.attributes.failed.timedOut": "Het lezen van deze onderdelen duurde te lang. Probeer het opnieuw met minder onderdelen, of controleer de verbinding.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "sourceHash": "ec76534"
+  },
+  "fileOperations.attributes.failed.volumeGone": "Deze schijf is niet meer beschikbaar.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "sourceHash": "fab0026"
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr kon de kenmerken van deze onderdelen niet lezen. Probeer het opnieuw.",
+  "@fileOperations.attributes.failed.internal": {
+    "sourceHash": "15e24d9"
+  },
+  "fileOperations.attributes.failed.unsettled": "De map verandert nog. Probeer het zo meteen opnieuw.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "sourceHash": "ec2621f"
+  },
+  "fileOperations.attributes.failed.nothing": "Selecteer eerst de onderdelen die je wilt wijzigen.",
+  "@fileOperations.attributes.failed.nothing": {
+    "sourceHash": "58cee5f"
+  },
+  "fileOperations.attributes.change": "Wijzig",
+  "@fileOperations.attributes.change": {
+    "sourceHash": "c0bf75b"
   }
 }

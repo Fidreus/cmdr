@@ -98,3 +98,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
   AI take `comentário`.
 - **Notarization ticket** (`aboutThis.signature.ticket*`, `ai.cloudConsent.aboutThis.item.appAndSigner`):
   `comprovante de notarização`, no Apple pt-BR source. Confirm or give Apple's term.
+- **Change attributes labels** (`fileOperations.attributes.archive`, `.flags`, `.nameMixed`): `Arquivo morto` for the
+  Windows Archive attribute (attrib.exe pt-BR, no Windows UI string in the pile), `Sinalizadores` (MS TBX flag) for the
+  Locked and Hidden section, and `vários` for mixed owners. Confirm or give the Windows / Finder wording.

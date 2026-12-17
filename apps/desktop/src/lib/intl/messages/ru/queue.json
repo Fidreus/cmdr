@@ -15,9 +15,9 @@
   "@queue.empty.body": {
     "sourceHash": "89e6045"
   },
-  "queue.row.label": "{platform, select, windows {{type, select, copy {Копирование} move {Перемещение} delete {Удаление} trash {Перемещение в Корзину} rename {Переименование} create_folder {Создание папки} create_file {Создание файла} archive_edit {Изменение архива} compress {Сжатие} sync {Синхронизация} tag {Изменение тегов} other {Выполнение}}} other {{type, select, copy {Копирование} move {Перемещение} delete {Удаление} trash {Перемещение в Корзину} rename {Переименование} create_folder {Создание папки} create_file {Создание файла} archive_edit {Изменение архива} compress {Сжатие} sync {Синхронизация} tag {Изменение тегов} other {Выполнение}}}}",
+  "queue.row.label": "{platform, select, windows {{type, select, copy {Копирование} move {Перемещение} delete {Удаление} trash {Перемещение в Корзину} rename {Переименование} create_folder {Создание папки} create_file {Создание файла} archive_edit {Изменение архива} compress {Сжатие} sync {Синхронизация} tag {Изменение тегов} attributes {Изменение атрибутов} other {Выполнение}}} other {{type, select, copy {Копирование} move {Перемещение} delete {Удаление} trash {Перемещение в Корзину} rename {Переименование} create_folder {Создание папки} create_file {Создание файла} archive_edit {Изменение архива} compress {Сжатие} sync {Синхронизация} tag {Изменение тегов} attributes {Изменение атрибутов} other {Выполнение}}}}",
   "@queue.row.label": {
-    "sourceHash": "341c9d3"
+    "sourceHash": "60bc6c4"
   },
   "queue.row.reversalMovingBack": "Возврат файлов на место",
   "@queue.row.reversalMovingBack": {
@@ -34,6 +34,10 @@
   "queue.row.reversalRestoringTags": "Возврат прежних тегов",
   "@queue.row.reversalRestoringTags": {
     "sourceHash": "1b063e8"
+  },
+  "queue.row.reversalRestoringAttributes": "Возврат прежних атрибутов",
+  "@queue.row.reversalRestoringAttributes": {
+    "sourceHash": "7dcf677"
   },
   "queue.row.reversalInFolder": "в папке {folder}",
   "@queue.row.reversalInFolder": {
@@ -159,9 +163,9 @@
   "@queue.toolbar.selectedCount": {
     "sourceHash": "5f13640"
   },
-  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Не удалось завершить копирование} move {Не удалось завершить перемещение} delete {Не удалось завершить удаление} trash {Не удалось завершить перемещение в Корзину} rename {Не удалось завершить переименование} create_folder {Не удалось завершить создание папки} create_file {Не удалось завершить создание файла} archive_edit {Не удалось завершить изменение архива} sync {Не удалось завершить синхронизацию} other {Не удалось завершить}}} other {{type, select, copy {Не удалось завершить копирование} move {Не удалось завершить перемещение} delete {Не удалось завершить удаление} trash {Не удалось завершить перемещение в Корзину} rename {Не удалось завершить переименование} create_folder {Не удалось завершить создание папки} create_file {Не удалось завершить создание файла} archive_edit {Не удалось завершить изменение архива} sync {Не удалось завершить синхронизацию} other {Не удалось завершить}}}}",
+  "queue.failureToast.title": "{platform, select, windows {{type, select, copy {Не удалось завершить копирование} move {Не удалось завершить перемещение} delete {Не удалось завершить удаление} trash {Не удалось завершить перемещение в Корзину} rename {Не удалось завершить переименование} create_folder {Не удалось завершить создание папки} create_file {Не удалось завершить создание файла} archive_edit {Не удалось завершить изменение архива} sync {Не удалось завершить синхронизацию} attributes {Не удалось завершить изменение атрибутов} other {Не удалось завершить}}} other {{type, select, copy {Не удалось завершить копирование} move {Не удалось завершить перемещение} delete {Не удалось завершить удаление} trash {Не удалось завершить перемещение в Корзину} rename {Не удалось завершить переименование} create_folder {Не удалось завершить создание папки} create_file {Не удалось завершить создание файла} archive_edit {Не удалось завершить изменение архива} sync {Не удалось завершить синхронизацию} attributes {Не удалось завершить изменение атрибутов} other {Не удалось завершить}}}}",
   "@queue.failureToast.title": {
-    "sourceHash": "4f14c9f"
+    "sourceHash": "d43d894"
   },
   "queue.failureToast.action": "Показать в очереди операций",
   "@queue.failureToast.action": {

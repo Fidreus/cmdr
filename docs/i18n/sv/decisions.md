@@ -389,3 +389,7 @@ Distilled rulings too long for a `terms.json` line. Voice: `style.md`; open ques
 - `tema` is the color theme only; the light/dark switch is `Ljust eller mörkt läge` (MS mörkt/ljust läge), ❌
   `Temaläge`, which read as a mode of the theme. starter theme → `temamall`; font → `typsnitt` (macOS); a theme key →
   `nyckel`.
+
+## Change attributes (`fileOperations.attributes.*`)
+
+- `Ändra attribut` (AppKit). Columns `Läsa`/`Skriva`/`Köra` (Thunar), rows `Övriga` (Finder); undo `återställa`.
