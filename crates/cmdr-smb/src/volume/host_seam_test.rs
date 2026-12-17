@@ -187,3 +187,41 @@ async fn a_walk_over_a_directory_reports_nothing_however_many_entries_it_holds()
 
     ensure_clean(&vol, &dir).await;
 }
+
+/// `Volume::write_attributes` tells the panes nothing: its caller notifies once per change, so
+/// a write that notified on its own would patch every listing twice. A copy's metadata write
+/// (`apply_metadata`, the same SET_INFO) still reports its one change.
+#[tokio::test]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn an_attribute_write_reports_nothing_and_leaves_the_notice_to_its_caller() {
+    use cmdr_fs::metadata::{AttributeChange, BitChange, CarriedMetadata, DosAttributes, UserFlags};
+
+    let (listings, host) = recording_host();
+    let vol = unwatched_docker_volume(host).await;
+    let dir = test_dir_name();
+    ensure_clean(&vol, &dir).await;
+    vol.create_directory(&app_at(vol.root(), &dir)).await.unwrap();
+    let file = app_at(vol.root(), &format!("{dir}/a.txt"));
+    vol.create_file(&file, b"a").await.unwrap();
+    let before = listings.change_count();
+
+    let current = vol.read_attributes(&file).await.unwrap();
+    let target = AttributeChange::NONE
+        .with_dos(DosAttributes::HIDDEN, BitChange::On)
+        .target(&current);
+    vol.write_attributes(&file, &target).await.unwrap();
+    assert_eq!(listings.change_count(), before, "the attribute write notified nothing");
+
+    let carried = CarriedMetadata {
+        flags: UserFlags::HIDDEN,
+        ..CarriedMetadata::default()
+    };
+    vol.apply_metadata(&file, &carried, None).await;
+    assert_eq!(
+        listings.change_count(),
+        before + 1,
+        "a copy's metadata write still notifies"
+    );
+
+    ensure_clean(&vol, &dir).await;
+}

@@ -1305,6 +1305,20 @@ pub trait Volume: Send + Sync {
         })
     }
 
+    /// Whether the folder at `path` is where this volume crosses onto another drive or
+    /// server it reaches THROUGH that folder: an SMB share's DFS link to another share. A
+    /// walk that must stay on one drive (Change attributes) counts it as another drive and
+    /// never enters it. Not for the local disk's mount points, which the mount table answers
+    /// (`cmdr-operations`'s `mount_boundary`). Default `Ok(false)`: a backend with no such
+    /// crossing.
+    fn leads_to_another_drive<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        let _ = path;
+        Box::pin(async { Ok(false) })
+    }
+
     /// Whether moving one of this volume's paths to the Trash can land it in a
     /// Trash the user restores from.
     ///

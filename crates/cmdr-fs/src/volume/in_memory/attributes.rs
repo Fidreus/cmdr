@@ -43,6 +43,8 @@ pub(super) struct AttributeAnswers {
     /// [`InMemoryVolume::with_attribute_model_under`]'s answers; the deepest holding a
     /// path wins.
     models_under: Vec<(AppPathBuf, AttributeModelAnswer)>,
+    /// [`InMemoryVolume::with_another_drive_at`]'s folders.
+    other_drives: Vec<AppPathBuf>,
     /// [`InMemoryVolume::set_attribute_write_lie`]'s lies, by exact path.
     lies: RwLock<HashMap<AppPathBuf, AttributeWriteLie>>,
 }
@@ -67,6 +69,13 @@ impl InMemoryVolume {
         self
     }
 
+    /// Makes [`Volume::leads_to_another_drive`](crate::volume::Volume::leads_to_another_drive)
+    /// answer `true` for the folder `at`: another share an SMB DFS link reaches through it.
+    pub fn with_another_drive_at(mut self, at: impl Into<PathBuf>) -> Self {
+        self.attributes.other_drives.push(app_of(&at.into()).into_owned());
+        self
+    }
+
     /// Makes every attribute write at `path` answer the way `lie` says.
     pub fn set_attribute_write_lie(&self, path: &(impl FixturePath + ?Sized), lie: AttributeWriteLie) {
         let normalized = self.normalize(&path.fixture_path()).into_owned();
@@ -84,6 +93,14 @@ impl InMemoryVolume {
                 AttributeModelAnswer::Available(Self::REFERENCE_ATTRIBUTE_MODEL),
                 |(_, answer)| *answer,
             )
+    }
+
+    pub(super) fn leads_to_another_drive_impl(&self, path: &AppPath) -> bool {
+        let normalized = self.normalize(path).into_owned();
+        self.attributes
+            .other_drives
+            .iter()
+            .any(|at| *self.normalize(at) == *normalized)
     }
 
     pub(super) fn read_attributes_impl(&self, path: &AppPath) -> Result<AttributeState, VolumeError> {

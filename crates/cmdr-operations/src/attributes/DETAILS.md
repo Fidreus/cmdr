@@ -33,9 +33,11 @@ link counted and dropped. With `inside`, every folder is listed breadth first (`
 delete's scan does), building a tree of `Node`s held in memory. Per folder: `attribute_model_at` (a folder on a
 filesystem where nothing can change is `Listing::Unavailable`, counted once when the walk reaches it, never entered),
 each row's kind by `EntryKind::of` (and `entry_kind` where listings hide links), a `..` row stops the op, a link is
-counted, and a child folder that is a mount point (`mount_boundary::is_a_volume_mount_point`, for a volume with a local
-path) is counted `OtherDrive` and never entered. A refused listing (no access) is `Listing::Refused`: the write phase
-may list it again.
+counted, and a child folder that is another drive is counted `OtherDrive` and never entered: a mount point
+(`mount_boundary::is_a_volume_mount_point`, for a volume with a local path) or a folder the volume says leads to one
+(`Volume::leads_to_another_drive`: an SMB DFS link, `crates/cmdr-smb/DETAILS.md` § "Changing attributes"). A refused ask
+counts as another drive: entering on no evidence could change one. A refused listing (no access) is `Listing::Refused`:
+the write phase may list it again.
 
 **Why not the delete's scan**: `delete/volume_scan.rs` refuses the whole op at a mount and emits a flat deepest-first
 list, both wrong here (a mount is a per-folder skip, and the access order needs the tree and a late listing). The walk

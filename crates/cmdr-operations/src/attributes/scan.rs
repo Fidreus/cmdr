@@ -1,8 +1,8 @@
 //! The Scanning phase: what the change will reach, listed through the volume before
 //! anything is written, so the totals are honest and a Cancel lands before the first write.
 //!
-//! A link is counted and never followed, a folder where another drive is mounted is counted
-//! and never entered, and a folder the scan can't list (a `000` one) waits: the write phase
+//! A link is counted and never followed, a folder where another drive is mounted (or one an
+//! SMB DFS link reaches) is counted and never entered, and a folder the scan can't list (a `000` one) waits: the write phase
 //! lists it once its own change has granted access. `DETAILS.md` § "The walk".
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -97,11 +97,7 @@ impl Walker<'_> {
                 self.count_skip(Skip::Link);
                 continue;
             }
-            if kind == EntryKind::Directory
-                && crate::mount_boundary::is_a_volume_mount_point(&**self.volume, &child_path, self.state)
-                    .await
-                    .map_err(Stop::Failed)?
-            {
+            if kind == EntryKind::Directory && self.is_another_drive(&child_path).await? {
                 self.count_skip(Skip::OtherDrive);
                 continue;
             }
@@ -119,6 +115,29 @@ impl Walker<'_> {
         self.nodes[folder].listing = Listing::Listed(children);
         self.note_listed(&path);
         Ok(())
+    }
+
+    /// Whether the folder at `path` is another drive: one mounted there (the mount table), or
+    /// one the volume reaches through it (`Volume::leads_to_another_drive`: an SMB DFS link).
+    /// A refused ask answers `true` (counted as another drive), since entering on no evidence
+    /// could change one; a volume that left stops the walk.
+    async fn is_another_drive(&mut self, path: &cmdr_fs::app_path::AppPath) -> Result<bool, Stop> {
+        if crate::mount_boundary::is_a_volume_mount_point(&**self.volume, path, self.state)
+            .await
+            .map_err(Stop::Failed)?
+        {
+            return Ok(true);
+        }
+        match self.volume.leads_to_another_drive(path).await {
+            Ok(leads) => Ok(leads),
+            Err(error) => match verdict_for(error, None) {
+                Verdict::Skip(_) => Ok(true),
+                stop => {
+                    self.skip_or_stop(stop, path)?;
+                    Ok(true)
+                }
+            },
+        }
     }
 
     /// The folder's rows: a pane's watcher-backed listing when one is open, else the volume's.

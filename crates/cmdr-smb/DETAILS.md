@@ -1169,6 +1169,47 @@ Append-only and no-dump have no attribute and drop.
   app's pipeline: `apps/desktop/src-tauri/src/operations_host/backend_suites/smb_flags_test.rs` (onto and off the share,
   and a rollback of Locked copies). The QNAP answer is unverified.
 
+## Changing attributes
+
+"Change attributes" (`change_attributes.rs`): the four DOS attributes, so `attribute_model_at` answers
+`AttributeModel::DOS`; Read-only applies to files only (`AttributeChange::target` never writes it on a folder, where
+it's Explorer's customization marker). A share has no mode. The shared contract: `crates/cmdr-fs/DETAILS.md` § "Changing
+attributes".
+
+- **Read** is one `stat_with_identity` (`FILE_OPEN_REPARSE_POINT`: a link reads as the link), through `or_through_link`
+  for a path behind a DFS link. `identity` is the volume serial and `FileInternalInformation`'s index (Samba answers it,
+  so a swapped-in item refuses as `NotTheScannedItem`).
+- **Write** reads, runs the shared guards (`refusal_before_writing`: a link refuses before anything is sent), then sends
+  the item's WHOLE word with the four replaced (`word_with_dos`) in one SET_INFO, since SET_INFO replaces every settable
+  attribute: `TEMPORARY`, `OFFLINE`, and `NOT_CONTENT_INDEXED` survive. smb2's `FileTimes::set_attributes` masks to
+  `SETTABLE` and sends `NORMAL` for an empty word (0 would mean "don't change"), so nothing here re-implements either.
+  The SET_INFO opens the item itself (`FILE_OPEN_REPARSE_POINT`), so even a link swapped in after the read is changed as
+  the link, never its target.
+- ❗ **It notifies nothing**: `set_basic_info_quietly`, ❌ never `set_basic_info_impl`, which notifies, while the engine
+  notifies once per change. Pinned by
+  `host_seam_test.rs::an_attribute_write_reports_nothing_and_leaves_the_notice_to_its_caller`.
+- ❗ **A DFS link is a wall.** Its folder reads as a link (`kind: Symlink`, so a selected one is skipped), and
+  `Volume::leads_to_another_drive` answers `true` for it, so a recursive walk counts it `OtherDrive` and never enters.
+  How it's told, cheaply: only on a DFS share (`Tree::is_dfs`; any other share answers with nothing on the wire), a
+  `stat` on the share's OWN tree is refused with `STATUS_PATH_NOT_COVERED` at or behind a link, and the link's own
+  folder is the one whose parent still answers there. A path behind the link (the selection already inside one) is no
+  new crossing. Costs one `stat` per folder on a DFS share, two at a link. The listing can't say it: Samba lists an
+  `msdfs:` link as a plain folder. Verified against smb2's `smb-dfs-root` → `smb-dfs-target` fixture
+  (`dfs_links_integration_test.rs::smb_dfs_change_attributes_treats_the_link_as_a_wall`, smb2 0.44.0, 2026-12-17). Known
+  gap: a link inside the TARGET share of a link the selection is in isn't told apart (the probe asks the share's own
+  tree only).
+- **What Samba did** (verified on the guest fixture, Samba 4.23.8 with its defaults `store dos attributes = Yes`,
+  `map archive = Yes`, `map hidden = No`, `map system = No`, `map readonly = no`, asserted by each cell through
+  `testparm`, `change_attributes_integration_test.rs`, 2026-12-17): the shared contract holds (a symlink to a file and
+  to a folder refused, target untouched); all four set then all four cleared read back exactly; a folder takes Hidden,
+  System, and Archive and keeps its Read-only bit; a dotfile stays `HIDDEN` whatever is written (`hide dot files`), so
+  the write answers what resulted and the engine counts it not fully applied.
+- **Known limit, Samba 4.20 and older**: they ignore `FILE_OPEN_REPARSE_POINT`, so a Unix symlink reads as its target
+  and a write lands there (inside the share unless `wide links` is on), the same gap § "Junctions and symlinks" records
+  for a delete. Without the SMB3 POSIX extensions nothing on the wire tells the link apart.
+- **Skips**: a refusal is `PermissionDenied` with no errno (SMB words its own), so the engine counts `NoAccess`;
+  `ReadOnly` (a read-only share) counts as such.
+
 ## Extended attributes
 
 `src/volume/xattrs.rs`, behind `Volume::read_xattr_many` / `write_xattr` / `remove_xattr`. An xattr is a named stream of

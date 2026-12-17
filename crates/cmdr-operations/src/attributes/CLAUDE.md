@@ -13,9 +13,9 @@ attributes"); the undo is `cmdr-operation-log`'s (§ "An attributes change resto
 
 ## Must-knows
 
-- **A link is counted, never followed or changed; a mount point inside is counted (`OtherDrive`) and never entered.**
-  Descend only `EntryKind::Directory` (❌ never `is_directory`); where `listings_mark_links()` is false, ask
-  `entry_kind`.
+- **A link is counted, never followed or changed; another drive inside (a mount point, or what
+  `Volume::leads_to_another_drive` says: an SMB DFS link) is counted (`OtherDrive`) and never entered.** Descend only
+  `EntryKind::Directory` (❌ never `is_directory`); where `listings_mark_links()` is false, ask `entry_kind`.
 - **Access order**: a folder its owner can't enter (no `r` or `x`) is written BEFORE its contents, then listed; every
   other folder AFTER them. ❗ Journal each row right after its write (`journal::record_attributes_change`), ❌ never
   batch: the undo's `seq DESC` order is only access-safe if `seq` is write order.

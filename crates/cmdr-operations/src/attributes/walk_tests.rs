@@ -353,3 +353,27 @@ async fn a_subtree_where_nothing_can_change_is_counted_and_left() {
     assert_eq!(rig.mode("/t/stick/b.txt").await, made);
     assert_eq!(ran.complete().attribute_skips.map(|s| s.unavailable), Some(1));
 }
+
+/// A folder inside that leads onto another drive or server (an SMB share's DFS link) is a
+/// wall: counted as another drive and never entered, so nothing there changes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_leading_to_another_drive_is_counted_and_never_entered() {
+    let rig = Rig::over(store().with_another_drive_at("/t/link"), |volume| volume);
+    rig.dir("/t", 0o755).await;
+    rig.file("/t/a.txt", 0o644).await;
+    rig.dir("/t/link", 0o755).await;
+    rig.file("/t/link/far.txt", 0o644).await;
+
+    let ran = rig
+        .run(&["/t"], config(mode_change(0o020, BitChange::On), Some(Both)))
+        .await;
+
+    assert_eq!(rig.mode("/t/a.txt").await, 0o664);
+    assert_eq!(rig.mode("/t/link").await, 0o755, "the wall itself stays as it was");
+    assert_eq!(
+        rig.mode("/t/link/far.txt").await,
+        0o644,
+        "and nothing behind it changes"
+    );
+    assert_eq!(ran.complete().attribute_skips.map(|s| s.other_drive), Some(1));
+}

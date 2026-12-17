@@ -418,6 +418,13 @@ impl Volume for InMemoryVolume {
         })
     }
 
+    fn leads_to_another_drive<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { Ok(self.leads_to_another_drive_impl(path)) })
+    }
+
     fn apply_metadata<'a>(
         &'a self,
         path: &'a AppPath,

@@ -888,3 +888,40 @@ async fn smb_dfs_a_download_behind_a_link_resumes_after_the_target_drops() {
     vol.delete(&app_at(vol.root(), &path)).await.unwrap();
     vol.delete(&app_at(vol.root(), &folder)).await.unwrap();
 }
+
+/// Change attributes never crosses a DFS link: the link's own folder reads as a link (so a
+/// selected one is skipped, never written) and is where the share leads to another drive (so
+/// a walk counts it and never enters), while a path behind it is an ordinary item that
+/// crosses nothing new. A share root and a plain file in it cross nothing.
+#[tokio::test]
+#[ignore = "Requires smb2's smb-dfs-root and smb-dfs-target containers and CMDR_SMB_DFS_FIXTURE=1 (see this file's header)"]
+async fn smb_dfs_change_attributes_treats_the_link_as_a_wall() {
+    if dfs_fixture_not_requested() {
+        return;
+    }
+    let vol = dfs_volume().await;
+    let at = |path: &str| app_at(vol.root(), path);
+
+    assert!(
+        vol.leads_to_another_drive(&at("data")).await.unwrap(),
+        "the link's folder"
+    );
+    let link = vol.read_attributes(&at("data")).await.unwrap();
+    assert_eq!(
+        link.kind,
+        cmdr_fs::volume::EntryKind::Symlink,
+        "the link reads as a link: {link:?}"
+    );
+
+    for inside in ["data/subdir", "data/hello.txt"] {
+        assert!(
+            !vol.leads_to_another_drive(&at(inside)).await.unwrap(),
+            "{inside} is behind the link, no new crossing"
+        );
+    }
+    let behind = vol.read_attributes(&at("data/subdir")).await.unwrap();
+    assert_eq!(behind.kind, cmdr_fs::volume::EntryKind::Directory, "{behind:?}");
+
+    assert!(!vol.leads_to_another_drive(vol.root()).await.unwrap());
+    assert!(!vol.leads_to_another_drive(&at("Root-File.txt")).await.unwrap());
+}

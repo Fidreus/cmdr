@@ -98,6 +98,24 @@ impl SmbVolume {
     /// frame, then tells the panes about it. What `times` leaves unset stays
     /// the server's own.
     pub(super) async fn set_basic_info_impl(&self, path: &AppPath, times: smb2::FileTimes) -> Result<(), VolumeError> {
+        self.set_basic_info_quietly(path, times).await?;
+        if let Some((parent, name)) = parent_and_row_name(path)
+            && let Some(parent_display) = self.display_path_for(parent)
+        {
+            self.notify_mutation(&self.inner.volume_id, &parent_display, MutationEvent::Modified(name))
+                .await;
+        }
+        Ok(())
+    }
+
+    /// [`set_basic_info_impl`](Self::set_basic_info_impl) without telling the
+    /// panes, for a caller that tells them itself: `Volume::write_attributes`,
+    /// whose caller notifies once per change (`change_attributes.rs`).
+    pub(super) async fn set_basic_info_quietly(
+        &self,
+        path: &AppPath,
+        times: smb2::FileTimes,
+    ) -> Result<(), VolumeError> {
         let smb_path = self.to_smb_path(path)?;
 
         debug!(
@@ -121,13 +139,6 @@ impl SmbVolume {
                 )
                 .await;
             self.handle_smb_result("set_times", &smb_path, generation, result)?;
-        }
-
-        if let Some((parent, name)) = parent_and_row_name(path)
-            && let Some(parent_display) = self.display_path_for(parent)
-        {
-            self.notify_mutation(&self.inner.volume_id, &parent_display, MutationEvent::Modified(name))
-                .await;
         }
         Ok(())
     }

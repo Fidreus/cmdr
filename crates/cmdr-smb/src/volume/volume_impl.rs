@@ -17,7 +17,10 @@ use super::{SmbVolume, foreground_yield};
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::metadata::{CarriedMetadata, MetadataCaps, MetadataClasses, MetadataReport, Unblock, UserFlags};
+use cmdr_fs::metadata::{
+    AttributeModel, AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps,
+    MetadataClasses, MetadataReport, Unblock, UserFlags,
+};
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{
@@ -427,6 +430,42 @@ impl Volume for SmbVolume {
     /// (`attributes.rs`).
     fn clear_blockers<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Unblock> + Send + 'a>> {
         Box::pin(async move { self.clear_blockers_impl(path).await })
+    }
+
+    /// The four DOS attributes, Read-only on files only (`change_attributes.rs`,
+    /// `DETAILS.md` § "Changing attributes").
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
+
+    fn attribute_model_at<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        Box::pin(async { AttributeModelAnswer::Available(AttributeModel::DOS) })
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.read_attributes_impl(path).await })
+    }
+
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(async move { self.write_attributes_impl(path, target).await })
+    }
+
+    /// A DFS link to another share (`change_attributes.rs`).
+    fn leads_to_another_drive<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.leads_to_another_drive_impl(path).await })
     }
 
     fn delete<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
