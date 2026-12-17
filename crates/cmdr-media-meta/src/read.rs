@@ -9,7 +9,7 @@ use lofty::tag::{Accessor, ItemKey, Tag};
 
 use crate::clock::{ToLocal, system_local};
 use crate::source::{BlockReader, ByteSource};
-use crate::types::{MediaFacts, ReadError};
+use crate::types::{MediaFacts, ReadError, is_photo_extension};
 use crate::{ebml, holes, isobmff, photo};
 
 /// Which reader a file's extension sends it to.
@@ -28,10 +28,11 @@ pub(crate) enum Format {
 /// The reader for `file_name`, or `None` for a file no reader takes. ❗ Every
 /// extension `is_media_name` counts has a reader here, which a test holds.
 pub(crate) fn format_of(file_name: &str) -> Option<Format> {
-    let format = match extension_of(file_name)?.as_str() {
-        "jpg" | "jpeg" | "heic" | "heif" | "avif" | "jxl" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "cr3"
-        | "nef" | "nrw" | "arw" | "sr2" | "srf" | "orf" | "rw2" | "rwl" | "raf" | "pef" | "srw" | "3fr" | "fff"
-        | "erf" | "dcr" | "kdc" | "mef" | "gpr" => Format::Photo,
+    let extension = extension_of(file_name)?;
+    if is_photo_extension(&extension) {
+        return Some(Format::Photo);
+    }
+    let format = match extension.as_str() {
         "mp3" | "m4a" | "m4b" | "flac" | "ogg" | "oga" | "opus" | "wav" | "aif" | "aiff" | "ape" | "wv" | "mpc"
         | "aac" => Format::Audio,
         "mp4" | "mov" | "m4v" | "3gp" => Format::Mp4Video,
@@ -49,13 +50,6 @@ fn extension_of(file_name: &str) -> Option<String> {
         _ => None,
     }
 }
-
-/// RAWs whose only stated size is a thumbnail's: an SR2 states its preview's
-/// as `PixelXDimension` (640×424 on a DSC-R1), a MEF its IFD0 thumbnail's with
-/// `NewSubfileType` 0 (144×192 on a Mamiya ZD). The real size sits only in a
-/// SubIFD as the sensor's, border included, so they state none: a wrong size in
-/// a filename is worse than none (`DETAILS.md` § The readers).
-const THUMBNAIL_SIZED_RAWS: [&str; 2] = ["sr2", "mef"];
 
 /// What a file is, by its name: the split a caller needs to treat photos,
 /// videos, and music apart (an archive's photo dates read photos and videos).
@@ -116,7 +110,13 @@ pub(crate) fn read_media_in<R: Read + Seek>(
     match format_of(file_name).ok_or(ReadError::NotSupported)? {
         Format::Photo => {
             let mut facts = photo::read_photo(reader)?;
-            if extension_of(file_name).is_some_and(|ext| THUMBNAIL_SIZED_RAWS.contains(&ext.as_str())) {
+            // A RAW whose only stated size is a thumbnail's (SR2, MEF) states none: a
+            // wrong size in a filename is worse than none. The image-format table's
+            // `states_size` (`DETAILS.md` § The readers).
+            let states_size = extension_of(file_name)
+                .and_then(|ext| cmdr_image_formats::image_format(&ext))
+                .is_none_or(|format| format.states_size);
+            if !states_size {
                 facts.width = None;
                 facts.height = None;
             }

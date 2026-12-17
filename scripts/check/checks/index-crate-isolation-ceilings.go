@@ -824,6 +824,21 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-17, at the extraction, and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// Four root promises, the one image-format table: `IMAGE_FORMATS`, its row
+		// `ImageFormat` with `ImageFamily`, and the `image_format` lookup. A new
+		// capability is a field on the row, not an item; a new item is argued in
+		// `crates/cmdr-image-formats/DETAILS.md` first.
+		Name: "cmdr-image-formats",
+		Ceilings: surfaceCeilings{
+			RootPromises:   4,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
+	{
 		// Measured 2026-12-05, at the skeleton (#871), and set to exactly what the
 		// crate exposes, with no headroom. Argued in `crates/cmdr-sync/DETAILS.md` §
 		// "The public surface".

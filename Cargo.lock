@@ -1529,6 +1529,7 @@ name = "cmdr-about"
 version = "0.0.0"
 dependencies = [
  "cmdr-about",
+ "cmdr-image-formats",
  "infer",
  "plist",
  "psl",
@@ -1730,11 +1731,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmdr-image-formats"
+version = "0.0.0"
+
+[[package]]
 name = "cmdr-index"
 version = "0.0.0"
 dependencies = [
  "cmdr-fs",
  "cmdr-fsevent-stream",
+ "cmdr-image-formats",
  "cmdr-index",
  "core-foundation 0.10.1",
  "criterion",
@@ -1813,6 +1819,7 @@ version = "0.0.0"
 dependencies = [
  "brotli-decompressor",
  "cmdr-fs",
+ "cmdr-image-formats",
  "compcol",
  "jiff 1.1.1",
  "kamadak-exif",

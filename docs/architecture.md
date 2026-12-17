@@ -477,15 +477,16 @@ All under `apps/desktop/src-tauri/src/`.
 
 All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`,
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
-`cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`, `cmdr-operation-log`,
-`cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`, `cmdr-multi-rename`, `cmdr-sync`,
-`cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri`
-dependency and no reach into the app, and neither do `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces
-that against the `cargo metadata` graph, and caps the public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`,
-`cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`,
-`cmdr-collation`, `cmdr-sort`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`,
-`cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`,
-`cmdr-theme`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
+`cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`,
+`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`,
+`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-update-trust`, and
+`cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do `cmdr-demo` and the two dev
+CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the public surface of
+`cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`,
+`cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
+`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`,
+`cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, and `cmdr-update-manifest` at the numbers their audits
+landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
@@ -527,6 +528,9 @@ that against the `cargo metadata` graph, and caps the public surface of `cmdr-in
 - `crates/cmdr-sort/`: what a pane asks to sort by (`SortColumn`, `SortOrder`, `DirectorySortMode`), vocabulary only.
   Below the listing engine, which re-exports it beside the comparator, so the menu names a sort without linking the
   engine. See `crates/cmdr-sort/CLAUDE.md`
+- `crates/cmdr-image-formats/`: the one image-format table (every picture and camera RAW extension, with what
+  Multi-Rename and `inspect_file`, the image index, and About each do with it). A dependency-free leaf every consumer
+  reads. See `crates/cmdr-image-formats/CLAUDE.md`
 - `crates/cmdr-brief-columns/`: Brief mode's column widths: the font metrics store (per-code-point widths the frontend
   measured) and each column's widest name over a pane's rows. Hosted by the app (`font_metrics/`, which persists the
   store) and the browser demo. See `crates/cmdr-brief-columns/CLAUDE.md`

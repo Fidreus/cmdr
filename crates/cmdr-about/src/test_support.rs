@@ -44,16 +44,12 @@ pub(crate) fn phone() -> VolumeCaps {
     VolumeCaps::identity_only(text("Pixel 9"))
 }
 
-/// The host's `image_format` answer for the extensions these tests use. A stand-in:
-/// the real list is the image index's (`cmdr_index::media_index::predicate`), which
-/// this crate doesn't depend on.
+/// The host's `image_format` answer: the image-format table's `indexed` capability,
+/// which the image index's `MediaKind::enriches_extension` also reads.
 pub(crate) fn image_format(extension: Option<&str>) -> bool {
-    extension.is_some_and(|extension| {
-        matches!(
-            extension.to_ascii_lowercase().as_str(),
-            "jpg" | "jpeg" | "png" | "heic" | "nef"
-        )
-    })
+    extension
+        .and_then(cmdr_image_formats::image_format)
+        .is_some_and(|format| format.indexed)
 }
 
 /// A fresh card for `target` named with `extension`, on `caps`.

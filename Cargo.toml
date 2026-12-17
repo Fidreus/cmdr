@@ -9,6 +9,7 @@ members = [
   "crates/cmdr-fs",
   "crates/cmdr-git",
   "crates/cmdr-http",
+  "crates/cmdr-image-formats",
   "crates/cmdr-index",
   "crates/cmdr-listing",
   "crates/cmdr-demo",

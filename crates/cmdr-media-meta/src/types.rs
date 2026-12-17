@@ -382,18 +382,33 @@ impl ReadError {
     }
 }
 
-/// The extensions [`is_media_name`] takes, lowercase. ❗ The same list as
-/// `read.rs`'s `format_of`, which a test holds them to.
-pub(crate) const MEDIA_EXTENSIONS: &[&str] = &[
-    // Photos (EXIF).
-    "jpg", "jpeg", "heic", "heif", "avif", "jxl", "tif", "tiff", "png", "webp",
-    // Camera RAW: Canon CR3 and Fuji RAF by their own containers, the rest TIFF-based.
-    "dng", "cr2", "cr3", "nef", "nrw", "arw", "sr2", "srf", "orf", "rw2", "rwl", "raf", "pef", "srw", "3fr", "fff",
-    "erf", "dcr", "kdc", "mef", "gpr", // Audio (tags).
+/// The audio and video extensions [`is_media_name`] takes, lowercase. Its photos
+/// are `cmdr_image_formats`' table, the formats marked `exif`
+/// ([`is_photo_extension`]). ❗ `read.rs`'s `format_of` has a reader for every
+/// one of both, which a test holds.
+pub(crate) const AUDIO_VIDEO_EXTENSIONS: &[&str] = &[
+    // Audio (tags).
     "mp3", "m4a", "m4b", "flac", "ogg", "oga", "opus", "wav", "aif", "aiff", "ape", "wv", "mpc", "aac",
     // Video (capture date, and tags where the container has them).
     "mp4", "mov", "m4v", "3gp", "mkv", "webm", "mka",
 ];
+
+/// Whether `extension` (no dot, any case) names a photo whose EXIF we read: the
+/// image-format table's `exif` capability.
+pub(crate) fn is_photo_extension(extension: &str) -> bool {
+    cmdr_image_formats::image_format(extension).is_some_and(|format| format.exif)
+}
+
+/// Every extension [`is_media_name`] takes: the table's EXIF photos, then audio
+/// and video.
+#[cfg(test)]
+pub(crate) fn media_extensions() -> impl Iterator<Item = &'static str> {
+    cmdr_image_formats::IMAGE_FORMATS
+        .iter()
+        .filter(|format| format.exif)
+        .map(|format| format.extension)
+        .chain(AUDIO_VIDEO_EXTENSIONS.iter().copied())
+}
 
 /// Whether a file with this name is one we read, by its extension, in any case.
 /// A leading dot belongs to the name (`.jpg` has no extension), as in the mask.
@@ -401,9 +416,10 @@ pub fn is_media_name(file_name: &str) -> bool {
     match file_name.rfind('.') {
         Some(dot) if dot > 0 => {
             let extension = &file_name[dot + 1..];
-            MEDIA_EXTENSIONS
-                .iter()
-                .any(|known| known.eq_ignore_ascii_case(extension))
+            is_photo_extension(extension)
+                || AUDIO_VIDEO_EXTENSIONS
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(extension))
         }
         _ => false,
     }

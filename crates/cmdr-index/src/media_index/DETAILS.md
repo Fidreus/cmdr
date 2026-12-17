@@ -213,15 +213,16 @@ settings-derived, and it takes nothing a real engine wrote.
 
 ## The image-qualification predicate (`predicate.rs`)
 
-Pure over a directory's filenames (sibling-aware): images enrich (JPEG/PNG/HEIC/…); videos skip (out of scope, also a
-Live Photo's motion `.mov`); an image with a same-stem `.mov` is tagged `LivePhotoStill`; `.aae` edit sidecars skip; a
-RAW beside a same-stem JPEG defers to the JPEG (cheaper decode), a lone RAW enriches. Classification is typed
+Pure over a directory's filenames (sibling-aware): the formats `crates/cmdr-image-formats` marks `indexed` enrich, by
+their family (picture or camera RAW; why that set and no wider: that crate's `DETAILS.md`); videos skip (out of scope,
+also a Live Photo's motion `.mov`); an image with a same-stem `.mov` is tagged `LivePhotoStill`; `.aae` edit sidecars
+skip; a RAW beside a same-stem JPEG defers to the JPEG (cheaper decode), a lone RAW enriches. Classification is typed
 (`Qualification`/`MediaKind`/`SkipReason`), never a substring branch. The scheduler groups the index walk by parent
 directory and runs `qualify_dir` per group.
 
-`MediaKind::enriches_extension` is the same lists asked by name alone (any case), for a consumer outside the scheduler:
-the About card's "What it shows" row plans from it, so a format added here reaches that row with no second list to
-update.
+`MediaKind::enriches_extension` is the same question asked by name alone (any case), for a consumer outside the
+scheduler: the About card's "What it shows" row plans from it, so a format the table marks `indexed` reaches that row
+with no second list to update.
 
 ## Settings + memory (`gate.rs`, wiring)
 

@@ -11,7 +11,7 @@ use crate::test_fixtures::{
     CountingReader, at, atom, concat, el, flac_stream, ftyp, info_with_date, m4a_file, mac_seconds, matroska_nanos,
     mp3_frames, music_tag, mvhd_v0, tagged, two_hours_ahead,
 };
-use crate::types::{MEDIA_EXTENSIONS, MediaFacts, ReadError};
+use crate::types::{MediaFacts, ReadError, media_extensions};
 
 fn read(bytes: Vec<u8>, name: &str) -> Result<MediaFacts, ReadError> {
     read_media_in(&mut Cursor::new(bytes), name, &two_hours_ahead)
@@ -106,8 +106,18 @@ fn matroska_and_photos_dispatch_to_their_readers() {
 }
 
 #[test]
+fn a_picture_reads_as_a_photo_exactly_when_the_format_table_says_its_exif_is_read() {
+    for format in cmdr_image_formats::IMAGE_FORMATS {
+        let name = format!("x.{}", format.extension.to_ascii_uppercase());
+        let photo = media_kind(&name) == Some(MediaKind::Photo);
+        assert_eq!(photo, format.exif, "{}", format.extension);
+        assert_eq!(crate::is_media_name(&name), format.exif, "{}", format.extension);
+    }
+}
+
+#[test]
 fn every_media_extension_has_a_reader() {
-    for extension in MEDIA_EXTENSIONS {
+    for extension in media_extensions() {
         assert!(
             format_of(&format!("x.{extension}")).is_some(),
             "no reader takes the media extension {extension}"
@@ -133,7 +143,7 @@ fn a_name_says_which_kind_of_media_it_is() {
     ] {
         assert_eq!(media_kind(name), kind, "{name}");
     }
-    for extension in MEDIA_EXTENSIONS {
+    for extension in media_extensions() {
         assert!(
             media_kind(&format!("x.{extension}")).is_some(),
             "{extension} has no kind"

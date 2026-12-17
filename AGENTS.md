@@ -120,12 +120,12 @@ Writing them:
   `cmdr-sftp`, and `cmdr-webdav` (those servers), `cmdr-adb` (Android over ADB), `cmdr-mtp` (USB phones), `cmdr-git`
   (repos, `.git` portal), `cmdr-restic` (restic backups), `cmdr-search` (⌘F), `cmdr-recents` (recents), `cmdr-presets`
   (preset lists), `cmdr-http` (proxy routing), `cmdr-listing` (pane listings), `cmdr-collation` (filename order),
-  `cmdr-sort` (sort vocabulary), `cmdr-brief-columns` (Brief columns), `cmdr-local` (local disk), `cmdr-media-meta`
-  (media tags), `cmdr-menu` (menu bar data), `cmdr-operation-log` (mutation journal, rollback planner),
-  `cmdr-operations` (write engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer`, `cmdr-multi-rename` (⌃M),
-  `cmdr-sync` (⌘S), `cmdr-about` (item facts), `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`,
-  `cmdr-demo` (getcmdr.com/demo's engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus
-  `fsevent-stream` (our FSEvents fork).
+  `cmdr-sort` (sort vocabulary), `cmdr-image-formats` (photo/RAW table), `cmdr-brief-columns` (Brief columns),
+  `cmdr-local` (local disk), `cmdr-media-meta` (media tags), `cmdr-menu` (menu bar data), `cmdr-operation-log` (mutation
+  journal, rollback planner), `cmdr-operations` (write engine), `cmdr-platform-cfg` (platform cfgs), `cmdr-viewer`,
+  `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌘S), `cmdr-about` (item facts), `cmdr-theme` (themes), `cmdr-update-trust`,
+  `cmdr-update-manifest`, `cmdr-demo` (getcmdr.com/demo's engines), and two dev CLIs carry no `tauri`, enforced by
+  `index-crate-isolation`; plus `fsevent-stream` (our FSEvents fork).
 - `brand/`: brand and press-kit assets.
 - `docs/`: `docs/architecture.md` (the map), `docs/guides/` (how-tos), `tooling/` (service and workflow references),
   `docs/business/README.md` (pricing, licensing, product facts), `docs/specs/DETAILS.md` (big design docs; open work is

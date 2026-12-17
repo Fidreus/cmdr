@@ -36,6 +36,9 @@ tooling = []
 playwright-e2e = []
 
 [dependencies]
+# Which formats the image index enriches: the one image-format table's `indexed`
+# capability, and its family (a RAW pairs with a same-stem JPEG).
+cmdr-image-formats = { path = "../cmdr-image-formats" }
 # The filesystem vocabulary this crate indexes: the `Volume` trait it walks,
 # `FileEntry`, the typed error classification, plus the host primitives (thread
 # QoS, process memory, poison-free locking, the shared SQLite page-cache slab).

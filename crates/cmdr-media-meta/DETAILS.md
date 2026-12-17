@@ -51,17 +51,18 @@ audio). The agent's archive photo dates take photos and videos and skip music.
 
 `is_media_name` goes by extension, in any case; a leading dot belongs to the name, as in the mask.
 
-- Photos: jpg, jpeg, heic, heif, avif, jxl, tif, tiff, png, webp.
-- Camera RAW: dng, cr2, cr3, nef, nrw, arw, sr2, srf, orf, rw2, rwl, raf, pef, srw, 3fr, fff, erf, dcr, kdc, mef, gpr.
+- Photos and camera RAW: the formats `crates/cmdr-image-formats` marks `exif` (`is_photo_extension`). That table is the
+  one list of pictures every consumer reads; this crate keeps only audio and video (`AUDIO_VIDEO_EXTENSIONS`).
 - Audio: mp3, m4a, m4b, flac, ogg, oga, opus, wav, aif, aiff, ape, wv, mpc, aac.
 - Video: mp4, mov, m4v, 3gp, mkv, webm, mka.
 
-**Decision**: a RAW joins the list only with a reader that answers it, and the two lists (`MEDIA_EXTENSIONS`,
-`format_of`) are held together by a test. **Why**: a name counted as media but unread would make the preview say "no
-date taken", a quiet lie. The TIFF-based ones (PEF, SRW, NRW, RWL, 3FR, FFF, SR2, SRF, GPR, ERF, DCR, KDC, MEF) needed
-nothing but the name: the TIFF walk already read them (verified on one raw.pixls.us sample each, 2026-12-16). Left out:
-CRW, MRW, X3F, and old compacts' `.raw` (their own containers, no reader), and IIQ and MOS (they parse, but the samples
-gave no date, so they're unproven).
+**Decision**: a RAW gets the table's `exif` only with a reader that answers it, and every name `is_media_name` counts
+has a reader in `format_of` (`every_media_extension_has_a_reader`, and
+`a_picture_reads_as_a_photo_exactly_when_the_format_table_says_its_exif_is_read`). **Why**: a name counted as media but
+unread would make the preview say "no date taken", a quiet lie. The TIFF-based ones (PEF, SRW, NRW, RWL, 3FR, FFF, SR2,
+SRF, GPR, ERF, DCR, KDC, MEF) needed nothing but the name: the TIFF walk already read them (verified on one raw.pixls.us
+sample each, 2026-12-16). Left out: CRW, MRW, X3F, and old compacts' `.raw` (their own containers, no reader), and IIQ
+and MOS (they parse, but the samples gave no date, so they're unproven).
 
 ## Errors through `Read`
 
@@ -83,15 +84,15 @@ container is broken is `Io` (the row says it can't read it); a refusal comes bac
     (`IHDR` size, `eXIf` block). WebP: RIFF chunks (`VP8X` canvas, `EXIF`, with or without `Exif\0\0`).
   - TIFF and TIFF-based RAW (DNG, CR2, NEF, ARW, ORF, RW2): the first 256 KiB as the block; a value pointing past it is
     skipped. ORF (`IIRO`, `IISR`, `MMOR`) and RW2 (`IIU\0`) differ from TIFF only in their magic, patched to `42`.
-  - **Decision**: `read_media` gives an SR2 or MEF no size (`THUMBNAIL_SIZED_RAWS` in `read.rs`, by extension); the
-    date, camera, and the rest stay. **Why**: each states only a thumbnail's size. The DSC-R1 SR2 marks IFD0 a preview
-    but its EXIF `PixelXDimension` is the preview JPEG's 640×424; the Mamiya ZD MEF's IFD0 is a 144×192 RGB thumbnail
-    with `NewSubfileType` 0. The full image sits only in a SubIFD, at the sensor's size with its border (3984×2608 and
-    4016×5344), and a wrong size in a filename is worse than none. No content rule singles them out: preferring the
-    largest full-size IFD, or IFD0's SubIFDs over IFD0, turns ARW (ILCE-7M3: EXIF 6000×4000, SubIFD 6048×4024) and DNG
-    (Leica M10's IFD0 is the raw, its SubIFDs previews) wrong (verified on one raw.pixls.us sample per TIFF-based
-    format, plus Sony A100, A700, and A7 III ARWs, a Pentax K-1 PEF, and a Leica M10 DNG, 2026-12-17). `read_photo` (by
-    content, for `inspect_file`, which shows no size) still reports the thumbnail's.
+  - **Decision**: `read_media` gives an SR2 or MEF no size (by extension: `cmdr-image-formats`' `states_size`
+    capability); the date, camera, and the rest stay. **Why**: each states only a thumbnail's size. The DSC-R1 SR2 marks
+    IFD0 a preview but its EXIF `PixelXDimension` is the preview JPEG's 640×424; the Mamiya ZD MEF's IFD0 is a 144×192
+    RGB thumbnail with `NewSubfileType` 0. The full image sits only in a SubIFD, at the sensor's size with its border
+    (3984×2608 and 4016×5344), and a wrong size in a filename is worse than none. No content rule singles them out:
+    preferring the largest full-size IFD, or IFD0's SubIFDs over IFD0, turns ARW (ILCE-7M3: EXIF 6000×4000, SubIFD
+    6048×4024) and DNG (Leica M10's IFD0 is the raw, its SubIFDs previews) wrong (verified on one raw.pixls.us sample
+    per TIFF-based format, plus Sony A100, A700, and A7 III ARWs, a Pentax K-1 PEF, and a Leica M10 DNG, 2026-12-17).
+    `read_photo` (by content, for `inspect_file`, which shows no size) still reports the thumbnail's.
   - Canon CR3 (ISOBMFF, major brand `crx `): `moov`'s Canon `uuid` box (`85c0b687-820f-11e0-8111-f4ce462b6a48`) holds
     `CMT1` (IFD0: make, model, size) and `CMT2` (the EXIF IFD: date, lens, ISO) as separate TIFF blocks. Parsed apart,
     `CMT2`'s tags come out under IFD0's context, so an EXIF tag is looked up by its number there. Header boxes only;

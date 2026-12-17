@@ -1,0 +1,16 @@
+[package]
+name = "cmdr-image-formats"
+version = "0.0.0"
+edition = "2024"
+license = "LicenseRef-BSL-1.1"
+publish = false
+
+# The house lint set lives in the workspace root's `[workspace.lints]`, so this
+# crate can't quietly become a lint-free zone. `unused_crate_dependencies` is the
+# one lint that stays at the crate root instead (it's judged per compilation unit).
+[lints]
+workspace = true
+
+# No dependencies, on purpose: `cmdr-about` (pure, fuzzed, no `cmdr-fs`) reads this
+# table too, so it has to stay a leaf every consumer can afford. `DETAILS.md`.
+[dependencies]

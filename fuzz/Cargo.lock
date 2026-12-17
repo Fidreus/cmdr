@@ -454,6 +454,7 @@ dependencies = [
 name = "cmdr-about"
 version = "0.0.0"
 dependencies = [
+ "cmdr-image-formats",
  "infer",
  "plist",
  "psl",
@@ -588,6 +589,10 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "cmdr-image-formats"
+version = "0.0.0"
 
 [[package]]
 name = "cmdr-listing"

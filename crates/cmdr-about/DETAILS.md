@@ -132,12 +132,11 @@ document or e-book is a zip; `m4a` is an MP4; a `.js` may start with an interpre
 - **Every suffix Cmdr browses claims an archive** (`claimed_kind`, `.lzh`, `.cbr`, `.tbr`, `.Z`, and the rest; an office
   document may claim a document). `every_browsable_archive_suffix_claims_an_archive` parses `cmdr-fs`'s
   `format_for_name` table from source, so a newly browsable suffix fails here until it's claimed.
-- **Camera RAWs** claim `Image` from one list, `CAMERA_RAW_EXTENSIONS`, which follows the image index's own; the app's
-  `about::tests::every_format_the_image_index_reads_claims_to_be_an_image` walks every short extension so the two can't
-  drift without a copy. Most are TIFF inside, which `infer` reads as `tif` (`Matches`); `cr3`, `raf`, `orf`, and `rw2`
-  have headers `infer` doesn't know, so they're `CantTell`, never a false `Mismatch` (verified on `infer` 0.22.0 with
-  each format's header bytes, `sniff::tests`, 2026-12-01). **Why**: only `cr2` claimed a kind, so a NEF on a share had
-  no Kind row at all (#1202).
+- **Every picture and camera RAW** claims `Image` from `crates/cmdr-image-formats`' table, the one list the image index
+  and Multi-Rename read too (`every_format_in_the_image_table_claims_to_be_an_image`). Most are TIFF inside, which
+  `infer` reads as `tif` (`Matches`); `cr3`, `raf`, `orf`, and `rw2` have headers `infer` doesn't know, so they're
+  `CantTell`, never a false `Mismatch` (verified on `infer` 0.22.0 with each format's header bytes, `sniff::tests`,
+  2026-12-01). **Why**: only `cr2` claimed a kind, so a NEF on a share had no Kind row at all (#1202).
 
 - **Where Cmdr reads no bytes** (a share, a phone, an archive's entry, git's history, an online-only file, a read the OS
   refused), `RealType::by_name` gives the extension's claim with `sniffed: Unknown(why)` and `CantTell`, and the card

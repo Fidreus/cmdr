@@ -21,6 +21,8 @@
 
 use std::collections::HashMap;
 
+use cmdr_image_formats::ImageFamily;
+
 /// What kind of media an ENRICHED entry is. Recorded on the `media_status` row so a
 /// later milestone can treat the two differently; both are OCR-enriched today.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,13 +53,13 @@ impl MediaKind {
     }
 
     /// Whether a file with this extension (no dot, any case) is a format the index
-    /// enriches: a still image or a camera RAW. The About card's "What it shows" row
-    /// asks this same list, so the row and the index can't drift apart. Name-only: a
-    /// RAW beside a same-stem JPEG still answers `true`, though the index enriches
-    /// the JPEG instead (the row then says "not indexed").
+    /// enriches: `cmdr_image_formats`' table, the formats marked `indexed`. The About
+    /// card's "What it shows" row asks this same question, so the row and the index
+    /// can't drift apart. Name-only: a RAW beside a same-stem JPEG still answers
+    /// `true`, though the index enriches the JPEG instead (the row then says "not
+    /// indexed").
     pub fn enriches_extension(extension: &str) -> bool {
-        let extension = extension.to_ascii_lowercase();
-        IMAGE_EXTS.contains(&extension.as_str()) || RAW_EXTS.contains(&extension.as_str())
+        indexed_family(extension).is_some()
     }
 }
 
@@ -85,17 +87,17 @@ pub(crate) enum Qualification {
     Skip(SkipReason),
 }
 
-/// Still-image extensions Vision OCR can decode (lowercased, no dot).
-const IMAGE_EXTS: &[&str] = &[
-    "jpg", "jpeg", "png", "heic", "heif", "gif", "tiff", "tif", "webp", "bmp",
-];
+/// The family of a format the index enriches (`cmdr_image_formats`' `indexed`
+/// capability), or `None` for one it doesn't. Which formats, and why no more:
+/// `crates/cmdr-image-formats/DETAILS.md` § What the index decodes.
+fn indexed_family(extension: &str) -> Option<ImageFamily> {
+    cmdr_image_formats::image_format(extension)
+        .filter(|format| format.indexed)
+        .map(|format| format.family)
+}
 
 /// JPEG extensions specifically — the "primary" a RAW+JPEG pair enriches.
 const JPEG_EXTS: &[&str] = &["jpg", "jpeg"];
-
-/// Camera RAW extensions. A lone RAW is enriched; a RAW beside a same-stem JPEG is
-/// skipped in favor of the JPEG.
-const RAW_EXTS: &[&str] = &["cr2", "cr3", "nef", "arw", "dng", "raf", "orf", "rw2", "srw", "pef"];
 
 /// Video extensions — out of scope, images only (this also skips a Live Photo's motion
 /// `.mov`).
@@ -154,24 +156,24 @@ pub(crate) fn qualify_dir(names: &[&str]) -> Vec<Qualification> {
                 return Qualification::Skip(SkipReason::Video);
             }
             let siblings = by_stem.get(&stem_of(name));
-            if IMAGE_EXTS.contains(&ext) {
-                let is_live = siblings.is_some_and(|s| s.has_video);
-                let kind = if is_live {
-                    MediaKind::LivePhotoStill
-                } else {
-                    MediaKind::Image
-                };
-                return Qualification::Enrich(kind);
-            }
-            if RAW_EXTS.contains(&ext) {
+            match indexed_family(ext) {
+                Some(ImageFamily::Picture) => {
+                    let is_live = siblings.is_some_and(|s| s.has_video);
+                    let kind = if is_live {
+                        MediaKind::LivePhotoStill
+                    } else {
+                        MediaKind::Image
+                    };
+                    Qualification::Enrich(kind)
+                }
                 // A RAW beside a same-stem JPEG defers to the JPEG (cheaper decode);
                 // a lone RAW is enriched as a plain image.
-                if siblings.is_some_and(|s| s.has_jpeg) {
-                    return Qualification::Skip(SkipReason::RawWithJpegSibling);
+                Some(ImageFamily::CameraRaw) if siblings.is_some_and(|s| s.has_jpeg) => {
+                    Qualification::Skip(SkipReason::RawWithJpegSibling)
                 }
-                return Qualification::Enrich(MediaKind::Image);
+                Some(ImageFamily::CameraRaw) => Qualification::Enrich(MediaKind::Image),
+                None => Qualification::Skip(SkipReason::NotMedia),
             }
-            Qualification::Skip(SkipReason::NotMedia)
         })
         .collect()
 }
@@ -209,17 +211,42 @@ mod tests {
     /// the index enriches.
     #[test]
     fn enriches_extension_matches_what_a_lone_file_enriches() {
-        for ext in IMAGE_EXTS.iter().chain(RAW_EXTS) {
-            assert!(MediaKind::enriches_extension(ext), "{ext}");
-            assert!(MediaKind::enriches_extension(&ext.to_uppercase()), "{ext} uppercased");
-            assert!(matches!(
-                qualify_dir(&[&format!("a.{ext}")])[0],
-                Qualification::Enrich(_)
-            ));
+        for format in cmdr_image_formats::IMAGE_FORMATS {
+            let ext = format.extension;
+            assert_eq!(MediaKind::enriches_extension(ext), format.indexed, "{ext}");
+            assert_eq!(
+                MediaKind::enriches_extension(&ext.to_uppercase()),
+                format.indexed,
+                "{ext} uppercased"
+            );
+            assert_eq!(
+                matches!(qualify_dir(&[&format!("a.{ext}")])[0], Qualification::Enrich(_)),
+                format.indexed,
+                "{ext}"
+            );
         }
-        for ext in ["mov", "aae", "pdf", "avif", "psd", ""] {
+        for ext in ["mov", "aae", "pdf", ""] {
             assert!(!MediaKind::enriches_extension(ext), "{ext}");
         }
+    }
+
+    /// The table's `indexed` set is exactly what the index has enriched since the
+    /// RAW+JPEG pairing landed: widening it is a decision measured against ImageIO
+    /// (`crates/cmdr-image-formats/DETAILS.md`), never a side effect of a new row.
+    #[test]
+    fn the_index_enriches_exactly_its_measured_formats() {
+        let indexed: Vec<&str> = cmdr_image_formats::IMAGE_FORMATS
+            .iter()
+            .filter(|format| format.indexed)
+            .map(|format| format.extension)
+            .collect();
+        assert_eq!(
+            indexed,
+            [
+                "jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff", "gif", "bmp", "dng", "cr2", "cr3", "nef",
+                "arw", "raf", "orf", "rw2", "srw", "pef"
+            ]
+        );
     }
 
     #[test]

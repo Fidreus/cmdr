@@ -188,16 +188,15 @@ fn kind_of(matcher: MatcherType, format: &str) -> SniffedKind {
     }
 }
 
-/// Camera RAW formats: the image index's own list (`cmdr-index`'s `RAW_EXTS`, which
-/// the card's "What it shows" row asks through `MediaKind::enriches_extension`),
-/// so a RAW that row reads also has a Kind. Most are TIFF inside, which `infer`
-/// reads as `tif` (an image); the rest (`cr3`, `raf`, `orf`, `rw2`) have headers
-/// `infer` doesn't know, which is no mismatch.
-const CAMERA_RAW_EXTENSIONS: [&str; 10] = ["cr2", "cr3", "nef", "arw", "dng", "raf", "orf", "rw2", "srw", "pef"];
-
 /// The family an extension claims, or `None` when Cmdr has no claim for it.
+///
+/// Every picture and camera RAW in `cmdr_image_formats`' table claims an image,
+/// so a format the index enriches or Multi-Rename reads also has a Kind. Most
+/// RAWs are TIFF inside, which `infer` reads as `tif` (an image); the rest
+/// (`cr3`, `raf`, `orf`, `rw2`) have headers `infer` doesn't know, which is no
+/// mismatch.
 pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
-    if CAMERA_RAW_EXTENSIONS.contains(&extension) {
+    if cmdr_image_formats::image_format(extension).is_some() {
         return Some(SniffedKind::Image);
     }
     let kind = match extension {
@@ -216,8 +215,6 @@ pub(crate) fn claimed_kind(extension: &str) -> Option<SniffedKind> {
             SniffedKind::Archive
         }
         "pdf" => SniffedKind::Pdf,
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "avif" | "bmp" | "tif" | "tiff" | "ico" | "psd"
-        | "jxl" => SniffedKind::Image,
         "mp4" | "m4v" | "mov" | "mkv" | "webm" | "avi" | "wmv" | "mpg" | "mpeg" | "flv" => SniffedKind::Video,
         "mp3" | "m4a" | "ogg" | "opus" | "flac" | "wav" | "aac" | "aiff" | "aif" | "amr" => SniffedKind::Audio,
         "ttf" | "otf" | "woff" | "woff2" => SniffedKind::Font,
@@ -479,6 +476,21 @@ mod tests {
         assert_eq!(real_type(b"\0\0", None, Some("dmg")).agreement, TypeAgreement::CantTell);
     }
 
+    /// Every format in the image-format table claims to be an image, by name alone,
+    /// so a picture the index enriches or Multi-Rename reads always has a Kind row.
+    #[test]
+    fn every_format_in_the_image_table_claims_to_be_an_image() {
+        for format in cmdr_image_formats::IMAGE_FORMATS {
+            let upper = format.extension.to_ascii_uppercase();
+            for extension in [format.extension, upper.as_str()] {
+                let claimed = RealType::by_name(Some(extension), UnknownWhy::VolumeCantTell)
+                    .known()
+                    .and_then(|real| real.claimed.kind);
+                assert_eq!(claimed, Some(SniffedKind::Image), "{extension}");
+            }
+        }
+    }
+
     /// Every camera RAW the image index reads claims to be an image, so a share's
     /// RAW still gets a Kind row. The TIFF-based ones (`infer` reads them as TIFF)
     /// match; the rest have headers `infer` doesn't know, which is no mismatch.
@@ -504,6 +516,8 @@ mod tests {
             ("dng", &tiff_le, TypeAgreement::Matches),
             ("pef", &tiff_le, TypeAgreement::Matches),
             ("srw", &tiff_le, TypeAgreement::Matches),
+            ("nrw", &tiff_le, TypeAgreement::Matches),
+            ("3fr", &tiff_be, TypeAgreement::Matches),
             ("cr3", &cr3, TypeAgreement::CantTell),
             ("raf", &raf, TypeAgreement::CantTell),
             ("orf", &orf, TypeAgreement::CantTell),
