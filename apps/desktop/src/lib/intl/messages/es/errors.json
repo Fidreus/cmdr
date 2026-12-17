@@ -1781,23 +1781,23 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
-  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the trash.} other {Your cloud drive wouldn’t let Cmdr move # items to the trash.}}",
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Tu servicio en la nube no ha dejado que Cmdr moviera # elemento a la papelera.} many {Tu servicio en la nube no ha dejado que Cmdr moviera # elementos a la papelera.} other {Tu servicio en la nube no ha dejado que Cmdr moviera # elementos a la papelera.}}",
   "@errors.write.trashRefused.message.cloudDriveRefused": {
     "sourceHash": "97cb345"
   },
-  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the trash.} other {Cmdr isn’t allowed to ask Finder to move # items to the trash.}}",
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr no tiene permiso para pedirle al Finder que mueva # elemento a la papelera.} many {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos a la papelera.} other {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos a la papelera.}}",
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "a4b5e7e"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva a la papelera. También puedes eliminar los elementos permanentemente con {deletePermanentlyKey}: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
     "sourceHash": "2a80a9b"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva a la papelera. También puedes eliminar los elementos con el comando Eliminar permanentemente: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
     "sourceHash": "e77a4b1"
   },
-  "errors.write.trashRefused.suggestion.finderNotAllowed": "To let Cmdr ask Finder, turn on Finder under Cmdr in System Settings > Privacy & Security > Automation.",
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Para que Cmdr pueda pedírselo al Finder, activa el Finder debajo de Cmdr en Ajustes del Sistema > Privacidad y seguridad > Automatización.",
   "@errors.write.trashRefused.suggestion.finderNotAllowed": {
     "sourceHash": "b4a3df7"
   },

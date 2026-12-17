@@ -639,7 +639,7 @@
     "sources": "catalog (settings.ai.provider.opt.cloud)"
   },
   "cloud-provider": {
-    "accept": ["cloudmap", "cloudservice", "Cloudkoppeling", "cloudopslag"],
+    "accept": ["cloudmap", "cloudservice", "Cloudkoppeling", "cloudopslag", "clouddienst"],
     "chosen": "cloudprovider",
     "confidence": "high",
     "forms": "your cloud provider → je cloudprovider; cloud folders → cloudmappen; cloud mount → Cloudkoppeling; provider app names (Dropbox, Google Drive, OneDrive, iCloud Drive, macFUSE) stay verbatim",

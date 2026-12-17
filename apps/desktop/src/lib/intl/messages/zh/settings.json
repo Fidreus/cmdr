@@ -3690,15 +3690,15 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
-  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "settings.fileOperations.trashThroughFinder.label": "让 Finder 删除云盘不让 Cmdr 移到废纸篓的项目",
   "@settings.fileOperations.trashThroughFinder.label": {
     "sourceHash": "1ed9645"
   },
-  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "settings.fileOperations.trashThroughFinder.description": "有些云盘，比如 OneDrive，不让 Cmdr 把不是它创建的文件移到废纸篓。这时 Cmdr 会请 Finder 来做；开启这个选项后，就不必每次都问你。第一次时，macOS 会问你是否允许 Cmdr 控制 Finder。",
   "@settings.fileOperations.trashThroughFinder.description": {
     "sourceHash": "f655db3"
   },
-  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "settings.fileOperations.trashThroughFinder.keywords": "废纸篓、删除、云盘、云端、拒绝、权限、自动化、备用",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
   },

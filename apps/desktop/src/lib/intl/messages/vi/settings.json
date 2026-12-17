@@ -3691,15 +3691,15 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
-  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "settings.fileOperations.trashThroughFinder.label": "Nhờ Finder xóa những gì dịch vụ đám mây không cho Cmdr chuyển vào thùng rác",
   "@settings.fileOperations.trashThroughFinder.label": {
     "sourceHash": "1ed9645"
   },
-  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "settings.fileOperations.trashThroughFinder.description": "Một số dịch vụ đám mây, như OneDrive, không cho Cmdr chuyển vào thùng rác những tệp mà Cmdr không tạo ra. Khi đó Cmdr sẽ nhờ Finder làm việc này, và khi mục này bật, Cmdr làm vậy mà không hỏi bạn mỗi lần. Lần đầu tiên, macOS sẽ hỏi Cmdr có được điều khiển Finder không.",
   "@settings.fileOperations.trashThroughFinder.description": {
     "sourceHash": "f655db3"
   },
-  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "settings.fileOperations.trashThroughFinder.keywords": "thùng rác, xóa, đám mây, bị từ chối, quyền, tự động hóa, phương án dự phòng",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
   },

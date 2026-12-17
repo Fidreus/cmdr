@@ -1781,23 +1781,23 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
-  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the trash.} other {Your cloud drive wouldn’t let Cmdr move # items to the trash.}}",
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, other {Dịch vụ đám mây của bạn không cho Cmdr chuyển # mục vào thùng rác.}}",
   "@errors.write.trashRefused.message.cloudDriveRefused": {
     "sourceHash": "97cb345"
   },
-  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the trash.} other {Cmdr isn’t allowed to ask Finder to move # items to the trash.}}",
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, other {Cmdr không được phép nhờ Finder chuyển # mục vào thùng rác.}}",
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "a4b5e7e"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Một số dịch vụ đám mây, như OneDrive, chỉ cho ứng dụng đã tạo ra tệp chuyển tệp đó vào thùng rác. Bạn cũng có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}: dịch vụ đám mây của bạn giữ lại tệp đã xóa trong một thời gian, nên bạn vẫn có thể lấy lại.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
     "sourceHash": "2a80a9b"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Một số dịch vụ đám mây, như OneDrive, chỉ cho ứng dụng đã tạo ra tệp chuyển tệp đó vào thùng rác. Bạn cũng có thể xóa các mục này bằng lệnh Xóa vĩnh viễn: dịch vụ đám mây của bạn giữ lại tệp đã xóa trong một thời gian, nên bạn vẫn có thể lấy lại.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
     "sourceHash": "e77a4b1"
   },
-  "errors.write.trashRefused.suggestion.finderNotAllowed": "To let Cmdr ask Finder, turn on Finder under Cmdr in System Settings > Privacy & Security > Automation.",
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Để Cmdr có thể nhờ Finder, hãy bật Finder bên dưới Cmdr trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Tự động hóa.",
   "@errors.write.trashRefused.suggestion.finderNotAllowed": {
     "sourceHash": "b4a3df7"
   },

@@ -1395,11 +1395,11 @@
   "@fileOperations.errorDialog.technicalDetailsAria": {
     "sourceHash": "708186c"
   },
-  "fileOperations.askFinder.button": "Ask Finder to delete",
+  "fileOperations.askFinder.button": "让 Finder 删除",
   "@fileOperations.askFinder.button": {
     "sourceHash": "867ce38"
   },
-  "fileOperations.askFinder.always": "Always do this",
+  "fileOperations.askFinder.always": "始终这样做",
   "@fileOperations.askFinder.always": {
     "sourceHash": "2543e4b"
   },

@@ -1780,23 +1780,23 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
-  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the trash.} other {Your cloud drive wouldn’t let Cmdr move # items to the trash.}}",
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, other {你的云盘不让 Cmdr 把 # 个项目移到废纸篓。}}",
   "@errors.write.trashRefused.message.cloudDriveRefused": {
     "sourceHash": "97cb345"
   },
-  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the trash.} other {Cmdr isn’t allowed to ask Finder to move # items to the trash.}}",
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, other {Cmdr 没有权限请 Finder 把 # 个项目移到废纸篓。}}",
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "a4b5e7e"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "有些云盘，比如 OneDrive，只允许创建文件的那个 App 把文件移到废纸篓。你也可以用 {deletePermanentlyKey} 把这些项目彻底删除：云盘会把删除的文件保留一段时间，所以你还能找回来。",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
     "sourceHash": "2a80a9b"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "有些云盘，比如 OneDrive，只允许创建文件的那个 App 把文件移到废纸篓。你也可以用“彻底删除”命令把这些项目删掉：云盘会把删除的文件保留一段时间，所以你还能找回来。",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
     "sourceHash": "e77a4b1"
   },
-  "errors.write.trashRefused.suggestion.finderNotAllowed": "To let Cmdr ask Finder, turn on Finder under Cmdr in System Settings > Privacy & Security > Automation.",
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "要让 Cmdr 能请 Finder 帮忙，请在“系统设置 > 隐私与安全性 > 自动化”里打开 Cmdr 下面的 Finder。",
   "@errors.write.trashRefused.suggestion.finderNotAllowed": {
     "sourceHash": "b4a3df7"
   },

@@ -348,7 +348,9 @@
       "asks you to",
       "ask for it",
       "settings ask for",
-      "ask an administrator"
+      "ask an administrator",
+      "ask finder",
+      "asks finder"
     ],
     "sense": "A setting option meaning \"ask me every time\"."
   },
@@ -827,7 +829,9 @@
       "cloud services",
       "cloud storage",
       "managed by a cloud provider",
-      "sync app"
+      "sync app",
+      "cloud drive",
+      "cloud drives"
     ],
     "sense": "A file-sync service (iCloud Drive, Dropbox, Google Drive) whose folders Cmdr shows.",
     "notMatch": ["google cloud storage", "cloud storage settings"]
@@ -1299,7 +1303,9 @@
       "startup disk",
       "disk utility",
       "on disk",
-      "on-disk"
+      "on-disk",
+      "cloud drive",
+      "cloud drives"
     ],
     "sense": "A storage device or its volume (internal disk, USB drive, SD card)."
   },

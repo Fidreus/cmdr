@@ -3701,15 +3701,15 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
-  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "settings.fileOperations.trashThroughFinder.label": "Vom Finder löschen lassen, was ein Cloud-Speicher Cmdr nicht in den Papierkorb bewegen lässt",
   "@settings.fileOperations.trashThroughFinder.label": {
     "sourceHash": "1ed9645"
   },
-  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "settings.fileOperations.trashThroughFinder.description": "Manche Cloud-Speicher, etwa OneDrive, lassen Cmdr keine Dateien in den Papierkorb bewegen, die Cmdr nicht selbst erstellt hat. Cmdr bittet dann den Finder darum, und wenn das hier aktiviert ist, ohne dich jedes Mal zu fragen. Beim ersten Mal fragt macOS, ob Cmdr den Finder steuern darf.",
   "@settings.fileOperations.trashThroughFinder.description": {
     "sourceHash": "f655db3"
   },
-  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "settings.fileOperations.trashThroughFinder.keywords": "Papierkorb, löschen, entfernen, Cloud, verweigert, Berechtigung, Automatisierung, Ausweichlösung",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
   },

@@ -435,6 +435,18 @@
   "@settings.appearance.card.namesAndIcons": {
     "sourceHash": "fefdc5c"
   },
+  "settings.fileOperations.trashThroughFinder.label": "Pedir al Finder que elimine lo que un servicio en la nube no deja a Cmdr mover al basurero",
+  "@settings.fileOperations.trashThroughFinder.label": {
+    "sourceHash": "206b86c"
+  },
+  "settings.fileOperations.trashThroughFinder.description": "Algunos servicios en la nube, como OneDrive, no dejan que Cmdr mueva al basurero archivos que no creó. Entonces Cmdr se lo pide al Finder y, con esto activado, lo hace sin preguntarte cada vez. La primera vez, macOS pregunta si Cmdr puede controlar el Finder.",
+  "@settings.fileOperations.trashThroughFinder.description": {
+    "sourceHash": "f3821a2"
+  },
+  "settings.fileOperations.trashThroughFinder.keywords": "basurero, eliminar, borrar, nube, rechazado, permiso, automatización, alternativa",
+  "@settings.fileOperations.trashThroughFinder.keywords": {
+    "sourceHash": "02d13f3"
+  },
   "settings.securityLog.enabled.summary": "{platform, select, macos {Un pequeño registro local de eventos de seguridad. Nunca sale de tu Mac.} windows {Un pequeño registro local de eventos de seguridad. Nunca sale de tu PC.} other {Un pequeño registro local de eventos de seguridad. Nunca sale de tu computadora.}}",
   "@settings.securityLog.enabled.summary": {
     "sourceHash": "51badaf"

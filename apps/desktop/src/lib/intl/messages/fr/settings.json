@@ -3706,15 +3706,15 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
-  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "settings.fileOperations.trashThroughFinder.label": "Demander au Finder de supprimer ce qu’un service cloud ne laisse pas Cmdr placer dans la corbeille",
   "@settings.fileOperations.trashThroughFinder.label": {
     "sourceHash": "1ed9645"
   },
-  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "settings.fileOperations.trashThroughFinder.description": "Certains services cloud, comme OneDrive, ne laissent pas Cmdr placer dans la corbeille les fichiers qu’il n’a pas créés. Cmdr demande alors au Finder de le faire et, si cette option est activée, sans vous le demander à chaque fois. La première fois, macOS demande si Cmdr peut contrôler le Finder.",
   "@settings.fileOperations.trashThroughFinder.description": {
     "sourceHash": "f655db3"
   },
-  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "settings.fileOperations.trashThroughFinder.keywords": "corbeille, supprimer, effacer, cloud, refusé, autorisation, automatisation, solution de repli",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
   },

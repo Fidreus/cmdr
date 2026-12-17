@@ -3693,15 +3693,15 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
-  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "settings.fileOperations.trashThroughFinder.label": "Törlés a Finderrel, amikor egy felhőtárhely nem engedi, hogy a Cmdr a Kukába helyezze az elemeket",
   "@settings.fileOperations.trashThroughFinder.label": {
     "sourceHash": "1ed9645"
   },
-  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "settings.fileOperations.trashThroughFinder.description": "Néhány felhőtárhely, például a OneDrive, nem engedi, hogy a Cmdr a Kukába helyezze azokat a fájlokat, amelyeket nem ő hozott létre. Ilyenkor a Cmdr megkéri erre a Findert, és ha ez be van kapcsolva, anélkül teszi, hogy minden alkalommal rákérdezne. Első alkalommal a macOS megkérdezi, hogy a Cmdr vezérelheti-e a Findert.",
   "@settings.fileOperations.trashThroughFinder.description": {
     "sourceHash": "f655db3"
   },
-  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "settings.fileOperations.trashThroughFinder.keywords": "kuka, törlés, eltávolítás, felhő, elutasítva, engedély, automatizálás, kerülőút",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
   },

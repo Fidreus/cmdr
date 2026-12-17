@@ -1402,11 +1402,11 @@
   "@fileOperations.errorDialog.technicalDetailsAria": {
     "sourceHash": "708186c"
   },
-  "fileOperations.askFinder.button": "Ask Finder to delete",
+  "fileOperations.askFinder.button": "Vom Finder löschen lassen",
   "@fileOperations.askFinder.button": {
     "sourceHash": "867ce38"
   },
-  "fileOperations.askFinder.always": "Always do this",
+  "fileOperations.askFinder.always": "Immer so machen",
   "@fileOperations.askFinder.always": {
     "sourceHash": "2543e4b"
   },

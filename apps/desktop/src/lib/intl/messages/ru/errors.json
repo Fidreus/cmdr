@@ -1781,23 +1781,23 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
-  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the trash.} other {Your cloud drive wouldn’t let Cmdr move # items to the trash.}}",
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Ваше облачное хранилище не позволило Cmdr переместить # объект в Корзину.} few {Ваше облачное хранилище не позволило Cmdr переместить # объекта в Корзину.} many {Ваше облачное хранилище не позволило Cmdr переместить # объектов в Корзину.} other {Ваше облачное хранилище не позволило Cmdr переместить # объекта в Корзину.}}",
   "@errors.write.trashRefused.message.cloudDriveRefused": {
     "sourceHash": "97cb345"
   },
-  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the trash.} other {Cmdr isn’t allowed to ask Finder to move # items to the trash.}}",
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {У Cmdr нет разрешения просить Finder переместить # объект в Корзину.} few {У Cmdr нет разрешения просить Finder переместить # объекта в Корзину.} many {У Cmdr нет разрешения просить Finder переместить # объектов в Корзину.} other {У Cmdr нет разрешения просить Finder переместить # объекта в Корзину.}}",
   "@errors.write.trashRefused.message.finderNotAllowed": {
     "sourceHash": "a4b5e7e"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Некоторые облачные хранилища, например OneDrive, разрешают перемещать файл в Корзину только приложению, которое его создало. Объекты также можно удалить безвозвратно, нажав {deletePermanentlyKey}: облачное хранилище какое-то время хранит удаленные файлы, так что их еще можно вернуть.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
     "sourceHash": "2a80a9b"
   },
-  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Некоторые облачные хранилища, например OneDrive, разрешают перемещать файл в Корзину только приложению, которое его создало. Объекты также можно удалить командой «Удалить безвозвратно»: облачное хранилище какое-то время хранит удаленные файлы, так что их еще можно вернуть.",
   "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
     "sourceHash": "e77a4b1"
   },
-  "errors.write.trashRefused.suggestion.finderNotAllowed": "To let Cmdr ask Finder, turn on Finder under Cmdr in System Settings > Privacy & Security > Automation.",
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Чтобы Cmdr мог обращаться к Finder, включите Finder под Cmdr в разделе «Системные настройки > Конфиденциальность и безопасность > Автоматизация».",
   "@errors.write.trashRefused.suggestion.finderNotAllowed": {
     "sourceHash": "b4a3df7"
   },
