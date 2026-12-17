@@ -161,6 +161,32 @@ fn the_tiff_based_raws_read_as_photos() {
 }
 
 #[test]
+fn an_sr2_or_mef_states_no_size_since_its_size_is_a_thumbnails() {
+    let field = |tag: exif::Tag, value: exif::Value| exif::Field {
+        tag,
+        ifd_num: exif::In::PRIMARY,
+        value,
+    };
+    // An SR2 states its preview's size as `PixelXDimension`; a MEF its
+    // thumbnail's as IFD0's `ImageWidth`. Both name the full image nowhere we read.
+    let bytes = crate::test_fixtures::exif_tiff(&[
+        field(exif::Tag::Model, exif::Value::Ascii(vec![b"Test Camera".to_vec()])),
+        field(exif::Tag::ImageWidth, exif::Value::Long(vec![144])),
+        field(exif::Tag::ImageLength, exif::Value::Long(vec![192])),
+        field(exif::Tag::PixelXDimension, exif::Value::Long(vec![640])),
+        field(exif::Tag::PixelYDimension, exif::Value::Long(vec![424])),
+    ]);
+    for name in ["a.sr2", "a.MEF"] {
+        let facts = read(bytes.clone(), name).unwrap();
+        assert_eq!((facts.width, facts.height), (None, None), "{name}");
+        assert_eq!(facts.model.as_deref(), Some("Test Camera"), "{name}");
+    }
+    // Any other TIFF-based RAW keeps the size it states.
+    let facts = read(bytes, "a.arw").unwrap();
+    assert_eq!((facts.width, facts.height), (Some(640), Some(424)));
+}
+
+#[test]
 fn unread_formats_are_not_supported_without_reading_a_byte() {
     for name in ["notes.txt", "photo.x3f", "no-extension", ".jpg"] {
         let (mut reader, read) = CountingReader::new(vec![0xFF; 64]);

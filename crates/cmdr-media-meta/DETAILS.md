@@ -83,8 +83,15 @@ container is broken is `Io` (the row says it can't read it); a refusal comes bac
     (`IHDR` size, `eXIf` block). WebP: RIFF chunks (`VP8X` canvas, `EXIF`, with or without `Exif\0\0`).
   - TIFF and TIFF-based RAW (DNG, CR2, NEF, ARW, ORF, RW2): the first 256 KiB as the block; a value pointing past it is
     skipped. ORF (`IIRO`, `IISR`, `MMOR`) and RW2 (`IIU\0`) differ from TIFF only in their magic, patched to `42`.
-  - **Gotcha**: an SR2 or MEF states its IFD0 thumbnail's size (640×424 and 144×192 on the samples) with no
-    `NewSubfileType` to say it's a preview, so the size reads small; the date and camera are right.
+  - **Decision**: `read_media` gives an SR2 or MEF no size (`THUMBNAIL_SIZED_RAWS` in `read.rs`, by extension); the
+    date, camera, and the rest stay. **Why**: each states only a thumbnail's size. The DSC-R1 SR2 marks IFD0 a preview
+    but its EXIF `PixelXDimension` is the preview JPEG's 640×424; the Mamiya ZD MEF's IFD0 is a 144×192 RGB thumbnail
+    with `NewSubfileType` 0. The full image sits only in a SubIFD, at the sensor's size with its border (3984×2608 and
+    4016×5344), and a wrong size in a filename is worse than none. No content rule singles them out: preferring the
+    largest full-size IFD, or IFD0's SubIFDs over IFD0, turns ARW (ILCE-7M3: EXIF 6000×4000, SubIFD 6048×4024) and DNG
+    (Leica M10's IFD0 is the raw, its SubIFDs previews) wrong (verified on one raw.pixls.us sample per TIFF-based
+    format, plus Sony A100, A700, and A7 III ARWs, a Pentax K-1 PEF, and a Leica M10 DNG, 2026-12-17). `read_photo` (by
+    content, for `inspect_file`, which shows no size) still reports the thumbnail's.
   - Canon CR3 (ISOBMFF, major brand `crx `): `moov`'s Canon `uuid` box (`85c0b687-820f-11e0-8111-f4ce462b6a48`) holds
     `CMT1` (IFD0: make, model, size) and `CMT2` (the EXIF IFD: date, lens, ISO) as separate TIFF blocks. Parsed apart,
     `CMT2`'s tags come out under IFD0's context, so an EXIF tag is looked up by its number there. Header boxes only;
@@ -104,7 +111,7 @@ container is broken is `Io` (the row says it can't read it); a refusal comes bac
   - Fields: `taken` from `DateTimeOriginal`, then `DateTimeDigitized`, then `DateTime`, the camera's wall time as
     written; blank or impossible dates are absent. `focal` rounds `FocalLength`; `orientation` only 1–8; zero ISO or
     size is absent. Size: the container's own (frame header, `IHDR`, `VP8X`) first, then `PixelXDimension`, then IFD0's
-    `ImageWidth` unless `NewSubfileType` marks IFD0 a preview.
+    `ImageWidth` unless `NewSubfileType` marks IFD0 a preview; none for an SR2 or MEF (above).
   - **Decision**: not `read_from_container` for JPEG, PNG, WebP, or TIFF. **Why**: it reads a JPEG's scan, a PNG's
     `IDAT`s, and a whole TIFF through to find the block (kamadak-exif 0.6.1 `jpeg.rs`, `png.rs`, `reader.rs`), so a
     photo without EXIF or any RAW would spend its whole 4 MiB budget and read as `TooLarge`.

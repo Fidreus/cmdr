@@ -28,11 +28,7 @@ pub(crate) enum Format {
 /// The reader for `file_name`, or `None` for a file no reader takes. ❗ Every
 /// extension `is_media_name` counts has a reader here, which a test holds.
 pub(crate) fn format_of(file_name: &str) -> Option<Format> {
-    let extension = match file_name.rfind('.') {
-        Some(dot) if dot > 0 => file_name[dot + 1..].to_ascii_lowercase(),
-        _ => return None,
-    };
-    let format = match extension.as_str() {
+    let format = match extension_of(file_name)?.as_str() {
         "jpg" | "jpeg" | "heic" | "heif" | "avif" | "jxl" | "tif" | "tiff" | "png" | "webp" | "dng" | "cr2" | "cr3"
         | "nef" | "nrw" | "arw" | "sr2" | "srf" | "orf" | "rw2" | "rwl" | "raf" | "pef" | "srw" | "3fr" | "fff"
         | "erf" | "dcr" | "kdc" | "mef" | "gpr" => Format::Photo,
@@ -44,6 +40,22 @@ pub(crate) fn format_of(file_name: &str) -> Option<Format> {
     };
     Some(format)
 }
+
+/// `file_name`'s extension in lowercase, or `None` for a name without one (a
+/// leading dot belongs to the name).
+fn extension_of(file_name: &str) -> Option<String> {
+    match file_name.rfind('.') {
+        Some(dot) if dot > 0 => Some(file_name[dot + 1..].to_ascii_lowercase()),
+        _ => None,
+    }
+}
+
+/// RAWs whose only stated size is a thumbnail's: an SR2 states its preview's
+/// as `PixelXDimension` (640×424 on a DSC-R1), a MEF its IFD0 thumbnail's with
+/// `NewSubfileType` 0 (144×192 on a Mamiya ZD). The real size sits only in a
+/// SubIFD as the sensor's, border included, so they state none: a wrong size in
+/// a filename is worse than none (`DETAILS.md` § The readers).
+const THUMBNAIL_SIZED_RAWS: [&str; 2] = ["sr2", "mef"];
 
 /// What a file is, by its name: the split a caller needs to treat photos,
 /// videos, and music apart (an archive's photo dates read photos and videos).
@@ -102,7 +114,14 @@ pub(crate) fn read_media_in<R: Read + Seek>(
     to_local: ToLocal<'_>,
 ) -> Result<MediaFacts, ReadError> {
     match format_of(file_name).ok_or(ReadError::NotSupported)? {
-        Format::Photo => photo::read_photo(reader),
+        Format::Photo => {
+            let mut facts = photo::read_photo(reader)?;
+            if extension_of(file_name).is_some_and(|ext| THUMBNAIL_SIZED_RAWS.contains(&ext.as_str())) {
+                facts.width = None;
+                facts.height = None;
+            }
+            Ok(facts)
+        }
         Format::Audio => read_tags(reader, file_name),
         Format::Mp4Video => {
             let mut facts = isobmff::read_video(reader, to_local).map_err(ReadError::from_io)?;

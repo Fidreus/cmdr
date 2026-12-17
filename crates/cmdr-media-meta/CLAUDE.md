@@ -10,9 +10,9 @@ vocabulary) and Ask Cmdr's `inspect_file`. Builds for wasm32; the browser demo l
 - `types.rs`: the vocabulary. `MediaField` (`name` / `parse` / `kind` / `source`, `ALL`), `MediaFacts::get`,
   `MediaValue`, `ReadError` (with its `io::Error` round trip), `is_media_name`.
 - `read.rs`: `read_media` (any `Read + Seek`) and `read_media_from` (a `ByteSource`, cover art holed), dispatching by
-  extension to `photo.rs` (EXIF), `lofty` (tags), `isobmff.rs` (MP4/MOV dates), and `ebml.rs` (MKV/WebM). `holes.rs`
-  maps cover art a tag parser would read only to skip; `clock.rs` turns container UTC into local time and reads text
-  wall clocks; `bytes.rs` reads.
+  extension to `photo.rs` (EXIF), `lofty` (tags), `isobmff.rs` (MP4/MOV dates), and `ebml.rs` (MKV/WebM); an SR2 or MEF
+  gets no size, as it states only a thumbnail's. `holes.rs` maps cover art a tag parser would read only to skip;
+  `clock.rs` turns container UTC into local time and reads text wall clocks; `bytes.rs` reads.
 - `source.rs`: `ByteSource`, `VolumeByteSource` (the async bridge), `BlockReader` (64 KiB blocks, byte budget, holes).
 - `name_date.rs`: `date_in_name`, the date a file NAME carries (pure). `read_photo` (by content) and `media_kind` serve
   `inspect_file`: one EXIF reader in the app.
