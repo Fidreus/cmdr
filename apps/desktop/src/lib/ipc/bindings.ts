@@ -9253,7 +9253,10 @@ export type AttributesSummaryError =
  *  inside an operation's refusal.
  */
 export type AttributesUnavailable =
-  // The filesystem keeps no permissions (FAT, exFAT): its driver fakes one mode for all.
+  /**
+   *  The filesystem keeps no permissions (FAT and exFAT on Linux): its driver fakes one mode
+   *  for all. macOS offers Hidden there instead.
+   */
   | 'noPermissionsOnThisFilesystem'
   /**
    *  A share reached through the OS's own mount (smbfs): connecting to it directly offers
