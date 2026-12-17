@@ -10,7 +10,10 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::metadata::{CarriedMetadata, MetadataCaps, MetadataReport};
+use cmdr_fs::metadata::{
+    AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, CarriedMetadata,
+    MetadataCaps, MetadataReport,
+};
 use cmdr_fs::volume::http_session::HttpBackend;
 use cmdr_fs::volume::{
     BackendKind, BatchScanResult, ConnectionState, CopyScanResult, DirectoryCreation, EntryKind, LaneKey,
@@ -29,6 +32,31 @@ impl NfsVolume {
     /// detector (`cmdr_fs::volume::http_session`).
     async fn noting<T>(&self, work: impl Future<Output = Result<T, VolumeError>> + Send) -> Result<T, VolumeError> {
         self.inner.noting(work).await
+    }
+
+    /// [`noting`](Self::noting) for an attribute write, whose refusal is typed: the volume's
+    /// own error rides through `noting` (a lost server still gets noticed), and the typed
+    /// refusal comes back as the write answered it.
+    async fn noting_attribute_write(
+        &self,
+        work: impl Future<Output = Result<AttributeState, AttributeWriteError>> + Send,
+    ) -> Result<AttributeState, AttributeWriteError> {
+        let mut typed = None;
+        let outcome = self
+            .noting(async {
+                work.await.map_err(|refused| {
+                    let surfaced = match &refused.refusal {
+                        AttributeRefusal::Volume(error) => error.clone(),
+                        // Not the server's answer: nothing for `noting` to read.
+                        AttributeRefusal::Link | AttributeRefusal::NotTheScannedItem => VolumeError::NotSupported,
+                    };
+                    typed = Some(refused);
+                    surfaced
+                })
+            })
+            .await;
+        outcome
+            .map_err(|error| typed.unwrap_or_else(|| AttributeWriteError::untouched(AttributeRefusal::Volume(error))))
     }
 }
 
@@ -255,6 +283,37 @@ impl Volume for NfsVolume {
         modified: Option<std::time::SystemTime>,
     ) -> Pin<Box<dyn Future<Output = MetadataReport> + Send + 'a>> {
         Box::pin(async move { self.apply_metadata_impl(path, carried, modified).await })
+    }
+
+    /// The mode alone: NFSv3 attributes carry no flags or DOS attributes (`attributes.rs`,
+    /// `DETAILS.md` § "Changing attributes").
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
+
+    fn attribute_model_at<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        Box::pin(async { AttributeModelAnswer::Available(AttributeModel::POSIX) })
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move { self.noting(self.read_attributes_impl(path)).await })
+    }
+
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(async move {
+            self.noting_attribute_write(self.write_attributes_impl(path, target))
+                .await
+        })
     }
 
     fn notify_mutation<'a>(

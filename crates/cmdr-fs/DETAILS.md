@@ -1985,15 +1985,18 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
   lock, or identity), paired as `AttributesChange { before, after }`, `after` being the write's re-read. The undo
   compares a live `read_attributes(…).values()` to `after` and writes `live.with_values(before)`, so its target carries
   the item's identity: `crates/cmdr-operation-log/DETAILS.md` § "An attributes change restores the exact prior state".
+- **A remote write whose reply never comes is reported untouched** (`resulted: None`), though the server may have
+  applied it. A lost reply is a transport fault, which fails the engine's whole operation, so the person sees it; the
+  journal can't record a state nobody read.
 - **`write_attributes` doesn't tell the listings; its caller does** (`notify_mutation` with `Modified`), whether the
   write landed or refused midway with `resulted: Some`. One rule for every backend, so no caller has to know which ones
   notify (SMB's `set_basic_info_impl` does on its own: its arm must use a non-notifying path or the caller's notify
   doubles).
 - **Who answers**: `LocalPosixVolume` and `LocalWindowsVolume` (`cmdr_fs::metadata::{read,write}_local_attributes` on
-  the blocking pool), `SftpVolume` (the mode: `crates/cmdr-sftp/DETAILS.md` § "Changing attributes"), and
-  `InMemoryVolume` (the reference: every class, with knobs below). `conformance::attributes` holds them: an exact round
-  trip, untouched bits kept per item, a link refused with its target untouched, a missing path `NotFound`, and another
-  node's target refused.
+  the blocking pool), `SftpVolume` (the mode: `crates/cmdr-sftp/DETAILS.md` § "Changing attributes"), `NfsVolume` (the
+  mode, guarded: `crates/cmdr-nfs/DETAILS.md` § "Changing attributes"), and `InMemoryVolume` (the reference: every
+  class, with knobs below). `conformance::attributes` holds them: an exact round trip, untouched bits kept per item, a
+  link refused with its target untouched, a missing path `NotFound`, and another node's target refused.
 
 ## `InMemoryVolume` honors the contracts data safety leans on
 

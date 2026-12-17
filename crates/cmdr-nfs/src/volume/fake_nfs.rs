@@ -60,6 +60,7 @@ const NFS: u32 = 100_003;
 /// `nfsstat3` numbers the fake answers with.
 mod status {
     pub(super) const PERM: u32 = 1;
+    pub(super) const NOT_SYNC: u32 = 10002;
     pub(super) const NOENT: u32 = 2;
     pub(super) const ACCES: u32 = 13;
     pub(super) const EXIST: u32 = 17;
@@ -316,6 +317,10 @@ struct Knobs {
     /// The next call to a procedure answers this `nfsstat3` and changes
     /// nothing.
     refuse_next: Mutex<HashMap<u32, u32>>,
+    /// The next SETATTR's object changes (its `ctime` ticks) just before the
+    /// call is applied: another client's chmod landing between a read and a
+    /// guarded write.
+    change_before_next_setattr: AtomicBool,
     /// 0: 1 MiB. Otherwise the `wtmax` FSINFO answers.
     write_max: AtomicU32,
     /// The most data one WRITE carried.

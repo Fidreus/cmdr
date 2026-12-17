@@ -90,6 +90,12 @@ impl FakeNfs {
         self.knobs.refuse_next.lock_ignore_poison().insert(procedure, status);
     }
 
+    /// The next SETATTR's object changes just before the call is applied, so
+    /// a write guarded by the `ctime` read before it answers `NOT_SYNC`.
+    pub(in crate::volume) fn change_before_next_setattr(&self) {
+        self.knobs.change_before_next_setattr.store(true, Ordering::SeqCst);
+    }
+
     /// The `wtmax` FSINFO answers (0: 1 MiB).
     pub(in crate::volume) fn set_write_max(&self, bytes: u32) {
         self.knobs.write_max.store(bytes, Ordering::SeqCst);

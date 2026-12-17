@@ -27,6 +27,7 @@ use crate::dial::DialOptions;
 use crate::errors::NfsConnectError;
 use crate::params::NfsConnectionParams;
 
+mod attributes;
 mod copy;
 mod discovery;
 mod handles;

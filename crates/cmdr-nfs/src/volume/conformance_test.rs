@@ -13,7 +13,8 @@
 //!   `assert_a_link_to_a_folder_moves_as_the_link`): this backend makes no
 //!   links (no `SYMLINK`), and the seeded tree's only links lead to a file and
 //!   out of the export. The link-delete rule is pinned against `fake_nfs.rs`
-//!   (`mutation_test.rs`).
+//!   (`mutation_test.rs`). The attributes cell does use the seeded
+//!   `link-inside`: a correct backend refuses before sending anything there.
 
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use std::time::Duration;
@@ -368,4 +369,94 @@ async fn a_file_past_one_commit_span_round_trips_byte_exact() {
     assert_eq!(written.bytes, bytes.len() as u64);
     assert!(read == bytes, "the file must read back as it was written");
     clean_deep(&volume, &dir).await;
+}
+
+/// The shared "Change attributes" contract against knfsd: an exact mode round trip and
+/// untouched bits kept per file in a scratch folder, a missing path, another node's target,
+/// and the seeded `link-inside` (a link to a file) refused with its target untouched.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the NFS fixture stack: nfs-servers/start.sh (nfs-fixture)"]
+async fn attributes_keep_the_shared_contract() {
+    use cmdr_fs::volume::conformance::attributes;
+
+    let (volume, dir) = insecure_with_scratch("attributes-contract").await;
+    let (a, b) = (under(&dir, "a.txt"), under(&dir, "b.txt"));
+    volume.create_file(&a, b"a").await.expect(FIXTURE);
+    volume.create_file(&b, b"b").await.expect(FIXTURE);
+
+    attributes::assert_attributes_round_trip(&volume, &a).await;
+    attributes::assert_a_change_keeps_each_items_other_bits(&volume, &a, &b).await;
+    attributes::assert_attributes_of_a_missing_path_are_not_found(&volume, &under(&dir, "gone.txt"), &a).await;
+    attributes::assert_a_write_refuses_a_different_item(&volume, &a).await;
+    // Refused before anything is sent, so the shared seeded tree stays as it is.
+    attributes::assert_attributes_never_follow_a_link(
+        &volume,
+        &app_path(&volume, "/link-inside"),
+        &app_path(&volume, "/photos/2024 summer/beach.txt"),
+    )
+    .await;
+
+    clean_deep(&volume, &dir).await;
+}
+
+/// knfsd keeps all twelve bits a `SETATTR` sends, and its post-op attributes say so.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the NFS fixture stack: nfs-servers/start.sh (nfs-fixture)"]
+async fn attributes_carry_the_special_bits() {
+    let (volume, dir) = insecure_with_scratch("attributes-special").await;
+    let file = under(&dir, "special.txt");
+    volume.create_file(&file, b"s").await.expect(FIXTURE);
+    let before = volume.read_attributes(&file).await.expect(FIXTURE);
+
+    for mode in [0o7755, 0o000, 0o644] {
+        let written = volume
+            .write_attributes(
+                &file,
+                &cmdr_fs::metadata::AttributeState {
+                    mode: Some(mode),
+                    ..before
+                },
+            )
+            .await
+            .expect(FIXTURE);
+        assert_eq!(written.mode, Some(mode), "the write lands mode {mode:o}");
+        assert_eq!(volume.read_attributes(&file).await.expect(FIXTURE).mode, Some(mode));
+    }
+
+    clean_deep(&volume, &dir).await;
+}
+
+/// A chmod of a file someone else owns: `hello.txt` is uid 0 under `root_squash`, and these
+/// cells sign in as uid 1000. knfsd answers `NFS3ERR_PERM`, which reaches the engine as "not
+/// permitted" (counted as not the owner), and the mode reads back unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the NFS fixture stack: nfs-servers/start.sh (nfs-fixture)"]
+async fn a_chmod_of_a_file_someone_else_owns_is_refused_as_not_permitted() {
+    use cmdr_fs::metadata::{AttributeRefusal, AttributeState};
+    use cmdr_fs::os_error::OsErrorClass;
+    use cmdr_fs::volume::VolumeError;
+
+    let volume = connect_insecure().await;
+    let hello = app_path(&volume, "/hello.txt");
+    let before = volume.read_attributes(&hello).await.expect(FIXTURE);
+    assert_eq!(before.mode, Some(0o644), "the seed's mode");
+
+    let refused = volume
+        .write_attributes(
+            &hello,
+            &AttributeState {
+                mode: Some(0o600),
+                ..before
+            },
+        )
+        .await
+        .expect_err("knfsd refuses a chmod by someone not the owner");
+
+    let AttributeRefusal::Volume(error) = &refused.refusal else {
+        panic!("a volume refusal: {refused:?}");
+    };
+    assert!(matches!(error, VolumeError::PermissionDenied { .. }), "{error:?}");
+    assert_eq!(error.os_class(), Some(OsErrorClass::NotPermitted));
+    assert!(refused.resulted.is_none());
+    assert_eq!(volume.read_attributes(&hello).await.expect(FIXTURE).mode, Some(0o644));
 }

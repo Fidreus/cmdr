@@ -40,8 +40,23 @@ impl FakeNfs {
                     Ok(boxed(move |enc: &mut Encoder| nfs3_wire::fattr(enc, &attrs)))
                 }
                 proc::SETATTR => {
+                    if knobs.change_before_next_setattr.swap(false, Ordering::SeqCst) {
+                        let now = tree.tick();
+                        tree.nodes.get_mut(&target).expect("a node").ctime = now;
+                    }
                     let before = tree.wcc_before(target);
                     let sattr = decode_sattr(args);
+                    // `sattrguard3`: refused, changing nothing, unless the
+                    // object's `ctime` is still the one the client read.
+                    if args.bool().unwrap_or(false) {
+                        let guard = NfsTime {
+                            seconds: args.u32().unwrap_or(0),
+                            nseconds: args.u32().unwrap_or(0),
+                        };
+                        if tree.attrs(target).ctime != guard {
+                            return Err(status::NOT_SYNC);
+                        }
+                    }
                     let now = tree.tick();
                     let node = tree.nodes.get_mut(&target).expect("a node");
                     if let Some(mode) = sattr.mode {
