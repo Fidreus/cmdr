@@ -23,10 +23,11 @@ use windows_sys::Win32::Storage::FileSystem::{
 };
 
 use super::super::attribute_steps::AttributeSyscalls;
-use super::super::local_attributes::{Writable, kind_of, refused_read, unsupported, write_through};
+use super::super::local_attributes::{kind_of, refused_read, unsupported, write_through};
 use super::super::{
-    AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, LandedMetadata, MARK_OF_THE_WEB_XATTR,
-    MetadataCaps, MetadataClasses, ParentOpening, RemovalLock, StagedItem, StagedTimes, Unblock, UserFlags, Xattr,
+    AttributeModel, AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, LandedMetadata,
+    MARK_OF_THE_WEB_XATTR, MetadataCaps, MetadataClasses, ParentOpening, RemovalLock, StagedItem, StagedTimes, Unblock,
+    UserFlags, Xattr,
 };
 use super::windows_attributes::{attributes_adding, attributes_with_dos, flags_of_attributes, settable_flags};
 use crate::file_identity::FileId;
@@ -369,12 +370,7 @@ pub(crate) fn read_attributes(path: &Path) -> std::io::Result<AttributeState> {
 /// ([`set_dos_attributes`]).
 pub(crate) fn write_attributes(path: &Path, target: &AttributeState) -> Result<AttributeState, AttributeWriteError> {
     let current = read_attributes(path).map_err(|e| refused_read(&e, path))?;
-    let writable = Writable {
-        mode: false,
-        flags: false,
-        dos: true,
-    };
-    write_through(path, &current, target, &writable, &mut PathSyscalls { path })
+    write_through(path, &current, target, &AttributeModel::DOS, &mut PathSyscalls { path })
 }
 
 struct PathSyscalls<'a> {

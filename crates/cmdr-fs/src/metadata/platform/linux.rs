@@ -8,10 +8,10 @@ use std::fs::{File, Metadata};
 use std::path::Path;
 
 use super::super::attribute_steps::AttributeSyscalls;
-use super::super::local_attributes::{Writable, kind_of, refused_read, unsupported, write_through};
+use super::super::local_attributes::{kind_of, refused_read, unsupported, write_through};
 use super::super::{
-    AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, MODE_BITS, MetadataCaps, MetadataClasses,
-    RemovalLock, Unblock, UserFlags, Xattr,
+    AttributeModel, AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, MODE_BITS, MetadataCaps,
+    MetadataClasses, RemovalLock, Unblock, UserFlags, Xattr,
 };
 use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
@@ -136,12 +136,13 @@ pub(crate) fn write_attributes(path: &Path, target: &AttributeState) -> Result<A
         .metadata()
         .map(|meta| attributes_of(&meta))
         .map_err(|e| refused_read(&e, path))?;
-    let writable = Writable {
-        mode: true,
-        flags: false,
-        dos: false,
-    };
-    write_through(path, &current, target, &writable, &mut DescriptorSyscalls { item })
+    write_through(
+        path,
+        &current,
+        target,
+        &AttributeModel::POSIX,
+        &mut DescriptorSyscalls { item },
+    )
 }
 
 struct DescriptorSyscalls {

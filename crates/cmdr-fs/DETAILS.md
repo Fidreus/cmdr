@@ -1965,6 +1965,9 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
   `chmod(path)` fallback. `std::fs::set_permissions` follows links: ❌ never on a path that may be one.
 - **The item written is the item read**: a target carries `identity` (a `FileId`), and a write whose identity differs
   from the item's refuses as `NotTheScannedItem`.
+- **One set of guards before any step**: `AttributeState::refusal_before_writing(target, model)` on the item just read
+  refuses, untouched, a link, another node, and a class the model doesn't cover (`NotSupported`). Every backend calls
+  it: the local disk's `local_attributes.rs::write_through` against what its OS writes, the others against their model.
 - **Flags are a read-modify-write of the four `UserFlags` bits** (`platform/macos.rs::set_user_flags`). `st_flags` also
   holds `UF_COMPRESSED` (clearing it leaves a decmpfs file reading as empty), `UF_TRACKED`, `UF_DATAVAULT`, and the
   `SF_*` bits. Pinned in `cmdr-local`'s `local_flags_test.rs` on a `ditto --noclone --hfsCompression` file (without
@@ -1987,9 +1990,10 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
   notify (SMB's `set_basic_info_impl` does on its own: its arm must use a non-notifying path or the caller's notify
   doubles).
 - **Who answers**: `LocalPosixVolume` and `LocalWindowsVolume` (`cmdr_fs::metadata::{read,write}_local_attributes` on
-  the blocking pool) and `InMemoryVolume` (the reference: every class, with knobs below). `conformance::attributes`
-  holds them: an exact round trip, untouched bits kept per item, a link refused with its target untouched, a missing
-  path `NotFound`, and another node's target refused.
+  the blocking pool), `SftpVolume` (the mode: `crates/cmdr-sftp/DETAILS.md` § "Changing attributes"), and
+  `InMemoryVolume` (the reference: every class, with knobs below). `conformance::attributes` holds them: an exact round
+  trip, untouched bits kept per item, a link refused with its target untouched, a missing path `NotFound`, and another
+  node's target refused.
 
 ## `InMemoryVolume` honors the contracts data safety leans on
 

@@ -97,16 +97,12 @@ impl InMemoryVolume {
     ) -> Result<AttributeState, AttributeWriteError> {
         let refused = |error: VolumeError| AttributeWriteError::untouched(AttributeRefusal::Volume(error));
         let current = self.read_attributes_impl(path).map_err(refused)?;
-        if current.kind == EntryKind::Symlink {
-            return Err(AttributeWriteError::untouched(AttributeRefusal::Link));
-        }
-        if let (Some(wanted), Some(found)) = (target.identity, current.identity)
-            && wanted != found
-        {
-            return Err(AttributeWriteError::untouched(AttributeRefusal::NotTheScannedItem));
-        }
-        if !covers(self.attribute_model_at_impl(path), &current, target) {
-            return Err(refused(VolumeError::NotSupported));
+        let model = match self.attribute_model_at_impl(path) {
+            AttributeModelAnswer::Available(model) => model,
+            AttributeModelAnswer::Unavailable(_) => AttributeModel::NONE,
+        };
+        if let Some(refusal) = current.refusal_before_writing(target, &model) {
+            return Err(AttributeWriteError::untouched(refusal));
         }
         let normalized = self.normalize(path).into_owned();
         let lie = self.attributes.lies.read_ignore_poison().get(&normalized).cloned();
@@ -130,18 +126,6 @@ impl InMemoryVolume {
             }
         }
     }
-}
-
-/// Whether `answer` lets a write take `current` to `target`.
-fn covers(answer: AttributeModelAnswer, current: &AttributeState, target: &AttributeState) -> bool {
-    let AttributeModelAnswer::Available(model) = answer else {
-        return false;
-    };
-    let flags_changed = (current.flags.without(target.flags)) | target.flags.without(current.flags);
-    let dos_changed = current.dos.without(target.dos) | target.dos.without(current.dos);
-    (model.mode || target.mode.is_none() || target.mode == current.mode)
-        && model.flags.contains(flags_changed)
-        && model.dos.contains(dos_changed)
 }
 
 fn land(

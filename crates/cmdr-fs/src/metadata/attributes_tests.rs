@@ -213,3 +213,73 @@ fn an_items_values_are_what_a_write_lands_and_nothing_else() {
         "two items differing in a value read different"
     );
 }
+
+#[test]
+fn the_write_guard_refuses_a_link_another_node_and_a_class_the_model_doesnt_cover() {
+    use super::AttributeRefusal;
+    use crate::file_identity::FileId;
+
+    let current = AttributeState {
+        identity: Some(FileId::from_stored(1, 7)),
+        ..file(0o644)
+    };
+    let chmod = AttributeState {
+        mode: Some(0o600),
+        ..current
+    };
+    assert!(current.refusal_before_writing(&chmod, &AttributeModel::POSIX).is_none());
+
+    let link = item(EntryKind::Symlink, 0o777);
+    assert!(matches!(
+        link.refusal_before_writing(&link, &AttributeModel::POSIX),
+        Some(AttributeRefusal::Link)
+    ));
+
+    let elsewhere = AttributeState {
+        identity: Some(FileId::from_stored(1, 8)),
+        ..chmod
+    };
+    assert!(matches!(
+        current.refusal_before_writing(&elsewhere, &AttributeModel::POSIX),
+        Some(AttributeRefusal::NotTheScannedItem)
+    ));
+    let no_identity = AttributeState {
+        identity: None,
+        ..chmod
+    };
+    assert!(
+        current
+            .refusal_before_writing(&no_identity, &AttributeModel::POSIX)
+            .is_none(),
+        "a target with no node number has nothing to compare"
+    );
+
+    let hidden = AttributeState {
+        dos: DosAttributes::HIDDEN,
+        ..current
+    };
+    assert!(matches!(
+        current.refusal_before_writing(&hidden, &AttributeModel::POSIX),
+        Some(AttributeRefusal::Volume(crate::volume::VolumeError::NotSupported))
+    ));
+    assert!(matches!(
+        current.refusal_before_writing(&chmod, &AttributeModel::DOS),
+        Some(AttributeRefusal::Volume(crate::volume::VolumeError::NotSupported))
+    ));
+    let locked = AttributeState {
+        flags: UserFlags::LOCKED,
+        ..current
+    };
+    let hidden_only = AttributeModel {
+        flags: UserFlags::HIDDEN,
+        ..AttributeModel::POSIX
+    };
+    assert!(
+        current.refusal_before_writing(&locked, &hidden_only).is_some(),
+        "a flag outside the model's set refuses"
+    );
+    assert!(
+        current.refusal_before_writing(&current, &AttributeModel::DOS).is_none(),
+        "a target the item already reads changes no class"
+    );
+}

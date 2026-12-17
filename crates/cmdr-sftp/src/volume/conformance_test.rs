@@ -456,3 +456,66 @@ async fn a_batch_scan_asks_its_boundary_inside_the_walk() {
 
     clean_scratch(&volume, &dir).await;
 }
+
+/// The shared "Change attributes" contract against stock OpenSSH: an exact mode round trip,
+/// untouched bits kept per file, a link (to a file and to a folder) refused with what it
+/// points at untouched, and a missing path. ❗ The link cells are the data-safety ones here:
+/// `SETSTAT` on a link path chmods its target on OpenSSH, so only the backend's `LSTAT`
+/// first keeps a recursive change inside the selection.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn attributes_keep_the_shared_contract() {
+    use cmdr_fs::volume::conformance::attributes;
+
+    let (volume, dir) = stock_server_with_scratch("attributes-contract").await;
+    let at = |name: &str| app_at(&volume, &format!("{dir}/{name}"));
+    volume.create_file(&at("a.txt"), b"a").await.expect(FIXTURE);
+    volume.create_file(&at("b.txt"), b"b").await.expect(FIXTURE);
+    volume.create_directory(&at("real")).await.expect(FIXTURE);
+    volume
+        .create_symlink_to_app_path_at(&at("folder-link"), &at("real"))
+        .await
+        .expect(FIXTURE);
+    volume
+        .create_symlink_to_app_path_at(&at("file-link"), &at("a.txt"))
+        .await
+        .expect(FIXTURE);
+
+    attributes::assert_attributes_round_trip(&volume, &at("a.txt")).await;
+    attributes::assert_a_change_keeps_each_items_other_bits(&volume, &at("a.txt"), &at("b.txt")).await;
+    attributes::assert_attributes_never_follow_a_link(&volume, &at("folder-link"), &at("real")).await;
+    attributes::assert_attributes_never_follow_a_link(&volume, &at("file-link"), &at("a.txt")).await;
+    attributes::assert_attributes_of_a_missing_path_are_not_found(&volume, &at("gone.txt"), &at("a.txt")).await;
+    attributes::assert_a_write_refuses_a_different_item(&volume, &at("a.txt")).await;
+
+    clean_scratch(&volume, &dir).await;
+}
+
+/// The special bits travel: SFTP's permissions word carries all twelve, so a setuid,
+/// setgid, and sticky mode lands as written and reads back the same, and a `000` file (one
+/// `FSETSTAT` couldn't open) takes its mode back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the SFTP fixture stack: sftp-servers/start.sh (sftp-fixture)"]
+async fn attributes_carry_the_special_bits_and_reach_a_file_nobody_can_open() {
+    let (volume, dir) = stock_server_with_scratch("attributes-special").await;
+    let file = app_at(&volume, &format!("{dir}/special.txt"));
+    volume.create_file(&file, b"s").await.expect(FIXTURE);
+    let before = volume.read_attributes(&file).await.expect(FIXTURE);
+
+    for mode in [0o7755, 0o000, 0o644] {
+        let written = volume
+            .write_attributes(
+                &file,
+                &cmdr_fs::metadata::AttributeState {
+                    mode: Some(mode),
+                    ..before
+                },
+            )
+            .await
+            .expect(FIXTURE);
+        assert_eq!(written.mode, Some(mode), "the write lands mode {mode:o}");
+        assert_eq!(volume.read_attributes(&file).await.expect(FIXTURE).mode, Some(mode));
+    }
+
+    clean_scratch(&volume, &dir).await;
+}

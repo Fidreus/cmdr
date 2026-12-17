@@ -336,6 +336,31 @@ copy already exchanges. The cross-backend rules (the fold, never wider, no setui
   `write_path_test::{a_private_file_streams_owner_only_and_lands_with_its_mode, a_script_lands_executable_and_a_setuid_bit_never_travels}`
   (stock OpenSSH, 2026-10-12).
 
+## Changing attributes
+
+The mode, and nothing else: SFTP v3 attrs carry no flags or DOS attributes, so `attribute_model_at` answers
+`AttributeModel::POSIX` for every path (`src/volume/attributes.rs`). The shared contract: `crates/cmdr-fs/DETAILS.md` §
+"Changing attributes".
+
+- **Read** is one `LSTAT` (a link answers as the link); `identity` is `None` (v3 attrs carry no inode), so the engine's
+  node check has nothing to compare here.
+- **Write** is `LSTAT`, the shared guards (`refusal_before_writing`), one `SETSTAT` carrying ONLY the permissions
+  (`MetaDataBuilder::permissions`, no times, no size, no owner), then an `LSTAT` for what resulted. One step, so a
+  refusal leaves the item as it was (`resulted: None`). The word carries all twelve bits (setuid, setgid, sticky);
+  `0o7755`, `0o000`, and back land exactly (verified on stock OpenSSH `sftp-fixture-openssh`,
+  `conformance_test::attributes_carry_the_special_bits_and_reach_a_file_nobody_can_open`, 2026-12-17).
+- ❗ **`SETSTAT` on a link path chmods the link's TARGET** (OpenSSH's `chmod(2)`; the cell
+  `conformance_test::attributes_keep_the_shared_contract` goes red when the link guard is lifted, 2026-12-17), so the
+  `LSTAT` before it is the only thing keeping a recursive change inside the selection. ⚠️ **Accepted race**: a link
+  swapped in between that `LSTAT` and the `SETSTAT` is followed. `lsetstat@openssh.com` would close it, but
+  `openssh-sftp-client` 0.15.12 neither sends it nor exposes a `support_*` for it (read in the registry source,
+  2026-12-17). ❌ Not `File::set_permissions` (`FSETSTAT`) either: the open follows a link too, and needs a read a `000`
+  file refuses.
+- **Skips land as `NoAccess`**: OpenSSH folds `EPERM` and `EACCES` into one `SSH_FX_PERMISSION_DENIED`
+  (`sftp-server.c`'s `errno_to_portable`), so `PermissionDenied` carries no errno and the engine can't tell "not the
+  owner" from "no access". It carries the PATH (§ "What a variant CARRIES").
+- **`write_attributes` doesn't notify**; the engine's caller does, one `Modified` per changed item.
+
 ## Scanning, before a copy runs
 
 `scan.rs` answers `scan_for_copy`, `scan_for_copy_batch_with_boundary`, and `scan_for_conflicts`.

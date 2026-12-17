@@ -20,7 +20,7 @@ use std::io;
 use std::path::Path;
 
 use super::attribute_steps::{self, AttributeSyscalls};
-use super::{AttributeRefusal, AttributeState, AttributeWriteError};
+use super::{AttributeModel, AttributeRefusal, AttributeState, AttributeWriteError};
 use crate::volume::{EntryKind, VolumeError};
 
 /// What the item at `path` itself wears (an `lstat`: a link answers as the link).
@@ -35,22 +35,6 @@ pub fn write_local_attributes(path: &Path, target: &AttributeState) -> Result<At
     super::platform::write_attributes(path, target)
 }
 
-/// The classes this OS writes.
-pub(crate) struct Writable {
-    pub(crate) mode: bool,
-    pub(crate) flags: bool,
-    pub(crate) dos: bool,
-}
-
-impl Writable {
-    fn covers(&self, current: &AttributeState, target: &AttributeState) -> bool {
-        let mode_changes = target.mode.is_some() && target.mode != current.mode;
-        (self.mode || !mode_changes)
-            && (self.flags || target.flags == current.flags)
-            && (self.dos || target.dos == current.dos)
-    }
-}
-
 pub(crate) fn kind_of(meta: &Metadata) -> EntryKind {
     let file_type = meta.file_type();
     if file_type.is_symlink() {
@@ -62,26 +46,17 @@ pub(crate) fn kind_of(meta: &Metadata) -> EntryKind {
     }
 }
 
-/// The guards every OS runs before a write, then the steps.
+/// The guards every write runs ([`AttributeState::refusal_before_writing`] against what this OS
+/// writes, `writable`), then the steps.
 pub(crate) fn write_through(
     path: &Path,
     current: &AttributeState,
     target: &AttributeState,
-    writable: &Writable,
+    writable: &AttributeModel,
     sys: &mut impl AttributeSyscalls,
 ) -> Result<AttributeState, AttributeWriteError> {
-    if current.kind == EntryKind::Symlink {
-        return Err(AttributeWriteError::untouched(AttributeRefusal::Link));
-    }
-    if let (Some(wanted), Some(found)) = (target.identity, current.identity)
-        && wanted != found
-    {
-        return Err(AttributeWriteError::untouched(AttributeRefusal::NotTheScannedItem));
-    }
-    if !writable.covers(current, target) {
-        return Err(AttributeWriteError::untouched(AttributeRefusal::Volume(
-            VolumeError::NotSupported,
-        )));
+    if let Some(refusal) = current.refusal_before_writing(target, writable) {
+        return Err(AttributeWriteError::untouched(refusal));
     }
     attribute_steps::land(sys, current, target).map_err(|refused| AttributeWriteError {
         refusal: AttributeRefusal::Volume(volume_error(&refused.cause, path)),

@@ -109,6 +109,13 @@ pub struct AttributeModel {
 }
 
 impl AttributeModel {
+    /// Nothing: what a write is held to where the path offers no change.
+    pub const NONE: Self = Self {
+        mode: false,
+        flags: UserFlags::NONE,
+        dos: DosAttributes::NONE,
+    };
+
     /// The mode alone: a POSIX filesystem with no flags a person sets (Linux, SFTP, NFS).
     pub const POSIX: Self = Self {
         mode: true,
@@ -187,6 +194,27 @@ impl AttributeState {
             flags: self.flags,
             dos: self.dos,
         }
+    }
+
+    /// The guards a backend's write runs on the item it just read (`self`) before any step,
+    /// each a refusal that leaves the item untouched: a link (a write never follows one),
+    /// another node than `target` was computed from (when both name one), and a change to a
+    /// class `model` doesn't cover. `None` lets the write go ahead.
+    pub fn refusal_before_writing(&self, target: &Self, model: &AttributeModel) -> Option<AttributeRefusal> {
+        if self.kind == EntryKind::Symlink {
+            return Some(AttributeRefusal::Link);
+        }
+        if let (Some(wanted), Some(found)) = (target.identity, self.identity)
+            && wanted != found
+        {
+            return Some(AttributeRefusal::NotTheScannedItem);
+        }
+        let mode_changes = target.mode.is_some() && target.mode != self.mode;
+        let flags_changed = self.flags.without(target.flags) | target.flags.without(self.flags);
+        let dos_changed = self.dos.without(target.dos) | target.dos.without(self.dos);
+        let covered =
+            (model.mode || !mode_changes) && model.flags.contains(flags_changed) && model.dos.contains(dos_changed);
+        (!covered).then_some(AttributeRefusal::Volume(VolumeError::NotSupported))
     }
 
     /// This item wearing `values`, everything else (kind, ACL, system lock, identity) as it

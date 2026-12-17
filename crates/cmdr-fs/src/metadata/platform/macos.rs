@@ -9,10 +9,10 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use super::super::attribute_steps::AttributeSyscalls;
-use super::super::local_attributes::{Writable, kind_of, refused_read, unsupported, write_through};
+use super::super::local_attributes::{kind_of, refused_read, unsupported, write_through};
 use super::super::{
-    AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, LandedMetadata, MODE_BITS, MetadataCaps,
-    MetadataClasses, RemovalLock, StagedItem, StagedTimes, Unblock, UserFlags, Xattr,
+    AttributeModel, AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, LandedMetadata, MODE_BITS,
+    MetadataCaps, MetadataClasses, RemovalLock, StagedItem, StagedTimes, Unblock, UserFlags, Xattr,
 };
 use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
@@ -671,10 +671,10 @@ fn attributes_of(path: &Path, meta: &Metadata) -> AttributeState {
 /// macOS has no `O_PATH`, so the guards read an `lstat` just before.
 pub(crate) fn write_attributes(path: &Path, target: &AttributeState) -> Result<AttributeState, AttributeWriteError> {
     let current = read_attributes(path).map_err(|e| refused_read(&e, path))?;
-    let writable = Writable {
+    let writable = AttributeModel {
         mode: true,
-        flags: true,
-        dos: false,
+        flags: UserFlags::ALL,
+        dos: DosAttributes::NONE,
     };
     write_through(path, &current, target, &writable, &mut PathSyscalls { path })
 }

@@ -27,6 +27,7 @@ use crate::errors::SftpConnectError;
 use crate::params::SftpConnectionParams;
 use crate::transport::{self, DialOutcome, HostKeyPrompt, HostKeyPromptKind, SshConnection};
 
+mod attributes;
 mod copy;
 mod mapping;
 mod mutation;
