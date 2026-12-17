@@ -43,14 +43,14 @@ Two edges worth naming:
 ## Why enablement is a push, not a read
 
 The native menu bar is built once in Rust and lives in the AppKit process-wide menu, so nothing there can ask the
-frontend what the focused pane is sitting on. `menu-gate.svelte.ts` runs an `$effect.root` over
-`getFocusedPaneVolumeId()` and pushes a boolean through `set_open_terminal_here_enabled`, the same shape as
-`routes/(main)/menu-operation-gate.svelte.ts`. It dedupes on the last value sent, so switching tabs inside one volume
-costs nothing.
+frontend what the focused pane is sitting on. The shared per-pane gate
+(`#lib/file-explorer/pane/volume/focused-pane-availability.svelte.ts`) holds this command's rule (`canOpenTerminalIn`
+over the focused pane's VOLUME kind) beside the other place-gated commands, and pushes the whole unavailable set through
+`set_commands_unavailable_here`, deduped on the last set sent, so switching tabs inside one volume costs nothing.
 
-Rust stores the verdict in `MenuState.open_terminal_here_enabled` rather than only applying it, because every menu
-recompute derives each item from all its stored inputs at once (`src-tauri/src/menu/DETAILS.md` § Dialog refusals). That
-is also what restores it after a menu-bar rebuild: a language change throws every item away, and the frontend's
+Rust stores the set in `MenuState.commands_unavailable_here` rather than only applying it, because every menu recompute
+derives each item from all its stored inputs at once (`src-tauri/src/menu/DETAILS.md` § Dialog refusals). That is also
+what restores it after a menu-bar rebuild: a language change throws every item away, and the frontend's
 `menu-bar-rebuilt` handler calls `activate_window_menu('main')`, which recomputes them.
 
 The pane context menu needs no channel: it's built per right-click, so `show_file_context_menu` carries the answer in

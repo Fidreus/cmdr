@@ -24,9 +24,9 @@ pub use cmdr_menu::page::{BarMenuView, Row, RowLabel};
 pub const MENU_COMMANDS: &[&str] = &[
     "activate_window_menu",
     "set_file_operations_blocked",
-    "set_open_terminal_here_enabled",
     "set_reopen_closed_tab_enabled",
     "set_commands_refused_over_dialog",
+    "set_commands_unavailable_here",
     "update_menu_accelerator",
     "update_sort_menu",
     "update_view_mode_menu",
@@ -121,14 +121,14 @@ impl DemoMenu {
                 }
             }
             "set_file_operations_blocked" => m.file_operations_blocked = parse::<BlockedArgs>(command, args)?.blocked,
-            "set_open_terminal_here_enabled" => {
-                m.open_terminal_here_enabled = parse::<EnabledArgs>(command, args)?.enabled;
-            }
             "set_reopen_closed_tab_enabled" => {
                 m.reopen_closed_tab_enabled = parse::<EnabledArgs>(command, args)?.enabled;
             }
             "set_commands_refused_over_dialog" => {
                 m.refused = parse::<RefusedArgs>(command, args)?.command_ids.into_iter().collect();
+            }
+            "set_commands_unavailable_here" => {
+                m.unavailable_here = parse::<RefusedArgs>(command, args)?.command_ids.into_iter().collect();
             }
             "update_menu_accelerator" => {
                 let a: AcceleratorArgs = parse(command, args)?;

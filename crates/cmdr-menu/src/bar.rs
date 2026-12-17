@@ -343,7 +343,7 @@ pub const MENU_BAR: &[BarMenu] = &[
                 SHOW_IN_FILE_MANAGER_ACCELERATOR,
             ),
             // Next to Show in Finder: the same gesture aimed at another app. macOS and Windows, like
-            // the launch module behind it. Built enabled; `set_open_terminal_here_enabled` greys it
+            // the launch module behind it. Built enabled; `set_commands_unavailable_here` greys it
             // out while the focused pane sits somewhere a shell can't `cd` into.
             macos_and_windows(item(
                 OPEN_TERMINAL_HERE_ID,

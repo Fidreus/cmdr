@@ -13,9 +13,8 @@ use std::collections::HashSet;
 
 use crate::ids::{
     CLOSE_TAB_ID, CommandScope, EDIT_PASTE_MOVE_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID,
-    FILE_DELETE_PERMANENTLY_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, OPEN_TERMINAL_HERE_ID,
-    PIN_TAB_MENU_ID, RENAME_ID, REOPEN_CLOSED_TAB_ID, UNDO_TRASH_ID, VIEW_SET_MODE_COMMAND_ID,
-    VIEW_SHOW_HIDDEN_COMMAND_ID, menu_id_to_command,
+    FILE_DELETE_PERMANENTLY_ID, FILE_MOVE_ID, FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, PIN_TAB_MENU_ID, RENAME_ID,
+    REOPEN_CLOSED_TAB_ID, UNDO_TRASH_ID, VIEW_SET_MODE_COMMAND_ID, VIEW_SHOW_HIDDEN_COMMAND_ID, menu_id_to_command,
 };
 use crate::spec::{CheckRole, EntryKind, SubmenuRole, Tracking};
 
@@ -26,14 +25,16 @@ pub struct MenuItemInputs<'a> {
     pub explorer_menu_active: bool,
     /// The main window can't start a file operation right now (`set_file_operations_blocked`).
     pub file_operations_blocked: bool,
-    /// The focused pane sits somewhere a shell can `cd` into (`set_open_terminal_here_enabled`).
-    pub open_terminal_here_enabled: bool,
     /// The focused pane's closed-tab stack has entries (`set_reopen_closed_tab_enabled`).
     pub reopen_closed_tab_enabled: bool,
     /// A trash this session waits to be undone (`update_undo_trash_menu`).
     pub undo_trash_available: bool,
     /// The commands the main window's dialog gate refuses right now (`set_commands_refused_over_dialog`).
     pub refused: &'a HashSet<String>,
+    /// The commands that mean nothing where the focused pane is (its volume or place): Open
+    /// terminal here on a phone, Change attributes on a drive that keeps no permissions
+    /// (`set_commands_unavailable_here`).
+    pub unavailable_here: &'a HashSet<String>,
 }
 
 /// Whether the main-menu item `id` is enabled. The ONE place that's decided, from every input at
@@ -41,6 +42,7 @@ pub struct MenuItemInputs<'a> {
 pub fn menu_item_enabled(id: &str, inputs: &MenuItemInputs) -> bool {
     let command = menu_id_to_command(id);
     let refused = command.is_some_and(|(command_id, _)| inputs.refused.contains(command_id));
+    let unavailable_here = command.is_some_and(|(command_id, _)| inputs.unavailable_here.contains(command_id));
     // Close tab doubles as "close the focused window" (`handle_menu_event`), so it only greys out
     // while the main window is the one in front and can't close a tab.
     if id == CLOSE_TAB_ID {
@@ -50,11 +52,10 @@ pub fn menu_item_enabled(id: &str, inputs: &MenuItemInputs) -> bool {
     let own_verdict = match id {
         REOPEN_CLOSED_TAB_ID => inputs.reopen_closed_tab_enabled,
         UNDO_TRASH_ID => inputs.undo_trash_available,
-        OPEN_TERMINAL_HERE_ID => inputs.open_terminal_here_enabled,
         _ if OPERATION_START_ITEM_IDS.contains(&id) => !inputs.file_operations_blocked,
         _ => true,
     };
-    in_scope && own_verdict && !refused
+    in_scope && own_verdict && !refused && !unavailable_here
 }
 
 /// An explorer item the desktop holds in its own `MenuState` field, outside the tracked items.

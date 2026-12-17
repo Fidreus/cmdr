@@ -30,10 +30,11 @@ pub struct BarInputs {
     /// The main file explorer owns the menu (`activate_window_menu`).
     pub explorer_menu_active: bool,
     pub file_operations_blocked: bool,
-    pub open_terminal_here_enabled: bool,
     pub reopen_closed_tab_enabled: bool,
     /// The commands the dialog gate refuses right now.
     pub refused: HashSet<String>,
+    /// The commands that mean nothing where the focused pane is (`set_commands_unavailable_here`).
+    pub unavailable_here: HashSet<String>,
     /// What View > Sort by checks.
     pub requested_sort: Option<RequestedSort>,
     pub show_hidden_files: bool,
@@ -65,9 +66,9 @@ impl BarInputs {
         Self {
             explorer_menu_active: true,
             file_operations_blocked: false,
-            open_terminal_here_enabled: true,
             reopen_closed_tab_enabled: false,
             refused: HashSet::new(),
+            unavailable_here: HashSet::new(),
             requested_sort: None,
             show_hidden_files: false,
             show_menu_bar: true,
@@ -89,10 +90,10 @@ impl BarInputs {
         MenuItemInputs {
             explorer_menu_active: self.explorer_menu_active,
             file_operations_blocked: self.file_operations_blocked,
-            open_terminal_here_enabled: self.open_terminal_here_enabled,
             reopen_closed_tab_enabled: self.reopen_closed_tab_enabled,
             undo_trash_available: self.undo_trash.is_some(),
             refused: &self.refused,
+            unavailable_here: &self.unavailable_here,
         }
     }
 

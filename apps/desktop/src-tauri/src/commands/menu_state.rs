@@ -304,18 +304,19 @@ pub fn activate_window_menu<R: Runtime>(app: AppHandle<R>, kind: String) -> Resu
     }
 }
 
-/// Greys out (or restores) the File menu's "Open terminal here", following the
-/// focused pane's volume.
+/// Greys out the menu items whose commands mean nothing where the focused pane is (its volume or
+/// place): "Open terminal here" on a phone, "Change attributes" on a drive that keeps no
+/// permissions. The full set each time; an empty one restores them all.
 ///
-/// Called by the main window whenever the focused pane, its tab, or that tab's
-/// volume changes. ⚠️ CHROME only: a disabled item's accelerator still fires, so
-/// the real refusals stay in the frontend handler (which words the hint) and in
-/// `open_terminal_here` itself (which answers `not_a_local_path`).
+/// Called by the main window whenever the focused pane, its tab, or that tab's location changes.
+/// ⚠️ CHROME only: a disabled item's accelerator still fires, so the real refusals stay in each
+/// command's handler and backend (`open_terminal_here`'s `not_a_local_path`, the Change attributes
+/// dialog's "nothing can change here").
 #[tauri::command]
 #[specta::specta]
-pub fn set_open_terminal_here_enabled<R: Runtime>(app: AppHandle<R>, enabled: bool) -> Result<(), String> {
+pub fn set_commands_unavailable_here<R: Runtime>(app: AppHandle<R>, command_ids: Vec<String>) -> Result<(), String> {
     let menu_state = app.state::<MenuState<R>>();
-    menu_state.open_terminal_here_enabled.store(enabled, Ordering::Relaxed);
+    *menu_state.commands_unavailable_here.lock_ignore_poison() = command_ids.into_iter().collect();
     apply_menu_item_states(&menu_state);
     notify_bar_changed(&app);
     Ok(())

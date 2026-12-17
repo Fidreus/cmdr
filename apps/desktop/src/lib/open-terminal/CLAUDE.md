@@ -9,8 +9,9 @@ two toasts around the launch. Backend counterpart: `src-tauri/src/file_system/te
   cursor rules). Both surfaces and the handler read these, so "here" has one definition.
 - **`first-use-pick.ts`**: pure. `decideFirstUsePick` returns what the first run launches, persists, and says.
 - **`open-terminal-here.ts`**: `openTerminalHereForFolder({ folder, volumeId })`, the one entry point. Never throws.
-- **`terminal-app-setting.ts`**: the two settings plus the Settings deep-link. **`menu-gate.svelte.ts`**: the native
-  File-menu enabled push. The two `*ToastContent.svelte` bodies are the hint and the app-is-gone toast.
+- **`terminal-app-setting.ts`**: the two settings plus the Settings deep-link. The two `*ToastContent.svelte` bodies are
+  the hint and the app-is-gone toast. The File menu item's greying is the shared per-pane gate
+  (`#lib/file-explorer/pane/volume/focused-pane-availability.svelte.ts`).
 
 ## Must-knows
 

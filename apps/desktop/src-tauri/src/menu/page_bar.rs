@@ -169,9 +169,9 @@ pub fn bar_inputs<R: Runtime>(menu_state: &MenuState<R>) -> BarInputs {
     BarInputs {
         explorer_menu_active: menu_state.explorer_menu_active.load(Ordering::Relaxed),
         file_operations_blocked: menu_state.file_operations_blocked.load(Ordering::Relaxed),
-        open_terminal_here_enabled: menu_state.open_terminal_here_enabled.load(Ordering::Relaxed),
         reopen_closed_tab_enabled: menu_state.reopen_closed_tab_enabled.load(Ordering::Relaxed),
         refused: menu_state.commands_refused_over_dialog.lock_ignore_poison().clone(),
+        unavailable_here: menu_state.commands_unavailable_here.lock_ignore_poison().clone(),
         requested_sort: *menu_state.requested_sort.lock_ignore_poison(),
         show_hidden_files: menu_state.show_hidden_checked.load(Ordering::Relaxed),
         show_menu_bar: menu_state.show_menu_bar_checked.load(Ordering::Relaxed),
@@ -430,7 +430,10 @@ mod tests {
         let menu_state = MenuState::<MockRuntime>::default();
         menu_state.explorer_menu_active.store(false, Ordering::Relaxed);
         menu_state.file_operations_blocked.store(true, Ordering::Relaxed);
-        menu_state.open_terminal_here_enabled.store(false, Ordering::Relaxed);
+        menu_state
+            .commands_unavailable_here
+            .lock_ignore_poison()
+            .insert("file.changeAttributes".to_string());
         menu_state.reopen_closed_tab_enabled.store(true, Ordering::Relaxed);
         menu_state
             .commands_refused_over_dialog
@@ -460,7 +463,7 @@ mod tests {
         let mut expected = BarInputs::fresh(Platform::current());
         expected.explorer_menu_active = false;
         expected.file_operations_blocked = true;
-        expected.open_terminal_here_enabled = false;
+        expected.unavailable_here.insert("file.changeAttributes".to_string());
         expected.reopen_closed_tab_enabled = true;
         expected.refused.insert("file.copy".to_string());
         expected.requested_sort = Some(sort);

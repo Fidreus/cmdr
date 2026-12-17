@@ -282,7 +282,7 @@ export {
   updateSelectSameKindMenu,
   updateUndoTrashMenu,
   setReopenClosedTabEnabled,
-  setOpenTerminalHereEnabled,
+  setCommandsUnavailableHere,
   getChildWindowRect,
   setChildWindowRect,
   closeChildWindow,

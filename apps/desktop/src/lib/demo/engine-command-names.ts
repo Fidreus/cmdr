@@ -180,9 +180,9 @@ export const LISTING_ENGINE_COMMANDS = [
 export const MENU_ENGINE_COMMANDS = [
   'activate_window_menu',
   'set_file_operations_blocked',
-  'set_open_terminal_here_enabled',
   'set_reopen_closed_tab_enabled',
   'set_commands_refused_over_dialog',
+  'set_commands_unavailable_here',
   'update_menu_accelerator',
   'update_sort_menu',
   'update_view_mode_menu',

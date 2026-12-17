@@ -111,13 +111,14 @@ pub(crate) fn apply_menu_item_states<R: Runtime>(menu_state: &MenuState<R>) {
     // A copy, so the lock isn't held across the item locks below: `handle_menu_event` takes a check
     // item's lock first and this one second.
     let refused = menu_state.commands_refused_over_dialog.lock_ignore_poison().clone();
+    let unavailable_here = menu_state.commands_unavailable_here.lock_ignore_poison().clone();
     let inputs = MenuItemInputs {
         explorer_menu_active: menu_state.explorer_menu_active.load(Ordering::Relaxed),
         file_operations_blocked: menu_state.file_operations_blocked.load(Ordering::Relaxed),
-        open_terminal_here_enabled: menu_state.open_terminal_here_enabled.load(Ordering::Relaxed),
         reopen_closed_tab_enabled: menu_state.reopen_closed_tab_enabled.load(Ordering::Relaxed),
         undo_trash_available: menu_state.undo_trash_target.lock_ignore_poison().is_some(),
         refused: &refused,
+        unavailable_here: &unavailable_here,
     };
 
     // Decided under the lock, applied after it: `set_enabled` waits on the main thread, and an

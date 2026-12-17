@@ -84,10 +84,8 @@ pub const SHOW_IN_FINDER_ID: &str = "show_in_finder";
 /// Search-results-only context item. Emits the stashed primary row path directly;
 /// it is not a command-registry action because cursor/selection state is intentionally irrelevant.
 pub const SHOW_SEARCH_RESULT_IN_FOLDER_ID: &str = "show_search_result_in_folder";
-/// "Open terminal here". macOS only (the launch module is), and the one item whose
-/// enabled state follows the FOCUSED PANE rather than the window: a pane on MTP or
-/// ADB has no path a shell can `cd` into. `set_open_terminal_here_enabled` owns it,
-/// and `set_menu_context` skips it in the enable-everything loop for that reason.
+/// "Open terminal here". Its enabled state follows the FOCUSED PANE rather than the window: a
+/// pane on MTP or ADB has no path a shell can `cd` into (`set_commands_unavailable_here`).
 pub const OPEN_TERMINAL_HERE_ID: &str = "open_terminal_here";
 pub const COPY_PATH_ID: &str = "copy_path";
 pub const COPY_CURRENT_DIR_PATH_ID: &str = "copy_current_dir_path";

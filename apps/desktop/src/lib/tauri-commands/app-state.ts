@@ -107,15 +107,16 @@ export async function setReopenClosedTabEnabled(enabled: boolean): Promise<void>
 }
 
 /**
- * Greys out (or restores) the File menu's "Open terminal here", following the
- * focused pane's volume.
+ * Greys out the menu items whose commands mean nothing where the focused pane is (the full set; an
+ * empty one restores them all).
  *
  * ⚠️ Chrome, never the guard: a disabled item's accelerator still fires. Driven by
- * `#lib/open-terminal/menu-gate.svelte.ts`; the command handler words the refusal.
+ * `#lib/file-explorer/pane/volume/focused-pane-availability.svelte.ts`; each command's handler
+ * keeps its own refusal.
  */
-export async function setOpenTerminalHereEnabled(enabled: boolean): Promise<void> {
+export async function setCommandsUnavailableHere(commandIds: string[]): Promise<void> {
   // eslint-disable-next-line cmdr/no-raw-tauri-invoke -- generic over Runtime; not in typed bindings
-  await invoke('set_open_terminal_here_enabled', { enabled })
+  await invoke('set_commands_unavailable_here', { commandIds })
 }
 
 // ============================================================================

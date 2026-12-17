@@ -35,6 +35,12 @@ command item, tracked or not, `field_item_enabled` for the explorer items the de
 tab, show hidden, the four view-mode checks), and `submenu_enabled` for the pane submenus and Sort by. `entry_enabled`
 is that rule over one row, which is what the demo and `bar_states_test.rs` read.
 
+**Decision**: an item the focused pane's PLACE decides (Open terminal here, Change attributes) greys through one generic
+input, `MenuItemInputs::unavailable_here` (command ids, like `refused`), ❌ never a bool per command. **Why**: the
+frontend holds one rule per command
+(`apps/desktop/src/lib/file-explorer/pane/volume/focused-pane-availability.svelte.ts`) and pushes the set
+(`set_commands_unavailable_here`), so the next place-gated command needs no new input, push, or `MenuState` field.
+
 **Decision**: tracking decides only whether a rebind can reach a row, never whether it greys. **Why**: macOS builds the
 app menu's rows (About, Settings, the license, Acknowledgements) and the Zoom presets untracked, and while untracked
 meant "never written" they stayed live with a dialog refusing their command, so a click did nothing; the same rows on

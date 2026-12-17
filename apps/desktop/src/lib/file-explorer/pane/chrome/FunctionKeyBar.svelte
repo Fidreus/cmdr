@@ -67,7 +67,7 @@
     const canSourceOps = $derived(caps.canBeSource)
     /**
      * "Open terminal here" needs its capability, like its command, so the F9 slot exists only
-     * there. Enabled by the same rule as the File menu item (`open-terminal/menu-gate`):
+     * there. Enabled by the same rule as the File menu item (`volume/focused-pane-availability`):
      * the VOLUME's kind, so an archive pane still reaches the folder holding it.
      */
     const hasTerminalSlot = hasCapability('openTerminalHere')

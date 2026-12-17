@@ -1,7 +1,7 @@
 //! Tests for menu-item enable-state rules (`enabled.rs`).
 
 use super::*;
-use crate::ids::{EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, OPEN_TERMINAL_HERE_ID};
+use crate::ids::{CHANGE_ATTRIBUTES_ID, EDIT_COPY_ID, EDIT_CUT_ID, EDIT_PASTE_ID, OPEN_TERMINAL_HERE_ID};
 
 #[test]
 fn every_gated_item_is_a_real_file_scoped_menu_item() {
@@ -24,16 +24,18 @@ fn refusing(command_ids: &[&str]) -> HashSet<String> {
     command_ids.iter().map(|id| (*id).to_string()).collect()
 }
 
+static NOTHING_UNAVAILABLE: std::sync::LazyLock<HashSet<String>> = std::sync::LazyLock::new(HashSet::new);
+
 /// The main window owns the menu, every item's own verdict says yes, and nothing is refused
 /// unless `refused` says so.
 fn inputs(refused: &HashSet<String>) -> MenuItemInputs<'_> {
     MenuItemInputs {
         explorer_menu_active: true,
         file_operations_blocked: false,
-        open_terminal_here_enabled: true,
         reopen_closed_tab_enabled: true,
         undo_trash_available: true,
         refused,
+        unavailable_here: &NOTHING_UNAVAILABLE,
     }
 }
 
@@ -99,11 +101,6 @@ fn an_item_with_its_own_verdict_needs_that_verdict_and_the_gate() {
         ..inputs(&nothing)
     };
     assert!(!menu_item_enabled(FILE_COPY_ID, &blocked));
-    let no_shell_here = MenuItemInputs {
-        open_terminal_here_enabled: false,
-        ..inputs(&nothing)
-    };
-    assert!(!menu_item_enabled(OPEN_TERMINAL_HERE_ID, &no_shell_here));
     let no_closed_tabs = MenuItemInputs {
         reopen_closed_tab_enabled: false,
         ..inputs(&nothing)
@@ -113,6 +110,28 @@ fn an_item_with_its_own_verdict_needs_that_verdict_and_the_gate() {
     assert!(!menu_item_enabled(
         REOPEN_CLOSED_TAB_ID,
         &inputs(&refusing(&["tab.reopen"]))
+    ));
+}
+
+/// The focused pane's place decides some items: a phone has no shell to open, a drive that keeps no
+/// permissions has no attributes to change. Each greys by its command, and only its own item does.
+#[test]
+fn an_item_greys_out_where_the_focused_pane_cant_do_its_command() {
+    let nothing = refusing(&[]);
+    let on_a_phone = refusing(&["file.openTerminalHere", "file.changeAttributes"]);
+    let here = MenuItemInputs {
+        unavailable_here: &on_a_phone,
+        ..inputs(&nothing)
+    };
+    assert!(!menu_item_enabled(OPEN_TERMINAL_HERE_ID, &here));
+    assert!(!menu_item_enabled(CHANGE_ATTRIBUTES_ID, &here));
+    assert!(menu_item_enabled(FILE_COPY_ID, &here));
+    assert!(menu_item_enabled(OPEN_TERMINAL_HERE_ID, &inputs(&nothing)));
+    assert!(menu_item_enabled(CHANGE_ATTRIBUTES_ID, &inputs(&nothing)));
+    // Available here still needs the dialog gate.
+    assert!(!menu_item_enabled(
+        CHANGE_ATTRIBUTES_ID,
+        &inputs(&refusing(&["file.changeAttributes"]))
     ));
 }
 

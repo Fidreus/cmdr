@@ -767,7 +767,8 @@ hint reinforcing the focus guard in `on_menu_event`.
 
 Every main-menu item's enabled state comes from `apply_menu_item_states` in `item_states.rs`, which derives it from
 stored inputs through the pure `menu_item_enabled`: whether the explorer owns the menu, `file_operations_blocked`, the
-"Open terminal here" and "Reopen closed tab" verdicts, and `commands_refused_over_dialog`. Each input's writer stores it
+"Reopen closed tab" verdict, `commands_refused_over_dialog`, and `commands_unavailable_here` (the commands the focused
+pane's place can't do). Each input's writer stores it
 and calls the recompute. **Decision/Why:** when each input wrote its items directly, the last writer won, so a focus
 round-trip through Settings once re-offered Copy with a dialog still up, and every later input had to be "re-applied
 LAST". One derivation makes the order irrelevant.
@@ -1530,12 +1531,19 @@ class of bug.
   `MenuState.undo_trash_available` (§ Dialog refusals), and the target relabels it (§ "Items whose LABEL changes").
   The frontend's only pusher is `file-operations/delete/trash-undo.ts`.
 - **Open terminal here item** (`OPEN_TERMINAL_HERE_ID` → `file.openTerminalHere`, macOS only): sits in the File menu
-  right after Show in Finder (F9, with ⌥⌘T as a second binding), and in the file context menu next to it. It's the one item whose enabled state
-  follows the FOCUSED PANE rather than the window: a pane on MTP or ADB has no path a shell can `cd` into. The verdict
-  arrives through `set_open_terminal_here_enabled` and is STORED in `MenuState.open_terminal_here_enabled`, not just
-  applied, because every recompute derives the item from all its inputs at once (§ Dialog refusals). That is also what
+  right after Show in Finder (F9, with ⌥⌘T as a second binding), and in the file context menu next to it. Its enabled
+  state follows the FOCUSED PANE rather than the window: a pane on MTP or ADB has no path a shell can `cd` into. See
+  "Items the focused pane's place greys" below for how that verdict arrives. That is also what
   restores it after a menu-bar rebuild, since the frontend's `menu-bar-rebuilt` handler calls
   `activate_window_menu('main')`. The context-menu copy needs no channel: it's built
   per right-click, so `show_file_context_menu` carries the answer in `PaneContextMenuFacts.can_open_terminal_here`.
   ⚠️ Greying is CHROME: a disabled item's accelerator still fires, and the palette has no disabled state at all, so
   the real refusal is the frontend handler (`apps/desktop/src/lib/open-terminal/CLAUDE.md`).
+- **Items the focused pane's place greys** (Open terminal here, Change attributes): one generic input,
+  `MenuState.commands_unavailable_here`, the command ids that mean nothing where the focused pane is. The frontend's
+  only writer, `apps/desktop/src/lib/file-explorer/pane/volume/focused-pane-availability.svelte.ts`, holds one rule per
+  command and pushes the whole set through `set_commands_unavailable_here` whenever the focused pane's place changes;
+  the fold (`cmdr_menu::enabled::menu_item_enabled`) greys each listed command's item like a dialog refusal. The set is
+  STORED, not just applied, because every recompute derives each item from all its inputs at once (§ Dialog refusals),
+  which is also what restores it after a menu-bar rebuild (the frontend's `menu-bar-rebuilt` handler calls
+  `activate_window_menu('main')`). A new place-gated command is a rule in that frontend file; nothing changes here.

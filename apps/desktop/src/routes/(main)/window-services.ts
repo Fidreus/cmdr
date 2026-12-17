@@ -65,7 +65,7 @@ import {
   destroySpacePause,
 } from '#lib/indexing/index.js'
 import { startLowDiskSpaceEventBridge } from '#lib/low-disk-space/event-bridge.svelte.js'
-import { startOpenTerminalMenuGate } from '#lib/open-terminal/menu-gate.svelte.js'
+import { startFocusedPaneMenuGate } from '#lib/file-explorer/pane/volume/focused-pane-availability.svelte.js'
 import { startSortMenuSync } from '#lib/file-explorer/pane/sorting/sort-menu-sync.svelte.js'
 import { initSnapshotPurge, destroySnapshotPurge } from '#lib/search/snapshot-purge.js'
 import { getSetting } from '#lib/settings/index.js'
@@ -133,9 +133,10 @@ export function startEarlyWindowServices(scope: MountScope): void {
   // Grey out the File menu's operation items while a dialog is up or Ask Cmdr has focus.
   // Chrome only; every real refusal is elsewhere.
   scope.add(startMenuOperationGate())
-  // Grey out the File menu's "Open terminal here" while the focused pane sits on a
-  // phone, the network browser, or a search snapshot. Chrome only, same as above.
-  scope.add(startOpenTerminalMenuGate())
+  // Grey out the menu items that mean nothing where the focused pane is: "Open terminal here" on a
+  // phone, the network browser, or a search snapshot; "Change attributes" where nothing can change.
+  // Chrome only, same as above.
+  scope.add(startFocusedPaneMenuGate())
   // Check View > Sort by's column and order on what the focused pane asked for.
   scope.add(startSortMenuSync())
   // Seed and subscribe the suggestions badge. The seed is not redundant with the subscription:

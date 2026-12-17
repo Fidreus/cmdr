@@ -260,6 +260,8 @@ export const fileListCommands: CommandSource[] = [
     showInPalette: true,
     shortcuts: { macos: ['⌃A'], windows: ['Alt+Shift+A'], linux: ['Alt+Shift+A'] },
     whileDialogOpen: BLOCKED_BY_DIALOGS,
+    // Like its greyed-out File menu item: not offered where the focused pane's place keeps nothing to change.
+    paletteCondition: 'focusedPaneChangesAttributes',
     descriptionKey: 'commands.fileChangeAttributes.description',
     keywords: ['permissions', 'chmod', 'file mode', 'read only', 'hidden', 'lock', 'attributes'],
   },
