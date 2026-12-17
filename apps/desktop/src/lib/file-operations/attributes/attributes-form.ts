@@ -149,7 +149,7 @@ const FULL_OCTAL = /^[0-7]{3,4}$/
 /**
  * Text typed into the octal field. Three or four octal digits set every bit they cover (three:
  * the nine `rwx` bits, specials as they are; four: all twelve), and nothing they cover is mixed
- * after. Anything else (a partial `7`, an `8`, a `–` left in) isn't a full mode yet: the boxes
+ * after. Anything else (a partial `7`, an `8`, a `?` left in) isn't a full mode yet: the boxes
  * keep their last state, and the field keeps what was typed.
  */
 export function typeOctal(form: AttributesForm, text: string): AttributesForm {
@@ -171,12 +171,12 @@ export function settleOctal(form: AttributesForm): AttributesForm {
   return form.octalDraft === null ? form : { ...form, octalDraft: null }
 }
 
-/** One octal digit over `bits` (high to low): `–` when any of them is mixed. */
+/** One octal digit over `bits` (high to low): `?` when any of them is mixed, as in the symbolic line. */
 function digit(form: AttributesForm, bits: readonly number[]): string {
   let value = 0
   for (const bit of bits) {
     const state = shown(form, { kind: 'mode', bit })
-    if (state === 'mixed') return '–'
+    if (state === 'mixed') return '?'
     if (state === 'on') value |= bit
   }
   const lowest = Math.min(...bits)
@@ -184,8 +184,9 @@ function digit(form: AttributesForm, bits: readonly number[]): string {
 }
 
 /**
- * The boxes' mode in octal: `755`, `4755` when a special bit is on or mixed, a `–` in each digit
- * with a mixed bit (`7–5`).
+ * The boxes' mode in octal: `755`, `4755` when a special bit is on or mixed, a `?` in each digit
+ * with a mixed bit (`7?5`). Not `–`: in a monospace field a run of them joins into one bar
+ * that hides how many digits there are.
  */
 export function octalOf(form: AttributesForm): string {
   const rows = PERMISSION_ROWS.map((row) => digit(form, row)).join('')

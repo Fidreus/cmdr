@@ -45,14 +45,24 @@ export interface AttributesCompletion {
   /** Of those, items left as they were. */
   filesSkipped: number
   attributeSkips: AttributeSkips | null | undefined
+  /** The one item the run started on, as a person reads its name, when it started on exactly
+   *  one. A run that handled only that item names it in place of "1 item". */
+  onlyName?: string
 }
 
 /** "Changed the attributes of 3 items. You don’t own 2 of these, …": the whole outcome. */
-export function attributesOutcome({ filesProcessed, filesSkipped, attributeSkips }: AttributesCompletion): string {
+export function attributesOutcome({
+  filesProcessed,
+  filesSkipped,
+  attributeSkips,
+  onlyName,
+}: AttributesCompletion): string {
   const changed = Math.max(0, filesProcessed - filesSkipped)
-  const count = tString('fileOperations.attributes.changedCount', {
-    count: changed,
-    countText: formatInteger(changed),
-  })
-  return joinSentences([count, ...attributeSkipSentences(attributeSkips)])
+  // Only when the run handled that one item and nothing else: a folder walked with what's
+  // inside counts its contents too, so "1 item" there may be one of those, not the folder.
+  const first =
+    onlyName !== undefined && filesProcessed === 1 && changed === 1
+      ? tString('fileOperations.attributes.changedOne', { name: onlyName })
+      : tString('fileOperations.attributes.changedCount', { count: changed, countText: formatInteger(changed) })
+  return joinSentences([first, ...attributeSkipSentences(attributeSkips)])
 }

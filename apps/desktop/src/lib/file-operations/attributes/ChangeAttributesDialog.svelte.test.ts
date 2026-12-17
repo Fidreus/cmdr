@@ -93,7 +93,7 @@ describe('the Change attributes dialog', () => {
     const { target } = await render({ kind: 'read', overview: overview() })
     expect(target.textContent).toContain('2 files')
     expect(target.textContent).toContain('Owner: test_user_1 · Group: mixed')
-    expect(target.querySelector<HTMLInputElement>('#change-attributes-octal')?.value).toBe('6––')
+    expect(target.querySelector<HTMLInputElement>('#change-attributes-octal')?.value).toBe('6??')
     expect(target.querySelector('.symbolic')?.textContent).toBe('rw-?--?--')
   })
 

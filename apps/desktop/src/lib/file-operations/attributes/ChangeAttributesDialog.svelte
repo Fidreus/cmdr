@@ -421,6 +421,15 @@
         gap: var(--spacing-lg);
     }
 
+    /* The body's gaps space its blocks: a paragraph's base margin (`app.css`) on top of them
+       opened wide holes between the title, the name, and the owner line. */
+    .reading,
+    .blocked,
+    .subject p,
+    .caution p {
+        margin: 0;
+    }
+
     .reading,
     .blocked {
         display: flex;
@@ -520,7 +529,7 @@
     }
 
     .card-note {
-        margin-top: var(--spacing-sm);
+        margin: var(--spacing-sm) 0 0;
     }
 
     .folder-options {

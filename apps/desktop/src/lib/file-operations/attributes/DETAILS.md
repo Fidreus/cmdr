@@ -22,13 +22,14 @@
   untouched, so "back where it was" sends nothing.
 - **Octal field**: three or four octal digits (spaces around them ignored) set every bit they cover: three digits the
   nine `rwx` bits (specials as they are, so typing `755` doesn't silently clear a folder's setgid), four digits all
-  twelve. Each bit lands touched, or untouched where it equals its start. Anything else (`7`, `8`, `75555`, a `–` left
+  twelve. Each bit lands touched, or untouched where it equals its start. Anything else (`7`, `8`, `75555`, a `?` left
   in) isn't a mode yet: the boxes keep their state, the field keeps the text, and Change still sends the boxes' delta. A
   box click or leaving the field shows the boxes' value again.
-- **Mixed rendering**: the octal readout puts `–` in each digit with a mixed bit (`6––`); the special digit shows only
-  when a special bit is on or mixed (`4755`). The symbolic line (`rwxr-xr-x`) puts `?` for a mixed bit, not `–`: a
-  hyphen already means "off" there. The execute slot carries setuid / setgid / sticky as `ls` does (`s`/`S`, `t`/`T`),
-  `?` when either bit is mixed.
+- **Mixed rendering**: the octal readout puts `?` in each digit with a mixed bit (`6??`); the special digit shows only
+  when a special bit is on or mixed (`4755`). Not `–`: in the monospace field a run of them joined into one bar that hid
+  the digit count. The symbolic line (`rwxr-xr-x`) puts `?` for a mixed bit too, since a hyphen already means "off"
+  there. The execute slot carries setuid / setgid / sticky as `ls` does (`s`/`S`, `t`/`T`), `?` when either bit is
+  mixed.
 - **What's sent** (`changeOf`): only the classes the selection offers (`canChangeMode`, the two flags, the DOS four).
   DOS Read-only only when files are selected (`dosReadOnly` is `null` with folders alone): a folder's read-only bit is
   Explorer's customization marker, and the engine never writes it on a folder anyway. `inside` only when folders are

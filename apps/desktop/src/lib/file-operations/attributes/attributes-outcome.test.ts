@@ -61,6 +61,26 @@ describe('attributesOutcome', () => {
     )
   })
 
+  it('names the one item when the run touched only it', () => {
+    expect(attributesOutcome({ filesProcessed: 1, filesSkipped: 0, attributeSkips: null, onlyName: 'build.sh' })).toBe(
+      'Changed the attributes of “build.sh”.',
+    )
+  })
+
+  it('counts when the one item was a folder with more inside, or was skipped', () => {
+    expect(attributesOutcome({ filesProcessed: 4, filesSkipped: 0, attributeSkips: null, onlyName: 'src' })).toBe(
+      'Changed the attributes of 4 items.',
+    )
+    expect(
+      attributesOutcome({
+        filesProcessed: 1,
+        filesSkipped: 1,
+        attributeSkips: { ...NONE, notOwner: 1 },
+        onlyName: 'x',
+      }),
+    ).toBe('Nothing changed. You don’t own 1 of these, so it stayed as it was.')
+  })
+
   it('adds the skip tally after the count', () => {
     expect(attributesOutcome({ filesProcessed: 5, filesSkipped: 2, attributeSkips: { ...NONE, notOwner: 2 } })).toBe(
       'Changed the attributes of 3 items. You don’t own 2 of these, so they stayed as they were.',

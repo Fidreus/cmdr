@@ -2608,6 +2608,13 @@
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     }
   },
+  "fileOperations.attributes.changedOne": "Changed the attributes of “{name}”.",
+  "@fileOperations.attributes.changedOne": {
+    "description": "First sentence after Change attributes finished on exactly one file or folder, which it changed: it names that item. Shown in the completion toast, with an Undo button beside it. The counted form for several items is fileOperations.attributes.changedCount; keep the two worded alike.",
+    "placeholders": {
+      "name": "the file or folder name, for example build.sh"
+    }
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {You don’t own {countText} of these, so it stayed as it was.} other {You don’t own {countText} of these, so they stayed as they were.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items belong to another user, and only their owner can change their permissions.",

@@ -89,7 +89,8 @@ import { announceOperationBlocked } from '../file-operations/operation-start-gat
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
 import { formatByteSize } from '#lib/units/index.js'
 import { pluralize } from '#lib/utils/pluralize.js'
-import { joinPath } from '#lib/path/grammar.js'
+import { shownName } from '#lib/path/escape.js'
+import { joinPath, lastName } from '#lib/path/grammar.js'
 
 const log = getAppLogger('fileExplorer')
 
@@ -353,6 +354,7 @@ export function createDialogState(deps: DialogStateDeps) {
         durabilityUnconfirmed,
         alreadyGone,
         attributeSkips,
+        onlyName: props?.sourcePaths.length === 1 ? shownName(lastName(props.sourcePaths[0])) : undefined,
       },
       { keptOpen: view.keptOpen, doneToasts: getSetting('behavior.notifications.operationDone') },
     )

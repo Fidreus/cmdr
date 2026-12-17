@@ -270,3 +270,13 @@
   --radius-dialog-footer: 0;
   --spacing-dialog-actions-gap: var(--spacing-md);
 }
+
+/* Dark mode's disabled primary button goes grey, the way macOS draws a disabled default button.
+   The accent dimmed to 40% (light mode's read) lands on a muted dark green there that reads as a
+   live dark-theme button. `Button.svelte` still applies the house 40% dim on top. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-button-primary-bg-disabled: var(--color-bg-tertiary);
+    --color-button-primary-fg-disabled: var(--color-text-primary);
+  }
+}

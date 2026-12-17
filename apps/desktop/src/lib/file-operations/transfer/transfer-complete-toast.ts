@@ -63,6 +63,9 @@ export interface TransferCompleteToastInput {
    *  engine that doesn't track it, and the phrase then falls back to `fileCount`/`folderCount`
    *  as the moved counts. See the BE's `TopLevelSkipped`. */
   topLevelSkipped?: TopLevelSkipped | null
+  /** The name of the one item an in-place operation started on, as a person reads it, when it
+   *  started on exactly one. Change attributes names it in place of "1 item". */
+  onlyName?: string
   /** What a cross-filesystem move left in the source because it never carried it: items that
    *  appeared there mid-move (a download finishing, a sync app), and originals saved over after
    *  their copy started. Absent on the ordinary move, and on every copy. Adds a sentence per kind;
@@ -286,7 +289,12 @@ function composeOutcome(input: TransferCompleteToastInput): string {
   // Items changed in place, folders included, then why any stayed as they were: never the
   // copy/move verb the fall-through below would pick ("Moved 3 files").
   if (operationType === 'attributes') {
-    return attributesOutcome({ filesProcessed, filesSkipped, attributeSkips: input.attributeSkips })
+    return attributesOutcome({
+      filesProcessed,
+      filesSkipped,
+      attributeSkips: input.attributeSkips,
+      onlyName: input.onlyName,
+    })
   }
 
   if (operationType === 'trash') {

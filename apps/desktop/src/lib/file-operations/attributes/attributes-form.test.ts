@@ -73,9 +73,9 @@ describe('a form over a mixed selection', () => {
     expect(shown(form, mode(0o001))).toBe('off')
   })
 
-  it('shows a mixed digit as – and a mixed bit as ? in the readouts', () => {
+  it('shows a mixed digit and a mixed bit as ? in the readouts', () => {
     const form = formFromOverview(mixed)
-    expect(octalText(form)).toBe('6––')
+    expect(octalText(form)).toBe('6??')
     expect(symbolicOf(form)).toBe('rw-?--?--')
   })
 
@@ -132,7 +132,7 @@ describe('typing an octal mode', () => {
 
   it('treats a partial or invalid entry as not a mode yet: the boxes keep their state', () => {
     const start = formFromOverview(overview())
-    for (const text of ['7', '75', '758', '7–5', '75555', 'abc', '']) {
+    for (const text of ['7', '75', '758', '7?5', '75555', 'abc', '']) {
       const typed = typeOctal(start, text)
       expect(octalText(typed)).toBe(text)
       expect(octalIsPartial(typed)).toBe(true)

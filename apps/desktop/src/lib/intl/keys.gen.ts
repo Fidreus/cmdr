@@ -3135,6 +3135,7 @@ export type MessageKey =
   | 'fileOperations.attributes.boxLabel'
   | 'fileOperations.attributes.change'
   | 'fileOperations.attributes.changedCount'
+  | 'fileOperations.attributes.changedOne'
   | 'fileOperations.attributes.dosAttributes'
   | 'fileOperations.attributes.execute'
   | 'fileOperations.attributes.failed.internal'
