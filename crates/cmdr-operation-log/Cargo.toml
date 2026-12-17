@@ -26,6 +26,9 @@ testing = ["cmdr-fs/testing"]
 # that installs the process-wide page cache before the first open.
 cmdr-fs = { path = "../cmdr-fs" }
 log = "0.4"
+# An attributes change's values as the stable JSON text its two columns hold
+# (`store/attributes_codec.rs`).
+serde_json = "1"
 # The journal's store. The features match every other copy in the workspace
 # (`bundled` most of all), so the graph links one SQLite.
 rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uint"] }

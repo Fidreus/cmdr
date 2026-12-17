@@ -97,6 +97,7 @@ fn record(journal: &OpJournal, name: &str) {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }]);
 }
 

@@ -59,6 +59,7 @@ describe('answersNow', () => {
     renamesCanCopy: false,
     hasOsMountFallback: false,
     canStoreXattrs: false,
+    canChangeAttributes: false,
   }
 
   it('answers for a local drive, which has no session to wait for', () => {

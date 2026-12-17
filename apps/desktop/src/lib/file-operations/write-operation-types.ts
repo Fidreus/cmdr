@@ -31,7 +31,8 @@ import type {
  *  (the managed instant ops `rename` / `create_folder` / `create_file`, plus
  *  `archive_edit` — the zip mutation op — included). `tag` reaches the queue only as
  *  the reversal of a Finder-tag change; the change itself is instant. `sync` is one
- *  synchronize run (copies, deletes, trashes, and set-asides between two folders). */
+ *  synchronize run (copies, deletes, trashes, and set-asides between two folders).
+ *  `attributes` changes items' mode, macOS Locked and Hidden, or DOS attributes in place. */
 export type WriteOperationType =
   | 'copy'
   | 'move'
@@ -44,6 +45,7 @@ export type WriteOperationType =
   | 'compress'
   | 'tag'
   | 'sync'
+  | 'attributes'
 
 /** Transfer-style operations that share the progress UI. `archive_edit` (a zip
  *  temp+rename rewrite) reports progress like a transfer, so it rides this set.
@@ -66,6 +68,7 @@ export type WriteOperationPhase =
   | 'rolling_back'
   | 'flushing'
   | 'instant_change'
+  | 'changing_attributes'
 
 /** How to handle conflicts when destination files already exist. */
 export type ConflictResolution = 'stop' | 'skip' | 'overwrite' | 'rename' | 'overwrite_smaller' | 'overwrite_older'

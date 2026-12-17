@@ -213,6 +213,7 @@ pub(super) fn item(
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 

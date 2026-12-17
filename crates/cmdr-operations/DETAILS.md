@@ -249,7 +249,8 @@ The full top-level inventory is here:
   reports"), `overwrite.rs` (tests in `overwrite_tests.rs`), `look_alike.rs` (a name a byte-exact volume holds in
   another Unicode spelling, and where a new folder, file, or rename target goes; § "Look-alike names"). Cancellation and
   durability: `cancellable.rs`, `rollback.rs`, `durability.rs`. `rollback.rs` wears two hats: the history dialog's
-  reversal, and the executor the operation-log engine injects. `dispatch_rollback` takes the Operation log tree's
+  reversal, and the executor the operation-log engine injects (its two in-place acts, a tag undo's xattr write and an
+  attributes undo, in `rollback/in_place_acts.rs`). `dispatch_rollback` takes the Operation log tree's
   `RollbackSelection` (`None` = the whole operation, which MCP and undo always pass) and hands it to the log's gate and
   its executor, which normalize it and only drop rows from the stream (`crates/cmdr-operation-log/DETAILS.md` § "The
   selection").
@@ -1944,8 +1945,10 @@ running operation is an UNDO of a finished one, of THIS kind".
 
 **Why the ORIGINAL kind and not the inverse.** `write_op_type(inverse_kind(kind))` is what the op RUNS as, and it can't
 say what the user gets: `Move` covers both undoing a move and undoing a trash, and `Delete` covers undoing a copy, a new
-file or folder, and a compress. The frontend feeds `reverses` to the same `OpKind` → variant map that worded the
-confirmation the user just answered, so the running bar cannot promise something different from the question
+file or folder, and a compress. ❗ `write_op_type` falls through to `Delete`, so every inverse kind that isn't a removal
+has its own arm (`Tag`, `Attributes`), or its undo would show in the queue, `cmdr://state`, and the quit prompt as a
+delete (pinned by `rollback/runner_tests.rs`). The frontend feeds `reverses` to the same `OpKind` → variant map that
+worded the confirmation the user just answered, so the running bar cannot promise something different from the question
 (`apps/desktop/src/lib/file-operations/DETAILS.md` § "The running reversal is named from the SAME variant").
 
 **Why not a phase.** `WriteOperationPhase::RollingBack` is NOT the signal: a cancelled copy cleaning up its own partials
@@ -2001,7 +2004,9 @@ Every construction site states its own verdict (a struct literal, so a new spawn
   temp+rename rewrites). **`ArchiveMoveOut`**: the archive drops entries only after every one extracted.
 - **`NothingToPutBack`**: delete and trash. **`InstantChange`**: rename, bulk rename, new file/folder. **`IsReversal`**:
   the operation-log rollback's own inverse op (rolling back a rollback would re-apply what the person just undid).
-  **`Settled`**: a retained failure row.
+  **`Settled`**: a retained failure row. **`AttributeChange`**: a change of attributes (mode, flags, DOS): a cancel
+  stops before the next item and keeps what changed, and History undoes each item exactly
+  (`crates/cmdr-operation-log/DETAILS.md` § "An attributes change restores the exact prior state").
 
 **Decision**: a reason, not a bool. **Why**: the disabled Rollback button explains itself, and with only a bool the
 frontend had one sentence for every blocked case, so a move from the Mac to a NAS was told Rollback "is not available

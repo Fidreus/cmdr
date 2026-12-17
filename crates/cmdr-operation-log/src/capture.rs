@@ -156,10 +156,14 @@ pub fn compute_eligibility(
         ),
         // Restore-from-trash / rename-back / remove-if-net-new: the precondition
         // is rechecked at rollback time, so these open rollbackable.
-        // A tag write's undo rechecks that each file still carries what the write left.
-        OpKind::Trash | OpKind::Rename | OpKind::CreateFolder | OpKind::CreateFile | OpKind::Tag => {
-            (RollbackState::Rollbackable, None)
-        }
+        // A tag write's undo rechecks that each file still carries what the write left, and
+        // an attributes change's that each item still reads the values the change left.
+        OpKind::Trash
+        | OpKind::Rename
+        | OpKind::CreateFolder
+        | OpKind::CreateFile
+        | OpKind::Tag
+        | OpKind::Attributes => (RollbackState::Rollbackable, None),
         OpKind::ArchiveEdit => match archive_subkind {
             // Compress: deleting the archive is safe only if it was net-new (an
             // overwrite discarded the prior bytes). The rollback rechecks the

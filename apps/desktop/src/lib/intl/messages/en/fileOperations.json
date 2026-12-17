@@ -919,6 +919,13 @@
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars.",
     "visibility": "tooltip"
   },
+  "fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": "Rollback isn’t available while changing attributes. Cancel stops before the next item and keeps what’s changed. You can undo the change from the operation history.",
+  "@fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip": {
+    "description": "Tooltip on the switched-off Rollback button while a change of attributes is running (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive, on files and folders, possibly recursively). 'Rollback' means undoing the operation so far. Two jobs: (a) Rollback is off while it runs, (b) what Cancel does instead (stops before the next item and keeps what's changed), plus where the change can be undone afterwards: the operation history. 'Cancel' is that button's own label (fileOperations.button.cancel), so use the same word you translated it with.",
+    "visibility": "tooltip",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
   "fileOperations.transferProgress.rollbackUnavailableOtherTooltip": "Rollback isn’t available for this operation.",
   "@fileOperations.transferProgress.rollbackUnavailableOtherTooltip": {
     "description": "Fallback tooltip on a switched-off Rollback button, for an operation that can't be undone and has no more specific explanation. 'Rollback' means undoing the operation so far.",
@@ -969,6 +976,16 @@
     "description": "Progress-dialog title while UNDOING a finished change to macOS Finder color tags the user asked to roll back from their operation history: each file gets back the tags it had before, and nothing moves or is deleted. The bar under it fills forwards, like every other bar in the app. The =0 branch covers the first frames, before the count is known. Keep the trailing ellipsis. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringTags).",
     "placeholders": {
       "count": "how many files get their old tags back (drives the plural form); 0 means the count isn’t known yet",
+      "countText": "the same count, already formatted with the locale’s digit grouping (for example 1,240)"
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string is its title while the dialog is showing a rollback launched from the operation history, rather than a copy or a move."
+  },
+  "fileOperations.transferProgress.titleReversalRestoringAttributes": "{count, plural, =0 {Putting the old attributes back} one {Putting the old attributes back on {countText} item} other {Putting the old attributes back on {countText} items}}…",
+  "@fileOperations.transferProgress.titleReversalRestoringAttributes": {
+    "description": "Progress-dialog title while UNDOING a finished change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) the user asked to roll back from their operation history: each item, file or folder, gets back the attributes it had before, and nothing moves or is deleted. The bar under it fills forwards, like every other bar in the app. The =0 branch covers the first frames, before the count is known. Keep the trailing ellipsis. It must agree with the confirmation the user answered a moment earlier (fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes).",
+    "placeholders": {
+      "count": "how many items get their old attributes back (drives the plural form); 0 means the count isn’t known yet",
       "countText": "the same count, already formatted with the locale’s digit grouping (for example 1,240)"
     },
     "screenshot": "transfer-dialog.png",
@@ -1905,6 +1922,10 @@
     "description": "Body of the Rollback confirmation when the user undoes a FINISHED change to macOS Finder color tags (setting, toggling, or clearing them on one file or many). Nothing moves and nothing is deleted; only the tags change back, so keep the tone calm. Second sentence: Cmdr leaves alone every file whose tags someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, and rename wordings.",
     "screenshot": "rollback-confirmation-undoByRestoringTags.png"
   },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "This gives the items the attributes they had before. Cmdr skips any item whose attributes changed since, so a few may keep the ones they have now.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
+    "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings."
+  },
   "fileOperations.rollbackConfirm.leaveAsIs": "Leave it as is",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
     "description": "Button that closes the Rollback confirmation without doing anything, shown when the user is undoing a FINISHED operation from their history. \"It\" is the operation: leave it standing as it is. The sibling button \"Keep them\" covers the other case, an operation still running, where \"them\" is the files it has written so far.",
@@ -1947,6 +1968,10 @@
   "fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": "This gives the selected files the tags they had before. Cmdr skips any file whose tags changed since, so a few may keep the tags they have now.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringTagsSelected": {
     "description": "Body of the rollback confirmation when the person checked only SOME items of a Finder color-tag change. Same facts as fileOperations.rollbackConfirm.bodyUndoByRestoringTags, narrowed to the selected items."
+  },
+  "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": "This gives the selected items the attributes they had before. Cmdr skips any item whose attributes changed since, so a few may keep the ones they have now.",
+  "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected": {
+    "description": "Body of the rollback confirmation when the person checked only SOME items of an attributes change. Same facts as fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes, narrowed to the selected items."
   },
   "fileOperations.cancelRollback.doneDeleting": "{count, plural, one {Removed the item Cmdr had written.} other {Removed all {countText} items Cmdr had written.}}",
   "@fileOperations.cancelRollback.doneDeleting": {

@@ -290,6 +290,7 @@ fn operation_type_token(kind: WriteOperationType) -> &'static str {
         WriteOperationType::Compress => "compress",
         WriteOperationType::Tag => "tag",
         WriteOperationType::Sync => "sync",
+        WriteOperationType::Attributes => "attributes",
     }
 }
 

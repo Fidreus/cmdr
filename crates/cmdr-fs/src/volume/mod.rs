@@ -1287,6 +1287,8 @@ pub trait Volume: Send + Sync {
     /// - A write is several steps (unlock, chmod, relock). A refused step puts back what the
     ///   earlier ones changed; when that's refused too, the error's `resulted` holds what the
     ///   item reads, so the caller journals it. `resulted: None` means untouched.
+    /// - It doesn't tell the listings: the caller calls [`notify_mutation`](Self::notify_mutation)
+    ///   (`Modified`) after a write that changed anything.
     ///
     /// Held to it by `conformance::attributes` (every implementing backend). Default
     /// `NotSupported`, untouched.

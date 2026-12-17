@@ -232,6 +232,7 @@ describe('isDriveRow — index-affordance eligibility', () => {
       renamesCanCopy: false,
       hasOsMountFallback: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     }
     expect(isDriveRow(vol({ ...phone, capabilities: dialed }))).toBe(true)
   })
@@ -254,6 +255,7 @@ describe('isDriveRow — index-affordance eligibility', () => {
       renamesCanCopy: false,
       hasOsMountFallback: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     }
     expect(isDriveRow(vol({ category: 'attached_volume', capabilities: declines }))).toBe(false)
   })

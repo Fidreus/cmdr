@@ -95,6 +95,7 @@ impl TagWrites {
                     overwrote: false,
                     dest_identity: None,
                     tags: Some(file.change),
+                    attributes: None,
                 }
             })
             .collect()

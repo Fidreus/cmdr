@@ -645,6 +645,7 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
         | WriteOperationType::Tag => RollbackSupport::InstantChange,
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => RollbackSupport::ArchiveRewrite,
         WriteOperationType::Sync => RollbackSupport::Synchronize,
+        WriteOperationType::Attributes => RollbackSupport::AttributeChange,
     }
 }
 

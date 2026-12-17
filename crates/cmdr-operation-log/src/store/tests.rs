@@ -383,6 +383,34 @@ fn v4_migration_keeps_older_rows_with_no_recorded_identity() {
     );
 }
 
+/// The v7 step adds the attributes columns without inventing values: a row a v6 build wrote
+/// survives whole and reads as "no attributes change".
+#[test]
+fn v7_migration_keeps_older_rows_with_no_attributes_change() {
+    let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
+    run_migrations(&conn, &MIGRATIONS[..6]).expect("migrate to v6");
+    // What a v6 build left behind: a rename of `/work/a.txt`.
+    conn.execute_batch(
+        "INSERT INTO dirs (dir_id, volume_id, parent_dir_id, name, name_folded) VALUES (1, 'root', NULL, '', '');
+         INSERT INTO dirs (dir_id, volume_id, parent_dir_id, name, name_folded) VALUES (2, 'root', 1, 'work', 'work');
+         INSERT INTO operations (op_id, kind, initiator, execution_status, rollback_state, started_at)
+             VALUES ('op', 'rename', 'user', 'done', 'rollbackable', 1);
+         INSERT INTO operation_items
+             (op_id, seq, entry_type, row_role, source_dir_id, source_name, source_name_folded,
+              dest_dir_id, dest_name, dest_name_folded, size, outcome)
+             VALUES ('op', 0, 'file', 'rollback_unit', 2, 'a.txt', 'a.txt', 2, 'b.txt', 'b.txt', 5, 'done');",
+    )
+    .expect("seed a v6 rename");
+
+    run_migrations(&conn, MIGRATIONS).expect("migrate to current");
+
+    assert_eq!(read_schema_version(&conn).expect("version"), 7);
+    let units = read_typed_rollback_units(&conn, "op", i64::MAX, 10).expect("units");
+    assert_eq!(units.len(), 1, "the pre-migration row survives the step");
+    assert_eq!(units[0].source_path.as_str(), "/work/a.txt");
+    assert_eq!(units[0].attributes, None, "no change was recorded, so none is made up");
+}
+
 /// The startup reconcile's two reads never scan a table: the original's rows come off
 /// `operation_items_op_seq` (by `op_id`), and its inverses off `operations_rolls_back`
 /// then each inverse's rows off the same item index. A bare `SCAN operation_items`

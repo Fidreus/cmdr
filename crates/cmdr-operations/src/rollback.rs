@@ -57,14 +57,23 @@ use super::transfer::volume::move_file_across_volumes;
 use super::types::{DEFAULT_PROGRESS_INTERVAL_MS, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use super::unblocked_removal::{NodeKind, RemovalRefused};
 
+#[path = "rollback/in_place_acts.rs"]
+mod in_place_acts;
+use in_place_acts::{write_attributes, write_xattr};
+
 /// Map the inverse op's journal kind to the manager's `WriteOperationType` (for
 /// the queue row + busy registration). The inverse kind is only ever delete /
-/// move / rename / tag (see [`inverse_kind`]).
+/// move / rename / tag / attributes (see [`inverse_kind`]).
+///
+/// ❗ Every inverse kind but delete needs its own arm: the fallthrough names a
+/// DELETE, so an attributes undo without one would show in the queue,
+/// `cmdr://state`, and the quit prompt as a delete.
 fn write_op_type(kind: OpKind) -> WriteOperationType {
     match kind {
         OpKind::Move => WriteOperationType::Move,
         OpKind::Rename => WriteOperationType::Rename,
         OpKind::Tag => WriteOperationType::Tag,
+        OpKind::Attributes => WriteOperationType::Attributes,
         // Copy/create/compress undo is a delete; the fallthrough can't be reached
         // for a real inverse kind.
         _ => WriteOperationType::Delete,
@@ -252,10 +261,7 @@ impl RollbackRunner for ReversalRunner {
                         )
                     }
                 }
-                // A tag write's undo: one attribute, atomic per attribute on every
-                // store, verified by the planner to still hold what the write left.
-                // A tag lands with no new size (and on a QNAP no new date), so a re-stat
-                // can't show it: ask the panes showing the file to read its tags again.
+                // The two acts that change an item in place (`rollback/in_place_acts.rs`).
                 InverseAct::WriteXattr {
                     volume_id,
                     volume,
@@ -263,18 +269,15 @@ impl RollbackRunner for ReversalRunner {
                     name,
                     value,
                 } => {
-                    volume.write_xattr(path, name, value).await?;
-                    // The panes showing the file's folder, by its app path, as the listings
-                    // key them.
-                    if let Some(parent) = path.parent() {
-                        self.state.scope().host().listings().row_xattrs_may_have_changed(
-                            volume_id,
-                            parent,
-                            vec![path.to_owned()],
-                        );
-                    }
-                    Ok(())
+                    let listings = self.state.scope().host().listings();
+                    write_xattr(listings, volume.as_ref(), volume_id, path, name, value).await
                 }
+                InverseAct::WriteAttributes {
+                    volume_id,
+                    volume,
+                    path,
+                    target,
+                } => write_attributes(volume.as_ref(), volume_id, path, target).await,
             }
         })
     }

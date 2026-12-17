@@ -57,6 +57,7 @@ fn item(source: &str, dest: &str, landed: Option<NodeIdentity>) -> JournalItem {
         overwrote: false,
         dest_identity: landed,
         tags: None,
+        attributes: None,
     }
 }
 

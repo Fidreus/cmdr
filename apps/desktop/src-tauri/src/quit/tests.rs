@@ -180,6 +180,18 @@ fn a_queued_or_paused_operation_holds_the_quit_too() {
     }
 }
 
+/// It moves no bytes, but a recursive change runs for minutes, and quitting mid-walk
+/// leaves a tree half changed.
+#[test]
+fn a_running_attributes_change_holds_the_quit() {
+    let host = RecordingHost::with(vec![operation(
+        WriteOperationType::Attributes,
+        LifecycleStatus::Running,
+    )]);
+    let gate = gate(Duration::from_secs(15), Duration::from_millis(50));
+    assert!(gate.request_quit(Arc::clone(&host)).is_held());
+}
+
 #[test]
 fn an_instant_metadata_operation_never_holds_the_quit() {
     for operation_type in [

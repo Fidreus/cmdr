@@ -164,7 +164,10 @@ pub(crate) fn blocks_quit(snapshot: &OperationSnapshot) -> bool {
         | WriteOperationType::Trash
         | WriteOperationType::ArchiveEdit
         | WriteOperationType::Compress
-        | WriteOperationType::Sync => true,
+        | WriteOperationType::Sync
+        // It moves no bytes, but a quit mid-walk leaves a tree half changed: a recursive
+        // change can run for minutes, unlike a tag reversal's one write per file.
+        | WriteOperationType::Attributes => true,
         // Instant metadata ops (`manager::run_instant`) finish faster than a
         // human could read a dialog about them.
         WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => false,

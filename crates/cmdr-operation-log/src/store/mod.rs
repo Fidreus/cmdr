@@ -14,6 +14,7 @@
 //! lifecycle (migrate on open; set aside and recreate only a genuinely
 //! unparseable file) and offers direct reads for tests and the dump bin.
 
+pub(crate) mod attributes_codec;
 mod connection;
 mod dirs;
 mod escape_mark;
@@ -25,6 +26,7 @@ use std::path::{Path, PathBuf};
 
 use cmdr_fs::app_path::Namer;
 use cmdr_fs::entry::TagsChange;
+use cmdr_fs::metadata::AttributesChange;
 use cmdr_fs::volume::NodeIdentity;
 use rusqlite::{Connection, ErrorCode, OptionalExtension};
 use unicode_normalization::UnicodeNormalization;
@@ -192,6 +194,10 @@ pub struct OperationItemRow {
     pub dest_identity: Option<NodeIdentity>,
     /// The Finder-tags value before and after, on a tag write's row (schema v5 on).
     pub tags: Option<TagsChange>,
+    /// The attribute values before and after, on an attributes change's row (schema v7
+    /// on). `None` on a row of another kind, and on a damaged row whose columns don't
+    /// decode (`attributes_codec.rs`), which the undo then never acts on.
+    pub attributes: Option<AttributesChange>,
     /// A DIR row's own folder on the operation's tree axis (schema v6 on), interned
     /// by the writer. `None` on a FILE row and on a DIR row written before v6.
     pub self_dir_id: Option<i64>,
@@ -388,7 +394,7 @@ pub fn recent_operations(conn: &Connection, limit: u32) -> Result<Vec<OperationR
 
 pub(super) const ITEM_COLUMNS: &str = "item_id, op_id, seq, entry_type, row_role, source_dir_id, source_name, dest_dir_id, \
      dest_name, size, mtime, outcome, overwrote, rollback_skip_reason, dest_inode, dest_birth_ns, \
-     tags_before, tags_after, self_dir_id";
+     tags_before, tags_after, self_dir_id, attrs_before, attrs_after";
 
 pub(super) fn map_item_row(row: &rusqlite::Row<'_>) -> Result<OperationItemRow, OperationLogStoreError> {
     Ok(OperationItemRow {
@@ -418,6 +424,7 @@ pub(super) fn map_item_row(row: &rusqlite::Row<'_>) -> Result<OperationItemRow, 
             _ => None,
         },
         self_dir_id: row.get(18)?,
+        attributes: attributes_codec::change_of_columns(row.get(2)?, row.get(19)?, row.get(20)?),
     })
 }
 

@@ -159,6 +159,12 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.tree.statusAttributesRestored": "Attributes restored",
+  "@operationLog.tree.statusAttributesRestored": {
+    "description": "Status of one item in the Operation log’s item tree after a rollback gave it back the attributes (permissions, Locked, Hidden, and similar) it had before. One or two words.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to the item tree on the right: a column header, a row’s status, or the line under the tree that explains the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.tree.statusSkipped": "Skipped",
   "@operationLog.tree.statusSkipped": {
     "description": "Status of one item in the Operation log’s item tree that was skipped, either by the operation itself or by a rollback that wasn’t sure about it. The row’s explanation says which and why. One word.",
@@ -518,6 +524,16 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },
+  "operationLog.summary.attributes": "{count, plural, one {Changed the attributes of {countText} item} other {Changed the attributes of {countText} items}}",
+  "@operationLog.summary.attributes": {
+    "description": "One-line summary of a change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders, in the operation log's list. count is the number of items whose attributes changed; countText is that number formatted with the locale's thousands separator. Keep the {countText} placeholder in every plural branch.",
+    "placeholders": {
+      "count": {},
+      "countText": {}
+    },
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
   "operationLog.summary.archiveEdit": "Edited an archive",
   "@operationLog.summary.archiveEdit": {
     "description": "One-line summary of editing the contents of an existing archive (adding to or changing files inside a zip).",
@@ -673,6 +689,12 @@
   "operationLog.rollback.rollbackableNoticeTagsBack": "Rolling back gives the selected items the tags they had before.",
   "@operationLog.rollback.rollbackableNoticeTagsBack": {
     "description": "Shown under the Operation log’s detail header for a Finder color-tag change that can be rolled back: what the rollback button does to the checked items in the tree below.",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+  },
+  "operationLog.rollback.rollbackableNoticeAttributesBack": "Rolling back gives the selected items the attributes they had before.",
+  "@operationLog.rollback.rollbackableNoticeAttributesBack": {
+    "description": "Shown under the Operation log’s detail header for a change of attributes (permissions, Locked, Hidden, and similar) that can be rolled back: what the rollback button does to the checked items in the tree below.",
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
   },

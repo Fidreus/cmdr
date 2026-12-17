@@ -1,4 +1,4 @@
-use super::{AttributeChange, AttributeModel, AttributeState, BitChange, DosAttributes, MODE_BITS};
+use super::{AttributeChange, AttributeModel, AttributeState, AttributeValues, BitChange, DosAttributes, MODE_BITS};
 use crate::metadata::UserFlags;
 use crate::volume::EntryKind;
 
@@ -190,4 +190,26 @@ fn dos_attributes_round_trip_the_windows_word_and_ignore_the_rest() {
         DosAttributes::NONE
     );
     assert_eq!(DosAttributes::ARCHIVE.windows_word(), 0x20);
+}
+
+#[test]
+fn an_items_values_are_what_a_write_lands_and_nothing_else() {
+    let locked_file = AttributeState {
+        flags: UserFlags::LOCKED,
+        has_acl: true,
+        ..file(0o644)
+    };
+    let values = AttributeValues {
+        mode: Some(0o600),
+        flags: UserFlags::HIDDEN,
+        dos: DosAttributes::ARCHIVE,
+    };
+    let landed = locked_file.with_values(values);
+    assert_eq!(landed.values(), values);
+    assert_eq!(landed.kind, EntryKind::File, "what the item is stays");
+    assert!(landed.has_acl, "the facts a write never lands stay");
+    assert!(
+        !landed.same_attributes(&locked_file),
+        "two items differing in a value read different"
+    );
 }

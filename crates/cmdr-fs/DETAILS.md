@@ -1978,6 +1978,14 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
   never edited. `EPERM` alone is ambiguous (not the owner, or a lock), so a caller classifies a refusal from the item's
   READ state, ❌ never the errno alone.
 - **A leading dot is not `UF_HIDDEN`**: clearing Hidden on `.foo` leaves it hidden by name. The state reports the flag.
+- **What the journal keeps is `AttributeValues`** (mode, flags, DOS: the part a write lands, never kind, ACL, system
+  lock, or identity), paired as `AttributesChange { before, after }`, `after` being the write's re-read. The undo
+  compares a live `read_attributes(…).values()` to `after` and writes `live.with_values(before)`, so its target carries
+  the item's identity: `crates/cmdr-operation-log/DETAILS.md` § "An attributes change restores the exact prior state".
+- **`write_attributes` doesn't tell the listings; its caller does** (`notify_mutation` with `Modified`), whether the
+  write landed or refused midway with `resulted: Some`. One rule for every backend, so no caller has to know which ones
+  notify (SMB's `set_basic_info_impl` does on its own: its arm must use a non-notifying path or the caller's notify
+  doubles).
 - **Who answers**: `LocalPosixVolume` and `LocalWindowsVolume` (`cmdr_fs::metadata::{read,write}_local_attributes` on
   the blocking pool) and `InMemoryVolume` (the reference: every class, with knobs below). `conformance::attributes`
   holds them: an exact round trip, untouched bits kept per item, a link refused with its target untouched, a missing

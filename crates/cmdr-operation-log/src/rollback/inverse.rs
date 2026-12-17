@@ -16,7 +16,7 @@ use super::super::types::{EntryType, OpKind, SkipReason};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
     ActRefusal, InverseAct, InverseAction, ItemResult, RollbackRunner, SnapshotVerdict, VolumeLookup,
-    is_created_in_place, is_self_collision, item_action, restore_tags, verify_snapshot,
+    is_created_in_place, is_self_collision, item_action, restore_attributes, restore_tags, verify_snapshot,
 };
 
 /// Reverse one item: derive the inverse action, recheck against the snapshot, and
@@ -38,6 +38,7 @@ pub(super) async fn reverse_item(
         InverseAction::RemoveDirIfEmpty => remove_dir_if_empty(volumes, runner, unit).await,
         InverseAction::RestoreMove => restore_move(volumes, runner, unit).await,
         InverseAction::RestoreTags => restore_tags(volumes, runner, unit).await,
+        InverseAction::RestoreAttributes => restore_attributes(volumes, runner, unit).await,
     }
 }
 
@@ -131,6 +132,8 @@ fn removal_verdict(removed: Result<(), ActRefusal>, volume: &dyn Volume, path: &
         Ok(()) => ItemResult::Reversed,
         Err(ActRefusal::Volume(VolumeError::NotFound(_))) => missing_item(&[(volume, path)]),
         Err(ActRefusal::Locked) => ItemResult::Skipped(SkipReason::Locked),
+        // Only an attributes write answers it; a removal that did would have changed nothing.
+        Err(ActRefusal::NotTheCheckedItem) => ItemResult::Skipped(SkipReason::Drift),
         Err(ActRefusal::Volume(_)) => ItemResult::Skipped(SkipReason::Failed),
     }
 }

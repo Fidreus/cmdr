@@ -59,6 +59,7 @@ fn item(name: &str) -> Vec<JournalItem> {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }]
 }
 

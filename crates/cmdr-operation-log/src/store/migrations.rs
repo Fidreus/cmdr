@@ -78,6 +78,11 @@ pub const MIGRATIONS: &[Migration] = &[
         description: "operation_tree_dirs summary, per-folder item indexes, self_dir_id, tree_summary, outcome_generation",
         up: migrate_v6_tree_summary,
     },
+    Migration {
+        version: 7,
+        description: "operation_items.attrs_before + attrs_after: an attributes change's prior and resulting values",
+        up: migrate_v7_attributes_change,
+    },
 ];
 
 /// The meta key holding the integer schema version (as text). Absent ⇒ 0 (a
@@ -346,5 +351,20 @@ fn migrate_v6_tree_summary(tx: &Transaction<'_>) -> rusqlite::Result<()> {
          ) WITHOUT ROWID;
          CREATE INDEX operation_tree_dirs_children
              ON operation_tree_dirs (op_id, parent_dir_id, name_folded);",
+    )
+}
+
+/// Version 7: record an attributes change's values before and after, per item, as JSON text
+/// (`store/attributes_codec.rs`, the one place that spells it).
+///
+/// The undo writes `attrs_before` back only while the item still reads `attrs_after`, so an
+/// item changed since keeps its new attributes. Both set or both NULL; only an `attributes`
+/// op's rows set them. TEXT, not a packed integer, so `sqlite3` reads a row as is. Nullable,
+/// no default, and **no backfill**: no older row is an attributes change. No index: read per
+/// item alongside the row, never filtered on.
+fn migrate_v7_attributes_change(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE operation_items ADD COLUMN attrs_before TEXT;
+         ALTER TABLE operation_items ADD COLUMN attrs_after TEXT;",
     )
 }

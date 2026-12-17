@@ -18645,6 +18645,12 @@ export type OpKind =
    *  tag value before and after, so the undo writes the prior one back.
    */
   | 'tag'
+  /**
+   *  Attributes changed on a set of items (mode, macOS Locked and Hidden, DOS
+   *  attributes). Each row carries the item's values before and the ones the write
+   *  left, so the undo writes the prior ones back.
+   */
+  | 'attributes'
 
 /**
  *  Which of a group's ops the user kept, in whichever form is SMALL: a review that turned a few
@@ -21960,6 +21966,12 @@ export type RollbackSupport =
    *  copies, what it set aside), each as the ordinary operation it journaled.
    */
   | 'synchronize'
+  /**
+   *  A change of attributes: a cancel stops before the next item and keeps what
+   *  changed so far. History undoes it, each item back to exactly what it wore,
+   *  so there's no in-flight rollback to offer.
+   */
+  | 'attributeChange'
 
 // Why a volume's root moved, which decides where a path inside the old root goes.
 export type RootChangeKind =
@@ -24983,6 +24995,8 @@ export type SlowOperation =
   | 'tag'
   // A Synchronize folders run.
   | 'sync'
+  // A change of attributes (mode, flags, DOS).
+  | 'attributes'
 
 // Which side a stalled transfer is waiting on, from the backend's own classification.
 export type SlowWaitingOn = 'destination' | 'source' | 'unknown'
@@ -31123,6 +31137,11 @@ export type WriteOperationPhase =
    *  are zero: there's nothing to count.
    */
   | 'instant_change'
+  /**
+   *  Changing items' attributes. `files_done` / `files_total` count ITEMS,
+   *  folders included; both byte counts are zero.
+   */
+  | 'changing_attributes'
 
 // Result of starting a write operation.
 export type WriteOperationStartResult = {
@@ -31149,6 +31168,10 @@ export type WriteOperationStartResult = {
  *  both volumes' lanes whose items are copies, deletes, trashes, and set-asides.
  *  It journals no row of its own; each kind of work it does journals as the
  *  ordinary operation it is (DETAILS § "Synchronize").
+ *
+ *  `Attributes` changes items' mode, macOS Locked and Hidden, or DOS attributes in place,
+ *  recursively if asked: a managed op (a tree can take minutes) that moves no bytes, and
+ *  journals each item it changed with the values before and after.
  */
 export type WriteOperationType =
   | 'copy'
@@ -31162,6 +31185,7 @@ export type WriteOperationType =
   | 'compress'
   | 'tag'
   | 'sync'
+  | 'attributes'
 
 /**
  *  Progress event payload for write operations.

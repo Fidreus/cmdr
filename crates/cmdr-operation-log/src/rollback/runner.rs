@@ -21,6 +21,7 @@ use super::super::store::RollbackUnit;
 use super::super::types::EntryType;
 use super::target::{StoredPath, removal_target, stored_leaf};
 use cmdr_fs::app_path::{AppPath, Namer};
+use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::{Volume, VolumeError};
 
@@ -109,6 +110,20 @@ pub enum InverseAct<'a> {
         /// The value to put back.
         value: &'a [u8],
     },
+    /// Land `target`'s mode, flags, and DOS attributes on the item at `path` (an
+    /// attributes change's undo, verified to still read what the change left). `target`
+    /// is the live read with the prior values in it, so it carries the item's identity and
+    /// the volume refuses a node swapped in since. Never follows a link.
+    WriteAttributes {
+        /// The id `volume` is registered under, so the panes showing the item refresh it.
+        volume_id: &'a str,
+        /// The volume the item is on.
+        volume: &'a Arc<dyn Volume>,
+        /// The item.
+        path: &'a AppPath,
+        /// The exact state to land.
+        target: &'a AttributeState,
+    },
 }
 
 /// Why a decided act didn't happen.
@@ -119,6 +134,9 @@ pub enum ActRefusal {
     /// The item is the operation's own, verified, but it wears a lock this
     /// process can't clear (`schg`), so it can't be removed.
     Locked,
+    /// The path no longer holds the item the planner checked: a link, or another node,
+    /// took its name between the check and the act. Nothing was written.
+    NotTheCheckedItem,
 }
 
 impl From<VolumeError> for ActRefusal {

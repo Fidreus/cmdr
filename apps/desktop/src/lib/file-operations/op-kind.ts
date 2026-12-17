@@ -27,6 +27,7 @@ const WIRE_TO_OP_KIND: Record<WriteOperationType, OpKind> = {
   archive_edit: 'archiveEdit',
   compress: 'archiveEdit',
   tag: 'tag',
+  attributes: 'attributes',
   // A synchronize run journals no row of its own: its parts are ordinary copies, trashes, and
   // set-asides (`crates/cmdr-operations/DETAILS.md` § "Synchronize"), so `OpKind` has no
   // arm for it. `copy` is the nearest spelling for the one question asked of the RUN (how its

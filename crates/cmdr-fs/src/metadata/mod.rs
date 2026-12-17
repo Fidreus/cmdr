@@ -54,8 +54,8 @@ mod staged;
 use std::path::Path;
 
 pub use attributes::{
-    AttributeChange, AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError,
-    AttributesUnavailable, BitChange, DosAttributes, MODE_BITS,
+    AttributeChange, AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeValues,
+    AttributeWriteError, AttributesChange, AttributesUnavailable, BitChange, DosAttributes, MODE_BITS,
 };
 pub use blockers::{
     OpenedFolder, ParentOpening, RemovalLock, RemovalRefusal, Unblock, remove_dir_clearing_blockers,

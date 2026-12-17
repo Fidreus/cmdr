@@ -47,6 +47,8 @@ function summaryKey(kind: OpKind, subkind: ArchiveSubkind | null): MessageKey {
       return 'operationLog.summary.createFile'
     case 'tag':
       return 'operationLog.summary.tag'
+    case 'attributes':
+      return 'operationLog.summary.attributes'
     case 'archiveEdit':
       switch (subkind) {
         case 'compress':
@@ -314,6 +316,8 @@ function rollbackableNotice(kind: OpKind): MessageKey {
       return 'operationLog.rollback.rollbackableNoticeRenameBack'
     case 'undoByRestoringTags':
       return 'operationLog.rollback.rollbackableNoticeTagsBack'
+    case 'undoByRestoringAttributes':
+      return 'operationLog.rollback.rollbackableNoticeAttributesBack'
   }
 }
 

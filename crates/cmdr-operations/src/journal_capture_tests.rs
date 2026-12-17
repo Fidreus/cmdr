@@ -696,6 +696,7 @@ fn bench_persist_throughput() {
             overwrote: false,
             dest_identity: None,
             tags: None,
+            attributes: None,
         })
         .collect();
     let t = std::time::Instant::now();

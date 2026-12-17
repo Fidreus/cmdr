@@ -69,6 +69,10 @@ token_enum! {
         /// Finder color tags changed on a set of files. Each row carries the file's
         /// tag value before and after, so the undo writes the prior one back.
         Tag => "tag",
+        /// Attributes changed on a set of items (mode, macOS Locked and Hidden, DOS
+        /// attributes). Each row carries the item's values before and the ones the write
+        /// left, so the undo writes the prior ones back.
+        Attributes => "attributes",
     }
 }
 
@@ -364,7 +368,8 @@ mod tests {
                 CreateFolder,
                 CreateFile,
                 ArchiveEdit,
-                Tag
+                Tag,
+                Attributes
             ]
         );
         check!(ArchiveSubkind, [Compress, Edit, Extract]);

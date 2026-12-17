@@ -175,8 +175,52 @@ pub struct AttributeState {
 impl AttributeState {
     /// Whether the classes a write lands (mode, flags, DOS) read the same in both.
     pub fn same_attributes(&self, other: &Self) -> bool {
-        self.mode == other.mode && self.flags == other.flags && self.dos == other.dos
+        self.values() == other.values()
     }
+
+    /// The classes a write lands: mode, flags, and DOS attributes.
+    pub fn values(&self) -> AttributeValues {
+        AttributeValues {
+            mode: self.mode,
+            flags: self.flags,
+            dos: self.dos,
+        }
+    }
+
+    /// This item wearing `values`, everything else (kind, ACL, system lock, identity) as it
+    /// is: the target an undo writes back.
+    pub fn with_values(self, values: AttributeValues) -> Self {
+        Self {
+            mode: values.mode,
+            flags: values.flags,
+            dos: values.dos,
+            ..self
+        }
+    }
+}
+
+/// The part of an [`AttributeState`] a write lands and the operation log keeps: the mode,
+/// the user flags, and the DOS attributes. Never the item's kind, ACL, system lock, or
+/// identity: those are facts a write reads, never changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttributeValues {
+    /// The permission bits (`0o7777`); `None` where the backend has no mode at all.
+    pub mode: Option<u32>,
+    /// The user flags.
+    pub flags: UserFlags,
+    /// The DOS attributes.
+    pub dos: DosAttributes,
+}
+
+/// One item's attributes around a change: what it wore before, and what the write LEFT (the
+/// re-read result, which may differ from the target: a kernel drops setgid on a group the
+/// owner isn't in). The undo writes `before` back only while the item still reads `after`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttributesChange {
+    /// The values before the write.
+    pub before: AttributeValues,
+    /// The values the write left.
+    pub after: AttributeValues,
 }
 
 /// What a change does to one bit (or a group of bits).

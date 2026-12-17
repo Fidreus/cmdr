@@ -73,7 +73,9 @@ fn has_counted_totals(phase: WriteOperationPhase) -> bool {
         | WriteOperationPhase::Transferring
         | WriteOperationPhase::Deleting
         | WriteOperationPhase::Trashing
-        | WriteOperationPhase::RollingBack => true,
+        | WriteOperationPhase::RollingBack
+        // Its scan's item count, raised when a folder it opened up lists more.
+        | WriteOperationPhase::ChangingAttributes => true,
         WriteOperationPhase::Preparing
         | WriteOperationPhase::Scanning
         | WriteOperationPhase::FinishingCompression

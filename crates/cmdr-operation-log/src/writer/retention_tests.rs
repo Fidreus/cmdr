@@ -49,6 +49,7 @@ fn journal_bulk_op(writer: &OperationLogWriter, op_index: i64, item_count: i64) 
             overwrote: false,
             dest_identity: None,
             tags: None,
+            attributes: None,
         })
         .collect();
     writer
@@ -119,6 +120,7 @@ fn prune_removes_old_operation_and_gcs_its_dirs() {
                     overwrote: false,
                     dest_identity: None,
                     tags: None,
+                    attributes: None,
                 }],
             )
             .expect("record");
@@ -420,6 +422,7 @@ fn size_prune_removes_a_rolled_back_pair_together() {
             overwrote: false,
             dest_identity: None,
             tags: None,
+            attributes: None,
         })
         .collect();
     writer

@@ -160,6 +160,8 @@ pub fn inverse_kind(kind: OpKind) -> OpKind {
         OpKind::Rename => OpKind::Rename,
         // Writing the prior tags back is itself a tag write, so a tag undo undoes too.
         OpKind::Tag => OpKind::Tag,
+        // Writing the prior attributes back is itself an attributes change.
+        OpKind::Attributes => OpKind::Attributes,
         // Delete is gated op-level (never rollbackable); its inverse is unreachable.
         OpKind::Delete => OpKind::Delete,
     }
@@ -422,7 +424,9 @@ pub async fn execute_rollback_with_selection(
     // the DIRECTORY rows deepest-first — a dir can only be removed once its
     // contents are gone, and pure `seq DESC` puts deep dirs (highest seq) before
     // the files they hold. Dirs are a small fraction of an op (interning shares
-    // them), so buffering just the dir rows stays bounded.
+    // them), so buffering just the dir rows stays bounded. An attributes change
+    // keeps its folders in the stream: its `seq` is access order
+    // (`sweeps_folders_last`).
     let mut deferred_dirs: Vec<RollbackUnit> = Vec::new();
     // Each unit lands on its volumes' live roots HERE, once, before anything reads it: the
     // progress line, the skip report, the inverse op's journal rows, and the act all name the
@@ -484,7 +488,7 @@ pub async fn execute_rollback_with_selection(
                 canceled = true;
                 break 'pages;
             }
-            if unit.entry_type == EntryType::Dir {
+            if unit.entry_type == EntryType::Dir && sweeps_folders_last(original.kind) {
                 deferred_dirs.push(unit);
                 continue;
             }
@@ -684,6 +688,7 @@ fn credits_progress<P: PartialEq>(kind: OpKind, unit: &RollbackUnit<P>) -> bool 
 }
 
 pub(crate) mod action_table;
+mod attributes;
 mod bookkeeping;
 mod gate;
 mod inverse;
@@ -697,7 +702,8 @@ mod tags;
 mod target;
 #[cfg(test)]
 use action_table::inverse_action;
-use action_table::{InverseAction, item_action};
+use action_table::{InverseAction, item_action, sweeps_folders_last};
+use attributes::restore_attributes;
 use bookkeeping::{InverseTotals, RunAcc, finalize_inverse, inverse_planned_item_count};
 pub use gate::{
     InversePlan, InverseSummary, check_rollbackable, rollback_operation, rollback_operation_with_selection,

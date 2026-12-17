@@ -7,6 +7,7 @@
 use cmdr_fs::app_path::{AppPathBuf, Namer};
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::metadata::AttributesChange;
 use cmdr_fs::volume::NodeIdentity;
 use rusqlite::Connection;
 
@@ -53,6 +54,9 @@ pub struct RollbackUnit<P = AppPathBuf> {
     /// A tag write's value before and after. The undo writes `before` back only
     /// while the file still reads `after`.
     pub tags: Option<TagsChange>,
+    /// An attributes change's values before and after. The undo writes `before` back only
+    /// while the item still reads `after`.
+    pub attributes: Option<AttributesChange>,
 }
 
 impl<P> RollbackUnit<P> {
@@ -80,6 +84,7 @@ impl<P> RollbackUnit<P> {
             rollback_skip_reason,
             dest_identity,
             tags,
+            attributes,
         } = self;
         RollbackUnit {
             seq,
@@ -95,6 +100,7 @@ impl<P> RollbackUnit<P> {
             rollback_skip_reason,
             dest_identity,
             tags,
+            attributes,
         }
     }
 
@@ -114,6 +120,7 @@ impl<P> RollbackUnit<P> {
             rollback_skip_reason: self.rollback_skip_reason,
             dest_identity: self.dest_identity,
             tags: self.tags,
+            attributes: self.attributes,
         }
     }
 }
@@ -194,6 +201,7 @@ impl<'a> UnitReader<'a> {
             rollback_skip_reason: item.rollback_skip_reason,
             dest_identity: item.dest_identity,
             tags: item.tags.clone(),
+            attributes: item.attributes,
         };
         let source = self.path_of(&stored.source_volume_id, &source_text);
         let dest = match (&stored.dest_volume_id, &dest_text) {

@@ -45,6 +45,9 @@ pub(super) fn emit_completion_analytics(event: &WriteCompleteEvent) {
         Some(CompletionCategory::ArchiveEdit) => {
             crate::analytics::events::capture("archive_edit_completed", json!({ "item_count": bucket }));
         }
+        Some(CompletionCategory::Attributes) => {
+            crate::analytics::events::capture("attributes_changed", json!({ "item_count": bucket }));
+        }
         None => {}
     }
 }
@@ -58,6 +61,8 @@ pub(super) enum CompletionCategory {
     Delete,
     /// `archive_edit_completed`.
     ArchiveEdit,
+    /// `attributes_changed`.
+    Attributes,
 }
 
 /// The completion category for `operation_type`, `None` for an instant op.
@@ -78,5 +83,6 @@ pub(super) fn completion_category(operation_type: WriteOperationType) -> Option<
         WriteOperationType::Rename | WriteOperationType::CreateFolder | WriteOperationType::CreateFile => None,
         // Only a tag write's reversal runs managed; the write reports its own facts.
         WriteOperationType::Tag => None,
+        WriteOperationType::Attributes => Some(CompletionCategory::Attributes),
     }
 }

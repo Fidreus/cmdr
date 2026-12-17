@@ -30,7 +30,11 @@ fn a_v5_journal_migrates_keeping_every_row_and_reads_unbuilt() {
 
     let store = OperationLogStore::open(&path, &|_| None).expect("migrating open");
     let conn = store.conn();
-    assert_eq!(read_schema_version(conn).expect("version"), 6);
+    assert_eq!(
+        read_schema_version(conn).expect("version"),
+        MIGRATIONS.last().expect("ladder non-empty").version,
+        "the open runs every later step too"
+    );
 
     let items = read_operation_items(conn, "old", 10).expect("items");
     assert_eq!(items.len(), 2, "every row survives the step");

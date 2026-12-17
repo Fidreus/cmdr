@@ -35,6 +35,8 @@ export type RollbackConfirmVariant =
   | 'undoByRenamingBack'
   /** Undoing a finished Finder-tag change: each file's prior tags come back, nothing moves. */
   | 'undoByRestoringTags'
+  /** Undoing a finished attributes change: each item's prior attributes come back, nothing moves. */
+  | 'undoByRestoringAttributes'
 
 /**
  * Which reversal an operation of this kind earns, because what a rollback DOES depends
@@ -61,6 +63,8 @@ export function rollbackConfirmVariant(kind: OpKind): RollbackConfirmVariant {
       return 'undoByRenamingBack'
     case 'tag':
       return 'undoByRestoringTags'
+    case 'attributes':
+      return 'undoByRestoringAttributes'
   }
 }
 
@@ -91,6 +95,7 @@ export function inFlightRollbackVariant(kind: OpKind): RollbackConfirmVariant {
     case 'delete':
     case 'rename':
     case 'tag':
+    case 'attributes':
       return 'stopAndDelete'
   }
 }
@@ -118,6 +123,8 @@ export function rollbackBlockedTooltipKey(support: RollbackSupport): MessageKey 
       return 'fileOperations.transferProgress.rollbackUnavailableArchiveMoveOutTooltip'
     case 'synchronize':
       return 'fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip'
+    case 'attributeChange':
+      return 'fileOperations.transferProgress.rollbackUnavailableAttributeChangeTooltip'
     case 'nothingToPutBack':
     case 'instantChange':
     case 'isReversal':
@@ -204,6 +211,7 @@ export function inFlightRollbackTooltipKey(variant: RollbackConfirmVariant): Mes
     case 'undoByDeleting':
     case 'undoByRenamingBack':
     case 'undoByRestoringTags':
+    case 'undoByRestoringAttributes':
       return 'fileOperations.transferProgress.rollbackTooltip'
   }
 }
@@ -228,6 +236,8 @@ export function reversalLabelKey(variant: RollbackConfirmVariant): MessageKey {
       return 'queue.row.reversalRenamingBack'
     case 'undoByRestoringTags':
       return 'queue.row.reversalRestoringTags'
+    case 'undoByRestoringAttributes':
+      return 'queue.row.reversalRestoringAttributes'
     // Unreachable: the backend sets `reverses` only on an operation that IS the
     // reversal of a finished one, and the two in-flight variants describe one that
     // is still running. Mapped to the in-flight title so a new variant is a compile
@@ -255,6 +265,8 @@ export function reversalTitleKey(variant: RollbackConfirmVariant): MessageKey {
       return 'fileOperations.transferProgress.titleReversalRenamingBack'
     case 'undoByRestoringTags':
       return 'fileOperations.transferProgress.titleReversalRestoringTags'
+    case 'undoByRestoringAttributes':
+      return 'fileOperations.transferProgress.titleReversalRestoringAttributes'
     // A cancelled transfer cleaning up after itself: count-free, since its bar
     // carries the count, and named by what it does, since a bare "Rolling back…"
     // over a 25-second cleanup read as stuck (ERR-BGEKC).

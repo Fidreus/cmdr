@@ -74,9 +74,14 @@ fn interrupted_eligibility(
             }
         },
         OpKind::Move | OpKind::ArchiveEdit => refused(NotRollbackableReason::JournalIncomplete),
-        OpKind::Trash | OpKind::Rename | OpKind::CreateFolder | OpKind::CreateFile | OpKind::Tag => {
-            Some((RollbackState::Rollbackable, None))
-        }
+        // An attributes change journals each item right after its write, so a crash
+        // leaves exactly the items it changed, each undoable on its own.
+        OpKind::Trash
+        | OpKind::Rename
+        | OpKind::CreateFolder
+        | OpKind::CreateFile
+        | OpKind::Tag
+        | OpKind::Attributes => Some((RollbackState::Rollbackable, None)),
     }
 }
 

@@ -509,6 +509,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
         renamesCanCopy: false,
         hasOsMountFallback: false,
         canStoreXattrs: true,
+        canChangeAttributes: false,
       }),
     ).toBe(row)
   })
@@ -523,6 +524,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
       renamesCanCopy: false,
       hasOsMountFallback: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     })
     expect(folded.canWrite).toBe(false)
     expect(folded.canBeSource).toBe(false)
@@ -544,6 +546,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
       renamesCanCopy: false,
       hasOsMountFallback: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     })
     expect(folded.canBeIndexed).toBe(false)
     expect(folded.canWrite).toBe(true)
@@ -564,6 +567,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -588,6 +592,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -611,6 +616,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: true,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
       vol({
@@ -625,6 +631,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -646,6 +653,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: true,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -675,6 +683,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -734,6 +743,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -811,6 +821,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]
@@ -849,6 +860,7 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
           renamesCanCopy: false,
           hasOsMountFallback: false,
           canStoreXattrs: false,
+          canChangeAttributes: false,
         },
       }),
     ]

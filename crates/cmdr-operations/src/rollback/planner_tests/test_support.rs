@@ -360,6 +360,7 @@ pub(super) fn folder_unit(seq: i64, vol: &str, src: &str, dst: &str) -> JournalI
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 
@@ -418,6 +419,7 @@ pub(super) fn file_unit(seq: i64, src_vol: &str, src: &str, dst_vol: &str, dst: 
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 
@@ -440,6 +442,7 @@ pub(super) fn dir_unit(seq: i64, vol: &str, path: &str) -> JournalItem {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 

@@ -142,6 +142,7 @@ mod tests {
             rollback_skip_reason: None,
             dest_identity: None,
             tags: None,
+            attributes: None,
         })
     }
 

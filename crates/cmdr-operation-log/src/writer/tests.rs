@@ -39,6 +39,7 @@ fn file_item(seq: i64, src_dir: &str, name: &str, dst_dir: &str) -> JournalItem 
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 
@@ -82,6 +83,7 @@ fn open_record_finalize_round_trips_one_operation() {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     };
     writer
         .record_items(
@@ -206,6 +208,7 @@ fn finalize_counts_split_by_row_role() {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     };
     let leaf = |seq: i64, name: &str| JournalItem {
         seq,
@@ -223,6 +226,7 @@ fn finalize_counts_split_by_row_role() {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     };
     writer
         .record_items(
@@ -296,6 +300,7 @@ fn rollback_units_page_streams_reverse_and_excludes_search_leaves() {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     };
     let leaf = JournalItem {
         row_role: RowRole::SearchOnly,
@@ -556,6 +561,7 @@ fn a_recorded_dest_identity_round_trips_through_the_journal() {
     let trashed = JournalItem {
         dest_identity: Some(landed),
         tags: None,
+        attributes: None,
         ..file_item(0, "/work", "a.pdf", "/.Trash")
     };
     writer
@@ -569,6 +575,76 @@ fn a_recorded_dest_identity_round_trips_through_the_journal() {
     let units = read_typed_rollback_units(store.conn(), "op", i64::MAX, 10).expect("units");
     let identities: Vec<_> = units.iter().map(|u| (u.seq, u.dest_identity)).collect();
     assert_eq!(identities, vec![(1, None), (0, Some(landed))]);
+}
+
+/// An attributes change's values go in as typed values and come back the same, and a
+/// column someone damaged reads as no change at all, so the undo never acts on a guess.
+#[test]
+fn an_attributes_change_round_trips_and_a_damaged_one_reads_as_none() {
+    use cmdr_fs::metadata::{AttributeValues, AttributesChange, DosAttributes, UserFlags};
+
+    let (store, writer, _dir) = fresh();
+    writer
+        .open_operation(OpenOperation {
+            op_id: OperationId::from_wire("op"),
+            kind: OpKind::Attributes,
+            initiator: Initiator::User,
+            source_volume_id: Some("vol-1".to_string()),
+            dest_volume_id: None,
+            item_count: 2,
+            started_at: 1,
+            rolls_back_op_id: None,
+            execution_status: ExecutionStatus::Running,
+        })
+        .expect("open");
+    let change = AttributesChange {
+        before: AttributeValues {
+            mode: Some(0o644),
+            flags: UserFlags::LOCKED,
+            dos: DosAttributes::NONE,
+        },
+        after: AttributeValues {
+            mode: Some(0o604),
+            flags: UserFlags::LOCKED,
+            dos: DosAttributes::NONE,
+        },
+    };
+    let changed = |seq: i64, name: &str| JournalItem {
+        dest_volume_id: None,
+        dest_dir: None,
+        dest_name: None,
+        attributes: Some(change),
+        ..file_item(seq, "/work", name, "/unused")
+    };
+    writer
+        .record_items(
+            &OperationId::from_wire("op"),
+            vec![changed(0, "a.txt"), changed(1, "b.txt")],
+        )
+        .expect("record");
+    writer.flush_blocking().expect("flush");
+
+    let stored: String = store
+        .conn()
+        .query_row("SELECT attrs_after FROM operation_items WHERE seq = 0", [], |row| {
+            row.get(0)
+        })
+        .expect("the column");
+    assert_eq!(
+        stored, r#"{"mode":388,"flags":["locked"],"dos":[]}"#,
+        "sqlite3 reads it as is"
+    );
+    store
+        .conn()
+        .execute(
+            "UPDATE operation_items SET attrs_after = '{\"mode\":388}' WHERE seq = 1",
+            [],
+        )
+        .expect("damage one row");
+
+    let units = read_typed_rollback_units(store.conn(), "op", i64::MAX, 10).expect("units");
+    let read: Vec<_> = units.iter().map(|u| (u.seq, u.attributes)).collect();
+    assert_eq!(read, vec![(1, None), (0, Some(change))]);
 }
 
 fn open_copy(writer: &OperationLogWriter, op_id: &str) {

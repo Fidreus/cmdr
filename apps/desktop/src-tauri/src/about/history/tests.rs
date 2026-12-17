@@ -104,6 +104,7 @@ impl Journal {
                     overwrote: false,
                     dest_identity: landed,
                     tags: None,
+                    attributes: None,
                 }],
             )
             .expect("record");

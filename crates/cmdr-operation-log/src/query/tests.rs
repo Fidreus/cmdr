@@ -117,6 +117,7 @@ fn leaf(seq: i64, dir: &str, name: &str, role: RowRole) -> JournalItem {
         overwrote: false,
         dest_identity: None,
         tags: None,
+        attributes: None,
     }
 }
 

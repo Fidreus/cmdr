@@ -116,6 +116,8 @@ pub enum SlowOperation {
     Tag,
     /// A Synchronize folders run.
     Sync,
+    /// A change of attributes (mode, flags, DOS).
+    Attributes,
 }
 
 /// Which side a stalled transfer is waiting on, from the backend's own classification.

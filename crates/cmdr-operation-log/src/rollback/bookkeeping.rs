@@ -6,6 +6,7 @@
 //! order it makes them in. Nothing here decides anything.
 
 use cmdr_fs::entry::TagsChange;
+use cmdr_fs::metadata::AttributesChange;
 
 use super::super::capture::compute_eligibility;
 use super::super::store::{OperationRow, RollbackUnit};
@@ -192,6 +193,12 @@ fn inverse_item_row<P: StoredPath>(seq: i64, unit: &RollbackUnit<P>, result: &It
         tags: unit.tags.as_ref().map(|tags| TagsChange {
             before: tags.after.clone(),
             after: tags.before.clone(),
+        }),
+        // Likewise an attributes undo. No undo is ever rolled back in turn
+        // (`check_rollbackable`), so these values are the record, never a check.
+        attributes: unit.attributes.map(|change| AttributesChange {
+            before: change.after,
+            after: change.before,
         }),
     }
 }

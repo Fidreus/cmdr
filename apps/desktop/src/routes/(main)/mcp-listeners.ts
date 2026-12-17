@@ -177,6 +177,7 @@ const OP_KIND_SET: Record<OpKind, true> = {
   createFile: true,
   archiveEdit: true,
   tag: true,
+  attributes: true,
 }
 const OP_KINDS = Object.keys(OP_KIND_SET) as OpKind[]
 

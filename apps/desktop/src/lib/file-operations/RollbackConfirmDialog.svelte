@@ -112,6 +112,14 @@
                     cancel: 'fileOperations.rollbackConfirm.leaveAsIs',
                     destructive: false,
                 }
+            case 'undoByRestoringAttributes':
+                return {
+                    body: selected
+                        ? 'fileOperations.rollbackConfirm.bodyUndoByRestoringAttributesSelected'
+                        : 'fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes',
+                    cancel: 'fileOperations.rollbackConfirm.leaveAsIs',
+                    destructive: false,
+                }
         }
     }
 

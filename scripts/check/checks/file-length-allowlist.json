@@ -343,7 +343,7 @@
     },
     "crates/cmdr-operations/src/types.rs": {
       "lines": 800,
-      "reason": "TODO: the engine's wire vocabulary in one file, crossing 800 by the `WriteOperationType::Tag` arm. Move the scan-preview types (`ScanPreviewPurpose`, `ScanPreviewStartResult`, `ScanPreviewRefusal`, `ScanPreviewTotals`, about 80 lines) into `types/scan_preview.rs` and the conflict answers (`ConflictResolution`, `ConflictId`, `ConflictResolutionOutcome`, `LockedSourcesAnswerOutcome`, `SourcesGoneAnswerOutcome`, about 130 lines) into `types/conflict.rs`, leaving the operation, phase, lifecycle, and config types here."
+      "reason": "TODO: the engine's wire vocabulary in one file, crossing 800 by the `WriteOperationType::Tag` arm. Move the conflict answers (`ConflictResolution`, `ConflictId`, `ConflictResolutionOutcome`, `LockedSourcesAnswerOutcome`, `SourcesGoneAnswerOutcome`, about 130 lines) into `types/conflict.rs`, leaving the operation, phase, lifecycle, and config types here."
     },
     "crates/cmdr-operations/src/types/errors.rs": {
       "lines": 802,

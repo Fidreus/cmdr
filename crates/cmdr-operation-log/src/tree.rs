@@ -77,7 +77,7 @@ impl TreeAxis {
             OpKind::Copy | OpKind::Move | OpKind::CreateFile | OpKind::CreateFolder | OpKind::ArchiveEdit => {
                 TreeAxis::Dest
             }
-            OpKind::Trash | OpKind::Delete | OpKind::Rename | OpKind::Tag => TreeAxis::Source,
+            OpKind::Trash | OpKind::Delete | OpKind::Rename | OpKind::Tag | OpKind::Attributes => TreeAxis::Source,
         }
     }
 

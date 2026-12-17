@@ -175,7 +175,8 @@ fn landed_by(kind: OpKind, source_path: &str) -> Option<LandedBy> {
         OpKind::Rename => LandedBy::Rename,
         OpKind::CreateFolder | OpKind::CreateFile => LandedBy::Create,
         OpKind::ArchiveEdit => LandedBy::Compress,
-        OpKind::Delete | OpKind::Tag => return None,
+        // Changed in place: nothing landed anywhere.
+        OpKind::Delete | OpKind::Tag | OpKind::Attributes => return None,
     })
 }
 

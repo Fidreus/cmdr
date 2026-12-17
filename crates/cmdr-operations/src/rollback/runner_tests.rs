@@ -78,3 +78,76 @@ async fn a_same_volume_restore_that_renames_by_copy_goes_back_by_copy() {
         "and gone from where it was"
     );
 }
+
+/// ❗ `write_op_type` falls through to a delete, so each inverse kind that isn't a removal
+/// needs its own arm: without one, an attributes undo would show in the queue,
+/// `cmdr://state`, and the quit prompt as a DELETE.
+#[test]
+fn an_undo_runs_as_its_own_kind_and_only_a_removal_as_a_delete() {
+    use cmdr_operation_log::rollback::inverse_kind;
+
+    assert_eq!(write_op_type(OpKind::Attributes), WriteOperationType::Attributes);
+    assert_eq!(write_op_type(OpKind::Tag), WriteOperationType::Tag);
+    for kind in [
+        OpKind::Copy,
+        OpKind::Move,
+        OpKind::Trash,
+        OpKind::Rename,
+        OpKind::CreateFolder,
+        OpKind::CreateFile,
+        OpKind::ArchiveEdit,
+        OpKind::Tag,
+        OpKind::Attributes,
+    ] {
+        let inverse = inverse_kind(kind);
+        assert_eq!(
+            write_op_type(inverse) == WriteOperationType::Delete,
+            inverse == OpKind::Delete,
+            "{kind:?}'s undo runs as {:?}",
+            write_op_type(inverse)
+        );
+    }
+}
+
+/// The attributes act lands the whole target, and a node that took the item's name since
+/// the planner's check is refused typed, never written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_attributes_act_lands_the_target_and_refuses_another_node() {
+    use cmdr_fs::file_identity::FileId;
+    use cmdr_fs::volume::{InMemoryVolume, Volume};
+
+    let volume: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("V"));
+    volume.create_file(app_path!("/a.txt"), b"x").await.unwrap();
+    let current = volume.read_attributes(app_path!("/a.txt")).await.unwrap();
+    let engine = TestOperations::new();
+    let reversal = Reversal::on(&engine, "attributes-act");
+    let act = |target| InverseAct::WriteAttributes {
+        volume_id: "v",
+        volume: &volume,
+        path: app_path!("/a.txt"),
+        target,
+    };
+
+    let wanted = cmdr_fs::metadata::AttributeState {
+        mode: Some(0o600),
+        ..current
+    };
+    reversal.runner().perform(act(&wanted)).await.expect("lands");
+    assert_eq!(
+        volume.read_attributes(app_path!("/a.txt")).await.unwrap().mode,
+        Some(0o600)
+    );
+
+    let stranger = cmdr_fs::metadata::AttributeState {
+        mode: Some(0o777),
+        identity: Some(FileId::from_stored(0, 999_999)),
+        ..current
+    };
+    let refused = reversal.runner().perform(act(&stranger)).await;
+    assert!(matches!(refused, Err(ActRefusal::NotTheCheckedItem)), "{refused:?}");
+    assert_eq!(
+        volume.read_attributes(app_path!("/a.txt")).await.unwrap().mode,
+        Some(0o600),
+        "untouched"
+    );
+}

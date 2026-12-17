@@ -37,6 +37,7 @@ const CONFIRM_BODY: Record<UndoVariant, MessageKey> = {
   undoByMovingBack: 'fileOperations.rollbackConfirm.bodyUndoByMovingBack',
   undoByRenamingBack: 'fileOperations.rollbackConfirm.bodyUndoByRenamingBack',
   undoByRestoringTags: 'fileOperations.rollbackConfirm.bodyUndoByRestoringTags',
+  undoByRestoringAttributes: 'fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes',
 }
 
 describe('rollbackConfirmVariant', () => {
@@ -53,6 +54,7 @@ describe('rollbackConfirmVariant', () => {
       trash: 'undoByMovingBack',
       rename: 'undoByRenamingBack',
       tag: 'undoByRestoringTags',
+      attributes: 'undoByRestoringAttributes',
     }
     for (const [kind, variant] of Object.entries(cases)) {
       expect(rollbackConfirmVariant(kind as OpKind)).toBe(variant)
@@ -203,6 +205,7 @@ describe('the running bar agrees with the question that raised it', () => {
     'createFile',
     'archiveEdit',
     'tag',
+    'attributes',
   ]
 
   it.each(OPERATION_KINDS)('never promises a restore for %s and then deletes, or the reverse', (kind) => {
@@ -221,11 +224,18 @@ describe('the running bar agrees with the question that raised it', () => {
     expect(barDeletes).toBe(questionDeletes)
   })
 
-  it('gives each of the four reversals its own words, so two of them can’t read alike', () => {
-    const labels = (['undoByMovingBack', 'undoByDeleting', 'undoByRenamingBack', 'undoByRestoringTags'] as const).map(
-      (v) => tString(reversalLabelKey(v)),
+  it('gives each of the five reversals its own words, so two of them can’t read alike', () => {
+    const variants = [
+      'undoByMovingBack',
+      'undoByDeleting',
+      'undoByRenamingBack',
+      'undoByRestoringTags',
+      'undoByRestoringAttributes',
+    ] as const
+    expect(new Set(variants.map((v) => tString(reversalLabelKey(v)))).size).toBe(variants.length)
+    expect(new Set(variants.map((v) => tString(reversalTitleKey(v), { count: 2, countText: '2' }))).size).toBe(
+      variants.length,
     )
-    expect(new Set(labels).size).toBe(4)
   })
 })
 
@@ -289,7 +299,14 @@ describe('rollbackBlockedTooltipKey', () => {
   })
 
   it('gives each reason a person can meet its own sentence, each ending on what Cancel does', () => {
-    const reasons: RollbackSupport[] = ['crossVolumeMove', 'sameVolumeMove', 'archiveRewrite', 'archiveMoveOut']
+    const reasons: RollbackSupport[] = [
+      'crossVolumeMove',
+      'sameVolumeMove',
+      'archiveRewrite',
+      'archiveMoveOut',
+      'synchronize',
+      'attributeChange',
+    ]
     const tips = reasons.map(blocked)
     expect(new Set(tips).size).toBe(reasons.length)
     for (const tip of tips) expect(tip).toContain('Cancel')

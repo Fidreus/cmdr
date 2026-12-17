@@ -98,7 +98,9 @@ impl MissingSource {
             | WriteOperationType::Tag
             | WriteOperationType::ArchiveEdit
             | WriteOperationType::Compress
-            | WriteOperationType::Sync => Self::Fails,
+            | WriteOperationType::Sync
+            // It changes the sources themselves, so one that's gone has nothing to change.
+            | WriteOperationType::Attributes => Self::Fails,
         }
     }
 }

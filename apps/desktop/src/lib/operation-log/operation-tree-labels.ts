@@ -33,7 +33,7 @@ export interface TreeRowStatus {
 
 /**
  * Whether the tree shows an operation where its things LANDED (copies, moves, new
- * items) or where they WERE (a trash, a delete, a rename, a tag change). Mirrors the
+ * items) or where they WERE (a trash, a delete, a rename, a tag or attributes change). Mirrors the
  * backend's `TreeAxis::of`, which picks the side the undo acts on.
  */
 function showsLandedSide(kind: OpKind): boolean {
@@ -48,6 +48,7 @@ function showsLandedSide(kind: OpKind): boolean {
     case 'delete':
     case 'rename':
     case 'tag':
+    case 'attributes':
       return false
   }
 }
@@ -65,6 +66,8 @@ function rolledBackWord(kind: OpKind): string {
       return tString('operationLog.tree.statusRenamedBack')
     case 'undoByRestoringTags':
       return tString('operationLog.tree.statusTagsRestored')
+    case 'undoByRestoringAttributes':
+      return tString('operationLog.tree.statusAttributesRestored')
   }
 }
 
@@ -210,6 +213,7 @@ export function operationRoute(kind: OpKind, rootPath: string | null, otherRoot:
       return tString('operationLog.route.from', { from: root })
     case 'rename':
     case 'tag':
+    case 'attributes':
     case 'createFile':
     case 'createFolder':
     case 'archiveEdit':

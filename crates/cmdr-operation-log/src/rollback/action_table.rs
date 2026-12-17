@@ -24,6 +24,9 @@ pub(super) enum InverseAction {
     /// Write the file's prior Finder-tags value back, only while it still carries
     /// the value the write left (a tag write).
     RestoreTags,
+    /// Write the item's prior mode, flags, and DOS attributes back, only while it still
+    /// reads the values the change left (an attributes change).
+    RestoreAttributes,
 }
 
 /// The inverse for one item, the ONE decision both the reversal and the dispatch
@@ -42,6 +45,31 @@ pub(crate) fn has_inverse(kind: OpKind, entry_type: EntryType, created_in_place:
     item_action(kind, entry_type, created_in_place).is_some()
 }
 
+/// Whether a reversal of `kind` holds its folder rows back until every file row is done,
+/// then takes them deepest first (`rollback.rs`, phase two). A removal or a move back of a
+/// folder needs what's inside it dealt with first, whatever order the rows were written in.
+///
+/// ❗ An attributes change is the exception: its rows are in WRITE order, which the forward
+/// walk chose so a folder never strands its contents (a folder whose change revoked access
+/// was written after them, one that granted it before), so the reversal's `seq DESC` is
+/// access-safe as it stands, and holding a folder back would restore a revoked folder AFTER
+/// the items it locks away (`DETAILS.md` § "An attributes change restores the exact prior
+/// state"). Exhaustive, so a new kind decides.
+pub(super) fn sweeps_folders_last(kind: OpKind) -> bool {
+    match kind {
+        OpKind::Copy
+        | OpKind::Move
+        | OpKind::Delete
+        | OpKind::Trash
+        | OpKind::Rename
+        | OpKind::CreateFolder
+        | OpKind::CreateFile
+        | OpKind::ArchiveEdit
+        | OpKind::Tag => true,
+        OpKind::Attributes => false,
+    }
+}
+
 pub(super) fn inverse_action(kind: OpKind, entry_type: EntryType) -> Option<InverseAction> {
     match kind {
         OpKind::Copy => Some(match entry_type {
@@ -52,6 +80,7 @@ pub(super) fn inverse_action(kind: OpKind, entry_type: EntryType) -> Option<Inve
         OpKind::CreateFolder => Some(InverseAction::RemoveDirIfEmpty),
         OpKind::Move | OpKind::Trash | OpKind::Rename => Some(InverseAction::RestoreMove),
         OpKind::Tag => Some(InverseAction::RestoreTags),
+        OpKind::Attributes => Some(InverseAction::RestoreAttributes),
         // Delete is never rollbackable (gated before we reach items).
         OpKind::Delete => None,
     }

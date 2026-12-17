@@ -24,6 +24,7 @@ export const rollbackConfirmFixtures: Record<string, RollbackConfirmFixture | un
   undoByMovingBack: { variant: 'undoByMovingBack' },
   undoByRenamingBack: { variant: 'undoByRenamingBack' },
   undoByRestoringTags: { variant: 'undoByRestoringTags' },
+  undoByRestoringAttributes: { variant: 'undoByRestoringAttributes' },
   startedByAskCmdr: { variant: 'undoByDeleting', startedBy: 'agent' },
   startedByAiClient: { variant: 'undoByMovingBack', startedBy: 'aiClient' },
 }

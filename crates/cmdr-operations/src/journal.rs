@@ -66,6 +66,7 @@ pub(super) fn op_kind_of(t: WriteOperationType) -> Option<OpKind> {
         WriteOperationType::CreateFile => OpKind::CreateFile,
         WriteOperationType::ArchiveEdit | WriteOperationType::Compress => OpKind::ArchiveEdit,
         WriteOperationType::Tag => OpKind::Tag,
+        WriteOperationType::Attributes => OpKind::Attributes,
         WriteOperationType::Sync => return None,
     })
 }
@@ -504,6 +505,7 @@ fn record_split_row(
             overwrote,
             dest_identity,
             tags: None,
+            attributes: None,
         }],
     );
 }
@@ -795,6 +797,7 @@ pub(super) fn record_compress_archive(
             overwrote: !net_new,
             dest_identity: None,
             tags: None,
+            attributes: None,
         }],
     );
 }

@@ -256,6 +256,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'undoByMovingBack', label: 'Undo a finished move' },
       { id: 'undoByRenamingBack', label: 'Undo a finished rename' },
       { id: 'undoByRestoringTags', label: 'Undo a finished tag change' },
+      { id: 'undoByRestoringAttributes', label: 'Undo a finished attributes change' },
       {
         id: 'startedByAskCmdr',
         label: 'Asked by Ask Cmdr',

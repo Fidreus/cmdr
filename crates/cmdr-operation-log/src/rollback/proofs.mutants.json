@@ -63,6 +63,14 @@
       "find": "OpKind::Tag => Some(InverseAction::RestoreTags),",
       "replace": "OpKind::Tag => Some(InverseAction::RestoreMove),",
       "expect": "a tag write undone some other way"
+    },
+    {
+      "property": "kani:cmdr-operation-log/rollback::proofs::every_item_gets_the_inverse_its_kind_promises",
+      "why": "an attributes change's undo moves the item onto itself rather than writing its prior mode and flags back, so the attributes stay changed",
+      "file": "crates/cmdr-operation-log/src/rollback/action_table.rs",
+      "find": "OpKind::Attributes => Some(InverseAction::RestoreAttributes),",
+      "replace": "OpKind::Attributes => Some(InverseAction::RestoreMove),",
+      "expect": "an attributes change undone some other way"
     }
   ]
 }
