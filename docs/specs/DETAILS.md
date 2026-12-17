@@ -39,6 +39,10 @@ Read this before adding, wiping, or reorganizing a spec.
   person sits at the window.** One Cmdr driven through the window or through a `cmdr` CLI and MCP binary, with standing
   grants a person makes at the window, and a mode that runs with no window. Decided in shape; the spike comes first.
   Issue: [#1213](https://github.com/getcmdr/cmdr/issues/1213) (the umbrella, with the milestone issues).
+- `file-permissions-plan.md`: **A user coming from Total Commander can't change a file's permissions in Cmdr.** A
+  "Change attributes" dialog (POSIX modes, macOS Locked and Hidden, DOS attributes) run as a journaled, undoable
+  recursive operation on local disks, SFTP, NFS, and SMB direct. Issue:
+  [#2055](https://github.com/getcmdr/cmdr/issues/2055).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 
