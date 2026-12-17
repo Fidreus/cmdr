@@ -14,6 +14,7 @@ import {
   clickToggle,
   flushMicrotasks,
   mountDialog,
+  settingOverrides,
   settleExistsCheck,
   type ConfirmFn,
 } from './test-transfer-dialog-harness'
@@ -111,6 +112,13 @@ describe('TransferDialog: move into the archive', () => {
       sourceVolumeId: 'mtp-336592896:65538',
       sourceFolderPath: '/mtp-20-5/65538/DCIM',
     })
+    await tickMove(target)
+    expect(caption(target)).toContain('Cmdr asks before deleting the originals for good')
+  })
+
+  it('says Cmdr asks before deleting when the trash is turned off in Settings', async () => {
+    settingOverrides.set('fileOperations.useTrash', false)
+    const target = await mountCompress({})
     await tickMove(target)
     expect(caption(target)).toContain('Cmdr asks before deleting the originals for good')
   })

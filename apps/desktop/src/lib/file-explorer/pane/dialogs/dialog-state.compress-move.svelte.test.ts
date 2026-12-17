@@ -47,6 +47,7 @@ import { listeners, settle, snapshot } from '#lib/file-operations/transfer/test-
 import { deleteFiles, listOperations, trashFiles } from '#lib/tauri-commands/index.js'
 import { addToast, clearAllToasts } from '#lib/ui/toast/index.js'
 import { setForegroundOperationId } from '#lib/file-operations/foreground-operation.svelte.js'
+import { getSetting } from '#lib/settings/index.js'
 import {
   destroyOperationSessions,
   initOperationSessions,
@@ -139,6 +140,8 @@ function confirmInForeground(dialogs: ReturnType<typeof makeState>, over: Partia
 
 beforeEach(async () => {
   vi.clearAllMocks()
+  // The harness's own answers: every setting but the compression level reads as 200, so the trash is on.
+  vi.mocked(getSetting).mockImplementation((key: string) => (key === 'behavior.archiveCompressionLevel' ? 6 : 200))
   clearAllToasts()
   volumes.list = [{ id: 'root', supportsTrash: true } as VolumeInfo]
   listeners.error = null
@@ -215,6 +218,19 @@ describe('a foreground compress that moves its sources', () => {
     expect(deleteFiles).not.toHaveBeenCalled()
     expect(dialogs.showDeleteDialog).toBe(true)
     expect(dialogs.deleteDialogProps).toMatchObject({ sourcePaths: SOURCES, isPermanent: true, supportsTrash: false })
+  })
+
+  it('takes the delete confirmation, permanent and saying why, when the trash is turned off in Settings', async () => {
+    vi.mocked(getSetting).mockImplementation((key: string) => (key === 'fileOperations.useTrash' ? false : 200))
+    const dialogs = makeState()
+    confirmInForeground(dialogs)
+    dialogs.handleTransferComplete(completed())
+    await settle()
+
+    expect(trashFiles).not.toHaveBeenCalled()
+    expect(deleteFiles).not.toHaveBeenCalled()
+    expect(dialogs.showDeleteDialog).toBe(true)
+    expect(dialogs.deleteDialogProps).toMatchObject({ isPermanent: true, trashTurnedOff: true })
   })
 
   it('leaves the originals of an ordinary compress alone', async () => {

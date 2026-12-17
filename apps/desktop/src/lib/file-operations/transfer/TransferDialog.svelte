@@ -1171,7 +1171,7 @@
                     estimate={scan.estimatedBytes}
                     {isScanning}
                     sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID}
-                    originalsGoToTrash={paneOffersTrash(sourceVolumeId, sourceFolderPath, volumes)}
+                    originalsGoToTrash={getSetting('fileOperations.useTrash') && paneOffersTrash(sourceVolumeId, sourceFolderPath, volumes)}
                     onFormatChange={changeCompressFormat}
                     onSubmit={() => { confirmFromUser(); }}
                 />
