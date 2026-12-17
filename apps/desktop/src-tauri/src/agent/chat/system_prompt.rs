@@ -72,7 +72,7 @@
 //!   weeks or months old, and offer a new folder (a move group the user approves) where a kind
 //!   has no home. The date rides in the note's text, never here: the context line says today
 //!   (#1921),
-//! - **a photo's date comes from `inspect_file`**, indexing on or off, GPS left out unless asked,
+//! - **a photo's date comes from `inspect_file`**, indexing on or off, `fields` narrowing the keys,
 //!   and `photoDates` dates a whole archive in one call (#1924),
 //! - **how to read an elided result again**, so a set-aside result is a re-fetch rather
 //!   than a gap the model fills in,
@@ -755,10 +755,10 @@ mod tests {
         );
     }
 
-    /// #1924: the agent reached for `image_facts` (off) and never dated event photos; GPS is a home (#210).
+    /// #1924: the agent reached for `image_facts` (off) and never dated event photos.
     #[test]
-    fn prompt_dates_photos_with_inspect_file_and_keeps_gps_out_unless_asked() {
-        for rule in ["image indexing is on", "with photoDates", "gps out unless"] {
+    fn prompt_dates_photos_with_inspect_file_even_with_indexing_off() {
+        for rule in ["image indexing is on", "with photoDates", "fields with just the keys"] {
             assert!(SYSTEM_PROMPT.contains(rule), "the photo-date rule lost {rule:?}");
         }
     }

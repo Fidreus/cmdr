@@ -2,6 +2,8 @@
 //! bounded prefix of each photo; GPS only when `fields` names it; the gate, the encrypted
 //! flag, and the caps before any byte; and every cut said out loud.
 
+#![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, as `archive_tests.rs` (windows-port plan, task 35).
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

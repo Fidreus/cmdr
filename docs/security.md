@@ -452,7 +452,7 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
     `photoDates`, also the names of the photos and videos at any depth below and when each was taken, from its name or
     from the EXIF in the first 256 KiB of its bytes (read in memory, never extracted), GPS only when `fields` names it;
   - image: dimensions and the EXIF block, `gps { latitude, longitude }` included when the photo carries it, unless
-    `fields` leaves it out (the prompt says to, unless the user asks where). A photo's coordinates are a home address;
+    `fields` leaves it out. A photo's coordinates are a home address;
   - `find`: matching lines from every text and PDF path in the call (up to 50 per row, 300 characters around the first
     match), so one call can search many files. Every cut is reported (`truncated`, `linesCut`, `returnedLines` /
     `totalMatches`, `unanswered`); a path the tool can't or won't read answers a typed status (`folder`, `missing`,

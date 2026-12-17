@@ -42,7 +42,7 @@ pub fn inspect_file_schema() -> Value {
             "fields": {
                 "type": "array",
                 "items": { "type": "string", "enum": ExifField::ALL.map(ExifField::wire) },
-                "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry). Leave gps out unless the user asks where a photo was taken."
+                "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry)."
             },
             "photoDates": {
                 "type": "boolean",
@@ -96,7 +96,7 @@ pub(crate) struct MediaAsk {
     /// every key, as a call without `fields` always has.
     pub fields: Option<ExifFields>,
     /// `photoDates`: an archive row (the archive, or a folder inside it) adds
-    /// [`PhotoDates`] over every photo and video under it.
+    /// [`PhotoDates`](super::photo_dates::PhotoDates) over every photo and video under it.
     pub photo_dates: bool,
 }
 

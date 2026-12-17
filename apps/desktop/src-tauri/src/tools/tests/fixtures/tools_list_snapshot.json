@@ -2090,7 +2090,7 @@
                 "gps"
               ]
             },
-            "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry). Leave gps out unless the user asks where a photo was taken."
+            "description": "Images and photoDates entries: keep only these EXIF keys (default: all on an image, the date alone on an entry)."
           },
           "photoDates": {
             "type": "boolean",
