@@ -238,7 +238,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
   },
   {
     // FE-owned: off, every delete confirmation opens as a permanent delete with a
-    // banner saying the trash is off (`file-explorer/pane/dialogs/trash-preference.ts`),
+    // line saying the trash is off (`file-explorer/pane/dialogs/trash-preference.ts`),
     // so a permanent delete still always asks, "Skip confirmation" or not.
     id: 'fileOperations.useTrash',
     section: ['Behavior', 'Navigation & file ops'],

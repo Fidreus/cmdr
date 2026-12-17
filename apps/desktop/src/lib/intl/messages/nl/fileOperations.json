@@ -24,13 +24,9 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
-  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} other {The trash is turned off in Settings.}}",
-  "@fileOperations.delete.trashTurnedOffWarningStrong": {
-    "sourceHash": "7faf8d0"
-  },
-  "fileOperations.delete.trashTurnedOffWarningRest": "Files will be permanently deleted.",
-  "@fileOperations.delete.trashTurnedOffWarningRest": {
-    "sourceHash": "0d73f99"
+  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The trash is turned off in Settings, so the files will be deleted permanently.}}",
+  "@fileOperations.delete.trashTurnedOffNote": {
+    "sourceHash": "3309853"
   },
   "fileOperations.delete.s3VersionsKeptEnabled": "Deze bucket bewaart versies, dus de verwijderde bestanden blijven als oudere versies opgeslagen (en gefactureerd) tot je ze in de console van je aanbieder verwijdert.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {

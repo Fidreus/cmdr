@@ -115,8 +115,8 @@
   "@fileOperations.validation.notPortable.endsWithSpaceOrPeriod": {
     "sourceHash": "86ce7a7"
   },
-  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} other {The Bin is turned off in Settings.}}",
-  "@fileOperations.delete.trashTurnedOffWarningStrong": {
-    "sourceHash": "7faf8d0"
+  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The Bin is turned off in Settings, so the files will be deleted permanently.}}",
+  "@fileOperations.delete.trashTurnedOffNote": {
+    "sourceHash": "3309853"
   }
 }
