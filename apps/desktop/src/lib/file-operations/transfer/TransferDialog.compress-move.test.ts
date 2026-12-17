@@ -1,8 +1,8 @@
 /**
  * "Move into the archive" in the Compress dialog.
  *
- * Off by default and always in sight (never folded under Options: it decides
- * whether the originals stay). Ticked, the one confirm payload carries
+ * Off by default and always in sight in the "To" card, under the junk-files
+ * row (never folded under Options: it decides whether the originals stay). Ticked, the one confirm payload carries
  * `compressMovesSources: true`; unticked, or for any other operation, it
  * carries nothing. The caption says where the originals go: the trash, or a
  * delete Cmdr asks about first where the source has none.
@@ -52,6 +52,22 @@ describe('TransferDialog: move into the archive', () => {
     expect(moveBox(target)).not.toBeNull()
     expect(moveBox(target)?.checked).toBe(false)
     expect(target.querySelector('#compress-options')).toBeNull()
+  })
+
+  it('sits in the "To" card under the junk-files row, and nothing of it under the estimate', async () => {
+    const target = await mountCompress({})
+    const row = target.querySelector('.compress-move')
+    const group = target.querySelector('.what-happens')
+    expect(group?.firstElementChild?.classList.contains('os-junk-row')).toBe(true)
+    expect(row && group?.contains(row)).toBe(true)
+    expect(target.querySelector('.compress-extras .compress-move')).toBeNull()
+  })
+
+  it('takes no room for its caption until ticked', async () => {
+    const target = await mountCompress({})
+    expect(target.querySelector('.compress-move-caption')).toBeNull()
+    await tickMove(target)
+    expect(caption(target)).not.toBe('')
   })
 
   it('sends no move flag for an unticked compress', async () => {
