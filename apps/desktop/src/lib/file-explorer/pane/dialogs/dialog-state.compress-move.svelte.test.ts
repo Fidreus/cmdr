@@ -128,6 +128,7 @@ function completed(over: Partial<TransferCompletePayload> = {}): TransferComplet
     lockedKept: null,
     durabilityUnconfirmed: null,
     alreadyGone: null,
+    attributeSkips: null,
     ...over,
   }
 }
