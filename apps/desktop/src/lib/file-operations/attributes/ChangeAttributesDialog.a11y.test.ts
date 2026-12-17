@@ -76,7 +76,7 @@ describe('ChangeAttributesDialog a11y', () => {
   it('has no a11y violations with every section and a caution up', async () => {
     const target = await render(overview({}))
     // Owner: Execute off, so the lock-out caution shows too.
-    target.querySelectorAll<HTMLInputElement>('[role="grid"] input[type="checkbox"]')[2]?.click()
+    target.querySelectorAll<HTMLInputElement>('[role="grid"] input[type="checkbox"]')[2].click()
     await tick()
     flushSync()
     await expectNoA11yViolations(target)

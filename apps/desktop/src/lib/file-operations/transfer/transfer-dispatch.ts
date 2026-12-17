@@ -209,18 +209,12 @@ function resolveOsJunkFiles(config: TransferDispatchConfig): OsJunkFiles {
   return config.osJunkFiles ?? defaultOsJunkFiles(getSetting(OS_JUNK_FILES_SETTING))
 }
 
-/** Starts the operation and resolves with the id the backend gave it. Rejects
- *  with the backend's structured `WriteOperationError` on a validation failure. */
-export function dispatchTransferOperation(config: TransferDispatchConfig): Promise<{ operationId: string }> {
-  const progressIntervalMs = getSetting('fileOperations.progressUpdateInterval')
-  const maxConflictsToShow = getSetting('fileOperations.maxConflictsToShow')
-  // Threaded into every zip-writing path (Compress, and copy/move INTO an
-  // archive); the backend clamps it to 1..=9 and ignores it for non-archive
-  // copies.
-  const compressionLevel = getSetting('behavior.archiveCompressionLevel')
-  const osJunkFiles = resolveOsJunkFiles(config)
-  const sourceKinds = sourceKindsOf(config)
-
+/** Trash, delete, and Change attributes: operations on the sources themselves, with no destination. `null` for the rest. */
+function startInPlaceOperation(
+  config: TransferDispatchConfig,
+  progressIntervalMs: number,
+  sourceKinds: ItemKinds | undefined,
+): Promise<{ operationId: string }> | null {
   if (config.operationType === 'trash') {
     return trashFiles(
       config.sourcePaths,
@@ -247,6 +241,23 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
       config.initiator,
     )
   }
+  return null
+}
+
+/** Starts the operation and resolves with the id the backend gave it. Rejects
+ *  with the backend's structured `WriteOperationError` on a validation failure. */
+export function dispatchTransferOperation(config: TransferDispatchConfig): Promise<{ operationId: string }> {
+  const progressIntervalMs = getSetting('fileOperations.progressUpdateInterval')
+  const maxConflictsToShow = getSetting('fileOperations.maxConflictsToShow')
+  // Threaded into every zip-writing path (Compress, and copy/move INTO an
+  // archive); the backend clamps it to 1..=9 and ignores it for non-archive
+  // copies.
+  const compressionLevel = getSetting('behavior.archiveCompressionLevel')
+  const osJunkFiles = resolveOsJunkFiles(config)
+  const sourceKinds = sourceKindsOf(config)
+
+  const inPlace = startInPlaceOperation(config, progressIntervalMs, sourceKinds)
+  if (inPlace) return inPlace
   if (config.operationType === 'move') {
     const volumeMoveConfig = {
       destinationName: config.destinationName,

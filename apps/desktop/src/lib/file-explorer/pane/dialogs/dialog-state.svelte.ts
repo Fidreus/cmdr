@@ -241,6 +241,27 @@ export function createDialogState(deps: DialogStateDeps) {
     // A job that ran in the background still has "Sent to the background" up,
     // stale now: this toast takes its place (a no-op for a foreground one).
     if (settledOperationId) dismissQueueHandoffToast(settledOperationId)
+    raiseOutcomeToast(op, settledOperationId, message, level, sourceFolderPath, trashed)
+    // Last, so it lands newest. 10s to match the trash toast it stands beside.
+    if (refusedMessage !== null) {
+      addToast(refusedMessage, { level: 'warn', timeoutMs: 10000 })
+    }
+    // Stays until closed: the files landed, but they may not survive the drive going away, and
+    // that's worth reading in full.
+    if (durabilityMessage !== null) {
+      addToast(durabilityMessage, { level: 'warn', dismissal: 'persistent' })
+    }
+  }
+
+  /** The outcome's own toast: a trash's and an attributes change's carry Undo, any other is plain. */
+  function raiseOutcomeToast(
+    op: TransferOperationType,
+    settledOperationId: string | null,
+    message: string | null,
+    level: NonErrorToastLevel,
+    sourceFolderPath: string | undefined,
+    trashed: TrashedItems,
+  ): void {
     if (op === 'trash' && settledOperationId) {
       // With the operation log off, the trash was never journaled: no Undo, and nothing for Edit > Undo trash.
       const undoable = isOperationLogRecording()
@@ -274,15 +295,6 @@ export function createDialogState(deps: DialogStateDeps) {
       })
     } else if (message !== null) {
       addToast(message, { level, timeoutMs: 7000 })
-    }
-    // Last, so it lands newest. 10s to match the trash toast it stands beside.
-    if (refusedMessage !== null) {
-      addToast(refusedMessage, { level: 'warn', timeoutMs: 10000 })
-    }
-    // Stays until closed: the files landed, but they may not survive the drive going away, and
-    // that's worth reading in full.
-    if (durabilityMessage !== null) {
-      addToast(durabilityMessage, { level: 'warn', dismissal: 'persistent' })
     }
   }
 

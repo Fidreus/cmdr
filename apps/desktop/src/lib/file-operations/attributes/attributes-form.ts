@@ -315,38 +315,49 @@ export function withInside(form: AttributesForm, inside: InsideChoice | null): A
  */
 export function changeOf(form: AttributesForm, overview: AttributesOverview): AttributeChangeRequest {
   const a = overview.attributes
-  const change: AttributeChangeRequest = {
-    modeOn: 0,
-    modeOff: 0,
-    flagsOn: [],
-    flagsOff: [],
-    dosOn: [],
-    dosOff: [],
-    smartExecute: a.canChangeMode && form.smartExecute,
-    inside: overview.attributes.folders > 0 ? form.inside : null,
-  }
-  if (a.canChangeMode) {
-    for (const [bit, c] of form.mode) {
-      if (c.touch === 'on') change.modeOn |= bit
-      if (c.touch === 'off') change.modeOff |= bit
-    }
-  }
   const flagOffered: Record<FlagName, boolean> = { locked: a.canChangeLocked, hidden: a.canChangeHidden }
-  for (const name of ['locked', 'hidden'] as const) {
-    const touch = form.flags[name].touch
-    if (!flagOffered[name] || touch === 'untouched') continue
-    ;(touch === 'on' ? change.flagsOn : change.flagsOff).push(name)
+  // Read-only lands on files only: with none selected, it has nothing to say.
+  const dosOffered = (name: DosName) => a.canChangeDos && (name !== 'readOnly' || a.dosReadOnly !== null)
+  const flags = touchedNames(form.flags, FLAG_NAMES, (name) => flagOffered[name])
+  const dos = touchedNames(form.dos, DOS_NAMES, dosOffered)
+  const mode = a.canChangeMode ? touchedModeBits(form) : { on: 0, off: 0 }
+  return {
+    modeOn: mode.on,
+    modeOff: mode.off,
+    flagsOn: flags.on,
+    flagsOff: flags.off,
+    dosOn: dos.on,
+    dosOff: dos.off,
+    smartExecute: a.canChangeMode && form.smartExecute,
+    inside: a.folders > 0 ? form.inside : null,
   }
-  if (a.canChangeDos) {
-    for (const name of ['readOnly', 'hidden', 'system', 'archive'] as const) {
-      // Read-only lands on files only: with none selected, it has nothing to say.
-      if (name === 'readOnly' && a.dosReadOnly === null) continue
-      const touch = form.dos[name].touch
-      if (touch === 'untouched') continue
-      ;(touch === 'on' ? change.dosOn : change.dosOff).push(name)
-    }
+}
+
+/** The mode bits the person set on and off. */
+function touchedModeBits(form: AttributesForm): { on: number; off: number } {
+  let on = 0
+  let off = 0
+  for (const [bit, c] of form.mode) {
+    if (c.touch === 'on') on |= bit
+    if (c.touch === 'off') off |= bit
   }
-  return change
+  return { on, off }
+}
+
+/** The named controls the person set on and off, among those the selection offers, in `order`. */
+function touchedNames<T extends string>(
+  controls: Readonly<Record<T, Control>>,
+  order: readonly T[],
+  offered: (name: T) => boolean,
+): { on: T[]; off: T[] } {
+  const on: T[] = []
+  const off: T[] = []
+  for (const name of order) {
+    const touch = controls[name].touch
+    if (!offered(name) || touch === 'untouched') continue
+    ;(touch === 'on' ? on : off).push(name)
+  }
+  return { on, off }
 }
 
 /** Whether the change touches nothing at all (Change stays off). */

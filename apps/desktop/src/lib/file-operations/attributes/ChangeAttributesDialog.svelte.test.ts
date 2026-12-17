@@ -80,9 +80,7 @@ const boxes = (target: HTMLElement) => [
 const controlOf = (input: HTMLInputElement) => input.closest('.checkbox-root')?.querySelector('.checkbox-control')
 const stateOf = (input: HTMLInputElement) => controlOf(input)?.getAttribute('data-state')
 const changeButton = (target: HTMLElement) =>
-  [...target.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find(
-    (b) => b.textContent?.trim() === 'Change',
-  )
+  [...target.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) => b.textContent.trim() === 'Change')
 
 async function click(input: HTMLInputElement) {
   input.click()
@@ -197,7 +195,7 @@ describe('the Change attributes dialog', () => {
       overview: overview({ files: 0, unavailable: 'noPermissionsOnThisFilesystem' }),
     })
     expect(target.textContent).toContain('doesn’t keep permissions')
-    expect([...target.querySelectorAll('.modal-footer button')].map((b) => b.textContent?.trim())).toEqual(['Close'])
+    expect([...target.querySelectorAll('.modal-footer button')].map((b) => b.textContent.trim())).toEqual(['Close'])
   })
 
   it('disables Read-only when only folders are selected', async () => {
@@ -214,7 +212,7 @@ describe('the Change attributes dialog', () => {
       }),
     })
     const readOnly = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
-      (input) => input.closest('.checkbox-root')?.textContent?.trim() === 'Read-only',
+      (input) => input.closest('.checkbox-root')?.textContent.trim() === 'Read-only',
     )
     expect(readOnly?.disabled).toBe(true)
     expect(target.textContent).toContain('only folders are selected')

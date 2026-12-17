@@ -266,6 +266,19 @@ function withLeftBehind(toast: string, left: AppearedDuringMove | null | undefin
   return sentences.join(' ')
 }
 
+/** Compress's sentence: the items packed, split by kind when both counts are known. */
+function composeCompressOutcome(
+  fileCount: number | undefined,
+  folderCount: number | undefined,
+  filesProcessed: number,
+): string {
+  if (fileCount !== undefined && folderCount !== undefined) {
+    const phrase = describeCounts(fileCount, folderCount)
+    if (phrase !== null) return tString('transfer.compress.split', { phrase })
+  }
+  return tString('transfer.compress.fileOnly', { countText: formatNumber(filesProcessed), count: filesProcessed })
+}
+
 /** The outcome sentence itself: what went, and what was skipped on the way. */
 function composeOutcome(input: TransferCompleteToastInput): string {
   const { operationType, filesProcessed, filesSkipped, fileCount, folderCount, topLevelSkipped } = input
@@ -284,13 +297,7 @@ function composeOutcome(input: TransferCompleteToastInput): string {
   }
   // Compress packs sources into ONE new zip and never skips, so it gets its own
   // dedicated wording rather than the copy/move "Copied/Moved" verb select.
-  if (operationType === 'compress') {
-    if (fileCount !== undefined && folderCount !== undefined) {
-      const phrase = describeCounts(fileCount, folderCount)
-      if (phrase !== null) return tString('transfer.compress.split', { phrase })
-    }
-    return tString('transfer.compress.fileOnly', { countText: formatNumber(filesProcessed), count: filesProcessed })
-  }
+  if (operationType === 'compress') return composeCompressOutcome(fileCount, folderCount, filesProcessed)
 
   const verb = verbParam(operationType)
 

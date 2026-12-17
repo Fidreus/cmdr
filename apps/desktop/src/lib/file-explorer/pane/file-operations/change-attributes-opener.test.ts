@@ -13,9 +13,7 @@ const mocks = vi.hoisted(() => ({
     kind: 'read',
     value: { paths: ['/d/a.txt', '/d/sub'], fileCount: 1, folderCount: 1 },
     onSelection: true,
-  } as
-    | { kind: 'read'; value: { paths: string[]; fileCount: number; folderCount: number }; onSelection: boolean }
-    | { kind: 'none' },
+  },
 }))
 vi.mock('./operation-start-gate', () => ({
   operationStartIsBlocked: () => mocks.blocked,

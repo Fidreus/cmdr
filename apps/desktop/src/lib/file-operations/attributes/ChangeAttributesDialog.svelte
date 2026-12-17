@@ -13,7 +13,7 @@
     import { formatInteger } from '#lib/intl/number-format.js'
     import { shownName } from '#lib/path/escape.js'
     import { cancelAttributesSummary } from '#lib/tauri-commands/index.js'
-    import type { AttributesOverview, SharedName } from '#lib/ipc/bindings.js'
+    import type { SharedName } from '#lib/ipc/bindings.js'
     import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
     import PermissionGrid from './PermissionGrid.svelte'
     import {
@@ -245,7 +245,7 @@
                         <div class="grid-host" bind:this={gridHost}>
                             <PermissionGrid
                                 {form}
-                                onCycle={(bit) => {
+                                onCycle={(bit: number) => {
                                     cycleControl({ kind: 'mode', bit })
                                 }}
                             />
@@ -257,7 +257,7 @@
                             <TextInput
                                 id="change-attributes-octal"
                                 value={octalText(form)}
-                                oninput={(event) => {
+                                oninput={(event: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
                                     if (form) form = typeOctal(form, event.currentTarget.value)
                                 }}
                                 onblur={() => {
@@ -373,7 +373,7 @@
                     {#if summary.canChangeMode}
                         <Checkbox
                             checked={form.smartExecute}
-                            onCheckedChange={(on) => {
+                            onCheckedChange={(on: boolean) => {
                                 if (form) form = withSmartExecute(form, on)
                             }}>{tString('fileOperations.attributes.smartExecute')}</Checkbox
                         >
