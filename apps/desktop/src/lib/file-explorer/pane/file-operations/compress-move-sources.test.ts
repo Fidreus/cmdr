@@ -44,6 +44,7 @@ function completed(overrides: Partial<TransferCompletePayload> = {}): TransferCo
     lockedKept: null,
     durabilityUnconfirmed: null,
     alreadyGone: null,
+    attributeSkips: null,
     ...overrides,
   }
 }
