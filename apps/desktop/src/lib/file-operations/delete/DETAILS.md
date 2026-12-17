@@ -64,15 +64,20 @@ card, the MCP `delete` tool), so no opener reads the setting itself.
 
 - **Decision: rewrite the props, not the engine.** Off, the props open with `isPermanent: true` and, where the volume
   HAS a trash, `trashTurnedOff: true`. The dialog then hides the trash switch, offers no Background start, ignores a
-  Shift hold, and shows its own banner ("The trash is turned off in Settings."). A volume without a trash keeps its own
-  banner, which already says why. Why: the backend keeps both operations as they are, so the dialog is the one place the
-  mode is chosen, and the person sees it before anything goes.
+  Shift hold, and says why in one quiet line under the scan tallies (`TrashTurnedOffNote.svelte`, "The trash is turned
+  off in Settings, so the files will be deleted permanently."). A volume without a trash, an archive, or online-only
+  content keeps its own banner instead, which already says why. Why: the backend keeps both operations as they are, so
+  the dialog is the one place the mode is chosen, and the person sees it before anything goes.
 - ❗ **It runs BEFORE the "Skip confirmation" check**, so a delete that turned permanent always asks
   (`confirmation-skip.ts` never skips a permanent one). Turning the trash off can never make a delete start unasked.
 - ❗ **Scope is the Delete command only.** Other trash users keep the trash on purpose: the rename-conflict "move the
   old one to the trash" answer, Ask Cmdr's approved trash groups (`agent/suggested_ops`), Synchronize folders (its own
   `sync.noTrashTarget`), and the open-with reaper's safety copy. Each says "trash" on its own surface, so turning them
   into a silent permanent delete would break what that surface promised.
+- **Decision: a line, not a banner.** The person chose this in Settings, so it's a reminder, not news: small
+  warning-colored text with an icon, no frame or fill, placed right under what goes. It keeps `role="alert"` and takes
+  the `delete-warning-text` id the dialog's `aria-describedby` names (a banner never shows beside it), so a screen
+  reader still hears it with the dialog.
 - **`mcpSettable: false`**: an MCP client that could turn it off would make its next delete one nothing undoes (the same
   reasoning as `operationLog.enabled`).
 

@@ -11,7 +11,6 @@
         getSymlinkNotice,
         MAX_VISIBLE_ITEMS,
         deleteItemCount,
-        noTrashBannerKeys,
         type CloudOnlineOnlyExtent,
         type DeleteItems,
         type DeleteSourceItem,
@@ -27,6 +26,7 @@
     import ScanRateLine from '../ScanRateLine.svelte'
     import { scanFileTotal } from '../scan-progress'
     import S3VersionsNote from './S3VersionsNote.svelte'
+    import TrashTurnedOffNote from './TrashTurnedOffNote.svelte'
     import { costRequestFor } from '../s3-cost-line'
     import { useShortenMiddle } from '#lib/utils/shorten-middle-action.js'
     import { displayPath } from '#lib/utils/display-path.js'
@@ -51,9 +51,8 @@
         supportsTrash: boolean
         /** Source is inside a zip: deletes are permanent (no Trash inside an archive). */
         isArchive?: boolean
-        /** The person turned the trash off in Settings (`fileOperations.useTrash`): this
-         *  delete is permanent, nothing here offers the trash back, and a banner says why.
-         *  Only on a volume that has a trash; `trash-preference.ts` sets it. */
+        /** "Use the trash" is off in Settings: permanent, no way back to the trash, and a line
+         *  says why. Only on a volume that has a trash; `trash-preference.ts` sets it. */
         trashTurnedOff?: boolean
         /** A selected item in a cloud-storage folder is online-only, so the trash was
          *  routed here as a permanent delete rather than downloading it. Swaps the
@@ -137,9 +136,7 @@
      *  deliberately asked for. Snapshot at open; neither input changes for the dialog's lifetime. */
     const shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash && !startedBy
     // Shift only ever upgrades: a hold can't demote a permanent delete back to a trash.
-    const isPermanent = $derived(
-        trashTurnedOff || switchIsPermanent || routedForOnlineOnly || (shiftUpgradesToPermanent && shiftHeld),
-    )
+    const isPermanent = $derived(switchIsPermanent || routedForOnlineOnly || (shiftUpgradesToPermanent && shiftHeld))
     /** A permanent delete never starts out of sight: it's the one operation nothing
      *  undoes. So the background start follows the FINAL mode, whatever flipped it
      *  (the switch, a held Shift, online-only content, an archive, a volume with no
@@ -173,13 +170,13 @@
     )
     const confirmVariant = $derived<'primary' | 'danger'>(isPermanent ? 'danger' : 'primary')
     const dialogRole = $derived<'dialog' | 'alertdialog'>(isPermanent && !refusalText ? 'alertdialog' : 'dialog')
-    // `delete-warning-text` only exists while a banner renders, so point
-    // `aria-describedby` at the banner's condition, not at `isPermanent`.
-    /** The no-trash banner's words: the volume has none, or Settings turned it off. */
-    const noTrashBanner = $derived(noTrashBannerKeys({ supportsTrash, trashTurnedOff }))
-    const hasWarningBanner = $derived(isArchive || routedForOnlineOnly || noTrashBanner !== null)
+    // `delete-warning-text` only exists while a banner (or the trash-off line) renders, so
+    // point `aria-describedby` at their conditions, not at `isPermanent`.
+    const hasWarningBanner = $derived(isArchive || routedForOnlineOnly || !supportsTrash)
+    /** Settings turned the trash off, and no banner already says why: a quiet line under the tallies. */
+    const showsTrashOffNote = $derived(trashTurnedOff && !hasWarningBanner)
     const describedBy = $derived(
-        refusalText ? 'delete-refusal-text' : hasWarningBanner ? 'delete-warning-text' : undefined,
+        refusalText ? 'delete-refusal-text' : hasWarningBanner || showsTrashOffNote ? 'delete-warning-text' : undefined,
     )
 
     // True once a confirm dispatched: the op then consumes the scan, so teardown must NOT free it.
@@ -407,7 +404,7 @@
         <!-- Warning banner: archive deletes are permanent (no Trash inside a zip);
              a selection holding online-only cloud content says so in its own words,
              since the person pressed Trash and got a delete; other no-trash volumes
-             get the generic banner; a trash turned off in Settings names that. -->
+             get the generic banner. -->
         {#if isArchive}
             <div class="warning-banner" role="alert">
                 <span class="warning-icon" aria-hidden="true">
@@ -434,14 +431,14 @@
                     {/if}
                 </p>
             </div>
-        {:else if noTrashBanner}
+        {:else if !supportsTrash}
             <div class="warning-banner" role="alert">
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
                 <p id="delete-warning-text" class="type-caption">
-                    <strong>{tString(noTrashBanner.strong)}</strong>
-                    {tString(noTrashBanner.rest)}
+                    <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
+                    {tString('fileOperations.delete.noTrashWarningRest')}
                 </p>
             </div>
         {/if}
@@ -536,6 +533,9 @@
                     </span>
                 {/if}
             </div>
+        {/if}
+        {#if showsTrashOffNote}
+            <TrashTurnedOffNote />
         {/if}
         {#if scan.countStopped === 'partlyCounted'}
             <p class="scan-stopped type-fine-print" role="status" data-test="delete-count-stopped">

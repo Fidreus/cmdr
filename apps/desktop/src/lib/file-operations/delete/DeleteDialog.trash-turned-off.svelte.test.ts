@@ -1,7 +1,8 @@
 /**
  * `DeleteDialog.svelte` with the trash turned off in Settings (`fileOperations.useTrash`):
  * F8 opens it as a permanent delete, and the dialog has to make that unmistakable,
- * since the person pressed the key that usually trashes.
+ * since the person pressed the key that usually trashes. It says so in one
+ * line under the scan tallies, not in a banner.
  */
 
 import { summarizeDeleteItems } from './delete-dialog-utils'
@@ -73,10 +74,20 @@ describe('DeleteDialog with the trash turned off', () => {
     const { target } = mountDialog({ trashTurnedOff: true })
     await tick()
 
-    expect(bannerText(target)).toContain('The trash is turned off in Settings.')
-    expect(bannerText(target)).toContain('permanently deleted')
+    expect(bannerText(target)).toBe('The trash is turned off in Settings, so the files will be deleted permanently.')
     expect(target.querySelector('[role="alertdialog"]')).not.toBeNull()
     expect(target.querySelector('[role="alertdialog"]')?.getAttribute('aria-describedby')).toBe('delete-warning-text')
+  })
+
+  it('says it in one quiet line right under the tallies, not in a banner', async () => {
+    const { target } = mountDialog({ trashTurnedOff: true })
+    await tick()
+
+    const note = target.querySelector('[data-test="delete-trash-turned-off"]')
+    expect(note).not.toBeNull()
+    expect(note?.getAttribute('role')).toBe('alert')
+    expect(target.querySelector('.warning-banner')).toBeNull()
+    expect(note?.previousElementSibling?.classList.contains('scan-stats')).toBe(true)
   })
 
   it('offers no way back to the trash: no switch, and no background start', async () => {
@@ -94,9 +105,10 @@ describe('DeleteDialog with the trash turned off', () => {
 
     expect(bannerText(target)).toContain('This volume doesn’t support trash.')
     expect(bannerText(target)).not.toContain('turned off in Settings')
+    expect(target.querySelector('[data-test="delete-trash-turned-off"]')).toBeNull()
   })
 
-  it('shows no such banner while the trash is in use', async () => {
+  it('shows no such line while the trash is in use', async () => {
     const { target } = mountDialog({ trashTurnedOff: false })
     await tick()
 

@@ -8,7 +8,8 @@
  * a permanent delete always asks, so turning the trash off can never make one start unasked.
  *
  * `trashTurnedOff` is set only where the volume HAS a trash: elsewhere the dialog's own
- * no-trash, archive, or online-only banner already says why the delete is permanent.
+ * no-trash, archive, or online-only banner already says why the delete is permanent, and
+ * the dialog's own trash-off line (`TrashTurnedOffNote.svelte`) would only repeat it.
  */
 
 import type { DeleteDialogPropsData } from './dialog-props'
