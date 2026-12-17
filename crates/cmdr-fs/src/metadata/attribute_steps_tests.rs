@@ -161,6 +161,25 @@ fn a_refused_final_lock_puts_the_mode_back_too() {
     assert_eq!(item.calls.last(), Some(&Step::Mode(0o644)));
 }
 
+/// Regression (found by the proptest below): the relock's put-back is refused, but the
+/// unlock's own put-back, which runs after it, puts the same flags back. The item is exactly
+/// as it was, so the refusal says so; a `resulted` here journaled a row whose before and
+/// after are equal, which "an unchanged item journals nothing" forbids.
+#[test]
+fn a_refused_put_back_that_a_later_one_repairs_reports_untouched() {
+    let current = file(0, UserFlags::HIDDEN | UserFlags::LOCKED);
+    let target = AttributeState {
+        dos: DosAttributes::READ_ONLY,
+        ..file(0o001, UserFlags::NONE)
+    };
+    // Calls: 0 unlock, 1 chmod, 2 flags off, 3 DOS (refused), 4 flags back (refused),
+    // 5 chmod back, 6 the unlock's put-back: HIDDEN | LOCKED again.
+    let mut item = FakeItem::new(current).refusing(&[3, 4]);
+    let refusal = land(&mut item, &current, &target).expect_err("refused");
+    assert_eq!(item.state, current);
+    assert!(refusal.resulted.is_none(), "exactly as it was: {:?}", refusal.resulted);
+}
+
 #[test]
 fn a_refused_first_step_changes_nothing() {
     let current = file(0o644, UserFlags::NONE);
@@ -208,4 +227,114 @@ fn dos_attributes_are_one_write() {
         plan(&current, &target),
         vec![Step::Dos(DosAttributes::HIDDEN | DosAttributes::READ_ONLY)]
     );
+}
+
+mod properties {
+    use proptest::prelude::*;
+
+    use super::{FakeItem, land};
+    use crate::metadata::{AttributeState, DosAttributes, UserFlags};
+    use crate::volume::EntryKind;
+
+    const FLAGS: [UserFlags; 4] = [
+        UserFlags::HIDDEN,
+        UserFlags::LOCKED,
+        UserFlags::APPEND_ONLY,
+        UserFlags::NO_DUMP,
+    ];
+
+    fn flags_of(bits: u8) -> UserFlags {
+        FLAGS
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| bits & (1 << at) != 0)
+            .fold(UserFlags::NONE, |set, (_, flag)| set | *flag)
+    }
+
+    fn dos_of(bits: u8) -> DosAttributes {
+        [
+            DosAttributes::READ_ONLY,
+            DosAttributes::HIDDEN,
+            DosAttributes::SYSTEM,
+            DosAttributes::ARCHIVE,
+        ]
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| bits & (1 << at) != 0)
+        .fold(DosAttributes::NONE, |set, (_, attribute)| set | *attribute)
+    }
+
+    fn state(mode: Option<u32>, flags: u8, dos: u8) -> AttributeState {
+        AttributeState {
+            mode,
+            flags: flags_of(flags),
+            dos: dos_of(dos),
+            kind: EntryKind::File,
+            has_acl: false,
+            system_locked: false,
+            identity: None,
+        }
+    }
+
+    prop_compose! {
+        /// A start and a target with the same mode presence, as `AttributeChange::target`
+        /// always gives (a write never adds or removes a mode).
+        fn pair()(
+            has_mode in any::<bool>(),
+            from in (0u32..=0o7777, 0u8..16, 0u8..16),
+            to in (0u32..=0o7777, 0u8..16, 0u8..16),
+        ) -> (AttributeState, AttributeState) {
+            let mode = |mode: u32| has_mode.then_some(mode);
+            (state(mode(from.0), from.1, from.2), state(mode(to.0), to.1, to.2))
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(4096))]
+
+        /// Whatever calls the item refuses (a step, a put-back, several), `land` reports the
+        /// truth: `Ok` holds what the item reads, a refusal with no `resulted` left it exactly
+        /// as it started, and one with `resulted` names what it reads. And when nothing is
+        /// refused, the item lands its target exactly.
+        #[test]
+        fn any_refusal_leaves_the_start_or_reports_what_the_item_holds(
+            (current, target) in pair(),
+            refused in proptest::collection::vec(0usize..8, 0..4),
+        ) {
+            let mut item = FakeItem::new(current).refusing(&refused);
+            match land(&mut item, &current, &target) {
+                Ok(resulted) => {
+                    prop_assert_eq!(resulted, item.state);
+                    prop_assert_eq!(resulted, target, "every step landed, so the target did");
+                }
+                Err(refusal) => match refusal.resulted {
+                    None => prop_assert_eq!(item.state, current, "reported untouched"),
+                    Some(resulted) => {
+                        prop_assert_eq!(resulted, item.state, "reported what the item holds");
+                        prop_assert_ne!(resulted, current, "a changed item, or `None`");
+                    }
+                },
+            }
+        }
+
+        /// A kernel that drops mode bits from every chmod: the answer is still the item's
+        /// own state, never the target the steps asked for.
+        #[test]
+        fn the_answer_is_what_the_item_reads(
+            (current, target) in pair(),
+            drops in 0u32..=0o7777,
+            refused in proptest::collection::vec(0usize..8, 0..3),
+        ) {
+            let mut item = FakeItem::new(current).refusing(&refused);
+            item.drops = drops;
+            match land(&mut item, &current, &target) {
+                Ok(resulted) => prop_assert_eq!(resulted, item.state),
+                Err(refusal) => {
+                    if let Some(resulted) = refusal.resulted {
+                        prop_assert_eq!(resulted, item.state);
+                    }
+                }
+            }
+        }
+    }
 }

@@ -1956,8 +1956,11 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
 - **The step order is one pure function** (`src/metadata/attribute_steps.rs`) over a syscall seam, so the refusal cells
   run without root. `uchg` and `uappnd` refuse a `chmod` with `EPERM` even for the owner, so a mode write on an item
   wearing either unlocks first, chmods, then sets the target's flags (relocking). A refused step puts back what the
-  earlier ones changed, newest first; a refused put-back reports `resulted: Some(state)` so the caller journals what's
-  really there. `None` means untouched.
+  earlier ones changed, newest first; a refused put-back that leaves the item changed reports `resulted: Some(state)` so
+  the caller journals what's really there. `None` means untouched, judged by the item's re-read: a later put-back can
+  repair an earlier refused one (the unlock's own put-back restores the flags a refused relock left off), and a `Some`
+  equal to the start would journal a row that changed nothing. Properties over a fault-injecting fake (any refusal at
+  any call): `attribute_steps_tests.rs::properties`; the target arithmetic's: `attributes_properties_test.rs`.
 - **Never through a link.** A write at a link refuses as `AttributeRefusal::Link`. macOS writes with
   `fchmodat(…, AT_SYMLINK_NOFOLLOW)` and `lchflags`. Linux opens `O_PATH | O_NOFOLLOW` and chmods `/proc/self/fd/<n>`
   (what glibc 2.32+ does inside `fchmodat`; our floor is 2.31, where that call answers `ENOTSUP` for every path); its

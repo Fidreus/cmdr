@@ -83,7 +83,12 @@ pub(crate) fn land(
         let before = state;
         if let Err(cause) = run(sys, step, &mut state) {
             state = before;
-            let resulted = put_back(sys, &mut state, undo).then(|| sys.reread().unwrap_or(state));
+            // A refused put-back can be undone by a later one (a refused relock, then the
+            // first step's own put-back restoring the flags), so what stands is judged by
+            // what the item reads, never by whether a put-back was refused.
+            let resulted = put_back(sys, &mut state, undo)
+                .then(|| sys.reread().unwrap_or(state))
+                .filter(|left| !left.same_attributes(current));
             return Err(StepRefusal { cause, resulted });
         }
         undo.push(inverse(step, &before));

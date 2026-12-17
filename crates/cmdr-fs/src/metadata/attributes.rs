@@ -539,3 +539,7 @@ impl AttributeWriteError {
 #[cfg(test)]
 #[path = "attributes_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "attributes_properties_test.rs"]
+mod properties_test;
