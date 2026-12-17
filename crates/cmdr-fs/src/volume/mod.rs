@@ -14,7 +14,7 @@
 use crate::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, PathKind, RelativeAppPath};
 use crate::entry::FileEntry;
 use crate::metadata::{
-    AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, AttributesUnavailable,
+    AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, AttributesUnavailable,
     CarriedMetadata, MetadataClasses, MetadataReport, Unblock,
 };
 use std::future::Future;
@@ -1242,26 +1242,32 @@ pub trait Volume: Send + Sync {
         Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
+    /// The model at every path, where it never varies (SMB, SFTP, NFS): the next two default to it.
+    fn uniform_attribute_model(&self) -> Option<AttributeModel> {
+        None
+    }
+
     /// Whether a person can change attributes here at all ("Change attributes": the mode,
     /// macOS's Locked and Hidden, the DOS attributes): a claim about the BACKEND, folded into
     /// [`capabilities`](Self::capabilities) so the UI greys the command. What one path offers
-    /// is [`attribute_model_at`](Self::attribute_model_at)'s. Default `false`, matching the
-    /// three methods below. `crates/cmdr-fs/DETAILS.md` § "Changing attributes".
+    /// is [`attribute_model_at`](Self::attribute_model_at)'s. Default: whether a uniform model
+    /// exists. `crates/cmdr-fs/DETAILS.md` § "Changing attributes".
     fn supports_attribute_changes(&self) -> bool {
-        false
+        self.uniform_attribute_model().is_some()
     }
 
     /// What can change on the items at `path`. Per path, because the local root spans
     /// filesystems (an exFAT stick keeps no modes, an smbfs mount is better reached
     /// directly); async because the local answer is a `statfs`, which a stalled mount can
-    /// hang: ❌ never call it under a lock. Default
+    /// hang: ❌ never call it under a lock. Default: the uniform model, else
     /// [`Unavailable(NotSupportedHere)`](AttributesUnavailable::NotSupportedHere).
     fn attribute_model_at<'a>(
         &'a self,
-        path: &'a AppPath,
+        _path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
-        let _ = path;
-        Box::pin(async { AttributeModelAnswer::Unavailable(AttributesUnavailable::NotSupportedHere) })
+        let model = self.uniform_attribute_model();
+        let unavailable = AttributeModelAnswer::Unavailable(AttributesUnavailable::NotSupportedHere);
+        Box::pin(async move { model.map_or(unavailable, AttributeModelAnswer::Available) })
     }
 
     /// What the item at `path` itself wears, ❌ never following a link (a link answers as

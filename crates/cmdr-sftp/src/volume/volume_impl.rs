@@ -10,8 +10,7 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::metadata::{
-    AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, CarriedMetadata,
-    ClassOutcome, MetadataReport,
+    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataReport,
 };
 use cmdr_fs::volume::Presence;
 use std::ops::ControlFlow;
@@ -365,15 +364,8 @@ impl Volume for SftpVolume {
 
     /// The mode alone: a POSIX server keeps no flags or DOS attributes a person sets
     /// (`attributes.rs`, `DETAILS.md` § "Changing attributes").
-    fn supports_attribute_changes(&self) -> bool {
-        true
-    }
-
-    fn attribute_model_at<'a>(
-        &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
-        Box::pin(async { AttributeModelAnswer::Available(AttributeModel::POSIX) })
+    fn uniform_attribute_model(&self) -> Option<AttributeModel> {
+        Some(AttributeModel::POSIX)
     }
 
     fn read_attributes<'a>(
@@ -392,11 +384,7 @@ impl Volume for SftpVolume {
         Box::pin(async move {
             let ran_on = self.inner.connection.generation();
             let outcome = self.write_attributes_impl(path, target).await;
-            if let Err(AttributeWriteError {
-                refusal: AttributeRefusal::Volume(error),
-                ..
-            }) = &outcome
-            {
+            if let Some(error) = outcome.as_ref().err().and_then(AttributeWriteError::volume_error) {
                 self.note_lost_session(error, ran_on);
             }
             outcome

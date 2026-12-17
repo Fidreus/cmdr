@@ -15,9 +15,7 @@
 //! `DETAILS.md` § "Changing attributes".
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::metadata::{
-    AttributeModel, AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, MODE_BITS, UserFlags,
-};
+use cmdr_fs::metadata::{AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, MODE_BITS, UserFlags};
 use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::volume::VolumeError;
 
@@ -50,14 +48,11 @@ impl NfsVolume {
         let client = self.client().await.map_err(refused)?;
         let (handle, attrs) = self.item_for_attributes(&client, &remote).await.map_err(refused)?;
         let current = state_of(&attrs);
-        if let Some(refusal) = current.refusal_before_writing(target, &AttributeModel::POSIX) {
-            return Err(AttributeWriteError::untouched(refusal));
-        }
-        let Some(mode) = target.mode.filter(|mode| current.mode != Some(*mode)) else {
+        let Some(mode) = current.mode_to_land(target)? else {
             return Ok(current);
         };
         let sattr = Sattr3 {
-            mode: Some(mode & MODE_BITS),
+            mode: Some(mode),
             ..Sattr3::default()
         };
         let wcc = client
@@ -72,7 +67,7 @@ impl NfsVolume {
         // The write landed; with no attributes to read back, what was sent stands in.
         Ok(after.map_or(
             AttributeState {
-                mode: Some(mode & MODE_BITS),
+                mode: Some(mode),
                 ..current
             },
             |after| state_of(&after),

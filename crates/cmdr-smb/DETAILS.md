@@ -1171,7 +1171,7 @@ Append-only and no-dump have no attribute and drop.
 
 ## Changing attributes
 
-"Change attributes" (`change_attributes.rs`): the four DOS attributes, so `attribute_model_at` answers
+"Change attributes" (`change_attributes.rs`): the four DOS attributes, so `uniform_attribute_model` answers
 `AttributeModel::DOS`; Read-only applies to files only (`AttributeChange::target` never writes it on a folder, where
 it's Explorer's customization marker). A share has no mode. The shared contract: `crates/cmdr-fs/DETAILS.md` § "Changing
 attributes".

@@ -222,6 +222,20 @@ impl AttributeState {
         (!covered).then_some(AttributeRefusal::Volume(VolumeError::NotSupported))
     }
 
+    /// A mode-only backend's write plan (SFTP, NFS), on the item it just read (`self`): the
+    /// guards of [`refusal_before_writing`](Self::refusal_before_writing) under
+    /// [`AttributeModel::POSIX`], then the mode to send, masked to [`MODE_BITS`]. `Ok(None)`:
+    /// the item already wears it, so nothing goes on the wire.
+    pub fn mode_to_land(&self, target: &Self) -> Result<Option<u32>, AttributeWriteError> {
+        if let Some(refusal) = self.refusal_before_writing(target, &AttributeModel::POSIX) {
+            return Err(AttributeWriteError::untouched(refusal));
+        }
+        Ok(target
+            .mode
+            .map(|mode| mode & MODE_BITS)
+            .filter(|mode| self.mode != Some(*mode)))
+    }
+
     /// This item wearing `values`, everything else (kind, ACL, system lock, identity) as it
     /// is: the target an undo writes back.
     pub fn with_values(self, values: AttributeValues) -> Self {
@@ -532,6 +546,16 @@ impl AttributeWriteError {
         Self {
             refusal,
             resulted: None,
+        }
+    }
+
+    /// The volume's own answer inside the refusal, what a connection lifecycle reads to notice
+    /// a server gone (`noting`). `None` for a refusal the backend decided itself (a link, a
+    /// swapped item): the server said nothing.
+    pub fn volume_error(&self) -> Option<&VolumeError> {
+        match &self.refusal {
+            AttributeRefusal::Volume(error) => Some(error),
+            AttributeRefusal::Link | AttributeRefusal::NotTheScannedItem => None,
         }
     }
 }

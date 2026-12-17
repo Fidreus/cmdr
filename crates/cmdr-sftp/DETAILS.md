@@ -338,16 +338,16 @@ copy already exchanges. The cross-backend rules (the fold, never wider, no setui
 
 ## Changing attributes
 
-The mode, and nothing else: SFTP v3 attrs carry no flags or DOS attributes, so `attribute_model_at` answers
+The mode, and nothing else: SFTP v3 attrs carry no flags or DOS attributes, so `uniform_attribute_model` answers
 `AttributeModel::POSIX` for every path (`src/volume/attributes.rs`). The shared contract: `crates/cmdr-fs/DETAILS.md` §
 "Changing attributes".
 
 - **Read** is one `LSTAT` (a link answers as the link); `identity` is `None` (v3 attrs carry no inode), so the engine's
   node check has nothing to compare here.
-- **Write** is `LSTAT`, the shared guards (`refusal_before_writing`), one `SETSTAT` carrying ONLY the permissions
-  (`MetaDataBuilder::permissions`, no times, no size, no owner), then an `LSTAT` for what resulted. One step, so a
-  refusal leaves the item as it was (`resulted: None`). The word carries all twelve bits (setuid, setgid, sticky);
-  `0o7755`, `0o000`, and back land exactly (verified on stock OpenSSH `sftp-fixture-openssh`,
+- **Write** is `LSTAT`, the shared guards and mode (`AttributeState::mode_to_land`), one `SETSTAT` carrying ONLY the
+  permissions (`MetaDataBuilder::permissions`, no times, no size, no owner), then an `LSTAT` for what resulted. One
+  step, so a refusal leaves the item as it was (`resulted: None`). The word carries all twelve bits (setuid, setgid,
+  sticky); `0o7755`, `0o000`, and back land exactly (verified on stock OpenSSH `sftp-fixture-openssh`,
   `conformance_test::attributes_carry_the_special_bits_and_reach_a_file_nobody_can_open`, 2026-12-17).
 - ❗ **`SETSTAT` on a link path chmods the link's TARGET** (OpenSSH's `chmod(2)`; the cell
   `conformance_test::attributes_keep_the_shared_contract` goes red when the link guard is lifted, 2026-12-17), so the

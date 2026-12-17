@@ -9,9 +9,7 @@
 //! `DETAILS.md` § "Changing attributes".
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::metadata::{
-    AttributeModel, AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, UserFlags,
-};
+use cmdr_fs::metadata::{AttributeRefusal, AttributeState, AttributeWriteError, DosAttributes, UserFlags};
 use cmdr_fs::volume::{EntryKind, VolumeError};
 use openssh_sftp_client::metadata::{MetaData, MetaDataBuilder, Permissions};
 
@@ -42,16 +40,13 @@ impl SftpVolume {
     ) -> Result<AttributeState, AttributeWriteError> {
         let refused = |e: VolumeError| AttributeWriteError::untouched(AttributeRefusal::Volume(e));
         let current = self.read_attributes_impl(path).await.map_err(refused)?;
-        if let Some(refusal) = current.refusal_before_writing(target, &AttributeModel::POSIX) {
-            return Err(AttributeWriteError::untouched(refusal));
-        }
-        let Some(mode) = target.mode.filter(|mode| current.mode != Some(*mode)) else {
+        let Some(mode) = current.mode_to_land(target)? else {
             return Ok(current);
         };
         let remote = self.to_remote_path(path).map_err(refused)?;
         let session = self.clone_session().await.map_err(refused)?;
         let attrs = MetaDataBuilder::new()
-            .permissions(Permissions::from(mode_word(mode)))
+            .permissions(Permissions::from(mode as u16))
             .create();
         session
             .sftp()
@@ -65,11 +60,6 @@ impl SftpVolume {
             ..current
         }))
     }
-}
-
-/// `mode` as the `u16` the protocol's permissions take: [`cmdr_fs::metadata::MODE_BITS`] fit.
-fn mode_word(mode: u32) -> u16 {
-    (mode & cmdr_fs::metadata::MODE_BITS) as u16
 }
 
 /// An `LSTAT` answer as attributes: the mode, no flags or DOS attributes, no node number

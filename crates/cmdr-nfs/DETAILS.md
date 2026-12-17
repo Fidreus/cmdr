@@ -325,12 +325,14 @@ takes the user's name only through the landing rename.
 
 ### Changing attributes
 
-`attributes.rs`: the mode, and nothing else (v3 attributes carry no flags or DOS attributes), so `attribute_model_at`
-answers `AttributeModel::POSIX`. The shared contract: `crates/cmdr-fs/DETAILS.md` § "Changing attributes".
+`attributes.rs`: the mode, and nothing else (v3 attributes carry no flags or DOS attributes), so
+`uniform_attribute_model` answers `AttributeModel::POSIX`. The shared contract: `crates/cmdr-fs/DETAILS.md` § "Changing
+attributes".
 
 - **Read and write both start with a fresh `LOOKUP`** in the `dir_for_mutation` parent (the export root: its own
   `GETATTR`). `LOOKUP` doesn't follow the last name, so its `file_type` is the link check, and the handle it answers
   pins that object: the check and the write hit one node, with no window. `identity` is `(fsid, fileid)`.
+- **The guards and the mode to send are shared** (`AttributeState::mode_to_land`, as SFTP's).
 - **The write is one `SETATTR` carrying the mode alone, guarded by the `ctime` that `LOOKUP` read.** A change landing in
   between is refused by the server with `NFS3ERR_NOT_SYNC`, which answers `AttributeRefusal::NotTheScannedItem` (the
   engine counts `Vanished`). The result is the reply's post-op attributes, else a `GETATTR`.
@@ -344,8 +346,9 @@ answers `AttributeModel::POSIX`. The shared contract: `crates/cmdr-fs/DETAILS.md
   `NFS3ERR_PERM`, mode unchanged; the seeded `link-inside` is refused before anything is sent.
 - `fake_nfs.rs` honors the guard and can change an item just before the next `SETATTR` (`change_before_next_setattr`),
   so `attributes_test.rs` proves the client sends the `ctime` it read.
-- **`write_attributes` doesn't notify**; the engine's caller does. Its `noting` wrapper (`volume_impl.rs`,
-  `noting_attribute_write`) passes the volume's own error through `noting`, so a lost server is still noticed.
+- **`write_attributes` doesn't notify**; the engine's caller does. It runs through the shared lifecycle's
+  `HttpBackend::noting_attribute_write`, which passes the volume's own error through `noting`, so a lost server is still
+  noticed.
 
 ### Polling for changes
 

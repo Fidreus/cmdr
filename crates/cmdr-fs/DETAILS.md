@@ -1939,7 +1939,9 @@ tags, so FinderInfo and copy-preserving can use them later. The default is unsup
 `src/metadata/attributes.rs`: `AttributeModel` (what a path offers), `AttributeState` (what an item wears),
 `AttributeChange` (per bit `Keep | On | Off`, plus smart execute), and `AttributeWriteError`. Four `Volume` methods
 answer it: `supports_attribute_changes` (folded into `capabilities().can_change_attributes`), `attribute_model_at`,
-`read_attributes`, and `write_attributes`. Decision/Why:
+`read_attributes`, and `write_attributes`. A backend whose model never varies by path (SMB, SFTP, NFS) answers
+`uniform_attribute_model` instead of the first two, whose defaults read it, so the capability and the model can't
+disagree. Decision/Why:
 
 - **The model is per PATH, the capability per BACKEND.** The predicate greys the command; the model is async like
   `supported_dates`, because the local root spans filesystems (an exFAT stick keeps no modes, an smbfs mount is better
@@ -1971,6 +1973,11 @@ answer it: `supports_attribute_changes` (folded into `capabilities().can_change_
 - **One set of guards before any step**: `AttributeState::refusal_before_writing(target, model)` on the item just read
   refuses, untouched, a link, another node, and a class the model doesn't cover (`NotSupported`). Every backend calls
   it: the local disk's `local_attributes.rs::write_through` against what its OS writes, the others against their model.
+  The mode-only backends (SFTP, NFS) call it through `AttributeState::mode_to_land`, which also answers the masked mode
+  to send, or `None` when the item already wears it.
+- **A remote write's typed refusal still feeds the connection lifecycle**: `AttributeWriteError::volume_error` is the
+  server's own answer inside it (`None` for a link or a swapped item, which the backend decided), what `noting` reads.
+  `HttpBackend::noting_attribute_write` (NFS) wraps a typed write in `noting` with it; SFTP reads it in its own.
 - **Flags are a read-modify-write of the four `UserFlags` bits** (`platform/macos.rs::set_user_flags`). `st_flags` also
   holds `UF_COMPRESSED` (clearing it leaves a decmpfs file reading as empty), `UF_TRACKED`, `UF_DATAVAULT`, and the
   `SF_*` bits. Pinned in `cmdr-local`'s `local_flags_test.rs` on a `ditto --noclone --hfsCompression` file (without

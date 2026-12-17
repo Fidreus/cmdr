@@ -18,8 +18,8 @@ use cmdr_fs::app_path::AppPath;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::metadata::{
-    AttributeModel, AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps,
-    MetadataClasses, MetadataReport, Unblock, UserFlags,
+    AttributeModel, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
+    MetadataReport, Unblock, UserFlags,
 };
 
 use cmdr_fs::log_private::LogPrivate;
@@ -434,15 +434,8 @@ impl Volume for SmbVolume {
 
     /// The four DOS attributes, Read-only on files only (`change_attributes.rs`,
     /// `DETAILS.md` § "Changing attributes").
-    fn supports_attribute_changes(&self) -> bool {
-        true
-    }
-
-    fn attribute_model_at<'a>(
-        &'a self,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
-        Box::pin(async { AttributeModelAnswer::Available(AttributeModel::DOS) })
+    fn uniform_attribute_model(&self) -> Option<AttributeModel> {
+        Some(AttributeModel::DOS)
     }
 
     fn read_attributes<'a>(

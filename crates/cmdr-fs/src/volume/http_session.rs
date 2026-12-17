@@ -40,6 +40,7 @@ use super::host::events::VolumeConnection;
 use super::liveness::{Liveness, Timings};
 use super::secret_store::{SignIn, SignedIn};
 use super::{CellState, ConnectionReporter, ConnectionState, ReportedState, Retires, SelfHandle, VolumeError};
+use crate::metadata::{AttributeRefusal, AttributeState, AttributeWriteError};
 
 mod reconnect;
 
@@ -233,6 +234,34 @@ pub trait HttpBackend: Retires + Send + Sync + Sized + 'static {
                 self.note_lost_session(error, ran_on);
             }
             outcome
+        }
+    }
+
+    /// [`noting`](Self::noting) for an attribute write, whose refusal is typed: the volume's
+    /// own error rides through `noting` (a lost server still gets noticed), and the typed
+    /// refusal comes back as the write answered it.
+    fn noting_attribute_write<W>(
+        self: &Arc<Self>,
+        work: W,
+    ) -> impl Future<Output = Result<AttributeState, AttributeWriteError>> + Send
+    where
+        W: Future<Output = Result<AttributeState, AttributeWriteError>> + Send,
+    {
+        async move {
+            let mut typed = None;
+            let outcome = self
+                .noting(async {
+                    work.await.map_err(|refused| {
+                        // A refusal the backend decided itself is nothing for `noting` to read.
+                        let surfaced = refused.volume_error().cloned().unwrap_or(VolumeError::NotSupported);
+                        typed = Some(refused);
+                        surfaced
+                    })
+                })
+                .await;
+            outcome.map_err(|error| {
+                typed.unwrap_or_else(|| AttributeWriteError::untouched(AttributeRefusal::Volume(error)))
+            })
         }
     }
 
