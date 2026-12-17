@@ -21,8 +21,8 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 - ❌ **Never classify by message.** Skips map from `VolumeError` variants and errnos (`raw_os_error`), ❌ never from
   text (`error-string-match`, `cmdr/no-error-string-match`).
 - ❌ **No user-facing prose in crates.** Crates return typed reasons and structured params; the frontend words them.
-- ❌ **Never translate.** English strings plus `@key` descriptions in `messages/en/*.json`; a translator agent runs
-  later.
+- ❌ **Never translate.** English strings plus `@key` descriptions in `apps/desktop/src/lib/intl/messages/en/*.json`; a
+  translator agent runs later.
 - ❌ **No milestone tags in code, comments, test names, `reason` strings, or `C+D.md` text.** "M3" lives only in this
   file. Before reporting: `rg -n '\b(M[0-9][a-z]?|Milestone\s*[0-9]|Phase\s*[0-9])\b' <touched paths>`.
 - **TDD**: write the failing test first and see it fail for the right reason. `InMemoryVolume` is the oracle; the
@@ -81,10 +81,14 @@ milestone each (one commit or a few). Read the whole plan before starting your m
   gallery, `Checkbox` with `indeterminate`, `TextInput`, `RadioGroup` / `ToggleGroup`, `TransferProgressDialog` for
   progress, the Multi-Rename dialog (`apps/desktop/src/lib/multi-rename/`, ⌃M) as a TC-shaped dialog with a command.
   Commands: `apps/desktop/src/lib/commands/CLAUDE.md` § the four places (registry, handler,
-  `crates/cmdr-menu/src/ids.rs`
-  - `bar.rs`, `shortcuts/menu-commands.ts`). Context menu rows: `crates/cmdr-menu/src/context/file.rs` (`PaneFacts`
-    gates, like `can_tag`). MCP: `apps/desktop/src-tauri/src/tools/table.rs` (`delete` is `Access::Initiate`: opens the
-    dialog for a person) and `tools/DETAILS.md` § "Adding a tool".
+  `crates/cmdr-menu/src/ids.rs` plus `bar.rs`, `shortcuts/menu-commands.ts`). Context menu rows:
+  `crates/cmdr-menu/src/context/file.rs` (`PaneFacts` gates, like `can_tag`). MCP:
+  `apps/desktop/src-tauri/src/tools/table.rs` (`delete` is `Access::Initiate`: opens the dialog for a person) and
+  `tools/DETAILS.md` § "Adding a tool".
+- **The newest managed op type is the checklist**: Synchronize (`19bca6d24e`, `git show --stat 19bca6d24e`) added
+  `WriteOperationType::Sync` and touched every place a new op type must answer, FE and BE. Read its file list before
+  milestones 2, 3, and 5b; most of those places are a `Record`/`match` the compiler flags, but several are ICU `select`s
+  and `Set`s that fall through SILENTLY (§ Milestone 5b, "Silent fall-throughs").
 
 ## Decisions made in planning
 
@@ -131,8 +135,11 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 - **MCP**: `change_attributes` is `Access::Initiate`, `Load::Deferred`: it opens the dialog prefilled with the requested
   change; a person confirms. `operations_rollback` undoes it like any journaled op.
 - **Shortcut** (proposal; David may override): macOS `⌃A` (TC-letter pattern like `⌃M`), Windows and Linux `Alt+Shift+A`
-  (Ctrl+Alt is AltGr on many layouts; Ctrl+Shift+A is Deselect all). Confirm free with `default-keymap.test.ts` and
-  `crates/cmdr-menu/src/page_owned_keys.tsv`; if taken, pick another and say so.
+  (Ctrl+Alt is AltGr on many layouts; Ctrl+Shift+A is Deselect all). Checked free on 2026-12-17: neither is in
+  `apps/desktop/src/lib/commands/__snapshots__/default-keymap.{macos,windows,linux}.txt`, `page_owned_keys.tsv` (only
+  off-Mac `Ctrl+A`, the queue window's), or `settings/sections/system-reserved-keys.ts`; `Alt+Shift+<key>` has precedent
+  (`Alt+Shift+P` compress on Linux, `Alt+Shift+F5` sync). Re-check at milestone 5b (the keymap moves). ⌃A is Cocoa's
+  line-start in text fields, so it must stay in the file-list scope (as ⌃M does), never a dialog scope.
 
 ## Milestone 1: the vocabulary, the local backend, and the oracle
 
@@ -226,10 +233,12 @@ writes, the ordering rule, links); `crates/cmdr-local` docs updated. One commit.
 **Scope**: `crates/cmdr-operation-log` (types, migration, writer/store, capture, rollback planner, Kani proofs,
 interrupted, tree) and `crates/cmdr-operations/src/rollback.rs` (executor arm, `write_op_type`), plus
 `WriteOperationType::Attributes` and its exhaustive-match fallout (`journal.rs`, `scan_bridge.rs`, `local_start.rs`, app
-`operations_host/analytics.rs`, `quit/mod.rs`, `tools/actions/async_tools.rs`, `about/history.rs`) and the frontend
-mirrors (`write-operation-types.ts`, `op-kind.ts`, `reversal-wording.ts` new variant "undoAttributes": "each item's
-prior attributes come back, nothing moves", `operation-log-labels.ts`, `operation-tree-labels.ts`,
-`queue/operation-icon.ts`, English strings only). Mirror `OpKind::Tag` everywhere it appears (`rg -n 'OpKind::Tag\b'`).
+`operations_host/analytics.rs`, `quit/mod.rs`, `tools/actions/async_tools.rs`, `about/history.rs`; the answers are in §
+Intentions), plus `WriteOperationPhase::ChangingAttributes` (added here rather than in milestone 3, so the bindings and
+the hand-kept FE `WriteOperationPhase` union move once), and the frontend mirrors (`write-operation-types.ts`,
+`op-kind.ts`, `reversal-wording.ts` new variant "undoAttributes": "each item's prior attributes come back, nothing
+moves", `operation-log-labels.ts`, `operation-tree-labels.ts`, `queue/operation-icon.ts`, English strings only). Mirror
+`OpKind::Tag` everywhere it appears (`rg -n 'OpKind::Tag\b'`).
 
 **Intentions**:
 
@@ -250,6 +259,18 @@ prior attributes come back, nothing moves", `operation-log-labels.ts`, `operatio
 - Kani: extend `proofs.rs` like `RestoreTags` (an attributes write is undone only by `RestoreAttributes`; a restore
   leaves an op that can be undone again). Update `proofs.mutants.json` per the crate's procedure.
 - `RollbackSupport::AttributeChange` (cancel stops and keeps; history undoes), worded on the FE like `Synchronize`.
+- The exhaustive arms, each a decision, not a compile fix:
+  - `rollback.rs::write_op_type` ends in `_ => WriteOperationType::Delete`. Add an explicit
+    `OpKind::Attributes => WriteOperationType::Attributes` arm, or an attributes undo shows in the queue,
+    `cmdr://state`, and the quit prompt as a DELETE. Pin it with a unit test.
+  - `quit/mod.rs::blocks_quit`: `true`. It moves no bytes, but quitting mid-walk leaves a half-changed tree; the
+    function's own rule is "worth interrupting a quit for", and a tag reversal's `false` reasoning (one tiny write per
+    file, fast) doesn't hold for a minutes-long recursive walk.
+  - `scan_bridge.rs::MissingSource::of`: `Fails` (the op needs its sources).
+  - `operations_host/analytics.rs::completion_category`: a new `CompletionCategory` with its own literal event name
+    (`attributes_changed`), counts only; the `analytics-event-catalog` check reads the literal.
+  - `async_tools.rs::operation_type_token`: `"attributes"`, the token `cmdr://state` and `await operation_complete`
+    show.
 
 **Landmines**:
 
@@ -269,8 +290,9 @@ prior attributes come back, nothing moves", `operation-log-labels.ts`, `operatio
 **Test plan**: `planner_tests/attributes_tests.rs` mirroring `tag_tests.rs` (restore exact, drift kept, already back
 counted reversed, row without values never acted on, vanished, a revoked-access folder (755→000, journaled after its
 children) restores itself BEFORE its children, a granted-access folder (000→755, journaled before) restores after them,
-a Locked file's undo unlocks, chmods, and relocks); migration test; capture rule test; token round trip; FE
-`reversal-wording.test.ts` and label tests updated.
+a Locked file's undo unlocks, chmods, and relocks); `write_op_type(Attributes)` is `Attributes`; `blocks_quit` holds a
+running attributes op; migration test; capture rule test; token round trip; FE `reversal-wording.test.ts` and label
+tests updated.
 
 **Checks**: `--fast`, `svelte-tests-related`, `clippy`, `pnpm check kani`, the crates' tests by name,
 `pnpm bindings:regen` + `pnpm check bindings-fresh`.
@@ -293,15 +315,15 @@ the delete start, `#[tauri::command]` + `specta`), and the IPC wrapper. No dialo
   Argue each new public item against the cap in `DETAILS.md` § "The public surface is capped" and bump the ceiling with
   a `reason`.
 - Phases: `Scanning` (list the tree through the volume, descend only `EntryKind::Directory`, ask the mount boundary,
-  cancellable and pausable via `ScanPause` / `stop_or_park_*`, under the scan watchdog), then a new
-  `WriteOperationPhase::ChangingAttributes` in access order (§ "Decisions": revoking folders after their contents,
-  granting folders before, then listed). Reuse the volume delete scan's machinery where it fits rather than a new walk
-  (`cmdr_fs` `ScanSource` / `scan_walk`, `delete/volume_scan.rs`); ❌ never a hand-rolled walk. ❗ What to carry over
-  from `scan_volume_recursive`, and what NOT to: descend by `EntryKind::of(&child)`, ❌ never `is_directory` (true for a
-  link to a folder); where `backend_kind().listings_mark_links()` is false (Samba lists a link as a folder, #613) ask
-  `entry_kind` before descending; a listing row with a `..` name stops the op (`listed_path`). But the delete REFUSES
-  the whole op at a mount (`refuse_a_volume_mount_point`); here a mount is a per-folder skip (`OtherDrive`), so call
-  `is_mount_boundary` and skip, ❌ don't reuse the refusal.
+  cancellable and pausable via `ScanPause` / `stop_or_park_*`, under the scan watchdog), then
+  `WriteOperationPhase::ChangingAttributes` (milestone 2 added it) in access order (§ "Decisions": revoking folders
+  after their contents, granting folders before, then listed). Reuse the volume delete scan's machinery where it fits
+  rather than a new walk (`cmdr_fs` `ScanSource` / `scan_walk`, `delete/volume_scan.rs`); ❌ never a hand-rolled walk.
+  ❗ What to carry over from `scan_volume_recursive`, and what NOT to: descend by `EntryKind::of(&child)`, ❌ never
+  `is_directory` (true for a link to a folder); where `backend_kind().listings_mark_links()` is false (Samba lists a
+  link as a folder, #613) ask `entry_kind` before descending; a listing row with a `..` name stops the op
+  (`listed_path`). But the delete REFUSES the whole op at a mount (`refuse_a_volume_mount_point`); here a mount is a
+  per-folder skip (`OtherDrive`), so call `is_mount_boundary` and skip, ❌ don't reuse the refusal.
 - Per item: `read_attributes` → identity matches the scan's (where both have one; else skip as `Vanished`: the name now
   holds a different item) and it's not a link → `change.target(current)` → no-op ⇒ count done, no row →
   `write_attributes` → journal a `RollbackUnit` row with `before` = current and `after` = the RETURNED state, right
@@ -316,11 +338,14 @@ the delete start, `#[tauri::command]` + `specta`), and the IPC wrapper. No dialo
   `ReadOnlyVolume` (`ReadOnly`), `Link`, `OtherDrive`, `Unreadable` (a folder the scan couldn't list: its contents),
   `Vanished`, `NotFullyApplied`, `Unavailable` (a subtree on a filesystem whose model says no). The FE words "You don't
   own 3 of these" from the counts. A whole-op failure is only for a volume that left.
-- Progress: items done / total from the scan, `raised_totals` if the walk finds more; bytes are zero.
+- Progress: items done / total from the scan, `raised_totals` if the walk finds more; bytes are zero, both done and
+  total (the FE hides the byte row on `bytesTotal == 0`, and `eta.rs` falls back to the files axis). Emit through
+  `state.enrich_progress` like every other `write-progress` site so rates and ETA come for free. `files_*` counts ITEMS
+  (folders included), so the FE's `progressCountKind` says "items" for this kind (milestone 5b).
 - A start refuses up front, typed, when the model at the top-level path is `Unavailable` (the dialog never offers it,
   but an MCP call or a race can).
-- Analytics: a completion arm in `operations_host/analytics.rs` following the existing ones (no file names, counts
-  only).
+- Analytics: emit the event milestone 2's `completion_category` arm names (no file names, counts only: items changed,
+  skip tally by reason, recursive or not, backend kind).
 
 **Landmines**:
 
@@ -413,12 +438,31 @@ the English strings. **5b** owns: the command and its four places, the context m
 `TransferProgressDialog` → done/Undo flow, and the E2E spec. Each has its own commit and report; 5b reads 5a's report.
 
 **Scope**: frontend `apps/desktop/src/lib/file-operations/attributes/` (dialog, pure state model, tests, `C+D.md`), an
-IPC read command (`read_attributes` for the selection: model + per-item state + owner/group from the listing), the
-command (`file.changeAttributes`: registry in `sources/file-list.ts`, handler in `routes/(main)/command-handlers/`,
-`cmdr-menu` `ids.rs` + `bar.rs` File menu after Multi-rename, `shortcuts/menu-commands.ts`), the context menu row in
-`crates/cmdr-menu/src/context/file.rs` gated by a new `PaneFacts::can_change_attributes`, the palette (automatic via
-registry), `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and English strings in a new
-`messages/en/attributes.json` (or `fileOperations.json`; follow `docs/guides/i18n.md` for adding an area).
+IPC read command (below), the command (`file.changeAttributes`: id in `command-ids.ts`, registry in
+`sources/file-list.ts`, handler in `routes/(main)/command-handlers/`, `cmdr-menu` `ids.rs` + `bar.rs` File menu after
+Multi-rename, `shortcuts/menu-commands.ts`, the three `commands/__snapshots__/default-keymap.*.txt`,
+`settings/sections/keyboard-shortcuts-grouping.ts`, `demo/coverage.ts` + `demo/browser-shortcuts.ts` if the demo's
+coverage test asks, and a line in `docs/notes/windows-port/keymap-decisions.md` for the new off-Mac pick), the context
+menu row in `crates/cmdr-menu/src/context/file.rs` gated by a new `PaneFacts::can_change_attributes`, the palette
+(automatic via registry), `SOFT_DIALOG_REGISTRY` (`whileOpen: BLOCKS_OPERATIONS`, like `multi-rename`), the dialog
+gallery row and fixtures (`dialog-gallery/gallery-registry.ts`), and English strings in a new
+`apps/desktop/src/lib/intl/messages/en/attributes.json` (or `fileOperations.json`; `docs/guides/i18n.md` § "Add or
+change a user-facing string").
+
+- **The read command** (`get_attributes_summary`, 5a): Rust reads and AGGREGATES; the FE gets a summary, never per-item
+  states. Input: the pane's volume, folder, and selection as `PaneSelection` (a ⌘A over 200,000 rows is "a range except
+  these"; ❌ never expanded in the FE or over IPC). Output: the model (`Available` / `Unavailable` + reason; where the
+  top-level items' models differ, the intersection, with a count of items it leaves out), per bit `on | off | mixed` for
+  mode, flags, and DOS, owner / group (one value or mixed), counts of files, folders, and links, `any_has_acl`,
+  `any_system_locked`, and whether any top-level item is a home folder or `/` (for the caution line). Top-level items
+  only (lstat each, no recursion: the recursive part's state shows nowhere until the op runs). `async` with
+  `blocking_with_timeout` (`src-tauri/CLAUDE.md`: an SFTP or NFS stat can hang), cancellable when the dialog closes, and
+  the dialog shows a spinner row until it lands.
+- **`PaneFacts::can_change_attributes` has five hops**, mirror `can_tag` through all of them: the FE's
+  `PaneContextMenuFacts` (`file-explorer/pane/input/pane-pointer.ts`, from the volume's `canChangeAttributes` the way
+  `rowCanHoldTags` comes from `pane/volume/volume-capabilities.ts`; `search/search-hit-menu.ts`'s constant facts:
+  `false` for v1, the dialog reads one pane's selection), `src-tauri/src/commands/menu.rs` (two sites),
+  `src-tauri/src/menu/context_menu_facts.rs`, then `cmdr-menu`.
 
 **Intentions**:
 
@@ -429,19 +473,52 @@ registry), `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and Engl
     digit (`7–5`) and the symbolic line a `–` per mixed bit; typing a full octal sets every bit (nothing mixed after).
     Decide the exact rendering in the state model and test it.
   - macOS flags: Locked and Hidden checkboxes, tri-state.
-  - DOS: Read-only, Hidden, System, Archive, tri-state; Read-only disabled for folders with a reason.
+  - DOS: Read-only, Hidden, System, Archive, tri-state. Read-only reads and applies over FILES only: disabled with a
+    reason when the selection holds only folders, and with files and folders mixed it stays enabled with a note that
+    folders keep theirs (the target rule in milestone 1 already skips them).
   - Owner and group shown read-only ("Owner: david · Group: staff", "Mixed" when they differ).
   - Folders in the selection: "Also change what's inside" + Files / Folders / Both, and "Execute only on folders and
     files that already have it" (smart X).
   - Unavailable: the command is greyed with the reason (palette, menu tooltip); opening anyway shows the reason.
 - **Only touched boxes apply**: the state model tracks each control as `untouched | on | off`; the confirm builds an
   `AttributeChange` from touched controls only. A box clicked back to its starting mixed state is untouched again.
-- **Keyboard-first**: arrows move in the grid, Space toggles (cycles on/off, and back to mixed if it started mixed),
-  digits typed while the grid has focus go to the octal field, Return confirms (default button), Escape cancels. Every
-  control has a label and the grid has row/column headers for screen readers. Read `docs/style-guide.md` and
-  `docs/design-system.md` § Dialogs before laying out; register Return in `lib/ui/DETAILS.md`'s per-dialog table.
+- **The boxes are CONTROLLED by the state model**, ❌ never `bind:checked`. Ark reports a click on an indeterminate box
+  as `checked: true` and has no way back to mixed, so the dialog passes `checked` / `indeterminate` from the model and
+  `onCheckedChange` only calls `model.cycle(control)`, ignoring the boolean. The cycle for a box that started mixed is
+  mixed → on → off → mixed; for one that started on or off, it's on ↔ off.
+- **Keyboard-first**: the 3×3 grid is one Tab stop (a composite: every box `tabindex={-1}` but the roving one, which is
+  what `Checkbox`'s `tabindex` prop is for), arrows move inside it, Space cycles. Tab reaches the octal field, the other
+  boxes, and the footer. Return confirms through the default button ("Change", `isDefault`), Escape and ⌘. cancel
+  (`ModalDialog`'s `cancelKeys`). Every control has a label and the grid has row/column headers for screen readers.
+  Typing digits into the grid to reach the octal field is optional; skip it unless it falls out cheaply (a stray digit
+  silently editing a field the person isn't looking at is worse than a Tab). Read `docs/style-guide.md` and
+  `docs/design-system.md` § "Dialogs (app)" before laying out; add the dialog to `lib/ui/DETAILS.md` § "The per-dialog
+  Return table" and pin it with a return-safety test through `test-return-safety.ts` (it changes data:
+  `DeleteDialog.return-safety.svelte.test.ts` is the model).
+- **The octal field** is a `TextInput` (one-way `value` + `oninput`): it accepts three or four octal digits, and the
+  model treats anything else (a partial `7`, an `8`, a `–` left in) as "not a full mode yet": the grid keeps its last
+  state and Change stays enabled for the boxes' delta. Spell the rules out in the model's tests.
 - On confirm: start the op (milestone 3), hand over to `TransferProgressDialog` like delete does (foreground slot rules
-  in `file-operations/CLAUDE.md`), and the done state offers Undo when anything changed and words the skip tally.
+  in `file-operations/CLAUDE.md`), and the done state offers Undo when anything changed and words the skip tally. Add
+  `'attributes'` to `TransferOperationType` (`write-operation-types.ts`), the progress dialog's host type, as sync did.
+- **Silent fall-throughs (5b)**: these take a new op type without a compile error and say the WRONG thing. Fix each and
+  pin it with a test:
+  - ICU selects whose `other` arm is TRASH: `fileOperations.transferProgress.titleActive` (`gerund`) and
+    `fileOperations.transferDialog.titleVerbOnly` / `titleWithCounts` (`verb`). Without an `attributes` arm the progress
+    title reads "Moving to trash…". Grep the catalogs for every `gerund, select`, `verb, select`, and op-type `select`
+    and add the arm.
+  - `TransferProgressDialog.svelte`'s `UNDOABLE_TYPES` set: without `'attributes'`, the done state offers no Undo.
+  - `transfer-complete-toast.ts::composeOutcome`: falls to the copy/move verb ("Copied 3 files"). Give it its own
+    sentence plus the skip tally.
+  - `progress-readout.ts::progressCountKind`: `'items'` for this kind.
+  - `file-explorer/pane/file-operations/transfer-pane-effects.ts`: `adjustSelectionAfterCancel` re-selects "all" for any
+    op but copy and compress (this one leaves the listing intact, so treat it like copy), and
+    `refreshPanesAfterTransfer` sends a non-delete to `refreshCopyOrMovePanes`, which assumes a destination. The
+    engine's `notify_mutation` already refreshes the listing, so skip the re-read for this kind.
+  - `transfer-dispatch.ts` (the start), `cancel-rollback-toast.ts`, `transfer-progress-state.svelte.ts`, and
+    `state-recovery/StateRecoveryToastContent.svelte` (an attributes op interrupted by a crash): sync's commit touched
+    each one, so check them.
+  - `ScanPhaseBody` renders `scanBytesFound` and a byte rate: check what it shows at zero bytes, and show items only.
 - A recursive change on a home folder or `/` shows a caution line ("This changes every item inside your home folder").
 - The `chmod -R 644` trap: a recursive change that clears the owner's `x` (or `r`) on FOLDERS locks the user out of
   their own tree. The state model flags it (targets include folders, and the delta turns off owner `x`/`r`), and the
@@ -460,11 +537,14 @@ registry), `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and Engl
 - `command-reachability.test.ts`: the command needs a key on all three OSes or a palette row.
 
 **Test plan**: Vitest for the state model (tri-state from a mixed selection, octal ↔ grid ↔ symbolic sync, untouched
-boxes produce no delta, specials, DOS folder rule, typing digits), component tests for the dialog (keyboard path, a11y),
-gallery coverage, menu tests in `cmdr-menu` (row present/absent by `can_change_attributes`, the `ids.rs` maps), and one
-Playwright E2E spec (local tempdir: open via the shortcut, change `g-w` on two files with different modes, confirm,
-assert modes on disk keep their differences, undo from the toast). Run the spec for real
-(`test/e2e-playwright/CLAUDE.md`); a Linux E2E run (`pnpm check desktop-svelte-e2e-linux`) if the spec runs there.
+boxes produce no delta, specials, DOS folder rule, the mixed → on → off → mixed cycle, partial and invalid octal input),
+component tests for the dialog (keyboard path incl. the roving grid, a11y, return safety), the read command's
+aggregation in Rust (mixed bits, mixed owners, intersected models), one test per silent fall-through above (progress
+title, Undo offered, toast sentence, count noun), gallery coverage, menu tests in `cmdr-menu` (row present/absent by
+`can_change_attributes`, the `ids.rs` maps), and one Playwright E2E spec (local tempdir: open via the shortcut, change
+`g-w` on two files with different modes, confirm, assert modes on disk keep their differences, undo from the toast). Run
+the spec for real (`test/e2e-playwright/CLAUDE.md`); a Linux E2E run (`pnpm check desktop-svelte-e2e-linux`) if the spec
+runs there.
 
 **Checks**: `--fast`, `svelte-tests-related`, `pnpm check desktop-svelte-check`, `clippy` (menu crate + IPC),
 `bindings:regen` + `bindings-fresh`, `desktop-svelte-dialog-gallery-coverage`, `desktop-i18n-catalogs`, the E2E spec.
