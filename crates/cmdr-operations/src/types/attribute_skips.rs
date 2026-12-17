@@ -38,7 +38,8 @@ pub struct AttributeSkips {
     /// journaled and undoable like any other.
     pub not_fully_applied: u32,
     /// Folders on a filesystem where nothing can change (a FAT stick inside the
-    /// selection), or items the volume answered it doesn't support.
+    /// selection), selected items on one (beside items that can change), or items
+    /// the volume answered it doesn't support.
     pub unavailable: u32,
     /// Items the volume refused for a reason none of the above names.
     pub other: u32,

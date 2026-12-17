@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::metadata::{AttributeModel, AttributeModelAnswer, AttributesUnavailable};
+use cmdr_fs::metadata::{AttributeModelAnswer, AttributesUnavailable};
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId};
 
@@ -99,16 +99,17 @@ impl crate::Operations {
         })
     }
 
-    /// Each source with what its filesystem lets a change touch, or the refusal for the
-    /// first where nothing can: a path a route serves (a zip, a repo's `.git`, a restic
-    /// snapshot), or one the volume answers `Unavailable` for. The dialog never offers
-    /// those; an MCP call or a race can still ask.
+    /// Each source with what its filesystem lets a change touch. A source where nothing can
+    /// change stays in the list (the walk counts it `unavailable` and leaves it as it is),
+    /// unless NO source can change: then the start refuses with the first one's reason. A
+    /// path a route serves (a zip, a repo's `.git`, a restic snapshot) refuses outright. The
+    /// dialog never offers a selection where nothing can change; an MCP call or a race can.
     async fn models_of(
         &self,
         volume: &Arc<dyn Volume>,
         volume_id: &str,
         sources: Vec<AppPathBuf>,
-    ) -> Result<Vec<(AppPathBuf, AttributeModel)>, WriteOperationError> {
+    ) -> Result<Vec<(AppPathBuf, AttributeModelAnswer)>, WriteOperationError> {
         if let Some((_, _)) = first_routed(self.host(), volume_id, &sources).await {
             let first = sources.first().map(|p| failed_path_text(p)).unwrap_or_default();
             return Err(WriteOperationError::AttributesUnavailable {
@@ -118,15 +119,18 @@ impl crate::Operations {
         }
         let mut with_models = Vec::with_capacity(sources.len());
         for source in sources {
-            match volume.attribute_model_at(&source).await {
-                AttributeModelAnswer::Available(model) => with_models.push((source, model)),
-                AttributeModelAnswer::Unavailable(reason) => {
-                    return Err(WriteOperationError::AttributesUnavailable {
-                        path: failed_path_text(&source),
-                        reason,
-                    });
-                }
-            }
+            let answer = volume.attribute_model_at(&source).await;
+            with_models.push((source, answer));
+        }
+        if with_models
+            .iter()
+            .all(|(_, answer)| matches!(answer, AttributeModelAnswer::Unavailable(_)))
+            && let Some((path, AttributeModelAnswer::Unavailable(reason))) = with_models.first()
+        {
+            return Err(WriteOperationError::AttributesUnavailable {
+                path: failed_path_text(path),
+                reason: *reason,
+            });
         }
         Ok(with_models)
     }
@@ -140,7 +144,7 @@ struct Admitted {
     state: Arc<WriteOperationState>,
     volume: Arc<dyn Volume>,
     volume_id: String,
-    sources: Vec<(AppPathBuf, AttributeModel)>,
+    sources: Vec<(AppPathBuf, AttributeModelAnswer)>,
     config: AttributesConfig,
     initiator: Initiator,
 }

@@ -7,7 +7,7 @@ attributes"); the undo is `cmdr-operation-log`'s (§ "An attributes change resto
 
 ## Files
 
-- `start.rs`: the up-front refusals (unregistered volume, a routed path, a model that says `Unavailable`) and the
+- `start.rs`: the up-front refusals (unregistered volume, a routed path, a selection where NO item can change) and the
   managed lifecycle. `scan.rs`: the Scanning phase. `walk.rs`: the access-ordered write, journal, notify, progress.
   `skips.rs`: a refusal's typed skip. `summary.rs`: the dialog's read of the selection before anything changes.
 

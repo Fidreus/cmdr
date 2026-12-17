@@ -7,7 +7,7 @@
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::metadata::{AttributeModel, AttributeModelAnswer};
+use cmdr_fs::metadata::AttributeModelAnswer;
 use cmdr_fs::volume::{EntryKind, VolumeError};
 
 use super::skips::{Skip, Verdict, verdict_for};
@@ -15,12 +15,17 @@ use super::walk::{Listing, Node, Stop, Walker};
 use crate::transfer::volume::{PathRole, failed_path_text, listed_path, map_volume_error};
 
 impl Walker<'_> {
-    /// Reads each top-level source (a link is skipped) and lists every folder the change
-    /// reaches inside, breadth first. Returns the sources' nodes, in the caller's order.
-    pub(super) async fn scan(&mut self, sources: &[(AppPathBuf, AttributeModel)]) -> Result<Vec<usize>, Stop> {
+    /// Reads each top-level source (a link is skipped, and so is one on a filesystem where
+    /// nothing can change, unread) and lists every folder the change reaches inside,
+    /// breadth first. Returns the sources' nodes, in the caller's order.
+    pub(super) async fn scan(&mut self, sources: &[(AppPathBuf, AttributeModelAnswer)]) -> Result<Vec<usize>, Stop> {
         let mut roots = Vec::with_capacity(sources.len());
-        for (source, model) in sources {
+        for (source, answer) in sources {
             self.stop_or_park().await?;
+            let AttributeModelAnswer::Available(model) = answer else {
+                self.count_skip(Skip::Unavailable);
+                continue;
+            };
             let state = match self.volume.read_attributes(source).await {
                 Ok(state) => state,
                 Err(error) => {

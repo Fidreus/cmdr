@@ -12,8 +12,12 @@ like `start_sync`: it refuses before anything is queued, with the typed error th
 - An unregistered volume: `unregistered_volume_error`, as every start.
 - A path a route serves (a zip, a repo's `.git`, a restic snapshot):
   `AttributesUnavailable { reason: NotSupportedHere }`.
-- Any source whose `Volume::attribute_model_at` answers `Unavailable(reason)`: `AttributesUnavailable` with that reason.
-  The dialog never offers such an item; an MCP call or a race can still ask.
+- A selection where EVERY source's `Volume::attribute_model_at` answers `Unavailable(reason)`: `AttributesUnavailable`
+  with the first one's reason. The dialog never offers one; an MCP call or a race can still ask.
+
+**Decision/Why: an unavailable item beside others is a counted skip, not a refusal.** The dialog offers the intersection
+of what the items take and counts the rest as left out ("those stay as they are"), so the start must run that selection:
+the scan counts each such source `unavailable`, unread, and the others change.
 
 Each source keeps the model it was asked with; the change is `restricted_to` it per item, so a class the filesystem
 doesn't keep never reaches the write. Sources go through `wire_paths::distinct_sources` first. Then the op is
@@ -119,8 +123,8 @@ once (16, capped by `max_concurrent_ops`), each `read_attributes` (a link is cou
   `can_change_mode` also needs an item with a mode (an SMB share has none).
 - Left out: an item whose own model is `Unavailable` is counted `left_out` while others can change; with nothing else
   counted, its reason becomes the whole answer's `unavailable`. A backend with no attributes at all and a path a route
-  serves answer `NotSupportedHere` without a read per item. ❗ The start still refuses a selection holding an
-  unavailable item (`models_of`); the dialog's opener sends only what can change or relies on that refusal.
+  serves answer `NotSupportedHere` without a read per item. The start counts such an item `unavailable` and changes the
+  rest (§ "The start").
 - `home_folder`: the start guards' own rule (`home_folder.rs`), for the dialog's caution before a recursive change.
 - A cancel (the dialog closed) or an unregistered volume answers `None`; the app wraps the call in a 30 s deadline and
   cancels the token once it answers, so a detached read stops too.
