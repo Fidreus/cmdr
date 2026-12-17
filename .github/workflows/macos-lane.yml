@@ -13,8 +13,8 @@ name: macOS lane
 # extension compiles inside `lane` on the M1 (seconds, warm) and in a parallel job of its own when
 # hosted (a minute of cold `swiftc` that would otherwise lengthen the lane), and `marker` saves the
 # lane marker once both passed. One exception: the nightly's third attempt, after GitHub twice gave
-# a hosted job no runner, runs both jobs on the M1 (`m1-fallback`; `docs/tooling/ci.md` § Nightly
-# full run).
+# a hosted job no runner, runs both jobs on the M1 while it's online (`m1-fallback`;
+# `docs/tooling/ci.md` § Nightly full run).
 on:
   workflow_call:
     inputs:
@@ -58,15 +58,24 @@ jobs:
   # its timeout three times in about 30 runs (2026-12-01, and twice on 2026-12-10: nightly run
   # 48597850360, release CI run 48629847554), stopping `release-finish.sh`. It normally takes
   # 1–2 min, so 5 min makes such a hang on the nightly fail fast.
-  # On the nightly's M1 fallback (`m1-fallback`) it runs on the M1 too: when only this job lost its
-  # hosted runner, the re-run that falls back re-runs this job alone, and `lane` keeps its result.
+  # On the nightly's M1 fallback (`m1-fallback`) it runs on the M1 too, as its own job, so it
+  # compiles the extension whether or not GitHub's re-run repeats `lane` beside it. 10 min there:
+  # a loaded M1 (four busy slots at nice 10) can stretch the build of the check tool.
   finder-extension:
     name: Finder extension
     if: inputs.compile-finder-extension && !inputs.release-gate && (!inputs.self-hosted || inputs.m1-fallback)
     runs-on: ${{ fromJSON(inputs.runs-on) }}
-    timeout-minutes: 5
+    timeout-minutes: ${{ inputs.self-hosted && 10 || 5 }}
 
     steps:
+      # Which attempt runs where, so a nightly's retry shows it reached the runner it picked.
+      - name: Say where this attempt runs
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+          SELF_HOSTED: ${{ inputs.self-hosted }}
+          M1_FALLBACK: ${{ inputs.m1-fallback }}
+        run: echo "Run attempt $ATTEMPT on runner $RUNNER_NAME (self-hosted=$SELF_HOSTED, m1-fallback=$M1_FALLBACK)."
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -107,6 +116,14 @@ jobs:
     timeout-minutes: ${{ inputs.self-hosted && 60 || 120 }}
 
     steps:
+      # Which attempt runs where, so a nightly's retry shows it reached the runner it picked.
+      - name: Say where this attempt runs
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+          SELF_HOSTED: ${{ inputs.self-hosted }}
+          M1_FALLBACK: ${{ inputs.m1-fallback }}
+        run: echo "Run attempt $ATTEMPT on runner $RUNNER_NAME (self-hosted=$SELF_HOSTED, m1-fallback=$M1_FALLBACK)."
+
       # Two commits, for the Rust test scope below (see `rust-lane.yml`).
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

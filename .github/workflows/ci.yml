@@ -950,8 +950,8 @@ jobs:
       # a dispatch, or a pull request whose head is in this repo and whose author isn't a bot.
       # Hosted too, on purpose: a full run (the release gate's `run_all` and the nightly). The M1
       # runs macOS 27, so these runs are our only macOS 26 coverage, and a release is tested on the
-      # release builder's own image and SDK (a nightly's third attempt falls back to the M1 in
-      # `desktop-rust-macos` itself). A missing token (a fork's run gets no secrets, and the secret
+      # release builder's own image and SDK (a nightly's third attempt may fall back to the M1:
+      # `macos-nightly-runner`). A missing token (a fork's run gets no secrets, and the secret
       # may not exist yet) and any failed lookup go hosted, so the worst case is the old behavior.
       # Listing a repo's runners needs
       # Administration: read, which `GITHUB_TOKEN` can't have, hence the fine-grained
@@ -1064,17 +1064,16 @@ jobs:
   # gate's `run_all`) keep a group of their own (the run ID), so this never cancels them.
   #
   # The runner comes from `changes` (`macos-runner` step): an idle slot on David's M1 for a
-  # trusted run, else hosted `macos-26`. One exception, read here because a re-run keeps
-  # `changes`' outputs: the nightly's third attempt or later takes the M1. `ci-upkeep.yml`'s
-  # `retry-lost-nightly-macos` re-runs a nightly whose only failure was a hosted macOS job GitHub
-  # never gave a runner, once more hosted (attempt 2), then on the M1 (attempt 3), so a third
-  # attempt you start by hand goes to the M1 too. `docs/tooling/ci.md` § Nightly full run.
+  # trusted run, else hosted `macos-26`. On the nightly, `macos-nightly-runner` picks it instead
+  # (hosted, or the M1 on a third attempt), which is why the `if:` reads `changes`' result itself:
+  # that job skips on every other event.
   desktop-rust-macos:
     name: Desktop (Rust, macOS)
-    needs: changes
+    needs: [changes, macos-nightly-runner]
     if: >-
-      needs.changes.outputs.full == 'true' || (needs.changes.outputs.rust-macos == 'true' &&
-      !fromJSON(needs.changes.outputs.lanes)['desktop-rust-macos'].verified)
+      !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.full == 'true' ||
+      (needs.changes.outputs.rust-macos == 'true' &&
+      !fromJSON(needs.changes.outputs.lanes)['desktop-rust-macos'].verified))
     concurrency:
       group: macos-lane-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.run_id }}
       cancel-in-progress: false
@@ -1084,13 +1083,61 @@ jobs:
         ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.finder-extension == 'true' }}
       release-gate: ${{ needs.changes.outputs.release-gate == 'true' }}
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-rust-macos'].key }}
-      runs-on:
-        ${{ github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3 && '["self-hosted","cmdr-m1"]' ||
-        needs.changes.outputs.macos-runs-on }}
+      runs-on: ${{ needs.macos-nightly-runner.outputs.runs-on || needs.changes.outputs.macos-runs-on }}
       self-hosted:
-        ${{ (github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3) ||
-        needs.changes.outputs.macos-self-hosted == 'true' }}
-      m1-fallback: ${{ github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3 }}
+        ${{ needs.macos-nightly-runner.outputs.self-hosted == 'true' || needs.changes.outputs.macos-self-hosted ==
+        'true' }}
+      m1-fallback: ${{ needs.macos-nightly-runner.outputs.self-hosted == 'true' }}
+
+  # The nightly's macOS runner, decided per attempt. A job of its own because a re-run keeps every
+  # passed job's outputs: `ci-upkeep.yml`'s `retry-lost-nightly-macos` re-runs a nightly whose
+  # only failure was a hosted macOS job GitHub never gave a runner, first with its failed jobs
+  # (attempt 2, so this job's attempt-1 answer, hosted, stands), then by re-running THIS job
+  # (attempt 3), which re-runs the macOS lane and `CI OK` after it with a fresh answer: the M1
+  # while one of its `cmdr-m1` slots is online (busy is fine; the job queues for a free one), else
+  # hosted for a third try, since a job queued for an offline M1 waits 24 h. A third attempt you
+  # start by hand asks the same. The retry finds this job by its NAME, so ❌ don't rename it
+  # without `ci-upkeep.yml`. `docs/tooling/ci.md` § A macOS job GitHub never gave a runner.
+  macos-nightly-runner:
+    name: Pick the nightly macOS runner
+    needs: changes
+    # A schedule is always a full run; `ci-coverage` wants every job gated on `changes`' outputs.
+    if: github.event_name == 'schedule' && needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+      self-hosted: ${{ steps.pick.outputs.self-hosted }}
+    steps:
+      - name: Pick hosted, or the M1 on a third attempt while it's online
+        id: pick
+        env:
+          # Listing a repo's runners needs Administration: read (`changes`' `macos-runner` step says why).
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          REPO: ${{ github.repository }}
+          ATTEMPT: ${{ github.run_attempt }}
+          # The attempt that may fall back to the M1, as `retry-lost-nightly-macos` counts them.
+          M1_ATTEMPT: '3'
+        run: |
+          pick() {
+            echo "runs-on=$1" >>"$GITHUB_OUTPUT"
+            echo "self-hosted=$2" >>"$GITHUB_OUTPUT"
+            echo "::notice::Nightly attempt $ATTEMPT: the macOS lane runs on $3. $4"
+          }
+          hosted='"macos-26"'
+          if ((ATTEMPT < M1_ATTEMPT)); then
+            pick "$hosted" false "GitHub's hosted macos-26" "Attempts before $M1_ATTEMPT stay hosted, on the release builder's image."
+          elif [[ -z "$GH_TOKEN" ]]; then
+            pick "$hosted" false "GitHub's hosted macos-26" "No RUNNER_STATUS_TOKEN, so the M1's slots can't be seen; GitHub gets another try."
+          elif ! online=$(gh api "repos/$REPO/actions/runners?per_page=100" --jq \
+            '[.runners[] | select(.status == "online" and any(.labels[]; .name == "cmdr-m1"))] | length'); then
+            echo "::warning::Couldn't list the self-hosted runners."
+            pick "$hosted" false "GitHub's hosted macos-26" "The runner lookup failed; GitHub gets another try."
+          elif ((online > 0)); then
+            pick '["self-hosted","cmdr-m1"]' true "David's M1 (cmdr-m1)" "$online of its slots are online; the job takes the first free one."
+          else
+            pick "$hosted" false "GitHub's hosted macos-26" "No M1 slot is online (asleep or offline), so GitHub gets a third try."
+          fi
 
   # Windows: the whole workspace's clippy on native `windows-latest` (MSVC), so code under
   # `cfg(windows)` can't land uncompiled. Every other lane builds for Linux or macOS, so a
@@ -1367,6 +1414,7 @@ jobs:
       [
         changes,
         full-run,
+        macos-nightly-runner,
         desktop-rust,
         desktop-rust-fixtures,
         desktop-rust-macos,

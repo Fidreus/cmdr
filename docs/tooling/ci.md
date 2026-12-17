@@ -540,15 +540,21 @@ code (runs 49347054743, 50009894893, and the nightlies of 2026-12-01, 12-09, and
   failed test; never the annotation's words. Verified against the real jobs of five nightlies (2026-12-17): it re-runs
   50009894893 and 49347054743 and leaves 49653943359 (a real 90-min timeout beside the lost job), 48328650696 (a website
   failure beside it), and 44891348774 alone.
-- **Hosted once more, then the M1.** It re-runs the run's failed jobs (attempt 2, hosted, since a re-run keeps
-  `changes`' `macos-runs-on`), waits for it, and if attempt 2 again lost only macOS runners, re-runs them as attempt 3.
-  `ci.yml`'s `desktop-rust-macos` sends a nightly's third attempt or later to the M1 (`github.run_attempt`, read in the
-  job's `with:` because a re-run keeps `changes`' outputs), with `macos-lane.yml`'s `m1-fallback` input: the Finder
-  extension then compiles in its own job on the M1, so a re-run of that job alone (when `lane` passed) still compiles
-  it. A third attempt David starts by hand goes to the M1 too.
+- **Hosted once more, then the M1 if it's online.** On a nightly, `ci.yml`'s `macos-nightly-runner` job picks the macOS
+  lane's runner per attempt (a job of its own, since a re-run keeps every passed job's outputs). Attempt 2 re-runs the
+  failed jobs, so that job's attempt-1 answer (hosted) stands. If attempt 2 again lost only macOS runners, attempt 3
+  re-runs `macos-nightly-runner` by job id, which re-runs the macOS lane and `CI OK` after it with a fresh answer: the
+  M1 while any `cmdr-m1` slot is online (busy is fine, it queues for a free one; `RUNNER_STATUS_TOKEN`, as `changes`
+  reads it), else hosted for a third try, because a job queued for an offline M1 waits 24 h with the run "in progress"
+  and ci-health silent. A missing token or a failed lookup goes hosted too. The answer is a `::notice::` on that job,
+  and each macOS job's first step logs the attempt, `$RUNNER_NAME`, and its inputs, so a lost-runner night shows where
+  each attempt ran. A third attempt David starts by hand asks the same. On the M1, `macos-lane.yml`'s `m1-fallback`
+  input compiles the Finder extension in its own job (10-min timeout there, 5 hosted), whether or not GitHub's re-run
+  repeats `lane` beside it.
 - **The M1 is fine for a full run.** Its 60-min timeout covers an unscoped suite (every `main` push already runs one
-  there), it queues for a free slot behind land runs, and it skips only module cycles (the Linux lane measures them).
-  The price is one night without macOS 26 coverage, only when GitHub had no runner twice.
+  there), it queues for a free slot behind land runs (the timeout starts when a slot picks it up), and it skips only
+  module cycles (the Linux lane measures them). The price is one night without macOS 26 coverage, only when GitHub had
+  no runner twice.
 - **One job drives every attempt.** It waits for attempt 2 itself (180-min timeout): a re-run its `GITHUB_TOKEN` starts
   may not fire another `workflow_run`, so its `if:` takes attempt 1 only. A re-run is the same run, so `CI OK` and the
   runs API carry the final attempt's verdict, and ci-health holds a red nightly for its first 15 min while a retry may
@@ -728,8 +734,8 @@ tests 154 s, module cycles 174 s). Hosted, the same lane took 29–50 min, media
 - **Always hosted, on purpose**: a full run (the release gate's `run_all`, the nightly). The M1 runs macOS 27, so these
   runs are our only macOS 26 coverage, and a release is gated on the release builder's own image and SDK. A test that
   depends on the OS version can pass on one and fail on the other; the nightly and the release gate catch the hosted
-  side. One exception: a nightly whose hosted macOS job GitHub twice gave no runner falls back to the M1 (§ Nightly full
-  run).
+  side. One exception: a nightly whose hosted macOS job GitHub twice gave no runner falls back to the M1 while it's
+  online (§ Nightly full run).
 - **Xcode**: the box has full Xcode (selected, license accepted, first launch done), which the Finder extension's x86_64
   slice needs (§ macOS lane). The `ci_runner` role fails its play if `ci-runner` can't use it (verified as `ci-runner`,
   Xcode 27.2, both slices built, 2026-11-05).

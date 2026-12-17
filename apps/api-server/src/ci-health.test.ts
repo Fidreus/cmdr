@@ -199,6 +199,38 @@ describe('handleCiHealth', () => {
     expect(opsEvents()[0].message).toMatch(/^CI on main \(push\) went red on main/)
   })
 
+  it('names a job its timeout cancelled among the failed ones, since GitHub concludes a timed-out job `cancelled`', async () => {
+    fakeGitHub({ runs: healthy() })
+    await handleCiHealth(env(), NOW)
+
+    const red = run('failure', { event: 'schedule', created_at: hoursAgo(9) })
+    fakeGitHub({
+      runs: healthy({ 'ci.yml:schedule': [red] }),
+      jobs: {
+        [red.id]: [
+          {
+            name: 'Desktop (Rust, macOS) / Clippy, rustdoc, tests, module cycles',
+            conclusion: 'cancelled',
+            labels: ['macos-26'],
+            completed_at: null,
+          },
+          {
+            name: 'Desktop (Rust, macOS) / Lane marker',
+            conclusion: 'skipped',
+            labels: ['ubuntu-latest'],
+            completed_at: null,
+          },
+          { name: 'CI OK', conclusion: 'failure', labels: ['ubuntu-latest'], completed_at: null },
+        ],
+      },
+    })
+    await handleCiHealth(env(), NOW)
+
+    expect(opsEvents()[0].message).toContain(
+      'Failed: Desktop (Rust, macOS) / Clippy, rustdoc, tests, module cycles, CI OK.',
+    )
+  })
+
   it('stays quiet while a red stays red, then says when it is back to green', async () => {
     fakeGitHub({ runs: healthy({ 'ci.yml:push': [run('failure')] }) })
     await handleCiHealth(env(), NOW)

@@ -130,11 +130,23 @@ async function swapState(db: D1Database, signal: string, state: string, now: Dat
   return previous?.state ?? null
 }
 
+/**
+ * A red run's job conclusions that count as failed. Unlike a run, a job its `timeout-minutes` stops
+ * concludes `cancelled` (the macOS lane on nightly 49653943359), and in a red run that is the job to
+ * name, so `cancelled` counts here.
+ */
+const FAILED_JOB: Readonly<Partial<Record<string, true>>> = {
+  failure: true,
+  timed_out: true,
+  startup_failure: true,
+  cancelled: true,
+}
+
 /** The names of a red run's failed jobs, or an empty list when they can't be read (the alert goes out regardless). */
 async function failedJobs(env: Bindings, repo: string, runId: number): Promise<string[]> {
   try {
     const jobs = await listRunJobs(env, repo, runId)
-    return jobs.filter((job) => job.conclusion !== null && VERDICTS[job.conclusion] === 'red').map((job) => job.name)
+    return jobs.filter((job) => job.conclusion !== null && FAILED_JOB[job.conclusion]).map((job) => job.name)
   } catch {
     return []
   }
