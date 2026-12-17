@@ -16,7 +16,7 @@ import type { AttributesSummaryAnswer } from '#lib/tauri-commands/index.js'
 
 const mocks = vi.hoisted(() => ({
   pressed: null as PressedRead<unknown> | null,
-  rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 } as PressedRows,
+  rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 },
   options: null as PressOptions | null,
   getAttributesSummary: vi.fn(),
 }))
