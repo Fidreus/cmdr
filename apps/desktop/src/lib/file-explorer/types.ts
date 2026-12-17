@@ -331,6 +331,8 @@ export interface VolumeBackendCapabilities {
   hasOsMountFallback: boolean
   /** Finder tags can be stored here: the backend stores extended attributes. */
   canStoreXattrs: boolean
+  /** "Change attributes" can run here: the backend can change modes, flags, or DOS attributes. */
+  canChangeAttributes: boolean
 }
 
 /**

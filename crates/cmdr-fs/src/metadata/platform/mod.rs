@@ -63,6 +63,11 @@ const _: bool = CREATED_SETTABLE;
 const _: MetadataCaps = LOCAL_DISK_CAPS;
 const _: fn(StagedItem<'_>, Option<SystemTime>, StagedTimes) -> std::io::Result<()> = set_dates;
 const _: fn(&std::io::Error) -> bool = imp::is_unsupported;
+#[cfg(cmdr_host)]
+const _: fn(&Path) -> std::io::Result<super::AttributeState> = read_attributes;
+#[cfg(cmdr_host)]
+const _: fn(&Path, &super::AttributeState) -> Result<super::AttributeState, super::AttributeWriteError> =
+    write_attributes;
 
 /// An ACL as the helper carries it: opaque entries, read and written whole.
 pub use imp::Acl;
@@ -124,6 +129,15 @@ pub(super) use imp::write_mode_staged;
 pub(super) use imp::write_xattrs;
 /// The xattrs a copy carries off the item at `path` itself, never following a link.
 pub(super) use imp::xattrs_at;
+
+/// "Change attributes" on the host: what `path` itself wears (an `lstat`; a link answers as
+/// the link). The browser build has no host, so no arm.
+#[cfg(cmdr_host)]
+pub(super) use imp::read_attributes;
+/// "Change attributes" on the host: lands a target's classes this OS writes on `path`,
+/// through `local_attributes.rs`'s guards and `attribute_steps.rs`'s order.
+#[cfg(cmdr_host)]
+pub(super) use imp::write_attributes;
 
 /// macOS: the most of a fork one streamed chunk held, for the cells that bound it.
 #[cfg(all(test, target_os = "macos"))]

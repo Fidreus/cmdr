@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
+pub use attributes::AttributeWriteLie;
 pub use device::InMemoryContent;
 use device::{Bandwidth, Yielder};
 use keys::{join_tail, listed_row, row_text, shown, slash};
@@ -31,6 +32,7 @@ pub use random_reader::RandomReaderLog;
 use std::sync::atomic::{AtomicU64, Ordering};
 pub use subtree_totals::{HeldAt, SubtreeTotals};
 
+mod attributes;
 mod carry_on;
 mod device;
 mod imports;
@@ -65,6 +67,8 @@ struct InMemoryEntry {
     /// `Some` for a symlink: what [`Volume::read_link_target`] answers, stored
     /// as given.
     link_target: Option<PathBuf>,
+    /// The DOS attributes it wears (`Volume::read_attributes`).
+    dos: crate::metadata::DosAttributes,
 }
 
 impl InMemoryEntry {
@@ -78,6 +82,7 @@ impl InMemoryEntry {
             extra: CarriedMetadata::default(),
             node: NEXT_NODE.fetch_add(1, Ordering::Relaxed),
             link_target: None,
+            dos: crate::metadata::DosAttributes::NONE,
         }
     }
 
@@ -222,6 +227,8 @@ pub struct InMemoryVolume {
     renames_by_copy: bool,
     /// The server knobs' answers, all off by default (`in_memory/server.rs`).
     server: server::ServerAnswers,
+    /// The "Change attributes" knobs, all off by default (`in_memory/attributes.rs`).
+    attributes: attributes::AttributeAnswers,
     /// What [`Volume::can_hold_links`] reports, and whether
     /// [`Volume::create_symlink`] makes one. Default `false`, a store with no
     /// links. Set via [`Self::with_links`].
@@ -322,6 +329,7 @@ impl InMemoryVolume {
             cut_off_writes_land_late: false,
             renames_by_copy: false,
             server: server::ServerAnswers::default(),
+            attributes: attributes::AttributeAnswers::default(),
             holds_links: false,
             refuses_links: false,
             delete_batches: std::sync::Mutex::new(Vec::new()),

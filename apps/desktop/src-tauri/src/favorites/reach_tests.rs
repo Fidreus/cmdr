@@ -53,6 +53,7 @@ fn registered(row: LocationInfo) -> LocationInfo {
             renames_can_copy: false,
             has_os_mount_fallback: false,
             can_store_xattrs: true,
+            can_change_attributes: true,
         }),
         ..row
     }

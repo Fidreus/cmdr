@@ -3,12 +3,13 @@
 //! The struct, the rename primitive, and the query/mutation half of
 //! `impl Volume` live here. The concerns big enough to read on their own sit
 //! beside it, the way the MTP backend splits: `scan` (the copy-scan family),
-//! `links`, and `xattrs`. Byte movement in and out of a file is `crate::streams`,
-//! and a landed item's metadata `crate::item_metadata`, both shared with the
-//! Windows sibling. A trait impl can't span
+//! `links`, `xattrs`, and `attributes` (what "Change attributes" offers on a path).
+//! Byte movement in and out of a file is `crate::streams`, and a landed item's metadata
+//! `crate::item_metadata`, both shared with the Windows sibling. A trait impl can't span
 //! files, so those methods stay here as one-line delegations to the bodies over
 //! there.
 
+mod attributes;
 mod links;
 mod scan;
 mod xattrs;
@@ -26,7 +27,10 @@ use cmdr_fs::entry::FileEntry;
 #[cfg(feature = "playwright-e2e")]
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, MetadataCaps, MetadataClasses, MetadataReport, Unblock};
+use cmdr_fs::metadata::{
+    AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
+    MetadataReport, Unblock,
+};
 use cmdr_fs::volume::MountClass;
 use cmdr_fs::volume::Presence;
 use cmdr_fs::volume::host::VolumeHost;
@@ -547,6 +551,37 @@ impl Volume for LocalPosixVolume {
         name: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { xattrs::remove(self.os_path(path)?, name.to_string()).await })
+    }
+
+    /// Per path, from the filesystem under it (`crate::attributes`): an exFAT stick or an
+    /// smbfs mount under the root offers nothing.
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
+
+    fn attribute_model_at<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        Box::pin(crate::attributes::model_on_pool(
+            self.os_path(path),
+            attributes::model_at,
+        ))
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(crate::attributes::read_on_pool(self.os_path(path)))
+    }
+
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(crate::attributes::write_on_pool(self.os_path(path), *target))
     }
 
     fn get_metadata<'a>(

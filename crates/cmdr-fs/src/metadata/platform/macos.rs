@@ -1,17 +1,22 @@
 //! macOS: BSD user flags (`st_flags`, `lchflags`), ACLs read and written without following a
 //! link, birth dates (`setattrlist` by path, `FileTimesExt` by fd), and the removal blockers
-//! those flags and ACLs make.
+//! those flags and ACLs make; and "Change attributes"'s read and write of the mode and the
+//! flags, never through a link.
 
 use std::ffi::OsString;
 use std::fs::{File, Metadata};
 use std::path::Path;
 use std::time::SystemTime;
 
+use super::super::attribute_steps::AttributeSyscalls;
+use super::super::local_attributes::{Writable, kind_of, refused_read, unsupported, write_through};
 use super::super::{
-    ClassOutcome, LandedMetadata, MetadataCaps, MetadataClasses, RemovalLock, StagedItem, StagedTimes, Unblock,
-    UserFlags, Xattr,
+    AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, LandedMetadata, MODE_BITS, MetadataCaps,
+    MetadataClasses, RemovalLock, StagedItem, StagedTimes, Unblock, UserFlags, Xattr,
 };
+use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
+use crate::volume::EntryKind;
 
 pub use super::unix::Acl;
 pub(crate) use super::unix::{
@@ -318,6 +323,35 @@ pub(crate) fn add_flags(path: &Path, flags: UserFlags) -> ClassOutcome {
     }
 }
 
+/// Sets `path`'s own four user flags ([`UserFlags`]) to exactly `flags`, never through a link,
+/// keeping every other `st_flags` bit as it reads. ❗ Never the bare `to_bsd()` word: the rest
+/// holds `UF_COMPRESSED` (a decmpfs file without it reads as empty), `UF_TRACKED`,
+/// `UF_DATAVAULT`, and the `SF_*` bits, which only a read-modify-write keeps.
+fn set_user_flags(path: &Path, flags: UserFlags) -> std::io::Result<()> {
+    let managed = (UserFlags::HIDDEN | UserFlags::LOCKED | UserFlags::APPEND_ONLY | UserFlags::NO_DUMP).to_bsd();
+    let raw = read_raw(path)?;
+    write_raw(path, (raw & !managed) | flags.to_bsd())
+}
+
+/// Whether a raw `st_flags` word holds a system flag only root clears (`schg`, `sappnd`).
+fn wears_system_lock(raw: u32) -> bool {
+    raw & (libc::SF_IMMUTABLE | libc::SF_APPEND) != 0
+}
+
+/// `chmod` of `path` itself, never through a link: `fchmodat` with `AT_SYMLINK_NOFOLLOW`.
+fn set_mode_nofollow(path: &Path, mode: u32) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt as _;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+    let mode = libc::mode_t::try_from(mode).map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+    // SAFETY: `c_path` is a NUL-terminated path that outlives the call, which only reads it.
+    if unsafe { libc::fchmodat(libc::AT_FDCWD, c_path.as_ptr(), mode, libc::AT_SYMLINK_NOFOLLOW) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
 pub(crate) fn read_acl(path: &Path) -> Option<Acl> {
     match exacl::getfacl(path, exacl::AclOption::SYMLINK_ACL) {
         Ok(entries) if !entries.is_empty() => Some(Acl(entries)),
@@ -608,4 +642,61 @@ fn timespec(time: SystemTime) -> std::io::Result<libc::timespec> {
         tv_sec: secs,
         tv_nsec: i64::from(nanos),
     })
+}
+
+/// What `path` itself wears for "Change attributes": the mode, the four user flags, the
+/// system lock, and whether it has an ACL (an `lstat`, plus an ACL read on anything but a
+/// link).
+pub(crate) fn read_attributes(path: &Path) -> std::io::Result<AttributeState> {
+    Ok(attributes_of(path, &std::fs::symlink_metadata(path)?))
+}
+
+fn attributes_of(path: &Path, meta: &Metadata) -> AttributeState {
+    use std::os::macos::fs::MetadataExt as _;
+    use std::os::unix::fs::PermissionsExt as _;
+    let kind = kind_of(meta);
+    let raw = meta.st_flags();
+    AttributeState {
+        mode: Some(meta.permissions().mode() & MODE_BITS),
+        flags: UserFlags::from_bsd(raw),
+        dos: DosAttributes::NONE,
+        kind,
+        has_acl: kind != EntryKind::Symlink && read_acl(path).is_some(),
+        system_locked: wears_system_lock(raw),
+        identity: FileId::of(meta),
+    }
+}
+
+/// The mode with `fchmodat(…, AT_SYMLINK_NOFOLLOW)` and the flags with `lchflags`, by path:
+/// macOS has no `O_PATH`, so the guards read an `lstat` just before.
+pub(crate) fn write_attributes(path: &Path, target: &AttributeState) -> Result<AttributeState, AttributeWriteError> {
+    let current = read_attributes(path).map_err(|e| refused_read(&e, path))?;
+    let writable = Writable {
+        mode: true,
+        flags: true,
+        dos: false,
+    };
+    write_through(path, &current, target, &writable, &mut PathSyscalls { path })
+}
+
+struct PathSyscalls<'a> {
+    path: &'a Path,
+}
+
+impl AttributeSyscalls for PathSyscalls<'_> {
+    fn set_flags(&mut self, flags: UserFlags) -> std::io::Result<()> {
+        set_user_flags(self.path, flags)
+    }
+
+    fn set_mode(&mut self, mode: u32) -> std::io::Result<()> {
+        set_mode_nofollow(self.path, mode)
+    }
+
+    fn set_dos(&mut self, _dos: DosAttributes) -> std::io::Result<()> {
+        Err(unsupported())
+    }
+
+    fn reread(&mut self) -> std::io::Result<AttributeState> {
+        read_attributes(self.path)
+    }
 }

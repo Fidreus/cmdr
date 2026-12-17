@@ -29028,6 +29028,12 @@ export type VolumeCapabilities = {
    *  ask.
    */
   canStoreXattrs: boolean
+  /**
+   *  "Change attributes" can run here, because the backend can change modes, flags, or
+   *  DOS attributes (`Volume::supports_attribute_changes`). What the command and the
+   *  context menu row ask; what one folder offers is asked per path.
+   */
+  canChangeAttributes: boolean
 }
 
 /**

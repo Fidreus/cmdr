@@ -297,6 +297,9 @@ Some notes here are load-bearing rather than historical. Those are grouped below
   class, and the leads that turned up nothing so nobody re-runs them. Keep it until its two open recommendations (a
   mount-kind answer for `LocalPosixVolume`, and measuring FSEvents on an `smbfs` mount) are settled.
 
+- `windows-port/attributes-onedrive-pin-check.md` — the hand check "Change attributes" owes on a real OneDrive: a
+  DOS-attribute write keeps a file's pin state. CI has no OneDrive, so the claim is unverified until someone runs it.
+
 **Design research behind a roadmapped feature nobody has started:**
 
 - `totalcmd-plugin-analysis.md` — the only design artifact for "Add plugins". Covers all four Total Commander plugin

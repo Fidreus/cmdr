@@ -445,6 +445,45 @@ async fn xattrs_keep_the_shared_contract() {
     conformance::assert_xattrs_keep_their_promises(&volume, &at(&volume, "plain.txt"), &at(&volume, "gone.txt")).await;
 }
 
+/// The shared "Change attributes" contract on the local disk: an exact round trip, untouched
+/// bits kept per item, a link (to a folder) refused and its target untouched, a missing path,
+/// and a target computed from another node.
+#[tokio::test]
+async fn attributes_keep_the_shared_contract() {
+    let test_dir = AppTestDir::new("attributes_contract_test");
+    let volume = volume_at(&test_dir);
+    volume.create_file(&at(&volume, "a.txt"), b"a").await.unwrap();
+    volume.create_file(&at(&volume, "b.txt"), b"b").await.unwrap();
+    volume.create_directory(&at(&volume, "real")).await.unwrap();
+    link_to_folder(test_dir.native(), "link", "real");
+    let (a, b) = (at(&volume, "a.txt"), at(&volume, "b.txt"));
+
+    conformance::attributes::assert_attributes_round_trip(&volume, &a).await;
+    conformance::attributes::assert_a_change_keeps_each_items_other_bits(&volume, &a, &b).await;
+    conformance::attributes::assert_attributes_never_follow_a_link(&volume, &at(&volume, "link"), &at(&volume, "real"))
+        .await;
+    conformance::attributes::assert_attributes_of_a_missing_path_are_not_found(&volume, &at(&volume, "gone.txt"), &a)
+        .await;
+    conformance::attributes::assert_a_write_refuses_a_different_item(&volume, &a).await;
+}
+
+/// A link to a FILE is refused too, and the file it names keeps its mode: a `chmod` that
+/// followed it would change a file outside the selection.
+#[cfg(unix)]
+#[tokio::test]
+async fn attributes_never_follow_a_link_to_a_file() {
+    let test_dir = AppTestDir::new("attributes_file_link_test");
+    let volume = volume_at(&test_dir);
+    volume.create_file(&at(&volume, "a.txt"), b"a").await.unwrap();
+    cmdr_fs::testing::symlink(test_dir.native().join("a.txt"), test_dir.native().join("link")).expect("a symlink");
+    conformance::attributes::assert_attributes_never_follow_a_link(
+        &volume,
+        &at(&volume, "link"),
+        &at(&volume, "a.txt"),
+    )
+    .await;
+}
+
 /// A link to the folder `target` at `link`, both names inside `dir`: a symlink on macOS and
 /// Linux, a junction on Windows, where a symlink needs Developer Mode or an elevated token and
 /// a junction needs no privilege. Either is the folder link a volume must treat as a leaf.

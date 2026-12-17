@@ -114,7 +114,8 @@ macro_rules! forward_volume_methods {
             rejoin_as_superseded,
             attempt_reconnect, reconnect_with_credentials, remember_sign_in, can_watch_listings,
             supports_local_fs_access, paths_are_os_visible, supports_xattrs, read_xattr_many, write_xattr,
-            remove_xattr, has_trash, listing_watch_coverage, watch_listing, listing_path, supports_export,
+            remove_xattr, supports_attribute_changes, attribute_model_at, read_attributes, write_attributes,
+            has_trash, listing_watch_coverage, watch_listing, listing_path, supports_export,
             supports_share_links, share_link, metadata_caps, supported_dates, is_writable, mount_class,
             capabilities, max_concurrent_ops, operations_are_local, extraction_is_sequential, unknown_length_files,
             open_sequential_extract, sequential_extract_order, scan_for_copy, scan_for_copy_batch,
@@ -409,6 +410,23 @@ macro_rules! forward_volume_methods {
     (@one $i:ident $w:tt, remove_xattr) => {
         $crate::forward_volume_methods!(@async $i $w, 'a, remove_xattr(path: &'a ::cmdr_fs::app_path::AppPath, name: &'a str)
             -> Result<(), ::cmdr_fs::volume::VolumeError>);
+    };
+    (@one $i:ident $w:tt, supports_attribute_changes) => {
+        $crate::forward_volume_methods!(@sync $i $w, supports_attribute_changes() -> bool);
+    };
+    (@one $i:ident $w:tt, attribute_model_at) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, attribute_model_at(path: &'a ::cmdr_fs::app_path::AppPath)
+            -> ::cmdr_fs::metadata::AttributeModelAnswer);
+    };
+    (@one $i:ident $w:tt, read_attributes) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, read_attributes(path: &'a ::cmdr_fs::app_path::AppPath)
+            -> Result<::cmdr_fs::metadata::AttributeState, ::cmdr_fs::volume::VolumeError>);
+    };
+    (@one $i:ident $w:tt, write_attributes) => {
+        $crate::forward_volume_methods!(@async $i $w, 'a, write_attributes(
+            path: &'a ::cmdr_fs::app_path::AppPath,
+            target: &'a ::cmdr_fs::metadata::AttributeState
+        ) -> Result<::cmdr_fs::metadata::AttributeState, ::cmdr_fs::metadata::AttributeWriteError>);
     };
     (@one $i:ident $w:tt, has_trash) => { $crate::forward_volume_methods!(@sync $i $w, has_trash() -> bool); };
     (@one $i:ident $w:tt, listing_watch_coverage) => {

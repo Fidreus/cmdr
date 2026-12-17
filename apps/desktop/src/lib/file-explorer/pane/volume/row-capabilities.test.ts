@@ -43,6 +43,7 @@ describe('rowCanHoldTags — the per-ROW tag gate', () => {
     renamesCanCopy: false,
     hasOsMountFallback: false,
     canStoreXattrs,
+    canChangeAttributes: false,
   })
 
   it('follows what the backend publishes, whatever the kind', () => {

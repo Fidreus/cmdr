@@ -623,6 +623,33 @@ not under the volume's root alone, since a target can leave it. The Windows volu
 purpose: Win32 resolves `..` by text before the disk sees it, junctions and directory symlinks included (ran, the
 app-path plan's review round 3).
 
+## Changing attributes
+
+Both siblings answer "Change attributes" through `attributes.rs`: three `Volume` doors on the blocking pool over
+`cmdr_fs::metadata::{read,write}_local_attributes` (the host syscalls, the step order, the link and identity guards:
+`crates/cmdr-fs/DETAILS.md` § "Changing attributes"), and what a path offers.
+
+- **Decision**: the model is one pure table over the filesystem's RAW type string and the mount's read-only flag
+  (`attributes::model_for`, every OS's table pinned on every OS by `attributes_test.rs`). **Why**:
+  `cmdr_fs::filesystem_kind::FilesystemKind` folds tmpfs, nfs, overlay, and f2fs into `Other`, and the Linux E2E
+  container's `/tmp` is on `overlay`.
+- The table: apfs and hfs offer the mode plus Locked and Hidden on macOS; ext2/3/4, btrfs, xfs, zfs, nfs, nfs4, tmpfs,
+  overlay, and f2fs offer the mode alone (Linux keeps no flag a process sets: `chattr` needs a capability). msdos, vfat,
+  and exfat fake one mode for all (`NoPermissionsOnThisFilesystem`); smbfs and cifs point at the direct connection
+  (`ThroughOsMount`); a read-only mount, and NTFS on macOS (a read-only driver), offer nothing (`ReadOnlyVolume`);
+  anything else is `UnknownFilesystem`. Windows offers the four DOS attributes on NTFS, ReFS, FAT, FAT32, and exFAT.
+- The read-only flag is `statvfs`'s `ST_RDONLY` on Unix (a mounted DMG, the sealed system volume). Windows' probe has no
+  such flag, so a read-only Windows volume offers the attributes and each write meets the refusal, a counted skip.
+- Linux without `/proc/self/fd` (a bare container) answers `NotSupportedHere`: the write goes through it, and ❌ never
+  falls back to a `chmod(path)` that follows links.
+- Pinned by `local_conformance_test.rs` (the shared contract, a link to a folder and to a file) and, on macOS,
+  `local_flags_test.rs` § `change_attributes` (a Locked file takes a chmod through the step order; a decmpfs file reads
+  the same bytes after a Hidden toggle; unmanaged `st_flags` bits survive), and on Windows `local_windows_test.rs` (a
+  bit the change doesn't name survives). A real refusal needs a file someone else owns or `schg`, which a test can't
+  make unprivileged (and the Linux Docker lane runs as root, where nothing refuses), so the refusal cells are
+  `cmdr_fs::metadata`'s `attribute_steps_tests.rs`, over a fake. ❌ Never point a test at a system file: as root, the
+  chmod lands.
+
 ## Testing
 
 - **Every OS by default.** A cell over `LocalVolume` builds its folder with `AppTestDir` and its volume with

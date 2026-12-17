@@ -34,12 +34,18 @@
 //! nothing ever needs clearing. Background and the measurements behind each
 //! rule: `DETAILS.md` § "`metadata`: what a copy keeps, and when it goes on".
 
+// The step order is the host write's; compiled for tests everywhere so its cells run on every OS.
+#[cfg(any(cmdr_host, test))]
+mod attribute_steps;
+mod attributes;
 mod blockers;
 mod caps;
 mod carried;
 mod classes;
 mod flags;
 mod items;
+#[cfg(cmdr_host)]
+mod local_attributes;
 mod local_carried;
 mod mode;
 mod platform;
@@ -47,6 +53,10 @@ mod staged;
 
 use std::path::Path;
 
+pub use attributes::{
+    AttributeChange, AttributeModel, AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError,
+    AttributesUnavailable, BitChange, DosAttributes, MODE_BITS,
+};
 pub use blockers::{
     OpenedFolder, ParentOpening, RemovalLock, RemovalRefusal, Unblock, remove_dir_clearing_blockers,
     remove_file_clearing_blockers, remove_tree_clearing_blockers,
@@ -56,6 +66,8 @@ pub use carried::CarriedMetadata;
 pub use classes::MetadataClasses;
 pub use flags::UserFlags;
 pub use items::{MARK_OF_THE_WEB_XATTR, QUARANTINE_XATTR, StagedItem, StagedTimes, Xattr, is_download_mark};
+#[cfg(cmdr_host)]
+pub use local_attributes::{read_local_attributes, write_local_attributes};
 pub use local_carried::{FORK_STREAM_THRESHOLD, LocalCarried};
 pub use mode::{default_file_mode, default_folder_mode, routed_mode};
 pub use staged::{apply_staged, apply_staged_local};

@@ -71,6 +71,7 @@ pub mod space;
 #[cfg(target_os = "macos")]
 pub mod statfs;
 
+mod attributes;
 mod copy_scan;
 mod item_metadata;
 mod platform;

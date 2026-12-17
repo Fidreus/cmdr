@@ -260,6 +260,7 @@ describe('createDeviceConnect', () => {
       renamesCanCopy: false,
       hasOsMountFallback: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     }
     setInfo({ ...phone({ kind: 'ready' }), capabilities: registered })
     expect(sub.holdsListing).toBe(false)

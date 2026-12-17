@@ -1,12 +1,19 @@
 //! Linux: POSIX ACLs through `exacl`, no user flags (`chattr`'s need `CAP_LINUX_IMMUTABLE`,
 //! and Hidden is a dot-name), no settable birth date, and nothing that blocks a removal the
-//! way macOS's Locked does.
+//! way macOS's Locked does. "Change attributes" writes the mode through an `O_PATH` descriptor
+//! (`read_attributes`, `write_attributes`).
 
 use std::ffi::OsString;
 use std::fs::{File, Metadata};
 use std::path::Path;
 
-use super::super::{ClassOutcome, MetadataCaps, MetadataClasses, RemovalLock, Unblock, UserFlags, Xattr};
+use super::super::attribute_steps::AttributeSyscalls;
+use super::super::local_attributes::{Writable, kind_of, refused_read, unsupported, write_through};
+use super::super::{
+    AttributeState, AttributeWriteError, ClassOutcome, DosAttributes, MODE_BITS, MetadataCaps, MetadataClasses,
+    RemovalLock, Unblock, UserFlags, Xattr,
+};
+use crate::file_identity::FileId;
 use crate::log_private::LogPrivate;
 
 pub use super::unix::Acl;
@@ -92,3 +99,79 @@ pub const LOCAL_DISK_CAPS: MetadataCaps = MetadataCaps {
 /// No settable birth date on Linux, and dates through `std` (`futimens`); a link's own dates
 /// would need `utimensat(AT_SYMLINK_NOFOLLOW)`.
 pub(crate) use super::std_dates::{CREATED_SETTABLE, is_unsupported, set_dates};
+
+/// What `path` itself wears for "Change attributes": the mode and the node. Linux keeps no
+/// user flag a process sets (`chattr` needs a capability) and no ACL this reads.
+pub(crate) fn read_attributes(path: &Path) -> std::io::Result<AttributeState> {
+    Ok(attributes_of(&std::fs::symlink_metadata(path)?))
+}
+
+fn attributes_of(meta: &Metadata) -> AttributeState {
+    use std::os::unix::fs::PermissionsExt as _;
+    AttributeState {
+        mode: Some(meta.permissions().mode() & MODE_BITS),
+        flags: UserFlags::NONE,
+        dos: DosAttributes::NONE,
+        kind: kind_of(meta),
+        has_acl: false,
+        system_locked: false,
+        identity: FileId::of(meta),
+    }
+}
+
+/// The mode through an `O_PATH | O_NOFOLLOW` descriptor, `chmod`ed at `/proc/self/fd/<n>`:
+/// what glibc 2.32+ does inside `fchmodat(…, AT_SYMLINK_NOFOLLOW)`, which our 2.31 floor answers
+/// `ENOTSUP` for every path. `O_PATH` asks no access (a `000` file opens), a link opens as
+/// itself, and the descriptor's `fstat` is the guards' read, so the check and the write hit one
+/// inode. No `/proc` is `NotSupported`, ❌ never a `chmod(path)` fallback, which follows a link.
+pub(crate) fn write_attributes(path: &Path, target: &AttributeState) -> Result<AttributeState, AttributeWriteError> {
+    use std::os::unix::fs::OpenOptionsExt as _;
+    // `std` adds `O_CLOEXEC`.
+    let item = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH | libc::O_NOFOLLOW)
+        .open(path)
+        .map_err(|e| refused_read(&e, path))?;
+    let current = item
+        .metadata()
+        .map(|meta| attributes_of(&meta))
+        .map_err(|e| refused_read(&e, path))?;
+    let writable = Writable {
+        mode: true,
+        flags: false,
+        dos: false,
+    };
+    write_through(path, &current, target, &writable, &mut DescriptorSyscalls { item })
+}
+
+struct DescriptorSyscalls {
+    item: File,
+}
+
+impl AttributeSyscalls for DescriptorSyscalls {
+    fn set_flags(&mut self, _flags: UserFlags) -> std::io::Result<()> {
+        Err(unsupported())
+    }
+
+    fn set_mode(&mut self, mode: u32) -> std::io::Result<()> {
+        use std::os::fd::AsRawFd as _;
+        use std::os::unix::fs::PermissionsExt as _;
+        let magic = format!("/proc/self/fd/{}", self.item.as_raw_fd());
+        std::fs::set_permissions(&magic, std::fs::Permissions::from_mode(mode)).map_err(|e| {
+            // The descriptor is open, so a missing name is a missing `/proc`.
+            if e.kind() == std::io::ErrorKind::NotFound {
+                unsupported()
+            } else {
+                e
+            }
+        })
+    }
+
+    fn set_dos(&mut self, _dos: DosAttributes) -> std::io::Result<()> {
+        Err(unsupported())
+    }
+
+    fn reread(&mut self) -> std::io::Result<AttributeState> {
+        self.item.metadata().map(|meta| attributes_of(&meta))
+    }
+}

@@ -13,7 +13,10 @@
 
 use crate::app_path::{AppPath, AppPathBuf, NotAnAppPath, PathFlavor, PathKind, RelativeAppPath};
 use crate::entry::FileEntry;
-use crate::metadata::{CarriedMetadata, MetadataClasses, MetadataReport, Unblock};
+use crate::metadata::{
+    AttributeModelAnswer, AttributeRefusal, AttributeState, AttributeWriteError, AttributesUnavailable,
+    CarriedMetadata, MetadataClasses, MetadataReport, Unblock,
+};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -1239,6 +1242,67 @@ pub trait Volume: Send + Sync {
         Box::pin(async { Err(VolumeError::NotSupported) })
     }
 
+    /// Whether a person can change attributes here at all ("Change attributes": the mode,
+    /// macOS's Locked and Hidden, the DOS attributes): a claim about the BACKEND, folded into
+    /// [`capabilities`](Self::capabilities) so the UI greys the command. What one path offers
+    /// is [`attribute_model_at`](Self::attribute_model_at)'s. Default `false`, matching the
+    /// three methods below. `crates/cmdr-fs/DETAILS.md` § "Changing attributes".
+    fn supports_attribute_changes(&self) -> bool {
+        false
+    }
+
+    /// What can change on the items at `path`. Per path, because the local root spans
+    /// filesystems (an exFAT stick keeps no modes, an smbfs mount is better reached
+    /// directly); async because the local answer is a `statfs`, which a stalled mount can
+    /// hang: ❌ never call it under a lock. Default
+    /// [`Unavailable(NotSupportedHere)`](AttributesUnavailable::NotSupportedHere).
+    fn attribute_model_at<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        let _ = path;
+        Box::pin(async { AttributeModelAnswer::Unavailable(AttributesUnavailable::NotSupportedHere) })
+    }
+
+    /// What the item at `path` itself wears, ❌ never following a link (a link answers as
+    /// the link, `kind: Symlink`). A missing path is [`VolumeError::NotFound`]. Default
+    /// `NotSupported`.
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        let _ = path;
+        Box::pin(async { Err(VolumeError::NotSupported) })
+    }
+
+    /// Lands EXACTLY `target`'s mode, flags, and DOS attributes on the item at `path` (the
+    /// classes its model covers; a class it doesn't is a `NotSupported` refusal), and
+    /// answers what the item reads afterwards, which can differ from `target` (a kernel
+    /// drops setgid on a group the owner isn't in).
+    ///
+    /// ❗ The contract:
+    /// - Never through a link: a link at `path` refuses with [`AttributeRefusal::Link`].
+    /// - When `target.identity` and the item's both say which node they are and differ, it
+    ///   refuses with [`AttributeRefusal::NotTheScannedItem`].
+    /// - A write is several steps (unlock, chmod, relock). A refused step puts back what the
+    ///   earlier ones changed; when that's refused too, the error's `resulted` holds what the
+    ///   item reads, so the caller journals it. `resulted: None` means untouched.
+    ///
+    /// Held to it by `conformance::attributes` (every implementing backend). Default
+    /// `NotSupported`, untouched.
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        let _ = (path, target);
+        Box::pin(async {
+            Err(AttributeWriteError::untouched(AttributeRefusal::Volume(
+                VolumeError::NotSupported,
+            )))
+        })
+    }
+
     /// Whether moving one of this volume's paths to the Trash can land it in a
     /// Trash the user restores from.
     ///
@@ -1442,6 +1506,7 @@ pub trait Volume: Send + Sync {
             renames_can_copy: self.renames_can_copy(),
             has_os_mount_fallback: self.backend_kind().has_os_mount_fallback(),
             can_store_xattrs: self.supports_xattrs(),
+            can_change_attributes: self.supports_attribute_changes(),
         }
     }
 
@@ -2834,7 +2899,7 @@ pub use source_version::{HttpEntityVersion, SourceVersion};
 pub use supported_dates::SupportedDates;
 // The app-path schemes live beside the translation they feed; re-exported here
 // so callers keep `volume::sftp_app_root` and friends.
-pub use in_memory::{HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
+pub use in_memory::{AttributeWriteLie, HeldAt, InMemoryContent, InMemoryVolume, RandomReaderLog, SubtreeTotals};
 pub use listing_tally::{ListingPhase, ListingProgress};
 pub use locked_container::LockedContainer;
 pub use mkdir_all::{LeadsTo, MadeDirectories, MakesDirectories};
@@ -2870,6 +2935,8 @@ mod connection_cell_test;
 mod connection_reporter_test;
 #[cfg(test)]
 mod entry_kind_test;
+#[cfg(test)]
+mod in_memory_attributes_test;
 #[cfg(test)]
 mod in_memory_dates_test;
 #[cfg(test)]

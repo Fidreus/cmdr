@@ -23,6 +23,7 @@ use super::{
     WriteMode,
 };
 
+pub mod attributes;
 mod directory_creation;
 mod forced_rename;
 mod link_delete;

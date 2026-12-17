@@ -43,6 +43,11 @@ impl UserFlags {
     pub const fn without(self, other: Self) -> Self {
         Self(self.0 & !other.0)
     }
+
+    /// The flags in this set or in `other` (`|`, usable in a `const`).
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
 }
 
 impl BitOr for UserFlags {

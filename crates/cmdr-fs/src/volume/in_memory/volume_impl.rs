@@ -11,7 +11,10 @@ use crate::app_path::PathArithmetic;
 use crate::entry::FileEntry;
 use crate::ignore_poison::IgnorePoison;
 use crate::ignore_poison::RwLockIgnorePoison;
-use crate::metadata::{CarriedMetadata, ClassOutcome, MetadataCaps, MetadataClasses, MetadataReport};
+use crate::metadata::{
+    AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, ClassOutcome, MetadataCaps,
+    MetadataClasses, MetadataReport,
+};
 use crate::volume::{
     BackendKind, ConnectionState, CopyScanResult, IndexWalk, LaneKey, NodeIdentity, Presence, RenameWork, ScanConflict,
     SourceItemInfo, SpaceInfo, StreamLength, StreamWriteProgress, StreamWritten, SupportedDates, Volume, VolumeError,
@@ -379,6 +382,40 @@ impl Volume for InMemoryVolume {
         name: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
         Box::pin(async move { self.remove_xattr_impl(path, name) })
+    }
+
+    /// The reference: every class, everywhere, unless a knob says otherwise
+    /// (`in_memory/attributes.rs`).
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
+
+    fn attribute_model_at<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        Box::pin(async move { self.attribute_model_at_impl(path) })
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            self.breathe().await;
+            self.read_attributes_impl(path)
+        })
+    }
+
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(async move {
+            self.breathe().await;
+            self.write_attributes_impl(path, target)
+        })
     }
 
     fn apply_metadata<'a>(

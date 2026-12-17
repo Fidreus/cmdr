@@ -85,7 +85,9 @@ the next section.
   `src/sqlite_util/thread_conn_cache.rs` is the per-thread read-connection cache and its retirement, re-exported from
   it.
 - `metadata/`: what a copy puts on the item it wrote beyond the bytes, and clearing what makes Cmdr's own items refuse a
-  rename or an unlink. § "`metadata`: what a copy keeps, and when it goes on".
+  rename or an unlink. § "`metadata`: what a copy keeps, and when it goes on". Also "Change attributes": the vocabulary
+  (`attributes.rs`), the step order (`attribute_steps.rs`), and the host's read and write (`local_attributes.rs`). §
+  "Changing attributes".
 - `private_file/`: files only the current user can open, private from the call that creates them (`create_new`,
   `write_atomically`, and `is_private_to_current_user` for tests). The OS split is `src/private_file/platform/`. §
   "Private files".
@@ -1931,6 +1933,56 @@ tags, so FinderInfo and copy-preserving can use them later. The default is unsup
 - `conformance::assert_xattrs_keep_their_promises` holds the contract, under a plain name a server deletes as told; a
   Finder tag on a QNAP isn't one (`Volume::remove_xattr`).
 
+## Changing attributes
+
+"Change attributes" (TC's dialog: the mode, macOS's Locked and Hidden, the four DOS attributes) speaks the vocabulary in
+`src/metadata/attributes.rs`: `AttributeModel` (what a path offers), `AttributeState` (what an item wears),
+`AttributeChange` (per bit `Keep | On | Off`, plus smart execute), and `AttributeWriteError`. Four `Volume` methods
+answer it: `supports_attribute_changes` (folded into `capabilities().can_change_attributes`), `attribute_model_at`,
+`read_attributes`, and `write_attributes`. Decision/Why:
+
+- **The model is per PATH, the capability per BACKEND.** The predicate greys the command; the model is async like
+  `supported_dates`, because the local root spans filesystems (an exFAT stick keeps no modes, an smbfs mount is better
+  reached directly). `cmdr-local`'s classifier takes the RAW fs type, ❌ never `FilesystemKind` (it folds tmpfs, nfs,
+  and overlay into `Other`): `crates/cmdr-local/DETAILS.md` § "Changing attributes".
+- **Each write lands an EXACT target**, computed per item by `AttributeChange::target` from that item's own state. A
+  delta sent to the backend would make "what changed" unknowable for the undo; an exact target makes the journal's
+  before/after the truth. Only touched bits move, so a 644 and a 600 file keep their difference under `g-r`. Smart
+  execute sets an `x` bit on folders always and on files that already have one; the DOS read-only bit never changes on a
+  folder (Explorer's customization marker); a link's target is its own state. An overlapping set and clear is
+  unrepresentable: the fields are private and every builder keeps the two halves apart.
+- **The answer is a re-read**, not the target: a kernel drops setgid on a group the owner isn't in. A caller compares
+  the two to tell "not fully applied".
+- **The step order is one pure function** (`src/metadata/attribute_steps.rs`) over a syscall seam, so the refusal cells
+  run without root. `uchg` and `uappnd` refuse a `chmod` with `EPERM` even for the owner, so a mode write on an item
+  wearing either unlocks first, chmods, then sets the target's flags (relocking). A refused step puts back what the
+  earlier ones changed, newest first; a refused put-back reports `resulted: Some(state)` so the caller journals what's
+  really there. `None` means untouched.
+- **Never through a link.** A write at a link refuses as `AttributeRefusal::Link`. macOS writes with
+  `fchmodat(…, AT_SYMLINK_NOFOLLOW)` and `lchflags`. Linux opens `O_PATH | O_NOFOLLOW` and chmods `/proc/self/fd/<n>`
+  (what glibc 2.32+ does inside `fchmodat`; our floor is 2.31, where that call answers `ENOTSUP` for every path); its
+  `fstat` is the identity and link check, so all three hit one inode. No `/proc` is `NotSupported`, ❌ never a
+  `chmod(path)` fallback. `std::fs::set_permissions` follows links: ❌ never on a path that may be one.
+- **The item written is the item read**: a target carries `identity` (a `FileId`), and a write whose identity differs
+  from the item's refuses as `NotTheScannedItem`.
+- **Flags are a read-modify-write of the four `UserFlags` bits** (`platform/macos.rs::set_user_flags`). `st_flags` also
+  holds `UF_COMPRESSED` (clearing it leaves a decmpfs file reading as empty), `UF_TRACKED`, `UF_DATAVAULT`, and the
+  `SF_*` bits. Pinned in `cmdr-local`'s `local_flags_test.rs` on a `ditto --noclone --hfsCompression` file (without
+  `--noclone`, ditto clones on APFS and compresses nothing; verified on macOS 27.2, 2026-12-17).
+- **The Windows word keeps what it doesn't name** (`platform/windows_attributes.rs::attributes_with_dos`): the four
+  replaced, `TEMPORARY` / `OFFLINE` / `NOT_CONTENT_INDEXED` kept, `NORMAL` for an empty word, and the OneDrive pin bits
+  (`PINNED`, `UNPINNED`) sent back as the item wears them, since `SetFileAttributesW` may honor them and a word without
+  the pin could let OneDrive dehydrate the file. ❗ Unverified on a real OneDrive (CI has none): hand check in
+  `docs/notes/windows-port/attributes-onedrive-pin-check.md`.
+- **`system_locked` (`schg`, `sappnd`) and `has_acl` are read-only facts.** Only root clears the first; ACLs are noted,
+  never edited. `EPERM` alone is ambiguous (not the owner, or a lock), so a caller classifies a refusal from the item's
+  READ state, ❌ never the errno alone.
+- **A leading dot is not `UF_HIDDEN`**: clearing Hidden on `.foo` leaves it hidden by name. The state reports the flag.
+- **Who answers**: `LocalPosixVolume` and `LocalWindowsVolume` (`cmdr_fs::metadata::{read,write}_local_attributes` on
+  the blocking pool) and `InMemoryVolume` (the reference: every class, with knobs below). `conformance::attributes`
+  holds them: an exact round trip, untouched bits kept per item, a link refused with its target untouched, a missing
+  path `NotFound`, and another node's target refused.
+
 ## `InMemoryVolume` honors the contracts data safety leans on
 
 The double is the oracle: these `Volume` contracts have to hold in it, not just on the happy path.
@@ -2040,6 +2092,12 @@ the app path's own arithmetic, ❌ never relative text or a `..` (a typed path r
   `Volume::supported_dates` doesn't claim (§ "Which dates each volume lists"). Run by EVERY backend, read-only ones
   included (git, restic, archive); the in-memory double runs it honest, narrowed (`with_supported_dates`), and lying
   (`with_dates_claimed_as`), to show it catches a claim that drifted from the mapping.
+- `assert_attributes_round_trip`, `assert_a_change_keeps_each_items_other_bits`,
+  `assert_attributes_never_follow_a_link`, `assert_attributes_of_a_missing_path_are_not_found`, and
+  `assert_a_write_refuses_a_different_item` (`src/volume/conformance/attributes.rs`): "Change attributes" lands exact
+  targets, keeps each item's untouched bits, never reaches through a link, and never lands one node's target on another
+  (§ "Changing attributes"). Run by local (macOS, Linux, Windows) and the in-memory double; each bit flipped is chosen
+  from the model the path offers.
 
 `InMemoryVolume`, `LocalPosixVolume`, `AdbVolume`, and the Docker-gated `SmbVolume`, `SftpVolume`, and `WebdavVolume`
 run every one (InMemory's writability cell sits in `capabilities_test.rs`, next to the predicate it speaks for).
@@ -2170,6 +2228,13 @@ models something a real backend genuinely does:
   in-memory read otherwise completes without ever yielding, so a whole file lands inside one poll and a test that has to
   CATCH a transfer mid-file (a cancel that must leave no partial, a pause that must park mid-stream) is racing something
   that never gives it a turn.
+
+- **`with_attribute_model_under(path, answer)`** and **`set_attribute_write_lie(path, lie)`**: a subtree offering less
+  ("Change attributes" model, an exFAT stick or a POSIX-only mount; a write there refuses what it doesn't cover), and an
+  attribute write that's refused (`Refuse`), refused midway with the mode already landed (`RefuseAfterTheMode`, so
+  `resulted: Some`), or lands with bits dropped (`DropsModeBits`, setgid). The engine's skip and journal paths stand on
+  them. Every path otherwise answers `REFERENCE_ATTRIBUTE_MODEL` (every class); the mode is the listing's `permissions`,
+  so `0` reads as mode `000`.
 
 A fault the caller wants to arm on a call COUNT rather than on a path belongs one layer up, in the app's `FaultyVolume`
 wrapper (`crates/cmdr-operations/src/transfer/volume/faulty_volume_test_support.rs`): it wraps any volume and fails the

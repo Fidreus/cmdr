@@ -556,3 +556,42 @@ async fn a_root_handed_over_as_temp_spells_it_roots_at_the_long_spelling() {
     let listed = volume.list_directory(&at(&volume, ""), None).await.expect("list");
     assert!(listed.iter().any(|e| e.name == "inside.txt"), "got {listed:?}");
 }
+
+/// "Change attributes" sends the whole settable word, so it must send back the bits it
+/// doesn't name: `NOT_CONTENT_INDEXED` (`attrib +I`) rides through a Hidden and Read-only
+/// change.
+#[tokio::test]
+async fn a_dos_change_keeps_the_attribute_bits_it_doesnt_name() {
+    use cmdr_fs::metadata::{AttributeChange, BitChange, DosAttributes};
+    use std::os::windows::fs::MetadataExt as _;
+    const NOT_CONTENT_INDEXED: u32 = 0x2000;
+
+    let test_dir = AppTestDir::new("win_dos_change_keeps_bits");
+    let volume = volume_at(&test_dir);
+    volume.create_file(&at(&volume, "a.txt"), b"a").await.unwrap();
+    let native = test_dir.native().join("a.txt");
+    let status = std::process::Command::new("attrib")
+        .arg("+I")
+        .arg(&native)
+        .status()
+        .expect("run attrib");
+    assert!(status.success());
+    assert_ne!(
+        std::fs::metadata(&native).unwrap().file_attributes() & NOT_CONTENT_INDEXED,
+        0
+    );
+
+    let path = at(&volume, "a.txt");
+    let current = volume.read_attributes(&path).await.unwrap();
+    let change = AttributeChange::NONE.with_dos(DosAttributes::HIDDEN | DosAttributes::READ_ONLY, BitChange::On);
+    let landed = volume.write_attributes(&path, &change.target(&current)).await.unwrap();
+
+    assert!(landed.dos.contains(DosAttributes::HIDDEN | DosAttributes::READ_ONLY));
+    assert_ne!(
+        std::fs::metadata(&native).unwrap().file_attributes() & NOT_CONTENT_INDEXED,
+        0,
+        "the bit it doesn't name survives"
+    );
+    let cleared = AttributeChange::NONE.with_dos(DosAttributes::READ_ONLY, BitChange::Off);
+    volume.write_attributes(&path, &cleared.target(&landed)).await.unwrap();
+}

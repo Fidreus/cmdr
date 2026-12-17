@@ -27,7 +27,10 @@ use cmdr_fs::durable::DeviceBarriers;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{FileId, Follow};
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::metadata::{CarriedMetadata, MetadataCaps, MetadataClasses, MetadataReport, Unblock};
+use cmdr_fs::metadata::{
+    AttributeModelAnswer, AttributeState, AttributeWriteError, CarriedMetadata, MetadataCaps, MetadataClasses,
+    MetadataReport, Unblock,
+};
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{
     BatchScanResult, CopyScanResult, EntryKind, ListingProgress, MountClass, MutationEvent, NodeIdentity, Presence,
@@ -192,6 +195,14 @@ fn node_identity_of(id: Option<FileId>, born: Option<std::time::SystemTime>) -> 
 /// An empty root or one holding a `..`, which the row door refuses.
 fn root_app(root: &Path) -> Result<AppPathBuf, NotAnAppPath> {
     AppPathBuf::from_native(root).or_else(|_| AppPathBuf::from_native_row(root))
+}
+
+/// What "Change attributes" offers on a Windows path: the four DOS attributes on NTFS, ReFS,
+/// FAT, and exFAT (`crate::attributes::model_for`). The probe gives no read-only flag, so a
+/// read-only drive offers them and each write meets the refusal, a counted skip. Blocking.
+fn attribute_model_at(path: &Path) -> AttributeModelAnswer {
+    let raw_type = crate::filesystem_kind::detect_filesystem_for_path(path).raw_type;
+    crate::attributes::model_for(raw_type.as_deref(), false, crate::attributes::HostOs::Windows)
 }
 
 /// Runs `body` on the blocking pool; a `Volume` method runs on its caller's runtime.
@@ -494,6 +505,39 @@ impl Volume for LocalWindowsVolume {
             Ok(at) => cmdr_fs::metadata::clear_blockers(&at.os),
             Err(_) => Unblock::NothingToClear,
         }))
+    }
+
+    /// The four DOS attributes, on NTFS, ReFS, FAT, and exFAT (`crate::attributes`).
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
+
+    fn attribute_model_at<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = AttributeModelAnswer> + Send + 'a>> {
+        Box::pin(crate::attributes::model_on_pool(
+            self.located(path).map(|at| at.os),
+            attribute_model_at,
+        ))
+    }
+
+    fn read_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, VolumeError>> + Send + 'a>> {
+        Box::pin(crate::attributes::read_on_pool(self.located(path).map(|at| at.os)))
+    }
+
+    fn write_attributes<'a>(
+        &'a self,
+        path: &'a AppPath,
+        target: &'a AttributeState,
+    ) -> Pin<Box<dyn Future<Output = Result<AttributeState, AttributeWriteError>> + Send + 'a>> {
+        Box::pin(crate::attributes::write_on_pool(
+            self.located(path).map(|at| at.os),
+            *target,
+        ))
     }
 
     /// A folder's Hidden attribute (its read-only bit is Explorer's customization marker, so

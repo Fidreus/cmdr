@@ -117,6 +117,10 @@ impl Volume for WritableExportingVolume {
     fn supports_xattrs(&self) -> bool {
         true
     }
+
+    fn supports_attribute_changes(&self) -> bool {
+        true
+    }
 }
 
 #[test]
@@ -132,6 +136,7 @@ fn an_undeclared_backend_gets_the_conservative_answer_to_everything() {
             renames_can_copy: false,
             has_os_mount_fallback: false,
             can_store_xattrs: false,
+            can_change_attributes: false,
         }
     );
 }
@@ -148,6 +153,7 @@ fn declaring_a_predicate_moves_the_published_surface() {
             renames_can_copy: true,
             has_os_mount_fallback: false,
             can_store_xattrs: true,
+            can_change_attributes: true,
         }
     );
 }
@@ -165,6 +171,7 @@ fn the_in_memory_double_publishes_the_read_write_surface_a_test_expects() {
             renames_can_copy: false,
             has_os_mount_fallback: false,
             can_store_xattrs: true,
+            can_change_attributes: true,
         }
     );
 }
