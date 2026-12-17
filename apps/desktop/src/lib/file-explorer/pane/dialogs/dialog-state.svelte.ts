@@ -85,7 +85,7 @@ import type {
   BrowseUnlockRequest,
 } from './dialog-props'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
-import type { AttributeChangeRequest } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, TrashRefusedItems } from '#lib/ipc/bindings.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { announceOperationBlocked } from '../file-operations/operation-start-gate'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
@@ -397,11 +397,7 @@ export function createDialogState(deps: DialogStateDeps) {
         sourcePaths: props?.sourcePaths ?? [],
         itemCount: filesProcessed,
       },
-      props && refused && offersAskFinder(refused.finderMayTrash)
-        ? () => {
-            askFinderAfterPartialTrash(askFinderPropsFrom(props, refused.finderMayTrash ?? []))
-          }
-        : null,
+      askFinderAction(props, refused),
     )
     // Last, so it lands newest: the items a delete or trash found already gone.
     maybeShowAlreadyGoneToast(alreadyGone)
@@ -441,6 +437,18 @@ export function createDialogState(deps: DialogStateDeps) {
     }
     showTransferErrorDialog = false
     transferErrorProps = null
+  }
+
+  /** The partly refused trash's "Ask Finder to delete", or `null` where it has nothing to offer. */
+  function askFinderAction(
+    props: TransferProgressPropsData | null,
+    refused: TrashRefusedItems | null | undefined,
+  ): (() => void) | null {
+    const paths = refused?.finderMayTrash ?? []
+    if (props === null || !offersAskFinder(paths)) return null
+    return () => {
+      askFinderAfterPartialTrash(askFinderPropsFrom(props, paths))
+    }
   }
 
   /** "Ask Finder to delete" from a partly refused trash's toast. With the progress dialog still
