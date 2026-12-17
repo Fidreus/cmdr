@@ -65,7 +65,15 @@ export function uniqueScratchDir(protocol: ServerProtocol): string {
   return `cmdr-e2e-${protocol}-${crypto.randomBytes(6).toString('hex')}`
 }
 
-export function sftpFixture(): ServerFixture {
+/** The SFTP fixture adds what only a POSIX shell has: a mode, read and set through the side door. */
+export interface SftpFixture extends ServerFixture {
+  /** Sets a file's or folder's mode bits (`chmod`). */
+  chmod(rel: string, mode: number): void
+  /** A file's or folder's mode bits, never through a link (`stat -c %a`). */
+  modeOf(rel: string): number
+}
+
+export function sftpFixture(): SftpFixture {
   const host = process.env.SFTP_E2E_HOST ?? '127.0.0.1'
   const port = Number(process.env.SFTP_E2E_PORT ?? process.env.SFTP_FIXTURE_OPENSSH_PORT ?? '12480')
   // The fixture exports this directory (`sftp-servers/image/entrypoint.sh`).
@@ -145,6 +153,16 @@ export function sftpFixture(): ServerFixture {
     remove: (rel) => {
       ssh(`rm -rf ${quote(abs(rel))}`)
     },
+    chmod: (rel, mode) => {
+      ssh(`chmod ${mode.toString(8)} ${quote(abs(rel))}`)
+    },
+    modeOf: (rel) =>
+      parseInt(
+        ssh(`stat -c %a ${quote(abs(rel))}`)
+          .toString('utf-8')
+          .trim(),
+        8,
+      ),
   }
 }
 

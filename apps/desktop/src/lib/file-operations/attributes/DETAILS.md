@@ -102,8 +102,18 @@
   `Set`: silent), and the log labels. `SHOWABLE_TYPES` (`foreground-request.ts`) and `TRANSFER_TO_OP_KIND`
   (`op-kind.ts`) are `Record`s the compiler checks.
 
-## The E2E spec
+## The E2E specs
 
-`apps/desktop/test/e2e-playwright/change-attributes.spec.ts`: `g-w` on `file-a.txt` and `file-b.txt` (different modes,
-both keep their Others bit), keyboard only, then the toast's Undo. ❌ Never `bulk/` (hard links into a cache every shard
-shares); the fixture manifest ignores modes, so the spec puts the originals back itself after `drainOperations()`.
+All in `apps/desktop/test/e2e-playwright/`, sharing `change-attributes-helpers.ts`:
+
+- `change-attributes.spec.ts`: `g-w` on `file-a.txt` and `file-b.txt` (different modes, both keep their Others bit) plus
+  the toast's Undo; the `change_attributes` tool's prefill; a keyboard-only run (shortcut, arrows, octal, Return); on
+  Linux the same with real xdotool keys (Space toggles a box, Tab reaches the octal field), since no injected key has a
+  browser default; and a links-only selection (the "nothing can change" sentence, Close only).
+- `change-attributes-tree.spec.ts`: "Also change what's inside" with Files and smart execute on a nested tree (inner
+  folders untouched, Execute only where some was) and its Undo; a link inside a tree skipped, its outside target
+  untouched, and the done state's skip line.
+- `change-attributes-sftp.spec.ts`: the `g-w` run and Undo on the SFTP fixture, modes read over `ssh`.
+- ❌ Never `bulk/` (hard links into a cache every shard shares); the fixture manifest ignores modes, so each spec puts
+  the originals back itself after `drainOperations()`. No E2E reaches a whole volume where nothing can change (an MTP
+  device would, but only on the MTP lane).
