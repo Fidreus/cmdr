@@ -103,9 +103,17 @@ milestone each (one commit or a few). Read the whole plan before starting your m
   only if they already have any x bit. Clearing x applies everywhere.
 - **Links are skipped, never followed**, top-level or inside, counted as `Link`. A mount point inside a folder is a
   wall: not entered, counted as `OtherDrive`.
-- **Scan first, then write post-order.** A Scanning phase lists the tree (honest totals, cancellable), then the writes
-  run children before their folder, so a folder losing its owner's `r`/`x` never strands its contents. A folder the scan
-  can't list still gets its own change; its contents count as `Unreadable`.
+- **Scan first, then write in ACCESS order.** A Scanning phase lists the tree (honest totals, cancellable). The writes
+  then order each folder by what its change does to the process's own access: a folder whose target REVOKES the owner's
+  `r`/`x` is written after its contents (post-order), so it never strands them; a folder whose target GRANTS `r`/`x` it
+  lacks (the classic "fix a 700/000 tree" case) is written BEFORE its contents and only then listed, its contents
+  joining the totals (`raised_totals`). A fixed post-order can't do the second case: the scan can't list a 000 folder. A
+  folder that still can't be listed after its own write counts its contents as `Unreadable`.
+- **Undo is the forward order reversed, and nothing else.** The rollback streams an op's rows `seq DESC`
+  (`cmdr-operation-log/src/rollback.rs`), so if the forward walk journals each item in the order it WROTE it, the
+  reverse is automatically access-safe both ways (a revoked folder gets its access back before its contents are
+  restored; a granted one loses it after). ❗ This holds only if `seq` is write order: journal each item right after its
+  write, ❌ never batch rows and sort them.
 - **Each write lands an EXACT target state**, computed per item from (current state, delta). The backend returns the
   state that RESULTED (a re-read; the kernel may drop setgid on a non-member group), which is what the journal records
   (the journal records what survives). Result ≠ target ⇒ counted `NotFullyApplied`.
@@ -115,9 +123,9 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 - **DOS read-only is offered on files only.** A folder's read-only bit is Explorer's customization marker
   (`windows_attributes.rs`). Folders show the box disabled with a reason.
 - **Unavailable, with a typed reason**: macOS FAT/exFAT (the driver fakes modes; flags unverified, so off), smbfs OS
-  mounts (`ThroughOsMount`: connect directly), NTFS on macOS (read-only driver), read-only volumes, unknown filesystem
-  types, and WebDAV, S3, MTP, ADB, archives, git, restic (backend says no). Linux local: POSIX only (`chattr` needs
-  root).
+  mounts (`ThroughOsMount`: connect directly), NTFS on macOS (read-only driver), read-only volumes (the mount's
+  read-only flag, whatever its fs type: a mounted DMG, the sealed system volume), unknown filesystem types, and WebDAV,
+  S3, MTP, ADB, archives, git, restic (backend says no). Linux local: POSIX only (`chattr` needs root).
 - **ACLs are noted, not edited**: `read_attributes` reports `has_acl` (local macOS; others `false`), and the dialog says
   "Some of these have an access list Cmdr doesn't change."
 - **MCP**: `change_attributes` is `Access::Initiate`, `Load::Deferred`: it opens the dialog prefilled with the requested
@@ -140,16 +148,22 @@ milestone each (one commit or a few). Read the whole plan before starting your m
   - `AttributeModel { mode: bool, flags: UserFlags /* settable here */, dos: DosAttributes /* settable here */ }`, and
     `AttributeModelAnswer = Available(AttributeModel) | Unavailable(AttributesUnavailable)` with typed reasons
     (`NoPermissionsOnThisFilesystem`, `ThroughOsMount`, `ReadOnlyVolume`, `UnknownFilesystem`, `NotSupportedHere`).
-  - `AttributeState { mode: Option<u32> /* 0o7777 bits */, flags: UserFlags, dos: DosAttributes, kind: EntryKind-ish (file/dir/link), has_acl: bool }`.
+  - `AttributeState { mode: Option<u32> /* 0o7777 bits */, flags: UserFlags, dos: DosAttributes, kind: EntryKind-ish (file/dir/link), has_acl: bool, system_locked: bool, identity: Option<(dev, ino)> }`.
+    `system_locked` is `schg`/`sappnd` (only root clears them; read-only info, never written); `identity` lets the
+    engine check the item it writes is the one it scanned (`None` where a backend has no inode).
   - `AttributeChange`: per-bit tri-state deltas for mode (12 bits), flags, and DOS, plus `smart_execute: bool`. Make an
     overlapping set+clear UNREPRESENTABLE (per-bit `Keep | On | Off`, or masks behind a constructor that can't overlap).
     Pure `fn target(&self, current: &AttributeState) -> AttributeState` (applies smart X; DOS read-only never applies to
     a folder) and `is_noop_for`.
 - Trait methods (defaults: `false`, `Unavailable(NotSupportedHere)`, `Err(NotSupported)`):
   `supports_attribute_changes()`, `attribute_model_at(path)`, `read_attributes(path)` (lstat semantics, never follows),
-  `write_attributes(path, target) -> Result<AttributeState, VolumeError>` (lands the exact target for the classes the
-  model covers, returns the re-read result). Fold `can_change_attributes` into `capabilities()`; ❌ never override it.
-  Consider a batched `read_attributes_many(paths)` only if the dialog's read needs it on remote (milestone 4 decides).
+  `write_attributes(path, target) -> Result<AttributeState, AttributeWriteError>` (lands the exact target for the
+  classes the model covers, returns the re-read result). A write is several syscalls (unlock, chmod, relock), so a
+  refusal midway must not leave an unjournaled change: on a later step's refusal the backend puts back what its earlier
+  steps changed (re-lock), and if that too is refused, `AttributeWriteError` carries `resulted: Some(state)` (re-read)
+  so the engine journals it like any change; `resulted: None` means the item is exactly as it was. The cause stays a
+  typed `VolumeError`. Fold `can_change_attributes` into `capabilities()`; ❌ never override it. Consider a batched
+  `read_attributes_many(paths)` only if the dialog's read needs it on remote (milestone 4 decides).
 - `InMemoryVolume`: keeps mode in `metadata.permissions`, flags in `extra.flags`, adds DOS; models a configurable
   refusal per path (like its other LIES) so the engine's skip paths are testable.
 - `volume::conformance::attributes`: round trip, delta keeps unrelated bits, never follows a link, a missing path is
@@ -157,18 +171,34 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 - Local POSIX: model from the fs type of `path` through a PURE classifier (`raw fs type + OS → AttributeModelAnswer`,
   unit-tested per type: apfs, hfs, ext*, btrfs, xfs, zfs, nfs, tmpfs ⇒ POSIX; macOS adds `LOCKED | HIDDEN` on apfs/hfs;
   msdos/exfat ⇒ `NoPermissionsOnThisFilesystem`; smbfs ⇒ `ThroughOsMount`; macOS ntfs ⇒ `ReadOnlyVolume`; unknown ⇒
-  `UnknownFilesystem`). Write mode WITHOUT following links (`fchmodat(AT_SYMLINK_NOFOLLOW)` where it exists, else refuse
-  a link before calling), flags via the existing `lchflags` path (add a "set exact word" sibling to `add_flags`).
+  `UnknownFilesystem`; any fs mounted read-only ⇒ `ReadOnlyVolume`, so the classifier takes the mount's read-only flag
+  too). Write mode WITHOUT following links: `fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW)` on both macOS and
+  Linux (glibc refuses a link with `EOPNOTSUPP` rather than follow it; on a non-link it needs `/proc` or kernel ≥ 6.6's
+  `fchmodat2`, so on `EOPNOTSUPP` for an item the `lstat` says isn't a link, refuse it as `NotSupportedHere`, ❌ never
+  fall back to `chmod`). Flags via the existing `lchflags` path: add a sibling of `add_flags` that READ-MODIFY-WRITES
+  only the managed bits (`raw & !managed | target`), keeping every other `st_flags` bit.
 - Local Windows: model `dos` = all four on NTFS/ReFS/FAT/exFAT, `mode: false`. Read with `GetFileAttributesW`, write the
-  whole settable word with `SetFileAttributesW` (extend `windows_attributes.rs`'s pure arithmetic; `NORMAL` for empty).
-  Never on a link (reparse point): `kind` says link ⇒ refuse.
+  whole settable word with `SetFileAttributesW` (extend `windows_attributes.rs`'s pure arithmetic and reuse
+  `windows.rs::set_attributes`, which takes the verbatim spelling; `NORMAL` for empty), read-modify-write so `TEMPORARY`
+  / `OFFLINE` / `NOT_CONTENT_INDEXED` survive. Never on a link (reparse point, junctions included): `kind` says link ⇒
+  refuse.
 
 **Landmines**:
 
 - ❗ `std::fs::set_permissions` FOLLOWS symlinks. A chmod through a link changes its target, possibly outside the
   selection. Never call it on a path that may be a link.
 - ❗ `uchg` (Locked) makes `chmod` fail with `EPERM`. Order inside one write: clearing Locked goes FIRST, then mode;
-  setting Locked goes LAST. Same for `uappnd`.
+  setting Locked goes LAST. Same for `uappnd`. A write that must chmod a Locked file the change DOESN'T unlock clears
+  `uchg`, chmods, and relocks; a refused chmod relocks before returning (the `AttributeWriteError` contract above).
+- ❗ **A flags write that sends only `UserFlags::to_bsd()` destroys data.** `st_flags` also holds `UF_COMPRESSED`
+  (decmpfs: clearing it on a transparently compressed file leaves it reading as empty), `UF_TRACKED`, `UF_DATAVAULT`,
+  and the `SF_*` bits (`SF_RESTRICTED`, `SF_FIRMLINK`, …). Read-modify-write the managed bits only, and pin it with a
+  macOS test on a `ditto --hfsCompression` file: its bytes read back identical after a Hidden toggle.
+- ❗ `EPERM` is ambiguous: not the owner, OR `uchg`/`schg`/`uappnd`. Classify the skip from the item's READ state (wears
+  a lock the change didn't clear, or `system_locked` ⇒ `Locked`; else `NotOwner`), ❌ never from the errno alone.
+- Windows: `SetFileAttributesW` may honor `PINNED` / `UNPINNED` (OneDrive's "always keep on this device"); if the word
+  sent drops a pin, OneDrive can dehydrate the file. Verify on Windows CI that a placeholder's pin state survives a
+  Hidden toggle (read the whole word before and after), and keep those bits if it doesn't.
 - `UF_HIDDEN` and a leading dot are different things: unchecking Hidden on `.foo` leaves it hidden by name. The model
   reports only the flag.
 - Linux reports no `st_flags`; `UserFlags` there is always empty, and the model must offer none.
@@ -180,8 +210,9 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 **Test plan**: unit tests for `AttributeChange::target` (tri-state keeps unrelated bits; `644` and `600` files keep
 their difference under `g-r`; smart X on file without x, file with x, folder; DOS read-only skipped on folders); the fs
 classifier table; conformance on `InMemoryVolume` and local POSIX (tempdir: mode round trip, link not followed, Locked
-file chmod succeeds through the ordering, `NotFound`); macOS-only flags cells; a Windows cell for the attribute word
-(pure arithmetic runs on every OS). Capabilities test (`capabilities_test.rs`) covers the new field.
+file chmod succeeds through the ordering, a refused chmod leaves a Locked file still Locked, `NotFound`); macOS-only
+flags cells (incl. the compressed-file bytes cell and "unmanaged `st_flags` bits survive"); a Windows cell for the
+attribute word (pure arithmetic runs on every OS). Capabilities test (`capabilities_test.rs`) covers the new field.
 
 **Checks**: `--fast`, `clippy`, `clippy-windows`, the touched crates' tests by name, `pnpm check bindings-fresh` if
 `VolumeCapabilities` changed (regen first).
@@ -213,7 +244,9 @@ prior attributes come back, nothing moves", `operation-log-labels.ts`, `operatio
   compare EXACTLY to `after` (the classes recorded), equal to `before` ⇒ `AlreadyGone` (counted reversed, as tags do),
   `NotFound` ⇒ `vanished_item`, else `Drift`; then `InverseAct::WriteAttributes { volume_id, volume, path, target }`.
 - Executor arm in `crates/cmdr-operations/src/rollback.rs`: `volume.write_attributes(path, &before)`, then
-  `notify_mutation(Modified)` on the parent so panes refresh.
+  `notify_mutation(Modified)` on the parent so panes refresh (skip it where the backend's write already notifies, like
+  SMB's `set_basic_info_impl`). The reversal journals what RESULTED, like the forward op, so a redo verifies against the
+  truth.
 - Kani: extend `proofs.rs` like `RestoreTags` (an attributes write is undone only by `RestoreAttributes`; a restore
   leaves an op that can be undone again). Update `proofs.mutants.json` per the crate's procedure.
 - `RollbackSupport::AttributeChange` (cancel stops and keeps; history undoes), worded on the FE like `Synchronize`.
@@ -223,15 +256,21 @@ prior attributes come back, nothing moves", `operation-log-labels.ts`, `operatio
 - ❗ The DB is DURABLE: migrations only append. Test the v6→v7 upgrade on a v6 file.
 - ❗ Classification tokens map ONLY in `types.rs`.
 - ❗ `verify_snapshot` / `SkipReason` / `SkipTally` are shared: reuse, ❌ don't fork.
-- A folder's row is `EntryType::Dir`; undo order across a tree doesn't matter for attributes, but a folder whose undo
-  RESTORES a 000 mode must still be written after its contents: keep the planner's order post-order for this kind
-  (children before parents). Check `rollback/order.rs` and pin it with a test.
+- ❗ A folder's row is `EntryType::Dir`, and item order is data-safety-critical (a folder restored to 000 before its
+  contents strands them). The reversal already streams rows `seq DESC` (`rollback.rs` module doc); that is exactly right
+  for this kind as long as the forward op journals in write order (§ "Decisions": "Undo is the forward order reversed").
+  ❌ Don't add a kind-specific sort. (`rollback/order.rs` orders OPERATIONS in a multi-op undo, not items.) Pin both
+  directions with planner tests.
+- ❗ A migration is forever once it ships. Land this milestone only together with milestone 3 (which proves the encoding
+  against a real walk), never alone, so a release can't freeze a column shape the engine then wants changed.
 - `WriteOperationType` additions ripple into exhaustive matches across the app and the FE union; let the compiler find
   them, then grep the TS side (`'tag'` sites).
 
 **Test plan**: `planner_tests/attributes_tests.rs` mirroring `tag_tests.rs` (restore exact, drift kept, already back
-counted reversed, row without values never acted on, vanished, a 000-folder tree restores children first); migration
-test; capture rule test; token round trip; FE `reversal-wording.test.ts` and label tests updated.
+counted reversed, row without values never acted on, vanished, a revoked-access folder (755→000, journaled after its
+children) restores itself BEFORE its children, a granted-access folder (000→755, journaled before) restores after them,
+a Locked file's undo unlocks, chmods, and relocks); migration test; capture rule test; token round trip; FE
+`reversal-wording.test.ts` and label tests updated.
 
 **Checks**: `--fast`, `svelte-tests-related`, `clippy`, `pnpm check kani`, the crates' tests by name,
 `pnpm bindings:regen` + `pnpm check bindings-fresh`.
@@ -255,17 +294,28 @@ the delete start, `#[tauri::command]` + `specta`), and the IPC wrapper. No dialo
   a `reason`.
 - Phases: `Scanning` (list the tree through the volume, descend only `EntryKind::Directory`, ask the mount boundary,
   cancellable and pausable via `ScanPause` / `stop_or_park_*`, under the scan watchdog), then a new
-  `WriteOperationPhase::ChangingAttributes`: post-order over the scanned items (files first, folders deepest-first, the
-  top-level items last). Reuse the volume delete scan's machinery where it fits rather than a new walk (`cmdr_fs`
-  `ScanSource` / `scan_walk`, `delete/volume_scan.rs`); ❌ never a hand-rolled walk.
-- Per item: `read_attributes` → `change.target(current)` → no-op ⇒ count done, no row → `write_attributes` → journal a
-  `RollbackUnit` row with `before` = current and `after` = the RETURNED state → `notify_mutation(Modified)`. Result ≠
-  target ⇒ journal what resulted AND count `NotFullyApplied`.
+  `WriteOperationPhase::ChangingAttributes` in access order (§ "Decisions": revoking folders after their contents,
+  granting folders before, then listed). Reuse the volume delete scan's machinery where it fits rather than a new walk
+  (`cmdr_fs` `ScanSource` / `scan_walk`, `delete/volume_scan.rs`); ❌ never a hand-rolled walk. ❗ What to carry over
+  from `scan_volume_recursive`, and what NOT to: descend by `EntryKind::of(&child)`, ❌ never `is_directory` (true for a
+  link to a folder); where `backend_kind().listings_mark_links()` is false (Samba lists a link as a folder, #613) ask
+  `entry_kind` before descending; a listing row with a `..` name stops the op (`listed_path`). But the delete REFUSES
+  the whole op at a mount (`refuse_a_volume_mount_point`); here a mount is a per-folder skip (`OtherDrive`), so call
+  `is_mount_boundary` and skip, ❌ don't reuse the refusal.
+- Per item: `read_attributes` → identity matches the scan's (where both have one; else skip as `Vanished`: the name now
+  holds a different item) and it's not a link → `change.target(current)` → no-op ⇒ count done, no row →
+  `write_attributes` → journal a `RollbackUnit` row with `before` = current and `after` = the RETURNED state, right
+  away, in write order (the undo order depends on `seq`; ❌ never collect rows and journal at the end like
+  `tags_journal.rs` does) → `notify_mutation(Modified)`. Result ≠ target ⇒ journal what resulted AND count
+  `NotFullyApplied`. `Err` with `resulted: Some` ⇒ journal that too, then count the skip.
+- The read→write window is a TOCTOU the plan accepts (a concurrent chmod in that window is overwritten); the identity
+  check and NOFOLLOW calls close the dangerous part (a swapped-in link). Record it in `DETAILS.md`.
 - Skips, typed and counted (`AttributeSkips` tally on `WriteCompleteEvent`, a new optional field): `NotOwner`
-  (`PermissionDenied` with `EPERM` / a backend's equivalent), `NoAccess` (`EACCES`), `Locked` (refused because of a flag
-  the change didn't clear), `ReadOnlyVolume` (`ReadOnly`), `Link`, `OtherDrive`, `Unreadable` (a folder the scan
-  couldn't list: its contents), `Vanished`, `NotFullyApplied`, `Unavailable` (a subtree on a filesystem whose model says
-  no). The FE words "You don't own 3 of these" from the counts. A whole-op failure is only for a volume that left.
+  (`PermissionDenied` with `EPERM` / a backend's equivalent, on an item wearing no lock), `NoAccess` (`EACCES`),
+  `Locked` (`EPERM` on an item whose read state wears a lock the change didn't clear, or `system_locked`),
+  `ReadOnlyVolume` (`ReadOnly`), `Link`, `OtherDrive`, `Unreadable` (a folder the scan couldn't list: its contents),
+  `Vanished`, `NotFullyApplied`, `Unavailable` (a subtree on a filesystem whose model says no). The FE words "You don't
+  own 3 of these" from the counts. A whole-op failure is only for a volume that left.
 - Progress: items done / total from the scan, `raised_totals` if the walk finds more; bytes are zero.
 - A start refuses up front, typed, when the model at the top-level path is `Unavailable` (the dialog never offers it,
   but an MCP call or a race can).
@@ -284,12 +334,20 @@ the delete start, `#[tauri::command]` + `specta`), and the IPC wrapper. No dialo
 - `spawn_managed`, not `run_instant`: this op can run for minutes and must queue behind a big copy on the same lane.
 - Pause parks where the loop checks cancel; cancel beats Pause.
 - A huge tree: the scanned list is in memory (as the volume delete's is). Note the bound in `DETAILS.md`.
+- A hard link's other names, inside or outside the selection, change with it (one inode); dedupe by identity
+  (`seen_inodes`, like the delete) so it's written and journaled once.
+- SMB: `or_through_link` follows a DFS link to another share or host; inside a folder, a DFS link is a wall
+  (`OtherDrive`), like a mount.
 
 **Test plan**: on `TestOperations` + `InMemoryVolume`: a flat selection, a tree with files-only / folders-only / both,
 smart X, a link inside (skipped, target untouched), a mount wall, a refusal per path (counted, op completes), cancel
-mid-walk (journal holds exactly the changed items, undo restores them), pause/resume, a 000-folder removal written after
-its children, a no-op change journals nothing. One real-local integration test on a tempdir (macOS: a Locked file
-unlocked and chmodded in one change). Golden/trace tests if the crate's conventions want one for a new op.
+mid-walk (journal holds exactly the changed items, undo restores them), pause/resume, a `go-rwx` on a tree written
+children-first, a `u+rwx` on a 000 tree that the scan couldn't list (folder written first, then listed, its contents
+changed and counted in raised totals), journal `seq` equals write order, a link-to-folder listed as a folder (a
+`listings_mark_links() == false` fake) never descended, an item swapped between scan and write skipped, a mid-write
+refusal with `resulted: Some` journaled, a no-op change journals nothing. One real-local integration test on a tempdir
+(macOS: a Locked file unlocked and chmodded in one change). Golden/trace tests if the crate's conventions want one for a
+new op.
 
 **Checks**: `--fast`, `clippy`, `clippy-windows`, the crate's tests by name, `bindings:regen` + `bindings-fresh`.
 
@@ -299,28 +357,38 @@ unlocked and chmodded in one change). Golden/trace tests if the crate's conventi
 ## Milestone 4: SFTP, NFS, and SMB direct
 
 **Scope**: `crates/cmdr-sftp`, `crates/cmdr-nfs`, `crates/cmdr-smb` `Volume` impls, their conformance runs, and their
-Docker cells. Each backend is its own commit.
+Docker cells. Each backend is its own commit; if one agent can't hold all three (Docker lanes are slow), run SFTP + NFS
+and SMB as two agents in sequence.
 
 **Intentions**:
 
 - **SFTP**: model POSIX (`mode` only). Read with `lstat` (`symlink_metadata`), write mode with `SETSTAT` carrying ONLY
   the permissions attribute (`MetaDataBuilder` with permissions, no times), re-`lstat` for the result. A link ⇒ refuse
-  before writing (SETSTAT on a link path follows it on OpenSSH).
-- **NFS**: model POSIX. Write through `dir_for_mutation` + a fresh lookup (❌ never a cached leaf handle), `SETATTR`
-  mode only; the reply's post-op attributes (`wcc_data`) are the result when present, else `GETATTR`. A link ⇒ refuse
-  (NFS SETATTR on a symlink handle changes the link itself on some servers; skip for consistency).
-- **SMB direct**: model DOS (all four; read-only files only). Read via `attributes_impl`; write the whole settable word
-  through `set_basic_info_impl` with attributes only (no times), re-stat for the result. Patch listings with the
-  backend's `patch_modified`.
+  before writing (SETSTAT on a link path follows it on OpenSSH). That leaves an lstat→SETSTAT race; if the SFTP client
+  exposes OpenSSH's `lsetstat@openssh.com` (8.0+, advertised in the server's extensions), use it and the race is gone;
+  else record the accepted race in the backend's `DETAILS.md`.
+- **NFS**: model POSIX. Write through `dir_for_mutation` + a fresh LOOKUP (❌ never a cached leaf handle); refuse a link
+  from the LOOKUP reply's `file_type == Symlink` (same round trip, and the handle pins the object, so no race), then
+  `SETATTR` mode only; the reply's post-op attributes (`wcc_data`) are the result when present, else `GETATTR`. ❗ Don't
+  reuse `copy.rs::set_attrs`: it logs and swallows the server's refusal (a copy's metadata is best effort), so
+  `NFS3ERR_PERM` would never reach the skip tally. Add a typed sibling returning the `NfsError`. Consider passing the
+  read's `ctime` as SETATTR's guard (`sattrguard3`): the server then refuses a write to an item changed since the read,
+  closing the TOCTOU on this backend.
+- **SMB direct**: model DOS (all four; read-only files only). Read via `attributes_impl`; write the settable word
+  through `set_basic_info_impl` with attributes only (no times), re-stat for the result. `set_basic_info_impl` already
+  notifies the parent listing, so the engine must not notify twice.
 - Each backend's `supports_attribute_changes` = `true`; `capabilities()` folds it.
 
 **Landmines**:
 
-- ❗ SMB `SET_INFO` basic info treats attributes `0` as "don't change": an item ending with no attributes must be sent
-  as `FILE_ATTRIBUTE_NORMAL` (`0x80`), exactly as `windows_attributes.rs` does. Pin it with a cell.
-- ❗ SMB: keep the non-settable bits (directory, reparse, compressed, …) out of the word you send; `set_basic_info_impl`
-  REPLACES the settable set. Read-modify-write per item.
-- ❗ SMB: a link is `is_link()`, ❌ never the `REPARSE_POINT` bit (`cmdr-smb/CLAUDE.md`).
+- ❗ SMB `SET_INFO` basic info treats attributes `0` as "don't change", and the server REPLACES the whole settable set.
+  `smb2`'s `FileTimes::set_attributes` already masks to `SETTABLE` and sends `NORMAL` for an empty word
+  (`smb2/crates/smb2/src/client/times.rs`, `wire_attributes`), so ❌ don't re-implement either; read-modify-write the
+  four bits per item so `TEMPORARY` / `OFFLINE` / `NOT_CONTENT_INDEXED` survive, and pin "all four cleared → reads back
+  none" with a Docker cell.
+- ❗ SMB: a link is `is_link()`, ❌ never the `REPARSE_POINT` bit (`cmdr-smb/CLAUDE.md`). Samba without SMB3 POSIX
+  extensions follows a server-side symlink and lists it as its target, so Cmdr can't see the link at all: the write
+  lands on the target (inside the share unless `wide links` is on). Record it in `DETAILS.md` as a known limit.
 - SFTP: `NotFound` / `PermissionDenied` carry the PATH, ❌ never the server's wording. OpenSSH maps `EPERM` and `EACCES`
   both to `SSH_FX_PERMISSION_DENIED`, so SFTP skips land as `NoAccess` (no errno): say so in the backend's `DETAILS.md`.
 - NFS: `AUTH_SYS` uid is a setting; a chmod by a non-owner is `NFS3ERR_PERM` ⇒ `NotOwner`, from the number.
@@ -336,7 +404,13 @@ tests for any pure mapping (SMB word arithmetic, NFS status → skip).
 **DONE**: SFTP, NFS, and SMB direct pass the attributes conformance against real servers; each backend's `DETAILS.md`
 records what its server did, evidence-anchored.
 
-## Milestone 5: the dialog and its entry points
+## Milestone 5 (split in two agents: 5a the dialog, 5b its entry points and the run)
+
+One agent can't hold the state model, the dialog, four command places, the context menu, the progress handoff, and an
+E2E spec in one context. **5a** owns: the frontend `apps/desktop/src/lib/file-operations/attributes/` (dialog, pure
+state model, tests, `C+D.md`), the IPC read command, `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and
+the English strings. **5b** owns: the command and its four places, the context menu row, the confirm → start →
+`TransferProgressDialog` → done/Undo flow, and the E2E spec. Each has its own commit and report; 5b reads 5a's report.
 
 **Scope**: frontend `apps/desktop/src/lib/file-operations/attributes/` (dialog, pure state model, tests, `C+D.md`), an
 IPC read command (`read_attributes` for the selection: model + per-item state + owner/group from the listing), the
@@ -369,6 +443,10 @@ registry), `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and Engl
 - On confirm: start the op (milestone 3), hand over to `TransferProgressDialog` like delete does (foreground slot rules
   in `file-operations/CLAUDE.md`), and the done state offers Undo when anything changed and words the skip tally.
 - A recursive change on a home folder or `/` shows a caution line ("This changes every item inside your home folder").
+- The `chmod -R 644` trap: a recursive change that clears the owner's `x` (or `r`) on FOLDERS locks the user out of
+  their own tree. The state model flags it (targets include folders, and the delta turns off owner `x`/`r`), and the
+  dialog shows a caution line suggesting "Files" only or smart execute. Undo still fixes it, but the person shouldn't
+  need it.
 
 **Landmines**:
 
@@ -432,8 +510,14 @@ and board fields (`docs/tooling/backlog-board.md`).
 4. Undo writes `before` only while the item still reads exactly `after`; anything else is skipped and counted.
 5. A per-item refusal is a typed, counted skip; the op completes. Only a gone volume fails the op.
 6. Classification comes from typed variants and errnos, never from text.
-7. Clearing Locked happens before a mode write; setting Locked after.
-8. A folder's contents are written before the folder; a folder's DOS read-only is never offered or written.
+7. Clearing Locked happens before a mode write; setting Locked after; a write refused midway puts back what it already
+   changed, or reports what resulted so it's journaled.
+8. A folder whose change revokes the process's access is written after its contents, one that grants it before; the
+   journal's `seq` is write order, so the undo (`seq DESC`) is access-safe too. A folder's DOS read-only is never
+   offered or written.
 9. The capability is a pure fold of a predicate; the model is asked per path.
 10. No crate produces user-facing prose; the frontend words every reason.
-11. SMB never sends an all-zero attribute word; it sends `NORMAL`.
+11. SMB never sends an all-zero attribute word; it sends `NORMAL` (`smb2` owns this).
+12. A flags or attribute-word write changes only the bits the model manages; every other bit (`UF_COMPRESSED`, `SF_*`,
+    `OFFLINE`, …) reads back unchanged.
+13. The item written is the item scanned (identity check where the backend has one).
