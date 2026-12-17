@@ -37,8 +37,7 @@ const SHOWABLE_TYPES: Record<OperationSnapshot['operationType'], TransferOperati
   create_folder: null,
   create_file: null,
   tag: null,
-  // The dialog shows it once `TransferOperationType` takes it, with its start command.
-  attributes: null,
+  attributes: 'attributes',
 }
 
 /** The dialog chrome for `operationId`, or `null` when this window's snapshot

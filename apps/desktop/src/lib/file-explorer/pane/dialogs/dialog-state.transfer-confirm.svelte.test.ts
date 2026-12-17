@@ -250,6 +250,9 @@ describe('an MCP confirm on the transfer dialog', () => {
       onDeleteConfirm: noop,
       onTrashInBackground: noop,
       onDeleteCancel: noop,
+      attributesDialogProps: null,
+      onAttributesConfirm: noop,
+      onAttributesCancel: noop,
     }
     const target = document.createElement('div')
     document.body.appendChild(target)

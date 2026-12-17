@@ -174,6 +174,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'nav.lastInFull': 'Jump to last file',
   'file.rename': 'Rename',
   'file.multiRename': 'Multi-rename',
+  'file.changeAttributes': 'Change attributes…',
   'file.synchronizeFolders': 'Synchronize folders…',
   'synchronizeFolders.copyToRight': 'Copy from left to right',
   'synchronizeFolders.copyToLeft': 'Copy from right to left',
@@ -320,6 +321,8 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':
     'Renames the selected files (or the file under the cursor) with a name mask, counter, and search & replace',
+  'file.changeAttributes':
+    'Changes the permissions or attributes of the selected items (or the item under the cursor), and optionally of everything inside the selected folders',
   'file.synchronizeFolders':
     'Compares the folders in the two panes and copies or deletes files so they match, after you review every change',
   'app.checkForUpdates': 'Checks whether a newer version of Cmdr is available, and downloads it if so',

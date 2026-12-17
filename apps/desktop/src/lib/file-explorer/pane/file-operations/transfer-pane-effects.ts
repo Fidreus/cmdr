@@ -101,9 +101,9 @@ export function createTransferPaneEffects(
       // folder has a selection that isn't this operation's to restore or clear.
       if (!sourcePaneStillShowsBirthFolder()) return
       const prevSnapshot = getSourcePaneRef()?.clearOperationSnapshot()
-      if (prevSnapshot === 'all' && op !== 'copy' && op !== 'compress') {
+      if (prevSnapshot === 'all' && op !== 'copy' && op !== 'compress' && op !== 'attributes') {
         // Re-select all survivors (move/delete/trash changed the source listing;
-        // copy and compress leave the source listing intact, so indices still hold)
+        // copy, compress, and Change attributes leave its rows intact, so indices still hold)
         void getSourcePaneRef()?.selectAll()
       } else if (prevSnapshot == null) {
         // No snapshot was taken, so there's nothing to restore: clear.
@@ -127,6 +127,10 @@ export function createTransferPaneEffects(
     refreshPanesAfterTransfer({ sourceUnchanged = false }: { sourceUnchanged?: boolean } = {}): void {
       const props = getBirthProps()
       const opType = props?.operationType
+
+      // Change attributes changes items in place: the engine's `notify_mutation` already patched
+      // every listing showing them, it takes no space, and it has no destination to top up.
+      if (opType === 'attributes') return
 
       if (opType === 'delete' || opType === 'trash') {
         // Delete/trash: refresh both panes (both might show the affected directory),

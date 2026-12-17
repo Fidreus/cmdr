@@ -1,20 +1,24 @@
-//! The Change attributes dialog's read: the selected items' attributes, summarized. Thin: the
-//! fold is the engine's (`cmdr_operations::AttributesSummary`) plus the listing's owner and
-//! group (`crate::file_system::attributes_overview`).
+//! Change attributes: the dialog's read (the selected items' attributes, summarized: the engine's
+//! `cmdr_operations::AttributesSummary` plus the listing's owner and group,
+//! `crate::file_system::attributes_overview`) and the confirmed change's start. Thin.
 
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use cmdr_fs::deadline::{blocking_typed_result_with_timeout, timeout_detached_typed};
 use cmdr_listing::{ListingId, ListingLookupError, PaneSelection};
+use cmdr_operation_log::types::Initiator;
+use cmdr_operations::{AttributesConfig, OperationEventSink, WriteOperationError, WriteOperationStartResult};
 use serde::Serialize;
 use tokio::time::Duration;
 use tokio_util::sync::CancellationToken;
 
+use crate::commands::wire_path;
+use crate::file_system::attributes_change::AttributeChangeRequest;
 use crate::file_system::attributes_overview::AttributesOverview;
 use crate::ignore_poison::IgnorePoison;
 use crate::listing_host::listings;
-use crate::operations_host::operations;
+use crate::operations_host::{TauriEventSink, operations, refuse_not_installed};
 
 /// Why the dialog got no summary. Each is worded by the frontend.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type, thiserror::Error)]
@@ -119,4 +123,32 @@ pub fn cancel_attributes_summary(request_id: String) {
     if let Some(cancel) = IN_FLIGHT.lock_ignore_poison().remove(&request_id) {
         cancel.cancel();
     }
+}
+
+/// Starts a Change attributes operation on `sources` (the pane's items on `volume_id`): the
+/// confirmed `request` lands on each, and with `request.inside` on what's inside the selected
+/// folders. Queued on the volume's lane and journaled, so History undoes it. An item where
+/// nothing can change is a counted skip; a selection where none can refuses, typed.
+#[tauri::command]
+#[specta::specta]
+pub async fn change_attributes(
+    app: tauri::AppHandle,
+    volume_id: String,
+    sources: Vec<String>,
+    request: AttributeChangeRequest,
+    progress_interval_ms: u64,
+    initiator: Initiator,
+) -> Result<WriteOperationStartResult, WriteOperationError> {
+    let engine = operations().map_err(refuse_not_installed)?;
+    // Read at the command edge: a `..` from a pane row refuses the whole change.
+    let sources = wire_path::start_paths(sources.iter().map(String::as_str))?;
+    let config = AttributesConfig {
+        change: request.change(),
+        inside: request.inside(),
+        progress_interval_ms,
+    };
+    let events: Arc<dyn OperationEventSink> = Arc::new(TauriEventSink::new(app));
+    engine
+        .start_change_attributes(events, volume_id, sources, config, initiator)
+        .await
 }

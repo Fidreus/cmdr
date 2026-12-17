@@ -154,6 +154,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::get_delete_selection,
                     crate::commands::file_system::get_attributes_summary,
                     crate::commands::file_system::cancel_attributes_summary,
+                    crate::commands::file_system::change_attributes,
                     crate::commands::file_system::get_brief_column_text_widths,
                     crate::commands::file_system::find_file_index,
                     crate::commands::file_system::find_path_index,

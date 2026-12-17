@@ -2,7 +2,7 @@
  * Birth: turning a confirmed transfer into a named backend operation.
  *
  * One call, one operation. Everything about WHICH command a copy, move,
- * compress, delete, or trash routes to lives here, and nothing about what
+ * compress, delete, trash, or Change attributes routes to lives here, and nothing about what
  * happens afterwards does: the moment the backend answers with an `operationId`,
  * the operation is something a session watches and a view renders
  * (`../operation-session/CLAUDE.md`).
@@ -20,6 +20,7 @@ import {
   moveFiles,
   renameByMove,
   trashFiles,
+  changeAttributes,
   DEFAULT_VOLUME_ID,
   type Initiator,
 } from '#lib/tauri-commands/index.js'
@@ -27,7 +28,7 @@ import { emit } from '@tauri-apps/api/event'
 import type { ConflictResolution, TransferOperationType, WriteOperationError } from '#lib/file-explorer/types.js'
 import { getSetting } from '#lib/settings/index.js'
 import { pathCrossesArchiveBoundary, pathInsideArchive } from '#lib/file-explorer/pane/volume/archive-paths.js'
-import type { ItemKinds, OsJunkFiles, SpaceShortfall } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, ItemKinds, OsJunkFiles, SpaceShortfall } from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { logLevelFor } from './transfer-error-log-level'
@@ -80,6 +81,8 @@ export interface TransferDispatchConfig {
   fileCount?: number
   /** Top-level folders among `sourcePaths`. See `fileCount`. */
   folderCount?: number
+  /** Change attributes only: what the person touched in the dialog, applied per item in Rust. */
+  attributesChange?: AttributeChangeRequest
 }
 
 /** The sources split by kind for the backend's queue summary, when the caller knew. */
@@ -223,6 +226,16 @@ export function dispatchTransferOperation(config: TransferDispatchConfig): Promi
       config.sourcePaths,
       config.itemSizes,
       { progressIntervalMs, previewId: config.previewId, sourceKinds },
+      config.initiator,
+    )
+  }
+  if (config.operationType === 'attributes') {
+    if (!config.attributesChange) return Promise.reject(new Error('a Change attributes start carries no change'))
+    return changeAttributes(
+      config.sourceVolumeId,
+      config.sourcePaths,
+      config.attributesChange,
+      progressIntervalMs,
       config.initiator,
     )
   }

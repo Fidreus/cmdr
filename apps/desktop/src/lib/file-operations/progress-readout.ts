@@ -122,7 +122,9 @@ export function transferReadout(event: {
  * phase differently from the other.
  */
 export function progressCountKind(kind: OpKind, phase: WriteOperationPhase | null): 'files' | 'items' {
-  if (kind === 'trash' || phase === 'preparing') return 'items'
+  // A trash and a Change attributes run count items: a top-level item per step, and every file
+  // AND folder changed in place.
+  if (kind === 'trash' || kind === 'attributes' || phase === 'preparing') return 'items'
   return kind === 'move' && phase === 'deleting' ? 'items' : 'files'
 }
 

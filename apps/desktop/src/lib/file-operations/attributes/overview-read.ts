@@ -20,8 +20,6 @@ export type OverviewRead = (requestId: string) => Promise<OverviewAnswer>
  * The read for a press on `pane` (its selection, else its cursor row) on `volumeId`, through the
  * busy-folder-tolerant `readPressedRows`. The dialog words a refusal itself, so nothing is
  * announced.
- *
- * @public The Change attributes command opens the dialog with it.
  */
 export function overviewReadForPress(pane: PressedPane, volumeId: string, includeHidden: boolean): OverviewRead {
   return async (requestId) => {

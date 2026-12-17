@@ -425,6 +425,7 @@ export const notInDemo = {
   saveSyncLastSettings: SYNC,
   getAttributesSummary: ATTRIBUTES,
   cancelAttributesSummary: ATTRIBUTES,
+  changeAttributes: ATTRIBUTES,
 } satisfies Record<Unanswered, string>
 
 /**

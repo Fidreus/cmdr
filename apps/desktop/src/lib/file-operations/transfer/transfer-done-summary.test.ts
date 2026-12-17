@@ -24,6 +24,11 @@ describe('doneTitle', () => {
   it('says so when everything was skipped', () => {
     expect(doneTitle('copy', event({ filesProcessed: 4, filesSkipped: 4 }))).toBe('Nothing copied')
   })
+
+  it('counts the items a Change attributes run changed, folders included', () => {
+    const done = event({ operationType: 'attributes', filesProcessed: 5, filesSkipped: 2, bytesProcessed: 0 })
+    expect(doneTitle('attributes', done)).toBe('Changed the attributes of 3 items')
+  })
 })
 
 describe('doneSkippedLine', () => {
@@ -34,6 +39,26 @@ describe('doneSkippedLine', () => {
 
   it('says nothing about skips that didn’t happen', () => {
     expect(doneSkippedLine(event({ filesSkipped: 0 }))).toBeNull()
+  })
+
+  it('words a Change attributes run’s skips by reason, never as files that already existed', () => {
+    const skips = {
+      notOwner: 2,
+      noAccess: 0,
+      locked: 0,
+      readOnlyVolume: 0,
+      link: 1,
+      otherDrive: 0,
+      unreadable: 0,
+      vanished: 0,
+      notFullyApplied: 0,
+      unavailable: 0,
+      other: 0,
+    }
+    const done = event({ operationType: 'attributes', filesProcessed: 5, filesSkipped: 2, attributeSkips: skips })
+    expect(doneSkippedLine(done)).toBe(
+      'You don’t own 2 of these, so they stayed as they were. Skipped 1 link: Cmdr never changes or follows a link.',
+    )
   })
 })
 

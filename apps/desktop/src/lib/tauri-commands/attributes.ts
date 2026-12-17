@@ -1,8 +1,15 @@
-// Change attributes: the dialog's read of the selection, typed wrappers around the Rust backend.
+// Change attributes: the dialog's read of the selection and the operation's start, typed wrappers around the Rust backend.
 
 import { commands } from '#lib/ipc/bindings.js'
-import type { AttributesOverview, AttributesSummaryError } from '#lib/ipc/bindings.js'
+import type {
+  AttributeChangeRequest,
+  AttributesOverview,
+  AttributesSummaryError,
+  Initiator,
+  WriteOperationStartResult,
+} from '#lib/ipc/bindings.js'
 import { throwListingLookupError } from './listing-gone'
+import { throwIpcError } from './ipc-types'
 
 /** Why the read gave no overview, minus the listing's refusal, which is thrown (see below). */
 export type AttributesReadFailure = Exclude<AttributesSummaryError, { type: 'listing' }>
@@ -45,4 +52,21 @@ export async function getAttributesSummary(
 /** Stops the read `requestId` (the dialog closed). A read that already ended is a no-op. */
 export async function cancelAttributesSummary(requestId: string): Promise<void> {
   await commands.cancelAttributesSummary(requestId)
+}
+
+/**
+ * Starts a Change attributes operation: `request` (only what the person touched) on `sources` on
+ * `volumeId`. Rejects with the typed `WriteOperationError` when nothing can start (a selection
+ * where nothing can change, an unregistered volume), as every operation start does.
+ */
+export async function changeAttributes(
+  volumeId: string,
+  sources: string[],
+  request: AttributeChangeRequest,
+  progressIntervalMs: number,
+  initiator: Initiator,
+): Promise<WriteOperationStartResult> {
+  const res = await commands.changeAttributes(volumeId, sources, request, progressIntervalMs, initiator)
+  if (res.status === 'error') throwIpcError(res.error)
+  return res.data
 }

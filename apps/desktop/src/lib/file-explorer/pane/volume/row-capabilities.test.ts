@@ -22,7 +22,7 @@ vi.mock('#lib/settings/reactive-settings.svelte.js', () => ({
 }))
 
 import { capabilitiesForKind } from './volume-capabilities'
-import { rowCanHoldTags, rowIsOsVisible, rowIsOnPhoneOrServer } from './row-capabilities'
+import { rowCanChangeAttributes, rowCanHoldTags, rowIsOsVisible, rowIsOnPhoneOrServer } from './row-capabilities'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {
@@ -72,6 +72,45 @@ describe('rowCanHoldTags — the per-ROW tag gate', () => {
     volumes.list = [vol({ id: 'disk1', category: 'main_volume' })]
     gitPortal.on = true
     expect(rowCanHoldTags('disk1', '/repo/.git/branches/main/src/main.rs')).toBe(false)
+  })
+})
+
+describe('rowCanChangeAttributes — the per-ROW Change attributes gate', () => {
+  const published = (canChangeAttributes: boolean) => ({
+    backendCanWrite: true,
+    canExport: true,
+    canShareLinks: false,
+    canBeIndexed: true,
+    renamesCanCopy: false,
+    hasOsMountFallback: false,
+    canStoreXattrs: false,
+    canChangeAttributes,
+  })
+
+  it('follows what the backend publishes, whatever the kind', () => {
+    volumes.list = [
+      vol({ id: 'sftp-1', category: 'network', capabilities: published(true) }),
+      vol({ id: 'phone', category: 'mobile_device', capabilities: published(false) }),
+    ]
+    expect(rowCanChangeAttributes('sftp-1', '/home/a.txt')).toBe(true)
+    expect(rowCanChangeAttributes('phone', '/DCIM/a.jpg')).toBe(false)
+  })
+
+  it('says yes on local disks and the three servers that keep modes, before a backend publishes', () => {
+    for (const kind of ['local', 'smb', 'sftp', 'nfs'] as const) {
+      expect(capabilitiesForKind(kind).canChangeAttributes, kind).toBe(true)
+    }
+    for (const kind of ['mtp', 'adb', 'webdav', 's3', 'search-results', 'archive', 'git-portal', 'restic'] as const) {
+      expect(capabilitiesForKind(kind).canChangeAttributes, kind).toBe(false)
+    }
+  })
+
+  it('takes the archive file itself, and not what is inside it or a row the git portal serves', () => {
+    volumes.list = [vol({ id: 'disk1', category: 'main_volume' })]
+    gitPortal.on = true
+    expect(rowCanChangeAttributes('disk1', '/Users/me/trip.zip')).toBe(true)
+    expect(rowCanChangeAttributes('disk1', '/Users/me/trip.zip/IMG_0001.jpg')).toBe(false)
+    expect(rowCanChangeAttributes('disk1', '/repo/.git/branches/main/src/main.rs')).toBe(false)
   })
 })
 

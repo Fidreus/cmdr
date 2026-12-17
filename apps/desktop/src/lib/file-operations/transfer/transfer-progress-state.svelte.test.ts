@@ -145,6 +145,7 @@ describe('createTransferProgressState: progress + complete', () => {
         lockedKept: null,
         durabilityUnconfirmed: null,
         alreadyGone: null,
+        attributeSkips: null,
       },
       { keptOpen: false },
     )
@@ -935,6 +936,7 @@ describe('createTransferProgressState: disposal', () => {
         lockedKept: null,
         durabilityUnconfirmed: null,
         alreadyGone: null,
+        attributeSkips: null,
       },
       { keptOpen: false },
     )

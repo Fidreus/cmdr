@@ -18,6 +18,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   moveFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'move' })),
   deleteFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'delete' })),
   trashFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'trash' })),
+  changeAttributes: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'attributes' })),
   DEFAULT_VOLUME_ID: 'root',
 }))
 
@@ -46,6 +47,7 @@ import {
   moveFiles,
   deleteFiles,
   trashFiles,
+  changeAttributes,
 } from '#lib/tauri-commands/index.js'
 
 function makeConfig(over: Partial<TransferDispatchConfig> = {}): TransferDispatchConfig {
@@ -273,6 +275,29 @@ describe('dispatchTransferOperation: routing', () => {
   it('dispatches trash through trashFiles', async () => {
     await dispatchTransferOperation(makeConfig({ operationType: 'trash' }))
     expect(trashFiles).toHaveBeenCalledTimes(1)
+  })
+
+  it('dispatches Change attributes through changeAttributes, with the touched change and the source volume', async () => {
+    const change = {
+      modeOn: 0,
+      modeOff: 0o020,
+      flagsOn: [],
+      flagsOff: [],
+      dosOn: [],
+      dosOff: [],
+      smartExecute: false,
+      inside: null,
+    }
+    await dispatchTransferOperation(
+      makeConfig({
+        operationType: 'attributes',
+        sourceVolumeId: 'sftp-1',
+        sourcePaths: ['/a', '/b'],
+        attributesChange: change,
+      }),
+    )
+    expect(changeAttributes).toHaveBeenCalledWith('sftp-1', ['/a', '/b'], change, 200, 'user')
+    expect(copyBetweenVolumes).not.toHaveBeenCalled()
   })
 })
 

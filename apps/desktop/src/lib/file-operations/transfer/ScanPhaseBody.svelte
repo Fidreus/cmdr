@@ -36,6 +36,10 @@
         /** How many files the walk will find, when that's KNOWN (`scanFileTotal`):
          *  the bar and the time left show only then, ❌ never against a guess. */
         fileTotal?: number | null
+        /** The walk counts ITEMS and no bytes (a Change attributes run: every file and folder it
+         *  will change). The tally then says one number, "12 items", ❌ never "0 B / 12 files / 3
+         *  folders", where the folders would count twice. */
+        countsItems?: boolean
     }
 
     const {
@@ -51,6 +55,7 @@
         paused = false,
         waitLine = null,
         fileTotal = null,
+        countsItems = false,
     }: Props = $props()
 
     const isCompact = $derived(density === 'compact')
@@ -71,6 +76,12 @@
 
 <!-- Running tallies -->
 <div class="scan-wait-stats type-small" class:compact={isCompact}>
+    {#if countsItems}
+        <div class="scan-stat">
+            <span class="scan-value">{formatNumber(scanFilesFound)}</span>
+            <span class="scan-label">{t('fileOperations.scanPhase.scanItem', { count: scanFilesFound })}</span>
+        </div>
+    {:else}
     <div class="scan-stat">
         <span class="scan-value"><Size bytes={scanBytesFound} /></span>
     </div>
@@ -84,6 +95,7 @@
         <span class="scan-value">{formatNumber(scanDirsFound)}</span>
         <span class="scan-label">{t('fileOperations.scanPhase.scanDir', { count: scanDirsFound })}</span>
     </div>
+    {/if}
     {#if !paused && reconnectingTo === null}
         <span
             class="scan-status"

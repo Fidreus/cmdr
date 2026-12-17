@@ -741,3 +741,48 @@ describe('with the done notifications turned off', () => {
     expect(copy.durability).not.toBeNull()
   })
 })
+
+describe('a Change attributes run', () => {
+  const skips = {
+    notOwner: 2,
+    noAccess: 0,
+    locked: 0,
+    readOnlyVolume: 0,
+    link: 0,
+    otherDrive: 0,
+    unreadable: 0,
+    vanished: 0,
+    notFullyApplied: 0,
+    unavailable: 0,
+    other: 0,
+  }
+
+  it('says what changed in its own words, never a copy or move verb', () => {
+    expect(
+      composeTransferCompleteToast({
+        operationType: 'attributes',
+        filesProcessed: 4,
+        filesSkipped: 0,
+        fileCount: 2,
+        folderCount: 1,
+      }),
+    ).toBe('Changed the attributes of 4 items.')
+  })
+
+  it('adds why some items stayed as they were', () => {
+    expect(
+      composeTransferCompleteToast({
+        operationType: 'attributes',
+        filesProcessed: 4,
+        filesSkipped: 2,
+        attributeSkips: skips,
+      }),
+    ).toBe('Changed the attributes of 2 items. You don’t own 2 of these, so they stayed as they were.')
+  })
+
+  it('speaks about its skips with the done notifications off, and on a done state kept open', () => {
+    const input = { operationType: 'attributes' as const, filesProcessed: 4, filesSkipped: 2, attributeSkips: skips }
+    expect(planCompletionToasts(input, { keptOpen: false, doneToasts: false }).message).not.toBeNull()
+    expect(planCompletionToasts(input, { keptOpen: true, doneToasts: true }).message).toBeNull()
+  })
+})

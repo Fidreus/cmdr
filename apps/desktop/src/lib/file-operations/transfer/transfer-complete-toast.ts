@@ -1,5 +1,5 @@
 /**
- * Composes the toast shown when a copy/move/compress/trash/delete operation completes.
+ * Composes the toast shown when a copy/move/compress/trash/delete/Change attributes operation completes.
  *
  * This is the i18n pilot (the hardest existing multi-variable case): every
  * wording lives in `transfer.*` catalog keys resolved through `t()` and ICU
@@ -34,6 +34,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import type {
   AlreadyGone,
   AppearedDuringMove,
+  AttributeSkips,
   DurabilityUnconfirmed,
   LockedKept,
   LostMetadataClass,
@@ -44,6 +45,7 @@ import type {
 import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import type { NonErrorToastLevel } from '#lib/ui/toast/index.js'
 import { trashRefusedCountSentence } from './transfer-error-messages'
+import { attributeSkipSentences, attributesOutcome } from '../attributes/attributes-outcome'
 
 export interface TransferCompleteToastInput {
   operationType: TransferOperationType
@@ -78,6 +80,9 @@ export interface TransferCompleteToastInput {
    *  completion toast stays quiet and the already-gone note (`../delete/already-gone-toast.ts`)
    *  speaks alone: "Delete complete: 0 files" would read as nothing happening. */
   alreadyGone?: AlreadyGone | null
+  /** What a Change attributes run left as it was, per typed reason. Its sentences follow the
+   *  count; the done state says them too, so a kept-open dialog's toast stays quiet. */
+  attributeSkips?: AttributeSkips | null
 }
 
 /** Composes the copy/move/trash/delete completion toast from catalog keys. */
@@ -130,7 +135,10 @@ export function planCompletionToasts(
   const saysOnlyCounts = !completionToastCarriesMore(input)
   const quiet =
     (keptOpen && saysOnlyCounts) ||
-    (!doneToasts && level === 'success' && saysOnlyCounts) ||
+    (!doneToasts &&
+      level === 'success' &&
+      saysOnlyCounts &&
+      attributeSkipSentences(input.attributeSkips).length === 0) ||
     everyItemWasAlreadyGone(input.alreadyGone)
   return {
     message: quiet ? null : composeTransferCompleteToast(input),
@@ -261,6 +269,12 @@ function withLeftBehind(toast: string, left: AppearedDuringMove | null | undefin
 /** The outcome sentence itself: what went, and what was skipped on the way. */
 function composeOutcome(input: TransferCompleteToastInput): string {
   const { operationType, filesProcessed, filesSkipped, fileCount, folderCount, topLevelSkipped } = input
+
+  // Items changed in place, folders included, then why any stayed as they were: never the
+  // copy/move verb the fall-through below would pick ("Moved 3 files").
+  if (operationType === 'attributes') {
+    return attributesOutcome({ filesProcessed, filesSkipped, attributeSkips: input.attributeSkips })
+  }
 
   if (operationType === 'trash') {
     return tString('transfer.trash', { countText: formatNumber(filesProcessed), count: filesProcessed })

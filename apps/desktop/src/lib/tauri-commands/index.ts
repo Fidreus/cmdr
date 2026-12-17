@@ -1446,6 +1446,6 @@ export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleAp
 export { SendToRefused, sendToList, sendToRemove, onSendToChanged } from './send-to'
 export type { SendToList, SendToRefusal, SendToView } from './send-to'
 
-// Change attributes: the dialog's read of the selection
-export { getAttributesSummary, cancelAttributesSummary } from './attributes'
+// Change attributes: the dialog's read of the selection, and the operation's start
+export { getAttributesSummary, cancelAttributesSummary, changeAttributes } from './attributes'
 export type { AttributesReadFailure, AttributesSummaryAnswer } from './attributes'

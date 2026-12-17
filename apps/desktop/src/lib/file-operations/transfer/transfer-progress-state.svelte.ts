@@ -150,6 +150,7 @@ function completionPayload(event: WriteCompleteEvent): TransferCompletePayload {
     lockedKept: event.lockedKept ?? null,
     durabilityUnconfirmed: event.durabilityUnconfirmed ?? null,
     alreadyGone: event.alreadyGone ?? null,
+    attributeSkips: event.attributeSkips ?? null,
   }
 }
 
@@ -176,6 +177,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     archive_edit: 'Archive edit',
     compress: 'Compress',
     sync: 'Synchronize',
+    attributes: 'Change attributes',
   }
   const operationLabel = operationLabelMap[config.operationType]
 

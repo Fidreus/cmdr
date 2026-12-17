@@ -9,7 +9,16 @@
  * Rules and why: `DETAILS.md` here.
  */
 
-import type { AttributesOverview, BitSummary } from '#lib/ipc/bindings.js'
+import type {
+  AttributeChangeRequest,
+  AttributeDos,
+  AttributeFlag,
+  AttributesInsideChoice,
+  AttributesOverview,
+  BitSummary,
+} from '#lib/ipc/bindings.js'
+
+export type { AttributeChangeRequest }
 
 /** A control's state over the selection. */
 export type Tri = BitSummary
@@ -23,9 +32,9 @@ interface Control {
 }
 
 /** macOS's two flags a person sets. */
-export type FlagName = 'locked' | 'hidden'
+export type FlagName = AttributeFlag
 /** The four DOS attributes. */
-export type DosName = 'readOnly' | 'hidden' | 'system' | 'archive'
+export type DosName = AttributeDos
 
 /** Which control. A mode bit is its value (`0o400` is the owner's Read). */
 export type ControlKey =
@@ -34,7 +43,7 @@ export type ControlKey =
   | { kind: 'dos'; name: DosName }
 
 /** What a change also reaches inside the selected folders. */
-export type InsideChoice = 'files' | 'folders' | 'both'
+export type InsideChoice = AttributesInsideChoice
 
 /** The nine `rwx` bits, owner first, in grid order (row: who, column: Read, Write, Execute). */
 export const PERMISSION_ROWS = [
@@ -59,19 +68,6 @@ export interface AttributesForm {
   readonly smartExecute: boolean
   /** Also change what's inside the selected folders, and which items there. */
   readonly inside: InsideChoice | null
-}
-
-/** The change the dialog confirms: only what the person touched, per class the selection offers. */
-export interface AttributeChangeRequest {
-  /** Mode bits to turn on, and to turn off (never overlapping). */
-  modeOn: number
-  modeOff: number
-  flagsOn: FlagName[]
-  flagsOff: FlagName[]
-  dosOn: DosName[]
-  dosOff: DosName[]
-  smartExecute: boolean
-  inside: InsideChoice | null
 }
 
 const untouched = (start: Tri): Control => ({ start, touch: 'untouched' })

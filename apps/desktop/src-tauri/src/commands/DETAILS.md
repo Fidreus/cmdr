@@ -21,6 +21,9 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `target: "refresh_listing"` on short-circuit. The FE skips the top-up entirely where nothing changed: a cancel that
   processed no file re-reads no source folder (a local re-read is a full listing, 6 s at 200,000 entries, #1978).
   `write_ops.rs`: create, copy, move, delete, trash, scan preview, conflict resolution, synthetic diff helpers.
+  `attributes.rs`: Change attributes: the dialog's read (`get_attributes_summary`, `cancel_attributes_summary`) and the
+  start (`change_attributes`, a pass-through to `Operations::start_change_attributes`; the wire request becomes the
+  engine's change in `apps/desktop/src-tauri/src/file_system/attributes_change.rs`).
   `move_rename_probe.rs`: `local_move_is_rename`, the Move dialog's "does this move within the local disk rename?" (#1949), a pass-through to `cmdr_operations`'s `rename_probe.rs` under a 2 s timeout and a `BlockingBudget`; any doubt answers `false`.
   `operations.rs`: the operation manager (list, cancel, pause, resume, reorder, dismiss, retry) and the transfer tree
   (`get_transfer_tree_view`, `release_transfer_tree`), mirroring the frontend's `tauri-commands/operations.ts`.

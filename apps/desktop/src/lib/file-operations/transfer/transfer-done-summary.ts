@@ -10,6 +10,8 @@ import type { WriteCompleteEvent } from '#lib/ipc/bindings.js'
 import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
+import { joinSentences } from '#lib/intl/sentence-join.js'
+import { attributeSkipSentences } from '../attributes/attributes-outcome'
 
 /** Below this, a duration rounds to nothing worth reading and an average speed
  *  divides by noise. */
@@ -26,8 +28,13 @@ export function doneTitle(operationType: TransferOperationType, event: WriteComp
   })
 }
 
-/** "Skipped 12 files that already existed", or `null` with nothing skipped. */
+/** "Skipped 12 files that already existed", or `null` with nothing skipped. A Change attributes
+ *  run says why its items stayed, per reason (it has no "already existed"). */
 export function doneSkippedLine(event: WriteCompleteEvent): string | null {
+  if (event.operationType === 'attributes') {
+    const sentences = attributeSkipSentences(event.attributeSkips)
+    return sentences.length > 0 ? joinSentences(sentences) : null
+  }
   if (event.filesSkipped <= 0) return null
   return tString('fileOperations.transferProgress.doneSkipped', {
     count: event.filesSkipped,

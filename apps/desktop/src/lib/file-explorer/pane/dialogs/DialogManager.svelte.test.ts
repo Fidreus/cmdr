@@ -90,6 +90,9 @@ function baseProps(onDismissAll: () => void): DialogManagerProps {
     onDeleteConfirm: noop,
     onTrashInBackground: noop,
     onDeleteCancel: noop,
+    attributesDialogProps: null,
+    onAttributesConfirm: noop,
+    onAttributesCancel: noop,
   }
 }
 

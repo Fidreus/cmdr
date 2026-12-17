@@ -151,6 +151,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
+      attributeSkips: null,
     })
     await drain()
 
@@ -187,6 +188,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
+      attributeSkips: null,
     })
     await drain()
 
@@ -212,6 +214,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       lockedKept: null,
       durabilityUnconfirmed: null,
       alreadyGone: null,
+      attributeSkips: null,
     })
     emitSettled({ operationId: 'op-1', operationType: 'copy' })
     await drain()

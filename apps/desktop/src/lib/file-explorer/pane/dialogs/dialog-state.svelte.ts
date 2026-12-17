@@ -34,6 +34,8 @@ import { dismissQueueHandoffToast } from '#lib/file-operations/queue/queue-hando
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import TrashCompleteToastContent from '#lib/file-operations/delete/TrashCompleteToastContent.svelte'
+import AttributesCompleteToastContent from '#lib/file-operations/attributes/AttributesCompleteToastContent.svelte'
+import { attributesCompleteToastId } from '#lib/file-operations/attributes/attributes-undo.js'
 import { maybeShowAlreadyGoneToast } from '#lib/file-operations/delete/already-gone-toast.js'
 import { deleteItemCount } from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { isOperationLogRecording } from '#lib/operation-log/recording.js'
@@ -49,6 +51,7 @@ import { transferOpLabel } from '../file-operations/transfer-op-label'
 import { createTransferPaneEffects } from '../file-operations/transfer-pane-effects'
 import { createAdoptedOperation } from '../file-operations/adopted-operation.svelte'
 import { createUnlockFlow, containerName } from './unlock-flow.svelte'
+import { createAttributesDialog } from './attributes-dialog.svelte'
 import {
   createBackgroundOperations,
   type ArchiveNeedsPasswordError,
@@ -64,6 +67,7 @@ import type { TransferOperationType, WriteOperationError } from '../../types'
 import type {
   AdoptedOperationData,
   AlertDialogPropsData,
+  AttributesDialogPropsData,
   DeleteDialogPropsData,
   DialogStateDeps,
   ConfirmOrigin,
@@ -79,6 +83,7 @@ import type {
   BrowseUnlockRequest,
 } from './dialog-props'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
+import type { AttributeChangeRequest } from '#lib/ipc/bindings.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { announceOperationBlocked } from '../file-operations/operation-start-gate'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
@@ -175,7 +180,8 @@ export function createDialogState(deps: DialogStateDeps) {
       showAlertDialog ||
       showTransferErrorDialog ||
       unlockFlow.showDialog ||
-      showDeleteDialog
+      showDeleteDialog ||
+      attributesDialog.props !== null
     )
   }
 
@@ -258,6 +264,14 @@ export function createDialogState(deps: DialogStateDeps) {
           },
         })
       }
+    } else if (op === 'attributes' && settledOperationId && message !== null) {
+      // Undo on the toast, as a trash has: the run is reversible, and History is far away.
+      addToast(AttributesCompleteToastContent, {
+        id: attributesCompleteToastId(settledOperationId),
+        level,
+        timeoutMs: 10000,
+        props: { message, operationId: settledOperationId, undoable: isOperationLogRecording() },
+      })
     } else if (message !== null) {
       addToast(message, { level, timeoutMs: 7000 })
     }
@@ -287,6 +301,7 @@ export function createDialogState(deps: DialogStateDeps) {
       lockedKept,
       durabilityUnconfirmed,
       alreadyGone,
+      attributeSkips,
     }: TransferCompletePayload,
     settledOperationId: string | null,
     view: CompletionView = { keptOpen: false },
@@ -325,6 +340,7 @@ export function createDialogState(deps: DialogStateDeps) {
         refused,
         durabilityUnconfirmed,
         alreadyGone,
+        attributeSkips,
       },
       { keptOpen: view.keptOpen, doneToasts: getSetting('behavior.notifications.operationDone') },
     )
@@ -605,6 +621,8 @@ export function createDialogState(deps: DialogStateDeps) {
     }
   }
 
+  const attributesDialog = createAttributesDialog({ startBirthOperation, onRefocus: deps.onRefocus })
+
   const programmaticConfirm = createProgrammaticConfirm({
     isTransferDialogOpen: () => showTransferDialog && transferDialogProps !== null,
     isDeleteDialogOpen: () => showDeleteDialog && deleteDialogProps !== null,
@@ -669,6 +687,9 @@ export function createDialogState(deps: DialogStateDeps) {
     get deleteDialogProps() {
       return deleteDialogProps
     },
+    get attributesDialogProps() {
+      return attributesDialog.props
+    },
 
     // --- Methods to open dialogs (called from DualPaneExplorer) ---
 
@@ -723,6 +744,19 @@ export function createDialogState(deps: DialogStateDeps) {
       const skipped = deps.skipsConfirmations() ? skippedDeleteConfirmation(props) : null
       if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
       else showDeleteDialog = true
+    },
+
+    /** Opens the Change attributes dialog (`attributes-dialog.svelte.ts`). */
+    showChangeAttributes(props: AttributesDialogPropsData) {
+      attributesDialog.show(props)
+    },
+
+    handleAttributesConfirm(change: AttributeChangeRequest) {
+      attributesDialog.confirm(change)
+    },
+
+    handleAttributesCancel() {
+      attributesDialog.cancel()
     },
 
     /** Raises the browse-time password prompt (a listing of a header-encrypted
@@ -1128,6 +1162,7 @@ export function createDialogState(deps: DialogStateDeps) {
         deleteDialogProps = null
         deps.onRefocus()
       }
+      if (attributesDialog.close()) deps.onRefocus()
     },
 
     /**
@@ -1158,11 +1193,18 @@ export function createDialogState(deps: DialogStateDeps) {
       unlockFlow.forget()
       showDeleteDialog = false
       deleteDialogProps = null
+      attributesDialog.close()
       deps.onRefocus()
     },
 
     isConfirmationDialogOpen(): boolean {
-      return showNewFolderDialog || showNewFileDialog || showTransferDialog || showDeleteDialog
+      return (
+        showNewFolderDialog ||
+        showNewFileDialog ||
+        showTransferDialog ||
+        showDeleteDialog ||
+        attributesDialog.props !== null
+      )
     },
 
     /** Whether any transfer/delete-related dialog is open (used by canSwapPanes). */

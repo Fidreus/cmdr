@@ -5,6 +5,8 @@
     import TransferErrorDialog from '../../../file-operations/transfer/TransferErrorDialog.svelte'
     import UnlockDialog from '../../../file-operations/transfer/UnlockDialog.svelte'
     import DeleteDialog from '#lib/file-operations/delete/DeleteDialog.svelte'
+    import ChangeAttributesDialog from '#lib/file-operations/attributes/ChangeAttributesDialog.svelte'
+    import type { AttributeChangeRequest } from '#lib/ipc/bindings.js'
     import NewFolderDialog from '#lib/file-operations/mkdir/NewFolderDialog.svelte'
     import NewFileDialog from '#lib/file-operations/mkfile/NewFileDialog.svelte'
     import AlertDialog from '#lib/ui/AlertDialog.svelte'
@@ -20,6 +22,7 @@
         TransferErrorPropsData,
         UnlockPromptPropsData,
         DeleteDialogPropsData,
+        AttributesDialogPropsData,
         TransferConfirmPayload,
         TransferConfirmer,
         DeleteConfirmer,
@@ -79,6 +82,9 @@
         onDeleteConfirm,
         onTrashInBackground,
         onDeleteCancel,
+        attributesDialogProps,
+        onAttributesConfirm,
+        onAttributesCancel,
     }: {
         /** Dismisses every dialog and returns focus to the pane, after one of them threw. */
         onDismissAll: () => void
@@ -144,6 +150,10 @@
         /** The delete dialog's F2 / Background button: always a trash, never a delete. */
         onTrashInBackground: (previewId: string | null, origin?: ConfirmOrigin) => void
         onDeleteCancel: () => void
+        /** The Change attributes dialog's opening, or `null` when it isn't up. */
+        attributesDialogProps: AttributesDialogPropsData | null
+        onAttributesConfirm: (change: AttributeChangeRequest) => void
+        onAttributesCancel: () => void
     } = $props()
 
     // The transfer dialog's props as last shown, so they never read null. A confirm clears
@@ -240,6 +250,7 @@
             mcpRequestId={transferProgressProps.mcpRequestId}
             initiator={transferProgressProps.initiator}
             newName={transferProgressProps.newName}
+            attributesChange={transferProgressProps.attributesChange}
             onComplete={onTransferComplete}
             onDoneClosed={onTransferDoneClosed}
             onCancelled={onTransferCancelled}
@@ -266,6 +277,16 @@
                 onConfirmInBackground={onTrashInBackground}
                 registerConfirmer={registerDeleteConfirmer}
                 onCancel={onDeleteCancel}
+            />
+        {/key}
+    {/if}
+
+    {#if attributesDialogProps}
+        {#key attributesDialogProps}
+            <ChangeAttributesDialog
+                read={attributesDialogProps.read}
+                onConfirm={onAttributesConfirm}
+                onCancel={onAttributesCancel}
             />
         {/key}
     {/if}

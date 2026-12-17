@@ -11,6 +11,8 @@
 import type { Initiator, OsJunkFiles, ProgressAtStop } from '#lib/tauri-commands/index.js'
 import type {
   AlreadyGone,
+  AttributeChangeRequest,
+  AttributeSkips,
   AppearedDuringMove,
   MetadataLeftBehind,
   DurabilityUnconfirmed,
@@ -23,6 +25,7 @@ import type {
 } from '#lib/ipc/bindings.js'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
 import type { CloudOnlineOnlyExtent, DeleteItems } from '#lib/file-operations/delete/delete-dialog-utils.js'
+import type { OverviewRead } from '#lib/file-operations/attributes/overview-read.js'
 import type { TransferOperationType, ConflictResolution, WriteOperationError } from '../../types'
 import type { DuplicateFollowUp } from '../file-operations/duplicate-rename'
 import type { FilePaneAPI } from '../types'
@@ -166,6 +169,9 @@ export interface TransferCompletePayload {
   /** What a delete or trash found already gone and counted as done. `null` when every item was
    *  there, which is the ordinary case. */
   alreadyGone: AlreadyGone | null
+  /** What a Change attributes run left as it was, per typed reason. `null` on every other ending
+   *  and on a run that changed everything it reached. */
+  attributeSkips: AttributeSkips | null
 }
 
 /**
@@ -240,6 +246,8 @@ export interface TransferProgressPropsData {
    *  archive-password re-dispatch start it the same way again
    *  (`background-operations.svelte.ts`). */
   startInBackground?: boolean
+  /** Change attributes only: what the person touched in its dialog. */
+  attributesChange?: AttributeChangeRequest
 }
 
 /**
@@ -380,6 +388,24 @@ export interface UnlockPromptPropsData {
   unreachable: boolean
   /** How many passwords the repo refused while this prompt was up. */
   rejections: number
+}
+
+/**
+ * The Change attributes dialog's opening: how it reads its selection, and the paths and counts its
+ * confirm starts the operation on (read from the same press, at open).
+ */
+export interface AttributesDialogPropsData {
+  /** The pane the items are in. */
+  sourcePaneSide: 'left' | 'right'
+  /** The dialog's read of the selection (`overviewReadForPress`). */
+  read: OverviewRead
+  /** Every top-level path the change acts on: the confirm sends these. */
+  sourcePaths: string[]
+  sourceFolderPath: string
+  sourceVolumeId: string
+  fileCount: number
+  folderCount: number
+  initiator: Initiator
 }
 
 export interface DeleteDialogPropsData {

@@ -111,6 +111,7 @@ const ONE_FILE: TransferCompletePayload = {
   lockedKept: null,
   durabilityUnconfirmed: null,
   alreadyGone: null,
+  attributeSkips: null,
 }
 
 /** One file went, one the OS turned down and left in the pane. */

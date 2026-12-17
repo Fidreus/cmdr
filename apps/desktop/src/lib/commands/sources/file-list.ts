@@ -251,6 +251,19 @@ export const fileListCommands: CommandSource[] = [
     keywords: ['batch rename', 'bulk rename', 'mass rename', 'rename multiple', 'rename many'],
   },
   {
+    // Total Commander's Change attributes (Alt+A there, the menu's accelerator). ⌃A on macOS, like ⌃M;
+    // off macOS Alt+Shift+A: Ctrl+Alt is AltGr on many layouts, and Ctrl+Shift+A is Deselect all.
+    // ⌃A is Cocoa's line start in a text field, so it stays a file-list key, ❌ never a dialog one.
+    id: 'file.changeAttributes',
+    nameKey: 'commands.fileChangeAttributes.label',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    shortcuts: { macos: ['⌃A'], windows: ['Alt+Shift+A'], linux: ['Alt+Shift+A'] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.fileChangeAttributes.description',
+    keywords: ['permissions', 'chmod', 'file mode', 'read only', 'hidden', 'lock', 'attributes'],
+  },
+  {
     // Total Commander's Synchronize dirs. ⌥⇧F5 everywhere, beside F5 (copy), which is what a sync
     // mostly does; Shift+F5 alone is Duplicate off macOS (TC's copy-in-place), so one key for all.
     id: 'file.synchronizeFolders',

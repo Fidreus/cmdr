@@ -7,7 +7,13 @@
         WriteOperationError,
         ConflictResolution,
     } from '#lib/file-explorer/types.js'
-    import type { OsJunkFiles, OpKind, RollbackSupport, SpaceShortfall } from '#lib/ipc/bindings.js'
+    import type {
+        AttributeChangeRequest,
+        OsJunkFiles,
+        OpKind,
+        RollbackSupport,
+        SpaceShortfall,
+    } from '#lib/ipc/bindings.js'
     import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { getSetting } from '#lib/settings/index.js'
     import { isOperationLogRecording } from '#lib/operation-log/recording.js'
@@ -113,6 +119,8 @@
         initiator?: Initiator
         /** Rename mode: the one source moves into `destinationPath` under this name. */
         newName?: string
+        /** Change attributes only: what the person touched in its dialog. */
+        attributesChange?: AttributeChangeRequest
         /** The operation completed. `view.keptOpen`: the dialog stays up on its
          *  done state ("Keep the progress window open when a file operation
          *  finishes"), so run the pane tail now and unmount on `onDoneClosed`. */
@@ -158,6 +166,7 @@
         folderCount,
         initiator,
         newName,
+        attributesChange,
         onComplete,
         onDoneClosed,
         onCancelled,
@@ -170,7 +179,13 @@
     const TREE_ROWS = 8
 
     /** The operation kinds whose finished run the done state offers to undo. */
-    const UNDOABLE_TYPES: ReadonlySet<TransferOperationType> = new Set(['copy', 'move', 'trash', 'compress'])
+    const UNDOABLE_TYPES: ReadonlySet<TransferOperationType> = new Set([
+        'copy',
+        'move',
+        'trash',
+        'compress',
+        'attributes',
+    ])
 
     /** The conflict prompt and a reversal take the tree's place; this brings it back as the
      *  user left it (toggles, following, scroll, height) rather than fresh. */
@@ -200,6 +215,7 @@
         trash: 'fileOperations.transferProgress.scanTitleTrash',
         compress: 'fileOperations.transferProgress.scanTitleCompress',
         sync: 'fileOperations.transferProgress.scanTitleSync',
+        attributes: 'fileOperations.transferProgress.scanTitleAttributes',
     }
     // Archive edits have no scan phase, so no scan title ever renders for them.
     const scanTitle = $derived(operationType === 'archive_edit' ? '' : tString(scanTitleMap[operationType]))
@@ -260,6 +276,7 @@
         // An adopted view starts nothing, so this reaches no log. ❌ Never `user`: it isn't one's.
         initiator: initiator ?? 'aiClient',
         newName,
+        attributesChange,
         // Asked at the moment of completion, so flipping it mid-transfer counts.
         keepOpenWhenDone: () => getSetting('fileOperations.keepProgressOpenWhenDone'),
         onComplete,
@@ -818,6 +835,7 @@
                     paused={isPaused}
                     {waitLine}
                     fileTotal={scanFileTotal({ indexed: scan.expectedFilesTotal, fileCount, folderCount })}
+                    countsItems={operationType === 'attributes'}
                 />
             </div>
         {:else if isIndeterminate && archivePhaseText !== null}

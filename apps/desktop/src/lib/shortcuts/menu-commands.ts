@@ -64,6 +64,7 @@ export const menuCommands = [
   'file.deletePermanently',
   'file.rename',
   'file.multiRename',
+  'file.changeAttributes',
   'file.synchronizeFolders',
   'file.showInFinder',
   'file.openTerminalHere',

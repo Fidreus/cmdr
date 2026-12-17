@@ -105,6 +105,7 @@ export function createBackgroundOperations(deps: BackgroundOperationsDeps) {
             lockedKept: event.lockedKept ?? null,
             durabilityUnconfirmed: event.durabilityUnconfirmed ?? null,
             alreadyGone: event.alreadyGone ?? null,
+            attributeSkips: event.attributeSkips ?? null,
           },
           operationId,
         )

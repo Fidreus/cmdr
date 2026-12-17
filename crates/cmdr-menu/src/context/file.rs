@@ -8,8 +8,8 @@ use super::image_index::{ImageIndexMenuState, image_index_menu_items};
 use super::{ContextItem, ContextLabel, ContextRow, Shortcut, Slot, command, plain, truncate_for_menu_label};
 use crate::bar::SHOW_IN_FILE_MANAGER_KEY;
 use crate::ids::{
-    BROWSE_INSIDE_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID, EDIT_ID,
-    FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DUPLICATE_ID, FILE_MOVE_ID,
+    BROWSE_INSIDE_ID, CHANGE_ATTRIBUTES_ID, COPY_FILENAME_ID, COPY_PATH_ID, DESELECT_ALL_ID, DESELECT_FILES_ID,
+    EDIT_ID, FAVORITES_ADD_CONTEXT_ID, FILE_COMPRESS_ID, FILE_COPY_ID, FILE_DELETE_ID, FILE_DUPLICATE_ID, FILE_MOVE_ID,
     FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID, GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID,
     OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID, OPEN_TERMINAL_HERE_ID, QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID,
     SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID, SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID,
@@ -69,6 +69,11 @@ pub struct PaneFacts {
     /// server or lands on another scheme) and on surfaces with no pane of their own, like the
     /// Search dialog. A file-only menu never shows it whatever this says.
     pub can_open_in_new_tab: bool,
+    /// Whether "Change attributes…" may appear: the pane's volume can change a file's mode, macOS
+    /// flags, or DOS attributes (`VolumeCapabilities::can_change_attributes`). ❗ Off on a phone,
+    /// WebDAV, S3, an archive's insides, a `.git`-portal or restic pane, and the search-results
+    /// snapshot (the dialog reads ONE pane's selection).
+    pub can_change_attributes: bool,
 }
 
 /// What the right-clicked ROW(S) are, for the header line: how many, and the frontend's own words
@@ -223,6 +228,9 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
     rows.push(command(FILE_COMPRESS_ID, "menu.file.compress"));
     if !restrict {
         rows.push(command(RENAME_ID, "menu.file.rename"));
+    }
+    if pane.can_change_attributes {
+        rows.push(command(CHANGE_ATTRIBUTES_ID, "menu.file.changeAttributes"));
     }
     rows.push(ContextRow::Separator);
 

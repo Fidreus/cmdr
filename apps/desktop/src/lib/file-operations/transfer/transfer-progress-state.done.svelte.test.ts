@@ -47,6 +47,7 @@ const PAYLOAD = {
   lockedKept: null,
   durabilityUnconfirmed: null,
   alreadyGone: null,
+  attributeSkips: null,
 }
 
 function complete(): void {

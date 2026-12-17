@@ -236,6 +236,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'openNewFolderDialog',
     'openNewFileDialog',
     'openDeleteDialog',
+    'openChangeAttributesDialog',
     'confirmDialog',
     'handleSelectionAction',
     'handleMcpSelect',
@@ -309,6 +310,12 @@ export const DELEGATE_ROWS: DelegateRow[] = [
     id: 'file.multiRename',
     expect: (_e, d) => {
       expect(d.showMultiRename).toHaveBeenCalledOnce()
+    },
+  },
+  {
+    id: 'file.changeAttributes',
+    expect: (e) => {
+      expect(e.openChangeAttributesDialog).toHaveBeenCalledOnce()
     },
   },
   {

@@ -94,6 +94,7 @@ const EVERY_PANE_FACT: PaneFacts = PaneFacts {
     can_favorite: true,
     can_share_link: true,
     can_open_in_new_tab: true,
+    can_change_attributes: true,
 };
 
 fn facts<'a>(filename: &'a str, is_directory: bool, pane: PaneFacts) -> FileMenuFacts<'a> {
@@ -137,6 +138,7 @@ item file_move menu.file.move [own]
 item file_duplicate menu.file.duplicate [own]
 item file_compress menu.file.compress [own]
 item rename menu.file.rename [own]
+item change_attributes menu.file.changeAttributes [own]
 separator
 item file_new_folder menu.file.newFolder [own]
 item file_new_file menu.file.newFile [own]
@@ -250,6 +252,7 @@ item file_move menu.file.move [own]
 item file_duplicate menu.file.duplicate [own]
 item file_compress menu.file.compress [own]
 item rename menu.file.rename [own]
+item change_attributes menu.file.changeAttributes [own]
 separator
 item file_new_folder menu.file.newFolder [own]
 item file_new_file menu.file.newFile [own]
@@ -329,6 +332,7 @@ fn the_default_pane_offers_nothing_gated() {
         "favorites_add_context",
         "show_search_result",
         "open_in_new_tab",
+        "change_attributes",
     ] {
         assert!(!rendered.contains(absent), "{absent} in\n{rendered}");
     }
@@ -980,5 +984,26 @@ fn a_folder_row_opens_in_a_new_tab() {
     assert_eq!(
         menu_id_to_command("open_in_new_tab"),
         Some(("nav.openInNewTab", crate::ids::CommandScope::FileScoped))
+    );
+}
+
+/// "Change attributes…" sits after Rename where the pane's volume can change attributes, and is
+/// absent elsewhere (a phone, an archive's insides, the search-results snapshot).
+#[test]
+fn change_attributes_shows_only_where_the_volume_can() {
+    let can = render(&file_menu(&facts("a.txt", false, EVERY_PANE_FACT), Platform::Linux));
+    assert!(
+        can.contains("item rename menu.file.rename [own]\nitem change_attributes menu.file.changeAttributes [own]\n"),
+        "{can}"
+    );
+    let cannot = PaneFacts {
+        can_change_attributes: false,
+        ..EVERY_PANE_FACT
+    };
+    let rendered = render(&file_menu(&facts("a.txt", false, cannot), Platform::Linux));
+    assert!(!rendered.contains("change_attributes"), "{rendered}");
+    assert_eq!(
+        menu_id_to_command("change_attributes"),
+        Some(("file.changeAttributes", crate::ids::CommandScope::FileScoped))
     );
 }

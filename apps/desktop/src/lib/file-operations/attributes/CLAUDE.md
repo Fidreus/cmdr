@@ -9,6 +9,10 @@ operation itself is `crates/cmdr-operations/src/attributes/CLAUDE.md`.
 - `attributes-form.ts` the pure state model: tri-state controls, octal and symbolic readouts, the change to send.
 - `overview-read.ts` how the dialog reads its selection (`OverviewRead`; `overviewReadForPress` binds a pane's press).
   `attributes-copy.ts` the "nothing can change here" sentence per answer.
+- `attributes-outcome.ts` what a finished run says (count, then one sentence per skip reason), for the toast and the
+  done state; `attributes-undo.ts` + `AttributesCompleteToastContent.svelte` the toast's Undo.
+- Entry and run (outside this folder, DETAILS § "Entry points"): `file.changeAttributes` → the pane's opener → its
+  dialog slot → the progress dialog (`transfer-dispatch.ts` routes `attributes` to `changeAttributes`).
 
 ## Must-knows
 
@@ -20,6 +24,9 @@ operation itself is `crates/cmdr-operations/src/attributes/CLAUDE.md`.
   ignores Ark's boolean and cycles the form a microtask later (`#lib/ui/DETAILS.md` § Checkbox).
 - **The read is Rust's aggregate** (`get_attributes_summary`): ❌ never a state per item over IPC. The dialog owns WHEN
   (mount, cancel on close); its opener owns WHAT (`read`).
+- **The run is a transfer-shaped operation**: `TransferOperationType` `attributes`, items counted (folders included), no
+  bytes. ❗ Every op-type `select` in the catalogs and every op-type `Set` falls through SILENTLY to another op's words
+  (a missing arm titles the progress "Moving to trash…"): a new arm is a grep, pinned by tests. DETAILS § "The run".
 - **Return presses Change only through `isDefault`**: ❌ no dialog-wide Enter handler (it would confirm from a focused
   Cancel). Pinned by `ChangeAttributesDialog.return-safety.svelte.test.ts`.
 

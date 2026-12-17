@@ -132,6 +132,9 @@ Registry order, primary key first. W = Windows, L = Linux. Only commands that ex
   `Ctrl+D` for Favorites.
 - `file.compress` (Compress): macOS `⌥F5`; W `Alt+F5`; L `Alt+F5`, `Alt+Shift+P`. `Alt+F5` is dead on GNOME and
   Cinnamon; `Alt+Shift+P` is Krusader's pack key and free on all five.
+- `file.changeAttributes` (Change attributes): macOS `⌃A`; W `Alt+Shift+A`; L `Alt+Shift+A`. TC's own `Alt+A` is a menu
+  accelerator off macOS, `Ctrl+Alt+A` is AltGr on many layouts, and `Ctrl+Shift+A` is Deselect all. Free in the default
+  keymaps, the page-owned keys, and the reserved table (checked 2026-12-17).
 - `edit.pasteAsMove` (Move here): macOS `⌘⌥V`; W `Ctrl+Shift+V`; L `Ctrl+Shift+V`. No Ctrl+Alt letter (AltGr+V is `@` on
   Hungarian and Czech). In a text field it's "paste as plain text" on Windows (Microsoft's list) and in Chromium and
   WebKitGTK, so it's in the native text keys below, the bar registers no accelerator for it there, and

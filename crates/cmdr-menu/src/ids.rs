@@ -106,6 +106,9 @@ pub const RENAME_ID: &str = "rename";
 /// Menu item ID for Multi-rename (File menu, ⌃M).
 pub const MULTI_RENAME_ID: &str = "multi_rename";
 
+/// Menu item ID for Change attributes (File menu, ⌃A; Alt+Shift+A off macOS).
+pub const CHANGE_ATTRIBUTES_ID: &str = "change_attributes";
+
 /// Menu item ID for Synchronize folders (File menu, ⌥⇧F5).
 pub const SYNCHRONIZE_FOLDERS_ID: &str = "synchronize_folders";
 pub const SELECT_ALL_ID: &str = "select_all_files";
@@ -478,6 +481,7 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         OPEN_IN_NEW_TAB_ID => Some(("nav.openInNewTab", CommandScope::FileScoped)),
         RENAME_ID => Some(("file.rename", CommandScope::FileScoped)),
         MULTI_RENAME_ID => Some(("file.multiRename", CommandScope::FileScoped)),
+        CHANGE_ATTRIBUTES_ID => Some(("file.changeAttributes", CommandScope::FileScoped)),
         SYNCHRONIZE_FOLDERS_ID => Some(("file.synchronizeFolders", CommandScope::FileScoped)),
         EDIT_ID => Some(("file.edit", CommandScope::FileScoped)),
         FILE_VIEW_ID => Some(("file.view", CommandScope::FileScoped)),
@@ -596,6 +600,7 @@ pub fn command_id_to_menu_id(command_id: &str) -> Option<&'static str> {
         "tab.closeOthers" => Some(CLOSE_OTHER_TABS_ID),
         "file.rename" => Some(RENAME_ID),
         "file.multiRename" => Some(MULTI_RENAME_ID),
+        "file.changeAttributes" => Some(CHANGE_ATTRIBUTES_ID),
         "file.synchronizeFolders" => Some(SYNCHRONIZE_FOLDERS_ID),
         "file.edit" => Some(EDIT_ID),
         "file.view" => Some(FILE_VIEW_ID),

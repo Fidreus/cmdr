@@ -25,7 +25,7 @@ import type { FileEntry, SelectPayload } from '../../types'
 import { getSetting, setSetting } from '#lib/settings/index.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import { capabilitiesFor, paneFolderCanBeFavorited } from '../volume/volume-capabilities'
-import { rowCanShareLink, rowCanHoldTags, rowIsOsVisible } from '../volume/row-capabilities'
+import { rowCanChangeAttributes, rowCanShareLink, rowCanHoldTags, rowIsOsVisible } from '../volume/row-capabilities'
 import { canOpenTerminalIn } from '#lib/open-terminal/terminal-target.js'
 import { isFileListBackgroundClick } from './pane-background-dblclick'
 import { sameKindTargetFor } from '../../selection/select-same-kind'
@@ -200,6 +200,8 @@ export function createPanePointer(deps: PanePointerDeps): PanePointer {
         canShareLink: rowCanShareLink(volumeId, entry),
         // The row opens in a new tab of this pane (`../../tabs/open-folder-in-tab.ts` decides which rows can).
         canOpenInNewTab: volumeId !== 'network',
+        // Change attributes reads THIS pane's selection, on a volume that can change attributes.
+        canChangeAttributes: rowCanChangeAttributes(volumeId, entry.path),
       },
       { countText: contextMenuCountText(paths.length), sizeText: contextMenuSizeText(sizeBytes) },
       boundShortcuts(),

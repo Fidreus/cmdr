@@ -97,6 +97,7 @@ nav.lastInFull	→
 file.rename	F2, Shift+F6
 pane.quickFilter	Ctrl+S
 file.multiRename	Ctrl+M
+file.changeAttributes	Alt+Shift+A
 file.synchronizeFolders	Alt+Shift+F5
 file.view	F3
 file.compareByContent	Shift+F3

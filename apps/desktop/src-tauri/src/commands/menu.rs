@@ -134,6 +134,9 @@ pub struct PaneContextMenuFacts {
     /// Whether "Open in new tab" appears on a folder row: the right-click landed in a pane whose
     /// folder rows a tab can show (not the Servers list, not the Search dialog).
     pub can_open_in_new_tab: bool,
+    /// Whether "Change attributes…" appears: the row's volume can change attributes, and the row
+    /// isn't one a route serves. ❗ The start still checks; this only spares a dead item.
+    pub can_change_attributes: bool,
 }
 
 /// Shows the file context menu.
@@ -589,6 +592,7 @@ pub(super) fn pane_facts(pane: &PaneContextMenuFacts) -> PaneFacts {
         can_favorite: pane.can_favorite,
         can_share_link: pane.can_share_link,
         can_open_in_new_tab: pane.can_open_in_new_tab,
+        can_change_attributes: pane.can_change_attributes,
     }
 }
 

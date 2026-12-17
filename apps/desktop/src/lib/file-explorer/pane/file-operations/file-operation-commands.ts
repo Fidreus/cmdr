@@ -33,6 +33,7 @@ import { checkTransferDestinationGuard, checkTransferSourceGuard } from './trans
 import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './operation-start-gate'
 import { readCursorRow, readPressedRows, type PressedRows } from '../listing/pressed-rows'
 import { duplicateInPlace } from './duplicate-command'
+import { openChangeAttributesDialog } from './change-attributes-opener'
 import { passesHomeFolderGuard } from '../navigate/home-folder-guard'
 import { openRenameAsMove } from './rename-as-move'
 import type { PendingPressKeys } from './pending-press-keys'
@@ -760,6 +761,7 @@ export function createFileOperationCommands(
     openMoveDialog,
     openCompressDialog,
     openDeleteDialog,
+    openChangeAttributesDialog: () => openChangeAttributesDialog(access, dialogs),
   }
 }
 

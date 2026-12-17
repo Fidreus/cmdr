@@ -71,6 +71,11 @@ impl DosAttributes {
         Self(self.0 & !other.0)
     }
 
+    /// This set plus the attributes in `other`.
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
     /// The four out of a Windows (and SMB) attribute word; every other bit is ignored.
     pub fn from_windows_word(word: u32) -> Self {
         Self::WORD_BITS

@@ -80,6 +80,19 @@ export function rowCanHoldTags(volumeId: string, rowPath: string): boolean {
 }
 
 /**
+ * Whether "Change attributes" can act on one row, the gate on its context menu row: the volume
+ * changes attributes (`canChangeAttributes`), and the row is a real entry on it, never one a route
+ * serves (an archive's insides, a `.git` snapshot, a backup), which the start refuses. A `.zip`
+ * FILE is a real entry, so it stays offered.
+ */
+export function rowCanChangeAttributes(volumeId: string, rowPath: string): boolean {
+  if (!capabilitiesFor(volumeId).canChangeAttributes) return false
+  if (pathInsideArchive(rowPath)) return false
+  if (isVirtualResticPath(rowPath)) return false
+  return !rowIsServedByGitPortal(rowPath)
+}
+
+/**
  * Whether the virtual `.git` portal serves ONE row, so it's read-only whatever
  * the pane says. A repo's `.git/` pane is writable, yet its `worktrees` and
  * `branches` rows stand in for git's real folders at the same path: renaming

@@ -37,6 +37,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   copyFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   deleteFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   trashFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
+  changeAttributes: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   onWriteProgress: vi.fn((cb: (e: WriteProgressEvent) => void) => {
     hooks.progress = cb
     return Promise.resolve(() => {})
@@ -124,7 +125,7 @@ afterEach(() => {
   destroyOperationSessions()
 })
 
-async function mountFinished() {
+async function mountFinished(operationType: 'copy' | 'attributes' = 'copy') {
   const onComplete = vi.fn()
   const onDoneClosed = vi.fn()
   const target = document.createElement('div')
@@ -132,7 +133,20 @@ async function mountFinished() {
   const component = mount(TransferProgressDialog, {
     target,
     props: {
-      operationType: 'copy',
+      operationType,
+      attributesChange:
+        operationType === 'attributes'
+          ? {
+              modeOn: 0,
+              modeOff: 0o020,
+              flagsOn: [],
+              flagsOff: [],
+              dosOn: [],
+              dosOff: [],
+              smartExecute: false,
+              inside: null,
+            }
+          : undefined,
       sourcePaths: ['/Users/test/a.txt'],
       sourceFolderPath: '/Users/test',
       destinationPath: '/Users/dest',
@@ -150,8 +164,8 @@ async function mountFinished() {
   if (!hooks.progress || !hooks.complete) throw new Error('subscribers never registered')
   hooks.progress({
     operationId: 'op-1',
-    operationType: 'copy',
-    phase: 'copying',
+    operationType,
+    phase: operationType === 'attributes' ? 'changing_attributes' : 'copying',
     currentFile: 'a.txt',
     filesDone: 3,
     filesTotal: 5,
@@ -160,7 +174,7 @@ async function mountFinished() {
   })
   hooks.complete({
     operationId: 'op-1',
-    operationType: 'copy',
+    operationType,
     filesProcessed: 5,
     filesSkipped: 1,
     bytesProcessed: 500,
@@ -261,6 +275,24 @@ describe('TransferProgressDialog, done state', () => {
 
     void unmount(component)
     expect(onDoneClosed).not.toHaveBeenCalled()
+  })
+
+  it('offers Undo on a finished Change attributes run, titled by what it changed', async () => {
+    const { getOperationLogDetail } = await import('#lib/tauri-commands/index.js')
+    vi.mocked(getOperationLogDetail).mockResolvedValue({
+      operation: { opId: 'op-1', kind: 'attributes', rollbackState: 'rollbackable', notRollbackableReason: null },
+      items: [],
+      totalItems: 0,
+    } as unknown as Awaited<ReturnType<typeof getOperationLogDetail>>)
+    const { component, target } = await mountFinished('attributes')
+
+    expect(title(target)).toBe('Changed the attributes of 4 items')
+    if (!hooks.settled) throw new Error('settled subscriber never registered')
+    hooks.settled({ operationId: 'op-1', operationType: 'attributes', volumeId: 'root' })
+    await flushPromises()
+    expect(button(target, 'Undo').getAttribute('aria-disabled')).toBeNull()
+
+    void unmount(component)
   })
 
   it('without the setting, closes as before', async () => {

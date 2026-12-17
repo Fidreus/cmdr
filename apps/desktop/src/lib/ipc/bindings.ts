@@ -848,6 +848,22 @@ export const commands = {
    */
   cancelAttributesSummary: (requestId: string) => __TAURI_INVOKE<void>('cancel_attributes_summary', { requestId }),
   /**
+   *  Starts a Change attributes operation on `sources` (the pane's items on `volume_id`): the
+   *  confirmed `request` lands on each, and with `request.inside` on what's inside the selected
+   *  folders. Queued on the volume's lane and journaled, so History undoes it. An item where
+   *  nothing can change is a counted skip; a selection where none can refuses, typed.
+   */
+  changeAttributes: (
+    volumeId: string,
+    sources: string[],
+    request: AttributeChangeRequest,
+    progressIntervalMs: number,
+    initiator: Initiator,
+  ) =>
+    typedError<WriteOperationStartResult, WriteOperationError>(
+      __TAURI_INVOKE('change_attributes', { volumeId, sources, request, progressIntervalMs, initiator }),
+    ),
+  /**
    *  Returns the widest filename's text-only width (in px) per Brief-mode column.
    *
    *  Pure read path: takes a snapshot of the listing cache for `listing_id` and
@@ -9032,6 +9048,47 @@ export type AttachmentRef = {
 }
 
 /**
+ *  The confirmed change. A bit both on and off can't reach the engine: the later `off`
+ *  wins, as `AttributeChange`'s builders keep the halves apart (the dialog never sends one).
+ */
+export type AttributeChangeRequest = {
+  // Mode bits (`0o7777`) to turn on.
+  modeOn: number
+  // Mode bits to turn off.
+  modeOff: number
+  // macOS flags to turn on.
+  flagsOn: AttributeFlag[]
+  // macOS flags to turn off.
+  flagsOff: AttributeFlag[]
+  // DOS attributes to turn on.
+  dosOn: AttributeDos[]
+  // DOS attributes to turn off.
+  dosOff: AttributeDos[]
+  // `chmod X`: an execute bit turned on lands on folders, and on files that already have one.
+  smartExecute: boolean
+  // Also change what's inside the selected folders; `None` changes the selected items alone.
+  inside: AttributesInsideChoice | null
+}
+
+// A DOS attribute the dialog offers.
+export type AttributeDos =
+  // Read-only (files only: the engine never writes it on a folder).
+  | 'readOnly'
+  // Hidden.
+  | 'hidden'
+  // System.
+  | 'system'
+  // Archive.
+  | 'archive'
+
+// A macOS flag the dialog offers.
+export type AttributeFlag =
+  // Locked (`uchg`).
+  | 'locked'
+  // Hidden (`UF_HIDDEN`).
+  | 'hidden'
+
+/**
  *  What a Change attributes operation left as it was, per typed reason, for the
  *  done state to word ("You don't own 3 of these"). Typed counts, never a
  *  sentence. Each count is ITEMS, except [`Self::other_drive`],
@@ -9073,12 +9130,22 @@ export type AttributeSkips = {
   notFullyApplied: number
   /**
    *  Folders on a filesystem where nothing can change (a FAT stick inside the
-   *  selection), or items the volume answered it doesn't support.
+   *  selection), selected items on one (beside items that can change), or items
+   *  the volume answered it doesn't support.
    */
   unavailable: number
   // Items the volume refused for a reason none of the above names.
   other: number
 }
+
+// "Also change what's inside": which items inside the selected folders take the change.
+export type AttributesInsideChoice =
+  // The files inside.
+  | 'files'
+  // The folders inside.
+  | 'folders'
+  // Both.
+  | 'both'
 
 // The Change attributes dialog's whole read of the selection (`get_attributes_summary`).
 export type AttributesOverview = {
@@ -19793,6 +19860,11 @@ export type PaneContextMenuFacts = {
    *  folder rows a tab can show (not the Servers list, not the Search dialog).
    */
   canOpenInNewTab: boolean
+  /**
+   *  Whether "Change attributes…" appears: the row's volume can change attributes, and the row
+   *  isn't one a route serves. ❗ The start still checks; this only spares a dead item.
+   */
+  canChangeAttributes: boolean
 }
 
 /**

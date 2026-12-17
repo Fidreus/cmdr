@@ -114,7 +114,7 @@
     import { createEdgeFlowHandlers } from './navigate/edge-flow-handlers'
     import { createPaneMirror } from './pane-mirror'
     import type { SmbHandOff } from '#lib/servers/open-sign-in.js'
-    import type { NfsMountSource } from '#lib/ipc/bindings.js'
+    import type { AttributeChangeRequest, NfsMountSource } from '#lib/ipc/bindings.js'
     import { connectThroughServers } from '../network/nfs-mount-refusal'
     import { createKeyDispatch } from './input/key-dispatch'
     import {
@@ -871,6 +871,11 @@
     /** Opens the delete confirmation dialog for the current selection or cursor item. */
     export async function openDeleteDialog(args: OpenDeleteDialogArgs) {
         await fileOps.openDeleteDialog(args)
+    }
+
+    /** Opens the Change attributes dialog for the focused pane's selection or cursor item. */
+    export async function openChangeAttributesDialog() {
+        await fileOps.openChangeAttributesDialog()
     }
 
     // Focus the pane once, after initialization, so keyboard events work. Untracked: a `.focus()`
@@ -1715,6 +1720,13 @@
     onTrashInBackground={(previewId: string | null, origin?: ConfirmOrigin) => { dialogs.handleTrashInBackground(previewId, origin); }}
     onDeleteCancel={() => {
         dialogs.handleDeleteCancel()
+    }}
+    attributesDialogProps={dialogs.attributesDialogProps}
+    onAttributesConfirm={(change: AttributeChangeRequest) => {
+        dialogs.handleAttributesConfirm(change)
+    }}
+    onAttributesCancel={() => {
+        dialogs.handleAttributesCancel()
     }}
 />
 

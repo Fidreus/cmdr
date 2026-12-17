@@ -214,6 +214,10 @@ export const fileHandlers = {
     ctx.dialogs.showMultiRename()
   },
 
+  'file.changeAttributes': ({ explorerRef }) => {
+    detached(explorerRef?.openChangeAttributesDialog())
+  },
+
   'file.synchronizeFolders': ({ explorerRef, ctx, dispatchArgs }) => {
     // Arg-less from ⌘S, the menu, and the palette (both panes' folders); the `propose_sync`
     // tool passes its prefill and a round trip to answer once the dialog is up.

@@ -59,3 +59,43 @@
   cycles. Every box is named "Owner: Read" and the grid has row and column headers.
 - The first box takes focus once the form shows. Return presses Change (`isDefault`, disabled until something's
   touched); Escape and ⌘. cancel.
+
+## Entry points
+
+- `file.changeAttributes`: macOS `⌃A` (TC-letter, like `⌃M`; it's Cocoa's line start in a text field, so it stays a
+  file-list key), `Alt+Shift+A` elsewhere (`Ctrl+Alt` is AltGr, `Ctrl+Shift+A` is Deselect all;
+  `docs/notes/windows-port/keymap-decisions.md`). File menu after Multi-rename, the palette, and a right-click row after
+  Rename, shown where `rowCanChangeAttributes` says the volume can (`file-explorer/pane/DETAILS.md`).
+- The opener (`apps/desktop/src/lib/file-explorer/pane/file-operations/change-attributes-opener.ts`) reads the press's
+  PATHS once (`getDeleteSelection` with no preview: one path per row plus counts), which the confirm starts on, and
+  hands the dialog `overviewReadForPress` over the same press for what it shows. Both reads are guarded by the listing's
+  sequence, so they name the same items. A pane where nothing can change still opens the dialog, which says why; only
+  the search-results snapshot (no listing to read) answers with an alert.
+- The palette and the menu bar don't grey the command per volume (neither has a per-pane availability hook); the dialog
+  is the honest answer there.
+
+## The run
+
+- Confirm → `apps/desktop/src/lib/file-explorer/pane/dialogs/attributes-dialog.svelte.ts` → the progress dialog's birth
+  start (refuses an occupied slot), with `operationType: 'attributes'` and `attributesChange` (the touched bits).
+  `transfer-dispatch.ts` calls `changeAttributes`; Rust (`commands/file_system/attributes.rs`) turns the request into
+  the engine's change (`apps/desktop/src-tauri/src/file_system/attributes_change.rs`) and starts
+  `Operations::start_change_attributes`. An item where nothing can change beside others is a counted `unavailable` skip;
+  only a selection where none can refuses.
+- Progress counts ITEMS (`progressCountKind`), the scan tally says one number (`ScanPhaseBody` `countsItems`), and the
+  bars carry no bytes. The engine's `notify_mutation` refreshes the listings, so the pane tail re-reads nothing and a
+  cancel restores the selection like a copy's (`transfer-pane-effects.ts`).
+- Done: `attributesOutcome` ("Changed the attributes of 3 items." plus one sentence per `AttributeSkips` reason) in the
+  completion toast and the kept-open done state (`doneSkippedLine`). The toast carries Undo
+  (`AttributesCompleteToastContent`, no question first, like a trash's: it changes nothing but attributes and is itself
+  journaled); the done state's Undo is the shared `createDoneUndo`. A cancel keeps what changed; History undoes it.
+- The op-type selects that needed an `attributes` arm: `transferProgress.titleActive` / `titleDone` /
+  `canceledAlertTitle` / `canceledAlertMessage` / `scanTitleAttributes`, `transferDialog.titleVerbOnly` /
+  `titleWithCounts`, `queue.row.label`, `queue.failureToast.title`; the `Set`s and maps: `UNDOABLE_TYPES`,
+  `SHOWABLE_TYPES` (`foreground-request.ts`), `TRANSFER_TO_OP_KIND`, the log labels.
+
+## The E2E spec
+
+`apps/desktop/test/e2e-playwright/change-attributes.spec.ts`: `g-w` on `file-a.txt` and `file-b.txt` (different modes,
+both keep their Others bit), keyboard only, then the toast's Undo. ❌ Never `bulk/` (hard links into a cache every shard
+shares); the fixture manifest ignores modes, so the spec puts the originals back itself after `drainOperations()`.

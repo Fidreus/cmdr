@@ -759,18 +759,18 @@
   "@fileOperations.transferDialog.typeMismatchWarning": {
     "description": "Red warning in the transfer dialog when 'Overwrite all' is chosen and at least one clash pairs a file with a same-named folder. Stresses the destructive swap. Keep it firm."
   },
-  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} other {Move to the Recycle Bin}}} other {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} other {Move to trash}}}}",
+  "fileOperations.transferDialog.titleVerbOnly": "{platform, select, windows {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} attributes {Change attributes} other {Move to the Recycle Bin}}} other {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} attributes {Change attributes} other {Move to trash}}}}",
   "@fileOperations.transferDialog.titleVerbOnly": {
     "description": "Transfer/delete dialog title verb alone, used when there is nothing to count. 'Move to trash' is the trash variant (on Windows, \"Move to the Recycle Bin\", Windows’ own name for it). Matches the operation chosen.",
     "placeholders": {
-      "verb": "the operation: copy, move, delete, or trash"
+      "verb": "the operation: copy, move, compress, delete, attributes (Change attributes: permissions and attributes), or trash"
     }
   },
-  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copy {phrase}} move {Move {phrase}} compress {Compress {phrase}} delete {Delete {phrase}} other {Move {phrase} to the Recycle Bin}}} other {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} other {Move to trash}} {phrase}}}",
+  "fileOperations.transferDialog.titleWithCounts": "{platform, select, windows {{verb, select, copy {Copy {phrase}} move {Move {phrase}} compress {Compress {phrase}} delete {Delete {phrase}} attributes {Change attributes of {phrase}} other {Move {phrase} to the Recycle Bin}}} other {{verb, select, copy {Copy} move {Move} compress {Compress} delete {Delete} attributes {Change attributes of} other {Move to trash}} {phrase}}}",
   "@fileOperations.transferDialog.titleWithCounts": {
     "description": "Transfer/delete dialog title combining the operation verb with a counts phrase, e.g. 'Copy 2 files and 3 folders'. {phrase} is already built. The screenshot shows the macOS wording.",
     "placeholders": {
-      "verb": "the operation: copy, move, delete, or trash",
+      "verb": "the operation: copy, move, compress, delete, attributes (Change attributes: permissions and attributes), or trash",
       "phrase": "the pre-rendered counts phrase, e.g. '2 files and 3 folders'"
     },
     "screenshot": "conflict-dialog.png"
@@ -840,6 +840,14 @@
     },
     "screenshot": "conflict-dialog.png"
   },
+  "fileOperations.scanPhase.scanItem": "{count, plural, one {item} other {items}}",
+  "@fileOperations.scanPhase.scanItem": {
+    "description": "Unit noun after the live tally while Change attributes counts the files and folders it will change (e.g. '123 items'). The number is rendered separately.",
+    "placeholders": {
+      "count": "the item count (drives the singular/plural noun)"
+    },
+    "screenshot": "transfer-dialog.png"
+  },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {folder} other {folders}}",
   "@fileOperations.scanPhase.scanDir": {
     "description": "Unit noun after the live folder tally during a transfer's scan phase (e.g. '4 folders'). The number is rendered separately.",
@@ -863,6 +871,12 @@
   "fileOperations.transferProgress.scanTitleSync": "Verifying before synchronizing…",
   "@fileOperations.transferProgress.scanTitleSync": {
     "description": "Progress-dialog title while counting the files of a Synchronize folders run before it starts copying and deleting, so the user knows why the app is walking both folder trees. Keep the trailing ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
+  },
+  "fileOperations.transferProgress.scanTitleAttributes": "Counting items to change…",
+  "@fileOperations.transferProgress.scanTitleAttributes": {
+    "description": "Progress-dialog title while Change attributes counts the items it will change (the selected items and, when asked, everything inside the selected folders) before it changes their permissions or attributes. Keep the trailing ellipsis.",
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
@@ -1007,20 +1021,20 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copy canceled} move {Move canceled} compress {Compress canceled} delete {Delete canceled} sync {Synchronize canceled} trash {Move to the Recycle Bin canceled} other {Canceled}}} other {{type, select, copy {Copy canceled} move {Move canceled} compress {Compress canceled} delete {Delete canceled} sync {Synchronize canceled} trash {Move to trash canceled} other {Canceled}}}}",
+  "fileOperations.transferProgress.canceledAlertTitle": "{platform, select, windows {{type, select, copy {Copy canceled} move {Move canceled} compress {Compress canceled} delete {Delete canceled} sync {Synchronize canceled} trash {Move to the Recycle Bin canceled} attributes {Change attributes canceled} other {Canceled}}} other {{type, select, copy {Copy canceled} move {Move canceled} compress {Compress canceled} delete {Delete canceled} sync {Synchronize canceled} trash {Move to trash canceled} attributes {Change attributes canceled} other {Canceled}}}}",
   "@fileOperations.transferProgress.canceledAlertTitle": {
     "description": "Title of the small alert that appears over the progress dialog once an operation the user canceled has fully stopped. It has one OK button, which closes both. The screenshot shows the macOS wording.",
     "placeholders": {
-      "type": "the operation that was canceled: copy, move, compress, delete, trash, or sync (synchronize folders)"
+      "type": "the operation that was canceled: copy, move, compress, delete, trash, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
     },
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to the Recycle Bin. The files it moved so far stay in the Recycle Bin, and the rest are where they were.} other {You’ve canceled this operation.}}} other {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to trash. The files it moved so far stay in the trash, and the rest are where they were.} other {You’ve canceled this operation.}}}}",
+  "fileOperations.transferProgress.canceledAlertMessage": "{platform, select, windows {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to the Recycle Bin. The files it moved so far stay in the Recycle Bin, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}} other {{type, select, copy {You’ve canceled this copy. The files it copied so far stay where they are.} move {You’ve canceled this move. The files it moved so far stay where they landed.} compress {You’ve canceled this compression.} delete {You’ve canceled this delete. The files it deleted so far are gone, and the rest are still there.} sync {You’ve canceled this synchronization. The changes it made so far stay as they are.} trash {You’ve canceled this move to trash. The files it moved so far stay in the trash, and the rest are where they were.} attributes {You’ve canceled this change. The items it changed so far keep their new attributes, and the rest are as they were.} other {You’ve canceled this operation.}}}}",
   "@fileOperations.transferProgress.canceledAlertMessage": {
     "description": "Body of the alert that appears over the progress dialog once an operation the user canceled has fully stopped. Says what happened to the files already handled, so the user knows nothing was undone. The screenshot shows the macOS wording.",
     "placeholders": {
-      "type": "the operation that was canceled: copy, move, compress, delete, trash, or sync (synchronize folders)"
+      "type": "the operation that was canceled: copy, move, compress, delete, trash, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
     },
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
@@ -1183,11 +1197,11 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
-  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nothing copied} one {Copied {countText} file} other {Copied {countText} files}}} move {{count, plural, =0 {Nothing moved} one {Moved {countText} file} other {Moved {countText} files}}} delete {{count, plural, =0 {Nothing deleted} one {Deleted {countText} file} other {Deleted {countText} files}}} trash {{count, plural, =0 {Nothing moved to the Recycle Bin} one {Moved {countText} file to the Recycle Bin} other {Moved {countText} files to the Recycle Bin}}} compress {{count, plural, =0 {Nothing compressed} one {Compressed {countText} file} other {Compressed {countText} files}}} sync {{count, plural, =0 {Nothing synchronized} one {Synchronized {countText} file} other {Synchronized {countText} files}}} other {Done}}} other {{type, select, copy {{count, plural, =0 {Nothing copied} one {Copied {countText} file} other {Copied {countText} files}}} move {{count, plural, =0 {Nothing moved} one {Moved {countText} file} other {Moved {countText} files}}} delete {{count, plural, =0 {Nothing deleted} one {Deleted {countText} file} other {Deleted {countText} files}}} trash {{count, plural, =0 {Nothing moved to the trash} one {Moved {countText} file to the trash} other {Moved {countText} files to the trash}}} compress {{count, plural, =0 {Nothing compressed} one {Compressed {countText} file} other {Compressed {countText} files}}} sync {{count, plural, =0 {Nothing synchronized} one {Synchronized {countText} file} other {Synchronized {countText} files}}} other {Done}}}}",
+  "fileOperations.transferProgress.titleDone": "{platform, select, windows {{type, select, copy {{count, plural, =0 {Nothing copied} one {Copied {countText} file} other {Copied {countText} files}}} move {{count, plural, =0 {Nothing moved} one {Moved {countText} file} other {Moved {countText} files}}} delete {{count, plural, =0 {Nothing deleted} one {Deleted {countText} file} other {Deleted {countText} files}}} trash {{count, plural, =0 {Nothing moved to the Recycle Bin} one {Moved {countText} file to the Recycle Bin} other {Moved {countText} files to the Recycle Bin}}} compress {{count, plural, =0 {Nothing compressed} one {Compressed {countText} file} other {Compressed {countText} files}}} sync {{count, plural, =0 {Nothing synchronized} one {Synchronized {countText} file} other {Synchronized {countText} files}}} attributes {{count, plural, =0 {Nothing changed} one {Changed the attributes of {countText} item} other {Changed the attributes of {countText} items}}} other {Done}}} other {{type, select, copy {{count, plural, =0 {Nothing copied} one {Copied {countText} file} other {Copied {countText} files}}} move {{count, plural, =0 {Nothing moved} one {Moved {countText} file} other {Moved {countText} files}}} delete {{count, plural, =0 {Nothing deleted} one {Deleted {countText} file} other {Deleted {countText} files}}} trash {{count, plural, =0 {Nothing moved to the trash} one {Moved {countText} file to the trash} other {Moved {countText} files to the trash}}} compress {{count, plural, =0 {Nothing compressed} one {Compressed {countText} file} other {Compressed {countText} files}}} sync {{count, plural, =0 {Nothing synchronized} one {Synchronized {countText} file} other {Synchronized {countText} files}}} attributes {{count, plural, =0 {Nothing changed} one {Changed the attributes of {countText} item} other {Changed the attributes of {countText} items}}} other {Done}}}}",
   "@fileOperations.transferProgress.titleDone": {
     "description": "Title of the progress dialog once the operation has finished, shown only when the person turned on 'Keep the progress window open when a file operation finishes' in Settings. Past tense: it says what the operation did. The count leaves out files that were skipped (they get their own line below). 'Nothing copied' and its siblings are for when every file was skipped. In each branch, name that OS’s trash the way it does: the Trash on macOS and Linux, the Recycle Bin on Windows. The screenshot shows the macOS wording.",
     "placeholders": {
-      "type": "the operation: copy, move, delete, trash (move to trash), compress, or sync (synchronize folders)",
+      "type": "the operation: copy, move, delete, trash (move to trash), compress, sync (synchronize folders), or attributes (Change attributes: permissions and attributes; counts files and folders)",
       "count": "how many files it copied, moved, deleted, compressed, or synchronized (drives the singular/plural form)",
       "countText": "the same number, already formatted for display (e.g. 1,234)"
     },
@@ -1272,11 +1286,11 @@
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string is the title it shows during the final stage of a move between disks."
   },
-  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copying} move {Moving} compress {Compressing} delete {Deleting} sync {Synchronizing} other {Moving to the Recycle Bin}}…} other {{gerund, select, copy {Copying} move {Moving} compress {Compressing} delete {Deleting} sync {Synchronizing} other {Moving to trash}}…}}",
+  "fileOperations.transferProgress.titleActive": "{platform, select, windows {{gerund, select, copy {Copying} move {Moving} compress {Compressing} delete {Deleting} sync {Synchronizing} attributes {Changing attributes} other {Moving to the Recycle Bin}}…} other {{gerund, select, copy {Copying} move {Moving} compress {Compressing} delete {Deleting} sync {Synchronizing} attributes {Changing attributes} other {Moving to trash}}…}}",
   "@fileOperations.transferProgress.titleActive": {
     "description": "Progress-dialog title during the operation itself, in the -ing form of the verb. 'Moving to trash' is the trash variant. Keep the trailing ellipsis. The screenshot shows the macOS wording.",
     "placeholders": {
-      "gerund": "the operation: copy, move, compress, delete, trash, or sync (synchronize folders)"
+      "gerund": "the operation: copy, move, compress, delete, trash, sync (synchronize folders), or attributes (Change attributes: permissions and attributes)"
     },
     "screenshot": "transfer-dialog.png",
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
@@ -2586,6 +2600,130 @@
   "fileOperations.transferTree.state.failed": "Couldn’t finish",
   "@fileOperations.transferTree.state.failed": {
     "description": "State of a file or folder that couldn’t be transferred, in the live file tree of a copy/move/compress. The accessible name of the small red marker at the end of its row (the row itself shows the reason), and one item of the row’s screen-reader description. Gentle wording on purpose, the same as the queue’s status for an operation that stopped (queue.row.status): avoid the words error and failed. In a compress it means the file couldn’t be added to the zip, so a phrase that fits both is best. A row can be a file or a folder, so use a form that needs no agreement, or your language’s usual status form (masculine where that’s the convention)."
+  },
+  "fileOperations.attributes.changedCount": "{count, plural, =0 {Nothing changed.} one {Changed the attributes of {countText} item.} other {Changed the attributes of {countText} items.}}",
+  "@fileOperations.attributes.changedCount": {
+    "description": "First sentence after Change attributes finished: how many items (files and folders) it changed. ‘Nothing changed.’ is for when every item stayed as it was; the sentences after it say why.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.notOwner": "{count, plural, one {You don’t own {countText} of these, so it stayed as it was.} other {You don’t own {countText} of these, so they stayed as they were.}}",
+  "@fileOperations.attributes.skipped.notOwner": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items belong to another user, and only their owner can change their permissions.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.locked": "{count, plural, one {{countText} locked item stayed as it was.} other {{countText} locked items stayed as they were.}}",
+  "@fileOperations.attributes.skipped.locked": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items are Locked (Finder’s Locked checkbox, or a lock only an administrator can remove), and the change didn’t unlock them.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.noAccess": "{count, plural, one {Cmdr wasn’t allowed to change {countText} item.} other {Cmdr wasn’t allowed to change {countText} items.}}",
+  "@fileOperations.attributes.skipped.noAccess": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. The system refused access to some items (their own permissions, or the server’s).",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.readOnlyVolume": "{count, plural, one {{countText} item is on a read-only drive and stayed as it was.} other {{countText} items are on a read-only drive and stayed as they were.}}",
+  "@fileOperations.attributes.skipped.readOnlyVolume": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items are on a drive that doesn’t accept changes.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.unavailable": "{count, plural, one {{countText} item is on a drive where nothing like this can change.} other {{countText} items are on a drive where nothing like this can change.}}",
+  "@fileOperations.attributes.skipped.unavailable": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items (or folders inside the selection) are on a drive whose format keeps no permissions or attributes, like a USB stick formatted for Windows.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.link": "{count, plural, one {Skipped {countText} link: Cmdr never changes or follows a link.} other {Skipped {countText} links: Cmdr never changes or follows a link.}}",
+  "@fileOperations.attributes.skipped.link": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Symbolic links (shortcuts to another file or folder) are left alone on purpose, and Cmdr doesn’t follow them to what they point at.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.otherDrive": "{count, plural, one {Didn’t go into {countText} folder that holds another drive.} other {Didn’t go into {countText} folders that hold another drive.}}",
+  "@fileOperations.attributes.skipped.otherDrive": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some folders inside the selection are where another drive is attached, so Cmdr didn’t change anything on that other drive.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.unreadable": "{count, plural, one {Couldn’t look inside {countText} folder, so what’s in it stayed as it was.} other {Couldn’t look inside {countText} folders, so what’s in them stayed as it was.}}",
+  "@fileOperations.attributes.skipped.unreadable": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some folders inside the selection couldn’t be opened, so the items in them weren’t changed.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.vanished": "{count, plural, one {{countText} item moved or was replaced before Cmdr reached it.} other {{countText} items moved or were replaced before Cmdr reached them.}}",
+  "@fileOperations.attributes.skipped.vanished": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. Some items were moved, deleted, or replaced by another app while the change ran.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.notFullyApplied": "{count, plural, one {{countText} item changed, but its drive kept some settings as they were.} other {{countText} items changed, but their drive kept some settings as they were.}}",
+  "@fileOperations.attributes.skipped.notFullyApplied": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. The change landed on these items, but the drive refused some of it (for example, macOS drops the setgid bit for a group the owner isn’t in). Undo still puts them back.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.skipped.other": "{count, plural, one {{countText} item stayed as it was for another reason.} other {{countText} items stayed as they were for another reason.}}",
+  "@fileOperations.attributes.skipped.other": {
+    "description": "A sentence in the completion toast and the progress dialog’s done state after Change attributes (changing items’ permissions, macOS Locked and Hidden, or Windows attributes) finished. The drive refused the change for a reason Cmdr can’t name more precisely.",
+    "placeholders": {
+      "count": "how many (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.undoAction": "Undo",
+  "@fileOperations.attributes.undoAction": {
+    "description": "Button on the toast that appears right after Change attributes finished (changing items’ permissions or attributes). Pressing it puts every changed item’s previous permissions and attributes back. Short control label; the toast is narrow."
+  },
+  "fileOperations.attributes.undoing": "Putting the attributes back…",
+  "@fileOperations.attributes.undoing": {
+    "description": "Toast while the Undo of a Change attributes run works (it may wait for other operations on the same drive). Keep the trailing ellipsis."
+  },
+  "fileOperations.attributes.undone": "{count, plural, one {Put back the attributes of {countText} item.} other {Put back the attributes of {countText} items.}}",
+  "@fileOperations.attributes.undone": {
+    "description": "Toast after the Undo of a Change attributes run: how many items got their previous permissions and attributes back.",
+    "placeholders": {
+      "count": "how many items (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.undoKept": "{count, plural, one {{countText} item changed since, so Cmdr left it as it is.} other {{countText} items changed since, so Cmdr left them as they are.}}",
+  "@fileOperations.attributes.undoKept": {
+    "description": "Second sentence of the toast after undoing a Change attributes run: items whose permissions or attributes something else changed after the run, which the undo leaves alone rather than overwrite.",
+    "placeholders": {
+      "count": "how many items (drives the singular/plural form)",
+      "countText": "the same number, already formatted for display (e.g. 1,234)"
+    }
+  },
+  "fileOperations.attributes.undoUnavailable": "There’s nothing left to put back.",
+  "@fileOperations.attributes.undoUnavailable": {
+    "description": "Toast when the Undo of a Change attributes run had nothing to put back (it was undone already, or nothing had changed)."
   },
   "fileOperations.attributes.title": "Change attributes",
   "@fileOperations.attributes.title": {

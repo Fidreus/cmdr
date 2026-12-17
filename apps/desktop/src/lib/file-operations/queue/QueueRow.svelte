@@ -697,6 +697,7 @@
                 paused={isPaused}
                 {waitLine}
                 fileTotal={scanFileTotal({ indexed: progress.expectedFilesTotal ?? null })}
+                countsItems={snapshot.operationType === 'attributes'}
             />
         </div>
     {/if}

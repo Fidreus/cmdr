@@ -49,6 +49,7 @@ const TRANSFER_TO_OP_KIND: Record<TransferOperationType, OpKind> = {
   archive_edit: 'archiveEdit',
   compress: 'archiveEdit',
   sync: 'copy', // see `WIRE_TO_OP_KIND.sync`
+  attributes: 'attributes',
 }
 
 /** The `OpKind` a registry snapshot's `operationType` names. */

@@ -237,6 +237,7 @@ export const COMMAND_IDS = [
   // File action commands
   'file.rename',
   'file.multiRename',
+  'file.changeAttributes',
   'file.synchronizeFolders',
   // Keys the Multi-rename sheet answers itself
   'multiRename.openPresets',

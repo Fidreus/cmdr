@@ -75,6 +75,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: true,
+      canChangeAttributes: true,
     },
     smb: {
       kind: 'smb',
@@ -88,6 +89,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: true,
+      canChangeAttributes: true,
     },
     sftp: {
       kind: 'sftp',
@@ -102,6 +104,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: true,
     },
     webdav: {
       kind: 'webdav',
@@ -115,6 +118,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     s3: {
       kind: 's3',
@@ -128,6 +132,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: true,
       renamesCanCopy: true,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     nfs: {
       kind: 'nfs',
@@ -141,6 +146,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: true,
     },
     mtp: {
       kind: 'mtp',
@@ -154,6 +160,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     adb: {
       kind: 'adb',
@@ -168,6 +175,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     network: {
       kind: 'network',
@@ -182,6 +190,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     'share-list': {
       kind: 'share-list',
@@ -197,6 +206,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     'search-results': {
       kind: 'search-results',
@@ -214,6 +224,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: true,
+      canChangeAttributes: false,
     },
     archive: {
       kind: 'archive',
@@ -229,6 +240,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     'git-portal': {
       kind: 'git-portal',
@@ -246,6 +258,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
     restic: {
       kind: 'restic',
@@ -262,6 +275,7 @@ describe('capabilitiesForKind — the frozen per-kind defaults', () => {
       canShareLinks: false,
       renamesCanCopy: false,
       canStoreXattrs: false,
+      canChangeAttributes: false,
     },
   }
 
@@ -509,7 +523,7 @@ describe("withBackendCapabilities — the backend's answer wins over the per-kin
         renamesCanCopy: false,
         hasOsMountFallback: false,
         canStoreXattrs: true,
-        canChangeAttributes: false,
+        canChangeAttributes: true,
       }),
     ).toBe(row)
   })

@@ -52,8 +52,17 @@ export type WriteOperationType =
  *  temp+rename rewrite) reports progress like a transfer, so it rides this set.
  *  `compress` packs sources into a NEW zip with distinct backend identity and
  *  phase-specific source/output byte progress. `sync` is a synchronize run: it reports
- *  progress like a copy, over both folders. */
-export type TransferOperationType = 'copy' | 'move' | 'delete' | 'trash' | 'archive_edit' | 'compress' | 'sync'
+ *  progress like a copy, over both folders. `attributes` changes items in place, items counted (folders
+ *  included) and no bytes. */
+export type TransferOperationType =
+  | 'copy'
+  | 'move'
+  | 'delete'
+  | 'trash'
+  | 'archive_edit'
+  | 'compress'
+  | 'sync'
+  | 'attributes'
 
 /** Phase of a write operation. */
 export type WriteOperationPhase =
