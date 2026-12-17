@@ -2,11 +2,11 @@
     /**
      * The Compress mode's own controls. Always shown: the size estimate (it models
      * deflate, so for a 7z it reads as an upper limit: LZMA2 nearly always packs
-     * smaller), "Move into the archive" (never folded away: it decides whether the
-     * originals stay), and an "Options" disclosure with a one-line summary of what is chosen.
+     * smaller), and an "Options" disclosure with a one-line summary of what is chosen.
      * Folded out: format (zip / 7z), level, and "Protect with a password".
      * `TransferDialog` owns the state (`CompressOptions`), the path box a format
-     * change rewrites, and every confirm gate; this only lays them out.
+     * change rewrites, every confirm gate, and "Move into the archive", which sits in
+     * the "To" card (`CompressMoveToggle.svelte`); this only lays them out.
      *
      * Collapsed by default, so the dialog stays short. ❗ While the password section
      * holds a confirm (`blocksConfirm`: ticked, but empty or mismatched), the options
@@ -15,7 +15,6 @@
      */
     import { onMount } from 'svelte'
     import ToggleGroup from '#lib/ui/ToggleGroup.svelte'
-    import Checkbox from '#lib/ui/Checkbox.svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { t, tString } from '#lib/intl/messages.svelte.js'
@@ -34,15 +33,12 @@
         estimate: CompressedSizeEstimate | null
         isScanning: boolean
         sourceIsLocal: boolean
-        /** Where "Move into the archive" sends the originals: the trash, or a delete Cmdr asks about. */
-        originalsGoToTrash: boolean
         onFormatChange: (format: string) => void
         /** Enter in a password field presses the dialog's confirm. */
         onSubmit: () => void
     }
 
-    const { compress, locked, estimate, isScanning, sourceIsLocal, originalsGoToTrash, onFormatChange, onSubmit }: Props =
-        $props()
+    const { compress, locked, estimate, isScanning, sourceIsLocal, onFormatChange, onSubmit }: Props = $props()
 
     const LEVEL_ID = 'behavior.archiveCompressionLevel'
     const OPTIONS_ID = 'compress-options'
@@ -65,24 +61,9 @@
         }),
     )
     const heldOpenReason = $derived(tString('fileOperations.transferDialog.compressOptions.heldOpen'))
-    const moveCaption = $derived(
-        tString(
-            originalsGoToTrash
-                ? 'fileOperations.transferDialog.compressMove.captionTrash'
-                : 'fileOperations.transferDialog.compressMove.captionDelete',
-        ),
-    )
 </script>
 
 <CompressEstimateLine {estimate} {isScanning} {sourceIsLocal} upperBound={compress.format === '7z'} />
-<div class="compress-move">
-    <Checkbox bind:checked={compress.moveSources} disabled={locked}
-        >{tString('fileOperations.transferDialog.compressMove.toggle')}</Checkbox
-    >
-    {#if compress.moveSources}
-        <p class="compress-move-caption type-caption">{moveCaption}</p>
-    {/if}
-</div>
 <div class="options-row">
     <span class="options-toggle" use:tooltip={heldOpen ? heldOpenReason : undefined}>
         <!-- A section header that folds, worded and sized like the dialog's "From" and "To"
@@ -181,16 +162,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-    }
-
-    .compress-move {
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-xs);
-    }
-
-    .compress-move-caption {
-        margin: 0;
     }
 
     .options {

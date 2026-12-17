@@ -706,12 +706,17 @@ copy/move:
 
 #### Move into the archive
 
-A "Move into the archive" checkbox sits under the size estimate, ❌ never folded under Options: it decides whether the
-originals stay. Off on every open and dropped when the person leaves Compress (`CompressOptions.moveSources`,
-`leaveCompress`), ❌ never remembered: a choice that removes files is made afresh each time. Its caption says where the
-originals go, off `paneOffersTrash` for the source pane: the trash, or a permanent delete Cmdr asks about first. The
-choice rides `compressMovesSources` (sent only as `true`) on `TransferConfirmPayload` → `TransferProgressPropsData` →
-`DialogManager` → `TransferProgressDialog` → `TransferDispatchConfig`.
+A "Move into the archive" checkbox (`CompressMoveToggle.svelte`) sits in the "To" card, under the junk-files row and in
+its small type and tight rhythm, because like that row it decides what happens to the files, not how the archive is
+built. ❌ Never folded under Options: it decides whether the originals stay. Its caption takes room only while the box
+is ticked. ❗ The row aligns its children to the start: a labelled `Checkbox` cancels its click band with a negative
+margin, so a stretched one in a column runs `--spacing-xs` past it and the dialog body scrolls sideways (the gallery's
+`compress` state puts this under `dialog-wrapping.spec.ts`). Off on every open and dropped when the person leaves
+Compress (`CompressOptions.moveSources`, `leaveCompress`), ❌ never remembered: a choice that removes files is made
+afresh each time. Its caption says where the originals go, off `paneOffersTrash` for the source pane: the trash, or a
+permanent delete Cmdr asks about first. The choice rides `compressMovesSources` (sent only as `true`) on
+`TransferConfirmPayload` → `TransferProgressPropsData` → `DialogManager` → `TransferProgressDialog` →
+`TransferDispatchConfig`.
 
 **Decision: the removal is the ORDINARY delete flow, run after the compress, ❌ never a delete inside it.** **Why**: the
 person's trash preferences (which volumes have one, online-only cloud files, the Settings switch that turns the trash
