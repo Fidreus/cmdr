@@ -195,9 +195,9 @@ proptest! {
             (Some(mode), Some(landed)) => {
                 let smart_holds_x_off =
                     change.smart_execute() && current.kind == EntryKind::File && mode & EXECUTE_BITS == 0;
-                for at in 0..12 {
+                for (at, asked) in model.mode.iter().enumerate() {
                     let bit = 1u32 << at;
-                    let mut to = model.mode[at];
+                    let mut to = *asked;
                     if smart_holds_x_off && bit & EXECUTE_BITS != 0 && to == BitChange::On {
                         to = BitChange::Keep;
                     }
@@ -241,8 +241,8 @@ proptest! {
     /// whatever order the calls came in.
     #[test]
     fn each_bit_answers_the_last_call_that_named_it((change, model) in change()) {
-        for at in 0..12 {
-            prop_assert_eq!(change.mode_bit(1 << at), model.mode[at], "mode bit {}", at);
+        for (at, asked) in model.mode.iter().enumerate() {
+            prop_assert_eq!(change.mode_bit(1 << at), *asked, "mode bit {}", at);
         }
         for (at, flag) in FLAGS.iter().enumerate() {
             prop_assert_eq!(change.flag(*flag), model.flags[at]);
