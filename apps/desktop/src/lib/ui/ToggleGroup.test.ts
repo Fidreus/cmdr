@@ -230,6 +230,21 @@ describe('ToggleGroup (toggles semantics)', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  // Regression anchor: Ark deselected the clicked item internally while the controlled value
+  // stayed put, so the active option showed as off (Change attributes' "Both", E2E 2026-12-17).
+  it('keeps the already-active option shown as on after a click on it', async () => {
+    const { target } = setupToggles(opts, 'comfortable')
+    await tick()
+    const items = Array.from(
+      target.querySelectorAll<HTMLButtonElement>('[data-scope="toggle-group"][data-part="item"]'),
+    )
+    items[1].click()
+    await tick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await tick()
+    expect(items[1].getAttribute('data-state')).toBe('on')
+  })
+
   it('does not fire onChange when the root is disabled', async () => {
     const { target, onChange } = setupToggles(opts, 'comfortable', { disabled: true })
     await tick()

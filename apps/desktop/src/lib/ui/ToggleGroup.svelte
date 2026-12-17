@@ -133,7 +133,9 @@
 
     function handleToggleValueChange(details: { value: string[] }): void {
         if (disabled) return
-        if (details.value.length === 0) return // Single-select: don't allow deselecting all.
+        // Single-select: never empty. `deselectable={false}` keeps Ark from dropping the active item (it
+        // showed as off while the value stayed); this guard is the belt to it.
+        if (details.value.length === 0) return
         const next = details.value[0]
         if (next === value) return
         onChange(next)
@@ -238,6 +240,7 @@
         class={arkRootClass}
         value={toggleValue}
         onValueChange={handleToggleValueChange}
+        deselectable={false}
         {disabled}
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
