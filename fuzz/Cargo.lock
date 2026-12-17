@@ -649,6 +649,7 @@ dependencies = [
  "log",
  "rusqlite",
  "serde",
+ "serde_json",
  "specta",
  "thiserror",
  "unicode-normalization",
