@@ -225,11 +225,20 @@ fn candidates(index: &ArchiveIndex, inner: &str, cap: usize) -> (Vec<Candidate>,
     (found, false)
 }
 
-/// Whether a candidate's bytes are worth reading: a photo, unless its name dates it and
-/// `fields` asks for nothing more.
+/// Whether a candidate's bytes are worth reading: a photo, unless its name settles its
+/// date and `fields` asks for nothing more.
 fn wants_read(candidate: &Candidate, fields: Option<ExifFields>) -> bool {
     candidate.kind == MediaKind::Photo
-        && (candidate.named.is_none() || fields.is_some_and(ExifFields::wants_more_than_the_date))
+        && (!name_settles(candidate.named) || fields.is_some_and(ExifFields::wants_more_than_the_date))
+}
+
+/// Whether a name's date is the shot's own: a camera's or phone's name with the time
+/// (`IMG_20261128_143012`). A name with a day alone is a messaging app's (WhatsApp's
+/// `IMG-20261128-WA0001`): the day the photo ARRIVED, so the photo's EXIF wins when it
+/// carries a date, and the name's day is the fallback (WhatsApp usually strips EXIF).
+/// Found testing #1924: WhatsApp-named photos whose EXIF said 2010 and 2007.
+fn name_settles(named: Option<NameDate>) -> bool {
+    matches!(named, Some(NameDate::Moment(_)))
 }
 
 /// The section for the folder `inner` of `archive`. Blocking (runs on the path's thread).
@@ -450,8 +459,10 @@ fn shape(
             _ => None,
         };
         let (date_taken, source, day) = match (candidate.named, read.and_then(|facts| facts.taken)) {
-            (Some(named), _) => (Some(spoken_name_date(named)), Some(DateSource::Name), Some(named.day())),
-            (None, Some(taken)) => (Some(taken.to_string()), Some(DateSource::Exif), Some(taken.date())),
+            (Some(named @ NameDate::Moment(_)), _) | (Some(named @ NameDate::Day(_)), None) => {
+                (Some(spoken_name_date(named)), Some(DateSource::Name), Some(named.day()))
+            }
+            (_, Some(taken)) => (Some(taken.to_string()), Some(DateSource::Exif), Some(taken.date())),
             (None, None) => (None, None, None),
         };
         match source {

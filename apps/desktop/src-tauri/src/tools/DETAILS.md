@@ -991,9 +991,12 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   time. The extract step is injected (`ExtractFn`) so the tests shrink the cap and watch the temp dir.
 - **Photo dates** (`photo_dates.rs`, `photoDates: true` on an archive or a folder inside one): every photo and video
   under the folder at any depth (`cmdr_media_meta::media_kind`, music skipped), a folder's own files first, then each
-  subfolder's. A name that carries a date dates its entry with no I/O (`cmdr_media_meta::date_in_name`: a moment, or a
-  day alone for WhatsApp's `IMG-20261128-WA0001`, never a midnight). A photo whose name doesn't (or every photo, when
-  `fields` asks for more than `dateTaken`) is read: before any byte, its encrypted flag, the 256 MiB
+  subfolder's. A name with a time (`IMG_20261128_143012`) dates its entry with no I/O (`cmdr_media_meta::date_in_name`):
+  it's the shot itself. A name with a day alone (WhatsApp's `IMG-20261128-WA0001`, never a midnight) is the day the
+  photo ARRIVED, so the photo is read and its EXIF date wins, the name's day the fallback (WhatsApp usually strips
+  EXIF). **Gotcha/Why**: testing found WhatsApp-named photos whose EXIF said 2010 and 2007, dated 2026 by name, and the
+  agent had to read them one by one. A photo whose name has no date or a day alone (or every photo, when `fields` asks
+  for more than `dateTaken`) is read: before any byte, its encrypted flag, the 256 MiB
   refuse-before-extract cap, and `sensitive::path_gate` on its full path (a refusal is logged like any other), then a
   256 KiB PREFIX of its decoded bytes, never extracted to disk, parsed in memory by `read_photo`. A zip opens each
   entry on its own; a sequential archive (`extraction_is_sequential`) decodes ONCE over every wanted entry, as
