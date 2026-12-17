@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 94b9e424b069be711d955955a3e622b12b773a3fa901ec146f0245fcb8e6937e # shrinks to (current, target) = (AttributeState { mode: Some(0), flags: UserFlags(3), dos: DosAttributes(0), kind: File, has_acl: false, system_locked: false, identity: None }, AttributeState { mode: Some(1), flags: UserFlags(0), dos: DosAttributes(1), kind: File, has_acl: false, system_locked: false, identity: None }), refused = [4, 3]
