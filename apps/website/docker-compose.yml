@@ -26,7 +26,8 @@ services:
     # open-redirect, path traversal in /picture/, and SSRF in the title
     # extractor. Deploy deliberately; the open-redirect fix wires
     # `AllowedRedirectHosts`, so verify Google/GitHub sign-in still completes
-    # after the first deploy.
+    # after the first deploy. v1.19.0 also reads X-Real-IP from a trusted proxy, so the infra
+    # Caddyfile sets it from {remote_host} on this route (docs/guides/deploying-remark42.md).
     image: umputun/remark42:v1.19.0@sha256:280d40b4d18f61e5ef256740f5ad14630f181f23fabce2f6ce53811b9a20e999
     container_name: remark42
     restart: unless-stopped
@@ -41,11 +42,15 @@ services:
       - TRUSTED_PROXY=172.18.0.0/16
       - SECRET=${REMARK42_SECRET}
       - SITE=getcmdr
-      # David's GitHub (sha1 of login `vdavid`) and Google identities. Remark42 ids are unsalted
-      # hashes, so they match his ids on comments.veszelovszki.com. Admins can open the
+      # David's GitHub and Google identities. v1.19.0+ makes GitHub ids from the numeric account id
+      # (sha1 of `gid:2552265`), but a user with comments under the older login-based id (sha1 of
+      # `vdavid`) keeps it, and David has one here, so that's the id he signs in as. Both are listed:
+      # the numeric one covers a sign-in whose binding to the old id fails. Admins can open the
       # /web/deleteme.html links that "Request my data removal" mails to ADMIN_SHARED_EMAIL
       # (unset, it falls back to the nonexistent admin@comments.getcmdr.com).
-      - ADMIN_SHARED_ID=github_19f281a8a9cfd76d63af2cb4fdc0081772686e38,google_de577435923750062d227db9347eab8880ea60f2
+      - ADMIN_SHARED_ID=github_19f281a8a9cfd76d63af2cb4fdc0081772686e38,github_4c0d7f089dcef64bc3882ac306d5c2740a5c0bfd,google_de577435923750062d227db9347eab8880ea60f2
+      # David wants comments with links to appear at once (v1.19.0's default `links` holds them for approval).
+      - PREMODERATION=none
       - ADMIN_SHARED_EMAIL=legal@getcmdr.com
       - AUTH_GOOGLE_CID=${AUTH_GOOGLE_CID}
       - AUTH_GOOGLE_CSEC=${AUTH_GOOGLE_CSEC}
