@@ -336,6 +336,18 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "sourceHash": "fe2e981"
   },
+  "fileOperations.transferDialog.compressMove.toggle": "Переместить в архив",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "sourceHash": "464a63d"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Когда архив будет записан и проверен, оригиналы переместятся в Корзину.} other {Когда архив будет записан и проверен, оригиналы переместятся в Корзину.}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "sourceHash": "29cfe11"
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "Когда архив будет записан и проверен, Cmdr спросит, прежде чем удалить оригиналы безвозвратно.",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "sourceHash": "c250d98"
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "Защита паролем",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
@@ -1152,6 +1164,14 @@
   "fileOperations.transferProgress.backgroundedToast": "Выполнение продолжается в фоне.",
   "@fileOperations.transferProgress.backgroundedToast": {
     "sourceHash": "b898845"
+  },
+  "fileOperations.compressMove.keptLeftOut": "Оригиналы остались на месте: {count, plural, one {{countText} объект не удалось поместить в архив.} few {{countText} объекта не удалось поместить в архив.} many {{countText} объектов не удалось поместить в архив.} other {{countText} объекта не удалось поместить в архив.}}",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "sourceHash": "15cc416"
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "Оригиналы остались на месте: Cmdr не удалось подтвердить, что архив надежно сохранен на диске.",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "sourceHash": "f1358e4"
   },
   "fileOperations.backgroundStart.background": "В фоне",
   "@fileOperations.backgroundStart.background": {

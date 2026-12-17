@@ -335,6 +335,18 @@
   "@fileOperations.transferDialog.compressLevelCaption": {
     "sourceHash": "fe2e981"
   },
+  "fileOperations.transferDialog.compressMove.toggle": "移入封存檔",
+  "@fileOperations.transferDialog.compressMove.toggle": {
+    "sourceHash": "464a63d"
+  },
+  "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {封存檔寫入並檢查完成後，原本的檔案會移到資源回收筒。} other {封存檔寫入並檢查完成後，原本的檔案會移到垃圾桶。}}",
+  "@fileOperations.transferDialog.compressMove.captionTrash": {
+    "sourceHash": "29cfe11"
+  },
+  "fileOperations.transferDialog.compressMove.captionDelete": "封存檔寫入並檢查完成後，Cmdr 會先問你，再永久刪除原本的檔案。",
+  "@fileOperations.transferDialog.compressMove.captionDelete": {
+    "sourceHash": "c250d98"
+  },
   "fileOperations.transferDialog.compressPassword.toggle": "用密碼保護",
   "@fileOperations.transferDialog.compressPassword.toggle": {
     "sourceHash": "9bb8dcd"
@@ -1150,6 +1162,14 @@
   "fileOperations.transferProgress.backgroundedToast": "還在背景執行。",
   "@fileOperations.transferProgress.backgroundedToast": {
     "sourceHash": "b898845"
+  },
+  "fileOperations.compressMove.keptLeftOut": "原本的檔案留在原處：{count, plural, other {有 {countText} 個項目無法放進封存檔。}}",
+  "@fileOperations.compressMove.keptLeftOut": {
+    "sourceHash": "15cc416"
+  },
+  "fileOperations.compressMove.keptNotConfirmed": "原本的檔案留在原處：Cmdr 無法確認封存檔已安全儲存到磁碟上。",
+  "@fileOperations.compressMove.keptNotConfirmed": {
+    "sourceHash": "f1358e4"
   },
   "fileOperations.backgroundStart.background": "背景執行",
   "@fileOperations.backgroundStart.background": {
