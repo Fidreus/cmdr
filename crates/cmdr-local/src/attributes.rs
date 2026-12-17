@@ -29,6 +29,12 @@ const POSIX_TYPES: &[&str] = &[
 /// Filesystems whose driver fakes one mode for every item (from the mount options).
 const NO_PERMISSION_TYPES: &[&str] = &["msdos", "vfat", "fat", "fat32", "exfat"];
 
+/// macOS's FAT and exFAT drivers: no real mode, but `chflags hidden` lands as the on-disk DOS
+/// hidden attribute on files and folders alike. Locked (`uchg`) lands on a file only: a
+/// folder drops it without an error, so it isn't offered (verified on macOS 27.2.1,
+/// `fat_attributes_hand_run` on real images, 2026-12-17).
+const MACOS_DOS_FLAG_TYPES: &[&str] = &["msdos", "exfat"];
+
 /// Shares the OS mounted (macOS `smbfs`, Linux `cifs`): Cmdr's direct connection offers what
 /// the server keeps, the mount fakes it.
 const OS_MOUNTED_SHARES: &[&str] = &["smbfs", "cifs", "smb3"];
@@ -58,12 +64,20 @@ pub(crate) fn model_for(raw_type: Option<&str>, read_only: bool, os: HostOs) -> 
     if is(OS_MOUNTED_SHARES) {
         return Unavailable(AttributesUnavailable::ThroughOsMount);
     }
-    if is(NO_PERMISSION_TYPES) {
+    let dos_flags_on_macos = os == HostOs::MacOs && is(MACOS_DOS_FLAG_TYPES);
+    if is(NO_PERMISSION_TYPES) && !dos_flags_on_macos {
         return Unavailable(AttributesUnavailable::NoPermissionsOnThisFilesystem);
     }
     // macOS's NTFS driver is read-only, whatever the mount flag says.
     if read_only || (os == HostOs::MacOs && raw_type == "ntfs") {
         return Unavailable(AttributesUnavailable::ReadOnlyVolume);
+    }
+    if dos_flags_on_macos {
+        return Available(AttributeModel {
+            mode: false,
+            flags: UserFlags::HIDDEN,
+            dos: DosAttributes::NONE,
+        });
     }
     if !is(POSIX_TYPES) {
         return Unavailable(AttributesUnavailable::UnknownFilesystem);

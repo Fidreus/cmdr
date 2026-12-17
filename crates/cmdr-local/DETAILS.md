@@ -634,11 +634,20 @@ Both siblings answer "Change attributes" through `attributes.rs`: three `Volume`
   `cmdr_fs::filesystem_kind::FilesystemKind` folds tmpfs, nfs, overlay, and f2fs into `Other`, and the Linux E2E
   container's `/tmp` is on `overlay`.
 - The table: apfs and hfs offer the mode plus Locked and Hidden on macOS; ext2/3/4, btrfs, xfs, zfs, nfs, nfs4, tmpfs,
-  overlay, and f2fs offer the mode alone (Linux keeps no flag a process sets: `chattr` needs a capability). msdos, vfat,
-  fat, fat32, and exfat fake one mode for all (`NoPermissionsOnThisFilesystem`; whether `chflags hidden` holds there is
-  unverified, #2063); smbfs, smb3, and cifs point at the direct connection (`ThroughOsMount`); a read-only mount, and
-  NTFS on macOS (a read-only driver), offer nothing (`ReadOnlyVolume`); anything else is `UnknownFilesystem`. Windows
-  offers the four DOS attributes on NTFS, ReFS, FAT, FAT32, and exFAT.
+  overlay, and f2fs offer the mode alone (Linux keeps no flag a process sets: `chattr` needs a capability). msdos and
+  exfat on macOS offer Hidden alone (below); vfat, fat, fat32, and exfat on Linux fake one mode for all
+  (`NoPermissionsOnThisFilesystem`); smbfs, smb3, and cifs point at the direct connection (`ThroughOsMount`); a
+  read-only mount, and NTFS on macOS (a read-only driver), offer nothing (`ReadOnlyVolume`); anything else is
+  `UnknownFilesystem`. Windows offers the four DOS attributes on NTFS, ReFS, FAT, FAT32, and exFAT.
+- **Decision**: FAT and exFAT on macOS offer Hidden alone, no mode and no Locked. **Why**: the msdos and exfat drivers
+  map `UF_HIDDEN` to the on-disk DOS hidden attribute (`0x02`) on files and folders, so `lstat` reads it back and the
+  next mount reads it off the directory entry. `uchg` lands as the DOS read-only bit (`0x01`) on a FILE (a write then
+  refuses with `EPERM`), but a FOLDER drops it with `lchflags` answering 0, so offering Locked would report a folder
+  done that isn't (verified on macOS 27.2.1, FSKit `msdos` and `exfat` on `attach_legacy_fat_fixture` images, raw
+  directory entries read off the backing file after `sync`, 2026-12-17). A remount isn't cycled: an FSKit `msdos`
+  unmount once kernel-panicked a Mac, so the on-disk byte stands in for it. Pinned by the hand-run
+  `src/fat_attributes_hand_run.rs` (the lane subtracts it; run command in its header). Offering Locked on files only
+  would need a per-kind flag rule like the DOS read-only one (`AttributeChange::target`).
 - The read-only flag is `statvfs`'s `ST_RDONLY` on Unix (a mounted DMG, the sealed system volume). Windows' probe has no
   such flag, so a read-only Windows volume offers the attributes and each write meets the refusal, a counted skip.
 - Linux without `/proc/self/fd` (a bare container) answers `NotSupportedHere`: the write goes through it, and ❌ never

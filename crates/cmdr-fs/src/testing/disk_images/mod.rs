@@ -4,7 +4,8 @@
 //! ❌ **Never a physical disk, and never a new FAT, exFAT, or MS-DOS image.** A
 //! `diskutil unmount` of a physical FAT32 card wedged macOS 26's FSKit `msdos`
 //! service and kernel-panicked a Mac (`crates/cmdr-index/src/indexing/tests/CLAUDE.md`).
-//! The two legacy FAT variants exist only for the hand-run `external_drive_fixture`.
+//! The two legacy FAT variants exist only for the hand-run modules the `disk-images` lane
+//! subtracts (`diskImageHandRunTestAtoms`), one attach and one detach per test.
 //!
 //! What the harness guarantees, in code:
 //!
@@ -429,11 +430,12 @@ impl DiskImage {
         }
     }
 
-    /// Creates and attaches a FAT32 or exFAT image on an MBR disk, for the hand-run
-    /// `external_drive_fixture` alone.
+    /// Creates and attaches a FAT32 or exFAT image on an MBR disk, for the hand-run modules
+    /// the `disk-images` lane subtracts (`diskImageHandRunTestAtoms`: `external_drive_fixture`,
+    /// `fat_attributes_hand_run`).
     ///
-    /// ❌ Never call this from a new test, and never from a lane: the FSKit `msdos`
-    /// unmount is the kernel-panic surface. `fs` must be one of the two `Legacy`
+    /// ❌ Never call this from a test outside that list, and never from a lane: the FSKit
+    /// `msdos` unmount is the kernel-panic surface. Attach once, detach once. `fs` must be one of the two `Legacy`
     /// variants.
     pub fn attach_legacy_fat_fixture(
         session: &Arc<DiskImageSession>,

@@ -25,8 +25,8 @@ pub enum CreateFs {
     Apfs,
     /// Mac OS Extended (Journaled).
     HfsPlus,
-    /// FAT32. ❌ Only the hand-run `external_drive_fixture` may use it: an FSKit
-    /// `msdos` unmount kernel-panicked a Mac (`crates/cmdr-index/src/indexing/tests/CLAUDE.md`).
+    /// FAT32. ❌ Only the hand-run modules in the `disk-images` lane's `diskImageHandRunTestAtoms`
+    /// may use it: an FSKit `msdos` unmount kernel-panicked a Mac (`crates/cmdr-index/src/indexing/tests/CLAUDE.md`).
     LegacyFat32,
     /// exFAT. ❌ Same restriction as [`Self::LegacyFat32`].
     LegacyExFat,

@@ -198,6 +198,26 @@ describe('the Change attributes dialog', () => {
     expect([...target.querySelectorAll('.modal-footer button')].map((b) => b.textContent.trim())).toEqual(['Close'])
   })
 
+  it('offers Hidden alone on a FAT or exFAT stick on macOS, and sends only that flag', async () => {
+    const { target, onConfirm } = await render({
+      kind: 'read',
+      overview: overview({ folders: 1, canChangeMode: false, canChangeLocked: false, hidden: 'mixed' }),
+    })
+    expect(boxes(target)).toHaveLength(0)
+    expect(target.querySelector('#change-attributes-octal')).toBeNull()
+    expect(target.textContent).not.toContain('Owner:')
+    const labels = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map((input) =>
+      input.closest('.checkbox-root')?.textContent.trim(),
+    )
+    expect(labels).toEqual(['Hidden', 'Also change what’s inside'])
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')][0]
+    await click(hidden)
+    changeButton(target)?.click()
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ modeOn: 0, modeOff: 0, flagsOn: ['hidden'], flagsOff: [], smartExecute: false }),
+    )
+  })
+
   it('disables Read-only when only folders are selected', async () => {
     const { target } = await render({
       kind: 'read',

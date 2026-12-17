@@ -84,6 +84,8 @@ mod taken_names;
 pub use platform::*;
 pub use rename::rename_volume_error;
 
+#[cfg(all(test, target_os = "macos"))]
+mod fat_attributes_hand_run;
 #[cfg(test)]
 mod list_alloc_ceiling_test;
 #[cfg(test)]

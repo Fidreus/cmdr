@@ -27,9 +27,9 @@ lane.
 The opt-in macOS lane for tests that need a real removable volume: the `cmdr_fs::testing::disk_images` harness's own
 tests, the eject pins, and the index's vanish pin, all `#[ignore]`d in the `disk-image` nextest group. It runs by name
 or under `--include-slow`, never in CI (the ubuntu runners have no `hdiutil`), and answers OK untouched off macOS. The
-FAT/exFAT `external_drive_fixture` tests stay hand-run. Writing a test that needs a real volume:
-`crates/cmdr-fs/DETAILS.md` § "`testing::disk_images`"; adding its module to the lane: `scripts/check/checks/DETAILS.md`
-§ "The disk-image lane".
+FAT/exFAT tests (`external_drive_fixture`, `fat_attributes_hand_run`) stay hand-run. Writing a test that needs a real
+volume: `crates/cmdr-fs/DETAILS.md` § "`testing::disk_images`"; adding its module to the lane:
+`scripts/check/checks/DETAILS.md` § "The disk-image lane".
 
 ### `crate::test_support::TestDir` (scratch directory)
 

@@ -44,8 +44,8 @@ func TestDiskImageLaneRunsTheRealImagePaths(t *testing.T) {
 	if !reflect.DeepEqual(diskImageLaneTestAtoms, want) {
 		t.Errorf("diskImageLaneTestAtoms = %q, want %q", diskImageLaneTestAtoms, want)
 	}
-	if !reflect.DeepEqual(diskImageHandRunTestAtoms, []string{"indexing::tests::external_drive_fixture::"}) {
-		t.Errorf("diskImageHandRunTestAtoms = %q, want only the FAT/exFAT fixture", diskImageHandRunTestAtoms)
+	if !reflect.DeepEqual(diskImageHandRunTestAtoms, []string{"indexing::tests::external_drive_fixture::", "fat_attributes_hand_run::"}) {
+		t.Errorf("diskImageHandRunTestAtoms = %q, want only the FAT/exFAT modules", diskImageHandRunTestAtoms)
 	}
 	for _, lane := range diskImageLaneTestAtoms {
 		for _, handRun := range diskImageHandRunTestAtoms {
@@ -58,7 +58,7 @@ func TestDiskImageLaneRunsTheRealImagePaths(t *testing.T) {
 		}
 	}
 	filter := diskImageLaneFilter(diskImageLaneTestAtoms, diskImageHandRunTestAtoms)
-	if !strings.HasSuffix(filter, " - test(indexing::tests::external_drive_fixture::)") {
+	if !strings.HasSuffix(filter, " - test(indexing::tests::external_drive_fixture::) - test(fat_attributes_hand_run::)") {
 		t.Errorf("the lane's filter %q doesn't subtract the FAT/exFAT fixture", filter)
 	}
 }

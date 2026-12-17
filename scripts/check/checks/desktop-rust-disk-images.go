@@ -58,6 +58,7 @@ var diskImageLaneTestAtoms = []string{
 // keeps them out whatever a later atom in the union happens to spell.
 var diskImageHandRunTestAtoms = []string{
 	"indexing::tests::external_drive_fixture::",
+	"fat_attributes_hand_run::",
 }
 
 // diskImageLaneFilter builds the lane's nextest filterset: the union of

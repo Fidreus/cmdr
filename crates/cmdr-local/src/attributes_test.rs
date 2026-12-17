@@ -46,18 +46,34 @@ fn the_linux_container_filesystems_are_posix() {
     );
 }
 
+/// macOS's msdos and exfat drivers fake the mode but keep Hidden as the DOS hidden attribute;
+/// a folder drops Locked (`fat_attributes_hand_run` pins both on real images).
 #[test]
-fn fat_and_exfat_keep_no_permissions() {
+fn fat_and_exfat_offer_hidden_alone_on_macos_and_nothing_on_linux() {
+    let flags_only = AttributeModel {
+        mode: false,
+        flags: UserFlags::HIDDEN,
+        dos: DosAttributes::NONE,
+    };
     for raw in ["msdos", "exfat"] {
         assert_eq!(
             model_for(Some(raw), false, HostOs::MacOs),
-            Unavailable(NoPermissionsOnThisFilesystem)
+            Available(flags_only),
+            "{raw}"
+        );
+        assert_eq!(
+            model_for(Some(raw), true, HostOs::MacOs),
+            Unavailable(ReadOnlyVolume),
+            "{raw} mounted read-only"
         );
     }
-    assert_eq!(
-        model_for(Some("vfat"), false, HostOs::Linux),
-        Unavailable(NoPermissionsOnThisFilesystem)
-    );
+    for raw in ["vfat", "fat", "fat32", "exfat"] {
+        assert_eq!(
+            model_for(Some(raw), false, HostOs::Linux),
+            Unavailable(NoPermissionsOnThisFilesystem),
+            "{raw} on Linux"
+        );
+    }
 }
 
 #[test]

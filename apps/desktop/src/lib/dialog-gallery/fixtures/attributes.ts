@@ -103,6 +103,13 @@ export const changeAttributesFixtures: Record<string, ChangeAttributesFixture | 
     },
     { owner: { kind: 'unknown' }, group: { kind: 'unknown' } },
   ),
+  'fat-hidden-only': read({
+    files: 2,
+    folders: 1,
+    canChangeMode: false,
+    canChangeLocked: false,
+    hidden: 'mixed',
+  }),
   'left-out': read({ files: 2, leftOut: 1, leftOutReason: 'noPermissionsOnThisFilesystem', anySystemLocked: true }),
   exfat: read({ files: 0, unavailable: 'noPermissionsOnThisFilesystem' }),
   'os-mount': read({ files: 0, unavailable: 'throughOsMount' }),

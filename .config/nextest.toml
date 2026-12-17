@@ -114,6 +114,14 @@ test-group = 'disk-image'
 slow-timeout = { period = "30s", terminate-after = 1 }
 
 [[profile.default.overrides]]
+# "Change attributes" on a real FAT32 and exFAT image (`crates/cmdr-local/src/fat_attributes_hand_run.rs`):
+# hand-run like the fixture above, one attach and one detach per cell, the same 30 s cap.
+# allowed-unmatched-nextest-filter: macos-only, hdiutil and FSKit `msdos` have no Linux counterpart
+filter = 'test(fat_attributes_hand_run::)'
+test-group = 'disk-image'
+slow-timeout = { period = "30s", terminate-after = 1 }
+
+[[profile.default.overrides]]
 # The APFS/HFS+ disk-image harness's own real-image tests (`cmdr_fs::testing::disk_images`,
 # macOS-only, `#[ignore]`d — run via `--run-ignored`). Serialized in the `disk-image`
 # group; ACROSS runs (two worktrees), the harness's session lock keeps them apart. The

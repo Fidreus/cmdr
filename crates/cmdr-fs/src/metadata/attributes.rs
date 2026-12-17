@@ -141,7 +141,8 @@ impl AttributeModel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AttributesUnavailable {
-    /// The filesystem keeps no permissions (FAT, exFAT): its driver fakes one mode for all.
+    /// The filesystem keeps no permissions (FAT and exFAT on Linux): its driver fakes one mode
+    /// for all. macOS offers Hidden there instead.
     NoPermissionsOnThisFilesystem,
     /// A share reached through the OS's own mount (smbfs): connecting to it directly offers
     /// what the server keeps.
