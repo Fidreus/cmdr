@@ -151,6 +151,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Behörigheter",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Pekar på",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -359,6 +363,14 @@
   "aboutThis.identity.otherNames": "{count, plural, one {Ett annat namn pekar på samma innehåll} other {{countText} andra namn pekar på samma innehåll}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Ändra attribut…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, ändra attribut…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Kopiera vart länken pekar",
   "@aboutThis.identity.copyLinkTarget": {

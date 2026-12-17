@@ -151,6 +151,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Engedélyek",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Hová mutat",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -359,6 +363,14 @@
   "aboutThis.identity.otherNames": "{count, plural, one {Még egy név mutat ugyanerre a tartalomra} other {{countText} további név mutat ugyanerre a tartalomra}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Attribútumok módosítása…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, attribútumok módosítása…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "A link céljának másolása",
   "@aboutThis.identity.copyLinkTarget": {

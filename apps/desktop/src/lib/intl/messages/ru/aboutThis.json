@@ -151,6 +151,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Права доступа",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Указывает на",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -359,6 +363,14 @@
   "aboutThis.identity.otherNames": "{count, plural, =1 {На то же содержимое указывает еще одно имя} one {На то же содержимое указывает еще {countText} имя} few {На то же содержимое указывают еще {countText} имени} many {На то же содержимое указывают еще {countText} имен} other {На то же содержимое указывают еще {countText} имени}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Изменить атрибуты…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, изменить атрибуты…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Скопировать путь, на который указывает ссылка",
   "@aboutThis.identity.copyLinkTarget": {

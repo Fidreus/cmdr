@@ -151,6 +151,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Quyền",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Trỏ tới",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -359,6 +363,14 @@
   "aboutThis.identity.otherNames": "{count, plural, other {{countText} tên khác trỏ tới cùng nội dung}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Thay đổi thuộc tính…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, thay đổi thuộc tính…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Sao chép nơi liên kết trỏ tới",
   "@aboutThis.identity.copyLinkTarget": {

@@ -151,6 +151,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Zugriffsrechte",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Verweist auf",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -360,6 +364,14 @@
   "aboutThis.identity.otherNames": "{count, plural, one {Ein weiterer Name verweist auf denselben Inhalt} other {{countText} weitere Namen verweisen auf denselben Inhalt}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Attribute ändern …",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, Attribute ändern …",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Linkziel kopieren",
   "@aboutThis.identity.copyLinkTarget": {

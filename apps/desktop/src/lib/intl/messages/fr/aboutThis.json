@@ -151,6 +151,11 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Permissions",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78",
+    "sameAsSourceJustification": "French writes Unix permissions as permissions, like Finder’s Get Info section Partage et permissions (fr/macOS/Finder), terms.json permission’s chmod form, and fileOperations.attributes.permissions."
+  },
   "aboutThis.label.pointsTo": "Pointe vers",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -361,6 +366,14 @@
   "aboutThis.identity.otherNames": "{count, plural, =1 {Un autre nom pointe vers le même contenu} one {{countText} autre nom pointe vers le même contenu} many {{countText} autres noms pointent vers le même contenu} other {{countText} autres noms pointent vers le même contenu}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Modifier les attributs…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, modifier les attributs…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Copier la cible du lien",
   "@aboutThis.identity.copyLinkTarget": {

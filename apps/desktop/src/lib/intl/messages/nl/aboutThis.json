@@ -152,6 +152,10 @@
   "@aboutThis.label.otherNames": {
     "sourceHash": "df5ad6a"
   },
+  "aboutThis.label.permissions": "Bevoegdheden",
+  "@aboutThis.label.permissions": {
+    "sourceHash": "abccc78"
+  },
   "aboutThis.label.pointsTo": "Verwijst naar",
   "@aboutThis.label.pointsTo": {
     "sourceHash": "6dca1c1"
@@ -360,6 +364,14 @@
   "aboutThis.identity.otherNames": "{count, plural, one {Eén andere naam verwijst naar dezelfde inhoud} other {{countText} andere namen verwijzen naar dezelfde inhoud}}",
   "@aboutThis.identity.otherNames": {
     "sourceHash": "c2277bc"
+  },
+  "aboutThis.identity.changeAttributes": "Wijzig kenmerken…",
+  "@aboutThis.identity.changeAttributes": {
+    "sourceHash": "c7bcb70"
+  },
+  "aboutThis.identity.changeAttributesNamed": "{mode}, wijzig kenmerken…",
+  "@aboutThis.identity.changeAttributesNamed": {
+    "sourceHash": "d27184a"
   },
   "aboutThis.identity.copyLinkTarget": "Kopieer het doel van de link",
   "@aboutThis.identity.copyLinkTarget": {
