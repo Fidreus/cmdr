@@ -572,7 +572,7 @@ export function createDialogState(deps: DialogStateDeps) {
     if (!props) return
     void removeCompressedSources(props, payload, {
       getVolumes,
-      usesTrash: () => true,
+      usesTrash: () => getSetting('fileOperations.useTrash'),
       cloudRouting: cloudOnlineOnlyRouting,
       statKinds: (paths) => statPathsKinds(paths),
       startTrash: (trash) => void background.start(trash),
