@@ -239,9 +239,11 @@ pub enum TrashRefusalKind {
     /// Finder gets past it with an administrator's password; we can't.
     OwnedByAnotherUser,
     /// A permission refusal where the item and its folder are fine but the Trash
-    /// the item would land in takes no writes from us (`access(W_OK)` on
-    /// `trash_dir_for_path`), as after a migration leaves `~/.Trash` owned by
-    /// someone else. A permanent delete still works, since it never touches the Trash.
+    /// the item would land in EXISTS and refuses writes from us with `EACCES` or
+    /// `EPERM` (`access(W_OK)` on `trash_dir_for_path`), as after a migration leaves
+    /// `~/.Trash` owned by someone else. ❌ Never a missing Trash folder (errno 2): a
+    /// File Provider names one that doesn't exist (cmdr-reports#164). A permanent
+    /// delete still works, since it never touches the Trash.
     TrashNotWritable,
     /// Another program holds the item open without letting it move (Windows' sharing or
     /// lock violation from the Shell). Retryable: closing it there lets the move through.
@@ -253,6 +255,17 @@ pub enum TrashRefusalKind {
     /// a File Provider folder the app can't reach, which is why the UI treats it as
     /// permission-adjacent rather than as a fact about the disk.
     NoTrashForVolume,
+    /// A permission-shaped refusal (or a missing trash) for an item strictly inside a
+    /// known cloud drive (`~/Library/CloudStorage/<domain>/`), after every in-process
+    /// route was tried. macOS's File Provider daemon refuses `trashItemAtURL` from an
+    /// app that didn't create the item (cmdr-reports#164), so this is a fact about the
+    /// cloud drive, ❌ never about the item's permissions or the Trash folder. Finder
+    /// can still take it, which the dialog offers.
+    CloudDriveRefused,
+    /// The person turned off Cmdr's control of Finder (System Settings > Privacy &
+    /// Security > Automation), so the Finder route never got to try. Only a batch that
+    /// asked Finder reports it.
+    FinderNotAllowed,
     /// Anything else, including every Linux refusal.
     Other,
 }

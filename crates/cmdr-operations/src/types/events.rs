@@ -295,7 +295,7 @@ pub enum LostMetadataClass {
 /// otherwise read as a clean success and say nothing about what stayed.
 ///
 /// Typed, never a sentence: the FE words this in ten locales.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TrashRefusedItems {
     /// How many top-level items stayed exactly where they were.
@@ -303,6 +303,12 @@ pub struct TrashRefusedItems {
     /// The reason that opens the most doors for the user, picked by the same
     /// `strongest_refusal` the all-refused error reports.
     pub reason: TrashRefusalKind,
+    /// The refused items Finder may still take, as wire paths: the same list
+    /// `WriteOperationError::TrashRefused::finder_may_trash` carries. Paths, ❌ not
+    /// the batch's sources: what the trash DID take is gone, and asking Finder
+    /// about it would read as "already gone".
+    #[serde(default)]
+    pub finder_may_trash: Vec<String>,
 }
 
 /// The top-level items a delete or trash found already gone when it started:

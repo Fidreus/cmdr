@@ -1399,6 +1399,14 @@
   "@fileOperations.errorDialog.technicalDetailsAria": {
     "sourceHash": "708186c"
   },
+  "fileOperations.askFinder.button": "Ask Finder to delete",
+  "@fileOperations.askFinder.button": {
+    "sourceHash": "867ce38"
+  },
+  "fileOperations.askFinder.always": "Always do this",
+  "@fileOperations.askFinder.always": {
+    "sourceHash": "2543e4b"
+  },
   "fileOperations.errorDialog.retry": "Tentar novamente",
   "@fileOperations.errorDialog.retry": {
     "sourceHash": "942087c"

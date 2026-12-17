@@ -64,7 +64,14 @@ fn a_paused_trash_stops_between_items_until_it_resumes() {
     let state_for_trash = Arc::clone(&state);
     let events_for_trash = Arc::clone(&events);
     let trasher = std::thread::spawn(move || {
-        trash_files_with_progress(&*events_for_trash, "op-trash-pause", &state_for_trash, &sources, None)
+        trash_files_with_progress(
+            &*events_for_trash,
+            "op-trash-pause",
+            &state_for_trash,
+            &sources,
+            None,
+            crate::delete::trash::FinderFallback::Off,
+        )
     });
 
     cmdr_fs::testing::wait_until(Duration::from_secs(5), "the first item's verdict", || {

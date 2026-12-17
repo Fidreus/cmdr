@@ -187,6 +187,14 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
   'errors.provider.pCloudFuse.': 'found only under `/Volumes/pCloudDrive` or by the macOS `statfs` fs type',
   'errors.write.trashRefused.message.locked': 'the Locked flag (`uchg`) is read only by the macOS metadata body',
   'errors.write.trashRefused.suggestion.locked': 'the Locked flag (`uchg`) is read only by the macOS metadata body',
+  'errors.write.trashRefused.message.cloudDriveRefused':
+    'only the macOS trash arm reads a `~/Library/CloudStorage` refusal (cmdr-reports#164)',
+  'errors.write.trashRefused.suggestion.cloudDriveRefused*':
+    'only the macOS trash arm reads a `~/Library/CloudStorage` refusal (cmdr-reports#164)',
+  'errors.write.trashRefused.message.finderNotAllowed': 'only the macOS trash arm asks Finder',
+  'errors.write.trashRefused.suggestion.finderNotAllowed': 'only the macOS trash arm asks Finder',
+  'fileOperations.askFinder.': '`askFinderToTrash`: the offer shows only where the capability is on',
+  'settings.fileOperations.trashThroughFinder.': '`askFinderToTrash`: the setting needs the capability',
   'errors.mutation.fileLocked': 'the Locked flag (`uchg`) is read only by the macOS metadata body',
   'errors.mutation.sipProtected': 'System Integrity Protection is macOS',
   'transfer.systemLockedKept': '`schg` is read only by the macOS metadata body',

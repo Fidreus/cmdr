@@ -503,12 +503,18 @@ impl Runner {
             }
             Err(WriteOperationError::Cancelled { .. }) => Some(Ending::Cancelled),
             // A trash refusal is the item's, as in a trash batch: it stays where it was.
-            Err(WriteOperationError::TrashRefused { reason, .. }) => {
-                let refused = self
-                    .tally
-                    .refused
-                    .get_or_insert(TrashRefusedItems { item_count: 0, reason });
+            Err(WriteOperationError::TrashRefused {
+                reason,
+                finder_may_trash,
+                ..
+            }) => {
+                let refused = self.tally.refused.get_or_insert(TrashRefusedItems {
+                    item_count: 0,
+                    reason,
+                    finder_may_trash: Vec::new(),
+                });
                 refused.item_count += 1;
+                refused.finder_may_trash.extend(finder_may_trash);
                 self.report(&item.path, SourceItemOutcome::Failed, false, None);
                 self.tick(phase);
                 None
@@ -731,7 +737,14 @@ async fn trash_one(
     let shown = crate::wire_paths::engine_text(&path);
     runtime
         .spawn_blocking(move || {
-            crate::delete::trash::trash_files_with_progress(&*sink, &operation_id, &state, &[path], None)
+            crate::delete::trash::trash_files_with_progress(
+                &*sink,
+                &operation_id,
+                &state,
+                &[path],
+                None,
+                crate::delete::trash::FinderFallback::Off,
+            )
         })
         .await
         .unwrap_or_else(|_| {

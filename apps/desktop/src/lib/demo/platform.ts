@@ -31,6 +31,7 @@ export function visitorPlatform(userAgent: string): Platform {
 const MAC_VISITOR_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   quickLook: true,
   getInfo: true,
+  askFinderToTrash: true,
   openTerminalHere: true,
   textEditorChoice: true,
   openWithRules: true,

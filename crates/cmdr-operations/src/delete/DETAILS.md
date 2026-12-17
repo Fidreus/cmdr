@@ -349,19 +349,25 @@ and where it sits can, asked in this order:
 - **A sticky parent (`+t`) where neither the item nor the folder is ours** → `OwnedByAnotherUser`. `access(W_OK)` passes
   there, so only the ownership rule (`sticky_rule_refuses`) sees it. Finder gets through by asking for an admin password
   (its usual prompt, not re-tested for this case).
-- **The item's trash folder (`trash_dir_for_path`) failing `access(W_OK)`** → `TrashNotWritable`, as after a migration
-  leaves `~/.Trash` owned by someone else. The only one offered a permanent delete: the source folder is fine. Once per
-  such batch, `note_unwritable_trash` logs that folder's facts at info (`platform::trash_folder_facts`, macOS: home or
-  volume trash, owner uid against our euid, mode, symlink, `st_flags`), numbers only, so a report tells the migration
-  case from a mode or flag change (cmdr-reports#121). The dialog's advice says how to repair the folder, beside the
-  permanent delete.
+- **A cloud-drive item** (strictly inside a known `~/Library/CloudStorage/<domain>/`, the online-only routing's own
+  predicate) that every fallback route refused → `CloudDriveRefused`, from 513 AND 3328 alike, ahead of the Trash check:
+  the provider refuses the app, not the Trash. See "A cloud drive refuses the trash" below.
+- **The item's trash folder (`trash_dir_for_path`) EXISTING and refusing `access(W_OK)` with `EACCES` or `EPERM`**
+  (`routes::trash_folder_refuses_writes`) → `TrashNotWritable`, as after a migration leaves `~/.Trash` owned by someone
+  else. ❌ A missing folder (errno 2) is not it: a File Provider names a `<root>/.Trash` that often doesn't exist, and
+  reading that as "your Trash takes no writes" sent a OneDrive user off to repair a Trash that was fine (ERR-AM9QW,
+  cmdr-reports#164; pinned by `only_a_trash_folder_that_exists_and_refuses_is_unwritable`). The only one offered a
+  permanent delete: the source folder is fine. Once per such batch, `note_unwritable_trash` logs that folder's facts at
+  info (`platform::trash_folder_facts`, macOS: home or volume trash, owner uid against our euid, mode, symlink,
+  `st_flags`), numbers only, so a report tells the migration case from a mode or flag change (cmdr-reports#121). The
+  dialog's advice says how to repair the folder, beside the permanent delete.
 - **Else** it stays `NotPermitted`.
 
 (verified on macOS 27.0 with `trashItemAtURL`: a `chflags uchg` file and a file in a `0555` folder, 2026-10-14; a
 root-owned file hard-linked into `/private/tmp`, and a file on a disk image whose `.Trashes/501` is `0500`, both 513
 over `NSOSStatusErrorDomain -5000`, 2026-11-10.) Rank in `strongest_refusal`: `NotPermitted` (may be a grant away),
-`Locked`, `FolderNotWritable`, `OwnedByAnotherUser`, `TrashNotWritable`, `InUse` (Windows), `NoTrashForVolume`, `Other`.
-Regression anchors: ERR-JQK62, ERR-KKQHK.
+`Locked`, `FolderNotWritable`, `OwnedByAnotherUser`, `FinderNotAllowed`, `CloudDriveRefused`, `TrashNotWritable`,
+`InUse` (Windows), `NoTrashForVolume`, `Other`. Regression anchors: ERR-JQK62, ERR-KKQHK.
 
 **The refusal carries the `NSError` codes as their own field**, underlying chain included (`error_codes`:
 `NSCocoaErrorDomain 513 < NSOSStatusErrorDomain -5000`), in `MutationError::TrashRefused::codes`, and a batch's
@@ -396,6 +402,56 @@ and not for any one source. Pinned by `a_partly_refused_batch_reports_what_it_le
 
 Frontend counterpart (which toast, at which level): `apps/desktop/src/lib/file-operations/delete/DETAILS.md` § Edge
 cases.
+
+## A cloud drive refuses the trash (`trash/platform/routes.rs`, `trash/platform/macos/`)
+
+cmdr-reports#164 (ERR-AM9QW). Root cause, verified on macOS 27.2.1 (26B131) with OneDrive 26.228.1122, `log stream` of
+`fileproviderd` and Finder plus Swift and C probes, 2026-12-17:
+
+- **`fileproviderd` refuses `trashItemAtURL` for an item the calling app didn't create**: Foundation sends the call over
+  XPC, and `fileproviderd` answers `NSCocoaErrorDomain 513` (no underlying error) in under 1 ms, without ever asking
+  OneDrive. Every refused file lacked a `com.apple.macl` naming the caller (cloud-origin files carry none); folders
+  aren't gated this way. The same file and API from the app that made it trashes fine.
+- **Not fixable from our side of the API**: `NSFileProviderDomainUsageDescription` and granted File Provider consent
+  still get 513; `NSWorkspace.recycle` gives the same 513; wrapping in `NSFileCoordinator` still refuses (and Apple DTS
+  says not to, thread 128381). `URLForDirectory(.trashDirectory)` for these items flips between 3328 and a provider
+  `<root>/.Trash` that often doesn't exist, which is where the misread errno 2 came from.
+- **Finder never calls `trashItemAtURL`**: it takes a coordination claim, moves the item into `~/.Trash`, and writes Put
+  Back; `fileproviderd` then sends the provider a delete, so the item lands in its online recycle bin.
+
+**Decision: fall back, in order, only for a cloud-drive item** (`routes::fallback_routes`; the routes run only for a
+513-or-3328 refusal of an unlocked item strictly inside a known `~/Library/CloudStorage/<domain>/`, the same predicate
+the online-only routing uses):
+
+1. **`FSMoveObjectToTrashSync`** (`trash/platform/macos/carbon.rs`): CarbonCore, deprecated since 10.8 and resolved at
+   run time with `dlsym`, so a macOS that drops it turns the route off instead of stopping Cmdr from launching. It's the
+   only non-Finder route that does a REAL trash: `~/.Trash`, name de-duplication, Put Back (Finder restored one into
+   OneDrive, which re-uploaded it), the provider's online recycle bin, no Apple Event. It needs only the File Provider
+   consent listing the folder already needs (denied: `-5000`). It also took an online-only web-made file, with
+   materialization on. Its in-trash location comes back from `FSRefMakePath`, so the journal row's dest (and History's
+   rollback) is real.
+2. **Finder over `osascript`** (`trash/platform/macos/finder.rs`), only with `FinderFallback::On`: the person's "Ask
+   Finder to delete" click, or the `fileOperations.trashThroughFinder` setting ("Always do this"). Its first ask raises
+   macOS's one-time "Cmdr wants access to control Finder" prompt, which must never come as a surprise. A denied
+   automation answer (`cmdr_fs::finder_automation`, read without prompting) refuses as `FinderNotAllowed` without
+   asking. A symlink never goes here (Finder would trash its target). The in-trash path is Finder's own answer.
+
+The whole chain runs with the thread's dataless-materialization I/O policy ON (`carbon::MaterializeDataless`, restored
+on drop): a process launched from a shell that turned it off (Claude Code's does, so a dev build would) otherwise gets
+`EDEADLK` and folder `-8013` from a File Provider (Apple TN3150). Each landed fallback logs its route at info (`trash`
+target, codes only), and a full refusal logs every route's code and carries them in `codes`
+(`…513; FSMoveObjectToTrashSync OSStatus -5000; Finder automation denied`).
+
+**What the person sees when every route said no**: `CloudDriveRefused`, whose words blame the cloud drive, offer the
+permanent delete (the provider keeps deleted files), and ❌ never send anyone off to Finder. A batch that didn't ask
+Finder yet carries the refused items' paths as `finder_may_trash` (on `WriteOperationError::TrashRefused` and on a
+partial completion's `TrashRefusedItems`), and the frontend offers "Ask Finder to delete" for exactly those
+(`apps/desktop/src/lib/file-operations/delete/ask-finder.ts`). A batch that did ask carries none, so the offer can't
+loop.
+
+Rejected: a plain `rename` into `~/.Trash` (no Put Back, no de-duplication) and into `<root>/.Trash` (the provider
+adopts it as its unsynced trash and the item vanishes locally: effectively a delete). Not verified: other providers than
+OneDrive (Dropbox likely, per sxyazi/yazi#4406).
 
 ## Where a trash is (`trash_dir_for_path`)
 

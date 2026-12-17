@@ -12,6 +12,7 @@ counterpart: `crates/cmdr-operations/src/delete/CLAUDE.md`.
 - **TrashCompleteToastContent.svelte** + **trash-undo.ts** (journal rollback, worded; `edit.undoTrash`) +
   **go-to-trash.ts** (toast button + `file.goToTrash`).
 - **already-gone-toast.ts** + **AlreadyGoneToastContent.svelte**: the note for items already gone. DETAILS § Edge cases.
+- **ask-finder.ts** + **AskFinderOffer.svelte** + **TrashRefusedToastContent.svelte**: "Ask Finder to delete" (#164).
 
 ## Must-knows
 
@@ -46,7 +47,7 @@ counterpart: `crates/cmdr-operations/src/delete/CLAUDE.md`.
   must stay reachable.
 - **The trash is PER VOLUME** (`get_trash_dir`). Reveal through `revealFileInBestPane`: a trashed dotfile with hidden
   files off makes `moveCursor` throw. DETAILS § Undo and go-to-trash.
-- **`TransferProgressDialog` is shared** (`operationType: 'delete' | 'trash'`), and stays visible ≥400 ms.
+- **`TransferProgressDialog` is shared** (`'delete' | 'trash'`), visible ≥400 ms.
 - **After delete, the cursor keeps its row**, or its index (clamped) once the row is gone
   (`pane/listing/listing-diff-sync.svelte.ts`). Selection clears; both panes refresh.
 

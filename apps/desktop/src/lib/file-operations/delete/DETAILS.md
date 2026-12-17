@@ -160,6 +160,17 @@ counting bar and a time left (`../scan-progress.ts`), never a write-phase-sized 
   the error dialog's own wording (`composeTrashRefusedToast` in `transfer-complete-toast.ts`), so the partial ending
   can't drift from the total one. It rides a toast of its own because the completion sentences carry no terminal
   punctuation to append to, and no locale would agree on which mark to add.
+- **A cloud drive refused the trash** (cmdr-reports#164; backend `delete/DETAILS.md` § "A cloud drive refuses the
+  trash"): OneDrive refuses Cmdr's trash for files Cmdr didn't create, and the backend tries its own fallback first.
+  What still stays comes back with `finderMayTrash` (the error's, or the partial completion's `refused`). Where the
+  `askFinderToTrash` capability is on, the error dialog renders `AskFinderOffer.svelte` under the message, and a partial
+  ending raises `TrashRefusedToastContent.svelte` (persistent, since it carries a choice) in place of the plain refusal
+  toast, even beside a progress dialog kept open on its done state (which can't offer it). The click is "Ask Finder to
+  delete" plus "Always do this" (`fileOperations.trashThroughFinder`, also in Settings > Advanced > File operations): a
+  new trash of exactly those paths with `askFinderToTrash: true` (the dialog through `handleTransferErrorAskFinder`, the
+  toast through `askFinderAfterPartialTrash`, in the background while the progress slot is taken). Every other trash
+  start sends the setting's value (`ask-finder.ts::mayAskFinderUnprompted`). The deliberate click is what makes macOS's
+  one-time "control Finder" prompt expected. ❌ The copy never sends anyone to Finder themselves: Cmdr does it.
 - **Items already gone** (another app moved or deleted them, often while the pane still showed them; ERR-X84HN): the
   backend counts them as done and completes, with `alreadyGone` (`{ itemCount, totalCount, name }`) on the completion
   (backend `delete/DETAILS.md` § "An item that's already gone is done"). The frontend raises a five-second `info` note

@@ -1,19 +1,32 @@
-//! macOS: `NSFileManager.trashItemAtURL`, one Trash per volume.
+//! macOS: `NSFileManager.trashItemAtURL`, one Trash per volume, and the fallback
+//! routes for a cloud drive that refuses it (`carbon.rs`, `finder.rs`; the order is
+//! `../../routes.rs`, cmdr-reports#164).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::super::super::super::mutation_error::MutationError;
 use super::super::super::super::types::TrashRefusalKind;
-use super::super::{StickyFacts, sticky_rule_refuses};
+use super::super::{FinderFallback, StickyFacts, sticky_rule_refuses};
+use super::routes::{RefusalFacts, TrashRoute, fallback_routes, first_that_lands, trash_folder_refuses_writes};
 
-/// Synchronous trash implementation using macOS NSFileManager.trashItem.
+mod carbon;
+mod finder;
+
+/// [`move_to_trash_with`] without Finder: every caller but a trash batch the person
+/// let ask Finder.
+pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+    move_to_trash_with(path, FinderFallback::Off)
+}
+
+/// Moves `path` to its Trash, through `trashItemAtURL` first and, for a cloud-drive
+/// item it refused, through the fallback routes (`routes::fallback_routes`).
 ///
-/// Returns the item's **in-trash location** (`Some` on macOS, where the OS
+/// Returns the item's **in-trash location** (`Some` on macOS, where every route
 /// reports it): the journal records it as the trash row's dest so a later restore
 /// knows where the OS put the item (the trash rollback depends on it). `None`
-/// means "trashed, but no restore location recorded" (Linux, or the rare case the
-/// OS omitted the URL).
+/// means "trashed, but no restore location recorded" (the rare case a route
+/// omitted it).
 ///
 /// Uses `symlink_metadata()` for existence checks so dangling symlinks
 /// are handled correctly (the link itself exists even if its target doesn't).
@@ -23,19 +36,26 @@ use super::super::{StickyFacts, sticky_rule_refuses};
 /// (verified on macOS 15, live trash of a temp file returns a `~/.Trash/…` path,
 /// 2026-07-10). NSFileManager may de-duplicate the name (`file 2.txt`) if the
 /// Trash already holds one, so the returned location is the authoritative one.
-pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
+pub(crate) fn move_to_trash_with(
+    path: &Path,
+    finder_fallback: FinderFallback,
+) -> Result<Option<PathBuf>, MutationError> {
     use objc2::rc::{Retained, autoreleasepool};
     use objc2_foundation::{NSFileManager, NSString, NSURL};
 
-    if fs::symlink_metadata(path).is_err() {
+    let Ok(meta) = fs::symlink_metadata(path) else {
         return Err(MutationError::NotFound {
             path: crate::wire_paths::engine_text(path),
         });
-    }
+    };
+
+    // Every route may meet a dataless item or folder; a process launched from a
+    // shell that turned materialization off would get `EDEADLK` there (`carbon.rs`).
+    let _materialize = carbon::MaterializeDataless::on();
 
     // Drain autoreleased ObjC objects (NSURL, NSString, NSFileManager internals).
     // Called from spawn_blocking threads that lack AppKit's autorelease pool.
-    autoreleasepool(|_| {
+    let first = autoreleasepool(|_| {
         let path_str = path.to_string_lossy();
         let ns_path = NSString::from_str(&path_str);
         let url = NSURL::fileURLWithPath(&ns_path);
@@ -46,21 +66,100 @@ pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError>
         let mut resulting: Option<Retained<NSURL>> = None;
         file_manager
             .trashItemAtURL_resultingItemURL_error(&url, Some(&mut resulting))
-            .map_err(|e| MutationError::TrashRefused {
-                reason: refine_permission_refusal(path, classify_trash_refusal(&e)),
-                detail: e.to_string(),
-                // The words are the user's, but the codes (the underlying one most of
-                // all) are what a report needs to tell two refusals with the same
-                // sentence apart (cmdr-reports#104).
-                codes: Some(error_codes(&e)),
-            })?;
-        let in_trash = resulting.and_then(|u| u.path()).map(|p| PathBuf::from(p.to_string()));
-        #[cfg(any(test, feature = "testing"))]
-        if let Some(landed) = &in_trash {
-            crate::testing::note_trashed(landed);
+            .map(|()| resulting.and_then(|u| u.path()).map(|p| PathBuf::from(p.to_string())))
+            // The words are the user's, but the codes (the underlying one most of
+            // all) are what a report needs to tell two refusals with the same
+            // sentence apart (cmdr-reports#104).
+            .map_err(|e| (classify_trash_refusal(&e), error_codes(&e), e.to_string()))
+    });
+
+    let (first_reason, codes, detail) = match first {
+        Ok(in_trash) => return Ok(landed(in_trash)),
+        Err(refusal) => refusal,
+    };
+
+    let in_cloud_drive = in_known_cloud_drive(path);
+    let facts = RefusalFacts {
+        first: first_reason,
+        in_cloud_drive,
+        locked: crate::error_classification::is_locked_item(path),
+        symlink: meta.file_type().is_symlink(),
+    };
+    let routes = fallback_routes(facts, finder_fallback);
+    let refusals = match first_that_lands(&routes, |route| attempt(route, path)) {
+        Ok((in_trash, route)) => {
+            // Which route a cloud trash took is what a report needs to tell the
+            // fallbacks' health apart; numbers and names only, never the path.
+            log::info!(
+                target: "trash",
+                "trashItemAtURL refused a cloud-drive item ({codes}); {} took it",
+                // allowed-log-private: a trash route's fixed API name, never the user's
+                route.log_name()
+            );
+            return Ok(landed(in_trash));
         }
-        Ok(in_trash)
+        Err(refusals) => refusals,
+    };
+
+    let finder_denied = refusals
+        .iter()
+        .any(|(_, refusal)| *refusal == RouteRefusal::Finder(finder::FinderRefusal::AutomationDenied));
+    let reason = if finder_denied {
+        TrashRefusalKind::FinderNotAllowed
+    } else {
+        refine_permission_refusal(path, first_reason, in_cloud_drive)
+    };
+    let mut codes = codes;
+    for (route, refusal) in &refusals {
+        codes.push_str(&format!("; {} {}", route.log_name(), refusal.code()));
+    }
+    if !refusals.is_empty() {
+        log::info!(target: "trash", "every trash route refused a cloud-drive item: {codes}");
+    }
+    Err(MutationError::TrashRefused {
+        reason,
+        detail,
+        codes: Some(codes),
     })
+}
+
+/// A fallback route's refusal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RouteRefusal {
+    Carbon(carbon::CarbonRefusal),
+    Finder(finder::FinderRefusal),
+}
+
+impl RouteRefusal {
+    fn code(self) -> String {
+        match self {
+            Self::Carbon(refusal) => refusal.code(),
+            Self::Finder(refusal) => refusal.code(),
+        }
+    }
+}
+
+/// One fallback route's attempt.
+fn attempt(route: TrashRoute, path: &Path) -> Result<Option<PathBuf>, RouteRefusal> {
+    match route {
+        TrashRoute::CarbonCore => carbon::move_to_trash(path).map_err(RouteRefusal::Carbon),
+        TrashRoute::Finder => finder::move_to_trash(path).map_err(RouteRefusal::Finder),
+    }
+}
+
+/// The in-trash location a route reported, noted for the tests' cleanup.
+fn landed(in_trash: Option<PathBuf>) -> Option<PathBuf> {
+    #[cfg(any(test, feature = "testing"))]
+    if let Some(landed) = &in_trash {
+        crate::testing::note_trashed(landed);
+    }
+    in_trash
+}
+
+/// Whether `path` sits strictly inside a known cloud drive, symlinks above the leaf
+/// resolved: the online-only routing's own predicate, ❌ never a second one.
+fn in_known_cloud_drive(path: &Path) -> bool {
+    super::super::super::cloud_trash::selection_touches_known_cloud_drive(&[path.to_path_buf()])
 }
 
 /// Read an `NSError` from `trashItemAtURL` as a [`TrashRefusalKind`].
@@ -129,16 +228,23 @@ fn error_codes(error: &objc2_foundation::NSError) -> String {
 /// None is a grant away, so each gets its own advice. Asked right after the
 /// refusal: `trashItemAtURL` is atomic, so the item is still where it was.
 ///
+/// A cloud-drive item every route refused reads as `CloudDriveRefused` once the
+/// item and its folder are cleared, ahead of the Trash check: `fileproviderd`
+/// refuses for the app, not for the Trash, and the Trash it names often doesn't
+/// exist (cmdr-reports#164). That covers `NoTrashForVolume` too, which a File
+/// Provider answers from run to run for the same item.
+///
 /// (verified on macOS 27.0 with `trashItemAtURL`: a `chflags uchg` file and a file
 /// in a `0555` folder, 2026-10-14; a root-owned file in `/private/tmp` and a file
 /// on a disk image whose `.Trashes/<uid>` is `0500`, both 513 over
 /// `NSOSStatusErrorDomain -5000`, 2026-11-10. `NSWorkspace.recycleURLs` refuses
 /// both of the latter with the same 513, so it's no fallback.)
-fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind) -> TrashRefusalKind {
+fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind, in_cloud_drive: bool) -> TrashRefusalKind {
     use crate::error_classification::is_locked_item;
     use crate::validation::folder_write_refusal;
 
-    if reason != TrashRefusalKind::NotPermitted {
+    let cloud_shaped = in_cloud_drive && reason == TrashRefusalKind::NoTrashForVolume;
+    if reason != TrashRefusalKind::NotPermitted && !cloud_shaped {
         return reason;
     }
     if is_locked_item(path) {
@@ -152,7 +258,13 @@ fn refine_permission_refusal(path: &Path, reason: TrashRefusalKind) -> TrashRefu
             return TrashRefusalKind::OwnedByAnotherUser;
         }
     }
-    if trash_dir_for_path(path).is_some_and(|trash| folder_write_refusal(&trash).is_some()) {
+    if in_cloud_drive {
+        return TrashRefusalKind::CloudDriveRefused;
+    }
+    // ❗ Only a Trash that EXISTS and refuses us: a missing one (errno 2) is no
+    // permission problem, and calling it one sent people off to repair a Trash that
+    // was fine (`routes::trash_folder_refuses_writes`).
+    if trash_dir_for_path(path).is_some_and(|trash| trash_folder_refuses_writes(folder_write_refusal(&trash))) {
         return TrashRefusalKind::TrashNotWritable;
     }
     reason
@@ -257,3 +369,7 @@ pub fn trash_dir_for_path(path: &Path) -> Option<PathBuf> {
 
 /// Nothing to tidy: the Trash keeps no record beside an item.
 pub(crate) fn forget_restored(_in_trash: &Path) {}
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;

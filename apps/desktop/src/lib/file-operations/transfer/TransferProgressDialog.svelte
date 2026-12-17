@@ -103,6 +103,8 @@
         osJunkFiles?: OsJunkFiles
         /** Copy only: `proceed` when the person chose "Copy anyway" after a space shortfall. */
         spaceShortfall?: SpaceShortfall
+        /** Trash only: the person's "Ask Finder to delete" (`../delete/ask-finder.ts`). */
+        askFinderToTrash?: boolean
         /** Compress only: the zip's password, handed to the dispatch. ❌ Never logged or shown. */
         compressPassword?: string
         /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
@@ -159,6 +161,7 @@
         preKnownConflicts,
         osJunkFiles,
         spaceShortfall,
+        askFinderToTrash,
         compressPassword,
         compressEncryptFilenames,
         itemSizes,
@@ -268,6 +271,7 @@
         preKnownConflicts,
         osJunkFiles,
         spaceShortfall,
+        askFinderToTrash,
         compressPassword,
         compressEncryptFilenames,
         itemSizes,

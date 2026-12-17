@@ -1692,6 +1692,7 @@
         dialogs.handleTransferErrorRetry()
     }}
     onTransferErrorCopyAnyway={() => { dialogs.handleTransferErrorCopyAnyway(); }}
+    onTransferErrorAskFinder={() => { dialogs.handleTransferErrorAskFinder(); }}
     onUnlockSubmit={(answer: { password: string; remember: boolean }) => {
         dialogs.handleUnlockSubmit(answer)
     }}

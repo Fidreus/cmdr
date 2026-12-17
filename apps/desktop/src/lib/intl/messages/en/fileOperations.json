@@ -2239,6 +2239,14 @@
     "description": "Accessibility label for the read-only text box holding the raw technical error details (screen-reader only).",
     "visibility": "screenReader"
   },
+  "fileOperations.askFinder.button": "Ask Finder to delete",
+  "@fileOperations.askFinder.button": {
+    "description": "Prominent button under a refused move to the trash, in the error dialog and in the warning toast. A cloud drive (like OneDrive) wouldn’t let Cmdr move the items to the trash; pressing this makes Cmdr ask Finder (the macOS file manager) to move them to the trash instead. “Delete” here means move to the trash, as Finder’s own “Move to Trash” does, never a permanent delete. Keep “Finder” as is. Short control label."
+  },
+  "fileOperations.askFinder.always": "Always do this",
+  "@fileOperations.askFinder.always": {
+    "description": "Checkbox label under the “Ask Finder to delete” button. Ticked when the button is pressed, Cmdr remembers the answer and from then on asks Finder by itself whenever a cloud drive won’t let it move items to the trash. The same choice is a switch in Settings > Advanced. Short control label."
+  },
   "fileOperations.errorDialog.retry": "Retry",
   "@fileOperations.errorDialog.retry": {
     "description": "Button that re-attempts a failed copy/move/delete. Shown for errors worth trying again. Short control label.",

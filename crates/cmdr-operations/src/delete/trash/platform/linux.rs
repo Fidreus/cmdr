@@ -8,6 +8,14 @@ use super::super::super::super::mutation_error::MutationError;
 use super::super::super::super::types::TrashRefusalKind;
 use super::xdg::{self, Slot};
 
+/// [`move_to_trash_sync`]: there's no Finder to ask here.
+pub(crate) fn move_to_trash_with(
+    path: &Path,
+    _finder: super::super::FinderFallback,
+) -> Result<Option<PathBuf>, MutationError> {
+    move_to_trash_sync(path)
+}
+
 /// Moves `path` to the trash via the `trash` crate, and returns where it landed
 /// (`<trash>/files/<name>`) when the XDG layout shows it unambiguously. `None` means it's
 /// trashed but the location is unknown, which the journal turns into an honest "can't

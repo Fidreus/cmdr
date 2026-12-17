@@ -657,6 +657,12 @@ pub struct WriteOperationConfig {
     /// out of its destination. See `cmdr_fs::os_junk_files`.
     #[serde(default)]
     pub os_junk_files: cmdr_fs::os_junk_files::OsJunkFiles,
+    /// Trash only: whether a cloud-drive item every in-process route refused may go
+    /// through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
+    /// "Ask Finder to delete" click, or their "Always do this" setting; off for
+    /// everything else, so macOS's one-time automation prompt never comes as a surprise.
+    #[serde(default)]
+    pub ask_finder_to_trash: bool,
 }
 
 impl Default for WriteOperationConfig {
@@ -672,6 +678,7 @@ impl Default for WriteOperationConfig {
             space_shortfall: SpaceShortfall::Refuse,
             source_kinds: None,
             os_junk_files: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            ask_finder_to_trash: false,
         }
     }
 }

@@ -246,6 +246,9 @@ export interface TransferProgressPropsData {
    *  archive-password re-dispatch start it the same way again
    *  (`background-operations.svelte.ts`). */
   startInBackground?: boolean
+  /** Trash only: the person's "Ask Finder to delete" for items the cloud drive refused
+   *  (`#lib/file-operations/delete/ask-finder.ts`). */
+  askFinderToTrash?: boolean
   /** Change attributes only: what the person touched in its dialog. */
   attributesChange?: AttributeChangeRequest
 }

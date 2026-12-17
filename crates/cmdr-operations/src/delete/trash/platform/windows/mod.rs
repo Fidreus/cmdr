@@ -36,6 +36,14 @@ use super::super::super::super::types::TrashRefusalKind;
 use bin::Bin;
 use shell::Recycled;
 
+/// [`move_to_trash_sync`]: there's no Finder to ask here.
+pub(crate) fn move_to_trash_with(
+    path: &Path,
+    _finder: super::super::FinderFallback,
+) -> Result<Option<PathBuf>, MutationError> {
+    move_to_trash_sync(path)
+}
+
 /// Moves `path` to the Recycle Bin. On a worker thread: the call blocks for as long
 /// as the Shell takes (a rename on the same drive, so a folder costs one move).
 pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {

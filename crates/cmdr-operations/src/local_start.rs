@@ -536,6 +536,7 @@ impl Operations {
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Trash always targets the local macOS Trash; no ejectable volume involved.
         let summary = path_summary(&sources, None, config.source_kinds);
+        let finder = crate::delete::trash::FinderFallback::from_config(config.ask_finder_to_trash);
         self.start_write_operation(
             events,
             WriteOperationType::Trash,
@@ -582,7 +583,7 @@ impl Operations {
                 ) else {
                     return Ok(());
                 };
-                trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref())
+                trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref(), finder)
             },
         )
         .await

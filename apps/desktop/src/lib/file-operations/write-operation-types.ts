@@ -106,6 +106,9 @@ export interface WriteOperationConfig {
   sourceKinds?: ItemKinds
   /** Whether the transfer leaves OS junk files (`cmdr_fs::os_junk_files`) out of its destination. */
   osJunkFiles?: OsJunkFiles
+  /** Trash only: a cloud-drive item every in-process route refused may go through Finder
+   *  (`../delete/ask-finder.ts`, cmdr-reports#164). */
+  askFinderToTrash?: boolean
 }
 
 /** Result of starting a write operation. */
@@ -384,7 +387,8 @@ export type WriteOperationError =
   // and the Full Disk Access offer must not attach to one. See
   // `crates/cmdr-operations/src/delete/cloud_trash.rs`.
   // `codes` is the OS's error-code chains (`NSCocoaErrorDomain 513 < …`), for logs and the
-  // technical details; `null` where the platform gives none.
+  // technical details; `null` where the platform gives none. `finderMayTrash` is the refused
+  // items Finder may still take (`../delete/ask-finder.ts`, cmdr-reports#164).
   | {
       type: 'trash_refused'
       itemCount: number
@@ -392,6 +396,7 @@ export type WriteOperationError =
       codes?: string | null
       message: string
       onlineOnly?: boolean
+      finderMayTrash?: string[]
     }
   | { type: 'io_error'; path: string; message: string }
   // Reading a source inside a locked archive or restic repo; `container` says

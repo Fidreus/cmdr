@@ -562,6 +562,23 @@ export const advancedSettings: SettingDefinitionSource[] = [
     },
   },
   {
+    // A cloud drive (OneDrive) refuses Cmdr's trash for files Cmdr didn't create, and every
+    // in-process route failed: on, Cmdr asks Finder without asking the person first
+    // (`#lib/file-operations/delete/ask-finder.ts`, cmdr-reports#164). Read at each trash start.
+    id: 'fileOperations.trashThroughFinder',
+    section: ['Advanced'],
+    cardKey: 'settings.advanced.card.fileOperations',
+    labelKey: 'settings.fileOperations.trashThroughFinder.label',
+    descriptionKey: 'settings.fileOperations.trashThroughFinder.description',
+    descriptionInTip: true,
+    keywordsKey: 'settings.fileOperations.trashThroughFinder.keywords',
+    terms: ['finder', 'onedrive', 'dropbox', 'google drive'],
+    needsCapability: 'askFinderToTrash',
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+  },
+  {
     id: 'fileOperations.maxConflictsToShow',
     section: ['Advanced'],
     cardKey: 'settings.advanced.card.fileOperations',

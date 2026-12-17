@@ -38,6 +38,8 @@ const ALL_REASONS: TrashRefusalKind[] = [
   'trashNotWritable',
   'inUse',
   'noTrashForVolume',
+  'cloudDriveRefused',
+  'finderNotAllowed',
   'other',
 ]
 
@@ -92,6 +94,24 @@ describe('a refused trash', () => {
   it('offers a permanent delete only where the trash, not the item, is what refused', () => {
     expect(refused('noTrashForVolume').suggestion).toContain('Shift+F8')
     expect(refused('trashNotWritable').suggestion).toContain('Shift+F8')
+    // The cloud drive keeps what's deleted, so the permanent delete is a safe way through.
+    expect(refused('cloudDriveRefused').suggestion).toContain('Shift+F8')
+  })
+
+  // cmdr-reports#164: OneDrive refuses Cmdr's trash for files Cmdr didn't create. The words
+  // name the cloud drive, ❌ never the Trash folder, and ❌ never send the person to Finder:
+  // the dialog's own "Ask Finder to delete" button does that for them.
+  it('blames the cloud drive, not the trash, and never sends anyone to Finder', () => {
+    onTestFinished(withPlatform('macos'))
+    const { message, suggestion } = refused('cloudDriveRefused', 1)
+    expect(message).toBe('Your cloud drive wouldn’t let Cmdr move 1 item to the trash.')
+    expect(suggestion).not.toContain('trash folder')
+    expect(suggestion).not.toContain('Finder')
+  })
+
+  it('says where to let Cmdr ask Finder again once that was turned off', () => {
+    onTestFinished(withPlatform('macos'))
+    expect(refused('finderNotAllowed').suggestion).toContain('Privacy & Security > Automation')
   })
 
   // The usual cause is a Trash still owned by an old account's user (a migration), which
@@ -125,7 +145,13 @@ describe('a refused trash', () => {
   // A permanent delete needs the same permission the trash was refused, so offering it
   // there sends the user into a second refusal. Regression anchor: ERR-JQK62.
   it('never offers a permanent delete for a permission refusal', () => {
-    for (const reason of ['notPermitted', 'locked', 'folderNotWritable', 'ownedByAnotherUser'] as const) {
+    for (const reason of [
+      'notPermitted',
+      'locked',
+      'folderNotWritable',
+      'ownedByAnotherUser',
+      'finderNotAllowed',
+    ] as const) {
       expect(refused(reason).suggestion).not.toContain('Shift+F8')
     }
   })
@@ -153,8 +179,8 @@ describe('a refused trash', () => {
     onTestFinished(withPlatform('linux'))
     expect(refused('notPermitted').suggestion).toContain('Check the folder’s permissions')
     expect(refused('ownedByAnotherUser').suggestion).toContain('sudo in a terminal')
-    // `locked` keeps the macOS text: only macOS reads the lock flag, so Linux never sends it.
-    for (const reason of ALL_REASONS.filter((r) => r !== 'locked')) {
+    // `locked` and `finderNotAllowed` keep the macOS text: only macOS reads the lock flag or asks Finder.
+    for (const reason of ALL_REASONS.filter((r) => r !== 'locked' && r !== 'finderNotAllowed')) {
       expect(refused(reason).suggestion).not.toMatch(/Finder|macOS/)
     }
   })

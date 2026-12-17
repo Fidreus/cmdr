@@ -7,7 +7,12 @@ use std::path::{Path, PathBuf};
 
 use super::super::super::mutation_error::MutationError;
 
-#[cfg_attr(target_os = "macos", path = "macos.rs")]
+/// The fallback routes after `trashItemAtURL` refuses a cloud-drive item: macOS's
+/// arm runs them, and their decisions are pure, so every OS tests them.
+#[cfg(any(target_os = "macos", test))]
+mod routes;
+
+#[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
@@ -18,6 +23,7 @@ mod imp;
 mod xdg;
 
 const _: fn(&Path) -> Result<Option<PathBuf>, MutationError> = move_to_trash_sync;
+const _: fn(&Path, super::FinderFallback) -> Result<Option<PathBuf>, MutationError> = move_to_trash_with;
 const _: fn(&Path) -> Option<PathBuf> = trash_dir_for_path;
 const _: fn(&Path) = forget_restored;
 const _: fn(&Path) -> String = trash_folder_facts;
@@ -40,6 +46,10 @@ pub(crate) use imp::forget_restored;
 /// (`symlink_metadata`, so a dangling link counts as there); a refusal is
 /// [`MutationError::TrashRefused`] with a typed reason, ❌ never a permanent delete.
 pub use imp::move_to_trash_sync;
+/// [`move_to_trash_sync`], with the person's say on asking Finder for a cloud-drive
+/// item the in-process routes refused (macOS: `macos/mod.rs`, cmdr-reports#164). Only
+/// macOS has a Finder to ask; the other arms are `move_to_trash_sync`.
+pub(crate) use imp::move_to_trash_with;
 /// The trash folder that holds items trashed from `path`'s volume, or `None` when
 /// there's no single folder to show ("nowhere to go", never a failure).
 pub use imp::trash_dir_for_path;

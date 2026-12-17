@@ -26,7 +26,28 @@ use cmdr_fs::log_private::LogPrivate;
 mod platform;
 
 pub(crate) use platform::forget_restored;
+pub(crate) use platform::move_to_trash_with;
 pub use platform::{move_to_trash_sync, trash_dir_for_path};
+
+/// Whether a trash may ask Finder to take a cloud-drive item every in-process route
+/// refused (cmdr-reports#164). A type, ❌ not a bare `bool`, so no call site can
+/// turn it on by accident: the first ask raises macOS's one-time automation prompt,
+/// which only the person's own "Ask Finder to delete" (or their "Always do this"
+/// setting) may bring up. Only macOS has a Finder; the other arms ignore it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FinderFallback {
+    /// Never ask Finder.
+    Off,
+    /// Ask Finder as the last route.
+    On,
+}
+
+impl FinderFallback {
+    /// From the start's `WriteOperationConfig::ask_finder_to_trash`.
+    pub(crate) fn from_config(ask_finder_to_trash: bool) -> Self {
+        if ask_finder_to_trash { Self::On } else { Self::Off }
+    }
+}
 
 /// What the sticky-folder rule looks at, as plain numbers so the rule is testable
 /// without a second account on the machine.
@@ -203,12 +224,15 @@ pub(crate) struct TrashItemError {
 /// * `sources` - Top-level items to trash
 /// * `item_sizes` - Optional per-item sizes for byte-level progress (from scan preview or drive
 ///   index). When `None`, bytes progress is not reported.
+/// * `finder` - Whether a cloud-drive item every in-process route refused may go
+///   through Finder ([`FinderFallback`]).
 pub(crate) fn trash_files_with_progress(
     events: &dyn OperationEventSink,
     operation_id: &str,
     state: &Arc<WriteOperationState>,
     sources: &[PathBuf],
     item_sizes: Option<&[u64]>,
+    finder: FinderFallback,
 ) -> Result<(), WriteOperationError> {
     let items_total = sources.len();
     let bytes_total: u64 = item_sizes.map(|s| s.iter().sum()).unwrap_or(0);
@@ -286,7 +310,7 @@ pub(crate) fn trash_files_with_progress(
         };
 
         // Attempt to trash the item
-        match move_to_trash_sync(source) {
+        match move_to_trash_with(source, finder) {
             Ok(in_trash) => {
                 items_done += 1;
                 let item_size = item_sizes.and_then(|s| s.get(i).copied());
@@ -402,6 +426,7 @@ pub(crate) fn trash_files_with_progress(
     // it caused on unrelated apps. See `CLAUDE.md` § "Durability".
 
     note_unwritable_trash(&errors);
+    let finder_may_trash = finder_may_trash(&errors, finder);
 
     // If all items failed, emit error
     if items_done == 0 && !errors.is_empty() {
@@ -418,6 +443,7 @@ pub(crate) fn trash_files_with_progress(
             // One evicted item is enough to make the FDA advice wrong for this
             // batch, the same all-or-nothing stance the routing takes.
             online_only: errors.iter().any(|e| e.online_only),
+            finder_may_trash,
         };
         events.emit_error(WriteErrorEvent::new(
             operation_id.to_string(),
@@ -436,6 +462,7 @@ pub(crate) fn trash_files_with_progress(
     let refused = (!errors.is_empty()).then(|| TrashRefusedItems {
         item_count: errors.len() as u32,
         reason: strongest_refusal(&errors),
+        finder_may_trash,
     });
 
     // Emit completion (may include partial errors)
@@ -520,12 +547,30 @@ fn note_unwritable_trash(errors: &[TrashItemError]) {
     log::info!(target: "trash", "the Trash took no writes: {}", platform::trash_folder_facts(&trash));
 }
 
+/// The refused items Finder may still take, as wire paths: each refused as
+/// [`TrashRefusalKind::CloudDriveRefused`] by a batch that didn't ask Finder yet. A
+/// batch that did ask has had Finder's answer, so offering it again would loop.
+fn finder_may_trash(errors: &[TrashItemError], finder: FinderFallback) -> Vec<String> {
+    if finder == FinderFallback::On {
+        return Vec::new();
+    }
+    errors
+        .iter()
+        .filter(|e| e.reason == TrashRefusalKind::CloudDriveRefused)
+        .map(|e| crate::wire_paths::engine_text(&e.path))
+        .collect()
+}
+
 fn strongest_refusal(errors: &[TrashItemError]) -> TrashRefusalKind {
-    const RANKED: [TrashRefusalKind; 7] = [
+    // `FinderNotAllowed` and `CloudDriveRefused` sit with the item-level reasons:
+    // each names its own way through (turning Automation back on; asking Finder).
+    const RANKED: [TrashRefusalKind; 9] = [
         TrashRefusalKind::NotPermitted,
         TrashRefusalKind::Locked,
         TrashRefusalKind::FolderNotWritable,
         TrashRefusalKind::OwnedByAnotherUser,
+        TrashRefusalKind::FinderNotAllowed,
+        TrashRefusalKind::CloudDriveRefused,
         TrashRefusalKind::TrashNotWritable,
         TrashRefusalKind::InUse,
         TrashRefusalKind::NoTrashForVolume,

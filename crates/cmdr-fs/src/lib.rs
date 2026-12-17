@@ -57,6 +57,7 @@ pub mod file_extension;
 pub mod file_identity;
 pub mod file_provider;
 pub mod filesystem_kind;
+pub mod finder_automation;
 pub mod firmlinks;
 pub mod git_meta;
 pub mod go_to_path;
