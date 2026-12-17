@@ -1625,6 +1625,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "Изменены атрибуты объекта «{name}».",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} объект не принадлежит вам, поэтому остался без изменений.} few {{countText} объекта не принадлежат вам, поэтому остались без изменений.} many {{countText} объектов не принадлежат вам, поэтому остались без изменений.} other {{countText} объекта не принадлежат вам, поэтому остались без изменений.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

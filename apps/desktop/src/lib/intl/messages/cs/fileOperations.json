@@ -1626,6 +1626,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "Změněny atributy položky „{name}“.",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} položku nevlastníte, takže zůstala beze změny.} few {{countText} položky nevlastníte, takže zůstaly beze změny.} many {{countText} položky nevlastníte, takže zůstaly beze změny.} other {{countText} položek nevlastníte, takže zůstaly beze změny.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

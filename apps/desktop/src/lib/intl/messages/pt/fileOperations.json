@@ -1627,6 +1627,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "O Cmdr alterou os atributos de “{name}”.",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} destes itens pertence a outra conta, então ficou como estava.} many {{countText} destes itens pertencem a outra conta, então ficaram como estavam.} other {{countText} destes itens pertencem a outra conta, então ficaram como estavam.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

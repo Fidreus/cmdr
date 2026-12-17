@@ -1625,6 +1625,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "Змінено атрибути елемента «{name}».",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} елемент належить не вам, тож лишився без змін.} few {{countText} елементи належать не вам, тож лишилися без змін.} many {{countText} елементів належать не вам, тож лишилися без змін.} other {{countText} елемента належать не вам, тож лишилися без змін.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

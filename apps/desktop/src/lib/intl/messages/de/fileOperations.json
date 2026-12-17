@@ -1630,6 +1630,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "Attribute von „{name}“ geändert.",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} dieser Objekte gehört dir nicht und ist deshalb unverändert geblieben.} other {{countText} dieser Objekte gehören dir nicht und sind deshalb unverändert geblieben.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

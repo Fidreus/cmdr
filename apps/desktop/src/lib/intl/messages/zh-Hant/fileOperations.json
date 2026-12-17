@@ -1623,6 +1623,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "已更改「{name}」的屬性。",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, other {其中有 {countText} 個項目不屬於你，所以維持原樣。}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"

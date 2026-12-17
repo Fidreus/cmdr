@@ -351,6 +351,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "effee8f"
   },
+  "fileOperations.attributes.changedOne": "Se cambiaron los atributos de “{name}”.",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "93c22b6"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {{countText} de estos elementos no es tuyo, así que se quedó como estaba.} many {{countText} de estos elementos no son tuyos, así que se quedaron como estaban.} other {{countText} de estos elementos no son tuyos, así que se quedaron como estaban.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "ab5cb09"

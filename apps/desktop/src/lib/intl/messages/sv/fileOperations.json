@@ -1627,6 +1627,10 @@
   "@fileOperations.attributes.changedCount": {
     "sourceHash": "f6e80c3"
   },
+  "fileOperations.attributes.changedOne": "Ändrade attributen på ”{name}”.",
+  "@fileOperations.attributes.changedOne": {
+    "sourceHash": "5aff558"
+  },
   "fileOperations.attributes.skipped.notOwner": "{count, plural, one {Du äger inte {countText} av de här objekten, så det förblev som det var.} other {Du äger inte {countText} av de här objekten, så de förblev som de var.}}",
   "@fileOperations.attributes.skipped.notOwner": {
     "sourceHash": "1054edd"
