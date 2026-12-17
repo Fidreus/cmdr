@@ -12,7 +12,9 @@ name: macOS lane
 # hosted runner restores only a small registry-and-tools entry and builds the rest. The Finder
 # extension compiles inside `lane` on the M1 (seconds, warm) and in a parallel job of its own when
 # hosted (a minute of cold `swiftc` that would otherwise lengthen the lane), and `marker` saves the
-# lane marker once both passed.
+# lane marker once both passed. One exception: the nightly's third attempt, after GitHub twice gave
+# a hosted job no runner, runs both jobs on the M1 (`m1-fallback`; `docs/tooling/ci.md` § Nightly
+# full run).
 on:
   workflow_call:
     inputs:
@@ -36,6 +38,12 @@ on:
         description: Whether `runs-on` names the M1's self-hosted slots
         type: boolean
         default: false
+      m1-fallback:
+        description: >-
+          The nightly's last try after GitHub twice gave a hosted macOS job no runner: `runs-on` names the M1, and the
+          Finder extension compiles in its own job there, so a re-run of that job alone still runs it
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,19 +58,23 @@ jobs:
   # its timeout three times in about 30 runs (2026-12-01, and twice on 2026-12-10: nightly run
   # 48597850360, release CI run 48629847554), stopping `release-finish.sh`. It normally takes
   # 1–2 min, so 5 min makes such a hang on the nightly fail fast.
+  # On the nightly's M1 fallback (`m1-fallback`) it runs on the M1 too: when only this job lost its
+  # hosted runner, the re-run that falls back re-runs this job alone, and `lane` keeps its result.
   finder-extension:
     name: Finder extension
-    if: inputs.compile-finder-extension && !inputs.self-hosted && !inputs.release-gate
-    runs-on: macos-26
+    if: inputs.compile-finder-extension && !inputs.release-gate && (!inputs.self-hosted || inputs.m1-fallback)
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # The M1 keeps mise's tools between jobs, so it skips the Actions cache (as in `lane`).
       - name: Install mise
         uses: ./.github/actions/install-mise
         with:
+          cache: ${{ !inputs.self-hosted }}
           # Saved from `main` only, so a PR reads `main`'s entry and adds none (`docs/tooling/ci.md` § Build caching).
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
@@ -81,15 +93,18 @@ jobs:
     # Hosted: pinned to the release builder's image so the lanes lint against the SDK the app ships
     # with; see the `runs-on` comment in `release-pipeline.yml` for why it's never `macos-latest`.
     # Self-hosted: the M1, on a newer macOS than `macos-26`, provisioned by David's infra repo (the
-    # `ci_runner` role); full runs stay hosted, so a release is gated on the shipping image.
+    # `ci_runner` role); full runs stay hosted, so a release is gated on the shipping image (the
+    # nightly falls back to the M1 only when GitHub twice had no hosted runner for it).
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     # Near the real runtime, so a dead box or a wedged step fails the run instead of hanging it. An
     # M1 slot ran the lane's checks in 6.4 min warm and 11 min cold (2026-11-05, nice 10, one slot
     # busy). 30 proved too tight: on 2026-12-02, with all four slots busy all day, two land runs
     # hit it at exactly 30 min while every other lane passed; 60 covers a fully loaded box and
     # still fails a dead one within the hour. Hosted builds the ~1000-crate Tauri tree cold on 3
-    # cores (clippy, rustdoc, then the test build), runs the suite, and analyzes module cycles.
-    timeout-minutes: ${{ inputs.self-hosted && 60 || 90 }}
+    # cores (clippy, rustdoc, then the test build), runs the suite, and analyzes module cycles:
+    # 61–68 min on healthy nightlies, and a slow runner took the nightly of 2026-12-15 (run
+    # 49653943359) past the old 90, so 120.
+    timeout-minutes: ${{ inputs.self-hosted && 60 || 120 }}
 
     steps:
       # Two commits, for the Rust test scope below (see `rust-lane.yml`).
@@ -149,11 +164,11 @@ jobs:
         run: go build -o check .
         working-directory: ./scripts/check
 
-      # Self-hosted only; hosted runs compile it in `finder-extension`, in parallel. The M1 has full
-      # Xcode, whose Swift runtime the x86_64 slice links against (the infra repo's `ci_runner` role
-      # checks it). First, as it takes seconds.
+      # Self-hosted only; hosted runs, and the nightly's M1 fallback, compile it in
+      # `finder-extension`. The M1 has full Xcode, whose Swift runtime the x86_64 slice links
+      # against (the infra repo's `ci_runner` role checks it). First, as it takes seconds.
       - name: Compile the Finder extension
-        if: inputs.self-hosted && inputs.compile-finder-extension
+        if: inputs.self-hosted && !inputs.m1-fallback && inputs.compile-finder-extension
         run: ./scripts/check/check --check desktop-finder-extension-compile --ci
 
       # Pull requests only (see `rust-lane.yml`).
@@ -224,7 +239,8 @@ jobs:
     needs: [finder-extension, lane]
     if: >-
       !cancelled() && needs.lane.result == 'success' && (needs.finder-extension.result == 'success' ||
-      (needs.finder-extension.result == 'skipped' && (!inputs.compile-finder-extension || inputs.self-hosted)))
+      (needs.finder-extension.result == 'skipped' && (!inputs.compile-finder-extension || (inputs.self-hosted &&
+      !inputs.m1-fallback))))
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

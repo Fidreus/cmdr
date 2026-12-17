@@ -10,11 +10,14 @@ name: CI upkeep
 #
 # It runs once CI finishes on a `main` push, whatever CI's conclusion (a red lane says nothing
 # about whether the caches need warming, and today's jobs warmed on a red run too). After CI, so
-# every lane that restores or saves a cache is done before the prune picks what to keep.
+# every lane that restores or saves a cache is done before the prune picks what to keep. One job
+# is no cache upkeep: `retry-lost-nightly-macos`, after a red nightly, re-runs a macOS job GitHub
+# never gave a runner (the job says why it lives here).
 #
 # Trust: `workflow_run` runs this file from the default branch with the repo's secrets, and CI
-# also completes for PRs, a fork's included. Every job's `if:` therefore requires a push to `main`
-# in this repo (`workflows-hardening` enforces it), and `checkout-main-commit` builds the commit
+# also completes for PRs, a fork's included. Every cache job's `if:` therefore requires a push to
+# `main` in this repo, and the code-free retry job a schedule run of this repo (`workflows-hardening`
+# enforces it), and `checkout-main-commit` builds the commit
 # only after proving `main` contains it, so it's as trusted as what a `push` run builds. GitHub gives `workflow_run` a read-only cache
 # token by default (changelog 2026-06-26, against cache poisoning from fork-triggered runs); the
 # warm jobs opt back into writes with `cache-mode: write`, which that guard makes safe here.
@@ -723,3 +726,85 @@ jobs:
           persist-credentials: false
       - name: Prune caches
         uses: ./.github/actions/prune-caches
+
+  # ===========================================
+  # Retry a nightly whose macOS job never got a runner
+  # ===========================================
+  # GitHub sometimes never hands a hosted `macos-26` job a runner: after ~19 min it cancels the
+  # job ("The job was not acquired by Runner of type hosted even after multiple attempts"), and
+  # the nightly reads red with nothing wrong in the code (2026-12-01, 12-09, 12-10, 12-14, 12-17).
+  # When that is attempt 1's ONLY failure, this re-runs the failed jobs once more on hosted
+  # (attempt 2), waits for it, and if GitHub lost a macOS job again, re-runs them on the M1
+  # (attempt 3: `ci.yml`'s `desktop-rust-macos` routes a nightly's third attempt there). A re-run
+  # is the same run, so `CI OK` and ci-health (`apps/api-server/src/ci-health.ts`, which waits
+  # out a red attempt's first minutes) both see the final attempt's verdict.
+  # - **Only that cause.** A lost job reads as `cancelled` with no runner (`runner_id` 0) and no
+  #   steps, on a `macos-*` label: GitHub's typed fields, never the annotation's words. Any other
+  #   red job (a test, a timeout, a job cancelled after it started) leaves the run red as it is.
+  # - **One job drives every attempt.** It waits for attempt 2 itself instead of relying on that
+  #   attempt's own `workflow_run`: a re-run this job's `GITHUB_TOKEN` starts may not trigger
+  #   another workflow, so it handles attempt 1 only, and a re-run David starts is his.
+  # - Code-free (no checkout; `gh api` only), so `workflows-hardening` needs only the same-repo
+  #   guard; a schedule only ever runs `main`'s own code.
+  # - Here because this file already follows CI's completion with an `actions: write` job
+  #   (Scorecard's accepted Token-Permissions entry covers both), and its own red stays out of
+  #   CI's verdict, which ci-health then reports as `CI upkeep`.
+  # `docs/tooling/ci.md` § Nightly full run.
+  retry-lost-nightly-macos:
+    name: Retry a nightly macOS job that got no runner
+    runs-on: ubuntu-latest
+    # Attempt 2's macOS lane takes up to its 120-min timeout, plus queueing and `CI OK`.
+    timeout-minutes: 180
+    if: >-
+      github.event.workflow_run.event == 'schedule' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion
+      == 'failure' && github.event.workflow_run.run_attempt == 1
+    permissions:
+      actions: write # read the run's jobs and re-run its failed ones
+    steps:
+      - name: Re-run the nightly while GitHub's runners were its only failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          # The attempt that falls back to the M1 (`ci.yml`'s `desktop-rust-macos`).
+          LAST_ATTEMPT: '3'
+        run: |
+          # A job GitHub never gave a hosted macOS runner, by its typed fields.
+          no_runner='.conclusion == "cancelled" and (.runner_id // 0) == 0 and (.steps | length) == 0 and any(.labels[]; startswith("macos-"))'
+          attempt=1
+          while :; do
+            jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN/attempts/$attempt/jobs?per_page=100" --jq '.jobs[]' | jq -s .)
+            lost=$(jq -r ".[] | select($no_runner) | .name" <<<"$jobs")
+            other=$(jq -r ".[] | select(.conclusion != \"success\" and .conclusion != \"skipped\" and .name != \"CI OK\")
+              | select(($no_runner) | not) | \"\(.name): \(.conclusion // .status)\"" <<<"$jobs")
+            if [[ -z "$lost" ]]; then
+              echo "Every macOS job of attempt $attempt got a runner, so its red is about the run itself; it stays."
+              exit 0
+            fi
+            if [[ -n "$other" ]]; then
+              echo "Attempt $attempt lost a macOS runner, but these failed too, so it stays red:"
+              echo "$other"
+              exit 0
+            fi
+            next=$((attempt + 1))
+            where="GitHub's hosted macos-26"
+            ((next >= LAST_ATTEMPT)) && where="David's M1 (cmdr-m1)"
+            echo "Attempt $attempt's only failure was GitHub giving no runner to: $lost"
+            echo "Re-running its failed jobs as attempt $next, on $where."
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs" >/dev/null
+            if ((next >= LAST_ATTEMPT)); then
+              echo "That's the last try; CI OK and ci-health judge how it ends."
+              exit 0
+            fi
+            # A failed read just waits for the next poll.
+            until state=$(gh api "repos/$REPO/actions/runs/$RUN" --jq '"\(.run_attempt) \(.status) \(.conclusion)"') &&
+              read -r seen status conclusion <<<"$state" && [[ "$seen" == "$next" && "$status" == completed ]]; do
+              sleep 60
+            done
+            if [[ "$conclusion" != failure ]]; then
+              echo "Attempt $next ended $conclusion."
+              exit 0
+            fi
+            attempt=$next
+          done

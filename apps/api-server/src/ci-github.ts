@@ -23,6 +23,10 @@ export interface WorkflowRun {
   /** `success`, `failure`, `timed_out`, `startup_failure`, `cancelled`, `skipped`, … or null while running. */
   conclusion: string | null
   created_at: string
+  /** When the run last changed state: for a completed run, roughly when its latest attempt ended. */
+  updated_at?: string
+  /** 1 for the first attempt; a re-run of the same run counts up. */
+  run_attempt?: number
   run_started_at?: string
   head_commit?: { message?: string } | null
 }
