@@ -26,6 +26,17 @@ fn denied(class: Option<OsErrorClass>) -> VolumeError {
     }
 }
 
+/// What a refusal carrying "not permitted" (Unix's `EPERM`) counts as on an item no lock
+/// explains: not the owner. Windows numbers no such code, so there the same refusal arrives
+/// with none and counts as no access, the bucket for every Windows `ERROR_ACCESS_DENIED`.
+fn eperm_without_a_lock() -> Skip {
+    if OsErrorClass::NotPermitted.host_code().is_some() {
+        Skip::NotOwner
+    } else {
+        Skip::NoAccess
+    }
+}
+
 fn skip_of(verdict: Verdict) -> Option<Skip> {
     match verdict {
         Verdict::Skip(skip) => Some(skip),
@@ -37,7 +48,7 @@ fn skip_of(verdict: Verdict) -> Option<Skip> {
 fn eperm_on_an_unlocked_item_is_not_owner() {
     let plain = state(UserFlags::NONE, false);
     let verdict = verdict_for(denied(Some(OsErrorClass::NotPermitted)), Some((&plain, &plain)));
-    assert_eq!(skip_of(verdict), Some(Skip::NotOwner));
+    assert_eq!(skip_of(verdict), Some(eperm_without_a_lock()));
 }
 
 #[test]
@@ -53,7 +64,7 @@ fn eperm_on_an_item_the_change_unlocks_is_not_owner() {
     let locked = state(UserFlags::LOCKED, false);
     let unlocked = state(UserFlags::NONE, false);
     let verdict = verdict_for(denied(Some(OsErrorClass::NotPermitted)), Some((&locked, &unlocked)));
-    assert_eq!(skip_of(verdict), Some(Skip::NotOwner));
+    assert_eq!(skip_of(verdict), Some(eperm_without_a_lock()));
 }
 
 #[test]

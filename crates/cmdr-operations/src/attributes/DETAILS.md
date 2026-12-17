@@ -94,6 +94,9 @@ variant and the errno's `OsErrorClass`, ❌ never a message:
 - `NotFound` → `vanished`; `ReadOnly` → `read_only_volume`; `NotSupported` → `unavailable`.
 - `PermissionDenied`: `locked` when the item wears a lock the change kept on (Locked, append-only) or a system lock;
   else `EPERM` (`NotPermitted`) → `not_owner`, and `EACCES` or no errno (SFTP's one status) → `no_access`.
+  - Windows numbers no `NotPermitted` (`cmdr-fs` `os_error/platform/windows.rs`), so there every refusal is `no_access`:
+    a local one is `ERROR_ACCESS_DENIED`, and a backend's wire "not the owner" (NFS's `NFS3ERR_PERM`, ADB's `EPERM`)
+    carries no code through `host_code()`. The tests assert per host (`host_numbers_eperm`).
 - A transport fault (`VolumeError::transport_fault`) fails the op: the volume left, and a skip per item left would read
   as thousands of refusals. `Cancelled` stops it.
 - Anything else → `other` (a bucket the plan didn't name: an unclassified refusal still needs a home).

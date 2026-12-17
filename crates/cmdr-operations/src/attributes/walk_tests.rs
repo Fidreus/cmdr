@@ -20,6 +20,13 @@ fn permission_denied(class: OsErrorClass) -> VolumeError {
     }
 }
 
+/// Whether this host numbers "not permitted" (Unix's `EPERM`), so a refusal carrying it
+/// counts as not the owner. Windows numbers none: there the same refusal arrives with no
+/// code and counts as no access (`skips.rs`).
+fn host_numbers_eperm() -> bool {
+    OsErrorClass::NotPermitted.host_code().is_some()
+}
+
 /// `/t` (755) holding `a.txt` (664), `sub/` (775), and `sub/b.txt` (660).
 async fn tree(rig: &Rig) {
     rig.dir("/t", 0o755).await;
@@ -232,11 +239,12 @@ async fn each_refusal_is_a_typed_skip_and_the_rest_changes() {
 
     assert_eq!(rig.mode("/t/mine.txt").await, 0o664);
     let complete = ran.complete();
+    let (not_owner, no_access) = if host_numbers_eperm() { (1, 1) } else { (0, 2) };
     assert_eq!(
         complete.attribute_skips,
         Some(AttributeSkips {
-            not_owner: 1,
-            no_access: 1,
+            not_owner,
+            no_access,
             locked: 1,
             read_only_volume: 1,
             ..AttributeSkips::default()
@@ -268,7 +276,13 @@ async fn a_write_refused_midway_journals_what_it_left() {
     let ran = rig.run(&["/a.txt"], config(change, None)).await;
 
     assert_eq!(rig.mode_rows(&ran.id), [("/a.txt".into(), 0o644, 0o664)]);
-    assert_eq!(ran.complete().attribute_skips.map(|s| s.not_owner), Some(1));
+    let skips = ran.complete().attribute_skips.expect("one skip");
+    let counted = if host_numbers_eperm() {
+        skips.not_owner
+    } else {
+        skips.no_access
+    };
+    assert_eq!(counted, 1, "{skips:?}");
 }
 
 /// A filesystem that keeps less than asked (a kernel dropping setgid): the row holds what
