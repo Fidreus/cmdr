@@ -246,6 +246,7 @@
             osJunkFiles={transferProgressProps.osJunkFiles}
             compressPassword={transferProgressProps.compressPassword}
             compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
+            compressMovesSources={transferProgressProps.compressMovesSources}
             spaceShortfall={transferProgressProps.spaceShortfall}
             askFinderToTrash={transferProgressProps.askFinderToTrash}
             itemSizes={transferProgressProps.itemSizes}

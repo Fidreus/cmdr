@@ -206,12 +206,14 @@ describe('CompressSection a11y', () => {
     })
   })
 
-  it('has no a11y violations folded, for a zip, and for a protected 7z with the password shown', async () => {
+  it('has no a11y violations folded, for a moving zip, and for a protected, moving 7z with the password shown', async () => {
     for (const format of ['folded', 'zip', '7z'] as const) {
       const compress = new CompressOptions()
       compress.expanded = format !== 'folded'
       compress.setFormat(format === '7z' ? '7z' : 'zip')
       compress.protect = format === '7z'
+      // "Move into the archive" ticked, so its caption is checked too.
+      compress.moveSources = format !== 'folded'
       compress.revealed = true
       compress.password = 'test-pass'
       const target = container()
@@ -223,6 +225,7 @@ describe('CompressSection a11y', () => {
           estimate: null,
           isScanning: false,
           sourceIsLocal: true,
+          originalsGoToTrash: true,
           onFormatChange: () => {},
           onSubmit: () => {},
         },

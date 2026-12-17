@@ -83,6 +83,7 @@
     import { t, tString } from '#lib/intl/messages.svelte.js'
     import { isRenameInPlace, resolveTransferTarget, spaceFolderOf } from './transfer-target'
     import { joinPath } from '#lib/path/grammar.js'
+    import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
     import { DestinationBox } from './destination-box.svelte'
 
     const log = getAppLogger('transferDialog')
@@ -326,9 +327,9 @@
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
         box.set(nextPath)
-        // Leaving Compress drops the password section with its secret: it never lingers
-        // behind a Copy or Move it doesn't apply to.
-        if (nextOperationType !== 'compress') compress.resetPassword()
+        // Leaving Compress drops the move choice and the password section with its secret:
+        // neither lingers behind a Copy or Move it doesn't apply to.
+        if (nextOperationType !== 'compress') compress.leaveCompress()
     }
 
     const compressPasswordBlocksConfirm = $derived(activeOperationType === 'compress' && compress.blocksConfirm)
@@ -1170,6 +1171,7 @@
                     estimate={scan.estimatedBytes}
                     {isScanning}
                     sourceIsLocal={sourceVolumeId === DEFAULT_VOLUME_ID}
+                    originalsGoToTrash={paneOffersTrash(sourceVolumeId, sourceFolderPath, volumes)}
                     onFormatChange={changeCompressFormat}
                     onSubmit={() => { confirmFromUser(); }}
                 />
