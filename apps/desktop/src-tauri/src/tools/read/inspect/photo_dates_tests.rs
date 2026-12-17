@@ -200,6 +200,39 @@ fn every_photo_is_dated_by_its_name_or_its_exif_in_one_row() {
 }
 
 #[test]
+fn a_day_only_name_gives_way_to_exif_but_a_camera_names_moment_stands() {
+    // A WhatsApp name is the day the photo ARRIVED, not the day it was taken, so the
+    // photo's own EXIF wins when it carries a date. A camera's name with a time is the
+    // shot itself, so it stands, and its bytes aren't read for the date.
+    let dir = TestDir::new("photo_dates_whatsapp");
+    let zip = write(
+        &dir,
+        "test_whatsapp.zip",
+        &build_zip(&[
+            deflated("IMG-20261129-WA0001.jpg", shot("2010:07:21 18:00:00")),
+            stored("IMG-20261129-WA0002.jpg", bare_jpeg()),
+            deflated("IMG_20261128_143012.jpg", shot("1999:01:01 00:00:00")),
+        ]),
+    );
+    let dates = dates_of(&inspect_with(&zip, media(None))).clone();
+
+    let with_exif = entry(&dates, "IMG-20261129-WA0001.jpg");
+    assert_eq!(with_exif.date_taken.as_deref(), Some("2010-07-21T18:00:00"));
+    assert_eq!(with_exif.source, Some(DateSource::Exif));
+    let stripped = entry(&dates, "IMG-20261129-WA0002.jpg");
+    assert_eq!(
+        stripped.date_taken.as_deref(),
+        Some("2026-11-29"),
+        "no EXIF: the name's day is all there is"
+    );
+    assert_eq!(stripped.source, Some(DateSource::Name));
+    let camera = entry(&dates, "IMG_20261128_143012.jpg");
+    assert_eq!(camera.date_taken.as_deref(), Some("2026-11-28T14:30:12"));
+    assert_eq!(camera.source, Some(DateSource::Name));
+    assert_eq!((dates.from_name, dates.from_exif), (2, 1));
+}
+
+#[test]
 fn fields_add_exif_keys_to_each_entry_and_gps_only_when_named() {
     let dir = TestDir::new("photo_dates_fields");
     let zip = event_zip(&dir);

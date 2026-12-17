@@ -2094,7 +2094,7 @@
           },
           "photoDates": {
             "type": "boolean",
-            "description": "An archive, or a folder inside one: date every photo and video under it in one call, from its name or else its EXIF, with a count per day. Never GPS unless fields names it."
+            "description": "An archive, or a folder inside one: date every photo and video under it in one call: a camera name's date and time, else its EXIF, else a messaging app's day-only name (the day it arrived), with a count per day. Never GPS unless fields names it."
           }
         },
         "required": [
