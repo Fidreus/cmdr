@@ -482,7 +482,15 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
 
     let target = match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_symlink() => fs::canonicalize(path)?,
+        Ok(metadata) if metadata.file_type().is_symlink() => match fs::canonicalize(path) {
+            Ok(target) => target,
+            // A link to a file that doesn't exist yet: the save creates its target.
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => path
+                .parent()
+                .expect("invalid store path")
+                .join(fs::read_link(path)?),
+            Err(err) => return Err(err),
+        },
         _ => path.to_path_buf(),
     };
     let parent = target.parent().expect("invalid store path");
@@ -497,7 +505,9 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     ));
 
     // The rename swaps in a new file, so it takes the old one's permissions. A new store keeps the
-    // default ones.
+    // default ones. Unix only: Windows' one bit is read-only, and copying it would leave a temp
+    // file the failed rename's cleanup can't remove.
+    #[cfg(unix)]
     let existing_permissions = fs::metadata(&target).ok().map(|metadata| metadata.permissions());
 
     let written = (|| {
@@ -511,6 +521,7 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         }
         let mut file = options.open(&tmp)?;
         // The umask may have narrowed the mode at create; this makes it exact.
+        #[cfg(unix)]
         if let Some(permissions) = existing_permissions {
             file.set_permissions(permissions)?;
         }

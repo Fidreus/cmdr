@@ -13,8 +13,10 @@ package byte for byte, apart from the two changes below and two files left out:
 
 - **Atomic save.** `src/store.rs`: `StoreInner::save` calls a new `write_atomically` instead of `fs::write`. It writes a uniquely named
   sibling temp file (`.<name>.<pid>.<n>.tmp`), syncs it, renames it over the store file, and syncs the parent directory.
-  A symlinked store file is resolved first. When the store file exists, the temp file takes its permissions (created
-  with its mode on Unix, then set exactly), so a save never changes the store's mode; a new store gets the default ones.
+  A symlinked store file is resolved first, a link to a missing file included (its target is created). On Unix, when
+  the store file exists, the temp file takes its mode (created with it, then set exactly), so a save never changes the
+  store's mode; a new store gets the default one. Windows copies nothing: its read-only bit would fail the rename and
+  then the temp file's cleanup.
   On failure it removes the temp file and returns the error.
 - **No save over a file that didn't load.** `src/store.rs`: `StoreInner` remembers whether its last load (the one at
   build, or a `reload`) found a file it couldn't read or parse (`read_file`; no file at all is a new store and doesn't

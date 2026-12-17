@@ -90,6 +90,27 @@ fn a_save_keeps_the_store_files_permissions() {
     );
 }
 
+/// A symlink to a store file that doesn't exist yet gets its target created and stays a link;
+/// resolving it with `canonicalize` alone failed every save.
+#[cfg(unix)] // `std::os::unix::fs::symlink`.
+#[test]
+fn a_save_through_a_link_to_a_missing_file_creates_the_target() {
+    let dir = TestDir::new("plugin_store_dangling_link");
+    let link = dir.join("settings.json");
+    std::os::unix::fs::symlink("real-settings.json", &link).expect("a link to a missing file");
+    let app = app();
+    let store = store_at(&app, &link);
+
+    store.set("listing.showHiddenFiles", true);
+    store.save().expect("the save creates the link's target");
+
+    assert!(fs::symlink_metadata(&link).expect("the link").file_type().is_symlink());
+    let saved: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.join("real-settings.json")).expect("read the target"))
+            .expect("valid JSON");
+    assert_eq!(saved["listing.showHiddenFiles"], serde_json::json!(true));
+}
+
 /// A save that can't finish (here a read-only folder, the same shape as a full disk) reports
 /// itself to the caller and leaves the old file byte for byte.
 #[cfg(unix)] // A POSIX 0555 folder refuses the save; Windows ignores a folder's read-only attribute.
