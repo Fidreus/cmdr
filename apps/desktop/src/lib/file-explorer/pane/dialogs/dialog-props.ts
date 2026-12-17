@@ -58,6 +58,8 @@ export interface TransferConfirmPayload {
   /** Compress only: a 7z's "Encrypt filenames" choice, set (`true`) only with a password on a 7z
    *  target. Not a secret, but it rides the password's path and never reaches a retry. */
   compressEncryptFilenames?: boolean
+  /** Compress only: "Move into the archive", sent only as `true`. */
+  compressMovesSources?: boolean
   /** Rename mode only: the leaf of the edited path, which the source moves under
    *  into `destination` (then the folder part alone). */
   newName?: string
@@ -215,6 +217,9 @@ export interface TransferProgressPropsData {
   compressPassword?: string
   /** Compress only: the 7z's "Encrypt filenames" choice, handed to the dispatch with the password. */
   compressEncryptFilenames?: boolean
+  /** Compress only: "Move into the archive". The originals go through the ordinary delete
+   *  flow once the archive is written and checked (`compress-move-sources.ts`). */
+  compressMovesSources?: boolean
   /** Top-level files the operation will transfer (for the completion toast's per-type
    *  split). Supplied by F5/F6 (real selection counts), drag-and-drop, and clipboard
    *  paste (each from a top-level kind probe). Absent only when the split is unknown
