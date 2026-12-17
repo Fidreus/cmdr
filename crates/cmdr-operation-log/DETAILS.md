@@ -926,7 +926,8 @@ change left as it was journals nothing.
 Pinned by `crates/cmdr-operations/src/rollback/planner_tests/attributes_tests.rs` (exact restore, a mode or a flag
 changed since, gone, already back, a folder where a file was, a row with no values, a Locked file, no redo, and both
 access orders against a volume that enforces folder access), `src/store/attributes_codec_tests.rs` (the spelling, strict
-decoding), `writer/tests.rs` (round trip, a damaged column), and `store/tests.rs` (the v6→v7 step).
+decoding, and properties: every value round-trips, and generated text decodes exactly as a strict reference reads it),
+`writer/tests.rs` (round trip, a damaged column), and `store/tests.rs` (the v6→v7 step).
 
 ### Per-kind inverse table
 

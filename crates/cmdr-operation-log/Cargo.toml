@@ -58,3 +58,6 @@ tempfile = "3"
 # is how the item tree's structural gate COUNTS SQLite's VM steps per read
 # (`src/tree/scale_tests.rs`). Dev-only, so no shipped build carries the hook machinery.
 rusqlite = { version = "0.43", features = ["hooks"] }
+# The attributes codec's properties (`src/store/attributes_codec_tests.rs`): the round trip
+# and the strict decode over generated text. Same version the other crates pin.
+proptest = "1.12.0"
