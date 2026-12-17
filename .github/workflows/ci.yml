@@ -35,9 +35,11 @@ on:
   # this catches that within a day. A red scheduled run (or a red `main` push, or a nightly that
   # stops running) reaches David as a line in the API server's three-hour digest
   # (`apps/api-server/src/ci-health.ts`); GitHub's own failure emails are off. It doesn't deploy
-  # (the deploy jobs run on pushes and dispatches only). `docs/tooling/ci.md` § Nightly full run.
+  # (the deploy jobs run on pushes and dispatches only). GitHub starts our schedules hours late
+  # (median 8 h, 0.9–22 h, 2026-11-06 to 12-17), so the slot sits in the afternoon to start the
+  # run in the Stockholm night. `docs/tooling/ci.md` § Nightly full run.
   schedule:
-    - cron: '17 2 * * *' # 02:17 UTC daily, off-peak and off the hour
+    - cron: '17 15 * * *' # 15:17 UTC daily, off the hour; GitHub's delay moves it into the night
 
 permissions:
   contents: read
@@ -948,7 +950,8 @@ jobs:
       # a dispatch, or a pull request whose head is in this repo and whose author isn't a bot.
       # Hosted too, on purpose: a full run (the release gate's `run_all` and the nightly). The M1
       # runs macOS 27, so these runs are our only macOS 26 coverage, and a release is tested on the
-      # release builder's own image and SDK. A missing token (a fork's run gets no secrets, and the secret
+      # release builder's own image and SDK (a nightly's third attempt falls back to the M1 in
+      # `desktop-rust-macos` itself). A missing token (a fork's run gets no secrets, and the secret
       # may not exist yet) and any failed lookup go hosted, so the worst case is the old behavior.
       # Listing a repo's runners needs
       # Administration: read, which `GITHUB_TOKEN` can't have, hence the fine-grained
@@ -1061,7 +1064,11 @@ jobs:
   # gate's `run_all`) keep a group of their own (the run ID), so this never cancels them.
   #
   # The runner comes from `changes` (`macos-runner` step): an idle slot on David's M1 for a
-  # trusted run, else hosted `macos-26`.
+  # trusted run, else hosted `macos-26`. One exception, read here because a re-run keeps
+  # `changes`' outputs: the nightly's third attempt or later takes the M1. `ci-upkeep.yml`'s
+  # `retry-lost-nightly-macos` re-runs a nightly whose only failure was a hosted macOS job GitHub
+  # never gave a runner, once more hosted (attempt 2), then on the M1 (attempt 3), so a third
+  # attempt you start by hand goes to the M1 too. `docs/tooling/ci.md` § Nightly full run.
   desktop-rust-macos:
     name: Desktop (Rust, macOS)
     needs: changes
@@ -1077,8 +1084,13 @@ jobs:
         ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.finder-extension == 'true' }}
       release-gate: ${{ needs.changes.outputs.release-gate == 'true' }}
       marker-key: ${{ fromJSON(needs.changes.outputs.lanes)['desktop-rust-macos'].key }}
-      runs-on: ${{ needs.changes.outputs.macos-runs-on }}
-      self-hosted: ${{ needs.changes.outputs.macos-self-hosted == 'true' }}
+      runs-on:
+        ${{ github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3 && '["self-hosted","cmdr-m1"]' ||
+        needs.changes.outputs.macos-runs-on }}
+      self-hosted:
+        ${{ (github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3) ||
+        needs.changes.outputs.macos-self-hosted == 'true' }}
+      m1-fallback: ${{ github.event_name == 'schedule' && fromJSON(github.run_attempt) >= 3 }}
 
   # Windows: the whole workspace's clippy on native `windows-latest` (MSVC), so code under
   # `cfg(windows)` can't land uncompiled. Every other lane builds for Linux or macOS, so a

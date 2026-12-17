@@ -831,6 +831,10 @@ three-hour job), `ci-brief.ts` (the brief's line), `ci-github.ts` (the reads). O
   while the file 404s), `slow-checks.yml`, `advisories.yml`. Per signal, the newest run that decided something:
   `success` green; `failure`, `timed_out`, `startup_failure` red; cancelled, skipped, and running runs passed over.
   Always `status`/`conclusion`, ❌ never a title or log.
+- **A retried nightly**: `ci-upkeep.yml` re-runs a nightly whose only failure was a hosted macOS job GitHub gave no
+  runner (`docs/tooling/ci.md` § Nightly full run). A re-run is the same run, running again, so the verdict is the final
+  attempt's. To cover the minute or two before the retry starts, a red nightly whose attempt ended under 15 min ago
+  (`updated_at`) and isn't the last one (`run_attempt` < 3) leaves the state as it was for that tick (`awaitingRetry`).
 - **Change-only**: `ci_health` holds the last state per signal. An ops event on green→red (workflow, commit, failed
   jobs, run link), red→green ("back to green"), and a red on first sight; nothing while a state holds.
 - **Silence**: the nightly not started in 26 h (judged only once GitHub lists one schedule run, so a brand-new schedule

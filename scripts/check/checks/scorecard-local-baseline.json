@@ -66,7 +66,7 @@
         },
         {
           "warning": "Warn: jobLevel 'actions' permission set to 'write': .github/workflows/ci-upkeep.yml",
-          "reason": "`prune-superseded-caches` deletes superseded `main` build caches after a land, so the repo stays under its 10 GB budget. Runs only after CI on a `main` push, with no checkout and no third-party action, just an inline `gh cache` script; `release.yml` can't be dispatched. The score stays 10."
+          "reason": "The `prune-after-*` jobs delete superseded `main` build caches after a land, so the repo stays under its 10 GB budget; they run only after CI on a `main` push, with no third-party action. `retry-lost-nightly-macos` re-runs a nightly's failed jobs when GitHub gave a hosted macOS job no runner; it runs only after a scheduled CI run on `main`, with no checkout, just an inline `gh api` script. `release.yml` can't be dispatched. The score stays 10."
         },
         {
           "warning": "Warn: jobLevel 'contents' permission set to 'write': .github/workflows/cla.yml",

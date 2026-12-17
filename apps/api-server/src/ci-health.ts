@@ -31,12 +31,17 @@ interface Watched {
   workflow: string
   /** Only runs from this trigger, when one workflow carries two signals. */
   event?: string
+  /**
+   * `ci-upkeep.yml` re-runs this signal's red runs when GitHub never gave a macOS job a runner
+   * (`docs/tooling/ci.md` § Nightly full run), so a fresh red may be an attempt about to be retried.
+   */
+  retried?: boolean
 }
 
 /** `ci-upkeep.yml` may not exist yet; a missing file answers 404 and is skipped. */
 export const WATCHED: readonly Watched[] = [
   { signal: 'main', label: 'CI on main (push)', workflow: 'ci.yml', event: 'push' },
-  { signal: 'nightly', label: 'The nightly full run', workflow: 'ci.yml', event: 'schedule' },
+  { signal: 'nightly', label: 'The nightly full run', workflow: 'ci.yml', event: 'schedule', retried: true },
   { signal: 'upkeep', label: 'CI upkeep', workflow: 'ci-upkeep.yml' },
   { signal: 'slow-checks', label: 'Slow checks', workflow: 'slow-checks.yml' },
   { signal: 'advisories', label: 'The advisory scan', workflow: 'advisories.yml' },
@@ -49,8 +54,12 @@ const VERDICTS: Readonly<Partial<Record<string, 'green' | 'red'>>> = {
   startup_failure: 'red',
 }
 
-/** The nightly fires daily at 02:17 UTC; two more hours absorbs GitHub's schedule delays. */
+/** The nightly is scheduled once a day; two more hours absorbs GitHub's schedule delays. */
 export const NIGHTLY_SILENT_HOURS = 26
+/** The attempt `ci-upkeep.yml` stops at: 1 lost, 2 retried hosted, 3 on the M1 (`ci.yml`'s `desktop-rust-macos`). */
+export const NIGHTLY_LAST_ATTEMPT = 3
+/** How long a red nightly attempt waits for `ci-upkeep.yml` to start its retry, which takes a minute or two. */
+export const RETRY_GRACE_MINUTES = 15
 /** A push run is created within seconds; an hour without one means GitHub dropped it or the workflow is off. */
 export const HEAD_RUN_GRACE_HOURS = 1
 /** Enough runs per read to see past a burst of cancelled ones. */
@@ -75,6 +84,20 @@ function commitPhrase(run: WorkflowRun): string {
   if (!title) return `commit ${shortSha(run.head_sha)}`
   const cut = title.length > 80 ? `${title.slice(0, 79)}…` : title
   return `commit ${shortSha(run.head_sha)}, "${cut}"`
+}
+
+/**
+ * Whether the newest run is a red attempt `ci-upkeep.yml` may still re-run: it ended under
+ * {@link RETRY_GRACE_MINUTES} ago and isn't the last attempt the retry makes. Its `workflow_run`
+ * job starts the next attempt within a minute or two, after which the run reads as running again;
+ * this covers the gap, so a tick landing in it waits for the next one instead of alerting.
+ */
+export function awaitingRetry(runs: WorkflowRun[], now: Date): boolean {
+  const newest = runs.at(0)
+  if (newest?.status !== 'completed' || newest.conclusion === null) return false
+  if (VERDICTS[newest.conclusion] !== 'red') return false
+  if ((newest.run_attempt ?? 1) >= NIGHTLY_LAST_ATTEMPT || !newest.updated_at) return false
+  return now.getTime() - Date.parse(newest.updated_at) < RETRY_GRACE_MINUTES * 60_000
 }
 
 /** The newest run that decided something, with its verdict. */
@@ -216,7 +239,10 @@ export async function handleCiHealth(env: Bindings, now: Date = new Date()): Pro
   let failure = runsFailure
 
   for (const watched of WATCHED) {
-    const decided = decidingRun(runs.get(watched.signal) ?? [])
+    const list = runs.get(watched.signal) ?? []
+    // Leave the state as it was; the next tick sees the retry running, or the red that stayed.
+    if (watched.retried && awaitingRetry(list, now)) continue
+    const decided = decidingRun(list)
     if (!decided) continue
     await observe(env, now, watched.signal, decided.verdict, async (previous) => {
       if (decided.verdict === 'red') return redMessage(env, repo, watched, decided.run)

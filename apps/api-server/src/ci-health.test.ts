@@ -148,6 +148,57 @@ describe('handleCiHealth', () => {
     )
   })
 
+  it('holds a nightly that just went red while ci-upkeep may still retry it, then judges it a tick later', async () => {
+    fakeGitHub({ runs: healthy() })
+    await handleCiHealth(env(), NOW)
+
+    // Attempt 1 ended five minutes ago: ci-upkeep's retry may be about to start attempt 2.
+    const red = run('failure', {
+      event: 'schedule',
+      created_at: hoursAgo(2),
+      updated_at: hoursAgo(5 / 60),
+      run_attempt: 1,
+    })
+    const yesterday = run('success', { event: 'schedule', created_at: hoursAgo(26) })
+    fakeGitHub({ runs: healthy({ 'ci.yml:schedule': [red, yesterday] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toEqual([])
+
+    // Attempt 2 is running: the run reads as undecided, so the older verdict stands.
+    const retrying = { ...red, status: 'in_progress', conclusion: null, run_attempt: 2 }
+    fakeGitHub({ runs: healthy({ 'ci.yml:schedule': [retrying, yesterday] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toEqual([])
+
+    // Nothing retried it within the grace (a real failure): red.
+    fakeGitHub({ runs: healthy({ 'ci.yml:schedule': [{ ...red, updated_at: hoursAgo(0.5) }, yesterday] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toHaveLength(1)
+    expect(opsEvents()[0].message).toMatch(/^The nightly full run went red on main/)
+  })
+
+  it("judges a red nightly at once on its last attempt, since ci-upkeep won't retry it again", async () => {
+    fakeGitHub({ runs: healthy() })
+    await handleCiHealth(env(), NOW)
+
+    const red = run('failure', {
+      event: 'schedule',
+      created_at: hoursAgo(4),
+      updated_at: hoursAgo(1 / 60),
+      run_attempt: 3,
+    })
+    fakeGitHub({ runs: healthy({ 'ci.yml:schedule': [red] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toHaveLength(1)
+  })
+
+  it('judges a fresh red push run at once: only the nightly is retried', async () => {
+    fakeGitHub({ runs: healthy({ 'ci.yml:push': [run('failure', { updated_at: hoursAgo(1 / 60), run_attempt: 1 })] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toHaveLength(1)
+    expect(opsEvents()[0].message).toMatch(/^CI on main \(push\) went red on main/)
+  })
+
   it('stays quiet while a red stays red, then says when it is back to green', async () => {
     fakeGitHub({ runs: healthy({ 'ci.yml:push': [run('failure')] }) })
     await handleCiHealth(env(), NOW)
