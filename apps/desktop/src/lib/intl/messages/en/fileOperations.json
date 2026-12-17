@@ -845,8 +845,7 @@
     "description": "Unit noun after the live tally while Change attributes counts the files and folders it will change (e.g. '123 items'). The number is rendered separately.",
     "placeholders": {
       "count": "the item count (drives the singular/plural noun)"
-    },
-    "screenshot": "transfer-dialog.png"
+    }
   },
   "fileOperations.scanPhase.scanDir": "{count, plural, one {folder} other {folders}}",
   "@fileOperations.scanPhase.scanDir": {

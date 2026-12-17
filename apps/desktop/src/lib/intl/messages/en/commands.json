@@ -700,8 +700,7 @@
   },
   "commands.fileChangeAttributes.label": "Change attributes…",
   "@commands.fileChangeAttributes.label": {
-    "description": "Command name (Control+A on a Mac, Alt+Shift+A elsewhere, like Total Commander’s “Change attributes”) in the command palette and the File menu: opens a dialog to change the selected items’ permissions (read, write, execute), macOS Locked and Hidden, or Windows attributes (Read-only, Hidden, System, Archive). The ellipsis says it opens a dialog that asks before changing anything.",
-    "screenshot": "settings-keyboard-shortcuts-page-10.png"
+    "description": "Command name (Control+A on a Mac, Alt+Shift+A elsewhere, like Total Commander’s “Change attributes”) in the command palette and the File menu: opens a dialog to change the selected items’ permissions (read, write, execute), macOS Locked and Hidden, or Windows attributes (Read-only, Hidden, System, Archive). The ellipsis says it opens a dialog that asks before changing anything."
   },
   "commands.fileChangeAttributes.description": "Changes the permissions or attributes of the selected items (or the item under the cursor), and optionally of everything inside the selected folders",
   "@commands.fileChangeAttributes.description": {
