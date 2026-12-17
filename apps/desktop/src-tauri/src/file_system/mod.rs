@@ -1,6 +1,7 @@
 //! File system module - operations, watchers, volumes, and providers.
 
 pub mod archive_scratch;
+pub mod attributes_overview;
 pub mod backend_settings;
 pub mod cloud_actions;
 /// Ungated: `open_path` answers with its error type on every platform.

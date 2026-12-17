@@ -659,6 +659,13 @@ var surfaceGuardedCrates = []struct {
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
 		//
+		// Raised to 104 root promises and 63 handle methods on 2026-12-17 for the
+		// Change attributes dialog's read (#2055): `attributes_summary` and its answer
+		// (`AttributesSummary`, with `BitSummary` per attribute), which the app's
+		// `get_attributes_summary` command passes through. It needs the registered
+		// volumes, the routes, and the home-folder rule, all engine-side; an app-side
+		// copy would read differently from what the start then refuses.
+		//
 		// Raised to 102 root promises and 62 handle methods on 2026-12-17 for Change
 		// attributes (#2055): `start_change_attributes` and what it takes
 		// (`AttributesConfig`, and `AttributesInside`, which items inside the
@@ -729,8 +736,8 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   102,
-			HandleMethods:  62,
+			RootPromises:   104,
+			HandleMethods:  63,
 			PublicModules:  1,
 			SubsystemItems: 25,
 		},

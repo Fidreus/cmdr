@@ -105,15 +105,34 @@ bytes zero both ways (the frontend hides the byte row, and `eta.rs` falls back t
 `emit_progress_via_sink`, so rates, ETA, and raised totals come for free. Pause parks and Cancel lands at every item and
 every folder the scan lists (`stop_or_park_async`).
 
+## The dialog's summary
+
+`summary.rs`: `Operations::attributes_summary(volume_id, items, cancel)`, what the Change attributes dialog shows before
+anything changes. Top-level items only (what's inside a folder shows nowhere until the operation runs), read several at
+once (16, capped by `max_concurrent_ops`), each `read_attributes` (a link is counted, never read through) then
+`attribute_model_at`. The fold, pure and unit-tested:
+
+- Bits: the mode as two masks (`mode_on`: every item with a mode wears it; `mode_mixed`: some do), each flag and DOS
+  attribute as a `BitSummary` (`on` / `off` / `mixed`). DOS read-only folds over FILES only (`None` with no file), as
+  `AttributeChange::target` never writes it on a folder.
+- What can change: the INTERSECTION of the counted items' models, so the dialog offers only what every item takes;
+  `can_change_mode` also needs an item with a mode (an SMB share has none).
+- Left out: an item whose own model is `Unavailable` is counted `left_out` while others can change; with nothing else
+  counted, its reason becomes the whole answer's `unavailable`. A backend with no attributes at all and a path a route
+  serves answer `NotSupportedHere` without a read per item. ❗ The start still refuses a selection holding an
+  unavailable item (`models_of`); the dialog's opener sends only what can change or relies on that refusal.
+- `home_folder`: the start guards' own rule (`home_folder.rs`), for the dialog's caution before a recursive change.
+- A cancel (the dialog closed) or an unregistered volume answers `None`; the app wraps the call in a 30 s deadline and
+  cancels the token once it answers, so a detached read stops too.
+
 ## Known limits
 
-- An SMB DFS link inside a folder isn't a wall yet: nothing in a listing tells it apart (the SMB backend's attributes
-  work owns it).
 - A backend whose listing names no node (SMB, SFTP) can't tell a swap between the scan and the read; the read's identity
   still guards the write.
 
 ## Tests
 
 `walk_tests.rs` (reach, skips, journal rows, swaps, links), `walk_order_tests.rs` (access order and its undo),
-`start_tests.rs` (refusals, cancel, pause), `skips_tests.rs`, `local_tests.rs` (the real disk; macOS: a Locked file
-chmodded and still Locked), and `real_image.rs` (the mount wall on a real APFS image, `pnpm check disk-images`).
+`start_tests.rs` (refusals, cancel, pause), `skips_tests.rs`, `summary_tests.rs` (the dialog's summary),
+`local_tests.rs` (the real disk; macOS: a Locked file chmodded and still Locked), and `real_image.rs` (the mount wall on
+a real APFS image, `pnpm check disk-images`).

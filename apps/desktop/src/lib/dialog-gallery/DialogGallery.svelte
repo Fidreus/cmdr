@@ -75,6 +75,8 @@
     import type { SourcesGoneFixture } from './fixtures/sources-gone'
     import LockedSourcesDialog from '../file-operations/LockedSourcesDialog.svelte'
     import type { LockedSourcesFixture } from './fixtures/locked-sources'
+    import ChangeAttributesDialog from '../file-operations/attributes/ChangeAttributesDialog.svelte'
+    import type { ChangeAttributesFixture } from './fixtures/attributes'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { untrack } from 'svelte'
     import TransferProgressDialog from '#lib/file-operations/transfer/TransferProgressDialog.svelte'
@@ -123,6 +125,7 @@
         | { kind: 'tool-ask'; props: ToolAskFixture }
         | { kind: 'sources-gone'; props: SourcesGoneFixture }
         | { kind: 'locked-sources'; props: LockedSourcesFixture }
+        | { kind: 'change-attributes'; props: ChangeAttributesFixture }
         | { kind: 'acknowledgements' }
         | { kind: 'commercial-reminder' }
         | { kind: 'expiration'; props: ExpirationFixture }
@@ -288,6 +291,11 @@
         'locked-sources': (id) =>
             withFixture(fixtureRecords['locked-sources'][id], (f) => ({
                 kind: 'locked-sources',
+                props: f,
+            })),
+        'change-attributes': (id) =>
+            withFixture(fixtureRecords['change-attributes'][id], (f) => ({
+                kind: 'change-attributes',
                 props: f,
             })),
         'tool-ask': (id) =>
@@ -490,6 +498,13 @@
                 answering={false}
                 onMoveAnyway={closeGalleryDialog}
                 onSkip={closeGalleryDialog}
+                onCancel={closeGalleryDialog}
+            />
+        {:else if shown.kind === 'change-attributes'}
+            {@const answer = shown.props.answer}
+            <ChangeAttributesDialog
+                read={() => (answer === 'reading' ? new Promise<never>(() => {}) : Promise.resolve(answer))}
+                onConfirm={closeGalleryDialog}
                 onCancel={closeGalleryDialog}
             />
         {/if}

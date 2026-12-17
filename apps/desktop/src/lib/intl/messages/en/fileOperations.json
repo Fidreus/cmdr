@@ -2586,5 +2586,263 @@
   "fileOperations.transferTree.state.failed": "Couldn’t finish",
   "@fileOperations.transferTree.state.failed": {
     "description": "State of a file or folder that couldn’t be transferred, in the live file tree of a copy/move/compress. The accessible name of the small red marker at the end of its row (the row itself shows the reason), and one item of the row’s screen-reader description. Gentle wording on purpose, the same as the queue’s status for an operation that stopped (queue.row.status): avoid the words error and failed. In a compress it means the file couldn’t be added to the zip, so a phrase that fits both is best. A row can be a file or a folder, so use a form that needs no agreement, or your language’s usual status form (masculine where that’s the convention)."
+  },
+  "fileOperations.attributes.title": "Change attributes",
+  "@fileOperations.attributes.title": {
+    "description": "Title of the Change attributes dialog, where the user changes permissions (read, write, execute for owner, group, and others), macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive on the selected files and folders. Same name as the menu command that opens it. 'Attributes' is the umbrella word for all of these, as in Total Commander's 'Change attributes'."
+  },
+  "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {file} other {files}}",
+  "@fileOperations.attributes.subtitleFiles": {
+    "description": "Subtitle under the Change attributes dialog's title when only files are selected: what the change applies to.",
+    "placeholders": {
+      "countText": "number of files, ready to drop into the sentence (e.g. 1,234)",
+      "count": "the same number (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {folder} other {folders}}",
+  "@fileOperations.attributes.subtitleFolders": {
+    "description": "Subtitle under the Change attributes dialog's title when only folders are selected: what the change applies to.",
+    "placeholders": {
+      "countText": "number of folders, ready to drop into the sentence (e.g. 1,234)",
+      "count": "the same number (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {file} other {files}} and {foldersText} {folders, plural, one {folder} other {folders}}",
+  "@fileOperations.attributes.subtitleBoth": {
+    "description": "Subtitle under the Change attributes dialog's title when both files and folders are selected: what the change applies to.",
+    "placeholders": {
+      "filesText": "number of files, ready to drop into the sentence",
+      "files": "the same number of files (decides singular or plural)",
+      "foldersText": "number of folders, ready to drop into the sentence",
+      "folders": "the same number of folders (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.ownerAndGroup": "Owner: {owner} · Group: {group}",
+  "@fileOperations.attributes.ownerAndGroup": {
+    "description": "Read-only line in the Change attributes dialog naming who owns the selected items and their group (POSIX owner and group). The dialog shows them but doesn't change them. The names come from the system, or are fileOperations.attributes.nameMixed / nameUnknown.",
+    "placeholders": {
+      "owner": "the owner's user name, or the word for mixed or unknown",
+      "group": "the group's name, or the word for mixed or unknown"
+    }
+  },
+  "fileOperations.attributes.nameMixed": "mixed",
+  "@fileOperations.attributes.nameMixed": {
+    "description": "Stands in for the owner or group name in fileOperations.attributes.ownerAndGroup when the selected items have different owners (or groups). Lowercase: it sits mid-line after 'Owner:'."
+  },
+  "fileOperations.attributes.nameUnknown": "unknown",
+  "@fileOperations.attributes.nameUnknown": {
+    "description": "Stands in for the owner or group name in fileOperations.attributes.ownerAndGroup when the drive doesn't say who owns the items (a network share, a phone). Lowercase: it sits mid-line after 'Owner:'."
+  },
+  "fileOperations.attributes.permissions": "Permissions",
+  "@fileOperations.attributes.permissions": {
+    "description": "Section label above the permissions grid in the Change attributes dialog: who (owner, group, others) can read, write, and execute the items."
+  },
+  "fileOperations.attributes.read": "Read",
+  "@fileOperations.attributes.read": {
+    "description": "Column heading in the permissions grid: permission to read a file (or list a folder). Short, one word if possible."
+  },
+  "fileOperations.attributes.write": "Write",
+  "@fileOperations.attributes.write": {
+    "description": "Column heading in the permissions grid: permission to change a file (or add and remove items in a folder). Short, one word if possible."
+  },
+  "fileOperations.attributes.execute": "Execute",
+  "@fileOperations.attributes.execute": {
+    "description": "Column heading in the permissions grid: permission to run a file as a program (or open a folder). Short, one word if possible."
+  },
+  "fileOperations.attributes.owner": "Owner",
+  "@fileOperations.attributes.owner": {
+    "description": "Row heading in the permissions grid: the user who owns the item (POSIX 'user')."
+  },
+  "fileOperations.attributes.group": "Group",
+  "@fileOperations.attributes.group": {
+    "description": "Row heading in the permissions grid: the members of the item's group (POSIX 'group')."
+  },
+  "fileOperations.attributes.others": "Others",
+  "@fileOperations.attributes.others": {
+    "description": "Row heading in the permissions grid: everyone else on the computer (POSIX 'others')."
+  },
+  "fileOperations.attributes.boxLabel": "{who}: {permission}",
+  "@fileOperations.attributes.boxLabel": {
+    "description": "Screen-reader name of one checkbox in the permissions grid, built from its row and column headings, like 'Owner: Read'.",
+    "placeholders": {
+      "who": "the row heading (Owner, Group, Others)",
+      "permission": "the column heading (Read, Write, Execute)"
+    }
+  },
+  "fileOperations.attributes.octal": "Octal",
+  "@fileOperations.attributes.octal": {
+    "description": "Label of the text field holding the permissions as an octal number (like 755), the way the chmod command takes them. Technical term: keep it short."
+  },
+  "fileOperations.attributes.special": "Special bits",
+  "@fileOperations.attributes.special": {
+    "description": "Button that shows or hides three rarely used permission bits (setuid, setgid, sticky) under the permissions grid."
+  },
+  "fileOperations.attributes.setuid": "Setuid",
+  "@fileOperations.attributes.setuid": {
+    "description": "Checkbox for the POSIX setuid bit (a program runs as its owner). Technical term from chmod: usually kept as is."
+  },
+  "fileOperations.attributes.setgid": "Setgid",
+  "@fileOperations.attributes.setgid": {
+    "description": "Checkbox for the POSIX setgid bit (a program runs as its group; new items in a folder take its group). Technical term from chmod: usually kept as is."
+  },
+  "fileOperations.attributes.sticky": "Sticky",
+  "@fileOperations.attributes.sticky": {
+    "description": "Checkbox for the POSIX sticky bit (in a shared folder, only an item's owner can delete it). Technical term from chmod."
+  },
+  "fileOperations.attributes.flags": "Flags",
+  "@fileOperations.attributes.flags": {
+    "description": "Section label above the macOS Locked and Hidden checkboxes in the Change attributes dialog (the same Locked as Finder's Get Info, and Hidden as in hidden from Finder)."
+  },
+  "fileOperations.attributes.locked": "Locked",
+  "@fileOperations.attributes.locked": {
+    "description": "Checkbox: the macOS Locked flag, the same as Finder's Get Info 'Locked' (the item can't be changed, renamed, or trashed while it's on). Use the word your language's Finder uses."
+  },
+  "fileOperations.attributes.hidden": "Hidden",
+  "@fileOperations.attributes.hidden": {
+    "description": "Checkbox: the item is hidden from Finder and from Cmdr's listing while hidden files are off (macOS's hidden flag, or the Windows Hidden attribute)."
+  },
+  "fileOperations.attributes.dosAttributes": "Attributes",
+  "@fileOperations.attributes.dosAttributes": {
+    "description": "Section label above the Windows-style attributes (Read-only, Hidden, System, Archive) in the Change attributes dialog, shown on Windows drives and on network shares."
+  },
+  "fileOperations.attributes.readOnly": "Read-only",
+  "@fileOperations.attributes.readOnly": {
+    "description": "Checkbox: the Windows Read-only attribute on files, as in File Explorer's Properties. Use the word your language's Windows uses."
+  },
+  "fileOperations.attributes.system": "System",
+  "@fileOperations.attributes.system": {
+    "description": "Checkbox: the Windows System attribute (marks a file the system uses). Use the word your language's Windows uses."
+  },
+  "fileOperations.attributes.archive": "Archive",
+  "@fileOperations.attributes.archive": {
+    "description": "Checkbox: the Windows Archive attribute (marks a file changed since the last backup). Use the word your language's Windows uses."
+  },
+  "fileOperations.attributes.readOnlyNoFiles": "Read-only applies to files, and only folders are selected.",
+  "@fileOperations.attributes.readOnlyNoFiles": {
+    "description": "Explains why the Read-only checkbox is switched off: on a folder, Windows uses that attribute for something else, so Cmdr sets it on files only, and the selection holds only folders."
+  },
+  "fileOperations.attributes.readOnlyFilesOnly": "Read-only changes on files only. Folders keep theirs.",
+  "@fileOperations.attributes.readOnlyFilesOnly": {
+    "description": "Note under the Read-only checkbox when the selection holds both files and folders: the change reaches the files, and each folder keeps its own Read-only setting (on a folder, Windows uses it for something else)."
+  },
+  "fileOperations.attributes.inside": "Also change what’s inside",
+  "@fileOperations.attributes.inside": {
+    "description": "Checkbox: apply the same change to everything inside the selected folders, all the way down (recursively). The segmented control next to it picks files, folders, or both."
+  },
+  "fileOperations.attributes.insideWhich": "Which items inside",
+  "@fileOperations.attributes.insideWhich": {
+    "description": "Screen-reader name of the segmented control next to 'Also change what's inside': which items inside the folders take the change."
+  },
+  "fileOperations.attributes.insideFiles": "Files",
+  "@fileOperations.attributes.insideFiles": {
+    "description": "Segment: inside the selected folders, change only the files. Short."
+  },
+  "fileOperations.attributes.insideFolders": "Folders",
+  "@fileOperations.attributes.insideFolders": {
+    "description": "Segment: inside the selected folders, change only the folders. Short."
+  },
+  "fileOperations.attributes.insideBoth": "Both",
+  "@fileOperations.attributes.insideBoth": {
+    "description": "Segment: inside the selected folders, change both files and folders. Short."
+  },
+  "fileOperations.attributes.smartExecute": "Set Execute only on folders and on files that already have it",
+  "@fileOperations.attributes.smartExecute": {
+    "description": "Checkbox (chmod's capital X): when the change turns Execute on, it lands on every folder (so it can be opened) but only on files that are already executable, so documents don't become programs. Turning Execute off still applies everywhere."
+  },
+  "fileOperations.attributes.lockOutCaution": "A folder without Read and Execute for its owner locks you out of what’s inside. You can undo the change from the operation history.",
+  "@fileOperations.attributes.lockOutCaution": {
+    "description": "Caution in the Change attributes dialog when the change takes Read or Execute away from the owner and folders are part of it (the classic 'chmod -R 644' mistake): the owner can no longer open those folders. Calm and factual."
+  },
+  "fileOperations.attributes.homeIsHome": "This changes every item inside your home folder.",
+  "@fileOperations.attributes.homeIsHome": {
+    "description": "Caution when the selection is the user's own home folder and 'Also change what's inside' is on: the change reaches every file and folder in it."
+  },
+  "fileOperations.attributes.homeHoldsHome": "This changes every item inside a folder that holds your home folder.",
+  "@fileOperations.attributes.homeHoldsHome": {
+    "description": "Caution when the selection is a folder that contains the user's home folder (like the disk's top folder, or the Users folder) and 'Also change what's inside' is on: the change reaches every file and folder in it, the home folder's included."
+  },
+  "fileOperations.attributes.links": "{count, plural, one {{countText} link stays as it is: Cmdr never changes a link or what it points to.} other {{countText} links stay as they are: Cmdr never changes a link or what it points to.}}",
+  "@fileOperations.attributes.links": {
+    "description": "Note in the Change attributes dialog when the selection holds symbolic links: they're left alone, and so are the items they point to.",
+    "placeholders": {
+      "countText": "number of links, ready to drop into the sentence",
+      "count": "the same number (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.leftOut": "{count, plural, one {{countText} item is on a drive where Cmdr can’t change attributes, so it stays as it is.} other {{countText} items are on a drive where Cmdr can’t change attributes, so they stay as they are.}}",
+  "@fileOperations.attributes.leftOut": {
+    "description": "Note in the Change attributes dialog when some selected items sit on a drive that keeps no attributes Cmdr can change (a USB stick formatted for Windows, for example), while the rest can change.",
+    "placeholders": {
+      "countText": "number of such items, ready to drop into the sentence",
+      "count": "the same number (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr couldn’t read {countText} item, so it stays as it is.} other {Cmdr couldn’t read {countText} items, so they stay as they are.}}",
+  "@fileOperations.attributes.unreadable": {
+    "description": "Note in the Change attributes dialog when some selected items couldn't be read (removed meanwhile, or no access).",
+    "placeholders": {
+      "countText": "number of such items, ready to drop into the sentence",
+      "count": "the same number (decides singular or plural)"
+    }
+  },
+  "fileOperations.attributes.accessList": "Some of these have an access list, which Cmdr leaves as it is.",
+  "@fileOperations.attributes.accessList": {
+    "description": "Note in the Change attributes dialog when some selected items carry an access control list (macOS ACL: extra per-user permissions, as in Finder's Get Info 'Sharing & Permissions'). Cmdr shows and changes the basic permissions only."
+  },
+  "fileOperations.attributes.systemLocked": "Some of these are locked by the system, and only an administrator can unlock them.",
+  "@fileOperations.attributes.systemLocked": {
+    "description": "Note in the Change attributes dialog when some selected items wear a system-level lock (macOS 'schg' / 'sappnd' flags) that only an administrator can clear, so the change may skip them."
+  },
+  "fileOperations.attributes.reading": "Reading the attributes…",
+  "@fileOperations.attributes.reading": {
+    "description": "Shown with a spinner in the Change attributes dialog while Cmdr reads the selected items' current permissions and attributes. Keep the ellipsis."
+  },
+  "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "This drive’s format doesn’t keep permissions, so there’s nothing to change here.",
+  "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
+    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive formatted with a file system that keeps no permissions (FAT or exFAT, common on USB sticks and SD cards)."
+  },
+  "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {This share is connected through macOS. Connect to the server in Cmdr to change attributes here.} windows {This share is connected through Windows. Connect to the server in Cmdr to change attributes here.} other {This share is connected through the system. Connect to the server in Cmdr to change attributes here.}}",
+  "@fileOperations.attributes.unavailable.throughOsMount": {
+    "description": "Shown in the Change attributes dialog instead of the controls when the items are on a network share the operating system mounted (not one Cmdr connected to itself). Connecting to the server from inside Cmdr makes the attributes changeable. The macos branch names macOS, the windows branch Windows, the other branch the system in general."
+  },
+  "fileOperations.attributes.unavailable.readOnlyVolume": "This drive is read-only, so nothing here can change.",
+  "@fileOperations.attributes.unavailable.readOnlyVolume": {
+    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a read-only drive (a mounted disk image, the system volume, an NTFS drive on a Mac)."
+  },
+  "fileOperations.attributes.unavailable.unknownFilesystem": "Cmdr doesn’t know how this drive’s format keeps attributes, so it leaves them as they are.",
+  "@fileOperations.attributes.unavailable.unknownFilesystem": {
+    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive whose file system Cmdr doesn't recognize, so it won't risk changing anything."
+  },
+  "fileOperations.attributes.unavailable.notSupportedHere": "Attributes can’t change here.",
+  "@fileOperations.attributes.unavailable.notSupportedHere": {
+    "description": "Shown in the Change attributes dialog instead of the controls when the items are somewhere that keeps no attributes a person can change: inside a zip, on a phone, on cloud storage reached over WebDAV or S3."
+  },
+  "fileOperations.attributes.onlyLinks": "These are all links, and Cmdr never changes a link or what it points to.",
+  "@fileOperations.attributes.onlyLinks": {
+    "description": "Shown in the Change attributes dialog instead of the controls when every selected item is a symbolic link, so there's nothing to change."
+  },
+  "fileOperations.attributes.failed.timedOut": "Reading these items took too long. Try again with fewer items, or check the connection.",
+  "@fileOperations.attributes.failed.timedOut": {
+    "description": "Shown in the Change attributes dialog when reading the selected items' current attributes didn't finish in time (a slow network drive, or a very large selection)."
+  },
+  "fileOperations.attributes.failed.volumeGone": "This drive isn’t available anymore.",
+  "@fileOperations.attributes.failed.volumeGone": {
+    "description": "Shown in the Change attributes dialog when the drive holding the selected items went away (ejected, disconnected) while Cmdr read them."
+  },
+  "fileOperations.attributes.failed.internal": "Cmdr couldn’t read these items’ attributes. Try again.",
+  "@fileOperations.attributes.failed.internal": {
+    "description": "Shown in the Change attributes dialog when reading the selected items' attributes stopped for an unexpected reason."
+  },
+  "fileOperations.attributes.failed.unsettled": "The folder is still changing. Try again in a moment.",
+  "@fileOperations.attributes.failed.unsettled": {
+    "description": "Shown in the Change attributes dialog when the folder kept changing (files arriving, a download running) while Cmdr tried to read the selection, so it couldn't tell which items were meant."
+  },
+  "fileOperations.attributes.failed.nothing": "Select the items to change first.",
+  "@fileOperations.attributes.failed.nothing": {
+    "description": "Shown in the Change attributes dialog when nothing was selected to change (for example, the cursor was on the parent-folder row)."
+  },
+  "fileOperations.attributes.change": "Change",
+  "@fileOperations.attributes.change": {
+    "description": "The Change attributes dialog's confirm button: applies the changed permissions and attributes. A verb."
   }
 }

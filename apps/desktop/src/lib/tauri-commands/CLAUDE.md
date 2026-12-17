@@ -15,8 +15,8 @@ import { listDirectoryStart } from '#lib/tauri-commands/file-listing' // wrong: 
 `licensing.ts`, `settings.ts`, `logging.ts`, `tab.ts`, `date-sort-menu.ts`, `function-key-bar.ts`, `clipboard-files.ts`,
 `git.ts`, `go-to-path.ts`, `tags.ts`, `updates.ts`, `debug.ts`, `usage.ts`, `dock.ts`, `function-keys.ts`,
 `notifications.ts`, `crash-reporter.ts`, `managed-policy.ts`, `themes.ts`, `data-wipe.ts`, `cli-command.ts`,
-`in-page-menus.ts`, `open-rules.ts`, plus mostly-event modules (some also carry commands): `indexing.ts`, `ai.ts`,
-`appearance.ts`, `menu-events.ts`, `directory-watcher.ts`, `native-drag.ts`, `quick-look.ts`, `downloads.ts`,
+`in-page-menus.ts`, `open-rules.ts`, `attributes.ts`, plus mostly-event modules (some carry commands): `indexing.ts`,
+`ai.ts`, `appearance.ts`, `menu-events.ts`, `directory-watcher.ts`, `native-drag.ts`, `quick-look.ts`, `downloads.ts`,
 `reveal.ts`, `restricted-paths.ts`, `dialog-events.ts`, `security-notices.ts`, `state-recovery.ts`. `ipc-types.ts` holds
 `TimedOut<T>` and the last-resort `throwIpcError`. `listing-gone.ts` is the listing reads' typed `gone` / `changed`
 refusal (`asListingLookupError` reads it back); `onListingGone` lets the pane showing that listing re-list

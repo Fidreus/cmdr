@@ -819,6 +819,35 @@ export const commands = {
       }),
     ),
   /**
+   *  The Change attributes dialog's summary of the pane's selection: `selection` in backend
+   *  rows of `listing_id` (its shorter shape, never expanded on the wire), read at
+   *  `expected_sequence` on `volume_id`. Top-level items only, links counted and never read
+   *  through. `request_id` names the read for `cancel_attributes_summary`.
+   */
+  getAttributesSummary: (
+    listingId: string,
+    includeHidden: boolean,
+    selection: PaneSelection,
+    expectedSequence: number,
+    volumeId: string,
+    requestId: string,
+  ) =>
+    typedError<AttributesOverview, AttributesSummaryError>(
+      __TAURI_INVOKE('get_attributes_summary', {
+        listingId,
+        includeHidden,
+        selection,
+        expectedSequence,
+        volumeId,
+        requestId,
+      }),
+    ),
+  /**
+   *  Stops the summary read `request_id` (the dialog closed). An unknown id is a no-op: the
+   *  read had already ended.
+   */
+  cancelAttributesSummary: (requestId: string) => __TAURI_INVOKE<void>('cancel_attributes_summary', { requestId }),
+  /**
    *  Returns the widest filename's text-only width (in px) per Brief-mode column.
    *
    *  Pure read path: takes a snapshot of the listing cache for `listing_id` and
@@ -9051,6 +9080,107 @@ export type AttributeSkips = {
   other: number
 }
 
+// The Change attributes dialog's whole read of the selection (`get_attributes_summary`).
+export type AttributesOverview = {
+  // The attributes, read fresh from the volume.
+  attributes: AttributesSummary
+  // The items' owner, from the listing (read-only in the dialog).
+  owner: SharedName
+  // The items' group, from the listing (read-only in the dialog).
+  group: SharedName
+  /**
+   *  The item's name when the selection is one item, for the dialog's subtitle: its wire
+   *  spelling, as every `FileEntry.name` crosses (the frontend shows it through `shownName`).
+   */
+  onlyName: string | null
+}
+
+/**
+ *  The selected items' attributes, folded for the Change attributes dialog
+ *  ([`crate::Operations::attributes_summary`]). Counts and bit states cover the items a
+ *  change can reach: not the links, not an item that couldn't be read, not an item on a
+ *  filesystem where nothing can change.
+ */
+export type AttributesSummary = {
+  /**
+   *  Why nothing in the selection can change, when nothing can: the first item's reason.
+   *  `None` while anything can (or when every item is a link, which `links` says).
+   */
+  unavailable: AttributesUnavailable | null
+  // Files a change reaches.
+  files: number
+  // Folders a change reaches.
+  folders: number
+  // Links: counted, never changed, never followed.
+  links: number
+  // Items that couldn't be read (gone since the listing, or no access): left out.
+  unreadable: number
+  // Items on a filesystem where nothing can change, while others can: left as they are.
+  leftOut: number
+  // Why the first of `left_out` can't change.
+  leftOutReason: AttributesUnavailable | null
+  // Whether the mode can change on every item counted.
+  canChangeMode: boolean
+  // Whether macOS's Locked can change on every item counted.
+  canChangeLocked: boolean
+  // Whether macOS's Hidden flag can change on every item counted.
+  canChangeHidden: boolean
+  // Whether the four DOS attributes can change on every item counted.
+  canChangeDos: boolean
+  // The mode bits (`0o7777`) every item with a mode wears.
+  modeOn: number
+  // The mode bits some items wear and some don't.
+  modeMixed: number
+  // macOS's Locked (`uchg`).
+  locked: BitSummary
+  // macOS's Hidden flag (`UF_HIDDEN`), never the leading dot.
+  hidden: BitSummary
+  /**
+   *  The DOS read-only attribute, over FILES only (a folder's is Explorer's customization
+   *  marker and never changes). `None` when no file was counted.
+   */
+  dosReadOnly: BitSummary | null
+  // The DOS hidden attribute.
+  dosHidden: BitSummary
+  // The DOS system attribute.
+  dosSystem: BitSummary
+  // The DOS archive attribute.
+  dosArchive: BitSummary
+  // Some item has an access list (macOS ACL), which a change leaves as it is.
+  anyHasAcl: boolean
+  // Some item wears a system lock (`schg`, `sappnd`) only an administrator clears.
+  anySystemLocked: boolean
+  /**
+   *  A selected item is the person's home folder, or a folder holding it (`/`, `/Users`):
+   *  the dialog's caution before a change reaches everything inside.
+   */
+  homeFolder: HomeFolderRelation | null
+}
+
+// Why the dialog got no summary. Each is worded by the frontend.
+export type AttributesSummaryError =
+  /**
+   *  The pane's rows aren't the revision the rows were read at (`changed`: the press re-reads
+   *  them and asks again), or the listing closed (`gone`).
+   */
+  | {
+      type: 'listing'
+      // The listing's own refusal.
+      error: ListingLookupError
+    }
+  // The volume isn't there any more, or the engine isn't up yet.
+  | { type: 'volumeGone' }
+  // The reads took longer than the dialog waits.
+  | { type: 'timedOut' }
+  // The dialog closed (`cancel_attributes_summary`) before the reads ended.
+  | { type: 'cancelled' }
+  // The read's task ended without an answer (a panic, reported by the hook).
+  | {
+      type: 'internal'
+      // What the runtime said.
+      detail: string
+    }
+
 /**
  *  Why a path offers no attribute change. Typed, so the frontend words each; it crosses IPC
  *  inside an operation's refusal.
@@ -9203,6 +9333,15 @@ export type BetaSignupResult =
    *  try-again. Covers a network failure, a non-2xx server response, or a missing-config 500.
    */
   | { kind: 'softFailure' }
+
+// One attribute over the selection: every item wears it, none does, or some do.
+export type BitSummary =
+  // Every item counted wears it.
+  | 'on'
+  // No item counted wears it (also when no item was counted).
+  | 'off'
+  // Some do, some don't.
+  | 'mixed'
 
 /**
  *  Diagnostic-safe event facts accepted by the breadcrumb buffer.
@@ -24703,6 +24842,19 @@ export type ShareParent = {
   // The share's own choice, or `None` while it follows the default.
   showParentRow: boolean | null
 }
+
+// One name over the selection: the owner (or group) every item shares, or not.
+export type SharedName =
+  // Every item has this one.
+  | {
+      kind: 'one'
+      // The owner's or group's name.
+      name: string
+    }
+  // The items differ.
+  | { kind: 'mixed' }
+  // The volume names none (an SMB share, a phone).
+  | { kind: 'unknown' }
 
 /**
  *  `show-search-result-in-folder`: a snapshot context-menu click. The primary

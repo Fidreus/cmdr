@@ -22,6 +22,7 @@ restic backup's snapshots: the overlay row, the parked hub, and the write guards
   APFS and HFS+ images (`crates/cmdr-index/src/indexing/host/DETAILS.md` § "The volume seam"). `mount_points` hands
   the index the same table, unfiltered (another account's mounts included), which it cuts the boot scan at. Its
   network answer is § "Local disk or not".
+- `attributes_overview.rs`: the Change attributes dialog's read of the selection: the engine's `AttributesSummary` plus the owner, group, and single name the listing already holds (`get_attributes_summary`).
 - `archive_scratch.rs`: where an archive inside an archive is unpacked (`VolumeHost::scratch`): per instance, one
   budget across every copy (the viewer's kept-copies rule), `.cmdr-nested-*` reaped at startup.
 - `backend_settings.rs`: live per-backend knobs.

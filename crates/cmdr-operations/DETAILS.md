@@ -1511,12 +1511,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 102 root promises, 62 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 104 root promises, 63 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (102), by who needs them:
+Root promises (104), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1543,10 +1543,11 @@ Root promises (102), by who needs them:
   `SyncStarted` (the run's id and its parts' ids, for an undo of the whole run). One run is one managed operation over
   two folders, which no existing start can be: several starts would be several queue rows, pauses, and cancels, and
   couldn't order deletes before copies or re-check each item right before it acts (§ "Synchronize").
-- **Changing attributes** (2): what `start_change_attributes` takes, `AttributesConfig` and `AttributesInside` (which
-  items inside the selected folders the change reaches). One recursive, journaled operation with its own scan and
-  access-ordered write (`src/attributes/DETAILS.md`); the per-bit change itself is `cmdr_fs::metadata::AttributeChange`,
-  so it costs no promise here.
+- **Changing attributes** (4): what `start_change_attributes` takes, `AttributesConfig` and `AttributesInside` (which
+  items inside the selected folders the change reaches), and the dialog's read before it, `AttributesSummary` with a
+  `BitSummary` per attribute (`attributes_summary`'s answer, which `get_attributes_summary` passes through). One
+  recursive, journaled operation with its own scan and access-ordered write (`src/attributes/DETAILS.md`); the per-bit
+  change itself is `cmdr_fs::metadata::AttributeChange`, so it costs no promise here.
 - **Engine-free helpers the IPC edge asks** (9): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
   trash-or-delete question), `trash_dir_for_path`, `move_to_trash_sync` (the bare, unjournaled trash move, for the
   open-with reaper's changed copies, which no undo should list; a second objc trash call app-side would fork the refusal
@@ -1574,7 +1575,7 @@ Root promises (102), by who needs them:
   is generated from them, so none can go private without the frontend losing a type.
 - **`host`** (1): the public module below.
 
-`Operations` methods (62), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (63), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1590,13 +1591,14 @@ verbs read one-to-one:
   `check_rename_permission_for_volume`.
 - **Previews and pre-flight**: `start_scan_preview`, `cancel_scan_preview`, `get_scan_preview_totals`,
   `cached_cost_facts`, `scan_volume_for_conflicts_within`, the agent bridge's `resolve_source_volume` and
-  `unregistered_source_error`, and `home_folder_guard`: whether a delete, move, or rename would be refused for the
-  person's own home folder, asked BEFORE its confirm dialog or the rename editor renders (`home_folder.rs`). No verb
-  answers that without starting something, and a frontend copy of the rule would drift from what MCP meets. And
-  `name_rules_at`: which names a folder's filesystem takes (`name_rules.rs`), the one resolver behind the engine's own
-  create and rename refusals, which the rename editor's and New folder's keystroke hints (`get_name_rules`),
-  Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's `CON` can't read fine in the field and
-  then be refused on Enter.
+  `unregistered_source_error`, `attributes_summary` (the Change attributes dialog's read of the selection: the volumes,
+  routes, and home-folder rule it needs are engine-side; `src/attributes/DETAILS.md`), and `home_folder_guard`: whether
+  a delete, move, or rename would be refused for the person's own home folder, asked BEFORE its confirm dialog or the
+  rename editor renders (`home_folder.rs`). No verb answers that without starting something, and a frontend copy of the
+  rule would drift from what MCP meets. And `name_rules_at`: which names a folder's filesystem takes (`name_rules.rs`),
+  the one resolver behind the engine's own create and rename refusals, which the rename editor's and New folder's
+  keystroke hints (`get_name_rules`), Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's
+  `CON` can't read fine in the field and then be refused on Enter.
 - **The queue and one operation's controls**: `list_operations`, `latest_operation_progress`, `get_operation_status`,
   `operations_need_volume`, `cancel_operation`, `cancel_operations`, `cancel_write_operation`, `pause_operation`,
   `resume_operation`, `pause_all`, `resume_all`, `move_queued_operation`, `place_queued_operation`,

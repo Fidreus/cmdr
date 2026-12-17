@@ -424,7 +424,8 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
     viewer's Copy and "Save as file", the finished transfer's Close. Same Return as before.
   - Default, marking the button their Return already pressed: the alert's OK, trash, copy and move, new file, new
     folder, unlock, go to folder, license activate and try again, sign in, crash report Send, the MTP and ptpcamerad
-    Retry, the rename clash's Continue or Move-to-trash overwrite, the extension change's Use.
+    Retry, the rename clash's Continue or Move-to-trash overwrite, the extension change's Use, and Change attributes'
+    Change (only once a control is touched; `ChangeAttributesDialog.return-safety.svelte.test.ts`).
   - No default, unchanged: locked sources (Move anyway clears a Locked flag, so Return mustn't press it), the What's
     new, reminder, expiration, Move to Applications, SMB link consent, acknowledgements, About, About this, and
     suggested-ops dialogs (Return pressed nothing there before either), multi-rename and the bulk-rename review (Return
@@ -2676,6 +2677,12 @@ deliberate one and the reveal silently does nothing. The onboarding terms checkb
 
 `aria-label` goes on the INPUT for the same reason it does on `Switch` (a dangling `aria-labelledby` when there are no
 `children` would leave the control unnamed).
+
+**A controlled tri-state box moves its props a microtask after `onCheckedChange`, never inside it.** Ark (zag 1.49.2)
+drops a controlled `checked` set in the same tick as its own change: a box cycled from unchecked back to mixed stayed
+checked (verified in happy-dom, `ChangeAttributesDialog.svelte.test.ts`, 2026-12-17). A caller that owns the state
+(`indeterminate` from a model, `onCheckedChange` ignoring the boolean) updates it with `queueMicrotask`, as the Change
+attributes dialog does.
 
 ## Switch
 

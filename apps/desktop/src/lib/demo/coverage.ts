@@ -66,6 +66,8 @@ const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo does
 const COMPARE_WINDOW = 'The compare window is a desktop window of its own, which the demo does not open'
 const SYNC =
   "Synchronize folders' sessions and runs live in the app's backend (`src-tauri/src/sync/`), which the demo doesn't host"
+const ATTRIBUTES =
+  "Change attributes reads through the app's operations engine (`cmdr_operations::attributes`), which the demo doesn't host"
 const IN_PAGE_MENUS =
   "the demo draws its bar and menus itself (`menu-bar.svelte.ts`, `context-menu.ts`); answer these from `DemoMenuBar` once the app's own in-page bar asks them (task 63 steps 6 and 7)"
 
@@ -421,6 +423,8 @@ export const notInDemo = {
   moveSyncPreset: SYNC,
   getSyncLastSettings: SYNC,
   saveSyncLastSettings: SYNC,
+  getAttributesSummary: ATTRIBUTES,
+  cancelAttributesSummary: ATTRIBUTES,
 } satisfies Record<Unanswered, string>
 
 /**

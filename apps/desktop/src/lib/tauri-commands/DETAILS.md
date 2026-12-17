@@ -13,6 +13,9 @@ commands, and notable non-obvious placements.
   command family ships its own typed enum, and a refusal a person reads crosses the throw as a `TypedFailure`
   (`#lib/ipc/typed-failure.ts`).
 - **`index.ts`**: barrel re-export of everything below.
+- **`attributes.ts`**: the Change attributes dialog's read: `getAttributesSummary` (the selection's attributes, folded
+  in Rust; the listing's `changed` / `gone` is THROWN so `readPressedRows` waits out a busy folder) and
+  `cancelAttributesSummary` (the dialog closed).
 - **`home-folder.ts`**: `getHomeFolder`, the home folder as an app path, asked once and shared. Its own module so
   `src/test-setup.ts` stands one in for every suite. ❌ Never Tauri's `homeDir()`: its native `C:\Users\…` is no app
   path on Windows (#1292).
@@ -292,6 +295,7 @@ commands, and notable non-obvious placements.
 - The `cmdr` terminal command's install link → `cli-command.ts`.
 - ⌘G path resolution and recent paths → `go-to-path.ts`.
 - macOS Finder color tags → `tags.ts`.
+- Change attributes (the dialog's read) → `attributes.ts`.
 - App updater → `updates.ts`.
 - OS appearance/environment reads → `appearance.ts`.
 - Custom themes → `themes.ts`.

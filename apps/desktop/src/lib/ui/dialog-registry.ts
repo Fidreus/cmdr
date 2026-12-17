@@ -67,6 +67,12 @@ export const SOFT_DIALOG_REGISTRY = [
     whileOpen: BLOCKS_OPERATIONS,
   },
   {
+    id: 'change-attributes',
+    description:
+      'Changes permissions and attributes (mode, macOS Locked and Hidden, Windows Read-only, Hidden, System, Archive), like Total Commander’s Change attributes',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
     id: 'synchronize-folders',
     description:
       'Compares two folders and copies or deletes files so they match, like Total Commander’s Synchronize dirs',

@@ -30,6 +30,7 @@ import { alertFixtures } from './alert'
 import { aboutThisFixtures } from './about-this'
 import { deleteAiModelFixtures, deleteAllDataFixtures, forgetMemoryFixtures, smbLinkConsentFixtures } from './ai-model'
 import { archivePasswordFixtures } from './archive-password'
+import { changeAttributesFixtures } from './attributes'
 import { crashReportFixtures } from './crash-report'
 import { deleteFixtures, goToPathFixtures, mkdirFixtures, newFileFixtures, transferFixtures } from './disk'
 import { ptpcameradFixtures } from './devices'
@@ -63,6 +64,7 @@ export const fixtureRecords = {
   'tell-me-about-this': aboutThisFixtures,
   'archive-password': archivePasswordFixtures,
   'bulk-rename-review': bulkRenameFixtures,
+  'change-attributes': changeAttributesFixtures,
   'crash-report': crashReportFixtures,
   'delete-ai-model': deleteAiModelFixtures,
   'delete-all-data': deleteAllDataFixtures,
