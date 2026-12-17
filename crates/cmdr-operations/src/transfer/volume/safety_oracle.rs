@@ -26,7 +26,8 @@ pub(crate) use snapshot::{Snapshot, entry_path};
 pub use spec::{SafetySpec, assert_operation_was_safe};
 #[cfg(feature = "fuzzing")]
 pub(crate) use step::{
-    Judged, Leniency, Outcome, ProgramWatch, StepAct, Transfer, ZipChange, assert_step_was_safe, messages,
+    AttributesAct, JournalRow, Judged, Leniency, Outcome, ProgramWatch, StepAct, Transfer, UndoAct, ZipChange,
+    assert_step_was_safe, messages,
 };
 
 use cmdr_fs::app_path::AppPath;

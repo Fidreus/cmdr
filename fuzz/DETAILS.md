@@ -75,10 +75,11 @@
   yields at most 16 sources, and a well-formed record reads back as the strings it holds.
 
 - `write_sequences`: the write engine, not a parser. The input decodes to a short program over a pair of
-  `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, each with an interrupt at an exact
-  volume call), run through the managed starts on one paused runtime, every step judged by the step oracle; a finding is
-  a clause's panic. Its 11 oracle messages each have a mutant record; seeds are written from
-  `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's `DETAILS.md`.
+  `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, Change attributes and its undo,
+  each with an interrupt at an exact volume call), run through the managed starts on one paused runtime, every step
+  judged by the step oracle; a finding is a clause's panic. Its 17 oracle messages each have a mutant record; seeds are
+  written from `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's
+  `DETAILS.md`.
 
 ## Running and reproducing
 

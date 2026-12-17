@@ -11,9 +11,10 @@ turns it on, so clippy and nextest cover it.
 that fires a step's interrupt at its call), `program.rs` (the byte format), `world.rs` (trees), `run.rs` (`run_program`:
 runtime, engine, steps, the transcript), `zip_steps.rs` (the steps with an end in `/box.zip`), `sink.rs` (`StepSink`,
 every prompt's answer and the settle count), `judge.rs` (snapshots, the step oracle per step, the end-of-program check,
-`Tamper`), `seeds.rs` (the listed programs, committed as `fuzz/seeds/write_sequences/`; the sharded replay), `routes.rs`
-(each `Route` told from a step's trace), `shrink.rs` (the structural shrinker), `mod.rs` (`write_sequences`, the fuzz
-target's call, and its digest mode). Bit layouts, table sources, and every determinism verdict: `DETAILS.md`.
+`Tamper`), `attribute_steps.rs` + `attribute_run.rs` (attribute changes, undo), `seeds.rs` (the listed programs,
+committed as `fuzz/seeds/write_sequences/`; the sharded replay), `routes.rs` (each `Route` told from a step's trace),
+`shrink.rs` (the structural shrinker), `mod.rs` (`write_sequences`, the fuzz target's call, and its digest mode). Bit
+layouts, table sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 
@@ -44,5 +45,5 @@ target's call, and its digest mode). Bit layouts, table sources, and every deter
 - **A finding is a bug or a harness fault, ❌ never a seed to tune away**, and ❌ never weaken an oracle clause to pass
   a program (that needs David's OK). Classes and the fix loop: `DETAILS.md` § "A finding, start to end".
 - **Every step is judged by the step oracle** (`transfer::volume::assert_step_was_safe`), ❌ never by an inline assert
-  here: the clauses and their messages live in `../transfer/volume/safety_oracle/step.rs` (`messages`, each a mutant
-  record's `expect`).
+  here: clauses in `../transfer/volume/safety_oracle/` (`step.rs`, `attributes.rs`), messages in its `messages.rs` (each
+  a mutant record's `expect`).

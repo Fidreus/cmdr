@@ -9,14 +9,15 @@ step judged by the step oracle. What it has found so far, and the case for crash
 
 - **Covered**: the volume engine (`transfer/volume/`) on every route a backend's capabilities pick (§ "Routes"), the
   archive forks (copy and move into a zip, extract and move out, edits inside), volume deletes, an outside writer's
-  touch, and one interrupt per step at an exact volume call (§ "Interrupts").
+  touch, Change attributes and its undo through History (§ "Attribute steps"), and one interrupt per step at an exact
+  volume call (§ "Interrupts").
 - **Not covered, deliberately**: real backend code (SMB bytes, MTP over USB, WebDAV and S3 quirks), which stays on the
   Docker conformance suites and hardware tests (`docs/tooling/testing.md`); the local-disk engine (`transfer/copy/`,
   `transfer/move_op/`: a double has no `local_path`, so `copy_between_volumes`' both-local shortcut never fires); a
   process crash mid-op and the startup recovery after it (the in-flight ledger runs unpersisted under
-  `TestOperations::new()`, so `LandingNotRecorded` is out of reach); journal undo through `rollback::Reversal`; trash,
-  rename as an op, bulk rename, and fresh compress; compressed tar and 7z sources (`sequential_extract.rs`: the world
-  builds zips only).
+  `TestOperations::new()`, so `LandingNotRecorded` is out of reach); journal undo through `rollback::Reversal` of
+  anything but an attributes change; trash, rename as an op, bulk rename, and fresh compress; compressed tar and 7z
+  sources (`sequential_extract.rs`: the world builds zips only).
 
 ## Decisions
 
@@ -82,6 +83,12 @@ Each row copies its backend's `Volume` overrides, cited on the row (verified by 
   `DeviceDisconnected` fault, so it never draws the outage double).
 - **ADB**: copy within, sibling duplicates, unknown-length writes.
 
+Each row also says what `attribute_model_at` answers at every path (`Row::attributes`, set on the store through
+`with_attribute_model_under("/", …)`): Local is macOS's (`cmdr-local/src/attributes.rs`: the mode, Locked, Hidden), SMB
+the four DOS attributes, SFTP and NFS the mode, and WebDAV, S3, MTP, and ADB nothing (`NotSupportedHere`, the trait's
+default). And whether the backend holds links (`Row::links`: Local, SFTP, NFS, ADB), which only an attribute step plants
+(§ "Attribute steps").
+
 Every side gets its own lane (`with_lane_key(name)`; the outage double owns the same one), and a session-holding row's
 plain double reports `ConnectionState::Direct` as its backend always does. Under the outage double the session's state
 shows instead (`../transfer/DETAILS.md`, the outage double).
@@ -133,8 +140,9 @@ Header:
 
 Each step is six bytes:
 
-- **b0**: bits 0–3 the `StepKind` (nine, modulo), bit 4 side B (always A in a same-volume pair), bits 5–6 the preview
-  axis, bit 7 apply-to-all for a Stop answer.
+- **b0**: bits 0–3 the `StepKind` (eleven, modulo; the order only appends: a nibble of 9–15 read modulo nine before the
+  attribute kinds came, so the two pinned raw inputs holding one were re-spelled at the kind they meant), bit 4 side B
+  (always A in a same-volume pair), bits 5–6 the preview axis, bit 7 apply-to-all for a Stop answer.
 - **b1**: the sources mask (a touch reads it as a file index).
 - **b2**: bits 0–3 the destination folder index, bits 4–6 the policy (Stop, Skip, Overwrite, Rename, OverwriteSmaller,
   OverwriteOlder).
@@ -146,10 +154,11 @@ Each step is six bytes:
   its bytes), and 192–255 reach 48–237 in steps of three. Why: a step makes 20–60 calls, and with `k` uniform over a
   byte under 2% of drawn interrupts fired; three bytes in four now land where most calls are.
 
-The layout is fixed for every step kind and interrupt, so a harness part fills in behavior without re-framing a seed.
-For a zip step, b0's side bit names the end outside the archive (a transfer's source into it, its destination out of
-it), b1 picks among the archive's entries for a step out of it or an edit, and b2's folder index picks among the
-archive's folders (root first) for a step into it or a new folder.
+The layout is fixed for every step kind and interrupt, so a harness part fills in behavior without re-framing a seed. A
+Change attributes step reads its change off the same fields (§ "Attribute steps"); an undo reads b1 as which of the
+program's changes it undoes, modulo how many ran. For a zip step, b0's side bit names the end outside the archive (a
+transfer's source into it, its destination out of it), b1 picks among the archive's entries for a step out of it or an
+edit, and b2's folder index picks among the archive's folders (root first) for a step into it or a new folder.
 
 ## The world (`world.rs`)
 
@@ -172,6 +181,31 @@ archive's folders (root first) for a step into it or a new folder.
   entries too: the `zip` crate's default is the wall clock). A same-volume pair's archive is on side A.
 - **Seeding** goes to `SideStack::store` (`import_folder`, `import_file`), under every wrapper, so it isn't traced; a
   touch is `replace_file_from_outside`, another client's write, which no fault knob refuses.
+
+## Attribute steps (`attribute_steps.rs`, `attribute_run.rs`)
+
+- **The change** (`attribute_steps::change_of`): b2's folder index picks one of 16 mode changes (a revoke and a grant of
+  the owner's access, which flip the access order; `a+rX` and `a+X` for smart execute; `ug+s`, `+t`; `a=r`,
+  `u=rwx,go=`), the policy one of six flags changes (Locked and Hidden set and cleared), the Stop answer one of five DOS
+  changes (`+R`, `-R`, `+HS`, `-AH`), the zip edit plus the preview whether it reaches inside (none, both, files,
+  folders), and apply-to-all flips smart execute. A seed names a change by table indexes (`attribute_steps::Pick`). The
+  sources are the step's side's picks, like a delete's.
+- **The journal**: a program with a change opens an operation log of its own (`TestOperationLog::opened`, the engine
+  journaling into it); any other program runs unjournaled, so its calls stay what its seed pins. After the change
+  settles, its rows are read back (flushed first) into the act, and kept for an undo.
+- **The undo** goes through `undo_operations`, History's path. A reversal reports a tally and emits no terminal event or
+  settle, so its step's outcome is `Undone` and the oracle reads the tally (`UndoAct::skipped`). An undo of an undo
+  isn't drawn (a reversal is never rolled back); a second undo of one change is, and its rows' items read the change's
+  before, so they're credited and left.
+- **Links**: before a change on a side whose row holds links, two are planted on the store (untraced): `/link to a file`
+  to the side's first file, and `<first folder>/link to a folder` back at that folder, which a walk that followed it
+  would never leave. The before snapshot is taken again, and once the step is judged the links go and it's taken again,
+  so no other step meets them (a transfer of a link is another harness's question).
+- **What the oracle gets**: the act carries the change, `inside`, the volume's model, the links, the rows, and every
+  `write_attributes` the step made on its side, in order (`attribute_run::fill_in`, off the trace). The clauses:
+  `../transfer/volume/DETAILS.md` § "The attributes clauses".
+- **An interrupt** reaches a change like any step: a fault at `write_attributes` answers the volume's refusal with the
+  item untouched (`FaultProbe` over `AttributeWriteError`), a transport fault fails the op, a cancel keeps what changed.
 
 ## Interrupts (`interrupt.rs`)
 
@@ -340,11 +374,15 @@ different calls or ended differently until the named fix.
   per-land cell, never built so far); `cmdr_fs::staging`'s in-flight registry (keyed by name, owners weak, names never
   repeat under the counter); the counter itself; `InMemoryVolume`'s `NEXT_NODE` (identity only); the pane-order collator
   (init-once). The determinism cell runs every input in one process, the fuzz lane's situation.
+- **The journal** (attribute programs only): its writer is a thread, but nothing the engine decides waits on it, and the
+  harness flushes it with a blocking call on the runtime's own thread (no clock moves meanwhile). Measured: the cell
+  below, with the attribute seeds, gives equal digests (2026-12-17).
 - **Results**:
-  `RUSTFLAGS='--cfg tokio_unstable' CARGO_TARGET_DIR=target/tokio-unstable cargo nextest run -p cmdr-operations --features fuzzing determinism`
-  passes (every seed and 24 random programs, four runs each, equal digests, no program left out); by hand, the same cell
-  over 3,000 random programs at two generator seeds (`cargo test`, past nextest's 8 s cap) gave equal digests on every
-  run (2026-12-04). The per-land cells (the replay shards, the random-program cell) judge by verdict only.
+  `RUSTFLAGS='--cfg tokio_unstable' CARGO_TARGET_DIR=target/tokio-unstable cargo test -p cmdr-operations --features fuzzing --lib determinism`
+  passes (every seed and 24 random programs, four runs each, equal digests, no program left out; about 13 s with the
+  attribute seeds, past nextest's 8 s cap, so `cargo test`); by hand, the same cell over 3,000 random programs at two
+  generator seeds (`cargo test`, past nextest's 8 s cap) gave equal digests on every run (2026-12-04). The per-land
+  cells (the replay shards, the random-program cell) judge by verdict only.
 
 ## Seeds and the replay (`seeds.rs`)
 
@@ -372,16 +410,20 @@ different calls or ended differently until the named fix.
   and a move); one per interrupt kind (`interrupted_copy`: an MTP phone's three files into SMB's or WebDAV's inbox, the
   interrupt at the call that lands the first file); one per zip step kind over an SMB share holding the archive beside
   an SFTP server (`zip_program`), two more with the archive in an S3 bucket; and one per phase of a remote edit
-  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins. Nine fixed findings are seeds too, the same bytes
-  `judge_tests.rs` pins (#1695's move into a zip whose source stays, #1696's refused swap after a blip, a copy of the
-  zip moved into it, which the oracle read as lost until the snapshot expanded an archive held inside another, and
-  #1697's move out of an S3 zip whose session went mid-swap, whose failure now names the original's aside, and a move
-  into a zip whose swap the share cut off, whose dest-only entries clause 2 now finds at that named aside, and a
-  cross-type Overwrite whose folder aside the share couldn't classify, which the tree sweep read as gone and retired its
-  record, #881, and a move out of a zip whose swap the share cut off, whose skipped entries clause 5 now finds at that
-  named aside, #881, and an entry named like its archive moved out beside it, which replaced the archive and is now
-  refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its own archive", and a file an earlier cancel
-  rescued to ` (recovered)`, moved under that name, which clause 1 read as a fresh rescue).
+  (`zip_edit_phase`), whose firing calls `zip_steps_tests.rs` pins; and nine attribute programs (§ "Attribute steps"):
+  an owner's access revoked (contents first, the undo opens the folder first) and granted (the folder first), a file
+  locked beside a selected link, an SMB share's read-only never on a folder, a folders-only change, a change cancelled
+  midway, a write the volume refuses, an undo that leaves what a later change moved on, and a WebDAV change refused at
+  its start. Nine fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose
+  source stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until
+  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap,
+  whose failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only
+  entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't
+  classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share
+  cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved
+  out beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto
+  its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read
+  as a fresh rescue).
 
 ## Routes (`routes.rs`)
 
@@ -435,7 +477,7 @@ event, which clause 9's no-outcome arm reports.
 
 - **The target** is `fuzz/fuzz_targets/write_sequences.rs`, one call to `write_sequences`, built with
   `--cfg tokio_unstable` into its own target dir (`fuzz/DETAILS.md` § "Running and reproducing").
-- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): one per oracle message, 11, each a one-line
+- **Its mutant records** (`fuzz/fuzz_targets/write_sequences.mutants.json`): one per oracle message, 17, each a one-line
   engine bug the message is there to catch, caught on a committed seed where that clause is the FIRST to fire (the
   clauses assert in a fixed order, `step.rs`, and the lane prints only the first panic). Two clauses are narrow enough
   that only an indirect bug reaches them first: "user bytes lost" (clauses 2–7 claim every byte a transfer touches) is

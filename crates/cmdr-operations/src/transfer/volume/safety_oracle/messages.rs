@@ -1,0 +1,58 @@
+//! Every clause's message: the `expect` text of its mutant record, so ❌ never
+//! reword one without its record.
+
+/// Clause 1, and the end-of-program check.
+pub(crate) const USER_BYTES_LOST: &str = "user bytes lost";
+/// Clause 2.
+pub(crate) const DEST_ONLY_CHANGED: &str = "dest-only file changed";
+/// Clause 3.
+pub(crate) const COPY_CHANGED_SOURCE: &str = "a copy changed its source";
+/// Clause 4.
+pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
+/// Clause 5.
+pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
+/// Clause 6.
+pub(crate) const ARCHIVE_TORN: &str = "the archive is torn";
+/// Clause 7.
+pub(crate) const ROLLBACK_LEFT_NEW: &str = "a rollback left new files";
+/// Clause 8.
+pub(crate) const TEMP_UNREPORTED: &str = "a temp was left unreported";
+/// Clause 9: an operation that never settled.
+pub(crate) const NEVER_SETTLED: &str = "the operation never settled";
+/// Clause 9: an operation that settled more than once.
+pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
+/// Clause 9: an operation that settled with no terminal event before it.
+pub(crate) const NO_OUTCOME: &str = "the operation ended with no outcome";
+/// Clause A1: an item outside the selection changed (a link, or what it points at, too).
+pub(crate) const ATTRIBUTES_OUTSIDE: &str = "an attributes change reached outside its selection";
+/// Clause A2 (in `assert_change`): an item landed neither its exact target nor stayed as it was.
+pub(crate) const ATTRIBUTES_UNTOUCHED_BIT: &str = "an attributes change moved a bit nobody asked for";
+/// Clause A3: a journal row disagrees with the volume, or a change has no row.
+pub(crate) const ATTRIBUTES_JOURNAL: &str = "an attributes row disagrees with the volume";
+/// Clause A4: an item the change skipped went uncounted.
+pub(crate) const ATTRIBUTES_UNCOUNTED: &str = "an attributes skip went uncounted";
+/// Clause A5: a folder (or an undo's write) was written on the wrong side of its contents.
+pub(crate) const ATTRIBUTES_ACCESS_ORDER: &str = "an attributes write broke the access order";
+/// Clause A6: an undo wrote something but the exact prior state, or skipped uncounted.
+pub(crate) const UNDO_NOT_EXACT: &str = "an undo didn't restore exactly";
+/// Every message above, which the shrinker matches a failure by.
+#[cfg(feature = "fuzzing")]
+pub(crate) const ALL: [&str; 17] = [
+    USER_BYTES_LOST,
+    DEST_ONLY_CHANGED,
+    COPY_CHANGED_SOURCE,
+    DELIVERY_MISSING,
+    MOVE_REMOVED_UNLANDED,
+    ARCHIVE_TORN,
+    ROLLBACK_LEFT_NEW,
+    TEMP_UNREPORTED,
+    NEVER_SETTLED,
+    SETTLED_TWICE,
+    NO_OUTCOME,
+    ATTRIBUTES_OUTSIDE,
+    ATTRIBUTES_UNTOUCHED_BIT,
+    ATTRIBUTES_JOURNAL,
+    ATTRIBUTES_UNCOUNTED,
+    ATTRIBUTES_ACCESS_ORDER,
+    UNDO_NOT_EXACT,
+];

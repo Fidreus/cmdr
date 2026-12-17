@@ -95,7 +95,7 @@ fn replay(seed: &Seed) {
             _ if refuses => panic!("{}: step {at} should refuse: {step:?}\n{program:?}", seed.name),
             StepOutcome::Refused(refusal) => panic!("{}: step {at} refused: {refusal:?}\n{program:?}", seed.name),
             StepOutcome::NothingToDo => panic!("{}: step {at} did nothing: {step:?}\n{program:?}", seed.name),
-            StepOutcome::Settled | StepOutcome::Touched => {}
+            StepOutcome::Settled | StepOutcome::Touched | StepOutcome::Undone => {}
         }
         assert_ne!(
             step.interrupt,

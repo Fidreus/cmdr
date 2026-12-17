@@ -105,6 +105,9 @@ pub(crate) enum StepOutcome {
     NothingToDo,
     /// An outside writer changed a file.
     Touched,
+    /// An undo ran through History: a reversal reports its tally, never a terminal event
+    /// or a settle.
+    Undone,
 }
 
 /// What became of a step's interrupt.
@@ -202,11 +205,17 @@ async fn run(
     turnstile: Arc<Turnstile>,
 ) -> (Vec<Call>, Vec<StepRecord>, Vec<String>) {
     let host = VolumeHost::builder().runtime(tokio::runtime::Handle::current()).build();
+    let journal = attribute_run::journal_for(program);
     let engine = TestOperations::with(|builder| {
-        builder
+        let builder = builder
             .volume_host(host.clone())
-            .barrier_interval(program.world.barriers.interval())
+            .barrier_interval(program.world.barriers.interval());
+        match &journal {
+            Some(log) => builder.operation_log(log.log().clone()),
+            None => builder,
+        }
     });
+    let mut attribute_runs = Vec::new();
     let script = Arc::new(Script::default());
     let trace = Arc::new(CallTrace::hooked(Arc::clone(&script) as Arc<dyn CallHook>).admitting_through(turnstile));
     let sides = world::build(&program.world, &trace, host).await;
@@ -223,6 +232,12 @@ async fn run(
     let mut before = judge::snapshot(&sides).await;
     let mut watch = ProgramWatch::new(before.clone());
     for (at, step) in program.steps.iter().enumerate() {
+        // Links meet a change only while it runs: planted after the last snapshot, so the
+        // before snapshot is taken again, and taken off once it's judged.
+        let links = attribute_run::plant_links(program, step, &sides);
+        if !links.is_empty() {
+            before = judge::snapshot(&sides).await;
+        }
         let mut ctx = StepContext {
             engine: &engine,
             sides: &sides,
@@ -255,6 +270,12 @@ async fn run(
             StepKind::CopyIntoZip | StepKind::MoveIntoZip => ctx.transfer_into_zip(step, at).await,
             StepKind::CopyOutOfZip | StepKind::MoveOutOfZip => ctx.transfer_out_of_zip(step, at).await,
             StepKind::ZipEdit => ctx.zip_edit(step).await,
+            StepKind::ChangeAttributes => {
+                let log = journal.as_ref().expect("a program with a change journals");
+                ctx.change_attributes(step, links.clone(), log, &mut attribute_runs)
+                    .await
+            }
+            StepKind::UndoAttributes => ctx.undo_attributes(step, &attribute_runs).await,
         };
         let mut step_leniency = leniency.clone();
         if interrupted {
@@ -281,6 +302,7 @@ async fn run(
         }
         record.calls = first_call..trace.len();
         record.held_before = held_before;
+        attribute_run::fill_in(&mut record, &trace.calls()[first_call..], &sides, step.side);
         if let Some(tamper) = tamper.filter(|tamper| tamper.after_step == at) {
             tamper.apply(&sides).await;
         }
@@ -297,6 +319,10 @@ async fn run(
             watch.observe(&record.judged);
         }
         before = after;
+        if !links.is_empty() {
+            attribute_run::remove_links(sides.get(step.side), &links).await;
+            before = judge::snapshot(&sides).await;
+        }
         steps.push(record);
     }
     watch.assert_nothing_lost(&before);
@@ -749,6 +775,10 @@ fn canonical(text: &str, seen: &mut Vec<String>) -> String {
     }
     out
 }
+
+/// The Change attributes steps and their undo.
+#[path = "attribute_run.rs"]
+mod attribute_run;
 
 /// The steps with an end inside the archive.
 #[path = "zip_steps.rs"]

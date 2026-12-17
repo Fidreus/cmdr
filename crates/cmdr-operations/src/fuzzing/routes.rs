@@ -316,7 +316,11 @@ pub(crate) fn reached_by_step(program: &Program, ran: &Ran) -> Vec<BTreeSet<Rout
             let (from, to) = match step.kind {
                 StepKind::CopyIntoZip | StepKind::MoveIntoZip => (from, zip.unwrap_or(from)),
                 StepKind::CopyOutOfZip | StepKind::MoveOutOfZip => (zip.unwrap_or(from), from),
-                StepKind::Delete | StepKind::Touch | StepKind::ZipEdit => (from, from),
+                StepKind::Delete
+                | StepKind::Touch
+                | StepKind::ZipEdit
+                | StepKind::ChangeAttributes
+                | StepKind::UndoAttributes => (from, from),
                 StepKind::Copy | StepKind::Move => (from, other(from)),
             };
             let view = StepView {

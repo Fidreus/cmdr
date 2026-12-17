@@ -192,8 +192,10 @@ fn an_interrupt_past_the_last_call_never_fires() {
 /// lets stay because the volume refused that delete.
 #[test]
 fn an_aside_whose_delete_the_volume_refuses_stays_on_record() {
+    // Byte 8 was `0xf9` as found: a kind nibble past the list, which read as its index
+    // modulo the list. Re-spelled at its index (`0xf0`, Copy) once the list grew.
     let program = Program::decode(&[
-        0xa4, 0x43, 0x00, 0x9b, 0x6c, 0xf6, 0xa4, 0x6a, 0xf9, 0xec, 0x26, 0x9b, 0x01, 24,
+        0xa4, 0x43, 0x00, 0x9b, 0x6c, 0xf6, 0xa4, 0x6a, 0xf0, 0xec, 0x26, 0x9b, 0x01, 24,
     ]);
     let ran = run_program(&program);
     let fired = fired(&ran, 0);

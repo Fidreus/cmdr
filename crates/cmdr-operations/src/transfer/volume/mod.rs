@@ -144,8 +144,8 @@ pub(crate) use copy::transfer_concurrency;
 /// through (`fuzzing/judge.rs`).
 #[cfg(feature = "fuzzing")]
 pub(crate) use safety_oracle::{
-    Judged, Leniency, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, ZipChange, assert_step_was_safe, entry_path,
-    messages,
+    AttributesAct, JournalRow, Judged, Leniency, Outcome, ProgramWatch, Snapshot, StepAct, Transfer, UndoAct,
+    ZipChange, assert_step_was_safe, entry_path, messages,
 };
 #[cfg(any(test, feature = "testing"))]
 #[allow(unused_imports, reason = "used by the network scenario suites outside this facade")]

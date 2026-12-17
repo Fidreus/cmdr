@@ -98,6 +98,60 @@
       "replace": "std::mem::drop(WriteCompleteEvent {",
       "input": "fuzz/seeds/write_sequences/a-touch-a-delete-and-a-cross-move-in-one-program",
       "expect": "the operation ended with no outcome"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the walk writes the files a folders-only change leaves out, and skips the ones it takes",
+      "file": "crates/cmdr-operations/src/attributes/walk.rs",
+      "find": "Step::Enter(i) if self.nodes[i].kind != EntryKind::Directory && !self.nodes[i].target => {}",
+      "replace": "Step::Enter(i) if self.nodes[i].kind != EntryKind::Directory && self.nodes[i].target => {}",
+      "input": "fuzz/seeds/write_sequences/a-folders-only-change-changes-the-folder-and-leaves-the-files-inside-as-they-are",
+      "expect": "an attributes change reached outside its selection"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a change's exact target keeps only the bits the change touches, so a 644 file under u-rwx lands 000, not 044",
+      "file": "crates/cmdr-fs/src/metadata/attributes.rs",
+      "find": "        current.or(self.on).minus(self.off)",
+      "replace": "        current.and(self.on).or(self.on).minus(self.off)",
+      "input": "fuzz/seeds/write_sequences/an-sftp-folder-its-owner-loses-access-to-changes-after-its-contents-and-the-undo-opens-it-first",
+      "expect": "an attributes change moved a bit nobody asked for"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the walk journals each item's after as its before, so its undo has nothing to put back",
+      "file": "crates/cmdr-operations/src/attributes/walk.rs",
+      "find": "                before: before.values(),",
+      "replace": "                before: after.values(),",
+      "input": "fuzz/seeds/write_sequences/an-sftp-folder-its-owner-loses-access-to-changes-after-its-contents-and-the-undo-opens-it-first",
+      "expect": "an attributes row disagrees with the volume"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "a refused write counts its reason but not the item, so the completion says it changed",
+      "file": "crates/cmdr-operations/src/attributes/walk.rs",
+      "find": "            if !changed_anyway {",
+      "replace": "            if changed_anyway {",
+      "input": "fuzz/seeds/write_sequences/a-write-the-volume-refuses-is-counted-skipped-and-journals-nothing",
+      "expect": "an attributes skip went uncounted"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the walk writes a folder its owner can enter before its contents, so a revoke locks the walk out of them",
+      "file": "crates/cmdr-operations/src/attributes/walk.rs",
+      "find": "if before.mode.is_some_and(|mode| mode & OWNER_ENTERS != OWNER_ENTERS) {",
+      "replace": "if before.mode.is_some_and(|mode| mode & OWNER_ENTERS == OWNER_ENTERS) {",
+      "input": "fuzz/seeds/write_sequences/an-sftp-folder-its-owner-loses-access-to-changes-after-its-contents-and-the-undo-opens-it-first",
+      "expect": "an attributes write broke the access order"
+    },
+    {
+      "property": "fuzz:write_sequences",
+      "why": "the undo's recheck reads 'not already back' as 'still what the change left', so it overwrites a later change",
+      "file": "crates/cmdr-operation-log/src/rollback/attributes.rs",
+      "find": "    if values != change.after {",
+      "replace": "    if values == change.before {",
+      "input": "fuzz/seeds/write_sequences/an-undo-leaves-what-a-later-change-moved-on-and-counts-it",
+      "expect": "an undo didn't restore exactly"
     }
   ]
 }

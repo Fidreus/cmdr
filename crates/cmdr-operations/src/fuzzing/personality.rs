@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use cmdr_fs::metadata::{AttributeModel, AttributeModelAnswer, AttributesUnavailable, DosAttributes, UserFlags};
 use cmdr_fs::volume::{BackendKind, ConnectionState, InMemoryVolume, Volume, VolumeError};
 
 use super::scripted_volume::{CallTrace, ScriptedVolume, Side};
@@ -90,6 +91,10 @@ pub(crate) struct Row {
     /// Holds a session: reports a `connection_state` and reconnects, so the
     /// outage double is one of its personalities.
     pub(crate) has_session: bool,
+    /// `attribute_model_at`, the same at every path of the backend.
+    pub(crate) attributes: AttributeModelAnswer,
+    /// Holds symbolic links (`create_symlink`), so a Change attributes step meets some.
+    pub(crate) links: bool,
 }
 
 /// A row with every capability off: what the table's rows start from.
@@ -108,6 +113,15 @@ const BASE: Row = Row {
     continuable_writes: false,
     may_write_single_shot: false,
     has_session: true,
+    attributes: AttributeModelAnswer::Unavailable(AttributesUnavailable::NotSupportedHere),
+    links: false,
+};
+
+/// macOS's local disk (`cmdr-local/src/attributes.rs` on APFS): the mode, Locked, and Hidden.
+const LOCAL_ATTRIBUTES: AttributeModel = AttributeModel {
+    mode: true,
+    flags: UserFlags::LOCKED.union(UserFlags::HIDDEN),
+    dos: DosAttributes::NONE,
 };
 
 impl Backend {
@@ -135,6 +149,8 @@ impl Backend {
                 unknown_length_writes: true,
                 continuable_writes: true,
                 has_session: false,
+                attributes: AttributeModelAnswer::Available(LOCAL_ATTRIBUTES),
+                links: true,
                 ..BASE
             },
             // cmdr-smb/src/volume/volume_impl.rs
@@ -146,6 +162,8 @@ impl Backend {
                 unknown_length_writes: true,
                 continuable_writes: true,
                 may_write_single_shot: true,
+                // The four DOS attributes, no mode (`volume_impl.rs::attribute_model_at`).
+                attributes: AttributeModelAnswer::Available(AttributeModel::DOS),
                 ..BASE
             },
             // cmdr-sftp/src/volume/volume_impl.rs
@@ -154,6 +172,8 @@ impl Backend {
                 copy_within: true,
                 composed_new_names: true,
                 unknown_length_writes: true,
+                attributes: AttributeModelAnswer::Available(AttributeModel::POSIX),
+                links: true,
                 ..BASE
             },
             // cmdr-webdav/src/volume/volume_impl.rs
@@ -181,6 +201,8 @@ impl Backend {
                 atomic_replace_rename: true,
                 composed_new_names: true,
                 unknown_length_writes: true,
+                attributes: AttributeModelAnswer::Available(AttributeModel::POSIX),
+                links: true,
                 ..BASE
             },
             // cmdr-mtp/src/volume/volume_impl.rs (no session: no connection
@@ -198,6 +220,7 @@ impl Backend {
                 copy_within: true,
                 sibling_duplicates: true,
                 unknown_length_writes: true,
+                links: true,
                 ..BASE
             },
         }
@@ -343,7 +366,8 @@ impl Personality {
         let mut store = InMemoryVolume::new(name)
             .with_lane_key(name)
             .with_backend_kind(row.kind)
-            .with_frozen_clock(FROZEN_CLOCK);
+            .with_frozen_clock(FROZEN_CLOCK)
+            .with_attribute_model_under("/", row.attributes);
         if let Some(window) = self.remote_window() {
             store = store.with_remote_window(window);
         }
@@ -435,6 +459,14 @@ pub(crate) enum Pair {
 }
 
 impl Pair {
+    /// The personality `side` plays: side A's for a same-volume pair.
+    pub(crate) fn personality(self, side: Side) -> Personality {
+        match (self, side) {
+            (Self::Two(_, b), Side::B) => b,
+            (Self::Two(a, _), Side::A) | (Self::Same(a), _) => a,
+        }
+    }
+
     /// Decodes both sides' bits and the world's same-volume bit. Total: a
     /// second local disk plays SMB instead (its knob bits kept), and so does a
     /// same-volume local disk. Side B's bits are ignored for a same-volume pair.

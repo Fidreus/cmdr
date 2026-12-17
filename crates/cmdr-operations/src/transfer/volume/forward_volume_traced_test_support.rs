@@ -105,6 +105,17 @@ impl<T> FailsWithError for FaultProbe<Result<T, cmdr_fs::volume::VolumeError>> {
     }
 }
 
+/// An attributes write: a fault is the volume's refusal, the item left untouched (the
+/// wrapper answers before the inner volume runs).
+impl FailsWithError for FaultProbe<Result<cmdr_fs::metadata::AttributeState, cmdr_fs::metadata::AttributeWriteError>> {
+    type Answer = Result<cmdr_fs::metadata::AttributeState, cmdr_fs::metadata::AttributeWriteError>;
+    fn answer(&self, error: cmdr_fs::volume::VolumeError) -> Option<Self::Answer> {
+        Some(Err(cmdr_fs::metadata::AttributeWriteError::untouched(
+            cmdr_fs::metadata::AttributeRefusal::Volume(error),
+        )))
+    }
+}
+
 /// Every other answer (`bool`, `()`, a `Presence`): no fault fires there.
 pub(crate) trait CannotFail {
     /// The call's answer.

@@ -267,7 +267,7 @@ group (`StagedLeftovers` carries a count and one example per volume and fate, so
 its volume).
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
-`step.rs::messages`, each a mutant record's `expect`):
+`messages.rs`, reached as `step::messages`, each a mutant record's `expect`):
 
 0. **"the operation ended with no outcome"** (9's third arm): an operation that settled with no terminal event before
    its settle (`Outcome::Silent`: a driver that returned without emitting, or a panic, which settles through the guard's
@@ -316,6 +316,41 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    removal goes through `cleanup.rs::remove_tree`, whose `entry_kind` and listing come before any delete, so one of
    those failing at an aside counts as that removal turned down (`fuzzing/interrupt.rs::Fired::refused_deletes`): the
    sweep fails on it (only `NotFound` reads as gone) and the aside keeps its record (#881).
+
+#### The attributes clauses
+
+A Change attributes step (`StepAct::ChangeAttributes`) and its undo (`StepAct::UndoAttributes`) move no byte, so every
+byte clause above holds them with nothing authorized. Their bits are judged by `attributes.rs` (clauses A1–A6, run
+before the byte clauses) from what each snapshot read off every held entry (`Snapshot::attributes`,
+`Volume::read_attributes`, a link as the link), what the person asked for, the rows the engine journaled (in `seq`
+order), and every `write_attributes` the step made (in order, off the harness's trace). ❗ The expected bits come from
+the change's per-bit answers (`mode_bit`, `flag`, `dos_attribute`) and the rules written out there (smart execute, a
+folder's DOS read-only), ❌ never from `AttributeChange::target`: an oracle that asked the code it judges agrees with
+any bug in it.
+
+- **The scope** is the selected items (never a link) and, with `inside`, every item under a selected folder whose kind
+  `inside` takes. Nothing lies under a link's path, so a walk that never follows one reaches exactly these. A refused
+  start has an empty scope.
+- **A1 "an attributes change reached outside its selection"**: every entry outside the scope, on every volume, wears
+  what it wore: a link, and what it points at outside the selection, included (the message names the link). An undo's
+  scope is its rows.
+- **A2 "an attributes change moved a bit nobody asked for"**: every item in scope wears what it wore or exactly its
+  target; never a mix, never an untouched bit moved.
+- **A3 "an attributes row disagrees with the volume"**: each row names an item in scope once, its before is what the
+  item wore, its after is what the volume reads now, and they differ; every item that changed has its row; rows come in
+  write order (`seq` is write order, so the undo's `seq DESC` is access-safe).
+- **A4 "an attributes skip went uncounted"**, on `write-complete`: every item the walk wrote that still wears what it
+  wore (the volume refused it) is in `files_skipped`. An item refused at its read, or under a folder never listed, is
+  counted only by its reason in `attribute_skips`, which has no per-item total to hold it to.
+- **A5 "an attributes write broke the access order"**: a folder its owner can't enter (no `r` or `x`, by what it wore
+  before) is written before everything under it, every other folder after (`../../attributes/DETAILS.md` § "Access
+  order"); an undo's writes are its rows reversed.
+- **A6 "an undo didn't restore exactly"**: each row's item either wears what it wore before the undo, or wore the row's
+  after and now wears its before; and an undo whose interrupt didn't fire counts every row it left at the change's after
+  as skipped.
+
+Accepted: an undo restores a node that took the item's name since if it reads the row's after (the journal keeps no
+identity; the planner's live read carries the new node's), the same by-path rule every undo follows.
 
 `ProgramWatch` runs clause 1 over a whole program with the same message: every starting content no step released (all
 its places authorized at once) is still reachable at the end, so damage split across two steps can't hide.

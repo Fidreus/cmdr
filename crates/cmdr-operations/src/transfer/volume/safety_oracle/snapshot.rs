@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, PathFlavor};
+use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::name_fold::differ_only_in_form;
 use cmdr_fs::staging::is_cmdr_scratch_name;
 use cmdr_fs::volume::host::VolumeHost;
@@ -145,6 +146,9 @@ pub(crate) fn is_at_or_under(path: &str, root: &str) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Snapshot {
     volumes: BTreeMap<String, BTreeMap<String, Node>>,
+    /// What each held entry wears (`Volume::read_attributes`, a link as the link), per
+    /// volume and path: what the attributes clauses compare. Archive entries have none.
+    attributes: BTreeMap<String, BTreeMap<String, AttributeState>>,
 }
 
 impl Snapshot {
@@ -181,6 +185,14 @@ impl Snapshot {
         self.insert_volume(&name);
         for entry in store.held_entries() {
             let path = entry.path.wire();
+            if let Ok(app) = AppPath::from_normalized_as(&path, PathFlavor::Posix)
+                && let Ok(state) = store.read_attributes(app).await
+            {
+                self.attributes
+                    .entry(name.clone())
+                    .or_default()
+                    .insert(path.clone().into_owned(), state);
+            }
             let node = if entry.is_directory {
                 Node::Dir
             } else {
@@ -252,6 +264,24 @@ impl Snapshot {
                 .map(|child| format!("{prefix}{child}"))?;
         }
         entries.get(&at).map(|node| (at.clone(), node))
+    }
+
+    /// What every held entry on `volume` wears, in path order.
+    pub(crate) fn attributes(&self, volume: &str) -> impl Iterator<Item = (&str, &AttributeState)> {
+        self.attributes
+            .get(volume)
+            .into_iter()
+            .flat_map(|entries| entries.iter().map(|(path, state)| (path.as_str(), state)))
+    }
+
+    /// What the entry at `path` on `volume` wears, when it's held and reads.
+    pub(crate) fn attributes_at(&self, volume: &str, path: &str) -> Option<&AttributeState> {
+        self.attributes.get(volume)?.get(path)
+    }
+
+    /// Every volume this snapshot took.
+    pub(crate) fn volume_names(&self) -> impl Iterator<Item = &str> {
+        self.volumes.keys().map(String::as_str)
     }
 
     /// Every entry on `volume`, in path order.

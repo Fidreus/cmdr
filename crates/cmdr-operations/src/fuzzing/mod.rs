@@ -15,6 +15,7 @@
     )
 )]
 
+mod attribute_steps;
 mod interrupt;
 mod judge;
 mod personality;

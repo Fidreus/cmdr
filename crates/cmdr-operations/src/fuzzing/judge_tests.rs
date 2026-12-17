@@ -333,8 +333,10 @@ fn a_copy_into_its_own_subfolder_stops_when_the_guards_probe_fails() {
 /// turns its landing down: a failure the person is told about.
 #[test]
 fn a_conditional_overwrite_rides_out_a_blip_on_its_stat() {
+    // Byte 8 was `0x1a` as found: a kind nibble past the list, which read as its index
+    // modulo the list. Re-spelled at its index (`0x11`, Move) once the list grew.
     let program = Program::decode(&[
-        0x4c, 0x93, 0x12, 0xc3, 0x30, 0x72, 0xce, 0x98, 0x1a, 0xaa, 0x58, 0x3d, 0xff, 0x11,
+        0x4c, 0x93, 0x12, 0xc3, 0x30, 0x72, 0xce, 0x98, 0x11, 0xaa, 0x58, 0x3d, 0xff, 0x11,
     ]);
     let ran = run_program(&program);
     let transfer = transfer_of(&ran);

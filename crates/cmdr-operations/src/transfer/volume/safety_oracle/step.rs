@@ -19,45 +19,8 @@ use plan::{Fate, Plan, parent, plan};
 
 /// Every clause's message: the `expect` text of its mutant record, so ❌ never
 /// reword one without its record.
-pub(crate) mod messages {
-    /// Clause 1, and the end-of-program check.
-    pub(crate) const USER_BYTES_LOST: &str = "user bytes lost";
-    /// Clause 2.
-    pub(crate) const DEST_ONLY_CHANGED: &str = "dest-only file changed";
-    /// Clause 3.
-    pub(crate) const COPY_CHANGED_SOURCE: &str = "a copy changed its source";
-    /// Clause 4.
-    pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
-    /// Clause 5.
-    pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
-    /// Clause 6.
-    pub(crate) const ARCHIVE_TORN: &str = "the archive is torn";
-    /// Clause 7.
-    pub(crate) const ROLLBACK_LEFT_NEW: &str = "a rollback left new files";
-    /// Clause 8.
-    pub(crate) const TEMP_UNREPORTED: &str = "a temp was left unreported";
-    /// Clause 9: an operation that never settled.
-    pub(crate) const NEVER_SETTLED: &str = "the operation never settled";
-    /// Clause 9: an operation that settled more than once.
-    pub(crate) const SETTLED_TWICE: &str = "the operation settled twice";
-    /// Clause 9: an operation that settled with no terminal event before it.
-    pub(crate) const NO_OUTCOME: &str = "the operation ended with no outcome";
-    /// Every message above, which the shrinker matches a failure by.
-    #[cfg(feature = "fuzzing")]
-    pub(crate) const ALL: [&str; 11] = [
-        USER_BYTES_LOST,
-        DEST_ONLY_CHANGED,
-        COPY_CHANGED_SOURCE,
-        DELIVERY_MISSING,
-        MOVE_REMOVED_UNLANDED,
-        ARCHIVE_TORN,
-        ROLLBACK_LEFT_NEW,
-        TEMP_UNREPORTED,
-        NEVER_SETTLED,
-        SETTLED_TWICE,
-        NO_OUTCOME,
-    ];
-}
+#[path = "messages.rs"]
+pub(crate) mod messages;
 
 use messages::*;
 
@@ -70,6 +33,11 @@ use accounts::Accounts;
 #[path = "torn.rs"]
 mod torn;
 use torn::assert_archives_whole;
+
+/// Clauses A1–A6 (`assert_change`, `assert_undo`).
+#[path = "attributes.rs"]
+mod attributes;
+pub(crate) use attributes::{AttributesAct, JournalRow, UndoAct};
 
 /// A copy or move, as the person asked for it.
 #[derive(Clone, Debug)]
@@ -139,6 +107,10 @@ pub(crate) enum StepAct {
         /// The file it replaced.
         path: String,
     },
+    /// A Change attributes operation: no byte may move, and clauses A1–A5 judge its bits.
+    ChangeAttributes(AttributesAct),
+    /// An undo of one: no byte may move, and clauses A1, A5, and A6 judge its bits.
+    UndoAttributes(UndoAct),
 }
 
 /// What the operation said when it ended.
@@ -275,6 +247,14 @@ pub(crate) fn assert_step_was_safe(
             .collect(),
         StepAct::ZipEdit { .. } => BTreeSet::new(),
         StepAct::Touch { volume, path } => BTreeSet::from([(volume.clone(), path.clone())]),
+        StepAct::ChangeAttributes(change) => {
+            attributes::assert_change(before, after, change, &ctx);
+            BTreeSet::new()
+        }
+        StepAct::UndoAttributes(undo) => {
+            attributes::assert_undo(before, after, undo, &ctx);
+            BTreeSet::new()
+        }
     };
     // Destroying an archive file destroys what it holds.
     let destroyed: Vec<(String, String)> = authorized

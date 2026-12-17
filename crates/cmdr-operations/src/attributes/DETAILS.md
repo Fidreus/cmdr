@@ -142,4 +142,6 @@ once (16, capped by `max_concurrent_ops`), each `read_attributes` (a link is cou
 `walk_tests.rs` (reach, skips, journal rows, swaps, links), `walk_order_tests.rs` (access order and its undo),
 `start_tests.rs` (refusals, cancel, pause), `skips_tests.rs`, `summary_tests.rs` (the dialog's summary),
 `local_tests.rs` (the real disk; macOS: a Locked file chmodded and still Locked), and `real_image.rs` (the mount wall on
-a real APFS image, `pnpm check disk-images`).
+a real APFS image, `pnpm check disk-images`), plus the generated write sequences: a change and its undo, among copies,
+moves, and deletes, under an interrupt at any volume call, judged by the step oracle's attributes clauses
+(`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "Attribute steps").

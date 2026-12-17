@@ -114,10 +114,14 @@ pub(crate) enum StepKind {
     Delete,
     /// An outside writer replaces one file's bytes and date.
     Touch,
+    /// Change attributes on the step's picks (`attribute_steps.rs` reads the change).
+    ChangeAttributes,
+    /// Undo one of the program's earlier Change attributes operations.
+    UndoAttributes,
 }
 
 impl StepKind {
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 11] = [
         Self::Copy,
         Self::Move,
         Self::CopyIntoZip,
@@ -127,6 +131,8 @@ impl StepKind {
         Self::ZipEdit,
         Self::Delete,
         Self::Touch,
+        Self::ChangeAttributes,
+        Self::UndoAttributes,
     ];
 }
 
@@ -172,6 +178,26 @@ const ANSWERS: [ConflictResolution; 5] = [
     ConflictResolution::OverwriteSmaller,
     ConflictResolution::OverwriteOlder,
 ];
+
+/// The index [`Step::policy`] holds in the policy list: what an attributes step reads it as.
+pub(crate) fn policy_index(policy: ConflictResolution) -> usize {
+    usize::from(index_of(&POLICIES, &policy))
+}
+
+/// The policy at `at` (modulo the list).
+pub(crate) fn policy_at(at: usize) -> ConflictResolution {
+    POLICIES[at % POLICIES.len()]
+}
+
+/// The index [`Step::answer`] holds in the answer list.
+pub(crate) fn answer_index(answer: ConflictResolution) -> usize {
+    usize::from(index_of(&ANSWERS, &answer))
+}
+
+/// The answer at `at` (modulo the list).
+pub(crate) fn answer_at(at: usize) -> ConflictResolution {
+    ANSWERS[at % ANSWERS.len()]
+}
 
 /// The fault a failed call answers with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -447,6 +473,13 @@ impl fmt::Debug for Program {
             write!(f, "  {at}: {:?} from {:?}", step.kind, step.side)?;
             match step.kind {
                 StepKind::Touch => write!(f, ", file #{}", step.sources)?,
+                StepKind::ChangeAttributes => write!(
+                    f,
+                    ", sources {:#010b}, {}",
+                    step.sources,
+                    super::attribute_steps::describe(step)
+                )?,
+                StepKind::UndoAttributes => write!(f, ", change #{}", step.sources)?,
                 StepKind::Delete => write!(f, ", sources {:#010b}", step.sources)?,
                 StepKind::ZipEdit => write!(f, ", {:?}, entries {:#010b}", step.zip_edit, step.sources)?,
                 _ => {
