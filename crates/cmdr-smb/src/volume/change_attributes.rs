@@ -8,7 +8,8 @@
 //!   masks to what's settable and sends `NORMAL` for an empty word (0 means "don't change").
 //! - **Never through a link.** The `stat` and the SET_INFO both open the link itself
 //!   (`FILE_OPEN_REPARSE_POINT`, smb2 0.34+), and a link (`is_link()`) refuses before anything
-//!   is sent. A DFS link to another share reads as a link too, and a walk never enters one
+//!   is sent. A DFS link to another share reads as a link too (one inside a link's target
+//!   share as well), and a walk never enters one
 //!   ([`SmbVolume::leads_to_another_drive_impl`]).
 //! - **No notify here**: `set_basic_info_quietly`, since the caller notifies once per change.
 //!
@@ -26,6 +27,7 @@ use smb2::client::tree::{FileInfo, Tree};
 use super::SmbVolume;
 use super::dfs_links::is_behind_dfs_link;
 use super::session::SessionLease;
+use super::state::SessionGeneration;
 
 /// What a read found at a path.
 enum Item {
@@ -72,19 +74,61 @@ impl SmbVolume {
         }))
     }
 
-    /// Whether the folder at `path` is a DFS link to another share: asked of the share's own
-    /// tree, so free on a share that isn't a DFS one.
+    /// Whether the folder at `path` is a DFS link to another share, at any depth of links:
+    /// asked of the share's own tree, so free on a share that isn't a DFS one.
     pub(super) async fn leads_to_another_drive_impl(&self, path: &AppPath) -> Result<bool, VolumeError> {
         let smb_path = self.to_smb_path(path)?;
-        let SessionLease { tree, mut conn, .. } = self.clone_session().await?;
+        let SessionLease {
+            tree,
+            mut conn,
+            generation,
+        } = self.clone_session().await?;
         if !tree.is_dfs {
             return Ok(false);
         }
         // Any other answer isn't a link's; a lost session funnels at the listing that follows.
         Ok(match tree.stat(&mut conn, &smb_path).await {
-            Err(e) if is_behind_dfs_link(&e) => is_a_link_folder(&tree, &mut conn, &smb_path).await,
+            Err(e) if is_behind_dfs_link(&e) => self.is_a_link_folder(generation, &tree, conn, &smb_path).await,
             _ => false,
         })
+    }
+
+    /// Whether `smb_path`, which `tree` refused as behind a DFS link, is a link's own folder:
+    /// its parent answers on `tree`. A parent behind a link too means the path sits inside
+    /// one, so the question moves to that link's target share, where a DFS root of its own
+    /// can hold a further link (#2068). A share that won't say (no parent to ask, a referral
+    /// that can't be had, a session gone, links nested past [`MAX_LINK_DEPTH`]) answers
+    /// `true`: a wall, ❌ never a walk into another share on no evidence.
+    async fn is_a_link_folder(
+        &self,
+        generation: SessionGeneration,
+        tree: &Tree,
+        conn: Connection,
+        smb_path: &str,
+    ) -> bool {
+        let (mut tree, mut conn, mut path) = (tree.clone(), conn, smb_path.to_string());
+        for _ in 0..MAX_LINK_DEPTH {
+            let Some((parent, _)) = path.rsplit_once('/') else {
+                return true;
+            };
+            if !matches!(tree.stat(&mut conn, parent).await, Err(e) if is_behind_dfs_link(&e)) {
+                return true;
+            }
+            let Ok(Some((link, link_conn))) = self.inner.resolve_on_main(generation, &tree, &path).await else {
+                return true;
+            };
+            if link.path.is_empty() {
+                return true;
+            }
+            if !link.tree.is_dfs {
+                return false;
+            }
+            (tree, conn, path) = (link.tree, link_conn, link.path);
+            if !matches!(tree.stat(&mut conn, &path).await, Err(e) if is_behind_dfs_link(&e)) {
+                return false;
+            }
+        }
+        true
     }
 
     /// The item at `path` with its identity: the share's own `stat` first, so a DFS link's
@@ -99,7 +143,7 @@ impl SmbVolume {
         let first = tree.stat_with_identity(&mut conn, &smb_path).await;
         let first = match first {
             Err(e) if tree.is_dfs && is_behind_dfs_link(&e) => {
-                if is_a_link_folder(&tree, &mut conn, &smb_path).await {
+                if self.is_a_link_folder(generation, &tree, conn, &smb_path).await {
                     return Ok(Item::DfsLink);
                 }
                 Err(e)
@@ -119,16 +163,9 @@ impl SmbVolume {
     }
 }
 
-/// Whether `smb_path`, which the share's tree refused as behind a DFS link, is the link's own
-/// folder: its parent answers on the share's tree. A parent behind a link too means the path
-/// sits inside one, which is no new crossing. A parent that won't answer at all says nothing
-/// either way, so it answers `true`: a wall, ❌ never a walk into another share on no evidence.
-async fn is_a_link_folder(tree: &Tree, conn: &mut Connection, smb_path: &str) -> bool {
-    let Some((parent, _)) = smb_path.rsplit_once('/') else {
-        return true;
-    };
-    !matches!(tree.stat(conn, parent).await, Err(e) if is_behind_dfs_link(&e))
-}
+/// How many DFS links deep [`SmbVolume::is_a_link_folder`] follows a path before calling it a
+/// wall: real namespaces nest one or two; this only bounds a referral loop.
+const MAX_LINK_DEPTH: usize = 8;
 
 /// The item's whole attribute word with the four DOS attributes set to exactly `dos`, every
 /// other bit as it was (smb2 masks what isn't settable on the way out).

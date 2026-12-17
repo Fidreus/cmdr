@@ -15,6 +15,10 @@
 //! stack, which has no DFS containers. Without the variable each cell says
 //! "skipped" and passes ([`dfs_fixture_not_requested`]).
 //!
+//! The nested-link cell adds what those fixtures lack (a link inside the link's target
+//! share) through `docker exec` ([`seed_a_nested_link`]), leaving `data` and `files` as they
+//! are.
+//!
 //! ❗ The link's target is another host, so every cell that follows it allows the
 //! pair first ([`dfs_volume_with_host`]); `smb_dfs_a_link_to_another_host_*` pin
 //! what happens without that.
@@ -924,4 +928,73 @@ async fn smb_dfs_change_attributes_treats_the_link_as_a_wall() {
 
     assert!(!vol.leads_to_another_drive(vol.root()).await.unwrap());
     assert!(!vol.leads_to_another_drive(&at("Root-File.txt")).await.unwrap());
+}
+
+/// A DFS link inside a DFS link's target share is a wall too (#2068): the root share's
+/// `nest` links to the target's `nest` share, itself a DFS root whose `inner` links on to
+/// the target's `files` share. Reached through `nest`, `inner` reads as a link and leads to
+/// another drive, while a folder beside it and a path behind it cross nothing new.
+#[tokio::test]
+#[ignore = "Requires smb2's smb-dfs-root and smb-dfs-target containers and CMDR_SMB_DFS_FIXTURE=1 (see this file's header)"]
+async fn smb_dfs_change_attributes_treats_a_nested_link_as_a_wall() {
+    if dfs_fixture_not_requested() {
+        return;
+    }
+    seed_a_nested_link();
+    let vol = dfs_volume().await;
+    let at = |path: &str| app_at(vol.root(), path);
+
+    assert!(vol.leads_to_another_drive(&at("nest")).await.unwrap(), "the outer link");
+    assert!(
+        vol.leads_to_another_drive(&at("nest/inner")).await.unwrap(),
+        "the link inside the outer link's target share"
+    );
+    let inner = vol.read_attributes(&at("nest/inner")).await.unwrap();
+    assert_eq!(
+        inner.kind,
+        cmdr_fs::volume::EntryKind::Symlink,
+        "the nested link reads as a link: {inner:?}"
+    );
+
+    for plain in ["nest/plain", "nest/inner/hello.txt", "nest/inner/subdir"] {
+        assert!(
+            !vol.leads_to_another_drive(&at(plain)).await.unwrap(),
+            "no new crossing at {plain}"
+        );
+    }
+    let beside = vol.read_attributes(&at("nest/plain")).await.unwrap();
+    assert_eq!(beside.kind, cmdr_fs::volume::EntryKind::Directory, "{beside:?}");
+}
+
+/// Adds the nested link [`smb_dfs_change_attributes_treats_a_nested_link_as_a_wall`] needs
+/// to smb2's DFS containers, which don't carry one: a `nest` share on the target (a DFS root
+/// holding `plain/` and `inner` → `files`), and `nest` → that share on the root. Idempotent,
+/// and it leaves `data` and `files` as they were, so the other cells see what they always
+/// did.
+fn seed_a_nested_link() {
+    fn exec_on_port(port: u16, script: &str) {
+        let ps = std::process::Command::new("docker")
+            .args(["ps", "-q", "--filter", &format!("publish={port}")])
+            .output()
+            .expect("docker runs");
+        let id = String::from_utf8(ps.stdout).expect("a UTF-8 container id");
+        let id = id
+            .lines()
+            .next()
+            .unwrap_or_else(|| panic!("no container publishes {port}"));
+        let out = std::process::Command::new("docker")
+            .args(["exec", id, "sh", "-c", script])
+            .output()
+            .expect("docker exec runs");
+        assert!(out.status.success(), "seeding on {port}: {out:?}");
+    }
+    exec_on_port(
+        10457,
+        r#"grep -q '^\[nest\]' /etc/samba/smb.conf && exit 0
+mkdir -p /srv/nest/plain && chmod -R 777 /srv/nest
+ln -sfn 'msdfs:smb-dfs-target\files' /srv/nest/inner
+printf '\n[nest]\npath = /srv/nest\nmsdfs root = yes\nguest ok = yes\nread only = no\n' >> /etc/samba/smb.conf
+smbcontrol all reload-config"#,
+    );
+    exec_on_port(10456, r#"ln -sfn 'msdfs:smb-dfs-target\nest' /srv/dfs/nest"#);
 }

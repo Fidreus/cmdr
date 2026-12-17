@@ -40,6 +40,7 @@ use std::sync::Arc;
 
 use cmdr_fs::volume::WriteMode;
 use smb2::SmbClient;
+use smb2::client::Connection;
 use smb2::client::stream::{DownloadCheckpoint, FileDownload, FileReader, FileWriter};
 use smb2::client::tree::{FileInfo, Tree};
 
@@ -204,6 +205,30 @@ impl SmbVolumeInner {
             self.link_paths.note(&link.link_path);
         }
         Some(result)
+    }
+}
+
+impl SmbVolumeInner {
+    /// The link `smb_path` on `tree` sits behind, resolved on the main client (smb2's
+    /// referral cache answers a known one with nothing on the wire), with a connection to its
+    /// target share for `Tree` calls there. `Ok(None)` when it sits behind no link, the
+    /// referral couldn't be had, or a reconnect replaced the session `generation` names.
+    /// Holds the main client for the resolve only.
+    pub(super) async fn resolve_on_main(
+        &self,
+        generation: SessionGeneration,
+        tree: &Tree,
+        smb_path: &str,
+    ) -> Result<Option<(smb2::DfsLink, Connection)>, smb2::Error> {
+        let mut guard = self.session.lock().await;
+        let Some(session) = guard.as_mut().filter(|s| s.generation == generation) else {
+            return Ok(None);
+        };
+        let Some(link) = resolve_link(&mut session.client, tree, smb_path).await? else {
+            return Ok(None);
+        };
+        let conn = session.client.connection_for(&link.tree)?;
+        Ok(Some((link, conn)))
     }
 }
 

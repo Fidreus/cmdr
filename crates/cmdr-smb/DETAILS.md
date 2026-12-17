@@ -1193,11 +1193,18 @@ attributes".
   How it's told, cheaply: only on a DFS share (`Tree::is_dfs`; any other share answers with nothing on the wire), a
   `stat` on the share's OWN tree is refused with `STATUS_PATH_NOT_COVERED` at or behind a link, and the link's own
   folder is the one whose parent still answers there. A path behind the link (the selection already inside one) is no
-  new crossing. Costs one `stat` per folder on a DFS share, two at a link. The listing can't say it: Samba lists an
-  `msdfs:` link as a plain folder. Verified against smb2's `smb-dfs-root` → `smb-dfs-target` fixture
-  (`dfs_links_integration_test.rs::smb_dfs_change_attributes_treats_the_link_as_a_wall`, smb2 0.44.0, 2026-12-17). Known
-  gap: a link inside the TARGET share of a link the selection is in isn't told apart (the probe asks the share's own
-  tree only; #2068).
+  new crossing, unless the link's target share is a DFS root itself: then the same question moves there
+  (`is_a_link_folder`), with the link resolved on the main client (`SmbVolumeInner::resolve_on_main`, from smb2's
+  referral cache once known, so nothing on the wire), and a link inside it is a wall too (#2068). Why it has to: smb2
+  follows a link once per call, and the target share's own `SmbClient` call follows the next, so a nested link folder
+  read through the outer one came back as a plain folder on yet another share. Anything that can't answer (a referral
+  refused, the session gone, links nested past `MAX_LINK_DEPTH`) is a wall. Costs one `stat` per folder on a DFS share,
+  two at a link; behind a link, a cached resolve plus, only where the target is a DFS root, one `stat` there (two at a
+  nested link). The listing can't say it: Samba lists an `msdfs:` link as a plain folder. Verified against smb2's
+  `smb-dfs-root` → `smb-dfs-target` fixture
+  (`dfs_links_integration_test.rs::smb_dfs_change_attributes_treats_the_link_as_a_wall`, smb2 0.44.0, 2026-12-17), and
+  nested (`smb_dfs_change_attributes_treats_a_nested_link_as_a_wall`, which seeds a `nest` DFS-root share with an
+  `inner` link on the target through `docker exec`, Samba 4.20.6, 2026-12-17).
 - **What Samba did** (verified on the guest fixture, Samba 4.23.8 with its defaults `store dos attributes = Yes`,
   `map archive = Yes`, `map hidden = No`, `map system = No`, `map readonly = no`, asserted by each cell through
   `testparm`, `change_attributes_integration_test.rs`, 2026-12-17): the shared contract holds (a symlink to a file and
@@ -1205,8 +1212,13 @@ attributes".
   System, and Archive and keeps its Read-only bit; a dotfile stays `HIDDEN` whatever is written (`hide dot files`), so
   the write answers what resulted and the engine counts it not fully applied.
 - **Known limit, Samba 4.20 and older**: they ignore `FILE_OPEN_REPARSE_POINT`, so a Unix symlink reads as its target
-  and a write lands there (inside the share unless `wide links` is on), the same gap § "Junctions and symlinks" records
-  for a delete. Without the SMB3 POSIX extensions nothing on the wire tells the link apart (#2067, #2062).
+  (`kind: File`, the TARGET's identity) and a DOS-attribute write lands on the target (inside the share unless
+  `wide links` is on), the same gap § "Junctions and symlinks" records for a delete (verified on Samba 4.20.6, smb2's
+  `smb-dfs-root` container, `link.txt -> target.txt`: `read_attributes` on the link answered the target's node, and
+  Hidden written there read back on `target.txt`, smb2 0.44.0, 2026-12-17). Accepted: the change is only the four DOS
+  bits, stays inside the share by default, and History undoes it exactly (journaled with the target's before and after).
+  Nothing cheap tells such a server apart: SMB2 carries no server version, and a probe needs a known link to open. The
+  fix is the SMB3 POSIX extensions, which report the link as one (#2062; decided in #2067).
 - **Skips**: a refusal is `PermissionDenied` with no errno (SMB words its own), so the engine counts `NoAccess` (#2066);
   `ReadOnly` (a read-only share) counts as such.
 
