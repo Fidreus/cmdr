@@ -62,14 +62,18 @@ pub(super) fn move_to_trash(path: &Path) -> Result<Option<PathBuf>, FinderRefusa
     }
 
     // The path goes in as an argument via `on run argv`, ❌ never spliced into the
-    // script text, so a quote in a filename can't inject AppleScript. `POSIX file`
-    // with no `as alias`, so nothing resolves the path before Finder gets it (the
-    // routing never sends a symlink here: Finder would act on its target).
+    // script text, so a quote in a filename can't inject AppleScript. ❗ The file
+    // reference is made OUTSIDE Finder's `tell`: inside it, Finder evaluates
+    // `POSIX file` itself and answers -1728. (The routing never sends a symlink here:
+    // Finder would act on its target.) (verified on macOS 27.2.1 with a TextEdit-made
+    // OneDrive file `trashItemAtURL` refused: it landed in `~/.Trash` and the script
+    // printed that path, 2026-12-17.)
     let script = r#"on run argv
+        set theItem to POSIX file (item 1 of argv)
         tell application "Finder"
-            set trashed to delete (POSIX file (item 1 of argv))
-            return POSIX path of (trashed as alias)
+            set trashed to delete theItem
         end tell
+        return POSIX path of (trashed as alias)
     end run"#;
 
     let mut child = Command::new("osascript")

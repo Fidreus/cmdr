@@ -56,3 +56,23 @@ fn a_locked_cloud_item_still_reads_as_locked() {
 
     assert_eq!(reason, TrashRefusalKind::Locked);
 }
+
+/// A manual check against a real cloud drive, since only a File Provider can refuse
+/// like this (cmdr-reports#164). Point `CMDR_TRASH_FOREIGN_CLOUD_FILE` at a file
+/// another app made inside `~/Library/CloudStorage/OneDrive-*`, and run this test
+/// binary from an app bundle that is its own responsible process (launched with
+/// `open`): a shell-launched process inherits the terminal's access, and the gate
+/// then lets `trashItemAtURL` through.
+#[test]
+#[ignore = "needs a real cloud drive and a file another app made"]
+fn a_foreign_cloud_drive_file_still_reaches_the_trash() {
+    // allowed-native-text: the OS's own path, from the environment the run was given
+    let Some(path) = std::env::var_os("CMDR_TRASH_FOREIGN_CLOUD_FILE").map(PathBuf::from) else {
+        return;
+    };
+    let in_trash = move_to_trash_with(&path, FinderFallback::Off)
+        .expect("a fallback route takes it")
+        .expect("the route says where it landed");
+    assert!(in_trash.exists(), "it's in the trash");
+    assert!(!path.exists(), "it left the cloud drive");
+}
