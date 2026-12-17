@@ -144,17 +144,17 @@ const STICKY: u32 = 0o1000;
 /// The dialog's octal field reads the same way.
 pub(crate) fn parse_octal(text: &str) -> Result<ModeBits, String> {
     let text = text.trim();
+    let refused = || format!("mode must be three or four octal digits, like 644 or 4755 (got '{text}')");
     let covered = match text.len() {
         3 => 0o777,
         4 => 0o7777,
-        _ => {
-            return Err(format!(
-                "mode must be three or four octal digits, like 644 or 4755 (got '{text}')"
-            ));
-        }
+        _ => return Err(refused()),
     };
-    let value = u32::from_str_radix(text, 8)
-        .map_err(|_| format!("mode must be three or four octal digits, like 644 or 4755 (got '{text}')"))?;
+    // Digits only: `from_str_radix` also takes a leading `+`, which would read `+64` as 064.
+    if !text.bytes().all(|b| (b'0'..=b'7').contains(&b)) {
+        return Err(refused());
+    }
+    let value = u32::from_str_radix(text, 8).map_err(|_| refused())?;
     Ok(ModeBits {
         on: value & covered,
         off: !value & covered,
