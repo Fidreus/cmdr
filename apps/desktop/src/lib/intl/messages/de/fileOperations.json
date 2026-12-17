@@ -24,7 +24,7 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
-  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The trash is turned off in Settings, so the files will be deleted permanently.}}",
+  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {Der Papierkorb ist in den Einstellungen ausgeschaltet, deshalb werden die Dateien endgültig gelöscht.} other {Der Papierkorb ist in den Einstellungen ausgeschaltet, deshalb werden die Dateien endgültig gelöscht.}}",
   "@fileOperations.delete.trashTurnedOffNote": {
     "sourceHash": "3309853"
   },
