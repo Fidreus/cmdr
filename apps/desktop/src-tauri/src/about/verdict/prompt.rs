@@ -160,6 +160,7 @@ mod tests {
                 modified: None,
                 hard_links: Some(1),
                 symlink_target: None,
+                mode: None,
             })),
             real_type: Some(Fact::Pending),
             bundle: None,

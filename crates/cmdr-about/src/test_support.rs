@@ -88,6 +88,7 @@ pub(crate) fn identity(name: &str, bytes: u64) -> AboutFact {
         modified: Some(1_760_000_000),
         hard_links: Some(1),
         symlink_target: None,
+        mode: Some(0o644),
     }))
 }
 

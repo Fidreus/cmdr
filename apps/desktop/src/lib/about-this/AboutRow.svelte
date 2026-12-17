@@ -27,6 +27,7 @@
     import { lastName } from '#lib/path/grammar.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import { showsOnDisk, type RowView } from './about-card-view'
+    import { octalOfMode, symbolicOfMode } from '#lib/file-operations/attributes/attributes-form.js'
     import {
         HOME_TOOL_OWNER,
         KIND_LABEL,
@@ -52,9 +53,14 @@
         subjectPath: string
         /** Takes the pane to a place a row names, closing the card. */
         onGoTo: (target: AboutGoTarget) => void
+        /**
+         * Opens Change attributes on the item, closing the card: the Permissions line's press. Absent where the
+         * item's place can't change attributes, so the line is plain text there.
+         */
+        onChangeAttributes?: () => void
     }
 
-    const { row, target, settled, subjectPath, onGoTo }: Props = $props()
+    const { row, target, settled, subjectPath, onGoTo, onChangeAttributes }: Props = $props()
 
     /** Lines a row's usual answer takes, reserved while the card fills. */
     const RESERVED_LINES: Partial<Record<RowView['kind'], number>> = {
@@ -162,6 +168,27 @@
             <dt>{t('aboutThis.label.created')}</dt>
             <dd>
                 {#if identity?.created != null}<DateLabel modifiedAt={identity.created} />{:else if pending}{@render bar()}{:else}{@render absence()}{/if}
+            </dd>
+        </div>
+    {/if}
+    {#if identity && identity.mode !== null}
+        {@const symbolic = symbolicOfMode(identity.mode)}
+        {@const octal = octalOfMode(identity.mode)}
+        <div class="row" data-row-kind="permissions">
+            <dt>{t('aboutThis.label.permissions')}</dt>
+            <dd>
+                {#if onChangeAttributes}
+                    <button
+                        type="button"
+                        class="permissions"
+                        aria-label={tString('aboutThis.identity.changeAttributesNamed', { mode: symbolic })}
+                        use:tooltip={tString('aboutThis.identity.changeAttributes')}
+                        onclick={onChangeAttributes}
+                        ><span class="mode">{symbolic}</span> <span class="quiet">{octal}</span></button
+                    >
+                {:else}
+                    <span class="mode">{symbolic}</span> <span class="quiet">{octal}</span>
+                {/if}
             </dd>
         </div>
     {/if}
@@ -561,6 +588,28 @@
 
     .quiet {
         color: var(--color-text-tertiary);
+    }
+
+    .mode {
+        font-family: var(--font-mono);
+        letter-spacing: 0.05em;
+    }
+
+    /* The Permissions line as a press, styled like a place row's (`AboutPlaceList`): text until hovered. */
+    .permissions {
+        padding: 0 var(--spacing-xxs);
+        margin: 0 calc(-1 * var(--spacing-xxs));
+        border: none;
+        border-radius: var(--radius-xs);
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: default;
+    }
+
+    .permissions:hover {
+        background: var(--color-bg-tertiary);
     }
 
     .notable {

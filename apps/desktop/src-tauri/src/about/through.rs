@@ -407,7 +407,14 @@ pub(crate) fn identity_of(entry: &FileEntry) -> Identity {
         // No remote protocol Cmdr speaks counts other names for a node.
         hard_links: None,
         symlink_target: None,
+        mode: mode_of(entry),
     }
+}
+
+/// The permission bits the volume listed (`0o7777`, any file-type bits dropped). `None` where it
+/// keeps none: `FileEntry::permissions` is `0` for a backend with no permission concept.
+pub(crate) fn mode_of(entry: &FileEntry) -> Option<u32> {
+    (entry.permissions != 0).then_some(entry.permissions & 0o7777)
 }
 
 /// Why a volume call came back without an answer. ❌ Never by its message.

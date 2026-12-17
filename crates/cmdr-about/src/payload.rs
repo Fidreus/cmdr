@@ -37,6 +37,11 @@ pub struct Identity {
     pub hard_links: Option<u64>,
     /// Where a symlink points, as written. `None`: it isn't a symlink.
     pub symlink_target: Option<ItemText>,
+    /// Its permission bits (`0o7777`: read, write, and execute for its owner, its
+    /// group, and everyone else, plus setuid, setgid, and sticky), read without
+    /// following a link. `None`: the volume keeps no mode (Windows, a phone, a
+    /// bucket). The card's Permissions line; ❌ never sent to a model.
+    pub mode: Option<u32>,
 }
 
 /// What a bundle's `Info.plist` says about it. Every string is the bundle's own

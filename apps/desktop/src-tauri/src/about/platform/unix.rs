@@ -14,6 +14,11 @@ pub(crate) fn executable(metadata: &std::fs::Metadata) -> bool {
     metadata.permissions().mode() & 0o111 != 0
 }
 
+/// The permission bits (`0o7777`), the file-type bits dropped.
+pub(crate) fn mode(metadata: &std::fs::Metadata) -> Option<u32> {
+    Some(metadata.permissions().mode() & 0o7777)
+}
+
 /// `st_blocks` is in 512-byte units on both OSes.
 pub(crate) fn physical_size(metadata: &std::fs::Metadata) -> Option<u64> {
     Some(metadata.blocks().saturating_mul(512))

@@ -173,6 +173,7 @@ fn identity(path: &Path, name: &str, metadata: &std::fs::Metadata, extras: platf
             .then(|| std::fs::read_link(path).ok())
             .flatten()
             .map(|target| ItemText::new(&link_target_text(&target))),
+        mode: extras.mode,
     }
 }
 

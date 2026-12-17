@@ -66,6 +66,7 @@
     import {
         aboutThisState,
         actFromCard,
+        changeAttributesFromCard,
         aiHintDismissed,
         expectedTakePlace,
         closeAboutThis,
@@ -425,6 +426,7 @@
                 onClose={closeAboutThis}
                 onGoTo={goToFromCard}
                 onAct={actFromCard}
+                onChangeAttributes={aboutThisState.changesAttributes ? changeAttributesFromCard : undefined}
                 onStopVerdict={stopAboutVerdict}
                 aiHintDismissed={aiHintDismissed()}
                 expectedTakePlace={expectedTakePlace()}

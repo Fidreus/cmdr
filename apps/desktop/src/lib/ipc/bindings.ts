@@ -14334,6 +14334,13 @@ export type Identity = {
   hardLinks: number | null
   // Where a symlink points, as written. `None`: it isn't a symlink.
   symlinkTarget: ItemText | null
+  /**
+   *  Its permission bits (`0o7777`: read, write, and execute for its owner, its
+   *  group, and everyone else, plus setuid, setgid, and sticky), read without
+   *  following a link. `None`: the volume keeps no mode (Windows, a phone, a
+   *  bucket). The card's Permissions line; ❌ never sent to a model.
+   */
+  mode: number | null
 }
 
 /**

@@ -34,10 +34,12 @@ interface AboutThisState {
   card: AboutCardData | null
   /** Whether the dialog is on screen yet (see the grace above). */
   shown: boolean
+  /** Whether the opener can open Change attributes on the item: the Permissions line is then a button. */
+  changesAttributes: boolean
 }
 
 /** The card. Read it; change it only through `openAboutThis` / `closeAboutThis`. */
-export const aboutThisState: AboutThisState = $state({ card: null, shown: false })
+export const aboutThisState: AboutThisState = $state({ card: null, shown: false, changesAttributes: false })
 
 /**
  * What the card's rows and actions do, which only the opener knows (the pane, its explorer). Both run AFTER the card
@@ -48,6 +50,11 @@ export interface AboutHooks {
   goTo: (target: AboutGoTarget) => void
   /** Does one of the footer's actions for the card's subject. */
   act: (action: AboutAction, subject: AboutSubject) => void
+  /**
+   * Opens Change attributes on the card's item (its Permissions line). Absent where the item's
+   * place can't change attributes, so the line is plain text there.
+   */
+  changeAttributes?: () => void
 }
 
 let running: AboutRequestHandle | null = null
@@ -83,6 +90,7 @@ export function openAboutThis(
   closeAboutThis()
   hooks = openerHooks
   usage = usageContext
+  aboutThisState.changesAttributes = openerHooks?.changeAttributes !== undefined
   const handle = startAbout(subject, (event) => {
     const card = aboutThisState.card
     if (!card) return
@@ -127,6 +135,18 @@ export function actFromCard(action: AboutAction): void {
   void tick().then(() => {
     opener.act(action, subject)
   })
+}
+
+/**
+ * Closes the card, then opens Change attributes on its item (the Permissions line). Waits for the
+ * card to be gone, as `actFromCard` does, since the opener refuses behind an open dialog.
+ */
+export function changeAttributesFromCard(): void {
+  const open = hooks?.changeAttributes
+  const hasCard = aboutThisState.card !== null
+  closeCard({ type: 'changeAttributes' })
+  if (!hasCard || !open) return
+  void tick().then(open)
 }
 
 /**
@@ -179,4 +199,5 @@ function closeCard(exit: AboutExit): void {
   graceOver = false
   aboutThisState.card = null
   aboutThisState.shown = false
+  aboutThisState.changesAttributes = false
 }

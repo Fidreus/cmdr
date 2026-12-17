@@ -27,10 +27,10 @@ use cmdr_about::actions::{ActionCaps, RemoveBy};
 use super::route::{Way, action_caps, caps_for, hinted_target, through_plan};
 use super::session::{Timing, Watch};
 use super::tests::{LONG, assert_well_formed, gather};
-use super::through::snapshot_of;
 use super::through::{
     ArchiveRecord, Asked, DownloadFrom, MAX_STUCK_PER_VOLUME, STUCK, Through, asks_the_volume, category_segment,
 };
+use super::through::{mode_of, snapshot_of};
 use crate::test_support::{TestDir, wait_until};
 
 /// A volume whose every call waits until the test opens the gate: a share whose
@@ -729,4 +729,15 @@ fn the_app_folder_comes_from_the_home_it_is_given_and_only_on_a_local_disk() {
     );
     let share = action_caps(Way::OsMountedShare, &shelf(true, true), inside, Some("/fixture/home"));
     assert_eq!(share.app_folder, None);
+}
+
+/// A listed mode's file-type bits never reach the card, and a backend with no permission concept
+/// (`0`) has no Permissions line.
+#[test]
+fn a_volume_entry_carries_its_permission_bits_or_none() {
+    let mut entry = FileEntry::test_at("/a.txt", false, false);
+    entry.permissions = 0o100_640;
+    assert_eq!(mode_of(&entry), Some(0o640));
+    entry.permissions = 0;
+    assert_eq!(mode_of(&entry), None);
 }

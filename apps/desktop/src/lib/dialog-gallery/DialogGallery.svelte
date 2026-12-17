@@ -391,6 +391,7 @@
                 onClose={closeGalleryDialog}
                 onGoTo={closeGalleryDialog}
                 onAct={closeGalleryDialog}
+                onChangeAttributes={closeGalleryDialog}
                 onStopVerdict={() => {}}
                 aiHintDismissed={shown.aiHintDismissed}
                 onDismissAiHint={() => {}}

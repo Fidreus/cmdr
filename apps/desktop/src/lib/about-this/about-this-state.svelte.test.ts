@@ -3,6 +3,7 @@ import type { AboutEvent, AboutFact, AboutPlan, Derived } from '#lib/ipc/binding
 import {
   aboutThisState,
   actFromCard,
+  changeAttributesFromCard,
   openAboutThis,
   closeAboutThis,
   stopAboutVerdict,
@@ -67,6 +68,7 @@ const identity: AboutFact = {
       modified: 2,
       hardLinks: 1,
       symlinkTarget: null,
+      mode: 0o644,
     },
   },
 }
@@ -287,6 +289,50 @@ describe('the open card', () => {
     expect(seen).toEqual([{ open: false, type: 'moveToTrash', path: subject.path }])
     // With no card up, nothing acts.
     actFromCard({ type: 'moveToTrash' })
+    await Promise.resolve()
+    expect(seen).toHaveLength(1)
+  })
+})
+
+describe('the Permissions line', () => {
+  beforeEach(() => {
+    closeAboutThis()
+    tracked.length = 0
+  })
+
+  it('offers Change attributes only when the opener can do it', () => {
+    openAboutThis(subject, { goTo: vi.fn(), act: vi.fn() })
+    expect(aboutThisState.changesAttributes).toBe(false)
+    openAboutThis(subject, { goTo: vi.fn(), act: vi.fn(), changeAttributes: vi.fn() })
+    expect(aboutThisState.changesAttributes).toBe(true)
+    closeAboutThis()
+    expect(aboutThisState.changesAttributes).toBe(false)
+  })
+
+  it('closes the card before the dialog opens, and reports it as the way the person left', async () => {
+    const seen: boolean[] = []
+    openAboutThis(
+      subject,
+      {
+        goTo: vi.fn(),
+        act: vi.fn(),
+        changeAttributes: () => {
+          seen.push(aboutThisState.card !== null)
+        },
+      },
+      { trigger: 'palette', volumeKind: 'local' },
+    )
+    const [run] = started.slice(-1)
+    changeAttributesFromCard()
+    expect(run.cancel).toHaveBeenCalledOnce()
+    // Like an action, it waits for the card to unmount: the opener refuses behind an open dialog.
+    expect(seen).toEqual([])
+    await vi.waitFor(() => {
+      expect(seen).toEqual([false])
+    })
+    expect(tracked[0].props).toEqual(expect.objectContaining({ action: 'changeAttributes' }))
+    // With no card up, nothing opens.
+    changeAttributesFromCard()
     await Promise.resolve()
     expect(seen).toHaveLength(1)
   })

@@ -109,7 +109,7 @@ export function identity(
   name: string,
   size: number | null,
   modified: string,
-  extra: { hardLinks?: number; symlinkTarget?: string; nameHid?: HiddenInName } = {},
+  extra: { hardLinks?: number; symlinkTarget?: string; nameHid?: HiddenInName; mode?: number | null } = {},
 ): AboutFact {
   return {
     kind: 'identity',
@@ -124,6 +124,7 @@ export function identity(
         modified: day(modified),
         hardLinks: extra.hardLinks ?? 1,
         symlinkTarget: extra.symlinkTarget ?? null,
+        mode: extra.mode === undefined ? 0o644 : extra.mode,
       },
     },
   }

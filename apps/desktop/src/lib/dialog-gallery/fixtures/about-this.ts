@@ -377,7 +377,7 @@ const remote: Stream = {
   first: derived({ ...remoteHeadline, size: null }, [{ type: 'cantTell' }], [], remoteActions),
   facts: [
     {
-      fact: identity(REMOTE, 3_604_480, '2026-07-14'),
+      fact: identity(REMOTE, 3_604_480, '2026-07-14', { mode: null }),
       derived: derived(remoteHeadline, [{ type: 'cantTell' }], [], remoteActions),
     },
   ],

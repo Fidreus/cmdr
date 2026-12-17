@@ -69,6 +69,9 @@ The table (`route::caps_for`, pinned by `through_tests.rs::each_way_asks_only_wh
   no author, which needs a per-entry `cmdr-git` read its capped surface doesn't have.
 - **`Snapshot`** (a restic view): identity only.
 - **`Offline`**: `unavailable { noVolumeAtPath }`.
+- **Identity's `mode`** (the card's Permissions line): a local item's is `lstat`'s, through the `platform/` seam's
+  `StatExtras` (`None` on Windows); a volume's is its listing's `FileEntry::permissions` (`through::mode_of`), where `0`
+  means the backend keeps no mode, so `None`. File-type bits are dropped either way.
 
 ### What the footer's actions may do, by way
 

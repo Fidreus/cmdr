@@ -83,6 +83,7 @@ fn identity(name: &str) -> Fact<Identity> {
         modified: Some(1_772_400_100),
         hard_links: Some(1),
         symlink_target: None,
+        mode: Some(0o644),
     })
 }
 
@@ -1138,6 +1139,15 @@ fn a_name_that_hid_invisible_text_leaves_as_the_name_a_person_sees() {
     assert!(!told.to_string().contains('\u{E0049}'));
 }
 
+/// The permission bits are the card's Permissions line alone: no model hears them.
+#[test]
+fn the_permission_bits_never_reach_the_model() {
+    let told = json_of(&every_field(), "/Users/test_user_1/Downloads/Tool.dmg", None);
+    let identity = &told["identity"]["value"];
+    assert!(identity.get("mode").is_none(), "{identity}");
+    assert!(!identity.to_string().contains(&0o4755.to_string()), "{identity}");
+}
+
 /// A card with every row known and every optional field set, so its projection
 /// carries every key the model can be sent.
 fn every_field() -> AboutCard {
@@ -1151,6 +1161,7 @@ fn every_field() -> AboutCard {
         name_hid: Some(HiddenInName::Reordering),
         hard_links: Some(2),
         symlink_target: Some(text("../Tool.dmg")),
+        mode: Some(0o4755),
         ..plain_identity
     }));
     card.bundle = app.bundle;

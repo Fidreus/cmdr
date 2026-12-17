@@ -89,6 +89,7 @@ fn biggest_card() -> AboutCard {
             modified: Some(1_772_400_100),
             hard_links: Some(3),
             symlink_target: Some(long("target")),
+            mode: None,
         })),
         real_type: None,
         bundle: None,

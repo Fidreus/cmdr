@@ -41,6 +41,8 @@
         onGoTo: (target: AboutGoTarget) => void
         /** A footer action: close, then do it. */
         onAct: (action: AboutAction) => void
+        /** The Permissions line: close, then open Change attributes on the item. Absent where its place can't. */
+        onChangeAttributes?: () => void
         /** The AI take's Stop: stops it alone, and the card stays. */
         onStopVerdict: () => void
         /** The person closed the AI hint line before (`aboutThis.aiHintDismissed`). */
@@ -59,6 +61,7 @@
         onClose,
         onGoTo,
         onAct,
+        onChangeAttributes,
         onStopVerdict,
         aiHintDismissed,
         onDismissAiHint,
@@ -249,7 +252,14 @@
                                 {@const held = view.section === 'contents' && !card.settled ? contentsHeight : null}
                                 <dl class:held={held !== null} style:min-height={held} style:max-height={held}>
                                     {#each view.rows as row (row.kind)}
-                                        <AboutRow {row} {target} settled={card.settled} subjectPath={card.subject.path} {onGoTo} />
+                                        <AboutRow
+                                            {row}
+                                            {target}
+                                            settled={card.settled}
+                                            subjectPath={card.subject.path}
+                                            {onGoTo}
+                                            {onChangeAttributes}
+                                        />
                                     {/each}
                                 </dl>
                             {/if}

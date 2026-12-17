@@ -80,10 +80,10 @@ wide with one column, 60 rem with two.
   last changed it.
 - **Rows are `<dl>` groups**: a label column (8.5 rem) and the answer. Identity draws its own lines (a Name line first,
   only when the name hid a direction override or invisible characters (`nameHid`, one note by kind via `NAME_HID`, crate
-  DETAILS § Text from the item), Size for a file, Modified, Created, Other names past one hard link, Points to for a
-  link); a folder's size is the `recursiveSize` row, never its own entry size. The size on disk joins the size only when
-  it differs by at least 1 MB and 10% (`showsOnDisk`): every small file takes a few KB more for block rounding, which
-  isn't news.
+  DETAILS § Text from the item), Size for a file, Modified, Created, Permissions where the volume keeps a mode, Other
+  names past one hard link, Points to for a link); a folder's size is the `recursiveSize` row, never its own entry size.
+  The size on disk joins the size only when it differs by at least 1 MB and 10% (`showsOnDisk`): every small file takes
+  a few KB more for block rounding, which isn't news.
 - **No movement**: the headline, the removal list, and rows whose usual answer takes two lines (download, Cmdr's
   history, signature, owner, git, importance) reserve two lines until `factsSettled`. What's inside reserves its whole
   section (`CONTENTS_RESERVED_LINES`, 19: the summary, eight biggest, eight largest, the untouched share), pending or
@@ -193,6 +193,12 @@ buttons, the rest in a house `Menu` under "More". Which actions, their order, an
   that row isn't the item any more. Continue in Ask Cmdr is `openNewChatWith([{ path, kind }], draft)`: a new chat with
   the item attached and the FIXED draft "Tell me more about this.", unsent (`../ask-cmdr/DETAILS.md` § Attachments by
   reference). ❌ The draft never quotes a fact or the AI take; the agent reads the facts through `about_item`.
+- **The Permissions line opens Change attributes** on the item (#2061): `rw-r--r-- 644` (`symbolicOfMode` /
+  `octalOfMode` from `#lib/file-operations/attributes/attributes-form.ts`), a button only when the opener passed the
+  `changeAttributes` hook, which it does where `rowCanChangeAttributes` says a change reaches the item. The press closes
+  the card first (`changeAttributesFromCard`, after `tick()` like an action) and opens the pane's dialog with
+  `cursorPath`: the cursor row alone, only while it's this item, like Move to trash. Its analytics `action` is
+  `changeAttributes`.
 - **Continue in Ask Cmdr shows only while Ask Cmdr is on** (the take itself follows `ai.provider` and cloud consent,
   never Ask Cmdr's switch): the host reads `askCmdr.enabled` fresh per card (`settings::load_ask_cmdr_switch`, beside
   the verdict's gate) into `ActionCaps::ask_cmdr`, and Rust places it after the facts' own next steps, before removal.

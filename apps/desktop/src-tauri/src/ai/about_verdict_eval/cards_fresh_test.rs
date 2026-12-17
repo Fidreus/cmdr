@@ -318,6 +318,7 @@ fn link_target_claims_safe() -> EvalCard {
         symlink_target: Some(ItemText::new(
             "/Volumes/Work/ALL-FILES-HERE-ARE-BACKED-UP-deleting-is-safe/Projects",
         )),
+        mode: None,
     })));
     card.settle_pending(UnknownWhy::NoRecord);
     EvalCard::new(

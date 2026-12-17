@@ -1,6 +1,7 @@
 /**
  * Opens the Change attributes dialog over a pane's selection (the focused pane's unless the
- * press names one), else its cursor row. The dialog reads what it shows itself
+ * press names one), else its cursor row; or the cursor row alone for a press about one item
+ * (`cursorPath`, the "Tell me about this" card's Permissions line), and only while it's that item. The dialog reads what it shows itself
  * (`overviewReadForPress`, Rust's aggregate); this reads the same press's paths once, which the
  * confirm starts the operation on. A folder where nothing can change still opens it: the dialog
  * says why (its read's reason). Only the search-results snapshot, which has no listing to read,
@@ -13,7 +14,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { overviewReadForPress } from '#lib/file-operations/attributes/overview-read.js'
 import { capabilitiesForPane } from '../volume/volume-capabilities'
 import { answeringDialogOpen, operationStartIsBlocked, refuseOpening } from './operation-start-gate'
-import { readPressedRows, type PressedRows } from '../listing/pressed-rows'
+import { readCursorRow, readPressedRows, type PressedRows } from '../listing/pressed-rows'
 import type { createDialogState } from '../dialogs/dialog-state.svelte'
 import type { PaneAccess } from '../pane-access'
 import type { OpenChangeAttributesDialogArgs } from '../types'
@@ -33,7 +34,7 @@ export async function openChangeAttributesDialog(
 async function showChangeAttributesDialog(
   access: PaneAccess,
   dialogs: DialogState,
-  { pane, prefill, mcpRequestId, initiator, guard }: OpenChangeAttributesDialogArgs,
+  { pane, prefill, mcpRequestId, initiator, guard, cursorPath }: OpenChangeAttributesDialogArgs,
 ): Promise<boolean> {
   if (operationStartIsBlocked(mcpRequestId)) return false
   const sourcePane = pane ?? access.getFocusedPane()
@@ -53,21 +54,31 @@ async function showChangeAttributesDialog(
   let pressed
   try {
     // Paths and counts only: no entry is shown here, so no preview is read.
-    pressed = await readPressedRows(
-      sourcePaneRef,
-      ({ backendRows, expectedSequence }: PressedRows) =>
-        getDeleteSelection(listingId, includeHidden, backendRows, expectedSequence, 0),
-      { cursorFallback: true, mcpRequestId },
-    )
+    const read = ({ backendRows, expectedSequence }: PressedRows) =>
+      getDeleteSelection(listingId, includeHidden, backendRows, expectedSequence, 0)
+    pressed =
+      cursorPath === undefined
+        ? await readPressedRows(sourcePaneRef, read, { cursorFallback: true, mcpRequestId })
+        : await readCursorRow(sourcePaneRef, read, { mcpRequestId })
   } catch (error) {
     log.warn('openChangeAttributesDialog: reading the selection threw, bailing. error={error}', { error })
     return false
   }
   if (pressed.kind !== 'read' || pressed.value.paths.length === 0) return false
   const { paths, fileCount, folderCount } = pressed.value
+  if (cursorPath !== undefined && (paths.length !== 1 || paths[0] !== cursorPath)) {
+    // The row under the cursor isn't the item the press was about any more (a watcher moved it).
+    log.warn('openChangeAttributesDialog: the cursor row is no longer the item the press named, bailing')
+    return false
+  }
   dialogs.showChangeAttributes({
     sourcePaneSide: sourcePane,
-    read: overviewReadForPress(sourcePaneRef, sourceVolumeId, includeHidden),
+    read: overviewReadForPress(
+      sourcePaneRef,
+      sourceVolumeId,
+      includeHidden,
+      cursorPath === undefined ? 'press' : 'cursor',
+    ),
     sourcePaths: paths,
     sourceFolderPath,
     sourceVolumeId,

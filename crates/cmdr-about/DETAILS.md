@@ -419,7 +419,8 @@ the JSON is the cheapest nudge there is; the agent tool's description asks for i
   labels and found text, never a description; the verdict's prompt says the same, § The plan says why).
 - **Redacted**: each download source to `redact_for_egress` (a host, or a kind with no text).
 - **Dropped**: every raw `path` kept for navigating (an owner's app bundle, a digest child, a largest file, a Library
-  folder: the largest files' paths would map a folder's whole subtree), and the prominence.
+  folder: the largest files' paths would map a folder's whole subtree), the prominence, and identity's `mode` (the
+  card's Permissions line; a take has no use for it, so it stays home with no consent line to bump).
 - **A protected path** (`protected: Some`): identity, the owner claim (read from the path), and a folder's whole size
   stay; every other planned row answers `Unknown(Protected)`, and the removal row is derived from that trimmed card, so
   it can't carry the download host the row dropped. `contentsStayHome` names the reason; `unresolved` is the host's gate

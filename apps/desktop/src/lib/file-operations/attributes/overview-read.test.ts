@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   pressed: null as PressedRead<unknown> | null,
   rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 },
   options: null as PressOptions | null,
+  cursorReads: 0,
   getAttributesSummary: vi.fn(),
 }))
 
@@ -26,6 +27,11 @@ vi.mock('#lib/file-explorer/pane/listing/pressed-rows.js', () => ({
     mocks.options = options
     if (mocks.pressed) return mocks.pressed
     return { kind: 'read', value: await read(mocks.rows), onSelection: true }
+  },
+  readCursorRow: async (_pane: unknown, read: (rows: PressedRows) => Promise<unknown>, options: PressOptions) => {
+    mocks.options = options
+    mocks.cursorReads += 1
+    return { kind: 'read', value: await read({ ...mocks.rows, backendRows: [3] }), onSelection: false }
   },
 }))
 vi.mock('#lib/tauri-commands/index.js', () => ({ getAttributesSummary: mocks.getAttributesSummary }))
@@ -37,6 +43,7 @@ const pane = {} as PressedPane
 beforeEach(() => {
   mocks.pressed = null
   mocks.options = null
+  mocks.cursorReads = 0
   mocks.getAttributesSummary.mockReset()
 })
 
@@ -68,5 +75,14 @@ describe('overviewReadForPress', () => {
   it('answers nothing when there was nothing to act on (the cursor on ..)', async () => {
     mocks.pressed = { kind: 'none' }
     expect(await overviewReadForPress(pane, 'root', true)('req-1')).toEqual({ kind: 'nothing' })
+  })
+
+  it('reads the cursor row alone for a press about one item, whatever is selected', async () => {
+    mocks.getAttributesSummary.mockResolvedValue({ kind: 'read', overview: { onlyName: null } })
+
+    await overviewReadForPress(pane, 'root', false, 'cursor')('req-3')
+    expect(mocks.cursorReads).toBe(1)
+    expect(mocks.getAttributesSummary).toHaveBeenCalledWith('listing-1', false, [3], 17, 'root', 'req-3')
+    expect(mocks.options).toEqual({ announce: false })
   })
 })

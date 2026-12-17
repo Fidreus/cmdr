@@ -5,7 +5,12 @@
  */
 
 import { getAttributesSummary, type AttributesSummaryAnswer } from '#lib/tauri-commands/index.js'
-import { readPressedRows, type PressedPane } from '#lib/file-explorer/pane/listing/pressed-rows.js'
+import {
+  readCursorRow,
+  readPressedRows,
+  type PressedPane,
+  type PressedRows,
+} from '#lib/file-explorer/pane/listing/pressed-rows.js'
 
 /**
  * The read's answer: the overview or why there's none (`read` / `failed`), the pane's rows not
@@ -17,18 +22,30 @@ export type OverviewAnswer = AttributesSummaryAnswer | { kind: 'unsettled' } | {
 export type OverviewRead = (requestId: string) => Promise<OverviewAnswer>
 
 /**
- * The read for a press on `pane` (its selection, else its cursor row) on `volumeId`, through the
- * busy-folder-tolerant `readPressedRows`. The dialog words a refusal itself, so nothing is
- * announced.
+ * Which rows a press is about: `press`, the pane's selection, else its cursor row; `cursor`, the
+ * cursor row alone, whatever is selected (a press about one item, like the "Tell me about this"
+ * card's Permissions line).
  */
-export function overviewReadForPress(pane: PressedPane, volumeId: string, includeHidden: boolean): OverviewRead {
+export type PressScope = 'press' | 'cursor'
+
+/**
+ * The read for a press on `pane` on `volumeId`, through the busy-folder-tolerant
+ * `readPressedRows` (or `readCursorRow` for `scope: 'cursor'`). The dialog words a refusal
+ * itself, so nothing is announced.
+ */
+export function overviewReadForPress(
+  pane: PressedPane,
+  volumeId: string,
+  includeHidden: boolean,
+  scope: PressScope = 'press',
+): OverviewRead {
   return async (requestId) => {
-    const pressed = await readPressedRows(
-      pane,
-      ({ listingId, backendRows, expectedSequence }) =>
-        getAttributesSummary(listingId, includeHidden, backendRows, expectedSequence, volumeId, requestId),
-      { cursorFallback: true, announce: false },
-    )
+    const read = ({ listingId, backendRows, expectedSequence }: PressedRows) =>
+      getAttributesSummary(listingId, includeHidden, backendRows, expectedSequence, volumeId, requestId)
+    const pressed =
+      scope === 'cursor'
+        ? await readCursorRow(pane, read, { announce: false })
+        : await readPressedRows(pane, read, { cursorFallback: true, announce: false })
     switch (pressed.kind) {
       case 'read':
         return pressed.value

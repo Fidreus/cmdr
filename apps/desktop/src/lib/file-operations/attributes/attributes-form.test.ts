@@ -20,6 +20,8 @@ import {
   type AttributeChangeRequest,
   type AttributesForm,
   type ControlKey,
+  octalOfMode,
+  symbolicOfMode,
 } from './attributes-form'
 
 function overview(attributes: Partial<AttributesSummary> = {}): AttributesOverview {
@@ -315,5 +317,20 @@ describe('a change request off an event payload', () => {
     ]) {
       expect(parseChangeRequest(bad)).toBeUndefined()
     }
+  })
+})
+
+describe('one item’s mode as text (the "Tell me about this" Permissions line)', () => {
+  it.each([
+    [0o644, 'rw-r--r--', '644'],
+    [0o755, 'rwxr-xr-x', '755'],
+    [0o4755, 'rwsr-xr-x', '4755'],
+    [0o2640, 'rw-r-S---', '2640'],
+    [0o1777, 'rwxrwxrwt', '1777'],
+    [0o1776, 'rwxrwxrwT', '1776'],
+    [0o000, '---------', '000'],
+  ])('reads %o as %s, %s', (mode, symbolic, octal) => {
+    expect(symbolicOfMode(mode)).toBe(symbolic)
+    expect(octalOfMode(mode)).toBe(octal)
   })
 })

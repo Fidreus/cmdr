@@ -162,6 +162,7 @@ mod tests {
                 modified: Some(1_772_400_000),
                 hard_links: Some(1),
                 symlink_target: None,
+                mode: Some(0o644),
             })),
             real_type: Some(Fact::Pending),
             bundle: None,

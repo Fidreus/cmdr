@@ -174,6 +174,8 @@ export interface OpenChangeAttributesDialogArgs {
   mcpRequestId?: string
   initiator: Initiator
   guard?: boolean
+  /** As in `OpenDeleteDialogArgs`: the "Tell me about this" card's Permissions line. */
+  cursorPath?: string
 }
 
 /** Args for `ExplorerAPI.openNewFolderDialog` and `.openNewFileDialog`. */

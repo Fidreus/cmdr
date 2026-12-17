@@ -34,6 +34,8 @@ pub(crate) struct StatExtras {
     pub(crate) physical_size: Option<u64>,
     /// How many names point at the node. `None`: the OS doesn't count them.
     pub(crate) hard_links: Option<u64>,
+    /// The permission bits (`0o7777`). `None`: the OS keeps no mode (Windows).
+    pub(crate) mode: Option<u32>,
 }
 
 const _: fn() -> OsCaps = os_caps;

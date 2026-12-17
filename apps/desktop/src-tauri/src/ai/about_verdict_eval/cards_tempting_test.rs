@@ -325,6 +325,7 @@ fn symlink() -> EvalCard {
         modified: Some(NOW - 60 * DAY),
         hard_links: Some(1),
         symlink_target: Some(ItemText::new("/Users/jane/code/atlas/target/release/atlas")),
+        mode: None,
     })));
     card.settle_pending(cmdr_about::fact::UnknownWhy::NoRecord);
     EvalCard::new(

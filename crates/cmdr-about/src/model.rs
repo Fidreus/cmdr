@@ -367,6 +367,9 @@ impl ModelIdentity {
             modified,
             hard_links,
             symlink_target,
+            // The card's alone: a model's take has no use for it, and sending it would widen
+            // the egress line.
+            mode: _,
         } = identity;
         Self {
             name: name.clone(),

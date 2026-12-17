@@ -16,7 +16,7 @@ use cmdr_about::provenance::{Download, MAX_XATTR_BYTES, download_fact};
 use cmdr_about::text::ItemText;
 
 use super::StatExtras;
-use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, physical_size};
+use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, mode, physical_size};
 
 pub(crate) use apps::{app_with_id, installed_apps, receipts};
 pub(crate) use signature::signature;
@@ -48,6 +48,7 @@ pub(crate) fn stat_extras(metadata: &std::fs::Metadata) -> StatExtras {
         online_only: metadata.st_flags() & SF_DATALESS != 0,
         physical_size: physical_size(metadata),
         hard_links: hard_links(metadata),
+        mode: mode(metadata),
     }
 }
 

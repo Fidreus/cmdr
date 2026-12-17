@@ -25,7 +25,7 @@ use crate::platform::xdg_mime::{
 use crate::platform::xdg_user_dirs::UserDir;
 
 use super::StatExtras;
-use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, physical_size};
+use super::unix::{XattrSyscalls, download_with, errno, executable, hard_links, mode, physical_size};
 
 /// Where `home`'s standard folders are: where `user-dirs.dirs` puts them, under the
 /// desktop's own names (`~/Videók`), each named on the card as it is on disk.
@@ -65,6 +65,7 @@ pub(crate) fn stat_extras(metadata: &std::fs::Metadata) -> StatExtras {
         online_only: false,
         physical_size: physical_size(metadata),
         hard_links: hard_links(metadata),
+        mode: mode(metadata),
     }
 }
 

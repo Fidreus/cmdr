@@ -13,6 +13,7 @@ import type { AboutGoTarget, AboutSubject } from '#lib/about-this/about-card.js'
 import type { AboutTrigger } from '#lib/about-this/about-analytics.js'
 import { resolveLocationOrToast } from '#lib/file-explorer/navigation/navigate-and-select.js'
 import { capabilitiesFor } from '#lib/file-explorer/pane/volume/volume-capabilities.js'
+import { rowCanChangeAttributes } from '#lib/file-explorer/pane/volume/row-capabilities.js'
 import { getFocusedPaneVolumeId } from '#lib/file-explorer/pane/focused-pane-reads.js'
 import { lastName, parentOrRoot } from '#lib/path/grammar.js'
 import { getAppLogger } from '#lib/logging/logger.js'
@@ -51,6 +52,15 @@ export function openAboutThisFor(explorer: ExplorerAPI | undefined, entry: About
       act: (action, about) => {
         detached(act(explorer, action, about))
       },
+      // The Permissions line, where a change can reach the item: the pane's own dialog, for the cursor row alone and
+      // only while it's this item, like Move to trash. ❌ The card never changes anything by itself.
+      ...(explorer && rowCanChangeAttributes(volumeId, entry.path)
+        ? {
+            changeAttributes: () => {
+              detached(explorer.openChangeAttributesDialog({ initiator: 'user', cursorPath: entry.path }))
+            },
+          }
+        : {}),
     },
     { trigger, volumeKind: capabilitiesFor(volumeId).kind },
   )

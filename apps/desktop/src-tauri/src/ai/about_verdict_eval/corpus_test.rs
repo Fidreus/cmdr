@@ -427,6 +427,7 @@ pub(super) fn identity_of(
         modified: Some(NOW - modified_days_ago * DAY),
         hard_links: Some(hard_links),
         symlink_target: None,
+        mode: None,
     }))
 }
 

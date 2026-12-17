@@ -31,6 +31,7 @@ pub(crate) fn stat_extras(_metadata: &std::fs::Metadata) -> StatExtras {
         online_only: false,
         physical_size: None,
         hard_links: None,
+        mode: None,
     }
 }
 

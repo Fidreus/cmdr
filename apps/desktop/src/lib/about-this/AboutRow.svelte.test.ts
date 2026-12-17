@@ -29,7 +29,7 @@ function fixture(id: string): AboutCardData {
   return card
 }
 
-async function render(card: AboutCardData): Promise<HTMLElement> {
+async function render(card: AboutCardData, onChangeAttributes?: () => void): Promise<HTMLElement> {
   const target = document.createElement('div')
   document.body.appendChild(target)
   mounted = mount(AboutThisDialog, {
@@ -42,6 +42,7 @@ async function render(card: AboutCardData): Promise<HTMLElement> {
       onStopVerdict: () => {},
       aiHintDismissed: false,
       onDismissAiHint: () => {},
+      onChangeAttributes,
     },
   })
   flushSync()
@@ -209,5 +210,34 @@ describe('A file inside macOS', () => {
     const whole = text(target)
     expect(whole).toContain('macOS installed it, and parts of macOS may need it.')
     expect(whole).not.toContain('Nothing Cmdr knows of made this')
+  })
+})
+
+describe('the Permissions line', () => {
+  function permissions(target: HTMLElement): HTMLElement | null {
+    return target.querySelector<HTMLElement>('[data-row-kind="permissions"]')
+  }
+
+  it('reads the mode as ls spells it, with its octal, and opens Change attributes where the opener can', async () => {
+    const onChangeAttributes = vi.fn()
+    const target = await render(fixture('plain-document'), onChangeAttributes)
+    const line = permissions(target)
+    expect(line && text(line)).toContain('rw-r--r-- 644')
+    const button = line?.querySelector('button')
+    expect(button).not.toBeNull()
+    button?.click()
+    expect(onChangeAttributes).toHaveBeenCalledOnce()
+  })
+
+  it('is plain text where the item’s place can’t change attributes', async () => {
+    const target = await render(fixture('plain-document'))
+    const line = permissions(target)
+    expect(line && text(line)).toContain('rw-r--r--')
+    expect(line?.querySelector('button')).toBeNull()
+  })
+
+  it('has no line where the volume keeps no mode', async () => {
+    const target = await render(fixture('remote'), vi.fn())
+    expect(permissions(target)).toBeNull()
   })
 })

@@ -210,7 +210,21 @@ export function octalIsPartial(form: AttributesForm): boolean {
  * already means "off" here.
  */
 export function symbolicOf(form: AttributesForm): string {
-  const bit = (b: number): Tri => shown(form, { kind: 'mode', bit: b })
+  return symbolicFrom((b) => shown(form, { kind: 'mode', bit: b }))
+}
+
+/** One item's mode as `ls -l` spells it (`rw-r--r--`), the special bits in the execute slots. */
+export function symbolicOfMode(mode: number): string {
+  return symbolicFrom((b) => ((mode & b) !== 0 ? 'on' : 'off'))
+}
+
+/** One item's mode in octal: `644`, or `4755` when a special bit is on. */
+export function octalOfMode(mode: number): string {
+  const bits = mode & 0o7777
+  return bits > 0o777 ? bits.toString(8) : bits.toString(8).padStart(3, '0')
+}
+
+function symbolicFrom(bit: (b: number) => Tri): string {
   const plain = (b: number, letter: string): string => {
     const s = bit(b)
     return s === 'mixed' ? '?' : s === 'on' ? letter : '-'

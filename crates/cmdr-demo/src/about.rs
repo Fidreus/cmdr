@@ -307,6 +307,8 @@ fn identity_of(entry: &FileEntry) -> Identity {
         // The in-memory volume has one name per node.
         hard_links: None,
         symlink_target: None,
+        // The demo tree's modes are placeholders, and nothing there can change them.
+        mode: None,
     }
 }
 

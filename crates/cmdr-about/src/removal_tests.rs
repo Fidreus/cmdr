@@ -485,6 +485,7 @@ fn other_names_keep_the_content_reachable() {
         modified: None,
         hard_links: Some(3),
         symlink_target: None,
+        mode: Some(0o644),
     }))]);
     assert_eq!(all(&twin), [R::OtherNamesRemain { others: 2 }]);
 }

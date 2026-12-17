@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
     value: { paths: ['/d/a.txt', '/d/sub'], fileCount: 1, folderCount: 1 },
     onSelection: true,
   },
+  cursorRow: {
+    kind: 'read',
+    value: { paths: ['/d/a.txt'], fileCount: 1, folderCount: 0 },
+    onSelection: false,
+  },
+  overviewScopes: [] as string[],
 }))
 vi.mock('./operation-start-gate', () => ({
   operationStartIsBlocked: () => mocks.blocked,
@@ -28,9 +34,17 @@ vi.mock('./operation-start-gate', () => ({
 vi.mock('../volume/volume-capabilities', () => ({
   capabilitiesForPane: () => ({ hasBackendListing: mocks.hasBackendListing }),
 }))
-vi.mock('../listing/pressed-rows', () => ({ readPressedRows: () => Promise.resolve(mocks.pressed) }))
+vi.mock('../listing/pressed-rows', () => ({
+  readPressedRows: () => Promise.resolve(mocks.pressed),
+  readCursorRow: () => Promise.resolve(mocks.cursorRow),
+}))
 vi.mock('#lib/tauri-commands/index.js', () => ({ getDeleteSelection: vi.fn() }))
-vi.mock('#lib/file-operations/attributes/overview-read.js', () => ({ overviewReadForPress: () => 'the-read' }))
+vi.mock('#lib/file-operations/attributes/overview-read.js', () => ({
+  overviewReadForPress: (_pane: unknown, _volumeId: string, _hidden: boolean, scope = 'press') => {
+    mocks.overviewScopes.push(scope)
+    return 'the-read'
+  },
+}))
 
 import { openChangeAttributesDialog } from './change-attributes-opener'
 import type { PaneAccess } from '../pane-access'
@@ -54,6 +68,12 @@ beforeEach(() => {
   mocks.answers = []
   mocks.refusals = []
   mocks.hasBackendListing = true
+  mocks.overviewScopes = []
+  mocks.cursorRow = {
+    kind: 'read',
+    value: { paths: ['/d/a.txt'], fileCount: 1, folderCount: 0 },
+    onSelection: false,
+  }
 })
 
 describe('openChangeAttributesDialog', () => {
@@ -129,5 +149,25 @@ describe('openChangeAttributesDialog', () => {
     expect(dialogs.showAlert).not.toHaveBeenCalled()
     expect(mocks.refusals).toEqual(['source'])
     expect(mocks.answers).toEqual([{ requestId: 'req-2', opened: false }])
+  })
+
+  it('opens on the cursor row alone, whatever is selected, for a press about one item', async () => {
+    const { dialogs, access } = rig()
+
+    await openChangeAttributesDialog(access, dialogs as never, { ...BY_A_PERSON, cursorPath: '/d/a.txt' })
+
+    expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ sourcePaths: ['/d/a.txt'], fileCount: 1, folderCount: 0 }),
+    )
+    expect(mocks.overviewScopes).toEqual(['cursor'])
+  })
+
+  it('opens nothing once the cursor left the item the press named', async () => {
+    mocks.cursorRow = { kind: 'read', value: { paths: ['/d/b.txt'], fileCount: 1, folderCount: 0 }, onSelection: false }
+    const { dialogs, access } = rig()
+
+    await openChangeAttributesDialog(access, dialogs as never, { ...BY_A_PERSON, cursorPath: '/d/a.txt' })
+
+    expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
   })
 })

@@ -30,7 +30,11 @@ export interface AboutUsageContext {
 }
 
 /** What the person did to leave the card: a footer action, Enter on a row naming a place, or just a close. */
-export type AboutExit = { type: 'action'; action: AboutAction['type'] } | { type: 'goTo' } | { type: 'closed' }
+export type AboutExit =
+  | { type: 'action'; action: AboutAction['type'] }
+  | { type: 'goTo' }
+  | { type: 'changeAttributes' }
+  | { type: 'closed' }
 
 const TARGET_TOKENS: Record<AboutTarget, string> = {
   file: 'file',
@@ -78,7 +82,7 @@ export function aboutUsageProps(
   context: AboutUsageContext,
   exit: AboutExit,
 ): Record<string, string | boolean> {
-  const action = exit.type === 'action' ? exit.action : exit.type === 'goTo' ? 'goTo' : 'none'
+  const action = exit.type === 'action' ? exit.action : exit.type === 'closed' ? 'none' : exit.type
   return {
     trigger: context.trigger,
     target: card.plan === null ? 'unknown' : TARGET_TOKENS[card.plan.target],

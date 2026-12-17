@@ -278,6 +278,21 @@ async fn a_hard_linked_file_counts_its_other_name() {
     assert_eq!(identity.hard_links, Some(2));
 }
 
+/// The Permissions line's bits are `lstat`'s, the file type dropped; Windows keeps no mode.
+#[tokio::test]
+async fn a_local_file_carries_its_permission_bits() {
+    let dir = TestDir::new("about-mode");
+    let file = dir.as_ref().join("script.sh");
+    std::fs::write(&file, "#!/bin/sh").expect("write the fixture");
+    #[cfg(unix)]
+    std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o4750)).expect("set the mode");
+    let probed = probe(&crate::test_support::native_app_path(&file).wire(), None).expect("the fixture is there");
+    let Fact::Known(identity) = probed.identity else {
+        panic!("identity is known");
+    };
+    assert_eq!(identity.mode, cfg!(unix).then_some(0o4750));
+}
+
 #[test]
 fn a_missing_path_is_unavailable_not_a_card_of_unknowns() {
     let dir = TestDir::new("about-missing");

@@ -40,6 +40,7 @@ function explorer(cursorPath: string = PATH) {
     ),
     openItemUnderCursor: vi.fn(() => Promise.resolve()),
     openDeleteDialog: vi.fn(() => Promise.resolve()),
+    openChangeAttributesDialog: vi.fn(() => Promise.resolve()),
     navigate: vi.fn(),
     getFocusedPane: () => 'left' as const,
   }
@@ -127,5 +128,35 @@ describe('the card’s actions', () => {
         source: 'user',
       })
     })
+  })
+})
+
+describe('the Permissions line', () => {
+  beforeEach(() => {
+    opened.length = 0
+    vi.clearAllMocks()
+  })
+
+  function open(pane: ReturnType<typeof explorer>, path: string): AboutHooks | null {
+    openAboutThisFor(
+      pane as unknown as ExplorerAPI,
+      { path, filename: 'Tool.dmg', iconId: 'ext:dmg', isDirectory: false },
+      'palette',
+    )
+    return opened.at(-1)?.hooks ?? null
+  }
+
+  it('opens Change attributes on this item alone, the cursor row only while it’s still this item', async () => {
+    const pane = explorer()
+    const hooks = open(pane, PATH)
+    expect(hooks?.changeAttributes).toBeDefined()
+    hooks?.changeAttributes?.()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(pane.openChangeAttributesDialog).toHaveBeenCalledWith({ initiator: 'user', cursorPath: PATH })
+  })
+
+  it('offers nothing for an item inside an archive, which no change reaches', () => {
+    const hooks = open(explorer(), '/Users/test_user_1/Downloads/trip.zip/photo.jpg')
+    expect(hooks?.changeAttributes).toBeUndefined()
   })
 })
