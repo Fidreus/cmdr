@@ -89,6 +89,8 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 
+use cmdr_media_meta::PHOTO_HEAD_LEN;
+
 use crate::file_system::volume::manager::get_volume_manager;
 use crate::file_viewer::content_kind::{
     CLASSIFY_HEAD_LEN, ViewerContentKind, classify_viewer_content, looks_binary, media_mime,
@@ -578,11 +580,19 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
     std::fs::File::open(p)?.take(HEAD_LEN as u64).read_to_end(&mut head)?;
     let classify_head = &head[..head.len().min(CLASSIFY_HEAD_LEN)];
     match classify_viewer_content(classify_head, None) {
-        ViewerContentKind::Image => Ok(Content::Image(image_content(p, classify_head, ask.media.fields))),
+        ViewerContentKind::Image => {
+            let format = media_mime(classify_head, ViewerContentKind::Image).unwrap_or("application/octet-stream");
+            Ok(Content::Image(image_content(p, format, ask.media.fields)))
+        }
         ViewerContentKind::Pdf => Ok(Content::Pdf(pdf::read_pdf(p, size, &head, &ask.text, cancel)?)),
         // The classifier never answers `Markdown` (that's the viewer's own call, by
         // extension); either way the agent reads the file's text.
         ViewerContentKind::Text | ViewerContentKind::Markdown => {
+            // A photo the viewer doesn't render (a camera RAW, AVIF, JPEG XL) is still a
+            // photo: the EXIF reader's own sniff, by the bytes as above.
+            if let Some(format) = cmdr_media_meta::photo_mime(&head[..head.len().min(PHOTO_HEAD_LEN)]) {
+                return Ok(Content::Image(image_content(p, format, ask.media.fields)));
+            }
             let encoding = detect_from_head(&head);
             if looks_binary(&head, encoding) {
                 return Ok(Content::Binary {});
@@ -592,13 +602,28 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
     }
 }
 
-/// An image row: its header facts, and its EXIF cut to `fields` when the call named some.
-fn image_content(p: &Path, head: &[u8], fields: Option<ExifFields>) -> ImageContent {
-    let dims = read_image_dimensions(p);
-    let format = media_mime(head, ViewerContentKind::Image).unwrap_or("application/octet-stream");
-    let exif = exif::container_carries_exif(format)
-        .then(|| exif::read_exif(p))
+/// An image row of `format` (a MIME): its size, and its EXIF cut to `fields` when the
+/// call named some. The size is the EXIF reader's when it has one (a RAW's frame, never
+/// its IFD0 thumbnail), else the `image` crate's header read; a format the image-format
+/// table marks as stating only a thumbnail's size (SR2, MEF) gets none.
+fn image_content(p: &Path, format: &str, fields: Option<ExifFields>) -> ImageContent {
+    let photo = exif::container_carries_exif(format)
+        .then(|| exif::read_photo_facts(p))
         .flatten();
+    let states_size = p
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .and_then(cmdr_image_formats::image_format)
+        .is_none_or(|known| known.states_size);
+    let stated = photo.as_ref().and_then(|facts| {
+        let width = u32::try_from(facts.width?).ok()?;
+        let height = u32::try_from(facts.height?).ok()?;
+        Some((width, height))
+    });
+    let dims = states_size
+        .then(|| stated.or_else(|| read_image_dimensions(p)))
+        .flatten();
+    let exif = photo.as_ref().and_then(exif::exif_facts);
     ImageContent {
         format: format.to_string(),
         width: dims.map(|d| d.0),

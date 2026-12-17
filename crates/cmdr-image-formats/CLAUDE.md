@@ -14,6 +14,8 @@ does with each format. No dependencies, so every consumer can read it, `cmdr-abo
   thumbnail's size (SR2, MEF).
 - `cmdr-index`: `indexed` plus the family decide what the image index enriches and how a RAW pairs with its JPEG.
 - `cmdr-about`: every row claims `Image` in the Kind row.
+- The app's `inspect_file`: `states_size` drops a thumbnail's size from an image row. (Which bytes are a photo is
+  content, `cmdr_media_meta::photo_mime`, not this table.)
 - Each consumer has a test that walks the table, so a new row reaches all of them or fails.
 
 ## Must-knows

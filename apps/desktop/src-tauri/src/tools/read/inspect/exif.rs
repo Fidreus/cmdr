@@ -216,25 +216,35 @@ impl ExifFacts {
 
 // ── Reading and shaping ───────────────────────────────────────────────────────
 
-/// True when the classifier's MIME names a container that can carry EXIF. GIF and BMP
-/// carry none; skipping them here saves an open that could only say so. (The viewer's
-/// classifier names no AVIF, JPEG XL, or RAW other than TIFF-shaped ones, so those rows
-/// are `binary` and never reach here.)
+/// True when the row's MIME names a container that can carry EXIF: the viewer's
+/// classifier's, or `cmdr_media_meta::photo_mime`'s for a photo the viewer doesn't
+/// render (CR3, RAF, ORF, RW2, AVIF, JPEG XL). GIF, BMP, and SVG carry none; skipping
+/// them here saves an open that could only say so.
 pub(super) fn container_carries_exif(format: &str) -> bool {
     matches!(
         format,
-        "image/jpeg" | "image/tiff" | "image/heic" | "image/png" | "image/webp"
+        "image/jpeg"
+            | "image/tiff"
+            | "image/heic"
+            | "image/heif"
+            | "image/png"
+            | "image/webp"
+            | "image/avif"
+            | "image/jxl"
+            | "image/x-canon-cr3"
+            | "image/x-fuji-raf"
+            | "image/x-olympus-orf"
+            | "image/x-panasonic-rw2"
     )
 }
 
-/// The EXIF facts of the image at `p`, when its container carries a block that parses
-/// and says something. A separate open from the dimensions read, through a buffered
-/// seekable reader (HEIF boxes point across the file); the reader's walks read the
-/// metadata, never the pixels.
-pub(super) fn read_exif(p: &Path) -> Option<ExifFacts> {
+/// What the photo at `p` says about itself, when its container is one the reader
+/// knows. A separate open from the dimensions read, through a buffered seekable reader
+/// (HEIF boxes point across the file); the reader's walks read the metadata, never the
+/// pixels. [`exif_facts`] shapes the EXIF half; the row takes the size too.
+pub(super) fn read_photo_facts(p: &Path) -> Option<MediaFacts> {
     let mut reader = BufReader::new(File::open(p).ok()?);
-    let facts = cmdr_media_meta::read_photo(&mut reader).ok()?;
-    exif_facts(&facts)
+    cmdr_media_meta::read_photo(&mut reader).ok()
 }
 
 /// Shape what the reader found. Pure. `None` when none of the fields the model gets is

@@ -590,3 +590,7 @@ fn parse_date(ascii: &[u8]) -> Option<DateTime> {
     )
     .ok()
 }
+
+/// The container signatures above, asked before a read (`photo_mime`).
+#[path = "photo_sniff.rs"]
+pub(crate) mod sniff;

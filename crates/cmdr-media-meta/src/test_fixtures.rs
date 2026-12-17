@@ -226,6 +226,56 @@ pub fn exif_jpeg(fields: &[exif::Field]) -> Vec<u8> {
     ])
 }
 
+/// A minimal Fuji RAF: the fixed header pointing at a JPEG preview whose EXIF
+/// holds `fields`, and no directory (so no size).
+pub fn exif_raf(fields: &[exif::Field]) -> Vec<u8> {
+    let preview = exif_jpeg(fields);
+    let preview_at: u32 = 148;
+    let preview_len = u32::try_from(preview.len()).expect("a fixture's preview fits");
+    let mut header = b"FUJIFILMCCD-RAW 0201FF383501".to_vec();
+    header.resize(84, 0);
+    header.extend(preview_at.to_be_bytes());
+    header.extend(preview_len.to_be_bytes());
+    header.resize(preview_at as usize, 0);
+    concat(&[&header, &preview])
+}
+
+/// A minimal Canon CR3: `ftyp crx`, then `moov` holding Canon's `uuid` box with
+/// `CMT1` (IFD0: `ifd0`) and `CMT2` (the EXIF IFD's `exif_ifd`, which CR3 keeps
+/// in a TIFF of its own, so they're written as IFD0 tags of the same number).
+pub fn exif_cr3(ifd0: &[exif::Field], exif_ifd: &[exif::Field]) -> Vec<u8> {
+    const CANON_UUID: [u8; 16] = [
+        0x85, 0xC0, 0xB6, 0x87, 0x82, 0x0F, 0x11, 0xE0, 0x81, 0x11, 0xF4, 0xCE, 0x46, 0x2B, 0x6A, 0x48,
+    ];
+    let as_ifd0: Vec<exif::Field> = exif_ifd
+        .iter()
+        .map(|field| exif::Field {
+            tag: exif::Tag(exif::Context::Tiff, field.tag.number()),
+            ..field.clone()
+        })
+        .collect();
+    let canon = atom(
+        b"uuid",
+        &concat(&[
+            &CANON_UUID,
+            &atom(b"CMT1", &exif_tiff(ifd0)),
+            &atom(b"CMT2", &exif_tiff(&as_ifd0)),
+        ]),
+    );
+    concat(&[&ftyp(b"crx "), &atom(b"moov", &canon), &atom(b"mdat", &[0x55; 64])])
+}
+
+/// A minimal JPEG XL container: signature, `ftyp jxl `, a stored `Exif` box
+/// holding `fields`, and a token codestream.
+pub fn exif_jxl(fields: &[exif::Field]) -> Vec<u8> {
+    concat(&[
+        b"\0\0\0\x0cJXL \r\n\x87\n",
+        &atom(b"ftyp", b"jxl \0\0\0\0jxl "),
+        &atom(b"Exif", &concat(&[&0u32.to_be_bytes(), &exif_tiff(fields)])),
+        &atom(b"jxlc", &[0xFF, 0x0A, 0x55, 0x55]),
+    ])
+}
+
 // ── Tagged audio, written by lofty ────────────────────────────────────────────
 
 /// Three silent MPEG-1 Layer III frames (128 kbps, 44.1 kHz): enough for lofty

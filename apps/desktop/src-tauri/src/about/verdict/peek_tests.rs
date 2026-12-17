@@ -87,6 +87,22 @@ async fn a_photos_location_never_reaches_the_prompt() {
     }
 }
 
+/// A loose camera RAW the viewer doesn't render (a Canon CR3) shows its camera
+/// details, as a JPEG does: the look reads through `inspect_file`'s photo sniff.
+#[tokio::test]
+async fn a_loose_cr3_shows_its_camera_details() {
+    let dir = TestDir::new("about-peek-cr3");
+    let raw = dir.as_ref().join("IMG_0001.CR3");
+    let ifd0 = [ascii(Tag::Make, "Canon"), ascii(Tag::Model, "Canon EOS R6")];
+    let exif_ifd = [ascii(Tag::DateTimeOriginal, "2026:08:29 18:42:07")];
+    std::fs::write(&raw, cmdr_media_meta::test_fixtures::exif_cr3(&ifd0, &exif_ifd)).expect("write the RAW");
+
+    let (contents, peek) = look(&path_of(&raw), inspect_reader(), BUDGET).await;
+    assert_eq!(contents, VerdictContents::CameraDetails);
+    let json = serde_json::to_string(&peek).expect("serializes");
+    assert!(json.contains("Canon EOS R6") && json.contains("2026:08:29"), "{json}");
+}
+
 /// A text file gives its first lines only: at most 40, at most 2,000 characters, and
 /// says more follows.
 #[tokio::test]

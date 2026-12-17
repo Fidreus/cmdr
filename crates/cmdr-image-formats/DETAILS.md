@@ -21,7 +21,8 @@ to four places. Now a format is one row, and what a consumer can do with it is a
   photo in `media_kind` and `is_media_name`, and nothing else does
   (`a_picture_reads_as_a_photo_exactly_when_the_format_table_says_its_exif_is_read`).
 - **`states_size`**: the size the file states is the photo's. False for SR2 and MEF, which state only a thumbnail's
-  (`crates/cmdr-media-meta/DETAILS.md` § The readers has the measurement). `read_media` drops their size.
+  (`crates/cmdr-media-meta/DETAILS.md` § The readers has the measurement). `read_media` and `inspect_file`'s image row
+  drop their size.
 - **`indexed`**: the image index enriches the format (`cmdr-index`'s `predicate.rs`). The family (`Picture` or
   `CameraRaw`) decides how it pairs: a RAW beside a same-stem JPEG defers to the JPEG.
 - **No capability (`ico`, `psd`)**: a picture About claims, which nothing reads.

@@ -1405,6 +1405,7 @@ dependencies = [
  "cmdr-fsevent-stream",
  "cmdr-git",
  "cmdr-http",
+ "cmdr-image-formats",
  "cmdr-index",
  "cmdr-listing",
  "cmdr-local",

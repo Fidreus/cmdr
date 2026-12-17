@@ -290,6 +290,60 @@ fn a_jpeg_with_an_exif_block_carries_it_and_the_row_is_text_only() {
     assert!(json["content"].get("width").is_none(), "no SOF, no dimensions, no key");
 }
 
+/// A loose photo in a container the viewer doesn't render (Canon CR3, Fuji RAF, JPEG
+/// XL, AVIF, Olympus ORF) is an image row with its EXIF, read by the same reader as
+/// Multi-Rename's. Regression: each was a `binary` row with no EXIF (#2054's follow-up).
+#[test]
+fn a_loose_raw_jpeg_xl_or_avif_is_an_image_row_with_its_exif() {
+    use cmdr_media_meta::test_fixtures::{exif_cr3, exif_jxl, exif_raf, exif_tiff, ftyp};
+    let dir = TestDir::new("inspect_exif_new_containers");
+    let shot = [
+        ascii(Tag::Make, "Test Maker"),
+        ascii(Tag::Model, "Test Camera"),
+        ascii(Tag::DateTimeOriginal, "2026:11:28 14:30:12"),
+    ];
+    let mut orf = exif_tiff(&shot);
+    orf[2..4].copy_from_slice(b"OR");
+    for (name, bytes, format) in [
+        ("shot.cr3", exif_cr3(&shot[..2], &shot[2..]), "image/x-canon-cr3"),
+        ("shot.raf", exif_raf(&shot), "image/x-fuji-raf"),
+        ("shot.jxl", exif_jxl(&shot), "image/jxl"),
+        ("shot.orf", orf, "image/x-olympus-orf"),
+    ] {
+        let row = inspect(&write_bytes(&dir, name, &bytes));
+        let image = image_of(&row);
+        assert_eq!(image.format, format, "{name}");
+        let facts = image
+            .exif
+            .as_ref()
+            .unwrap_or_else(|| panic!("no EXIF read from {name}"));
+        assert_eq!(facts.camera_model.as_deref(), Some("Test Camera"), "{name}");
+        assert_eq!(facts.date_taken.as_deref(), Some("2026:11:28 14:30:12"), "{name}");
+    }
+    // An AVIF with no EXIF item is still a picture, described without the key.
+    let avif = inspect(&write_bytes(&dir, "plain.avif", &ftyp(b"avif")));
+    assert_eq!(image_of(&avif).format, "image/avif");
+    assert_eq!(image_of(&avif).exif, None);
+}
+
+/// The bytes decide, as for every row: an MP4 (`ftyp isom`) is no picture, whatever
+/// its name, and a text file named `.cr3` is text.
+#[test]
+fn a_movie_or_text_behind_a_photo_name_is_not_an_image_row() {
+    use cmdr_media_meta::test_fixtures::ftyp;
+    let dir = TestDir::new("inspect_exif_not_a_photo");
+    let movie = inspect(&write_bytes(&dir, "clip.avif", &ftyp(b"isom")));
+    assert!(
+        matches!(&movie, FileRow::Ok(file) if matches!(file.content, Content::Binary {})),
+        "{movie:?}"
+    );
+    let text = inspect(&write_bytes(&dir, "notes.cr3", b"plain words, no picture\n"));
+    assert!(
+        matches!(&text, FileRow::Ok(file) if matches!(file.content, Content::Text(_))),
+        "{text:?}"
+    );
+}
+
 #[test]
 fn a_jpeg_without_an_exif_block_has_no_exif_key() {
     let dir = TestDir::new("inspect_exif_jpeg_none");

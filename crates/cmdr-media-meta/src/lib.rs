@@ -37,6 +37,8 @@ mod isobmff_test;
 #[cfg(test)]
 mod name_date_test;
 #[cfg(test)]
+mod photo_sniff_test;
+#[cfg(test)]
 mod photo_test;
 #[cfg(test)]
 mod read_test;
@@ -52,6 +54,7 @@ mod types_test;
 
 pub use name_date::{NameDate, date_in_name};
 pub use photo::read_photo;
+pub use photo::sniff::{PHOTO_HEAD_LEN, photo_mime};
 pub use read::{MediaKind, media_kind, read_media, read_media_from};
 pub use source::{BlockReader, ByteSource, MAX_FETCHED_BYTES_PER_FILE, VolumeByteSource};
 pub use types::{

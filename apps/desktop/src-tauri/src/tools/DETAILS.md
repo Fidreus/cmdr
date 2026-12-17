@@ -894,9 +894,13 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   it is absent); `gps` needs BOTH coordinates (three rationals each, signed by the `Ref`, a zero denominator or an
   out-of-range value drops it), six decimals so the JSON carries no float noise. No block, a block that doesn't parse,
   and a block with none of these fields are all "no `exif` key", never an error row; so is a block `fields` cut to
-  nothing. Inside an archive the same branch runs on the extracted temp, so a photo in a zip carries its EXIF too. The
-  viewer's classifier names no AVIF, JPEG XL, CR3, or RAF, so such a loose file is a `binary` row (a follow-up); inside
-  an archive, `photoDates` dates them by name and content.
+  nothing. Inside an archive the same branch runs on the extracted temp, so a photo in a zip carries its EXIF too. A
+  photo the viewer doesn't render (CR3, RAF, ORF, RW2, AVIF, JPEG XL) is still an image row: when the viewer's
+  classifier says text, `cmdr_media_meta::photo_mime` (the EXIF reader's own signatures) names its container by the
+  bytes, and the row's `format` is that MIME (`image/x-canon-cr3`, `image/avif`, …). The row's size is the reader's
+  (a RAW's frame or directory size, never its IFD0 thumbnail), else the `image` crate's header read; a format
+  `cmdr-image-formats` marks `states_size: false` (SR2, MEF) gets none. About's look inside reads the same row, so a
+  loose CR3 shows its camera details there too.
 - **Text vs binary**: `content_kind::looks_binary(head, encoding)`, the seam the viewer doesn't need (it leaves the
   warning to the FE's extension list). UTF-16 is never binary; a NUL or a control-byte share over 5% is.
 - **Encoding**: `encoding::detect_from_head` → `FileEncoding::label()` is the string the row carries. Never
