@@ -269,6 +269,41 @@ pub(super) fn record_volume_leaf(
     );
 }
 
+/// Record one Change attributes row: the item at `path` on `volume_id` (its REAL id), what
+/// it wore before the write, and what the write LEFT. Called right after each write, so
+/// `seq` is write order, which the undo's `seq DESC` stream relies on to restore folders in
+/// an access-safe order (`attributes/DETAILS.md` § "Access order").
+pub(super) fn record_attributes_change(
+    scope: &OpScope,
+    entry_type: EntryType,
+    volume_id: &str,
+    path: &AppPath,
+    change: cmdr_fs::metadata::AttributesChange,
+) {
+    let (source_dir, source_name) = journal_split_app(path);
+    journal_record_items(
+        scope,
+        vec![JournalItem {
+            seq: 0,
+            entry_type,
+            row_role: RowRole::RollbackUnit,
+            source_volume_id: volume_id.to_string(),
+            source_dir,
+            source_name,
+            dest_volume_id: None,
+            dest_dir: None,
+            dest_name: None,
+            size: None,
+            mtime: None,
+            outcome: ItemOutcome::Done,
+            overwrote: false,
+            dest_identity: None,
+            tags: None,
+            attributes: Some(change),
+        }],
+    );
+}
+
 /// Record the per-file `rollback_unit` rows a volume copy / cross-volume move
 /// landed for ONE top-level source. A FILE source records one leaf (`created_files`
 /// empty, `dest_root` = the landed dest path, `file_size` known). A DIRECTORY

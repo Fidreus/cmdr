@@ -58,8 +58,9 @@ pub(super) async fn write_attributes(
 }
 
 /// Tell the panes showing `path`'s folder that it changed in place, so they re-read its row
-/// (a mode or flag change moves no size, and often no date).
-async fn notify_modified(volume: &dyn Volume, volume_id: &str, path: &AppPath) {
+/// (a mode or flag change moves no size, and often no date). The forward Change attributes
+/// walk tells them the same way.
+pub(crate) async fn notify_modified(volume: &dyn Volume, volume_id: &str, path: &AppPath) {
     if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
         volume
             .notify_mutation(volume_id, parent, MutationEvent::Modified(name.wire().into_owned()))

@@ -174,8 +174,10 @@ The full top-level inventory is here:
   interleavings (Shuttle)"), `human_wait.rs` (how long a person, or a volume that left, has kept the operation waiting),
   `metadata_losses.rs` (per-class counts of the metadata a destination couldn't keep, for the completion's note:
   `src/transfer/volume/DETAILS.md` § "Copies keep the source's metadata"), `mount_boundary.rs` (where a delete's walk
-  stops: `src/delete/DETAILS.md` § "A mount is a wall"), `home_folder.rs` (the home folder no delete, trash, move, or
-  rename touches: `src/delete/DETAILS.md` § "The home folder stays"), `archive_edit/` (the zip-edit driver).
+  stops: `src/delete/DETAILS.md` § "A mount is a wall"; a Change attributes walk steps around one instead),
+  `home_folder.rs` (the home folder no delete, trash, move, or rename touches: `src/delete/DETAILS.md` § "The home
+  folder stays"), `archive_edit/` (the zip-edit driver), `attributes/` (Change attributes, the recursive mode, flags,
+  and DOS change: `src/attributes/DETAILS.md`).
 - The in-flight ledgers and what reverses them: `ledger.rs` (`CopyTransaction` and `WrittenFile`, the vocabulary of what
   an operation currently has at the destination, plus the `Drop` panic net) and `reversal.rs` (the policy over it: the
   recheck before each destructive act, and `ReversalTally`), plus `unblocked_removal.rs` (the one removal every reversal
@@ -1509,12 +1511,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 100 root promises, 61 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 102 root promises, 62 `Operations` methods, one public module (`host`), and
 25 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (100), by who needs them:
+Root promises (102), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1541,6 +1543,10 @@ Root promises (100), by who needs them:
   `SyncStarted` (the run's id and its parts' ids, for an undo of the whole run). One run is one managed operation over
   two folders, which no existing start can be: several starts would be several queue rows, pauses, and cancels, and
   couldn't order deletes before copies or re-check each item right before it acts (§ "Synchronize").
+- **Changing attributes** (2): what `start_change_attributes` takes, `AttributesConfig` and `AttributesInside` (which
+  items inside the selected folders the change reaches). One recursive, journaled operation with its own scan and
+  access-ordered write (`src/attributes/DETAILS.md`); the per-bit change itself is `cmdr_fs::metadata::AttributeChange`,
+  so it costs no promise here.
 - **Engine-free helpers the IPC edge asks** (9): `trash_routing_for_selection` and its `TrashRoutingAnswer` (F8's
   trash-or-delete question), `trash_dir_for_path`, `move_to_trash_sync` (the bare, unjournaled trash move, for the
   open-with reaper's changed copies, which no undo should list; a second objc trash call app-side would fork the refusal
@@ -1568,7 +1574,7 @@ Root promises (100), by who needs them:
   is generated from them, so none can go private without the frontend losing a type.
 - **`host`** (1): the public module below.
 
-`Operations` methods (61), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (62), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1577,8 +1583,8 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `move_files_start`, `delete_files_start`, `trash_files_start`, `start_volume_copy`,
   `start_volume_move`, `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`,
-  `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash command in
-  `commands/rename.rs`).
+  `start_change_attributes`, `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash
+  command in `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.

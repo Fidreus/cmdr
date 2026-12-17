@@ -293,6 +293,7 @@ pub(crate) fn delete_files_with_progress_inner(
         durability_unconfirmed: None,
         locked_kept: None,
         already_gone: None,
+        attribute_skips: None,
     });
 
     Ok(())

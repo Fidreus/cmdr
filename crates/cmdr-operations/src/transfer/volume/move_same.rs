@@ -911,6 +911,7 @@ pub async fn move_within_same_volume_with_progress(
                 durability_unconfirmed: None,
                 locked_kept: None,
                 already_gone: None,
+                attribute_skips: None,
             });
             Ok(())
         }

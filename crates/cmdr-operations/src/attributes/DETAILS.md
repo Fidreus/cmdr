@@ -1,0 +1,117 @@
+# Change attributes: details
+
+Must-knows: `CLAUDE.md` here. The vocabulary and the backends' write contract: `crates/cmdr-fs/DETAILS.md` § "Changing
+attributes". The journal kind and its undo: `crates/cmdr-operation-log/DETAILS.md` § "An attributes change restores the
+exact prior state".
+
+## The start
+
+`start_change_attributes(events, volume_id, sources, AttributesConfig, initiator)` is `async` and answers a `Result`,
+like `start_sync`: it refuses before anything is queued, with the typed error the frontend words.
+
+- An unregistered volume: `unregistered_volume_error`, as every start.
+- A path a route serves (a zip, a repo's `.git`, a restic snapshot):
+  `AttributesUnavailable { reason: NotSupportedHere }`.
+- Any source whose `Volume::attribute_model_at` answers `Unavailable(reason)`: `AttributesUnavailable` with that reason.
+  The dialog never offers such an item; an MCP call or a race can still ask.
+
+Each source keeps the model it was asked with; the change is `restricted_to` it per item, so a class the filesystem
+doesn't keep never reaches the write. Sources go through `wire_paths::distinct_sources` first. Then the op is
+`spawn_managed` on the volume's lane, `RollbackSupport::AttributeChange`, and its deferred body opens the journal under
+the REAL volume id (`OpKind::Attributes`), scans, writes, emits one terminal event, finalizes, and settles.
+
+**Decision/Why: no engine refusal for `/` or the home folder.** A recursive change there is a footgun, but unlike a
+delete it's reversible (History undoes it exactly), so the engine runs it; the dialog warns. The delete's
+`home_folder.rs` wall stays the delete's.
+
+## The walk
+
+Two phases, both reading through the volume.
+
+**Scanning** (`scan.rs`): each source is read with `read_attributes` (one round trip: kind, identity, link-aware), a
+link counted and dropped. With `inside`, every folder is listed breadth first (`authoritative_listing` first, as the
+delete's scan does), building a tree of `Node`s held in memory. Per folder: `attribute_model_at` (a folder on a
+filesystem where nothing can change is `Listing::Unavailable`, counted once when the walk reaches it, never entered),
+each row's kind by `EntryKind::of` (and `entry_kind` where listings hide links), a `..` row stops the op, a link is
+counted, and a child folder that is a mount point (`mount_boundary::is_a_volume_mount_point`, for a volume with a local
+path) is counted `OtherDrive` and never entered. A refused listing (no access) is `Listing::Refused`: the write phase
+may list it again.
+
+**Why not the delete's scan**: `delete/volume_scan.rs` refuses the whole op at a mount and emits a flat deepest-first
+list, both wrong here (a mount is a per-folder skip, and the access order needs the tree and a late listing). The walk
+reuses its pieces instead: `listed_path`, `EntryKind::of`, `entry_kind`, `authoritative_listing`, the mount check.
+
+**Bounds**: the tree is in memory, one `Node` per item (a path plus a few words), the same bound the volume delete
+accepts for its entry list. The walk is iterative (a `Vec` of steps), so depth costs no stack (#1541's lesson).
+
+**No scan watchdog**: the watchdog belongs to previews, which have a detached walk to bound. This scan runs inside the
+operation, like the volume delete's own scan; a wedged backend is bounded by the backend's own timeouts, and Cancel
+reaches it at the next folder.
+
+## Access order
+
+The write phase (`walk.rs`) goes depth first. A target folder is read when the walk reaches it: when its owner lacks `r`
+or `x` (`OWNER_ENTERS`), it's written FIRST and then, if the scan couldn't list it, listed now (its contents raise the
+totals, which `RaisedTotals` carries); otherwise it's written after its contents (a `Leave` step, re-read right before
+its write). A folder still closed after its own change counts `Unreadable` once.
+
+**Why the owner's bits, and a pre-write read**: a fixed post-order strands nothing on a revoke (`u-rwx`), but can't
+reach inside a `000` tree being opened (`u+rwx`): the scan can't list it. Deciding per folder from what it IS (can its
+owner enter it now?) covers both, and a `r`↔`x` swap too, with no separate "grants" or "revokes" arithmetic. A process
+that isn't the owner (root, a group member) may enter anyway; the order is then merely unneeded, never wrong.
+
+**Why the undo needs nothing of its own**: each row is journaled right after its write, so `seq` is write order, and the
+rollback streams rows `seq DESC`: a revoked folder gets its access back before its contents, a granted one loses it
+after them. Pinned by `walk_order_tests.rs` against `TestVolume::access_checked`, which enforces folder access the way a
+POSIX kernel does for a non-root owner.
+
+## Per item
+
+`read_attributes` → still the item the scan listed (same kind, and the same node where both the listing and the read
+name one; a link now is `Link`, anything else `Vanished`) → `change.restricted_to(model).target(current)` → an item
+already right, or a node this op already wrote (a hard link's other name, by `identity`), counts done with no row →
+`write_attributes` (the target carries the read's identity, so the volume refuses a node swapped in since) → journal
+`before` = the read, `after` = what the write RESULTED in → `notify_modified` on its folder. A result that differs from
+the target is journaled AND counted `NotFullyApplied`; a refusal with `resulted: Some` is journaled, then counted.
+
+**Accepted TOCTOU**: a concurrent change to an item between its read and its write is overwritten. The identity check
+and the backends' no-follow writes close the dangerous part (a link or another node swapped in under the name).
+
+A target folder skipped at its read (gone, swapped, unreachable) takes what the scan listed under it with it, counted
+with the same reason: those items aren't that folder's any more.
+
+## Skips
+
+`AttributeSkips` on `WriteCompleteEvent` (`None` when nothing was skipped), counted in `skips.rs` from the `VolumeError`
+variant and the errno's `OsErrorClass`, ❌ never a message:
+
+- `NotFound` → `vanished`; `ReadOnly` → `read_only_volume`; `NotSupported` → `unavailable`.
+- `PermissionDenied`: `locked` when the item wears a lock the change kept on (Locked, append-only) or a system lock;
+  else `EPERM` (`NotPermitted`) → `not_owner`, and `EACCES` or no errno (SFTP's one status) → `no_access`.
+- A transport fault (`VolumeError::transport_fault`) fails the op: the volume left, and a skip per item left would read
+  as thousands of refusals. `Cancelled` stops it.
+- Anything else → `other` (a bucket the plan didn't name: an unclassified refusal still needs a home).
+
+`files_processed` counts every target item handled (folders included), `files_skipped` those left as they were
+(`not_fully_applied` changed, so it isn't one). `link`, `other_drive`, `unreadable`, and `unavailable` count what the
+walk never reached, so they aren't in the totals. Analytics (`attributes_changed`) reports which skip kinds occurred.
+
+## Progress
+
+`Scanning` frames count items found and folders listed; `ChangingAttributes` frames count items done of items found,
+bytes zero both ways (the frontend hides the byte row, and `eta.rs` falls back to the files axis). Both go through
+`emit_progress_via_sink`, so rates, ETA, and raised totals come for free. Pause parks and Cancel lands at every item and
+every folder the scan lists (`stop_or_park_async`).
+
+## Known limits
+
+- An SMB DFS link inside a folder isn't a wall yet: nothing in a listing tells it apart (the SMB backend's attributes
+  work owns it).
+- A backend whose listing names no node (SMB, SFTP) can't tell a swap between the scan and the read; the read's identity
+  still guards the write.
+
+## Tests
+
+`walk_tests.rs` (reach, skips, journal rows, swaps, links), `walk_order_tests.rs` (access order and its undo),
+`start_tests.rs` (refusals, cancel, pause), `skips_tests.rs`, `local_tests.rs` (the real disk; macOS: a Locked file
+chmodded and still Locked), and `real_image.rs` (the mount wall on a real APFS image, `pnpm check disk-images`).

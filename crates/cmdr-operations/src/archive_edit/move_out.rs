@@ -268,6 +268,7 @@ impl crate::Operations {
                             durability_unconfirmed: unconfirmed,
                             locked_kept: None,
                             already_gone: None,
+                            attribute_skips: None,
                         }),
                         Some(err) => {
                             events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err))
@@ -333,6 +334,7 @@ impl crate::Operations {
                             durability_unconfirmed: None,
                             locked_kept: None,
                             already_gone: None,
+                            attribute_skips: None,
                         }),
                         // The durable prefix moved out, but a later source failed to
                         // extract — surface the failure. A retry moves the rest (it

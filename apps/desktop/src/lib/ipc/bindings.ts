@@ -1581,6 +1581,13 @@ export const commands = {
        *  can't tell read-only from no permission says `Unexplained`.
        */
       | { type: 'destination_not_writable'; path: string; reason: UnwritableReason }
+      /**
+       *  A Change attributes start named an item where nothing can change
+       *  (`Volume::attribute_model_at` said `Unavailable`): FAT, an OS-mounted share,
+       *  a read-only volume, a backend that keeps no attributes, an archive.
+       *  Refused before anything is read or written. `path` is that item.
+       */
+      | { type: 'attributes_unavailable'; path: string; reason: AttributesUnavailable }
       // File is locked (macOS immutable flag, "Operation not permitted" on delete).
       | { type: 'file_locked'; path: string }
       // Volume doesn't support trash (network mounts, FAT, etc.).
@@ -8994,6 +9001,77 @@ export type AttachmentRef = {
   path: string
   kind: AttachmentKindView
 }
+
+/**
+ *  What a Change attributes operation left as it was, per typed reason, for the
+ *  done state to word ("You don't own 3 of these"). Typed counts, never a
+ *  sentence. Each count is ITEMS, except [`Self::other_drive`],
+ *  [`Self::unreadable`], and [`Self::unavailable`], which count the FOLDERS the
+ *  walk didn't enter (what's inside them was never listed).
+ *  `crates/cmdr-operations/src/attributes/DETAILS.md` § "Skips".
+ */
+export type AttributeSkips = {
+  // Items someone else owns (`EPERM` on an item wearing no lock).
+  notOwner: number
+  /**
+   *  Items whose own permissions or folder refused access (`EACCES`, or a
+   *  backend's refusal with no errno).
+   */
+  noAccess: number
+  /**
+   *  Items wearing a lock the change didn't clear (Locked, append-only), or a
+   *  system lock only an administrator clears.
+   */
+  locked: number
+  // Items on a volume that refused the write as read-only.
+  readOnlyVolume: number
+  // Links, never followed and never changed.
+  link: number
+  // Folders where another drive is mounted: never entered.
+  otherDrive: number
+  /**
+   *  Folders the walk couldn't list, even after their own change: what's
+   *  inside them stayed as it was.
+   */
+  unreadable: number
+  // Items gone, or replaced by another item, between the scan and their write.
+  vanished: number
+  /**
+   *  Items changed, but not exactly as asked: the filesystem kept some bits
+   *  (a kernel drops setgid on a group the owner isn't in). Their change is
+   *  journaled and undoable like any other.
+   */
+  notFullyApplied: number
+  /**
+   *  Folders on a filesystem where nothing can change (a FAT stick inside the
+   *  selection), or items the volume answered it doesn't support.
+   */
+  unavailable: number
+  // Items the volume refused for a reason none of the above names.
+  other: number
+}
+
+/**
+ *  Why a path offers no attribute change. Typed, so the frontend words each; it crosses IPC
+ *  inside an operation's refusal.
+ */
+export type AttributesUnavailable =
+  // The filesystem keeps no permissions (FAT, exFAT): its driver fakes one mode for all.
+  | 'noPermissionsOnThisFilesystem'
+  /**
+   *  A share reached through the OS's own mount (smbfs): connecting to it directly offers
+   *  what the server keeps.
+   */
+  | 'throughOsMount'
+  /**
+   *  The volume is mounted read-only (a disk image, the sealed system volume, NTFS on
+   *  macOS).
+   */
+  | 'readOnlyVolume'
+  // A filesystem type Cmdr doesn't know how attributes behave on.
+  | 'unknownFilesystem'
+  // This backend keeps nothing a person can change (WebDAV, S3, a phone, an archive).
+  | 'notSupportedHere'
 
 // Authentication mode detected for a host.
 export type AuthMode =
@@ -30305,6 +30383,12 @@ export type WriteCompleteEvent = {
    *  the ordinary case, means every item was there. See [`AlreadyGone`].
    */
   alreadyGone?: AlreadyGone | null
+  /**
+   *  What a Change attributes operation couldn't change, counted per typed reason.
+   *  `None`, the ordinary case and every other operation's, means it skipped
+   *  nothing. See [`AttributeSkips`].
+   */
+  attributeSkips?: AttributeSkips | null
 }
 
 // Conflict event payload (emitted when Stop mode encounters a conflict).
@@ -30763,6 +30847,13 @@ export type WriteOperationError =
    *  can't tell read-only from no permission says `Unexplained`.
    */
   | { type: 'destination_not_writable'; path: string; reason: UnwritableReason }
+  /**
+   *  A Change attributes start named an item where nothing can change
+   *  (`Volume::attribute_model_at` said `Unavailable`): FAT, an OS-mounted share,
+   *  a read-only volume, a backend that keeps no attributes, an archive.
+   *  Refused before anything is read or written. `path` is that item.
+   */
+  | { type: 'attributes_unavailable'; path: string; reason: AttributesUnavailable }
   // File is locked (macOS immutable flag, "Operation not permitted" on delete).
   | { type: 'file_locked'; path: string }
   // Volume doesn't support trash (network mounts, FAT, etc.).

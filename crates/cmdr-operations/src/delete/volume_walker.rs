@@ -714,6 +714,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
         durability_unconfirmed: None,
         locked_kept: None,
         already_gone: None,
+        attribute_skips: None,
     });
 
     Ok(())

@@ -10,6 +10,7 @@
 
 import type {
   ArchiveNameRefusal,
+  AttributesUnavailable,
   FilesystemKind,
   HomeFolderAction,
   HomeFolderRelation,
@@ -288,6 +289,8 @@ export type WriteOperationError =
   | { type: 'move_not_confirmed'; path: string; errno: number | null; volumeName: string | null }
   | { type: 'read_only_device'; path: string; deviceName: string | null; side: ReadOnlySide }
   | { type: 'destination_not_writable'; path: string; reason: UnwritableReason }
+  // A Change attributes start named an item where nothing can change; `reason` says why.
+  | { type: 'attributes_unavailable'; path: string; reason: AttributesUnavailable }
   | { type: 'file_locked'; path: string }
   | { type: 'trash_not_supported'; path: string }
   | { type: 'connection_interrupted'; path: string }

@@ -720,6 +720,7 @@ pub(crate) fn copy_files_with_progress_inner(
                 durability_unconfirmed,
                 locked_kept: None,
                 already_gone: None,
+                attribute_skips: None,
             });
             Ok(())
         }

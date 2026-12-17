@@ -728,6 +728,7 @@ pub async fn move_volumes_with_progress(
                 durability_unconfirmed: None,
                 locked_kept: locked.kept(),
                 already_gone: None,
+                attribute_skips: None,
             });
             Ok(())
         }

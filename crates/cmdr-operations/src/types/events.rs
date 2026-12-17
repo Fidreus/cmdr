@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
-    ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers, TransferActivity,
-    TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    AttributeSkips, ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers,
+    TransferActivity, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -197,6 +197,11 @@ pub struct WriteCompleteEvent {
     /// the ordinary case, means every item was there. See [`AlreadyGone`].
     #[serde(default)]
     pub already_gone: Option<AlreadyGone>,
+    /// What a Change attributes operation couldn't change, counted per typed reason.
+    /// `None`, the ordinary case and every other operation's, means it skipped
+    /// nothing. See [`AttributeSkips`].
+    #[serde(default)]
+    pub attribute_skips: Option<AttributeSkips>,
 }
 
 impl WriteCompleteEvent {
@@ -217,6 +222,7 @@ impl WriteCompleteEvent {
             durability_unconfirmed: None,
             locked_kept: None,
             already_gone: None,
+            attribute_skips: None,
         }
     }
 }

@@ -95,6 +95,7 @@ fn complete_event(operation_id: &str, operation_type: WriteOperationType) -> Wri
         durability_unconfirmed: None,
         locked_kept: None,
         already_gone: None,
+        attribute_skips: None,
     }
 }
 

@@ -1215,6 +1215,7 @@ pub async fn copy_volumes_with_progress(
             durability_unconfirmed,
             locked_kept: None,
             already_gone: None,
+            attribute_skips: None,
         });
 
         return Ok(());

@@ -71,6 +71,14 @@
     {
       "level": "warn",
       "error": {
+        "type": "attributes_unavailable",
+        "path": "/Volumes/TEST_STICK/notes.txt",
+        "reason": "noPermissionsOnThisFilesystem"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "cancelled",
         "message": "Cancelled after 1,284 of 12,900 files"
       }

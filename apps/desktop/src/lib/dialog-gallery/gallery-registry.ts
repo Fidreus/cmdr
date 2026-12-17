@@ -343,6 +343,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'move_not_confirmed', label: 'Move not confirmed, originals kept' },
       { id: 'read_only_device', label: 'Read-only device' },
       { id: 'destination_not_writable', label: 'Destination folder takes no writes' },
+      { id: 'attributes_unavailable', label: 'Attributes can’t change here' },
       { id: 'file_locked', label: 'File locked' },
       { id: 'trash_not_supported', label: 'Trash not supported' },
       { id: 'connection_interrupted', label: 'Connection interrupted' },

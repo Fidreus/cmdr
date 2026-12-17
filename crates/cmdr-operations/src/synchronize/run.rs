@@ -221,6 +221,7 @@ pub(super) async fn drive(op: Admitted) {
             durability_unconfirmed: None,
             locked_kept: None,
             already_gone: None,
+            attribute_skips: None,
         }),
         Ending::Cancelled => events.emit_cancelled(WriteCancelledEvent {
             operation_id: id,

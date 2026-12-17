@@ -123,15 +123,37 @@ pub(crate) async fn refuse_a_volume_mount_point(
     path: &AppPath,
     state: &Arc<WriteOperationState>,
 ) -> Result<(), WriteOperationError> {
-    let found = on_local_disk_at(volume, &[path.to_owned()], state, |on_disk| {
+    refuse(
+        volume_mount_point_at(volume, path, state).await?,
+        MountedVolumeAction::Delete,
+    )
+}
+
+/// Whether the folder at `path` on a volume is where another drive is mounted
+/// ([`is_mount_boundary`]), for a walk that steps around one rather than refusing:
+/// a Change attributes walk counts it and never enters it.
+pub(crate) async fn is_a_volume_mount_point(
+    volume: &dyn Volume,
+    path: &AppPath,
+    state: &Arc<WriteOperationState>,
+) -> Result<bool, WriteOperationError> {
+    Ok(volume_mount_point_at(volume, path, state).await?.is_some())
+}
+
+/// The mount point the folder at `path` is, on disk, or `None` when it isn't one.
+async fn volume_mount_point_at(
+    volume: &dyn Volume,
+    path: &AppPath,
+    state: &Arc<WriteOperationState>,
+) -> Result<Option<PathBuf>, WriteOperationError> {
+    on_local_disk_at(volume, &[path.to_owned()], state, |on_disk| {
         let on_disk = on_disk.into_iter().next()?;
-        // A path that can't be stat'd isn't refused here: the listing that
+        // A path that can't be stat'd isn't a mount here: the listing that
         // follows reports it.
         let dev = device_of(&std::fs::symlink_metadata(&on_disk).ok()?);
         is_mount_boundary(&on_disk, dev).then_some(on_disk)
     })
-    .await?;
-    refuse(found, MountedVolumeAction::Delete)
+    .await
 }
 
 /// [`refuse_a_mount_inside`] for a volume folder an Overwrite is about to set

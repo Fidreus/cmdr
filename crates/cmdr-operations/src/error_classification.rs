@@ -268,6 +268,7 @@ impl WriteOperationError {
             | Self::MoveNotConfirmed { .. }
             | Self::ReadOnlyDevice { .. }
             | Self::DestinationNotWritable { .. }
+            | Self::AttributesUnavailable { .. }
             | Self::FileLocked { .. }
             | Self::TrashNotSupported { .. }
             | Self::ConnectionInterrupted { .. }

@@ -59,6 +59,7 @@ use super::unblocked_removal::{NodeKind, RemovalRefused};
 
 #[path = "rollback/in_place_acts.rs"]
 mod in_place_acts;
+pub(crate) use in_place_acts::notify_modified;
 use in_place_acts::{write_attributes, write_xattr};
 
 /// Map the inverse op's journal kind to the manager's `WriteOperationType` (for

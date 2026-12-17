@@ -312,6 +312,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   read_only_device: { category: 'needs_action', retryHint: false },
   // No Retry: the same folder refuses again. The way out is another destination.
   destination_not_writable: { category: 'needs_action', retryHint: false },
+  // No Retry: the same filesystem keeps no attributes the next time either.
+  attributes_unavailable: { category: 'needs_action', retryHint: false },
   file_locked: { category: 'needs_action', retryHint: false },
   trash_not_supported: { category: 'needs_action', retryHint: false },
   name_too_long: { category: 'needs_action', retryHint: false },

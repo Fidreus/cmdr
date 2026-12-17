@@ -124,8 +124,10 @@ impl AttributeModel {
     };
 }
 
-/// Why a path offers no attribute change. Typed, so the frontend words each.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why a path offers no attribute change. Typed, so the frontend words each; it crosses IPC
+/// inside an operation's refusal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub enum AttributesUnavailable {
     /// The filesystem keeps no permissions (FAT, exFAT): its driver fakes one mode for all.
     NoPermissionsOnThisFilesystem,

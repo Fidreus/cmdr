@@ -452,6 +452,7 @@ pub(crate) fn trash_files_with_progress(
         durability_unconfirmed: None,
         locked_kept: None,
         already_gone: None,
+        attribute_skips: None,
     });
 
     // Log partial failures

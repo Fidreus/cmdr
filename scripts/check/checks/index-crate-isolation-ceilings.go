@@ -659,6 +659,15 @@ var surfaceGuardedCrates = []struct {
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
 		//
+		// Raised to 102 root promises and 62 handle methods on 2026-12-17 for Change
+		// attributes (#2055): `start_change_attributes` and what it takes
+		// (`AttributesConfig`, and `AttributesInside`, which items inside the
+		// selected folders the change reaches). The app's start command (and later
+		// the MCP tool) calls it. It is one recursive, journaled managed operation
+		// with its own scan, access-ordered write, and skip tally, which no existing
+		// start expresses; the per-path `AttributeChange` is `cmdr-fs`'s, so it adds
+		// nothing here.
+		//
 		// Raised to 99 root promises and 61 handle methods on 2026-12-05 for the
 		// synchronize run (#871): `start_sync` and the plan it takes (`SyncRun`,
 		// `SyncStep`, `SyncSide`, `SyncDeleteHow`), what each landing is expected to
@@ -720,8 +729,8 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   100,
-			HandleMethods:  61,
+			RootPromises:   102,
+			HandleMethods:  62,
 			PublicModules:  1,
 			SubsystemItems: 25,
 		},

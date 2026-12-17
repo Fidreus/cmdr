@@ -46,7 +46,32 @@ pub(super) fn emit_completion_analytics(event: &WriteCompleteEvent) {
             crate::analytics::events::capture("archive_edit_completed", json!({ "item_count": bucket }));
         }
         Some(CompletionCategory::Attributes) => {
-            crate::analytics::events::capture("attributes_changed", json!({ "item_count": bucket }));
+            // Which kinds of skip happened, never how many or where: a categorical list.
+            let skip_reasons: Vec<&str> = event
+                .attribute_skips
+                .iter()
+                .flat_map(|s| {
+                    [
+                        ("not_owner", s.not_owner),
+                        ("no_access", s.no_access),
+                        ("locked", s.locked),
+                        ("read_only_volume", s.read_only_volume),
+                        ("link", s.link),
+                        ("other_drive", s.other_drive),
+                        ("unreadable", s.unreadable),
+                        ("vanished", s.vanished),
+                        ("not_fully_applied", s.not_fully_applied),
+                        ("unavailable", s.unavailable),
+                        ("other", s.other),
+                    ]
+                })
+                .filter(|(_, count)| *count > 0)
+                .map(|(reason, _)| reason)
+                .collect();
+            crate::analytics::events::capture(
+                "attributes_changed",
+                json!({ "item_count": bucket, "skip_reasons": skip_reasons }),
+            );
         }
         None => {}
     }

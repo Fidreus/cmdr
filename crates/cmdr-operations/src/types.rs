@@ -20,6 +20,7 @@ use cmdr_operation_log::types::OpKind;
 use serde::{Deserialize, Serialize};
 
 mod archive_password;
+mod attribute_skips;
 mod errors;
 mod events;
 mod kept_aside;
@@ -31,6 +32,7 @@ mod source_items;
 mod transfer_leaves;
 pub use archive_password::{ArchivePassword, CompressEncryption};
 pub(crate) use archive_password::{CompressFormat, CompressSettings};
+pub(crate) use attribute_skips::AttributeSkips;
 pub use errors::*;
 pub use events::*;
 pub(crate) use kept_aside::*;

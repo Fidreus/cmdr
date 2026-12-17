@@ -82,6 +82,7 @@ use cmdr_operations as _;
 use criterion as _;
 
 mod archive_edit;
+mod attributes;
 #[cfg(not(target_family = "wasm"))]
 mod cancellable;
 mod compress_estimate;
@@ -262,6 +263,9 @@ pub use source_binding::{ExpectedSources, LocalContent, RemoteContent, SourceFin
 // hands back (the run's id and its parts' ids, for an undo of the whole run).
 pub use synchronize::{SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep};
 pub use target_binding::TargetExpectation;
+
+// Changing attributes (`attributes/`): what `start_change_attributes` takes.
+pub use attributes::{AttributesConfig, AttributesInside};
 
 // Engine-free helpers the IPC edge asks before or beside an operation: the F8
 // routing question, where a path's trash is, the bare unjournaled trash move

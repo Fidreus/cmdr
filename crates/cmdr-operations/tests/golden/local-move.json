@@ -15,6 +15,7 @@
           "payload": {
             "alreadyGone": null,
             "appearedDuringMove": null,
+            "attributeSkips": null,
             "bytesProcessed": 0,
             "durabilityUnconfirmed": null,
             "filesProcessed": 4,

@@ -285,6 +285,15 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'copy',
     error: { type: 'destination_not_writable', path: 'adb://TESTSERIAL0001', reason: 'unexplained' },
   },
+  // Hosted as a copy until the progress dialog takes the attributes operation type.
+  attributes_unavailable: {
+    operationType: 'copy',
+    error: {
+      type: 'attributes_unavailable',
+      path: '/Volumes/TEST_STICK/notes.txt',
+      reason: 'noPermissionsOnThisFilesystem',
+    },
+  },
   file_locked: {
     operationType: 'delete',
     error: { type: 'file_locked', path: '/Users/test_user_11/Documents/Acme/bookkeeping-2025.numbers' },
