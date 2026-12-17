@@ -33,6 +33,7 @@ import type {
 import type {
   CopyPathBetweenPanesArgs,
   OpenDeleteDialogArgs,
+  OpenChangeAttributesDialogArgs,
   OpenNamingDialogArgs,
   OpenTransferDialogArgs,
   StartRenameOptions,
@@ -310,8 +311,8 @@ export interface ExplorerAPI {
   createFolderDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
   createFileDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
   openDeleteDialog: (args: OpenDeleteDialogArgs) => Promise<void>
-  /** Opens the Change attributes dialog for the focused pane's selection or cursor item. */
-  openChangeAttributesDialog: () => Promise<void>
+  /** Opens the Change attributes dialog for a pane's selection or cursor item (the focused pane's unless named). */
+  openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) => Promise<void>
   /**
    * Shows an operation that is already running in the main window's progress
    * dialog (the queue row's Show button, over `foreground-operation`). The

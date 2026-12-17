@@ -285,6 +285,8 @@
         {#key attributesDialogProps}
             <ChangeAttributesDialog
                 read={attributesDialogProps.read}
+                prefill={attributesDialogProps.prefill}
+                startedBy={startedByWhenGuarded(attributesDialogProps.initiator, attributesDialogProps.guard)}
                 onConfirm={onAttributesConfirm}
                 onCancel={onAttributesCancel}
             />

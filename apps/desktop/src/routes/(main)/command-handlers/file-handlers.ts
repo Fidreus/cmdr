@@ -214,8 +214,11 @@ export const fileHandlers = {
     ctx.dialogs.showMultiRename()
   },
 
-  'file.changeAttributes': ({ explorerRef }) => {
-    detached(explorerRef?.openChangeAttributesDialog())
+  'file.changeAttributes': ({ explorerRef, dispatchArgs }) => {
+    // Arg-less from ⌃A, the menus, and the palette; the `change_attributes` tool names the pane,
+    // its prefill, and a round trip to answer once the dialog is up.
+    const args = (dispatchArgs ?? PRESSED_BY_A_PERSON) as CommandArgs['file.changeAttributes']
+    detached(explorerRef?.openChangeAttributesDialog(args))
   },
 
   'file.synchronizeFolders': ({ explorerRef, ctx, dispatchArgs }) => {

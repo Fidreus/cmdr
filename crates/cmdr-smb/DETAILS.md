@@ -1197,7 +1197,7 @@ attributes".
   `msdfs:` link as a plain folder. Verified against smb2's `smb-dfs-root` → `smb-dfs-target` fixture
   (`dfs_links_integration_test.rs::smb_dfs_change_attributes_treats_the_link_as_a_wall`, smb2 0.44.0, 2026-12-17). Known
   gap: a link inside the TARGET share of a link the selection is in isn't told apart (the probe asks the share's own
-  tree only).
+  tree only; #2068).
 - **What Samba did** (verified on the guest fixture, Samba 4.23.8 with its defaults `store dos attributes = Yes`,
   `map archive = Yes`, `map hidden = No`, `map system = No`, `map readonly = no`, asserted by each cell through
   `testparm`, `change_attributes_integration_test.rs`, 2026-12-17): the shared contract holds (a symlink to a file and
@@ -1206,8 +1206,8 @@ attributes".
   the write answers what resulted and the engine counts it not fully applied.
 - **Known limit, Samba 4.20 and older**: they ignore `FILE_OPEN_REPARSE_POINT`, so a Unix symlink reads as its target
   and a write lands there (inside the share unless `wide links` is on), the same gap § "Junctions and symlinks" records
-  for a delete. Without the SMB3 POSIX extensions nothing on the wire tells the link apart.
-- **Skips**: a refusal is `PermissionDenied` with no errno (SMB words its own), so the engine counts `NoAccess`;
+  for a delete. Without the SMB3 POSIX extensions nothing on the wire tells the link apart (#2067, #2062).
+- **Skips**: a refusal is `PermissionDenied` with no errno (SMB words its own), so the engine counts `NoAccess` (#2066);
   `ReadOnly` (a read-only share) counts as such.
 
 ## Extended attributes

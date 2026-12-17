@@ -125,6 +125,11 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
     done: 'askCmdr.tool.compress.done',
     tried: 'askCmdr.tool.compress.tried',
   },
+  change_attributes: {
+    doing: 'askCmdr.tool.changeAttributes.doing',
+    done: 'askCmdr.tool.changeAttributes.done',
+    tried: 'askCmdr.tool.changeAttributes.tried',
+  },
   compare_folders: {
     doing: 'askCmdr.tool.compareFolders.doing',
     done: 'askCmdr.tool.compareFolders.done',

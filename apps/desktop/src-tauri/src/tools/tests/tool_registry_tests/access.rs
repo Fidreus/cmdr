@@ -70,6 +70,7 @@ const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
     "move",
     "compress",
     "delete",
+    "change_attributes",
     "rename",
     "propose_sync",
     "operations_rollback",

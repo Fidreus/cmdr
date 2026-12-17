@@ -42,6 +42,7 @@ import type { MessageKey } from '#lib/intl/keys.gen.js'
 import type {
   FilePaneAPI,
   OpenDeleteDialogArgs,
+  OpenChangeAttributesDialogArgs,
   OpenNamingDialogArgs,
   OpenTransferDialogArgs,
   StartRenameOptions,
@@ -761,7 +762,8 @@ export function createFileOperationCommands(
     openMoveDialog,
     openCompressDialog,
     openDeleteDialog,
-    openChangeAttributesDialog: () => openChangeAttributesDialog(access, dialogs),
+    openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) =>
+      openChangeAttributesDialog(access, dialogs, args),
   }
 }
 

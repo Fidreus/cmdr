@@ -39,6 +39,7 @@ import { raiseToolRollback, type ToolRollbackFacts } from '#lib/file-operations/
 import { resolveLocation } from '#lib/file-explorer/navigation/resolve-location.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { parseSyncAsk } from '#lib/sync/sync-ask.js'
+import { parseChangeRequest } from '#lib/file-operations/attributes/attributes-form.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { LogOnceGate } from '#lib/logging/log-once.js'
 import type { ExplorerAPI } from './explorer-api'
@@ -220,6 +221,7 @@ const paneSwapCommand: CommandId = 'pane.swap'
 const fileCopyCommand: CommandId = 'file.copy'
 const fileMoveCommand: CommandId = 'file.move'
 const fileCompressCommand: CommandId = 'file.compress'
+const fileChangeAttributesCommand: CommandId = 'file.changeAttributes'
 const fileNewFolderCommand: CommandId = 'file.newFolder'
 const fileNewFileCommand: CommandId = 'file.newFile'
 const fileDeleteCommand: CommandId = 'file.delete'
@@ -747,6 +749,15 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
     const permanent = typeof raw.permanent === 'boolean' ? raw.permanent : undefined
     const mcpRequestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
     void dispatch(fileDeleteCommand, { pane, permanent, mcpRequestId, ...parseStartedBy(raw) })
+  })
+
+  // `change_attributes`: the dialog opens on the pane's press, its controls set to the tool's change.
+  await listenTauri('mcp-change-attributes', (event) => {
+    const raw = asRecord(event.payload)
+    const pane = parsePane(raw.pane)
+    const prefill = parseChangeRequest(raw.prefill)
+    const mcpRequestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
+    void dispatch(fileChangeAttributesCommand, { pane, prefill, mcpRequestId, ...parseStartedBy(raw) })
   })
 
   // `propose_sync`: Synchronize folders opens on the tool's folders, mode, and options.

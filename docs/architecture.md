@@ -54,6 +54,9 @@ All under `apps/desktop/src/lib/`.
 - `file-operations/delete/`: F8 / Shift+F8 delete + trash confirmation dialog and pure utilities
 - `file-operations/mkdir/`: F7 new-folder dialog with AI folder-name suggestions
 - `file-operations/mkfile/`: Shift+F4 new-file dialog
+- `file-operations/attributes/`: Change attributes (⌃A): permissions, macOS Locked and Hidden, DOS attributes, recursive
+  and undoable; the operation is `crates/cmdr-operations/src/attributes/`, the MCP tool `change_attributes`. See
+  `apps/desktop/src/lib/file-operations/attributes/CLAUDE.md`
 - `file-operations/operation-session/`: The window's event fan-out (seven broadcast write streams demultiplexed per
   `operationId`, with a bounded holding area for operations no session has claimed yet) and the refcounted session
   registry that gives every view of one operation the same derived read state (the smoothed ETA and the scan rates) and

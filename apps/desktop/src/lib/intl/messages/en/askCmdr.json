@@ -2826,6 +2826,24 @@
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
+  "askCmdr.tool.changeAttributes.doing": "Opening the Change attributes dialog",
+  "@askCmdr.tool.changeAttributes.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant opens the Change attributes dialog (file permissions, macOS Locked and Hidden, Windows file attributes), filled in with a change for the person to confirm. It says “opening” on purpose: nothing has changed yet. “Change attributes” is the dialog’s name, as in the File menu. Pairs with askCmdr.tool.changeAttributes.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.changeAttributes.done": "Opened the Change attributes dialog",
+  "@askCmdr.tool.changeAttributes.done": {
+    "description": "Past-tense label on the same tool line once that came back. Pairs with askCmdr.tool.changeAttributes.doing; askCmdr.tool.changeAttributes.tried replaces it when it didn’t work.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.changeAttributes.tried": "Tried to open the Change attributes dialog",
+  "@askCmdr.tool.changeAttributes.tried": {
+    "description": "Label on the same tool line when that did NOT work (a short reason follows it on the line). It must not claim it happened.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
   "askCmdr.tool.compareFolders.doing": "Comparing two folder trees",
   "@askCmdr.tool.compareFolders.doing": {
     "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant reads two folders, subfolders included, and counts which files exist on one side only, which differ, and which are equal. It only reads: nothing is copied, changed, or deleted. Not the ⇧F2 Compare folders command, which selects differences in the two panes; keep the wording apart from that command. Pairs with askCmdr.tool.compareFolders.done.",

@@ -9,9 +9,9 @@ use serde_json::Value;
 
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
-    app, async_tools, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites, file_ops,
-    find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, queue, quit, search, sync,
-    tags, unlock, view,
+    app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
+    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, queue, quit,
+    search, sync, tags, unlock, view,
 };
 use super::ask_plans;
 use super::params;
@@ -158,6 +158,16 @@ mcp_tools! {
         access: Access::Initiate,
         load: Load::Core,
         run: ctx_params file_ops::execute_delete
+    },
+    "change_attributes" => {
+        id: ChangeAttributes,
+        brief: "Open Change attributes prefilled with a permissions or flags change, for a person to confirm.",
+        desc: "Open the Change attributes dialog on a pane's selection (else its cursor item), prefilled with the change you name: mode or symbolic for permissions, macOS flags, DOS attributes, and whether it also reaches inside folders. Only what you name is changed; every other bit keeps each item's own value. A person confirms it, so nothing has happened yet when this returns; operations_rollback undoes a finished run.",
+        schema: schemas::change_attributes_schema(),
+        subject: SubjectSpec::Pane,
+        access: Access::Initiate,
+        load: Load::Deferred,
+        run: ctx_params attributes::execute_change_attributes
     },
     "rename" => {
         id: Rename,

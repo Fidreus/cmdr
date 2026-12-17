@@ -6,7 +6,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, tick, unmount } from 'svelte'
-import type { AttributesOverview, AttributesSummary } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, AttributesOverview, AttributesSummary } from '#lib/ipc/bindings.js'
 
 const cancelAttributesSummary = vi.fn((_requestId: string) => Promise.resolve())
 
@@ -54,13 +54,13 @@ function overview(fields: Partial<AttributesSummary> = {}, onlyName: string | nu
 
 let component: ReturnType<typeof mount> | null = null
 
-async function render(answer: OverviewAnswer | Promise<OverviewAnswer>) {
+async function render(answer: OverviewAnswer | Promise<OverviewAnswer>, prefill?: AttributeChangeRequest) {
   const onConfirm = vi.fn()
   const onCancel = vi.fn()
   const target = document.createElement('div')
   document.body.appendChild(target)
   const read = vi.fn(() => Promise.resolve(answer))
-  component = mount(ChangeAttributesDialog, { target, props: { read, onConfirm, onCancel } })
+  component = mount(ChangeAttributesDialog, { target, props: { read, prefill, onConfirm, onCancel } })
   await tick()
   await tick()
   flushSync()
@@ -111,6 +111,25 @@ describe('the Change attributes dialog', () => {
     expect(stateOf(groupRead)).toBe('indeterminate')
     expect(changeButton(target)?.disabled).toBe(true)
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('opens on a tool’s prefill: those boxes set, Change ready, and only they sent', async () => {
+    const prefill: AttributeChangeRequest = {
+      modeOn: 0o100,
+      modeOff: 0o040,
+      flagsOn: [],
+      flagsOff: [],
+      dosOn: [],
+      dosOff: [],
+      smartExecute: false,
+      inside: null,
+    }
+    const { target, onConfirm } = await render({ kind: 'read', overview: overview() }, prefill)
+    expect(stateOf(boxes(target)[2])).toBe('checked') // Owner: Execute
+    expect(stateOf(boxes(target)[3])).toBe('unchecked') // Group: Read, was mixed
+    expect(stateOf(boxes(target)[6])).toBe('indeterminate') // Others: Read, untouched
+    changeButton(target)?.click()
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ modeOn: 0o100, modeOff: 0o040 }))
   })
 
   it('sends only the touched bits on Change', async () => {

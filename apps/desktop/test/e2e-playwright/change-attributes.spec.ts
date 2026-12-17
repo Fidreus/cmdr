@@ -2,6 +2,8 @@
  * E2E for Change attributes: the command's key opens the dialog over the pane's selection, the
  * keyboard changes one bit, Return confirms, the operation lands exactly that bit on every item
  * (each keeps its own value of the rest), and the completion toast's Undo puts each item back.
+ * The `change_attributes` tool opens the same dialog prefilled, and nothing changes until a
+ * person presses Change.
  *
  * Fixture traps:
  * - Only `file-a.txt` and `file-b.txt`, full copies. ❌ Never `bulk/`: on macOS its files are
@@ -17,7 +19,7 @@ import path from 'path'
 import { test, expect } from './fixtures.js'
 import { restoreFixtureTree } from '../e2e-shared/fixture-manifest.js'
 import { recreateFixtures } from '../e2e-shared/fixtures.js'
-import { ensureMcpClient, mcpCall } from '../e2e-shared/mcp-client.js'
+import { ensureMcpClient, expectAwaitingPerson, mcpCall } from '../e2e-shared/mcp-client.js'
 import { defaultKey } from './helpers/registry-keys.js'
 import {
   clickButtonByText,
@@ -107,6 +109,46 @@ test.describe('Change attributes', () => {
       await clickButtonByText(tauriPage, '.toast-actions button', 'Undo', waitBudget(10000))
       await expect.poll(() => [modeOf(fileA), modeOf(fileB)], { timeout: waitBudget(10000) }).toEqual([0o664, 0o660])
       await expectAndDismissToast(tauriPage, 'Put back the attributes of 2 items.', { timeout: waitBudget(10000) })
+    } finally {
+      await drainOperations(tauriPage)
+      fs.chmodSync(fileA, originals[0])
+      fs.chmodSync(fileB, originals[1])
+    }
+  })
+
+  test('the change_attributes tool opens the dialog prefilled, and only a person’s Change runs it', async ({
+    tauriPage,
+  }) => {
+    await ensureAppReady(tauriPage)
+    await ensureMcpClient()
+    const left = path.join(getFixtureRoot(), 'left')
+    const fileA = path.join(left, 'file-a.txt')
+    const fileB = path.join(left, 'file-b.txt')
+    const originals = [modeOf(fileA), modeOf(fileB)]
+    try {
+      fs.chmodSync(fileA, 0o664)
+      fs.chmodSync(fileB, 0o660)
+
+      expect(await moveCursorToFile(tauriPage, 'file-a.txt')).toBe(true)
+      await mcpCall('select', { pane: 'left', names: ['file-a.txt', 'file-b.txt'] })
+      const result = await mcpCall('change_attributes', { pane: 'left', symbolic: 'g-w' })
+      expect(expectAwaitingPerson(result)).toBe('change-attributes')
+
+      // Prefilled: Group write shows off, Change is ready, and nothing has changed yet.
+      await tauriPage.waitForSelector(`${DIALOG} button[data-dialog-default]:not([disabled])`, waitBudget(10000))
+      expect(
+        await tauriPage.evaluate<string | null>(
+          `document.querySelector('${DIALOG} [aria-label="Group: Write"]')?.closest('.checkbox-root')?.querySelector('.checkbox-control')?.getAttribute('data-state') ?? null`,
+        ),
+      ).toBe('unchecked')
+      expect([modeOf(fileA), modeOf(fileB)]).toEqual([0o664, 0o660])
+
+      expect(await pointerClick(tauriPage, `document.querySelector('${DIALOG} button[data-dialog-default]')`)).toBe(
+        'clicked',
+      )
+      await expect.poll(() => [modeOf(fileA), modeOf(fileB)], { timeout: waitBudget(10000) }).toEqual([0o644, 0o640])
+      await waitForTransferUiToSettle(tauriPage)
+      await expectAndDismissToast(tauriPage, 'Changed the attributes of 2 items.', { timeout: waitBudget(5000) })
     } finally {
       await drainOperations(tauriPage)
       fs.chmodSync(fileA, originals[0])

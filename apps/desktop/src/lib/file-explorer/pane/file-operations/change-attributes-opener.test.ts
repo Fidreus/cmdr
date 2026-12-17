@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   blocked: false,
+  answers: [] as { requestId: string | undefined; opened: boolean }[],
+  refusals: [] as string[],
   hasBackendListing: true,
   pressed: {
     kind: 'read',
@@ -15,7 +17,16 @@ const mocks = vi.hoisted(() => ({
     | { kind: 'read'; value: { paths: string[]; fileCount: number; folderCount: number }; onSelection: boolean }
     | { kind: 'none' },
 }))
-vi.mock('./operation-start-gate', () => ({ operationStartIsBlocked: () => mocks.blocked }))
+vi.mock('./operation-start-gate', () => ({
+  operationStartIsBlocked: () => mocks.blocked,
+  answeringDialogOpen: async (requestId: string | undefined, open: () => Promise<boolean>) => {
+    mocks.answers.push({ requestId, opened: await open() })
+  },
+  refuseOpening: (requestId: string | undefined, refusal: { kind: string }, tellPerson: () => void) => {
+    if (requestId === undefined) tellPerson()
+    else mocks.refusals.push(refusal.kind)
+  },
+}))
 vi.mock('../volume/volume-capabilities', () => ({
   capabilitiesForPane: () => ({ hasBackendListing: mocks.hasBackendListing }),
 }))
@@ -38,8 +49,12 @@ function rig() {
   return { dialogs, access }
 }
 
+const BY_A_PERSON = { initiator: 'user' } as const
+
 beforeEach(() => {
   mocks.blocked = false
+  mocks.answers = []
+  mocks.refusals = []
   mocks.hasBackendListing = true
 })
 
@@ -47,7 +62,7 @@ describe('openChangeAttributesDialog', () => {
   it('opens on the press’s paths and counts, with a read over the same press', async () => {
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never)
+    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
 
     expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith({
       sourcePaneSide: 'left',
@@ -65,7 +80,7 @@ describe('openChangeAttributesDialog', () => {
     mocks.hasBackendListing = false
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never)
+    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
 
     expect(dialogs.showAlert).toHaveBeenCalledOnce()
     expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
@@ -75,8 +90,46 @@ describe('openChangeAttributesDialog', () => {
     mocks.blocked = true
     const { dialogs, access } = rig()
 
-    await openChangeAttributesDialog(access, dialogs as never)
+    await openChangeAttributesDialog(access, dialogs as never, BY_A_PERSON)
 
     expect(dialogs.showChangeAttributes).not.toHaveBeenCalled()
+  })
+
+  it('opens on the tool’s pane with its prefill, armed, and answers the round trip', async () => {
+    const { dialogs, access } = rig()
+    const prefill = {
+      modeOn: 0o100,
+      modeOff: 0,
+      flagsOn: [],
+      flagsOff: [],
+      dosOn: [],
+      dosOff: [],
+      smartExecute: false,
+      inside: null,
+    }
+
+    await openChangeAttributesDialog(access, dialogs as never, {
+      pane: 'right',
+      prefill,
+      mcpRequestId: 'req-1',
+      initiator: 'agent',
+      guard: true,
+    })
+
+    expect(dialogs.showChangeAttributes).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ sourcePaneSide: 'right', prefill, initiator: 'agent', guard: true }),
+    )
+    expect(mocks.answers).toEqual([{ requestId: 'req-1', opened: true }])
+  })
+
+  it('refuses the tool, with no alert, on a pane with no listing to read', async () => {
+    mocks.hasBackendListing = false
+    const { dialogs, access } = rig()
+
+    await openChangeAttributesDialog(access, dialogs as never, { mcpRequestId: 'req-2', initiator: 'agent' })
+
+    expect(dialogs.showAlert).not.toHaveBeenCalled()
+    expect(mocks.refusals).toEqual(['source'])
+    expect(mocks.answers).toEqual([{ requestId: 'req-2', opened: false }])
   })
 })

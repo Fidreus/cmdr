@@ -68,6 +68,52 @@ pub fn delete_schema() -> Value {
     })
 }
 
+pub fn change_attributes_schema() -> Value {
+    let flag_list = |description: &str| {
+        json!({
+            "type": "array",
+            "items": { "type": "string", "enum": ["locked", "hidden"] },
+            "description": description
+        })
+    };
+    let dos_list = |description: &str| {
+        json!({
+            "type": "array",
+            "items": { "type": "string", "enum": ["readOnly", "hidden", "system", "archive"] },
+            "description": description
+        })
+    };
+    json!({
+        "type": "object",
+        "properties": {
+            "pane": pane_prop("The pane whose selection (else cursor item) the dialog opens on."),
+            "mode": {
+                "type": "string",
+                "description": "Octal mode: three digits set the nine rwx bits (644), four also set setuid, setgid, and sticky (4755). Not with symbolic."
+            },
+            "symbolic": {
+                "type": "string",
+                "description": "chmod symbolic clauses, comma-separated: u+x,g-w, a=rX, o-rwx. No who means everyone (no umask). X (smart execute) only with + or =. Not with mode."
+            },
+            "flagsOn": flag_list("macOS flags to turn on."),
+            "flagsOff": flag_list("macOS flags to turn off."),
+            "dosOn": dos_list("DOS attributes to turn on (Windows, SMB shares). readOnly lands on files only."),
+            "dosOff": dos_list("DOS attributes to turn off."),
+            "inside": {
+                "type": "string",
+                "enum": ["files", "folders", "both"],
+                "description": "Also change what's inside the selected folders: the files, the folders, or both. Omit to change the selected items alone."
+            },
+            "smartExecute": {
+                "type": "boolean",
+                "description": "An execute bit turned on lands on folders, and on files that already have one (chmod X)."
+            }
+        },
+        "required": ["pane"],
+        "additionalProperties": false
+    })
+}
+
 pub fn rename_schema() -> Value {
     json!({
         "type": "object",

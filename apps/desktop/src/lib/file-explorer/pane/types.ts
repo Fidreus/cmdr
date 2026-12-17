@@ -9,7 +9,7 @@ import type { CursorReadOptions } from './listing/pressed-rows'
 import type { CreatePress } from './dialogs/dialog-props'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
-import type { PaneSelection } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, PaneSelection } from '#lib/ipc/bindings.js'
 
 /** Options for `startRename`. */
 export interface StartRenameOptions {
@@ -164,6 +164,16 @@ export interface OpenDeleteDialogArgs {
    * "Tell me about this" card's Move to Trash). A cursor that moved off it opens nothing.
    */
   cursorPath?: string
+}
+
+/** Args for `ExplorerAPI.openChangeAttributesDialog`. `pane`, `mcpRequestId`, and `guard` as in `OpenTransferDialogArgs`. */
+export interface OpenChangeAttributesDialogArgs {
+  pane?: 'left' | 'right'
+  /** The change the dialog starts from, set as if clicked (the `change_attributes` tool). */
+  prefill?: AttributeChangeRequest
+  mcpRequestId?: string
+  initiator: Initiator
+  guard?: boolean
 }
 
 /** Args for `ExplorerAPI.openNewFolderDialog` and `.openNewFileDialog`. */

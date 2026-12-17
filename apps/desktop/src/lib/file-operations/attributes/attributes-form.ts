@@ -246,6 +246,64 @@ export function withSmartExecute(form: AttributesForm, smartExecute: boolean): A
   return { ...form, smartExecute }
 }
 
+/**
+ * The form with a requested change already set, as if the person had clicked each named control
+ * (the `change_attributes` tool's prefill): every bit it turns on or off is touched that way, and
+ * one already showing that state everywhere stays untouched, as a click back to it would. Smart
+ * execute and "inside" take the request's values. What the selection doesn't offer is dropped
+ * later by `changeOf`, the same as a click.
+ */
+export function withPrefill(form: AttributesForm, request: AttributeChangeRequest): AttributesForm {
+  let next = form
+  const touch = (key: ControlKey, to: 'on' | 'off') => {
+    next = withControl(next, key, settled(control(next, key), to))
+  }
+  for (const bit of ALL_MODE_BITS) {
+    if (request.modeOn & bit) touch({ kind: 'mode', bit }, 'on')
+    else if (request.modeOff & bit) touch({ kind: 'mode', bit }, 'off')
+  }
+  for (const name of request.flagsOn) touch({ kind: 'flag', name }, 'on')
+  for (const name of request.flagsOff) touch({ kind: 'flag', name }, 'off')
+  for (const name of request.dosOn) touch({ kind: 'dos', name }, 'on')
+  for (const name of request.dosOff) touch({ kind: 'dos', name }, 'off')
+  return { ...next, smartExecute: request.smartExecute, inside: request.inside }
+}
+
+const FLAG_NAMES: readonly FlagName[] = ['locked', 'hidden']
+const DOS_NAMES: readonly DosName[] = ['readOnly', 'hidden', 'system', 'archive']
+const INSIDE_CHOICES: readonly InsideChoice[] = ['files', 'folders', 'both']
+
+/**
+ * A change request off an event payload (the `change_attributes` tool's prefill), or `undefined`
+ * when it isn't one: the dialog then opens untouched, ❌ never on half a change.
+ */
+export function parseChangeRequest(raw: unknown): AttributeChangeRequest | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const r = raw as Record<string, unknown>
+  const names = <T extends string>(value: unknown, known: readonly T[]): T[] | undefined =>
+    Array.isArray(value) && value.every((v) => known.includes(v as T)) ? (value as T[]) : undefined
+  const modeOn = r.modeOn
+  const modeOff = r.modeOff
+  const flagsOn = names(r.flagsOn, FLAG_NAMES)
+  const flagsOff = names(r.flagsOff, FLAG_NAMES)
+  const dosOn = names(r.dosOn, DOS_NAMES)
+  const dosOff = names(r.dosOff, DOS_NAMES)
+  const inside = r.inside === null ? null : INSIDE_CHOICES.find((c) => c === r.inside)
+  if (
+    typeof modeOn !== 'number' ||
+    typeof modeOff !== 'number' ||
+    !flagsOn ||
+    !flagsOff ||
+    !dosOn ||
+    !dosOff ||
+    inside === undefined ||
+    typeof r.smartExecute !== 'boolean'
+  ) {
+    return undefined
+  }
+  return { modeOn, modeOff, flagsOn, flagsOff, dosOn, dosOff, smartExecute: r.smartExecute, inside }
+}
+
 /** "Also change what's inside" on (with which items) or off. */
 export function withInside(form: AttributesForm, inside: InsideChoice | null): AttributesForm {
   return { ...form, inside }

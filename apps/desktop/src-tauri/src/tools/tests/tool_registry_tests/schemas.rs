@@ -457,7 +457,17 @@ fn no_schema_has_a_bypass_parameter() {
 #[test]
 fn a_tool_that_starts_something_on_a_pane_requires_the_pane() {
     let tools = every_listed_tool();
-    for name in ["copy", "move", "compress", "delete", "rename", "mkdir", "mkfile", "tag"] {
+    for name in [
+        "copy",
+        "move",
+        "compress",
+        "delete",
+        "change_attributes",
+        "rename",
+        "mkdir",
+        "mkfile",
+        "tag",
+    ] {
         let schema = &tool(&tools, name).input_schema;
         let required = schema.get("required").unwrap().as_array().unwrap();
         assert!(required.contains(&json!("pane")), "'{name}' doesn't require pane");

@@ -355,6 +355,99 @@
       }
     },
     {
+      "name": "change_attributes",
+      "description": "Open the Change attributes dialog on a pane's selection (else its cursor item), prefilled with the change you name: mode or symbolic for permissions, macOS flags, DOS attributes, and whether it also reaches inside folders. Only what you name is changed; every other bit keeps each item's own value. A person confirms it, so nothing has happened yet when this returns; operations_rollback undoes a finished run.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "description": "The pane whose selection (else cursor item) the dialog opens on."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Octal mode: three digits set the nine rwx bits (644), four also set setuid, setgid, and sticky (4755). Not with symbolic."
+          },
+          "symbolic": {
+            "type": "string",
+            "description": "chmod symbolic clauses, comma-separated: u+x,g-w, a=rX, o-rwx. No who means everyone (no umask). X (smart execute) only with + or =. Not with mode."
+          },
+          "flagsOn": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "locked",
+                "hidden"
+              ]
+            },
+            "description": "macOS flags to turn on."
+          },
+          "flagsOff": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "locked",
+                "hidden"
+              ]
+            },
+            "description": "macOS flags to turn off."
+          },
+          "dosOn": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "readOnly",
+                "hidden",
+                "system",
+                "archive"
+              ]
+            },
+            "description": "DOS attributes to turn on (Windows, SMB shares). readOnly lands on files only."
+          },
+          "dosOff": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "readOnly",
+                "hidden",
+                "system",
+                "archive"
+              ]
+            },
+            "description": "DOS attributes to turn off."
+          },
+          "inside": {
+            "type": "string",
+            "enum": [
+              "files",
+              "folders",
+              "both"
+            ],
+            "description": "Also change what's inside the selected folders: the files, the folders, or both. Omit to change the selected items alone."
+          },
+          "smartExecute": {
+            "type": "boolean",
+            "description": "An execute bit turned on lands on folders, and on files that already have one (chmod X)."
+          }
+        },
+        "required": [
+          "pane"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
       "name": "rename",
       "description": "Open the inline rename editor on an item (the named item, else the cursor item) in a pane, prefilled with newName. A person confirms it, so nothing has happened yet when this returns.",
       "inputSchema": {

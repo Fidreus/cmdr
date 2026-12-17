@@ -14,6 +14,7 @@
     import { shownName } from '#lib/path/escape.js'
     import { cancelAttributesSummary } from '#lib/tauri-commands/index.js'
     import type { AttributesOverview, SharedName } from '#lib/ipc/bindings.js'
+    import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
     import PermissionGrid from './PermissionGrid.svelte'
     import {
         SPECIAL_BITS,
@@ -29,6 +30,7 @@
         symbolicOf,
         typeOctal,
         withInside,
+        withPrefill,
         withSmartExecute,
         type AttributeChangeRequest,
         type AttributesForm,
@@ -44,11 +46,15 @@
         /** Reads the selection's attributes; the opener binds it to the pane's press. */
         read: OverviewRead
         /** The confirmed change: only what the person touched. */
+        /** A change to start from, set as if clicked (the `change_attributes` tool's ask). */
+        prefill?: AttributeChangeRequest
+        /** Who opened it, when it opened by itself: it arms before a keystroke counts. */
+        startedBy?: ToolInitiator
         onConfirm: (change: AttributeChangeRequest) => void
         onCancel: () => void
     }
 
-    const { read, onConfirm, onCancel }: Props = $props()
+    const { read, prefill, startedBy, onConfirm, onCancel }: Props = $props()
 
     const requestId = crypto.randomUUID()
     let answer = $state<OverviewAnswer | null>(null)
@@ -62,7 +68,8 @@
                 if (closed) return
                 answer = answered
                 if (answered.kind === 'read') {
-                    form = formFromOverview(answered.overview)
+                    const fresh = formFromOverview(answered.overview)
+                    form = prefill ? withPrefill(fresh, prefill) : fresh
                     specialOpen = hasSpecials(form)
                 }
             },
@@ -200,6 +207,7 @@
 <ModalDialog
     titleId="change-attributes-title"
     dialogId="change-attributes"
+    {startedBy}
     onclose={onCancel}
     containerStyle="width: 520px"
     resizable="horizontal"

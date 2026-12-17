@@ -36,6 +36,7 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "move",
     "compress",
     "delete",
+    "change_attributes",
     "rename",
     "multi_rename",
     "mkdir",

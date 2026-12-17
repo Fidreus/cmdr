@@ -8,13 +8,16 @@ import {
   isEmptyChange,
   locksOwnerOut,
   octalIsPartial,
+  parseChangeRequest,
   octalText,
   settleOctal,
   shown,
   symbolicOf,
   typeOctal,
   withInside,
+  withPrefill,
   withSmartExecute,
+  type AttributeChangeRequest,
   type AttributesForm,
   type ControlKey,
 } from './attributes-form'
@@ -233,5 +236,84 @@ describe('the lock-out caution', () => {
     expect(locksOwnerOut(changeOf(typeOctal(formFromOverview(files), '644'), files), files)).toBe(false)
     const folders = overview({ folders: 1, modeOn: 0o755 })
     expect(locksOwnerOut(changeOf(typeOctal(formFromOverview(folders), '700'), folders), folders)).toBe(false)
+  })
+})
+
+describe('a prefilled form (the change_attributes tool)', () => {
+  const request = (part: Partial<AttributeChangeRequest>): AttributeChangeRequest => ({
+    modeOn: 0,
+    modeOff: 0,
+    flagsOn: [],
+    flagsOff: [],
+    dosOn: [],
+    dosOff: [],
+    smartExecute: false,
+    inside: null,
+    ...part,
+  })
+  // 644 and 600: group and others' Read differ.
+  const mixed = overview({ modeOn: 0o600, modeMixed: 0o044, folders: 1 })
+
+  it('touches exactly the requested bits, so every other bit keeps each item’s own value', () => {
+    const form = withPrefill(formFromOverview(mixed), request({ modeOn: 0o100, modeOff: 0o040 }))
+    expect(shown(form, mode(0o100))).toBe('on')
+    expect(shown(form, mode(0o040))).toBe('off')
+    expect(shown(form, mode(0o004))).toBe('mixed')
+    const change = changeOf(form, mixed)
+    expect(change.modeOn).toBe(0o100)
+    expect(change.modeOff).toBe(0o040)
+  })
+
+  it('leaves a bit untouched when every item already shows the requested state', () => {
+    const form = withPrefill(formFromOverview(mixed), request({ modeOn: 0o400, modeOff: 0o001 }))
+    expect(isEmptyChange(changeOf(form, mixed))).toBe(true)
+  })
+
+  it('carries flags, smart execute, and inside, and drops what the selection doesn’t offer', () => {
+    const form = withPrefill(
+      formFromOverview(mixed),
+      request({ flagsOn: ['locked'], dosOn: ['system'], smartExecute: true, inside: 'both' }),
+    )
+    const change = changeOf(form, mixed)
+    expect(change.flagsOn).toEqual(['locked'])
+    expect(change.dosOn).toEqual([])
+    expect(change.smartExecute).toBe(true)
+    expect(change.inside).toBe('both')
+  })
+
+  it('shows the requested mode in the readouts', () => {
+    const form = withPrefill(formFromOverview(mixed), request({ modeOn: 0o750, modeOff: 0o027 }))
+    expect(octalText(form)).toBe('750')
+  })
+})
+
+describe('a change request off an event payload', () => {
+  const wire = {
+    modeOn: 0o100,
+    modeOff: 0o020,
+    flagsOn: ['locked'],
+    flagsOff: [],
+    dosOn: [],
+    dosOff: ['archive'],
+    smartExecute: false,
+    inside: 'folders',
+  }
+
+  it('reads the wire shape the tool sends', () => {
+    expect(parseChangeRequest(wire)).toEqual(wire)
+    expect(parseChangeRequest({ ...wire, inside: null })?.inside).toBeNull()
+  })
+
+  it('refuses anything else whole, so the dialog never opens on half a change', () => {
+    for (const bad of [
+      null,
+      'u+x',
+      { ...wire, modeOn: '100' },
+      { ...wire, flagsOn: ['immutable'] },
+      { ...wire, inside: 'everything' },
+      { ...wire, smartExecute: undefined },
+    ]) {
+      expect(parseChangeRequest(bad)).toBeUndefined()
+    }
   })
 })

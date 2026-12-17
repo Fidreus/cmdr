@@ -4,10 +4,10 @@
 
 use cmdr_fs::metadata::{AttributeChange, BitChange, DosAttributes, UserFlags};
 use cmdr_operations::AttributesInside;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// A macOS flag the dialog offers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AttributeFlag {
     /// Locked (`uchg`).
@@ -26,7 +26,7 @@ impl AttributeFlag {
 }
 
 /// A DOS attribute the dialog offers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AttributeDos {
     /// Read-only (files only: the engine never writes it on a folder).
@@ -51,7 +51,7 @@ impl AttributeDos {
 }
 
 /// "Also change what's inside": which items inside the selected folders take the change.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AttributesInsideChoice {
     /// The files inside.
@@ -64,7 +64,7 @@ pub enum AttributesInsideChoice {
 
 /// The confirmed change. A bit both on and off can't reach the engine: the later `off`
 /// wins, as `AttributeChange`'s builders keep the halves apart (the dialog never sends one).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AttributeChangeRequest {
     /// Mode bits (`0o7777`) to turn on.

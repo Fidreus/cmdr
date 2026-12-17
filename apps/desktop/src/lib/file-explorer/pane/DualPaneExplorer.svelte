@@ -11,6 +11,7 @@
         CopyPathBetweenPanesArgs,
         FilePaneAPI,
         OpenDeleteDialogArgs,
+        OpenChangeAttributesDialogArgs,
         OpenNamingDialogArgs,
         OpenTransferDialogArgs,
         StartRenameOptions,
@@ -873,9 +874,9 @@
         await fileOps.openDeleteDialog(args)
     }
 
-    /** Opens the Change attributes dialog for the focused pane's selection or cursor item. */
-    export async function openChangeAttributesDialog() {
-        await fileOps.openChangeAttributesDialog()
+    /** Opens the Change attributes dialog for a pane's selection or cursor item. */
+    export async function openChangeAttributesDialog(args: OpenChangeAttributesDialogArgs) {
+        await fileOps.openChangeAttributesDialog(args)
     }
 
     // Focus the pane once, after initialization, so keyboard events work. Untracked: a `.focus()`

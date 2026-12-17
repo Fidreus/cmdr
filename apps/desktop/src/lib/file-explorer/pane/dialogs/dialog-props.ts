@@ -406,6 +406,10 @@ export interface AttributesDialogPropsData {
   fileCount: number
   folderCount: number
   initiator: Initiator
+  /** It opened by itself, so it must arm before a keystroke can touch it (`ModalDialog`). */
+  guard?: boolean
+  /** The change it starts from, set as if clicked (the `change_attributes` tool). */
+  prefill?: AttributeChangeRequest
 }
 
 export interface DeleteDialogPropsData {

@@ -6,13 +6,15 @@ operation itself is `crates/cmdr-operations/src/attributes/CLAUDE.md`.
 ## Files
 
 - `ChangeAttributesDialog.svelte` the dialog; `PermissionGrid.svelte` the 3×3 grid (one Tab stop, arrows inside).
-- `attributes-form.ts` the pure state model: tri-state controls, octal and symbolic readouts, the change to send.
+- `attributes-form.ts` the pure state model: tri-state controls, octal and symbolic readouts, the change to send, and a
+  tool's prefill (`withPrefill`, `parseChangeRequest`).
 - `overview-read.ts` how the dialog reads its selection (`OverviewRead`; `overviewReadForPress` binds a pane's press).
   `attributes-copy.ts` the "nothing can change here" sentence per answer.
 - `attributes-outcome.ts` what a finished run says (count, then one sentence per skip reason), for the toast and the
   done state; `attributes-undo.ts` + `AttributesCompleteToastContent.svelte` the toast's Undo.
-- Entry and run (outside this folder, DETAILS § "Entry points"): `file.changeAttributes` → the pane's opener → its
-  dialog slot → the progress dialog (`transfer-dispatch.ts` routes `attributes` to `changeAttributes`).
+- Entry and run (outside this folder, DETAILS § "Entry points"): `file.changeAttributes` (also from the
+  `change_attributes` MCP tool, prefilled) → the pane's opener → its dialog slot → the progress dialog
+  (`transfer-dispatch.ts` routes `attributes` to `changeAttributes`).
 
 ## Must-knows
 
