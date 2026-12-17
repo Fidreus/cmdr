@@ -9,6 +9,7 @@ use super::super::super::super::mutation_error::MutationError;
 use super::super::super::super::types::TrashRefusalKind;
 use super::super::{FinderFallback, StickyFacts, sticky_rule_refuses};
 use super::routes::{RefusalFacts, TrashRoute, fallback_routes, first_that_lands, trash_folder_refuses_writes};
+use super::{NoPersonWait, PersonWait};
 
 mod carbon;
 mod finder;
@@ -16,7 +17,7 @@ mod finder;
 /// [`move_to_trash_with`] without Finder: every caller but a trash batch the person
 /// let ask Finder.
 pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError> {
-    move_to_trash_with(path, FinderFallback::Off)
+    move_to_trash_with(path, FinderFallback::Off, &NoPersonWait)
 }
 
 /// Moves `path` to its Trash, through `trashItemAtURL` first and, for a cloud-drive
@@ -39,6 +40,7 @@ pub fn move_to_trash_sync(path: &Path) -> Result<Option<PathBuf>, MutationError>
 pub(crate) fn move_to_trash_with(
     path: &Path,
     finder_fallback: FinderFallback,
+    person: &dyn PersonWait,
 ) -> Result<Option<PathBuf>, MutationError> {
     use objc2::rc::{Retained, autoreleasepool};
     use objc2_foundation::{NSFileManager, NSString, NSURL};
@@ -86,7 +88,7 @@ pub(crate) fn move_to_trash_with(
         symlink: meta.file_type().is_symlink(),
     };
     let routes = fallback_routes(facts, finder_fallback);
-    let refusals = match first_that_lands(&routes, |route| attempt(route, path)) {
+    let refusals = match first_that_lands(&routes, |route| attempt(route, path, person)) {
         Ok((in_trash, route)) => {
             // Which route a cloud trash took is what a report needs to tell the
             // fallbacks' health apart; numbers and names only, never the path.
@@ -140,10 +142,10 @@ impl RouteRefusal {
 }
 
 /// One fallback route's attempt.
-fn attempt(route: TrashRoute, path: &Path) -> Result<Option<PathBuf>, RouteRefusal> {
+fn attempt(route: TrashRoute, path: &Path, person: &dyn PersonWait) -> Result<Option<PathBuf>, RouteRefusal> {
     match route {
         TrashRoute::CarbonCore => carbon::move_to_trash(path).map_err(RouteRefusal::Carbon),
-        TrashRoute::Finder => finder::move_to_trash(path).map_err(RouteRefusal::Finder),
+        TrashRoute::Finder => finder::move_to_trash(path, person).map_err(RouteRefusal::Finder),
     }
 }
 

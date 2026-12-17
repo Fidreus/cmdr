@@ -168,9 +168,12 @@ counting bar and a time left (`../scan-progress.ts`), never a write-phase-sized 
   toast, even beside a progress dialog kept open on its done state (which can't offer it). The click is "Ask Finder to
   delete" plus "Always do this" (`fileOperations.trashThroughFinder`, also in Settings > Advanced > File operations): a
   new trash of exactly those paths with `askFinderToTrash: true` (the dialog through `handleTransferErrorAskFinder`, the
-  toast through `askFinderAfterPartialTrash`, in the background while the progress slot is taken). Every other trash
-  start sends the setting's value (`ask-finder.ts::mayAskFinderUnprompted`). The deliberate click is what makes macOS's
-  one-time "control Finder" prompt expected. ❌ The copy never sends anyone to Finder themselves: Cmdr does it.
+  toast through `askFinderAfterPartialTrash`, in the background while the progress slot is taken). A trash this window
+  only ADOPTED offers the same toast (`trash-refused-toast.ts` is the one raise), and its click starts the trash in the
+  background from the items' own folder (`askFinderWithoutBirth`), since an adopted view has no birth context. In the
+  dialog, "Ask Finder to delete" is the one primary action and Close goes secondary; Enter still closes. Every other
+  trash start sends the setting's value (`ask-finder.ts::mayAskFinderUnprompted`). The deliberate click is what makes
+  macOS's one-time "control Finder" prompt expected. ❌ The copy never sends anyone to Finder themselves: Cmdr does it.
 - **Items already gone** (another app moved or deleted them, often while the pane still showed them; ERR-X84HN): the
   backend counts them as done and completes, with `alreadyGone` (`{ itemCount, totalCount, name }`) on the completion
   (backend `delete/DETAILS.md` § "An item that's already gone is done"). The frontend raises a five-second `info` note

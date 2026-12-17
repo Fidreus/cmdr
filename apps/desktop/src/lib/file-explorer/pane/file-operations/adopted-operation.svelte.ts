@@ -28,6 +28,8 @@ import { getSetting } from '#lib/settings/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import { maybeShowAlreadyGoneToast } from '#lib/file-operations/delete/already-gone-toast.js'
+import { offersAskFinder } from '#lib/file-operations/delete/ask-finder.js'
+import { raiseTrashRefusedToast } from '#lib/file-operations/delete/trash-refused-toast.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { formatByteSize } from '#lib/units/index.js'
 import { pluralize } from '#lib/utils/pluralize.js'
@@ -60,10 +62,23 @@ export interface AdoptedOperationDeps {
     failedOperationId: string | null,
     progressAtStop: ProgressAtStop | null,
   ) => void
+  /** "Ask Finder to delete" for the items a cloud drive kept from this trash
+   *  (`#lib/file-operations/delete/ask-finder.ts`). The owner starts it in the
+   *  background: an adopted view has no birth context to start one from. */
+  askFinder: (paths: string[]) => void
   onRefocus: () => void
 }
 
 export function createAdoptedOperation(deps: AdoptedOperationDeps) {
+  /** The same "Ask Finder to delete" the starting window offers, or `null` with nothing to offer. */
+  function askFinderAction(paths: string[] | null | undefined): (() => void) | null {
+    const items = paths ?? []
+    if (!offersAskFinder(items)) return null
+    return () => {
+      deps.askFinder(items)
+    }
+  }
+
   let adoptedProps = $state<AdoptedOperationData | null>(null)
 
   /** Closes the dialog and frees the slot, the tail all four outcomes share. */
@@ -181,7 +196,7 @@ export function createAdoptedOperation(deps: AdoptedOperationDeps) {
         { keptOpen: view.keptOpen, doneToasts: getSetting('behavior.notifications.operationDone') },
       )
       if (plan.message !== null) addToast(plan.message, { level: plan.level, timeoutMs: 7000 })
-      if (plan.refused !== null) addToast(plan.refused, { level: 'warn', timeoutMs: 10000 })
+      if (plan.refused !== null) raiseTrashRefusedToast(plan.refused, askFinderAction(refused?.finderMayTrash))
       if (plan.durability !== null) addToast(plan.durability, { level: 'warn', dismissal: 'persistent' })
       maybeShowAlreadyGoneToast(alreadyGone)
 

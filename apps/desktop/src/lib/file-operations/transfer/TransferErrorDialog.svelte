@@ -181,7 +181,12 @@
                 >{tString('fileOperations.errorDialog.copyAnyway')}</Button
             >
         {/if}
-        <Button variant="primary" onclick={onClose} aria-keyshortcuts="{ERROR_KEYS.close} Enter" keyHint={ERROR_KEYS.close}
+        <!-- One primary action: with "Ask Finder to delete" up, that's it, and Close steps back (Enter still closes). -->
+        <Button
+            variant={showAskFinder ? 'secondary' : 'primary'}
+            onclick={onClose}
+            aria-keyshortcuts="{ERROR_KEYS.close} Enter"
+            keyHint={ERROR_KEYS.close}
             >{tString('fileOperations.errorDialog.close')}</Button
         >
     {/snippet}

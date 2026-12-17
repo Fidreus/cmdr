@@ -26,7 +26,7 @@ use cmdr_fs::log_private::LogPrivate;
 mod platform;
 
 pub(crate) use platform::forget_restored;
-pub(crate) use platform::move_to_trash_with;
+pub(crate) use platform::{BatchPersonWait, move_to_trash_with};
 pub use platform::{move_to_trash_sync, trash_dir_for_path};
 
 /// Whether a trash may ask Finder to take a cloud-drive item every in-process route
@@ -310,7 +310,7 @@ pub(crate) fn trash_files_with_progress(
         };
 
         // Attempt to trash the item
-        match move_to_trash_with(source, finder) {
+        match move_to_trash_with(source, finder, &BatchPersonWait { state, events }) {
             Ok(in_trash) => {
                 items_done += 1;
                 let item_size = item_sizes.and_then(|s| s.get(i).copied());

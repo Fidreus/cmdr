@@ -434,7 +434,10 @@ the online-only routing uses):
    Finder to delete" click, or the `fileOperations.trashThroughFinder` setting ("Always do this"). Its first ask raises
    macOS's one-time "Cmdr wants access to control Finder" prompt, which must never come as a surprise. A denied
    automation answer (`cmdr_fs::finder_automation`, read without prompting) refuses as `FinderNotAllowed` without
-   asking. A symlink never goes here (Finder would trash its target). The in-trash path is Finder's own answer.
+   asking. A symlink never goes here (Finder would trash its target). The in-trash path is Finder's own answer. While
+   macOS's prompt is up (automation `NotAskedYet`), the batch's clock pauses (`HumanWaitSource::FinderPrompt` through
+   `BatchPersonWait`, re-announced like every person wait), so the ETA doesn't charge a person's reading time to the
+   trash.
 
 The whole chain runs with the thread's dataless-materialization I/O policy ON (`carbon::MaterializeDataless`, restored
 on drop): a process launched from a shell that turned it off (Claude Code's does, so a dev build would) otherwise gets

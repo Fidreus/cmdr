@@ -34,7 +34,7 @@ import { dismissQueueHandoffToast } from '#lib/file-operations/queue/queue-hando
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import TrashCompleteToastContent from '#lib/file-operations/delete/TrashCompleteToastContent.svelte'
-import TrashRefusedToastContent from '#lib/file-operations/delete/TrashRefusedToastContent.svelte'
+import { raiseTrashRefusedToast } from '#lib/file-operations/delete/trash-refused-toast.js'
 import { offersAskFinder } from '#lib/file-operations/delete/ask-finder.js'
 import AttributesCompleteToastContent from '#lib/file-operations/attributes/AttributesCompleteToastContent.svelte'
 import { attributesCompleteToastId } from '#lib/file-operations/attributes/attributes-undo.js'
@@ -92,7 +92,8 @@ import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
 import { formatByteSize } from '#lib/units/index.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { shownName } from '#lib/path/escape.js'
-import { joinPath, lastName } from '#lib/path/grammar.js'
+import { joinPath, lastName, parentOrRoot } from '#lib/path/grammar.js'
+import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/storage.js'
 
 const log = getAppLogger('fileExplorer')
 
@@ -263,17 +264,8 @@ export function createDialogState(deps: DialogStateDeps) {
     // stale now: this toast takes its place (a no-op for a foreground one).
     if (settledOperationId) dismissQueueHandoffToast(settledOperationId)
     raiseOutcomeToast(op, settledOperationId, message, level, sourceFolderPath, trashed)
-    // Last, so it lands newest. 10s to match the trash toast it stands beside.
-    if (refusedMessage !== null && askFinder !== null) {
-      // It carries a choice, so it stays until answered or closed.
-      addToast(TrashRefusedToastContent, {
-        level: 'warn',
-        dismissal: 'persistent',
-        props: { message: refusedMessage, onAsk: askFinder },
-      })
-    } else if (refusedMessage !== null) {
-      addToast(refusedMessage, { level: 'warn', timeoutMs: 10000 })
-    }
+    // Last, so it lands newest.
+    if (refusedMessage !== null) raiseTrashRefusedToast(refusedMessage, askFinder)
     // Stays until closed: the files landed, but they may not survive the drive going away, and
     // that's worth reading in full.
     if (durabilityMessage !== null) {
@@ -449,6 +441,26 @@ export function createDialogState(deps: DialogStateDeps) {
     return () => {
       askFinderAfterPartialTrash(askFinderPropsFrom(props, paths))
     }
+  }
+
+  /** "Ask Finder to delete" for a trash this window didn't start (an adopted one): no birth
+   *  context to start from, so a background trash of `paths` from their own folder, which needs
+   *  no progress slot and touches no birth state. */
+  function askFinderWithoutBirth(paths: string[]): void {
+    const folder = parentOrRoot(paths[0] ?? '/')
+    askFinderAfterPartialTrash({
+      operationType: 'trash',
+      sourcePaths: paths,
+      sourceFolderPath: folder,
+      // The pane showing that folder, if one does, is the one whose rows the trash takes.
+      sourcePaneSide: deps.getRightPaneRef()?.getCurrentPath() === folder ? 'right' : 'left',
+      previewId: null,
+      sourceVolumeId: DEFAULT_VOLUME_ID,
+      initiator: 'user',
+      duplicateFollowUp: 'nothing',
+      startInBackground: true,
+      askFinderToTrash: true,
+    })
   }
 
   /** "Ask Finder to delete" from a partly refused trash's toast. With the progress dialog still
@@ -627,6 +639,7 @@ export function createDialogState(deps: DialogStateDeps) {
       }
       openTransferError(operationType, error, failedOperationId, progressAtStop)
     },
+    askFinder: askFinderWithoutBirth,
     onRefocus: deps.onRefocus,
   })
 

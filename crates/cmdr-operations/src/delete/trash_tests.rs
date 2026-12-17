@@ -731,3 +731,32 @@ fn finder_is_offered_only_the_cloud_drive_refusals_of_a_batch_that_did_not_ask_i
         "the cloud drive's refusal names a way through the Trash check can't"
     );
 }
+
+/// macOS's first "control Finder" prompt waits on a person, so a batch's clock pauses
+/// for it and the ETA doesn't charge those minutes to the trash (cmdr-reports#164).
+#[test]
+fn a_finder_prompt_pauses_the_batchs_human_wait_clock() {
+    use super::platform::PersonWait as _;
+    let events = CollectorEventSink::new();
+    let engine = TestOperations::new();
+    let state = engine.new_operation_state(Duration::from_millis(0));
+    let person = BatchPersonWait {
+        state: &state,
+        events: &events,
+    };
+
+    person.set_waiting(true);
+    let opened = crate::rt::now();
+    assert!(
+        state.human_wait.total_at(opened + Duration::from_secs(60)) >= Duration::from_secs(60),
+        "an open prompt is counted as a person's time"
+    );
+
+    person.set_waiting(false);
+    let closed = state.human_wait.total_at(crate::rt::now());
+    assert_eq!(
+        state.human_wait.total_at(crate::rt::now() + Duration::from_secs(60)),
+        closed,
+        "an answered prompt stops counting"
+    );
+}

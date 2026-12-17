@@ -12,6 +12,7 @@ use super::xdg::{self, Slot};
 pub(crate) fn move_to_trash_with(
     path: &Path,
     _finder: super::super::FinderFallback,
+    _person: &dyn super::PersonWait,
 ) -> Result<Option<PathBuf>, MutationError> {
     move_to_trash_sync(path)
 }

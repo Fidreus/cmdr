@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
+use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::mutation_error::MutationError;
+use super::super::super::state::WriteOperationState;
 
 /// The fallback routes after `trashItemAtURL` refuses a cloud-drive item: macOS's
 /// arm runs them, and their decisions are pure, so every OS tests them.
@@ -22,8 +24,55 @@ mod imp;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod xdg;
 
+/// Hears when a trash starts and stops waiting on a PERSON: macOS's one-time "control
+/// Finder" prompt, which the Finder route raises the first time it asks. A batch
+/// pauses its progress clock for it (`human_wait.rs`), so the ETA stays honest.
+// Only macOS's Finder route ever waits on a person; the other arms take the listener and
+// never call it.
+#[cfg_attr(
+    any(target_os = "linux", target_os = "windows"),
+    allow(dead_code, reason = "only macOS's Finder route waits on a person")
+)]
+pub(crate) trait PersonWait {
+    /// The prompt opened (`true`) or was answered (`false`).
+    fn set_waiting(&self, waiting: bool);
+}
+
+/// Nobody listens: a trash with no running operation around it.
+#[cfg_attr(
+    any(target_os = "linux", target_os = "windows"),
+    allow(dead_code, reason = "only macOS's single trash builds one")
+)]
+pub(crate) struct NoPersonWait;
+
+impl PersonWait for NoPersonWait {
+    fn set_waiting(&self, _waiting: bool) {}
+}
+
+/// A batch's listener: the operation's human-wait clock, re-announced at each edge
+/// like every other person wait (`WriteOperationState::announce_human_wait`).
+#[cfg_attr(
+    any(target_os = "linux", target_os = "windows"),
+    allow(dead_code, reason = "only macOS's Finder route reads it")
+)]
+pub(crate) struct BatchPersonWait<'a> {
+    pub(crate) state: &'a WriteOperationState,
+    pub(crate) events: &'a dyn OperationEventSink,
+}
+
+impl PersonWait for BatchPersonWait<'_> {
+    fn set_waiting(&self, waiting: bool) {
+        self.state
+            .human_wait
+            .set(crate::human_wait::HumanWaitSource::FinderPrompt, waiting);
+        self.state.announce_human_wait(self.events);
+    }
+}
+
 const _: fn(&Path) -> Result<Option<PathBuf>, MutationError> = move_to_trash_sync;
-const _: fn(&Path, super::FinderFallback) -> Result<Option<PathBuf>, MutationError> = move_to_trash_with;
+/// [`move_to_trash_with`]'s shape, the same on every arm.
+type TrashWith = fn(&Path, super::FinderFallback, &dyn PersonWait) -> Result<Option<PathBuf>, MutationError>;
+const _: TrashWith = move_to_trash_with;
 const _: fn(&Path) -> Option<PathBuf> = trash_dir_for_path;
 const _: fn(&Path) = forget_restored;
 const _: fn(&Path) -> String = trash_folder_facts;

@@ -21,6 +21,8 @@ use std::time::Duration;
 
 use cmdr_fs::finder_automation::{FinderAutomation, finder_automation};
 
+use super::super::PersonWait;
+
 /// How long one ask may take before the route gives up on it. Long, because the
 /// first ask waits on a PERSON reading macOS's automation prompt, and Finder
 /// materializes an online-only item before it moves it.
@@ -55,11 +57,15 @@ impl FinderRefusal {
 
 /// Asks Finder to move `path` to the Trash, returning the in-trash location Finder
 /// reports (`None` when its answer can't be read as one).
-pub(super) fn move_to_trash(path: &Path) -> Result<Option<PathBuf>, FinderRefusal> {
-    if finder_automation() == FinderAutomation::Denied {
+pub(super) fn move_to_trash(path: &Path, person: &dyn PersonWait) -> Result<Option<PathBuf>, FinderRefusal> {
+    let automation = finder_automation();
+    if automation == FinderAutomation::Denied {
         log::info!(target: "trash", "Finder automation is turned off for Cmdr, so not asking Finder");
         return Err(FinderRefusal::AutomationDenied);
     }
+    // macOS's prompt is up until the person answers, so the batch's clock pauses
+    // for exactly that long (`human_wait.rs`).
+    let _waiting = asks_a_person(automation).then(|| PersonWaiting::open(person));
 
     // The path goes in as an argument via `on run argv`, ❌ never spliced into the
     // script text, so a quote in a filename can't inject AppleScript. ❗ The file
@@ -111,6 +117,28 @@ pub(super) fn move_to_trash(path: &Path) -> Result<Option<PathBuf>, FinderRefusa
     Ok(in_trash_from_answer(&answer))
 }
 
+/// Whether this ask raises macOS's one-time "control Finder" prompt: only while
+/// nobody has answered it yet.
+fn asks_a_person(automation: FinderAutomation) -> bool {
+    automation == FinderAutomation::NotAskedYet
+}
+
+/// An open person wait, closed on drop, so every way out of the ask closes it.
+struct PersonWaiting<'a>(&'a dyn PersonWait);
+
+impl<'a> PersonWaiting<'a> {
+    fn open(person: &'a dyn PersonWait) -> Self {
+        person.set_waiting(true);
+        Self(person)
+    }
+}
+
+impl Drop for PersonWaiting<'_> {
+    fn drop(&mut self) {
+        self.0.set_waiting(false);
+    }
+}
+
 /// The in-trash location from `osascript`'s answer: one POSIX path and a newline.
 /// A folder's path ends in `/`, which the journal's dest must not carry.
 fn in_trash_from_answer(answer: &str) -> Option<PathBuf> {
@@ -125,6 +153,32 @@ fn in_trash_from_answer(answer: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only the first ask, before anyone answered, waits on a person; the rest is
+    /// Finder's own time and counts toward the trash's speed.
+    #[test]
+    fn only_an_unanswered_automation_question_waits_on_a_person() {
+        assert!(asks_a_person(FinderAutomation::NotAskedYet));
+        assert!(!asks_a_person(FinderAutomation::Allowed));
+        assert!(!asks_a_person(FinderAutomation::Unknown));
+        assert!(!asks_a_person(FinderAutomation::Denied));
+    }
+
+    #[test]
+    fn a_person_wait_closes_on_every_way_out() {
+        use std::cell::RefCell;
+        struct Recorder(RefCell<Vec<bool>>);
+        impl PersonWait for Recorder {
+            fn set_waiting(&self, waiting: bool) {
+                self.0.borrow_mut().push(waiting);
+            }
+        }
+        let recorder = Recorder(RefCell::new(Vec::new()));
+        {
+            let _waiting = PersonWaiting::open(&recorder);
+        }
+        assert_eq!(*recorder.0.borrow(), vec![true, false]);
+    }
 
     #[test]
     fn reads_the_in_trash_location_from_finders_answer() {
