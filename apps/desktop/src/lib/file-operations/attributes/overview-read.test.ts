@@ -1,0 +1,72 @@
+/**
+ * The dialog's read for a press: it reads the pane's selection (cursor fallback, no announcement)
+ * through `getAttributesSummary` with the dialog's request id, passes the read's answer through,
+ * and maps a press that never settled or had nothing to act on to the dialog's own answers.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AttributesOverview } from '#lib/ipc/bindings.js'
+import type {
+  PressedPane,
+  PressedRead,
+  PressedRows,
+  PressOptions,
+} from '#lib/file-explorer/pane/listing/pressed-rows.js'
+import type { AttributesSummaryAnswer } from '#lib/tauri-commands/index.js'
+
+const mocks = vi.hoisted(() => ({
+  pressed: null as PressedRead<unknown> | null,
+  rows: { listingId: 'listing-1', backendRows: [4, 9], expectedSequence: 17 } as PressedRows,
+  options: null as PressOptions | null,
+  getAttributesSummary: vi.fn(),
+}))
+
+vi.mock('#lib/file-explorer/pane/listing/pressed-rows.js', () => ({
+  readPressedRows: async (_pane: unknown, read: (rows: PressedRows) => Promise<unknown>, options: PressOptions) => {
+    mocks.options = options
+    if (mocks.pressed) return mocks.pressed
+    return { kind: 'read', value: await read(mocks.rows), onSelection: true }
+  },
+}))
+vi.mock('#lib/tauri-commands/index.js', () => ({ getAttributesSummary: mocks.getAttributesSummary }))
+
+import { overviewReadForPress } from './overview-read'
+
+const pane = {} as PressedPane
+
+beforeEach(() => {
+  mocks.pressed = null
+  mocks.options = null
+  mocks.getAttributesSummary.mockReset()
+})
+
+describe('overviewReadForPress', () => {
+  it('reads the pressed rows on the volume, under the request id, words-free', async () => {
+    const answer: AttributesSummaryAnswer = { kind: 'read', overview: { onlyName: null } as AttributesOverview }
+    mocks.getAttributesSummary.mockResolvedValue(answer)
+
+    const read = overviewReadForPress(pane, 'root', false)
+    expect(await read('req-7')).toBe(answer)
+    expect(mocks.getAttributesSummary).toHaveBeenCalledWith('listing-1', false, [4, 9], 17, 'root', 'req-7')
+    expect(mocks.options).toEqual({ cursorFallback: true, announce: false })
+  })
+
+  it.each([{ type: 'timedOut' as const }, { type: 'cancelled' as const }, { type: 'volumeGone' as const }])(
+    'passes a $type read through for the dialog to word',
+    async (failure) => {
+      mocks.getAttributesSummary.mockResolvedValue({ kind: 'failed', failure })
+      expect(await overviewReadForPress(pane, 'root', true)('req-1')).toEqual({ kind: 'failed', failure })
+    },
+  )
+
+  it('answers unsettled when the rows never settled', async () => {
+    mocks.pressed = { kind: 'refused' }
+    expect(await overviewReadForPress(pane, 'root', true)('req-1')).toEqual({ kind: 'unsettled' })
+    expect(mocks.getAttributesSummary).not.toHaveBeenCalled()
+  })
+
+  it('answers nothing when there was nothing to act on (the cursor on ..)', async () => {
+    mocks.pressed = { kind: 'none' }
+    expect(await overviewReadForPress(pane, 'root', true)('req-1')).toEqual({ kind: 'nothing' })
+  })
+})
