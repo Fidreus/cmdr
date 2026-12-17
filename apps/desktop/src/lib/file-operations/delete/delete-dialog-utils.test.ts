@@ -9,6 +9,7 @@ import {
   summarizeDeleteItems,
   MAX_VISIBLE_ITEMS,
   bucketVersionsNoteKey,
+  noTrashBannerKeys,
   type DeleteSourceItem,
 } from './delete-dialog-utils'
 
@@ -38,6 +39,26 @@ const getSymlinkNotice = (items: DeleteSourceItem[]) => noticeFromCounts(summari
 function makeItem(overrides: Partial<DeleteSourceItem> = {}): DeleteSourceItem {
   return { name: 'file.txt', size: 1024, isDirectory: false, isSymlink: false, ...overrides }
 }
+
+describe('noTrashBannerKeys', () => {
+  it('shows nothing while the trash is there and in use', () => {
+    expect(noTrashBannerKeys({ supportsTrash: true, trashTurnedOff: false })).toBeNull()
+  })
+
+  it('says the trash is turned off in Settings', () => {
+    expect(noTrashBannerKeys({ supportsTrash: true, trashTurnedOff: true })?.strong).toBe(
+      'fileOperations.delete.trashTurnedOffWarningStrong',
+    )
+  })
+
+  it('names the volume first when it has no trash anyway', () => {
+    for (const trashTurnedOff of [false, true]) {
+      expect(noTrashBannerKeys({ supportsTrash: false, trashTurnedOff })?.strong).toBe(
+        'fileOperations.delete.noTrashWarningStrong',
+      )
+    }
+  })
+})
 
 describe('generateDeleteTitle', () => {
   describe('cursor item (isFromCursor = true)', () => {
