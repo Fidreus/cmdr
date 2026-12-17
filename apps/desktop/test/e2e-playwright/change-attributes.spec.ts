@@ -197,7 +197,7 @@ test.describe('Change attributes', () => {
 
       await expect.poll(() => modeOf(fileA), { timeout: waitBudget(10000) }).toBe(0o600)
       await waitForTransferUiToSettle(tauriPage)
-      await expectAndDismissToast(tauriPage, 'Changed the attributes of 1 item.', { timeout: waitBudget(5000) })
+      await expectAndDismissToast(tauriPage, 'Changed the attributes of “file-a.txt”.', { timeout: waitBudget(5000) })
     } finally {
       await drainOperations(tauriPage)
       fs.chmodSync(fileA, original)
@@ -238,7 +238,7 @@ test.describe('Change attributes', () => {
 
       await expect.poll(() => modeOf(fileA), { timeout: waitBudget(10000) }).toBe(0o640)
       await waitForTransferUiToSettle(tauriPage)
-      await expectAndDismissToast(tauriPage, 'Changed the attributes of 1 item.', { timeout: waitBudget(5000) })
+      await expectAndDismissToast(tauriPage, 'Changed the attributes of “file-a.txt”.', { timeout: waitBudget(5000) })
     } finally {
       await drainOperations(tauriPage)
       fs.chmodSync(fileA, original)
