@@ -710,5 +710,13 @@
   "settings.behavior.backgroundCloseSheetShown.description": "La primera vez que cierras la ventana mientras Cmdr sigue en marcha en segundo plano, Cmdr te dice a dónde fue. Desactiva esto para volver a ver la nota.",
   "@settings.behavior.backgroundCloseSheetShown.description": {
     "sourceHash": "5a5ae05"
+  },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Usar la Papelera de reciclaje} other {Usar el basurero}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "9917e9e"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si está activado, Eliminar mueve los elementos a la Papelera de reciclaje, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.} other {Si está activado, Eliminar mueve los elementos al basurero, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "bec4b2f"
   }
 }

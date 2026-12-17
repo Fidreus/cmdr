@@ -24,7 +24,7 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
-  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The trash is turned off in Settings, so the files will be deleted permanently.}}",
+  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {A Lixeira está desativada nas Configurações, então os arquivos serão apagados permanentemente.} other {O Lixo está desativado nos Ajustes, então os arquivos serão apagados permanentemente.}}",
   "@fileOperations.delete.trashTurnedOffNote": {
     "sourceHash": "3309853"
   },

@@ -24,7 +24,7 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
-  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The trash is turned off in Settings, so the files will be deleted permanently.}}",
+  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {La Corbeille est désactivée dans les Paramètres, les fichiers seront donc supprimés définitivement.} other {La corbeille est désactivée dans les Réglages, les fichiers seront donc supprimés définitivement.}}",
   "@fileOperations.delete.trashTurnedOffNote": {
     "sourceHash": "3309853"
   },
