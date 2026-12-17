@@ -179,11 +179,25 @@ milestone each (one commit or a few). Read the whole plan before starting your m
   unit-tested per type: apfs, hfs, ext*, btrfs, xfs, zfs, nfs, tmpfs ⇒ POSIX; macOS adds `LOCKED | HIDDEN` on apfs/hfs;
   msdos/exfat ⇒ `NoPermissionsOnThisFilesystem`; smbfs ⇒ `ThroughOsMount`; macOS ntfs ⇒ `ReadOnlyVolume`; unknown ⇒
   `UnknownFilesystem`; any fs mounted read-only ⇒ `ReadOnlyVolume`, so the classifier takes the mount's read-only flag
-  too). Write mode WITHOUT following links: `fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW)` on both macOS and
-  Linux (glibc refuses a link with `EOPNOTSUPP` rather than follow it; on a non-link it needs `/proc` or kernel ≥ 6.6's
-  `fchmodat2`, so on `EOPNOTSUPP` for an item the `lstat` says isn't a link, refuse it as `NotSupportedHere`, ❌ never
-  fall back to `chmod`). Flags via the existing `lchflags` path: add a sibling of `add_flags` that READ-MODIFY-WRITES
-  only the managed bits (`raw & !managed | target`), keeping every other `st_flags` bit.
+  too). The classifier takes the RAW type string, ❌ not `FilesystemKind`: that enum folds tmpfs, nfs, overlay, and f2fs
+  into `Other`. Add Docker's `overlay` (POSIX) to the table, or the Linux E2E container greys the command. Write mode
+  WITHOUT following links:
+  - macOS: `fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW)` (`libc` has both for Apple targets).
+  - Linux: ❌ not `fchmodat(…, AT_SYMLINK_NOFOLLOW)`. Our floor is glibc 2.31
+    (`docs/notes/system-requirements-and-es2025.md`), and before 2.32 glibc answers `ENOTSUP` for EVERY path with that
+    flag, so every item on Ubuntu 20.04 / Debian 11 would skip. Do what glibc ≥ 2.32 does inside, ourselves:
+    `open(path, O_PATH | O_NOFOLLOW | O_CLOEXEC)`, `fstat` the fd (a link ⇒ refuse; its `(dev, ino)` is the identity, so
+    the check and the write hit the same inode), then `chmod("/proc/self/fd/<n>", mode)`. No `/proc` (a bare container)
+    ⇒ `NotSupportedHere`, ❌ never a fallback to `chmod(path)`.
+
+  Flags via the existing `lchflags` path: add a sibling of `add_flags` that READ-MODIFY-WRITES only the managed bits
+  (`raw & !managed | target`), keeping every other `st_flags` bit. The setters in `metadata/platform/` are `pub(crate)`;
+  whatever `cmdr-local` calls becomes a documented `pub` host primitive (`cmdr_host` / `cfg(unix)` gated).
+
+- Keep each write's step ORDER (unlock, chmod, relock; the put-back on refusal) in a pure function over a small syscall
+  seam (`any(test, feature = "testing")` fake), so the refusal cells run without root. A real local refusal needs a file
+  someone else owns or `schg`, and a test can make neither as a normal user; the Linux Docker test lane runs as root,
+  where nothing refuses at all. ❌ Never point a test at a system file (`/etc/hosts`): as root, the chmod lands.
 - Local Windows: model `dos` = all four on NTFS/ReFS/FAT/exFAT, `mode: false`. Read with `GetFileAttributesW`, write the
   whole settable word with `SetFileAttributesW` (extend `windows_attributes.rs`'s pure arithmetic and reuse
   `windows.rs::set_attributes`, which takes the verbatim spelling; `NORMAL` for empty), read-modify-write so `TEMPORARY`
@@ -203,9 +217,12 @@ milestone each (one commit or a few). Read the whole plan before starting your m
   macOS test on a `ditto --hfsCompression` file: its bytes read back identical after a Hidden toggle.
 - ❗ `EPERM` is ambiguous: not the owner, OR `uchg`/`schg`/`uappnd`. Classify the skip from the item's READ state (wears
   a lock the change didn't clear, or `system_locked` ⇒ `Locked`; else `NotOwner`), ❌ never from the errno alone.
-- Windows: `SetFileAttributesW` may honor `PINNED` / `UNPINNED` (OneDrive's "always keep on this device"); if the word
-  sent drops a pin, OneDrive can dehydrate the file. Verify on Windows CI that a placeholder's pin state survives a
-  Hidden toggle (read the whole word before and after), and keep those bits if it doesn't.
+- Windows: `SetFileAttributesW` may honor `PINNED` (`0x80000`) / `UNPINNED` (`0x100000`), OneDrive's "always keep on
+  this device"; `windows_attributes.rs::SETTABLE` masks them OUT today (fine for a copy's fresh file, wrong here), so a
+  word sent without them could unpin a file and let OneDrive dehydrate it. CI's `windows-latest` has no OneDrive, so
+  nothing can verify the call there: keep whatever pin bits the item already wears in the word sent (sending the same
+  pin state can't change it), pin that with a pure-arithmetic test, and record the claim as unverified in the crate's
+  `DETAILS.md` plus a hand check in `docs/notes/windows-port/` for the port.
 - `UF_HIDDEN` and a leading dot are different things: unchecking Hidden on `.foo` leaves it hidden by name. The model
   reports only the flag.
 - Linux reports no `st_flags`; `UserFlags` there is always empty, and the model must offer none.
@@ -216,13 +233,22 @@ milestone each (one commit or a few). Read the whole plan before starting your m
 
 **Test plan**: unit tests for `AttributeChange::target` (tri-state keeps unrelated bits; `644` and `600` files keep
 their difference under `g-r`; smart X on file without x, file with x, folder; DOS read-only skipped on folders); the fs
-classifier table; conformance on `InMemoryVolume` and local POSIX (tempdir: mode round trip, link not followed, Locked
-file chmod succeeds through the ordering, a refused chmod leaves a Locked file still Locked, `NotFound`); macOS-only
-flags cells (incl. the compressed-file bytes cell and "unmanaged `st_flags` bits survive"); a Windows cell for the
-attribute word (pure arithmetic runs on every OS). Capabilities test (`capabilities_test.rs`) covers the new field.
+classifier table (incl. `overlay`, `tmpfs`, `nfs`, and a read-only flag on apfs); the write-order seam with a fake that
+refuses step N (a refused chmod leaves a Locked file still Locked; a refused relock returns `resulted: Some`);
+conformance: the new `crates/cmdr-fs/src/volume/conformance/attributes.rs` exports `assert_attributes_*` fns (the
+`xattrs.rs` shape: each takes a seeded fixture), called from `in_memory_test.rs` and
+`crates/cmdr-local/src/local_conformance_test.rs` (a `TestDir`, ❌ never a bare tempdir: mode round trip, link not
+followed, Locked file chmod succeeds through the ordering, `NotFound`); macOS-only flags cells in `local_flags_test.rs`
+(the compressed-file bytes cell asserts `UF_COMPRESSED` is set BEFORE the toggle, or it proves nothing; "unmanaged
+`st_flags` bits survive"); a Windows cell for the attribute word (pure arithmetic runs on every OS; the native cell runs
+only in CI's Windows `tests` job, so locally it's compiled by `clippy-windows` alone, and a red one blocks the land).
+Capabilities test (`capabilities_test.rs`) covers the new field.
 
-**Checks**: `--fast`, `clippy`, `clippy-windows`, the touched crates' tests by name, `pnpm check bindings-fresh` if
-`VolumeCapabilities` changed (regen first).
+**Checks**: `--fast`, `clippy`, `clippy-windows`, `pnpm check desktop-rust-demo-wasm` (`cmdr-fs` builds for wasm32),
+`pnpm check desktop-rust-clippy-linux desktop-rust-tests-linux` (Docker, from the Mac: the only local run of the
+`O_PATH` path; slow, so once before the commit), the touched crates' tests by name
+(`cargo nextest run -p cmdr-fs -p cmdr-local <name>`), `pnpm check bindings-fresh` if `VolumeCapabilities` changed
+(regen first).
 
 **DONE**: every type and trait method above exists, documented; local POSIX and Windows implement them; InMemory and
 conformance pin the contract; `crates/cmdr-fs/DETAILS.md` gains § "Changing attributes" (model per path, why exact
@@ -257,7 +283,11 @@ moves", `operation-log-labels.ts`, `operation-tree-labels.ts`, `queue/operation-
   SMB's `set_basic_info_impl`). The reversal journals what RESULTED, like the forward op, so a redo verifies against the
   truth.
 - Kani: extend `proofs.rs` like `RestoreTags` (an attributes write is undone only by `RestoreAttributes`; a restore
-  leaves an op that can be undone again). Update `proofs.mutants.json` per the crate's procedure.
+  leaves an op that can be undone again). Each new proof gets a record in `rollback/proofs.mutants.json`
+  (`"property": "kani:cmdr-operation-log/<module path>::<fn>"`, a `find`/`replace` aimed at the guarded code, ❌ never
+  at the proof; `scripts/check/checks/DETAILS.md` § "Property mutants"). Prove the record by hand: apply it, run
+  `cargo kani -p cmdr-operation-log --lib --harness <path> --exact` (after `pnpm check kani` installed the pinned Kani),
+  see it red, revert. `pnpm check mutant-records` (in `--fast`) only checks the record still applies.
 - `RollbackSupport::AttributeChange` (cancel stops and keeps; history undoes), worded on the FE like `Synchronize`.
 - The exhaustive arms, each a decision, not a compile fix:
   - `rollback.rs::write_op_type` ends in `_ => WriteOperationType::Delete`. Add an explicit
@@ -294,8 +324,11 @@ a Locked file's undo unlocks, chmods, and relocks); `write_op_type(Attributes)` 
 running attributes op; migration test; capture rule test; token round trip; FE `reversal-wording.test.ts` and label
 tests updated.
 
-**Checks**: `--fast`, `svelte-tests-related`, `clippy`, `pnpm check kani`, the crates' tests by name,
-`pnpm bindings:regen` + `pnpm check bindings-fresh`.
+**Checks**: `--fast`, `svelte-tests-related`, `clippy`, `pnpm check kani` (~4 min), `pnpm check event-catalog` (the new
+analytics literal), the crates' tests by name (`cargo nextest run -p cmdr-operation-log -p cmdr-operations <name>`),
+`pnpm bindings:regen` + `pnpm check bindings-fresh`. A variant with no producer yet (`ChangingAttributes`,
+`WriteOperationType::Attributes`) is fine: `pub` items in a lib crate raise no `dead_code`, and the FE unions are types,
+not exports knip counts.
 
 **DONE**: an `attributes` op seeded into a test log rolls back exactly and fails safe; `cmdr-operation-log/DETAILS.md`
 gains § "An attributes change restores the exact prior state" (next to the tag one). One or two commits.
@@ -303,8 +336,10 @@ gains § "An attributes change restores the exact prior state" (next to the tag 
 ## Milestone 3: the recursive operation in the engine
 
 **Scope**: `crates/cmdr-operations` (new `attributes/` module: `start.rs`, `scan.rs` or reuse, `walker.rs`, tests,
-`CLAUDE.md` + `DETAILS.md`), the app host's start command (`apps/desktop/src-tauri/src/commands/file_system/…` beside
-the delete start, `#[tauri::command]` + `specta`), and the IPC wrapper. No dialog yet.
+`CLAUDE.md` + `DETAILS.md`). No dialog, and ❗ no `#[tauri::command]` or IPC wrapper yet: `desktop-ipc-unused` (in
+`--fast`) fails on a `commands.*` entry in `bindings.ts` or a `tauri-commands/` wrapper with no production caller, and
+an app-host `pub(crate)` start fn with no caller is a `dead_code` error under clippy. The app command, its wrapper, and
+its first caller land together in 5b.
 
 **Intentions**:
 
@@ -370,14 +405,18 @@ mid-walk (journal holds exactly the changed items, undo restores them), pause/re
 children-first, a `u+rwx` on a 000 tree that the scan couldn't list (folder written first, then listed, its contents
 changed and counted in raised totals), journal `seq` equals write order, a link-to-folder listed as a folder (a
 `listings_mark_links() == false` fake) never descended, an item swapped between scan and write skipped, a mid-write
-refusal with `resulted: Some` journaled, a no-op change journals nothing. One real-local integration test on a tempdir
-(macOS: a Locked file unlocked and chmodded in one change). Golden/trace tests if the crate's conventions want one for a
-new op.
+refusal with `resulted: Some` journaled, a no-op change journals nothing. One real-local integration test in a `TestDir`
+(macOS: a Locked file unlocked and chmodded in one change; as the owner, so it runs unprivileged). Golden/trace tests if
+the crate's conventions want one for a new op.
 
-**Checks**: `--fast`, `clippy`, `clippy-windows`, the crate's tests by name, `bindings:regen` + `bindings-fresh`.
+**Checks**: `--fast`, `clippy`, `clippy-windows`, the crate's tests by name
+(`cargo nextest run -p cmdr-operations attributes`), `pnpm check index-crate-isolation` (the surface cap),
+`bindings:regen` + `bindings-fresh` if a `specta` type changed (`AttributeSkips` on `WriteCompleteEvent`).
 
-**DONE**: an IPC call changes a tree's attributes with progress, cancel, skip tally, and an undoable journal entry.
-`crates/cmdr-operations/src/attributes/CLAUDE.md` + `DETAILS.md` exist and are linked from the crate's `DETAILS.md`.
+**DONE**: `Operations::start_change_attributes` changes a tree's attributes with progress, cancel, skip tally, and an
+undoable journal entry, proven by the crate's tests (an attributes op journaled, then rolled back through milestone 2's
+planner). `crates/cmdr-operations/src/attributes/CLAUDE.md` + `DETAILS.md` exist and are linked from the crate's
+`DETAILS.md`.
 
 ## Milestone 4: SFTP, NFS, and SMB direct
 
@@ -389,16 +428,20 @@ and SMB as two agents in sequence.
 
 - **SFTP**: model POSIX (`mode` only). Read with `lstat` (`symlink_metadata`), write mode with `SETSTAT` carrying ONLY
   the permissions attribute (`MetaDataBuilder` with permissions, no times), re-`lstat` for the result. A link ⇒ refuse
-  before writing (SETSTAT on a link path follows it on OpenSSH). That leaves an lstat→SETSTAT race; if the SFTP client
-  exposes OpenSSH's `lsetstat@openssh.com` (8.0+, advertised in the server's extensions), use it and the race is gone;
-  else record the accepted race in the backend's `DETAILS.md`.
+  before writing (SETSTAT on a link path follows it on OpenSSH). That leaves an lstat→SETSTAT race: OpenSSH's
+  `lsetstat@openssh.com` would close it, but `openssh-sftp-client` 0.15.12 neither sends it nor exposes a `support_*`
+  predicate for it (read in the registry source, 2026-12-17), so record the accepted race in the backend's `DETAILS.md`.
+  ❌ Not `File::set_permissions` (FSETSTAT) either: opening the file follows a link and needs read access a 000 file
+  lacks.
 - **NFS**: model POSIX. Write through `dir_for_mutation` + a fresh LOOKUP (❌ never a cached leaf handle); refuse a link
   from the LOOKUP reply's `file_type == Symlink` (same round trip, and the handle pins the object, so no race), then
   `SETATTR` mode only; the reply's post-op attributes (`wcc_data`) are the result when present, else `GETATTR`. ❗ Don't
   reuse `copy.rs::set_attrs`: it logs and swallows the server's refusal (a copy's metadata is best effort), so
-  `NFS3ERR_PERM` would never reach the skip tally. Add a typed sibling returning the `NfsError`. Consider passing the
-  read's `ctime` as SETATTR's guard (`sattrguard3`): the server then refuses a write to an item changed since the read,
-  closing the TOCTOU on this backend.
+  `NFS3ERR_PERM` would never reach the skip tally. Add a typed sibling returning the `NfsError`. Pass the read's `ctime`
+  as SETATTR's guard (`proto/nfs3/mod.rs::setattr` already takes `guard_ctime`): the server then refuses a write to an
+  item changed since the read with `NFS3ERR_NOT_SYNC`, closing the TOCTOU on this backend; count that skip as `Vanished`
+  (the item isn't the one read), from the status number. ❗ `errors.rs` folds `NfsStat3::NotSync` into
+  `VolumeError::IoError` today, so the sibling must map it before that fold.
 - **SMB direct**: model DOS (all four; read-only files only). Read via `attributes_impl`; write the settable word
   through `set_basic_info_impl` with attributes only (no times), re-stat for the result. `set_basic_info_impl` already
   notifies the parent listing, so the engine must not notify twice.
@@ -420,11 +463,29 @@ and SMB as two agents in sequence.
 - Samba may map DOS attributes onto mode bits or xattrs depending on `map archive` / `store dos attributes`: verify on
   the fixture and record `(verified on <server>, <method>, <date>)`.
 
-**Test plan**: the conformance module on each backend's Docker fixture (`#[ignore]`d cells, run by
-`pnpm check desktop-rust-integration-tests`; read `scripts/check/CLAUDE.md` for running one crate's cells), plus unit
-tests for any pure mapping (SMB word arithmetic, NFS status → skip).
+**Test plan**: the `assert_attributes_*` conformance fns on each backend's Docker fixture, beside the existing cells
+(`crates/cmdr-sftp/src/volume/conformance_test.rs`, `crates/cmdr-smb/src/volume/conformance_test.rs`, and the NFS
+crate's fixture cells), plus unit tests for any pure mapping (SMB word arithmetic, NFS status → skip; `fake_nfs.rs` can
+answer `PERM` / `NOT_SYNC` without Docker). Cell rules:
 
-**Checks**: `--fast`, `clippy`, the crates' tests, the Docker lane for each touched backend.
+- `#[ignore]` with a reason naming the stack's marker (`sftp-servers/start.sh`, `nfs-servers/start.sh`,
+  `smb-servers/start.sh`): the lane selects `cmdr-sftp` / `cmdr-nfs` / `cmdr-smb` by package with `--run-ignored only`,
+  and `desktop-fixture-lane-coverage` reads the marker.
+- Mutate only a scratch folder the cell creates under a unique name. The seeded trees are shared by other cells, the
+  app's suites, and other worktrees' runs (machine-wide leases), and NFS reseeds only on container start.
+- NFS from macOS reaches `/insecure` only (`nfs-servers/README.md` § "Reaching /secure"). Its `NotOwner` cell has a
+  ready target: `hello.txt` is uid 0 under `root_squash`, so a chmod as uid 1000 is `NFS3ERR_PERM`; assert the refusal
+  AND that the mode read back is unchanged.
+- SMB: assert the Samba config's DOS-attribute mapping before trusting a round trip (`store dos attributes` / `map *`;
+  the fixture sets none, so it runs on Samba's defaults).
+
+Iterate by hand: `apps/desktop/test/<stack>-servers/start.sh`, the cell with
+`cargo nextest run -p <crate> --run-ignored only <name>` (the ports the cells read: each stack's README § "Ports"), then
+`./stop.sh` (releases your lease only).
+
+**Checks**: `--fast`, `clippy`, the crates' tests by name, and the gate: `pnpm check desktop-rust-integration-tests`
+(brings up all five stacks and runs every fixture cell on the warm debug build), or
+`pnpm check pre-land --with-fixtures` to scope it to the branch's crates.
 
 **DONE**: SFTP, NFS, and SMB direct pass the attributes conformance against real servers; each backend's `DETAILS.md`
 records what its server did, evidence-anchored.
@@ -434,8 +495,12 @@ records what its server did, evidence-anchored.
 One agent can't hold the state model, the dialog, four command places, the context menu, the progress handoff, and an
 E2E spec in one context. **5a** owns: the frontend `apps/desktop/src/lib/file-operations/attributes/` (dialog, pure
 state model, tests, `C+D.md`), the IPC read command, `SOFT_DIALOG_REGISTRY`, the dialog gallery row and fixtures, and
-the English strings. **5b** owns: the command and its four places, the context menu row, the confirm → start →
-`TransferProgressDialog` → done/Undo flow, and the E2E spec. Each has its own commit and report; 5b reads 5a's report.
+the English strings. **5b** owns: the app's start command (`#[tauri::command]` + `specta` in
+`apps/desktop/src-tauri/src/commands/file_system/…` beside the delete start, calling milestone 3's
+`Operations::start_change_attributes`) with its `tauri-commands/` wrapper, the command and its four places, the context
+menu row, the confirm → start → `TransferProgressDialog` → done/Undo flow, and the E2E spec. Each has its own commit and
+report; 5b reads 5a's report. Each commit adds an IPC command only together with its production caller
+(`desktop-ipc-unused`): 5a's read command with the dialog that calls it, 5b's start command with the confirm flow.
 
 **Scope**: frontend `apps/desktop/src/lib/file-operations/attributes/` (dialog, pure state model, tests, `C+D.md`), an
 IPC read command (below), the command (`file.changeAttributes`: id in `command-ids.ts`, registry in
@@ -541,13 +606,26 @@ boxes produce no delta, specials, DOS folder rule, the mixed → on → off → 
 component tests for the dialog (keyboard path incl. the roving grid, a11y, return safety), the read command's
 aggregation in Rust (mixed bits, mixed owners, intersected models), one test per silent fall-through above (progress
 title, Undo offered, toast sentence, count noun), gallery coverage, menu tests in `cmdr-menu` (row present/absent by
-`can_change_attributes`, the `ids.rs` maps), and one Playwright E2E spec (local tempdir: open via the shortcut, change
-`g-w` on two files with different modes, confirm, assert modes on disk keep their differences, undo from the toast). Run
-the spec for real (`test/e2e-playwright/CLAUDE.md`); a Linux E2E run (`pnpm check desktop-svelte-e2e-linux`) if the spec
-runs there.
+`can_change_attributes`, the `ids.rs` maps), and one Playwright E2E spec (5b): in the fixture's `left/`, open via
+`defaultKey('file.changeAttributes')` (❌ never a hardcoded ⌃A: the OSes' keys differ), change `g-w` on two files with
+different modes, confirm, assert modes on disk keep their differences, undo from the toast. Fixture traps:
 
-**Checks**: `--fast`, `svelte-tests-related`, `pnpm check desktop-svelte-check`, `clippy` (menu crate + IPC),
-`bindings:regen` + `bindings-fresh`, `desktop-svelte-dialog-gallery-coverage`, `desktop-i18n-catalogs`, the E2E spec.
+- Use the text files (`file-a.txt`, `file-b.txt`: full copies). ❌ Never `bulk/`: on macOS its `.dat` files are HARD
+  LINKS into `/tmp/cmdr-e2e-fixtures-cache/`, shared by every shard, so a chmod there leaks into the other shards' runs.
+- The fixture manifest compares kind, size, and content, not modes, so the global `afterEach` won't catch a leaked mode.
+  Set the starting modes in the test with `fs.chmodSync` and put the originals back in a `finally`, after
+  `drainOperations()`.
+- The Linux run's `/tmp` sits on the container's `overlay` (or `tmpfs`): the milestone-1 classifier must call both
+  POSIX, or the command greys there.
+
+Iterate on the spec alone (`test/e2e-playwright/DETAILS.md` § "Running a single spec": manual launch, then
+`pnpm test:e2e:playwright test/e2e-playwright/<spec>.spec.ts`, then kill the recorded pid), then
+`pnpm check desktop-e2e-playwright` once (the whole suite, ~10 min). Linux:
+`apps/desktop/scripts/e2e-linux.sh --grep "<the spec's describe title>"` (Docker).
+
+**Checks**: `--fast` (incl. `ipc-unused`), `svelte-tests-related`, `pnpm check desktop-svelte-check`, `clippy` (menu
+crate + IPC), `bindings:regen` + `bindings-fresh`, `dialog-gallery-coverage`, `i18n-catalogs`, and in 5b the E2E runs
+above.
 
 **DONE**: a person changes attributes from the File menu, the context menu, the palette, and the shortcut, keyboard
 only, on local, SFTP, NFS, and SMB direct; the command greys with a reason elsewhere. David reviews the copy and layout
@@ -575,7 +653,8 @@ wiping this spec once shipped (`docs/specs/DETAILS.md` § "Wiping a shipped spec
 reach and observe (the dialog appears in `cmdr://state`).
 
 **Test plan**: tool registry tests (schema, access class, platform availability), the symbolic parser, an MCP-driven E2E
-or integration test opening the prefilled dialog.
+or integration test opening the prefilled dialog (`e2e-shared/mcp-client.ts` calls tools from a spec; same fixture rules
+as 5b's spec).
 
 **Checks**: `--fast`, `clippy`, the tools tests by name, `bindings-fresh`; then `pnpm check pre-land` before the push.
 
