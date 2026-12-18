@@ -59,7 +59,8 @@ use std::path::{Path, PathBuf};
 
 use super::trash_routing::{TrashRouting, TrashRoutingAnswer};
 
-mod platform;
+/// `pub(super)` so the trash's macOS refusal routes reach `platform::cloud_drive_holding`.
+pub(super) mod platform;
 
 pub(crate) use platform::{is_inside_known_cloud_drive, metadata_is_online_only};
 
@@ -158,13 +159,18 @@ pub(crate) fn routing_for(home: &Path, paths: &[PathBuf]) -> TrashRoutingAnswer 
 /// Answers [`TrashRouting::Trash`] when there's no readable home directory: an
 /// unanswerable question means today's behavior, never a permanent delete.
 pub fn routing_for_selection(paths: &[PathBuf]) -> TrashRoutingAnswer {
-    let Some(home) = dirs::home_dir() else {
+    let Some(home) = canonical_home() else {
         return TrashRoutingAnswer::TRASH;
     };
-    // `~` itself can be a symlink (or sit behind a firmlink), and the resolved
-    // paths below are canonical, so the prefix they're tested against has to be too.
-    let home = std::fs::canonicalize(&home).unwrap_or(home);
     routing_for(&home, paths)
+}
+
+/// The home directory, canonical: `~` itself can be a symlink (or sit behind a
+/// firmlink), and the resolved paths are canonical, so the prefix they're tested
+/// against has to be too. `None` when there's no readable home directory.
+fn canonical_home() -> Option<PathBuf> {
+    let home = dirs::home_dir()?;
+    Some(std::fs::canonicalize(&home).unwrap_or(home))
 }
 
 /// Whether any of `paths` reaches into a cloud drive we know by name.
@@ -174,10 +180,9 @@ pub fn routing_for_selection(paths: &[PathBuf]) -> TrashRoutingAnswer {
 /// disk beyond the symlink resolution the routing does anyway: one `realpath` per
 /// distinct parent folder ([`SiblingResolver`]), so 200,000 siblings cost one.
 pub(crate) fn selection_touches_known_cloud_drive(paths: &[PathBuf]) -> bool {
-    let Some(home) = dirs::home_dir() else {
+    let Some(home) = canonical_home() else {
         return false;
     };
-    let home = std::fs::canonicalize(&home).unwrap_or(home);
     touches_known_cloud_drive_under(&home, paths, &mut SiblingResolver::default())
 }
 
@@ -496,6 +501,60 @@ mod tests {
             &[home.join("Dropbox/Work/report.pdf")],
             &mut SiblingResolver::default()
         ));
+    }
+
+    /// iCloud Drive keeps F8 a trash (its own trash takes an online-only file without
+    /// a download), but the refusal routes still need to know an item is in it.
+    #[test]
+    fn icloud_drive_is_a_known_drive_for_the_refusal_routes_but_never_routes_a_trash() {
+        let icloud = "/Users/test/Library/Mobile Documents/com~apple~CloudDocs";
+        let item = PathBuf::from(format!("{icloud}/Work/report.zip"));
+        assert_eq!(
+            platform::known_cloud_drive(&home(), &item),
+            Some(cmdr_fs::cloud_provider::CloudProvider::ICloudDrive)
+        );
+        assert!(!is_inside_known_cloud_drive(&home(), &item));
+        assert_eq!(
+            platform::known_cloud_drive(&home(), Path::new(icloud)),
+            None,
+            "the drive's own root"
+        );
+    }
+
+    /// iCloud's "Desktop & Documents Folders" leaves `~/Documents` in place and marks
+    /// it as an iCloud domain root of its own, so only that marker tells (#165).
+    #[test]
+    fn a_synced_documents_folder_is_icloud_drive_by_its_domain_marker() {
+        let icloud_marker = "com.apple.CloudDocs.iCloudDriveFileProvider/test-domain";
+        let documents = PathBuf::from("/Users/test/Documents");
+        let marked = |marker: &'static str| {
+            let documents = documents.clone();
+            move |dir: &Path| (dir == documents).then(|| marker.to_string())
+        };
+        let item = documents.join("Work/report.zip");
+
+        let holding = platform::holding_with(&home(), &item, &marked(icloud_marker)).expect("iCloud Drive");
+        assert_eq!(holding.provider, cmdr_fs::cloud_provider::CloudProvider::ICloudDrive);
+        assert_eq!(
+            holding.root,
+            PathBuf::from("/Users/test/Library/Mobile Documents/com~apple~CloudDocs"),
+            "the trash is iCloud Drive's, where Finder puts it"
+        );
+        assert_eq!(
+            platform::holding_with(&home(), &documents, &marked(icloud_marker)),
+            None,
+            "the marked folder itself is a drive root"
+        );
+        assert_eq!(
+            platform::holding_with(&home(), &item, &marked("com.example.provider/test-domain")),
+            None,
+            "another provider's marker isn't iCloud"
+        );
+        assert_eq!(
+            platform::holding_with(&home(), &item, &|_: &Path| None),
+            None,
+            "no marker, no drive"
+        );
     }
 
     /// Trashing a symlink acts on the LINK, which lives outside the cloud drive

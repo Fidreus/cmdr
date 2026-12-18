@@ -349,9 +349,10 @@ and where it sits can, asked in this order:
 - **A sticky parent (`+t`) where neither the item nor the folder is ours** → `OwnedByAnotherUser`. `access(W_OK)` passes
   there, so only the ownership rule (`sticky_rule_refuses`) sees it. Finder gets through by asking for an admin password
   (its usual prompt, not re-tested for this case).
-- **A cloud-drive item** (strictly inside a known `~/Library/CloudStorage/<domain>/`, the online-only routing's own
-  predicate) that every fallback route refused → `CloudDriveRefused`, from 513 AND 3328 alike, ahead of the Trash check:
-  the provider refuses the app, not the Trash. See "A cloud drive refuses the trash" below.
+- **A cloud-drive item** (strictly inside a known `~/Library/CloudStorage/<domain>/` or iCloud Drive,
+  `cloud_trash/platform/macos.rs::cloud_drive_holding`) that every fallback route refused → `CloudDriveRefused`, from
+  513 AND 3328 alike, ahead of the Trash check: the provider refuses the app, not the Trash. See "A cloud drive refuses
+  the trash" below.
 - **The item's trash folder (`trash_dir_for_path`) EXISTING and refusing `access(W_OK)` with `EACCES` or `EPERM`**
   (`routes::trash_folder_refuses_writes`) → `TrashNotWritable`, as after a migration leaves `~/.Trash` owned by someone
   else. ❌ A missing folder (errno 2) is not it: a File Provider names a `<root>/.Trash` that often doesn't exist, and
@@ -405,8 +406,9 @@ cases.
 
 ## A cloud drive refuses the trash (`trash/platform/routes.rs`, `trash/platform/macos/`)
 
-cmdr-reports#164 (ERR-AM9QW). Root cause, verified on macOS 27.2.1 (26B131) with OneDrive 26.228.1122, `log stream` of
-`fileproviderd` and Finder plus Swift and C probes, 2026-12-17:
+cmdr-reports#164 (ERR-AM9QW, OneDrive), #165 (ERR-QZSBP) and #166 (ERR-E4WCF, both iCloud Drive). Root cause, verified
+on macOS 27.2.1 (26B131) with OneDrive 26.228.1122, `log stream` of `fileproviderd` and Finder plus Swift and C probes,
+2026-12-17:
 
 - **`fileproviderd` refuses `trashItemAtURL` for an item the calling app didn't create**: Foundation sends the call over
   XPC, and `fileproviderd` answers `NSCocoaErrorDomain 513` (no underlying error) in under 1 ms, without ever asking
@@ -419,9 +421,40 @@ cmdr-reports#164 (ERR-AM9QW). Root cause, verified on macOS 27.2.1 (26B131) with
 - **Finder never calls `trashItemAtURL`**: it takes a coordination claim, moves the item into `~/.Trash`, and writes Put
   Back; `fileproviderd` then sends the provider a delete, so the item lands in its online recycle bin.
 
+**iCloud Drive refuses the same way** (verified on macOS 27.2.1 (26B131), real Cmdr 0.65.0 over MCP plus an
+ad-hoc-signed probe app launched with `open`, TextEdit-made files, 2026-12-18): `trashItemAtURL` answers a bare 513 for
+a file, materialized or online-only (a folder trashes fine, into iCloud's own trash). It was missed at first because the
+routes reused the online-only routing's predicate, which leaves iCloud out on purpose (see "A trash of online-only cloud
+content becomes a delete"). Now both ask one drive lookup (`cloud_trash/platform/macos.rs`: `known_cloud_drive` by path,
+iCloud included), and only the routing drops iCloud.
+
+**"Desktop & Documents Folders" is invisible to a path rule** (#165's paths were `~/Documents/…`; verified with the
+setting turned on, same Mac and date): `~/Desktop` and `~/Documents` stay real folders, each marked as an iCloud domain
+root of its own (`com.apple.file-provider-domain-id: com.apple.CloudDocs.…`), and `com~apple~CloudDocs/Documents` is a
+link pointing the OTHER way, so resolving links finds nothing. `trashItemAtURL` refuses a foreign file there with the
+same 513, and `trash_dir_for_path` names a `~/Documents/.Trash` that doesn't exist (#165's errno 2), while Finder puts
+the item in `~/Library/Mobile Documents/.Trash`. So `cloud_drive_holding` (the refusal routes' lookup) adds the nearest
+marked folder above the item, below home, as iCloud Drive (`holding_with`), and the provider-trash route uses the trash
+macOS names for the DRIVE's root (`DriveHolding::root`), ❌ never the item's own. The marker is private to Apple:
+without it, such an item keeps today's refusal and the Finder offer, nothing worse.
+
+What each route did with a foreign iCloud file (same setup):
+
+- **`FSMoveObjectToTrashSync`**: lands in `~/.Trash` with Put Back (Finder restored one into iCloud Drive), but it takes
+  the item OUT of iCloud: iCloud.com's Recently Deleted never listed it, so iCloud recorded a plain delete and the Mac's
+  local Trash holds the only copy. An online-only file is DOWNLOADED first, inside the one blocking call (1.1 s for 17
+  bytes), and a folder's online-only children too.
+- **A plain or coordinated rename into the trash macOS names for the item** (`~/Library/Mobile Documents/.Trash`, marked
+  `com.apple.fileprovider.trash`): `fileproviderd` adds its own put-back records, the item stays in iCloud and shows in
+  iCloud.com's Recently Deleted (30 days), an online-only one stays online-only (no download), and it shows in the
+  Trash. That's exactly what `trashItemAtURL` does with an iCloud item it allows (a folder, here), Finder's Put Back
+  greyed included (no `ptbL` record in that folder's `.DS_Store`); iCloud.com's Recover and Cmdr's History undo restore
+  it.
+- **Finder** (`delete` over AppleScript): the same iCloud trash, no download, with Put Back.
+
 **Decision: fall back, in order, only for a cloud-drive item** (`routes::fallback_routes`; the routes run only for a
-513-or-3328 refusal of an unlocked item strictly inside a known `~/Library/CloudStorage/<domain>/`, the same predicate
-the online-only routing uses):
+513-or-3328 refusal of an unlocked item strictly inside a known `~/Library/CloudStorage/<domain>/` or iCloud Drive).
+Which trash the drive keeps is `routes::DriveTrash`, from `CloudProvider::keeps_a_synced_trash` (iCloud Drive alone):
 
 1. **`FSMoveObjectToTrashSync`** (`trash/platform/macos/carbon.rs`): CarbonCore, deprecated since 10.8 and resolved at
    run time with `dlsym`, so a macOS that drops it turns the route off instead of stopping Cmdr from launching. It's the
@@ -429,8 +462,15 @@ the online-only routing uses):
    OneDrive, which re-uploaded it), the provider's online recycle bin, no Apple Event. It needs only the File Provider
    consent listing the folder already needs (denied: `-5000`). It also took an online-only web-made file, with
    materialization on. Its in-trash location comes back from `FSRefMakePath`, so the journal row's dest (and History's
-   rollback) is real.
-2. **Finder over `osascript`** (`trash/platform/macos/finder.rs`), only with `FinderFallback::On`: the person's "Ask
+   rollback) is real. For a drive with a synced trash it goes SECOND, after that trash (it takes the item out of the
+   drive), and ❌ never for an ONLINE-ONLY item there: it would download the file with no progress and no cancel.
+2. **The provider's own trash** (`trash/platform/macos/provider_trash.rs`), ONLY for `DriveTrash::Synced`, and FIRST
+   there: a `renamex_np(RENAME_EXCL)` into `trash_dir_for_path`'s answer for the drive's root, counting names up
+   (`name 2.ext`) so nothing there is replaced. ❗ It refuses unless that folder carries `com.apple.fileprovider.trash`
+   (`~/.Trash` doesn't), so it can never move an item OUT of its drive, which would download an online-only one. ❌
+   Never for a third-party drive: OneDrive's `<root>/.Trash` is unsynced, and an item moved there vanishes locally (a
+   delete).
+3. **Finder over `osascript`** (`trash/platform/macos/finder.rs`), only with `FinderFallback::On`: the person's "Ask
    Finder to delete" click, or the `fileOperations.trashThroughFinder` setting ("Always do this"). Its first ask raises
    macOS's one-time "Cmdr wants access to control Finder" prompt, which must never come as a surprise. A denied
    automation answer (`cmdr_fs::finder_automation`, read without prompting) refuses as `FinderNotAllowed` without
@@ -452,9 +492,14 @@ partial completion's `TrashRefusedItems`), and the frontend offers "Ask Finder t
 (`apps/desktop/src/lib/file-operations/delete/ask-finder.ts`). A batch that did ask carries none, so the offer can't
 loop.
 
-Rejected: a plain `rename` into `~/.Trash` (no Put Back, no de-duplication) and into `<root>/.Trash` (the provider
-adopts it as its unsynced trash and the item vanishes locally: effectively a delete). Not verified: other providers than
-OneDrive (Dropbox likely, per sxyazi/yazi#4406).
+Rejected: a plain `rename` into `~/.Trash` (no Put Back, no de-duplication) and, for a third-party drive, into
+`<root>/.Trash` (the provider adopts it as its unsynced trash and the item vanishes locally: effectively a delete). Not
+verified: other providers than OneDrive and iCloud Drive (Dropbox likely, per sxyazi/yazi#4406). Regression anchors:
+`an_icloud_refusal_tries_icloud_s_own_trash_then_carbon_core`,
+`an_online_only_icloud_file_never_goes_through_carbon_core`, `a_third_party_drive_never_uses_its_own_trash_folder`,
+`only_a_folder_marked_as_a_file_provider_trash_counts`; the end-to-end check is the ignored
+`a_foreign_cloud_drive_file_still_reaches_the_trash`, run from an app bundle launched with `open` (a shell-launched
+process inherits the terminal's access and never sees the refusal).
 
 ## Where a trash is (`trash_dir_for_path`)
 
@@ -626,8 +671,10 @@ symlink unfollowed, matching the rule below.
   makes the flag meaningful.
 - A path strictly inside `~/Library/CloudStorage/<domain>/`, Apple's documented File Provider location since macOS 12.3.
   Provider identity itself is `cmdr_fs::cloud_provider`'s single source; this module only asks it.
-- ❌ NOT iCloud Drive (`~/Library/Mobile Documents/`). Finder trashes from there fine, so it keeps today's behavior. A
-  provider that refuses anyway is already covered by the typed `TrashRefusalKind` path.
+- ❌ NOT iCloud Drive (`~/Library/Mobile Documents/com~apple~CloudDocs/`). Its synced trash
+  (`~/Library/Mobile Documents/.Trash`) takes an online-only file WITHOUT a download, through `trashItemAtURL` or, when
+  `fileproviderd` refuses that, the provider-trash route (see "A cloud drive refuses the trash"), so the download this
+  routing exists to avoid never happens there, and F8 stays a real trash.
 - ❌ NOT a provider Cmdr doesn't know by name (`CloudProvider::keeps_deleted_items_recoverable`). A `CloudStorage`
   directory is not proof of a cloud service: MacDroid publishes an Android phone as a File Provider
   (`CloudStorage/MacDroid-<device>/`), where a delete is final and nothing keeps a copy. The dialog this routing opens

@@ -116,6 +116,20 @@ impl CloudProvider {
         matches!(self, Self::ICloudDrive)
     }
 
+    /// Whether the drive keeps a synced trash folder of its own that macOS names
+    /// for its items, so an item can be trashed without leaving the drive.
+    ///
+    /// True for iCloud Drive alone: Finder trashes an iCloud item into
+    /// `~/Library/Mobile Documents/.Trash`, where it stays in iCloud (an online-only
+    /// one stays online-only) and shows in the Trash, and a plain rename there does
+    /// the same (verified on macOS 27.2.1, Finder over AppleScript and an
+    /// ad-hoc-signed probe app, 2026-12-18, cmdr-reports#166). ❌ False for the
+    /// third-party providers: OneDrive's `<root>/.Trash` is an UNSYNCED trash, and
+    /// an item moved there vanishes locally (2026-12-17, cmdr-reports#164).
+    pub fn keeps_a_synced_trash(&self) -> bool {
+        matches!(self, Self::ICloudDrive)
+    }
+
     /// Whether deleting a file here leaves a copy the person can get back.
     ///
     /// Every provider listed by name keeps its own server-side trash for a
@@ -133,7 +147,8 @@ impl CloudProvider {
     pub fn keeps_deleted_items_recoverable(&self) -> bool {
         match self {
             // iCloud Drive has Recently Deleted, though `cloud_trash.rs` leaves
-            // it alone for its own reason: Finder trashes from there fine.
+            // it alone for its own reason: its synced trash takes an online-only
+            // item without a download.
             Self::ICloudDrive
             | Self::GoogleDrive
             | Self::Dropbox
@@ -450,6 +465,24 @@ mod tests {
                 !provider.supports_eviction(),
                 "{provider:?} must not offer the eviction pair"
             );
+        }
+    }
+
+    /// A third-party provider's own trash folder is unsynced, so a trash route
+    /// there would be a delete; only iCloud's syncs.
+    #[test]
+    fn only_icloud_keeps_a_synced_trash() {
+        assert!(CloudProvider::ICloudDrive.keeps_a_synced_trash());
+        for provider in [
+            CloudProvider::GoogleDrive,
+            CloudProvider::Dropbox,
+            CloudProvider::OneDrive,
+            CloudProvider::OneDriveForBusiness,
+            CloudProvider::Box,
+            CloudProvider::PCloud,
+            CloudProvider::Other("Whatever".to_string()),
+        ] {
+            assert!(!provider.keeps_a_synced_trash(), "{provider:?}");
         }
     }
 }

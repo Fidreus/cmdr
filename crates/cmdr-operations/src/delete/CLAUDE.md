@@ -47,8 +47,8 @@ A local-FS walker, a volume walker (every backend), and OS-native trash.
 - **A refusal carries a typed `TrashRefusalKind`, from the OS's CODE**, ❌ never its words. ❗ Windows' Shell DELETES
   what it can't recycle: ❌ keep all three walls (DETAILS § Windows). A failed batch is `TrashRefused` reporting
   `strongest_refusal`.
-- **A cloud drive refuses Cmdr's trash** (#164): CarbonCore next, Finder ONLY with `FinderFallback::On`. ❌ No
-  `TrashNotWritable` for a missing Trash. DETAILS § "A cloud drive refuses".
+- **A cloud drive refuses our trash** (#164, #166): iCloud's own trash first, CarbonCore (❌ not online-only: it
+  downloads), Finder ONLY with `FinderFallback::On`. ❌ No `TrashNotWritable` for a missing Trash. DETAILS.
 - **A test that really trashes holds `testing::TrashCleanup`** (`docs/testing.md`).
 - **Delete and trash don't `fsync`; ❌ never a global `sync(2)`** (it stalled every app).
 - **A scan bailing with `Err(Cancelled)` emits no `write-cancelled`; its top-level caller does**

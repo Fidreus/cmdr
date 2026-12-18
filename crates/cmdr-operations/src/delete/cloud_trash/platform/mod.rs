@@ -27,3 +27,13 @@ pub(crate) use imp::is_inside_known_cloud_drive;
 /// `is_online_only`. ❗ A wrong "yes" routes a recoverable trash to a permanent
 /// delete, so every arm answers "no" when it can't tell.
 pub(crate) use imp::metadata_is_online_only;
+
+/// The provider of the known cloud drive a path sits strictly inside, iCloud Drive
+/// included: the trash's refusal routes ask `cloud_drive_holding`. Only macOS has
+/// those routes.
+#[cfg(target_os = "macos")]
+pub(crate) use imp::{DriveHolding, cloud_drive_holding};
+
+/// [`cloud_drive_holding`]'s pure half, against an injected `home`, for the tests.
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) use imp::{holding_with, known_cloud_drive};

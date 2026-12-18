@@ -5,9 +5,18 @@ use super::*;
 fn cloud_refusal(first: TrashRefusalKind) -> RefusalFacts {
     RefusalFacts {
         first,
-        in_cloud_drive: true,
+        drive: Some(DriveTrash::MacTrash),
+        online_only: false,
         locked: false,
         symlink: false,
+    }
+}
+
+fn icloud_refusal(online_only: bool) -> RefusalFacts {
+    RefusalFacts {
+        drive: Some(DriveTrash::Synced),
+        online_only,
+        ..cloud_refusal(TrashRefusalKind::NotPermitted)
     }
 }
 
@@ -38,7 +47,7 @@ fn a_cloud_drive_missing_trash_falls_back_too() {
 #[test]
 fn a_refusal_outside_a_cloud_drive_keeps_its_own_words() {
     let facts = RefusalFacts {
-        in_cloud_drive: false,
+        drive: None,
         ..cloud_refusal(TrashRefusalKind::NotPermitted)
     };
     assert!(fallback_routes(facts, FinderFallback::On).is_empty());
@@ -68,6 +77,63 @@ fn a_cloud_symlink_never_goes_to_finder() {
         ..cloud_refusal(TrashRefusalKind::NotPermitted)
     };
     assert_eq!(fallback_routes(facts, FinderFallback::On), vec![TrashRoute::CarbonCore]);
+}
+
+/// iCloud Drive (cmdr-reports#165, #166): `fileproviderd` refuses it like OneDrive.
+/// iCloud's own synced trash goes first, where `trashItemAtURL` and Finder put an
+/// item, so it stays in iCloud's Recently Deleted; CarbonCore's `~/.Trash` takes it
+/// out of iCloud, which iCloud records as a delete, so it's only the backup.
+#[test]
+fn an_icloud_refusal_tries_icloud_s_own_trash_then_carbon_core() {
+    assert_eq!(
+        fallback_routes(icloud_refusal(false), FinderFallback::Off),
+        vec![TrashRoute::ProviderTrash, TrashRoute::CarbonCore]
+    );
+    assert_eq!(
+        fallback_routes(icloud_refusal(false), FinderFallback::On),
+        vec![TrashRoute::ProviderTrash, TrashRoute::CarbonCore, TrashRoute::Finder]
+    );
+}
+
+/// CarbonCore downloads an online-only file before it moves it out of the drive,
+/// silently and with no way to cancel; iCloud's own trash takes it as it is.
+#[test]
+fn an_online_only_icloud_file_never_goes_through_carbon_core() {
+    assert_eq!(
+        fallback_routes(icloud_refusal(true), FinderFallback::Off),
+        vec![TrashRoute::ProviderTrash]
+    );
+    assert_eq!(
+        fallback_routes(icloud_refusal(true), FinderFallback::On),
+        vec![TrashRoute::ProviderTrash, TrashRoute::Finder]
+    );
+}
+
+/// A third-party provider's own trash folder is unsynced: an item moved there
+/// vanishes locally, which is a delete, not a trash (cmdr-reports#164).
+#[test]
+fn a_third_party_drive_never_uses_its_own_trash_folder() {
+    for online_only in [false, true] {
+        let facts = RefusalFacts {
+            online_only,
+            ..cloud_refusal(TrashRefusalKind::NotPermitted)
+        };
+        assert!(!fallback_routes(facts, FinderFallback::On).contains(&TrashRoute::ProviderTrash));
+    }
+}
+
+#[test]
+fn trash_names_count_up_past_the_extension() {
+    let name = |original: &str, attempt: u32| {
+        provider_trash_name(OsStr::new(original), attempt)
+            .to_string_lossy()
+            .into_owned()
+    };
+    assert_eq!(name("report.zip", 1), "report.zip");
+    assert_eq!(name("report.zip", 2), "report 2.zip");
+    assert_eq!(name("archive.tar.gz", 3), "archive.tar 3.gz");
+    assert_eq!(name("Photos", 2), "Photos 2");
+    assert_eq!(name(".env", 2), ".env 2");
 }
 
 #[test]

@@ -58,11 +58,14 @@ fn a_locked_cloud_item_still_reads_as_locked() {
 }
 
 /// A manual check against a real cloud drive, since only a File Provider can refuse
-/// like this (cmdr-reports#164). Point `CMDR_TRASH_FOREIGN_CLOUD_FILE` at a file
-/// another app made inside `~/Library/CloudStorage/OneDrive-*`, and run this test
-/// binary from an app bundle that is its own responsible process (launched with
-/// `open`): a shell-launched process inherits the terminal's access, and the gate
-/// then lets `trashItemAtURL` through.
+/// like this (cmdr-reports#164, #166). Point `CMDR_TRASH_FOREIGN_CLOUD_FILE` at a
+/// file another app made inside `~/Library/CloudStorage/OneDrive-*` or iCloud Drive
+/// (an online-only one too, `brctl evict`), and run this test binary from an app
+/// bundle that is its own responsible process (`open -W -n X.app --env … --stdout …
+/// --args --ignored --exact <this test>`): a shell-launched process inherits the
+/// terminal's access, and the gate then lets `trashItemAtURL` through. (Ran green
+/// on macOS 27.2.1 for a downloaded iCloud file, into `~/.Trash`, and an online-only
+/// one, into iCloud's trash still online-only, 2026-12-18.)
 #[test]
 #[ignore = "needs a real cloud drive and a file another app made"]
 fn a_foreign_cloud_drive_file_still_reaches_the_trash() {

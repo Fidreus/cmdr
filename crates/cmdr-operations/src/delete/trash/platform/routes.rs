@@ -2,11 +2,14 @@
 //! which one landed. Pure: the platform arm (`platform/macos/`) hands in the facts
 //! and the attempts, so the decisions are testable without a File Provider.
 //!
-//! Why the routes exist at all (cmdr-reports#164): macOS's `fileproviderd` refuses
-//! `trashItemAtURL` (513, no underlying error) for a cloud-drive item the calling
-//! app didn't create, before the provider is even asked. Finder never calls that
-//! API, and `FSMoveObjectToTrashSync` doesn't either. DETAILS § "A cloud drive
-//! refuses the trash".
+//! Why the routes exist at all (cmdr-reports#164, #165, #166): macOS's
+//! `fileproviderd` refuses `trashItemAtURL` (513, no underlying error) for a
+//! cloud-drive item the calling app didn't create, before the provider is even
+//! asked, on OneDrive and iCloud Drive alike. Finder never calls that API, and
+//! `FSMoveObjectToTrashSync` doesn't either. DETAILS § "A cloud drive refuses the
+//! trash".
+
+use std::ffi::{OsStr, OsString};
 
 use super::super::super::super::types::TrashRefusalKind;
 use super::super::FinderFallback;
@@ -19,6 +22,12 @@ pub(crate) enum TrashRoute {
     /// does a real trash (Put Back, name de-duplication) without asking
     /// `fileproviderd` for permission.
     CarbonCore,
+    /// A no-replace rename into the trash folder macOS names for the item, ONLY for
+    /// a drive whose trash folder syncs ([`DriveTrash::Synced`], iCloud Drive's
+    /// `~/Library/Mobile Documents/.Trash`). It's where Finder and `trashItemAtURL`
+    /// put an iCloud item: it stays in iCloud's Recently Deleted, nothing downloads,
+    /// and it shows in the Trash.
+    ProviderTrash,
     /// Asking Finder over Apple Events, only with the person's go.
     Finder,
 }
@@ -28,9 +37,22 @@ impl TrashRoute {
     pub(crate) fn log_name(self) -> &'static str {
         match self {
             Self::CarbonCore => "FSMoveObjectToTrashSync",
+            Self::ProviderTrash => "provider trash",
             Self::Finder => "Finder",
         }
     }
+}
+
+/// Which trash a cloud drive's items can reach besides the Mac's own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DriveTrash {
+    /// Only the Mac's `~/.Trash`. A third-party File Provider's own `<root>/.Trash`
+    /// is unsynced: an item moved there vanishes locally, a delete in disguise
+    /// (verified with OneDrive, cmdr-reports#164 "Non-Finder routes").
+    MacTrash,
+    /// The drive also keeps a synced trash folder that macOS names for its items
+    /// (`cmdr_fs::cloud_provider::CloudProvider::keeps_a_synced_trash`, iCloud Drive).
+    Synced,
 }
 
 /// What the first refusal and the item say, read right after `trashItemAtURL`
@@ -40,8 +62,12 @@ pub(crate) struct RefusalFacts {
     /// `trashItemAtURL`'s refusal, classified from its `NSError` code, before any
     /// narrowing by the item.
     pub first: TrashRefusalKind,
-    /// Strictly inside a known cloud drive (`cloud_trash::is_inside_known_cloud_drive`).
-    pub in_cloud_drive: bool,
+    /// Strictly inside a known cloud drive (`cloud_trash/platform/macos.rs::cloud_drive_holding`), and
+    /// which trash it keeps; `None` outside every one.
+    pub drive: Option<DriveTrash>,
+    /// The item's own `SF_DATALESS` (`cloud_trash::is_online_only`): its bytes live
+    /// only in the cloud, so a route that leaves the drive downloads them first.
+    pub online_only: bool,
     /// The item carries a lock flag. Every route refuses it, and Finder would raise
     /// its own "locked item" question, so no fallback runs.
     pub locked: bool,
@@ -57,19 +83,52 @@ pub(crate) struct RefusalFacts {
 /// falls back: those are what `fileproviderd` answers. ❌ Never route on the folder
 /// alone for any OTHER refusal: an unknown error deserves its own words, and a
 /// second route can't fix it.
+///
+/// ❗ A drive with a synced trash (iCloud) tries that trash FIRST: it's exactly where
+/// `trashItemAtURL` puts an item it allows, and the item stays in the provider's
+/// Recently Deleted on every device. CarbonCore's `~/.Trash` takes it out of the
+/// drive, which the provider records as a delete. ❗ An online-only file never goes
+/// through CarbonCore there: it downloads the file first, inside one blocking call
+/// with no progress and no cancel. (A third-party drive's online-only file doesn't get here:
+/// F8 routes it to the permanent delete up front, `cloud_trash.rs`.)
 pub(crate) fn fallback_routes(facts: RefusalFacts, finder: FinderFallback) -> Vec<TrashRoute> {
     let provider_shaped = matches!(
         facts.first,
         TrashRefusalKind::NotPermitted | TrashRefusalKind::NoTrashForVolume
     );
-    if !facts.in_cloud_drive || !provider_shaped || facts.locked {
+    let Some(drive) = facts.drive else {
+        return Vec::new();
+    };
+    if !provider_shaped || facts.locked {
         return Vec::new();
     }
-    let mut routes = vec![TrashRoute::CarbonCore];
+    let mut routes = match (drive, facts.online_only) {
+        (DriveTrash::MacTrash, _) => vec![TrashRoute::CarbonCore],
+        (DriveTrash::Synced, false) => vec![TrashRoute::ProviderTrash, TrashRoute::CarbonCore],
+        (DriveTrash::Synced, true) => vec![TrashRoute::ProviderTrash],
+    };
     if finder == FinderFallback::On && !facts.symlink {
         routes.push(TrashRoute::Finder);
     }
     routes
+}
+
+/// The name an item takes in a provider's trash on the `attempt`th try (from 1):
+/// its own, then `name 2.ext`, `name 3.ext`, so a same-named item already there is
+/// never replaced. The number goes before the LAST extension; a dotfile or a name
+/// without one gets it at the end.
+pub(crate) fn provider_trash_name(original: &OsStr, attempt: u32) -> OsString {
+    if attempt <= 1 {
+        return original.to_os_string();
+    }
+    let path = std::path::Path::new(original);
+    let mut name = path.file_stem().unwrap_or(original).to_os_string();
+    name.push(format!(" {attempt}"));
+    if let Some(extension) = path.extension() {
+        name.push(".");
+        name.push(extension);
+    }
+    name
 }
 
 /// Tries each route in order until one lands, returning its result and the route,
