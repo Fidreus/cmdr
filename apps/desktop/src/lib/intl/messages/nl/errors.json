@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Je clouddienst liet Cmdr # onderdeel niet naar de prullenmand verplaatsen.} other {Je clouddienst liet Cmdr # onderdelen niet naar de prullenmand verplaatsen.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr mag Finder niet vragen om # onderdeel naar de prullenmand te verplaatsen.} other {Cmdr mag Finder niet vragen om # onderdelen naar de prullenmand te verplaatsen.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Bij sommige clouddiensten, zoals OneDrive, mag alleen de app die een bestand heeft aangemaakt het naar de prullenmand verplaatsen. Je kunt de onderdelen ook definitief verwijderen met {deletePermanentlyKey}: je clouddienst bewaart verwijderde bestanden een tijdje, dus je kunt ze nog terugkrijgen.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Bij sommige clouddiensten, zoals OneDrive, mag alleen de app die een bestand heeft aangemaakt het naar de prullenmand verplaatsen. Je kunt de onderdelen ook verwijderen met de opdracht ‘Verwijder definitief’: je clouddienst bewaart verwijderde bestanden een tijdje, dus je kunt ze nog terugkrijgen.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Zet Finder onder Cmdr aan in Systeeminstellingen > Privacy en beveiliging > Automatisering, zodat Cmdr Finder iets mag vragen.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Sluit ze in die app en probeer het daarna opnieuw.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

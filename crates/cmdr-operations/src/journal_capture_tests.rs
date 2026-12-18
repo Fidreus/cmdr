@@ -407,7 +407,14 @@ fn trash(engine: &TestOperations, op_id: &str, sources: &[std::path::PathBuf]) -
     );
     let events = CollectorEventSink::new();
     // A missing source in the batch is a per-item failure, not a whole-op failure.
-    let _ = trash_files_with_progress(&events, op_id, &st, sources, None);
+    let _ = trash_files_with_progress(
+        &events,
+        op_id,
+        &st,
+        sources,
+        None,
+        crate::delete::trash::FinderFallback::Off,
+    );
     journal::finalize_op(st.scope(), OpKind::Trash, ExecutionStatus::Done);
     super::journal_search::test_hook::clear();
     cleanup

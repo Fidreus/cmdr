@@ -2650,6 +2650,45 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the trash.} other {Your cloud drive wouldn’t let Cmdr move # items to the trash.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "description": "Explanation when a cloud drive (OneDrive, Dropbox, Google Drive, and the like, living under the Mac's cloud storage folder) wouldn't let Cmdr move the items to the trash. macOS only. The cause is the cloud drive's own rule, never the items' permissions or the trash itself. Two surfaces share it: the error panel below, when nothing at all could go to the trash, and a brief warning toast when some items went and these ones stayed behind. So it has to stand alone as one sentence. Plain text, raw errors.* string with a plural block. Each sentence is a plural block on {count}: write one whole sentence per plural category your language uses, with # where the number goes (Cmdr formats it for your language). A CLDR \"one\" isn't \"exactly one\" in every language (Russian \"one\" also covers 21), so keep # in each branch. It has to read right whether the OS turned down all of the items or only some, so it never says \"of the items you picked\" or \"the rest\".",
+    "placeholders": {
+      "count": "how many top-level items the OS turned down, a raw number that picks the plural branch and shows as # (for example 7)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the trash.} other {Cmdr isn’t allowed to ask Finder to move # items to the trash.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "description": "Explanation when Cmdr tried to ask Finder (the macOS file manager) to move items to the trash for it, but the person has turned off Cmdr's permission to control Finder in System Settings. macOS only. Keep \"Finder\" as your locale's macOS calls it. Two surfaces share it: the error panel below, when nothing at all could go to the trash, and a brief warning toast when some items went and these ones stayed behind. So it has to stand alone as one sentence. Plain text, raw errors.* string with a plural block. Each sentence is a plural block on {count}: write one whole sentence per plural category your language uses, with # where the number goes (Cmdr formats it for your language). A CLDR \"one\" isn't \"exactly one\" in every language (Russian \"one\" also covers 21), so keep # in each branch. It has to read right whether the OS turned down all of the items or only some, so it never says \"of the items you picked\" or \"the rest\".",
+    "placeholders": {
+      "count": "how many top-level items the OS turned down, a raw number that picks the plural branch and shows as # (for example 7)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "description": "Recovery suggestion when a cloud drive wouldn't let Cmdr move items to the trash. macOS only. Plain text. ❗ It never tells the person to go use Finder themselves: when Cmdr can ask Finder for them, a button under this text offers it. The second sentence offers the permanent delete, naming its key; it's safe because the cloud drive keeps deleted files in its own recycle bin. Keep \"OneDrive\" as is.",
+    "placeholders": {
+      "deletePermanentlyKey": "the keyboard shortcut that deletes permanently, as the person set it (for example ⇧F8)"
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the trash. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "description": "Recovery suggestion when a cloud drive wouldn't let Cmdr move items to the trash, shown when no key runs the Delete permanently command. macOS only. Plain text. ❗ It never tells the person to go use Finder themselves: when Cmdr can ask Finder for them, a button under this text offers it. \"Delete permanently\" is the command's name in Cmdr's command palette. Keep \"OneDrive\" as is.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "To let Cmdr ask Finder, turn on Finder under Cmdr in System Settings > Privacy & Security > Automation.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "description": "Recovery suggestion when the person has turned off Cmdr's permission to control Finder, so Cmdr couldn't ask Finder to move items to the trash. macOS only. Plain text. Use the names your locale's macOS System Settings shows for \"Privacy & Security\" and \"Automation\", and \"Finder\" as your locale's macOS calls it.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.trashRefused.suggestion.inUse": "Close them in that app, then try again.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "description": "Recovery suggestion under errors.write.trashRefused.message.inUse: the items stayed because another program has them open, and closing them there lets the same move through (the panel offers a Try again button). Plain text. \"that app\" is the other program the explanation above mentions.",

@@ -684,7 +684,14 @@ mod folder_units {
             0,
             None,
         );
-        let _ = trash_files_with_progress(&CollectorEventSink::new(), "op", &st, std::slice::from_ref(&src), None);
+        let _ = trash_files_with_progress(
+            &CollectorEventSink::new(),
+            "op",
+            &st,
+            std::slice::from_ref(&src),
+            None,
+            crate::delete::trash::FinderFallback::Off,
+        );
         journal::finalize_op(st.scope(), OpKind::Trash, ExecutionStatus::Done);
         crate::journal_search::test_hook::clear();
 

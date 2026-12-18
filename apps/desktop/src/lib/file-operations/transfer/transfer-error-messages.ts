@@ -593,9 +593,11 @@ function liveShortcut(commandId: 'file.deletePermanently' | 'file.rename'): stri
   return shortcutAsText(commandId, 'errorMessage')
 }
 
-/** A refused trash's advice; the two reasons that offer deleting permanently name its live key. */
+/** A refused trash's advice; the three reasons that offer deleting permanently name its live key. */
 function trashRefusedSuggestion(reason: TrashRefusalKind): string {
-  if (reason !== 'trashNotWritable' && reason !== 'noTrashForVolume') return w(`trashRefused.suggestion.${reason}`)
+  if (reason !== 'trashNotWritable' && reason !== 'noTrashForVolume' && reason !== 'cloudDriveRefused') {
+    return w(`trashRefused.suggestion.${reason}`)
+  }
   const deletePermanentlyKey = liveShortcut('file.deletePermanently')
   return deletePermanentlyKey === undefined
     ? w(`trashRefused.suggestion.${reason}WithoutKey`)

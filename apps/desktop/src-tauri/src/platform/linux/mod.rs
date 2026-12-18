@@ -20,6 +20,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
     PlatformCapabilities {
         quick_look: false,
         get_info: false,
+        ask_finder_to_trash: false,
         open_terminal_here: false,
         text_editor_choice: false,
         open_with_rules: false,

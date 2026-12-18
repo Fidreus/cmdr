@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Dein Cloud-Speicher hat Cmdr # Objekt nicht in den Papierkorb bewegen lassen.} other {Dein Cloud-Speicher hat Cmdr # Objekte nicht in den Papierkorb bewegen lassen.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr darf den Finder nicht bitten, # Objekt in den Papierkorb zu bewegen.} other {Cmdr darf den Finder nicht bitten, # Objekte in den Papierkorb zu bewegen.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Bei manchen Cloud-Speichern, etwa OneDrive, darf nur die App, die eine Datei erstellt hat, sie in den Papierkorb bewegen. Endgültig löschen kannst du die Objekte auch mit {deletePermanentlyKey}: Dein Cloud-Speicher bewahrt gelöschte Dateien eine Weile auf, du kannst sie also noch zurückholen.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Bei manchen Cloud-Speichern, etwa OneDrive, darf nur die App, die eine Datei erstellt hat, sie in den Papierkorb bewegen. Löschen kannst du die Objekte auch mit dem Befehl „Endgültig löschen“: Dein Cloud-Speicher bewahrt gelöschte Dateien eine Weile auf, du kannst sie also noch zurückholen.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Damit Cmdr den Finder bitten darf, schalte in Systemeinstellungen > Datenschutz & Sicherheit > Automation unter Cmdr den Finder ein.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Schließe sie in dieser App, dann versuche es erneut.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

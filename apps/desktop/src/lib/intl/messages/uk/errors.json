@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Ваше хмарне сховище не дозволило Cmdr перемістити # елемент у Смітник.} few {Ваше хмарне сховище не дозволило Cmdr перемістити # елементи у Смітник.} many {Ваше хмарне сховище не дозволило Cmdr перемістити # елементів у Смітник.} other {Ваше хмарне сховище не дозволило Cmdr перемістити # елемента у Смітник.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr не дозволено просити Finder перемістити # елемент у Смітник.} few {Cmdr не дозволено просити Finder перемістити # елементи у Смітник.} many {Cmdr не дозволено просити Finder перемістити # елементів у Смітник.} other {Cmdr не дозволено просити Finder перемістити # елемента у Смітник.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Деякі хмарні сховища, як-от OneDrive, дозволяють переміщати файл у Смітник лише програмі, яка його створила. Ви також можете видалити ці елементи остаточно, натиснувши {deletePermanentlyKey}: хмарне сховище якийсь час зберігає видалені файли, тож їх ще можна повернути.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Деякі хмарні сховища, як-от OneDrive, дозволяють переміщати файл у Смітник лише програмі, яка його створила. Ви також можете видалити ці елементи командою «Видалити остаточно»: хмарне сховище якийсь час зберігає видалені файли, тож їх ще можна повернути.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Щоб Cmdr міг звертатися до Finder, увімкніть Finder під Cmdr тут: «Системні параметри > Приватність і безпека > Автоматизація».",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Закрийте їх у цій програмі, а тоді спробуйте ще раз.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

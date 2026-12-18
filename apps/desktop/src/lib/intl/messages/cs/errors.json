@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Vaše cloudové úložiště nedovolilo Cmdru přesunout # položku do koše.} few {Vaše cloudové úložiště nedovolilo Cmdru přesunout # položky do koše.} many {Vaše cloudové úložiště nedovolilo Cmdru přesunout # položky do koše.} other {Vaše cloudové úložiště nedovolilo Cmdru přesunout # položek do koše.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr nemá povoleno požádat Finder, aby přesunul # položku do koše.} few {Cmdr nemá povoleno požádat Finder, aby přesunul # položky do koše.} many {Cmdr nemá povoleno požádat Finder, aby přesunul # položky do koše.} other {Cmdr nemá povoleno požádat Finder, aby přesunul # položek do koše.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Některá cloudová úložiště, třeba OneDrive, dovolí přesunout soubor do koše jen aplikaci, která ho vytvořila. Položky můžete také trvale smazat zkratkou {deletePermanentlyKey}: cloudové úložiště smazané soubory nějakou dobu uchovává, takže je pořád můžete získat zpět.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Některá cloudová úložiště, třeba OneDrive, dovolí přesunout soubor do koše jen aplikaci, která ho vytvořila. Položky můžete také smazat příkazem „Smazat trvale“: cloudové úložiště smazané soubory nějakou dobu uchovává, takže je pořád můžete získat zpět.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Aby mohl Cmdr požádat Finder, zapněte Finder u Cmdru v Nastavení systému > Soukromí a zabezpečení > Automatizace.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Zavřete je v té aplikaci a zkuste to znovu.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

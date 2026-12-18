@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Ваше облачное хранилище не позволило Cmdr переместить # объект в Корзину.} few {Ваше облачное хранилище не позволило Cmdr переместить # объекта в Корзину.} many {Ваше облачное хранилище не позволило Cmdr переместить # объектов в Корзину.} other {Ваше облачное хранилище не позволило Cmdr переместить # объекта в Корзину.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {У Cmdr нет разрешения просить Finder переместить # объект в Корзину.} few {У Cmdr нет разрешения просить Finder переместить # объекта в Корзину.} many {У Cmdr нет разрешения просить Finder переместить # объектов в Корзину.} other {У Cmdr нет разрешения просить Finder переместить # объекта в Корзину.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Некоторые облачные хранилища, например OneDrive, разрешают перемещать файл в Корзину только приложению, которое его создало. Объекты также можно удалить безвозвратно, нажав {deletePermanentlyKey}: облачное хранилище какое-то время хранит удаленные файлы, так что их еще можно вернуть.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Некоторые облачные хранилища, например OneDrive, разрешают перемещать файл в Корзину только приложению, которое его создало. Объекты также можно удалить командой «Удалить безвозвратно»: облачное хранилище какое-то время хранит удаленные файлы, так что их еще можно вернуть.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Чтобы Cmdr мог обращаться к Finder, включите Finder под Cmdr в разделе «Системные настройки > Конфиденциальность и безопасность > Автоматизация».",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Закройте их в этом приложении и повторите попытку.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

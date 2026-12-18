@@ -16,6 +16,9 @@ pub struct PlatformCapabilities {
     pub quick_look: bool,
     /// The OS's own Get Info panel for a file (`file.getInfo`).
     pub get_info: bool,
+    /// Asking Finder to trash what a cloud drive refused Cmdr ("Ask Finder to delete" and its
+    /// Settings > Advanced switch, cmdr-reports#164).
+    pub ask_finder_to_trash: bool,
     /// "Open terminal here": the known-terminals table, the F9 slot, and the Terminal settings card.
     pub open_terminal_here: bool,
     /// Picking the app F4 opens files in (the Text editor settings card and its first-use hint).

@@ -639,6 +639,11 @@ pub enum WriteOperationError {
         /// answer. Read at refusal time, when the item is still there to stat.
         #[serde(default)]
         online_only: bool,
+        /// The refused items Finder may still take (`CloudDriveRefused` ones, from a
+        /// batch that didn't ask Finder yet), as wire paths. The dialog's "Ask Finder
+        /// to delete" trashes exactly these, so it never retries an item that's gone.
+        #[serde(default)]
+        finder_may_trash: Vec<String>,
     },
     /// Catch-all for genuinely unexpected IO errors.
     IoError {

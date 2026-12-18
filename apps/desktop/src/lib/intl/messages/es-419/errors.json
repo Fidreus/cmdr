@@ -547,6 +547,26 @@
   "@errors.write.trashRefused.suggestion.folderNotWritable": {
     "sourceHash": "9186b13"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Tu servicio en la nube no dejó que Cmdr moviera # elemento al basurero.} many {Tu servicio en la nube no dejó que Cmdr moviera # elementos al basurero.} other {Tu servicio en la nube no dejó que Cmdr moviera # elementos al basurero.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "2151f92"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr no tiene permiso para pedirle al Finder que mueva # elemento al basurero.} many {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos al basurero.} other {Cmdr no tiene permiso para pedirle al Finder que mueva # elementos al basurero.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "c988e05"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva al basurero. También puedes eliminar los elementos permanentemente con {deletePermanentlyKey}: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "bff93eb"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Algunos servicios en la nube, como OneDrive, solo dejan que la app que creó un archivo lo mueva al basurero. También puedes eliminar los elementos con el comando Eliminar permanentemente: tu servicio en la nube guarda los archivos eliminados durante un tiempo, así que aún puedes recuperarlos.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "306c7e2"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Para que Cmdr pueda pedírselo al Finder, activa el Finder debajo de Cmdr en Configuración del Sistema > Privacidad y seguridad > Automatización.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "ed3bb9a"
+  },
   "errors.write.trashRefused.suggestion.other": "{platform, select, macos {Revisa los detalles técnicos de abajo para ver lo que informó macOS.} windows {Revisa los detalles técnicos de abajo para ver lo que informó Windows.} other {Revisa los detalles técnicos de abajo para ver el motivo exacto.}}",
   "@errors.write.trashRefused.suggestion.other": {
     "sourceHash": "7b659e1"

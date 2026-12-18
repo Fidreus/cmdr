@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, other {你的雲端硬碟不讓 Cmdr 把 # 個項目移至垃圾桶。}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, other {Cmdr 沒有權限請 Finder 把 # 個項目移至垃圾桶。}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "有些雲端硬碟，像是 OneDrive，只讓建立檔案的那個 App 把檔案移至垃圾桶。你也可以用 {deletePermanentlyKey} 把這些項目永久刪除：雲端硬碟會把刪除的檔案保留一段時間，所以你還是可以救回來。",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "有些雲端硬碟，像是 OneDrive，只讓建立檔案的那個 App 把檔案移至垃圾桶。你也可以用「永久刪除」指令把這些項目刪除：雲端硬碟會把刪除的檔案保留一段時間，所以你還是可以救回來。",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "若要讓 Cmdr 能請 Finder 幫忙，請在「系統設定 > 隱私權與安全性 > 自動化」中開啟 Cmdr 底下的 Finder。",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "請在那個 App 裡關掉它們，然後再試一次。",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

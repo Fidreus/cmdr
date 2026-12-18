@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Din molntjänst lät inte Cmdr flytta # objekt till papperskorgen.} other {Din molntjänst lät inte Cmdr flytta # objekt till papperskorgen.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr får inte be Finder att flytta # objekt till papperskorgen.} other {Cmdr får inte be Finder att flytta # objekt till papperskorgen.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Vissa molntjänster, som OneDrive, låter bara appen som skapade en fil flytta den till papperskorgen. Du kan också radera objekten permanent med {deletePermanentlyKey}: din molntjänst sparar raderade filer ett tag, så du kan fortfarande få tillbaka dem.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Vissa molntjänster, som OneDrive, låter bara appen som skapade en fil flytta den till papperskorgen. Du kan också radera objekten med kommandot Radera permanent: din molntjänst sparar raderade filer ett tag, så du kan fortfarande få tillbaka dem.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Om Cmdr ska kunna be Finder, slå på Finder under Cmdr i Systeminställningar > Integritet och säkerhet > Automatisering.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Stäng dem i den appen och försök sedan igen.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

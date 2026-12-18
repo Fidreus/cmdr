@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, other {Dịch vụ đám mây của bạn không cho Cmdr chuyển # mục vào thùng rác.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, other {Cmdr không được phép nhờ Finder chuyển # mục vào thùng rác.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Một số dịch vụ đám mây, như OneDrive, chỉ cho ứng dụng đã tạo ra tệp chuyển tệp đó vào thùng rác. Bạn cũng có thể xóa vĩnh viễn các mục này bằng {deletePermanentlyKey}: dịch vụ đám mây của bạn giữ lại tệp đã xóa trong một thời gian, nên bạn vẫn có thể lấy lại.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Một số dịch vụ đám mây, như OneDrive, chỉ cho ứng dụng đã tạo ra tệp chuyển tệp đó vào thùng rác. Bạn cũng có thể xóa các mục này bằng lệnh Xóa vĩnh viễn: dịch vụ đám mây của bạn giữ lại tệp đã xóa trong một thời gian, nên bạn vẫn có thể lấy lại.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Để Cmdr có thể nhờ Finder, hãy bật Finder bên dưới Cmdr trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Tự động hóa.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Hãy đóng chúng trong ứng dụng đó, rồi thử lại.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

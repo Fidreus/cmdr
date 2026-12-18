@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {A felhőtárhelyed nem engedte, hogy a Cmdr a Kukába helyezzen # elemet.} other {A felhőtárhelyed nem engedte, hogy a Cmdr a Kukába helyezzen # elemet.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {A Cmdr nem kérheti meg a Findert, hogy a Kukába helyezzen # elemet.} other {A Cmdr nem kérheti meg a Findert, hogy a Kukába helyezzen # elemet.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Néhány felhőtárhely, például a OneDrive, csak annak az appnak engedi a Kukába helyezni a fájlt, amelyik létrehozta. Az elemeket véglegesen is törölheted ezzel: {deletePermanentlyKey}. A felhőtárhelyed egy ideig megőrzi a törölt fájlokat, így még vissza tudod szerezni őket.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Néhány felhőtárhely, például a OneDrive, csak annak az appnak engedi a Kukába helyezni a fájlt, amelyik létrehozta. Az elemeket a Végleges törlés paranccsal is törölheted: a felhőtárhelyed egy ideig megőrzi a törölt fájlokat, így még vissza tudod szerezni őket.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Ha szeretnéd, hogy a Cmdr megkérhesse a Findert, kapcsold be a Findert a Cmdr alatt itt: Rendszerbeállítások > Adatvédelem és biztonság > Automatizálás.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Zárd be őket abban az appban, majd próbáld újra.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

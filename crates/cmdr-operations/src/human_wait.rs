@@ -50,6 +50,10 @@ pub enum HumanWaitSource {
     /// It asks after the scan has reported progress and before any byte moves,
     /// so the minutes the question sits open belong to nobody's throughput.
     LockedQuestion,
+    /// A trash is asking Finder for the first time, so macOS's one-time "Cmdr wants
+    /// access to control Finder" prompt is up until the person answers it
+    /// (`delete/trash/platform/macos/finder.rs`, cmdr-reports#164).
+    FinderPrompt,
 }
 
 impl HumanWaitSource {
@@ -59,6 +63,7 @@ impl HumanWaitSource {
             Self::Conflict => 1,
             Self::VolumeOutage => 2,
             Self::LockedQuestion => 3,
+            Self::FinderPrompt => 4,
         }
     }
 }
@@ -66,7 +71,7 @@ impl HumanWaitSource {
 #[derive(Debug)]
 struct ClockState {
     /// Which sources are waiting right now, indexed by [`HumanWaitSource::index`].
-    waiting: [bool; 4],
+    waiting: [bool; 5],
     /// When the current union interval opened, or `None` while nobody waits.
     since: Option<Instant>,
     /// Every closed interval, added up.
@@ -83,7 +88,7 @@ impl HumanWaitClock {
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(ClockState {
-                waiting: [false; 4],
+                waiting: [false; 5],
                 since: None,
                 total: Duration::ZERO,
             }),

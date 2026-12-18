@@ -18,9 +18,9 @@
 //!
 //! Once the user has said no, every later `osascript` ask dies with -1743 and no
 //! window, which nothing would ever report. So `open_get_info` (macOS-only, hence no
-//! doc link: Linux rustdoc can't resolve it) first reads the
-//! stored answer without prompting, and returns [`GetInfoError::AutomationDenied`]
-//! for the frontend to explain.
+//! doc link: Linux rustdoc can't resolve it) first reads the stored answer without
+//! prompting (`cmdr_fs::finder_automation`, shared with the trash's Finder route),
+//! and returns [`GetInfoError::AutomationDenied`] for the frontend to explain.
 
 /// Why `open_get_info` couldn't ask Finder for the window.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type, thiserror::Error)]
@@ -44,8 +44,9 @@ pub enum GetInfoError {
 /// prompt) appears on its own.
 #[cfg(target_os = "macos")]
 pub fn open_get_info(path: &std::path::Path) -> Result<(), GetInfoError> {
-    let automation = finder_automation_from_status(ae_permission::finder_status());
-    if automation == FinderAutomation::Denied {
+    use cmdr_fs::finder_automation::{FinderAutomation, finder_automation};
+
+    if finder_automation() == FinderAutomation::Denied {
         log::info!(target: "get_info", "Finder automation is turned off for Cmdr, so not asking Finder");
         return Err(GetInfoError::AutomationDenied);
     }
@@ -81,115 +82,4 @@ fn ask_finder_for_info_window(path: &std::path::Path) -> Result<(), GetInfoError
         .map_err(|e| GetInfoError::LaunchRefused {
             errno: e.raw_os_error(),
         })
-}
-
-/// What macOS has stored about Cmdr controlling Finder.
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FinderAutomation {
-    Allowed,
-    /// No answer yet: the next ask shows the prompt.
-    NotAskedYet,
-    Denied,
-    /// The question couldn't be answered (Finder not running, say). `osascript`
-    /// launches Finder and asks again, so this proceeds.
-    Unknown,
-}
-
-/// Reads `AEDeterminePermissionToAutomateTarget`'s status. The codes are
-/// `AppleEvents.h`'s: `noErr`, `errAEEventNotPermitted`, and
-/// `errAEEventWouldRequireUserConsent`.
-#[cfg(target_os = "macos")]
-fn finder_automation_from_status(status: i32) -> FinderAutomation {
-    match status {
-        0 => FinderAutomation::Allowed,
-        -1743 => FinderAutomation::Denied,
-        -1744 => FinderAutomation::NotAskedYet,
-        _ => FinderAutomation::Unknown,
-    }
-}
-
-/// `AEDeterminePermissionToAutomateTarget`, asked without prompting. CoreServices'
-/// AE API has no Rust binding we carry, so the few symbols are declared here.
-#[cfg(target_os = "macos")]
-mod ae_permission {
-    use std::ffi::c_void;
-
-    /// `typeApplicationBundleID` (`'bund'`).
-    const TYPE_APPLICATION_BUNDLE_ID: u32 = u32::from_be_bytes(*b"bund");
-    /// `typeWildCard` (`'****'`): any event class and id.
-    const TYPE_WILD_CARD: u32 = u32::from_be_bytes(*b"****");
-    const FINDER_BUNDLE_ID: &[u8] = b"com.apple.finder";
-
-    /// `AEDesc`. ❗ `AEDataModel.h` wraps it in `#pragma pack(push, 2)`, so the
-    /// pointer sits at offset 4 (12 bytes total), not the natural 8.
-    #[repr(C, packed(2))]
-    pub(super) struct AEDesc {
-        descriptor_type: u32,
-        data_handle: *mut c_void,
-    }
-
-    // SAFETY: the C signatures from `AE.framework`'s `AEDataModel.h` and
-    // `AppleEvents.h` (macOS 10.14+, below Cmdr's 10.15 floor). `AECreateDesc` copies
-    // `data_size` bytes from `data_ptr` into a new descriptor the caller frees with
-    // `AEDisposeDesc`; `AEDeterminePermissionToAutomateTarget` only reads `target`.
-    #[link(name = "CoreServices", kind = "framework")]
-    unsafe extern "C" {
-        fn AECreateDesc(type_code: u32, data_ptr: *const c_void, data_size: isize, result: *mut AEDesc) -> i16;
-        fn AEDisposeDesc(desc: *mut AEDesc) -> i16;
-        fn AEDeterminePermissionToAutomateTarget(
-            target: *const AEDesc,
-            event_class: u32,
-            event_id: u32,
-            ask_user_if_needed: u8,
-        ) -> i32;
-    }
-
-    /// The raw status for "may Cmdr send Finder any event", never prompting.
-    pub(super) fn finder_status() -> i32 {
-        let mut target = AEDesc {
-            descriptor_type: 0,
-            data_handle: std::ptr::null_mut(),
-        };
-        // SAFETY: `FINDER_BUNDLE_ID` is a live static slice whose length is passed
-        // alongside it, and `target` is a valid, writable `AEDesc` on this stack.
-        let created = unsafe {
-            AECreateDesc(
-                TYPE_APPLICATION_BUNDLE_ID,
-                FINDER_BUNDLE_ID.as_ptr().cast(),
-                isize::try_from(FINDER_BUNDLE_ID.len()).expect("a 16-byte bundle id fits an isize"),
-                &mut target,
-            )
-        };
-        if created != 0 {
-            return i32::from(created);
-        }
-        // SAFETY: `target` was filled by the successful `AECreateDesc` above and is
-        // only read; `0` is `false` for the C `Boolean`, so this never prompts.
-        let status = unsafe { AEDeterminePermissionToAutomateTarget(&target, TYPE_WILD_CARD, TYPE_WILD_CARD, 0) };
-        // SAFETY: `target` holds the descriptor `AECreateDesc` allocated, disposed
-        // exactly once here.
-        unsafe { AEDisposeDesc(&mut target) };
-        status
-    }
-}
-
-// Finder's Get Info over Apple Events, macOS only
-#[cfg(all(test, target_os = "macos"))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_the_permission_answer_by_status_code() {
-        assert_eq!(finder_automation_from_status(0), FinderAutomation::Allowed);
-        assert_eq!(finder_automation_from_status(-1743), FinderAutomation::Denied);
-        assert_eq!(finder_automation_from_status(-1744), FinderAutomation::NotAskedYet);
-        // `procNotFound`: Finder isn't running, so the database wasn't consulted.
-        assert_eq!(finder_automation_from_status(-600), FinderAutomation::Unknown);
-    }
-
-    #[test]
-    fn the_descriptor_matches_the_two_byte_packed_c_layout() {
-        assert_eq!(size_of::<ae_permission::AEDesc>(), 12);
-    }
 }

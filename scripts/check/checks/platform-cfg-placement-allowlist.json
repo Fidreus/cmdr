@@ -98,7 +98,7 @@
       "outsideSeam": 5
     },
     "apps/desktop/src-tauri/src/file_system/get_info.rs": {
-      "outsideSeam": 6
+      "outsideSeam": 3
     },
     "apps/desktop/src-tauri/src/file_system/google_drive/mod.rs": {
       "negated": 1,

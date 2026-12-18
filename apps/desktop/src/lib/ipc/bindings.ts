@@ -1225,6 +1225,13 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Trash only: whether a cloud-drive item every in-process route refused may go
+       *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
+       *  "Ask Finder to delete" click, or their "Always do this" setting; off for
+       *  everything else, so macOS's one-time automation prompt never comes as a surprise.
+       */
+      askFinderToTrash?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1280,6 +1287,13 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Trash only: whether a cloud-drive item every in-process route refused may go
+       *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
+       *  "Ask Finder to delete" click, or their "Always do this" setting; off for
+       *  everything else, so macOS's one-time automation prompt never comes as a surprise.
+       */
+      askFinderToTrash?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1322,6 +1336,13 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Trash only: whether a cloud-drive item every in-process route refused may go
+       *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
+       *  "Ask Finder to delete" click, or their "Always do this" setting; off for
+       *  everything else, so macOS's one-time automation prompt never comes as a surprise.
+       */
+      askFinderToTrash?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -1953,6 +1974,12 @@ export const commands = {
            *  answer. Read at refusal time, when the item is still there to stat.
            */
           onlineOnly?: boolean
+          /**
+           *  The refused items Finder may still take (`CloudDriveRefused` ones, from a
+           *  batch that didn't ask Finder yet), as wire paths. The dialog's "Ask Finder
+           *  to delete" trashes exactly these, so it never retries an item that's gone.
+           */
+          finderMayTrash?: string[]
         }
       // Catch-all for genuinely unexpected IO errors.
       | { type: 'io_error'; path: string; message: string }
@@ -20341,6 +20368,11 @@ export type PlatformCapabilities = {
   quickLook: boolean
   // The OS's own Get Info panel for a file (`file.getInfo`).
   getInfo: boolean
+  /**
+   *  Asking Finder to trash what a cloud drive refused Cmdr ("Ask Finder to delete" and its
+   *  Settings > Advanced switch, cmdr-reports#164).
+   */
+  askFinderToTrash: boolean
   // "Open terminal here": the known-terminals table, the F9 slot, and the Terminal settings card.
   openTerminalHere: boolean
   // Picking the app F4 opens files in (the Text editor settings card and its first-use hint).
@@ -27810,9 +27842,11 @@ export type TrashRefusalKind =
   | 'ownedByAnotherUser'
   /**
    *  A permission refusal where the item and its folder are fine but the Trash
-   *  the item would land in takes no writes from us (`access(W_OK)` on
-   *  `trash_dir_for_path`), as after a migration leaves `~/.Trash` owned by
-   *  someone else. A permanent delete still works, since it never touches the Trash.
+   *  the item would land in EXISTS and refuses writes from us with `EACCES` or
+   *  `EPERM` (`access(W_OK)` on `trash_dir_for_path`), as after a migration leaves
+   *  `~/.Trash` owned by someone else. ❌ Never a missing Trash folder (errno 2): a
+   *  File Provider names one that doesn't exist (cmdr-reports#164). A permanent
+   *  delete still works, since it never touches the Trash.
    */
   | 'trashNotWritable'
   /**
@@ -27829,6 +27863,21 @@ export type TrashRefusalKind =
    *  permission-adjacent rather than as a fact about the disk.
    */
   | 'noTrashForVolume'
+  /**
+   *  A permission-shaped refusal (or a missing trash) for an item strictly inside a
+   *  known cloud drive (`~/Library/CloudStorage/<domain>/`), after every in-process
+   *  route was tried. macOS's File Provider daemon refuses `trashItemAtURL` from an
+   *  app that didn't create the item (cmdr-reports#164), so this is a fact about the
+   *  cloud drive, ❌ never about the item's permissions or the Trash folder. Finder
+   *  can still take it, which the dialog offers.
+   */
+  | 'cloudDriveRefused'
+  /**
+   *  The person turned off Cmdr's control of Finder (System Settings > Privacy &
+   *  Security > Automation), so the Finder route never got to try. Only a batch that
+   *  asked Finder reports it.
+   */
+  | 'finderNotAllowed'
   // Anything else, including every Linux refusal.
   | 'other'
 
@@ -27853,6 +27902,13 @@ export type TrashRefusedItems = {
    *  `strongest_refusal` the all-refused error reports.
    */
   reason: TrashRefusalKind
+  /**
+   *  The refused items Finder may still take, as wire paths: the same list
+   *  `WriteOperationError::TrashRefused::finder_may_trash` carries. Paths, ❌ not
+   *  the batch's sources: what the trash DID take is gone, and asking Finder
+   *  about it would read as "already gone".
+   */
+  finderMayTrash?: string[]
 }
 
 /**
@@ -30805,6 +30861,13 @@ export type WriteOperationConfig = {
    *  out of its destination. See `cmdr_fs::os_junk_files`.
    */
   osJunkFiles?: OsJunkFiles
+  /**
+   *  Trash only: whether a cloud-drive item every in-process route refused may go
+   *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
+   *  "Ask Finder to delete" click, or their "Always do this" setting; off for
+   *  everything else, so macOS's one-time automation prompt never comes as a surprise.
+   */
+  askFinderToTrash?: boolean
 }
 
 // Errors that can occur during write operations.
@@ -31408,6 +31471,12 @@ export type WriteOperationError =
        *  answer. Read at refusal time, when the item is still there to stat.
        */
       onlineOnly?: boolean
+      /**
+       *  The refused items Finder may still take (`CloudDriveRefused` ones, from a
+       *  batch that didn't ask Finder yet), as wire paths. The dialog's "Ask Finder
+       *  to delete" trashes exactly these, so it never retries an item that's gone.
+       */
+      finderMayTrash?: string[]
     }
   // Catch-all for genuinely unexpected IO errors.
   | { type: 'io_error'; path: string; message: string }

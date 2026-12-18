@@ -266,5 +266,17 @@
   "settings.license.getLicense.keywords": "license, licence, buy, purchase, pricing, commercial, personal, upgrade",
   "@settings.license.getLicense.keywords": {
     "sourceHash": "5454f6d"
+  },
+  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the Bin",
+  "@settings.fileOperations.trashThroughFinder.label": {
+    "sourceHash": "1ed9645"
+  },
+  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the Bin. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "@settings.fileOperations.trashThroughFinder.description": {
+    "sourceHash": "f655db3"
+  },
+  "settings.fileOperations.trashThroughFinder.keywords": "bin, trash, delete, cloud, refused, permission, automation, fallback",
+  "@settings.fileOperations.trashThroughFinder.keywords": {
+    "sourceHash": "9d4f1cc"
   }
 }

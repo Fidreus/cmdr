@@ -72,6 +72,7 @@
         onTransferErrorClose,
         onTransferErrorRetry,
         onTransferErrorCopyAnyway,
+        onTransferErrorAskFinder,
         onUnlockSubmit,
         onUnlockCancel,
         onNewFolderCreated,
@@ -139,6 +140,8 @@
         onTransferErrorRetry?: () => void
         /** The error dialog's "Copy anyway" after a space shortfall. Offered only when `transferErrorProps.retry` holds the copy to start. */
         onTransferErrorCopyAnyway?: () => void
+        /** A cloud drive's trash refusal: trash what it kept through Finder (`ask-finder.ts`). */
+        onTransferErrorAskFinder?: () => void
         onUnlockSubmit: (answer: { password: string; remember: boolean }) => void
         onUnlockCancel: () => void
         onNewFolderCreated: (folderName: string) => void
@@ -244,6 +247,7 @@
             compressPassword={transferProgressProps.compressPassword}
             compressEncryptFilenames={transferProgressProps.compressEncryptFilenames}
             spaceShortfall={transferProgressProps.spaceShortfall}
+            askFinderToTrash={transferProgressProps.askFinderToTrash}
             itemSizes={transferProgressProps.itemSizes}
             fileCount={transferProgressProps.fileCount}
             folderCount={transferProgressProps.folderCount}
@@ -340,6 +344,7 @@
             onClose={onTransferErrorClose}
             onRetry={transferErrorProps.retry ? onTransferErrorRetry : undefined}
             onCopyAnyway={transferErrorProps.retry ? onTransferErrorCopyAnyway : undefined}
+            onAskFinder={transferErrorProps.retry ? onTransferErrorAskFinder : undefined}
         />
     {/if}
 

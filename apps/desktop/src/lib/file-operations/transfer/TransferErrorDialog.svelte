@@ -4,6 +4,8 @@
     import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
     import { getUserFriendlyMessage, getTechnicalDetails, getErrorDisplayMeta, offersRetry } from './transfer-error-messages'
     import FallbackErrorContent from './FallbackErrorContent.svelte'
+    import AskFinderOffer from '../delete/AskFinderOffer.svelte'
+    import { offersAskFinder } from '../delete/ask-finder'
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import Button from '#lib/ui/Button.svelte'
     import Icon from '#lib/ui/Icon.svelte'
@@ -25,9 +27,17 @@
         /** Starts the same copy again with the free-space check skipped. Offered
          *  only for a copy refused for space, whose figure is an upper bound. */
         onCopyAnyway?: () => void
+        /** Trashes the items a cloud drive refused through Finder. Offered only for a
+         *  refusal that names such items (`../delete/ask-finder.ts`). */
+        onAskFinder?: () => void
     }
 
-    const { operationType, error, progressAtStop = null, onClose, onRetry, onCopyAnyway }: Props = $props()
+    const { operationType, error, progressAtStop = null, onClose, onRetry, onCopyAnyway, onAskFinder }: Props = $props()
+
+    /** "Ask Finder to delete": prominent, in the body, under what the OS said (cmdr-reports#164). */
+    const showAskFinder = $derived(
+        onAskFinder !== undefined && error.type === 'trash_refused' && offersAskFinder(error.finderMayTrash),
+    )
 
     let showDetails = $state(false)
 
@@ -132,6 +142,10 @@
 
     <FallbackErrorContent {error} {operationType} {progressAtStop} />
 
+    {#if showAskFinder && onAskFinder}
+        <AskFinderOffer onAsk={onAskFinder} />
+    {/if}
+
     <!-- Technical details (collapsible) -->
     <div class="details-section">
         <button class="details-toggle type-hint" onclick={toggleDetails} aria-expanded={showDetails}>
@@ -167,7 +181,12 @@
                 >{tString('fileOperations.errorDialog.copyAnyway')}</Button
             >
         {/if}
-        <Button variant="primary" onclick={onClose} aria-keyshortcuts="{ERROR_KEYS.close} Enter" keyHint={ERROR_KEYS.close}
+        <!-- One primary action: with "Ask Finder to delete" up, that's it, and Close steps back (Enter still closes). -->
+        <Button
+            variant={showAskFinder ? 'secondary' : 'primary'}
+            onclick={onClose}
+            aria-keyshortcuts="{ERROR_KEYS.close} Enter"
+            keyHint={ERROR_KEYS.close}
             >{tString('fileOperations.errorDialog.close')}</Button
         >
     {/snippet}

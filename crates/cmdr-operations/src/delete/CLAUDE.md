@@ -44,13 +44,13 @@ A local-FS walker, a volume walker (every backend), and OS-native trash.
   as a permanent delete**: trashing an evicted file DOWNLOADS it first. ❌ Never route on the folder alone (routing an
   ordinary file is data loss), ❌ never on the refusal; all-or-nothing. A FOLDER is answered by the scan preview's walk
   (`OnlineOnlyWatch`), ❌ no second walk. DETAILS.
-- **A refusal carries a typed `TrashRefusalKind`, from the OS's CODE** (`NSError` domain + code, the Shell's `HRESULT`),
-  ❌ never its words. ❗ Windows' Shell DELETES what it can't recycle: ❌ keep all three walls (DETAILS § Windows). A
-  failed batch is `WriteOperationError::TrashRefused`, ❌ not an `IoError`, reporting `strongest_refusal`, ❌ not the
-  most common one.
+- **A refusal carries a typed `TrashRefusalKind`, from the OS's CODE**, ❌ never its words. ❗ Windows' Shell DELETES
+  what it can't recycle: ❌ keep all three walls (DETAILS § Windows). A failed batch is `TrashRefused` reporting
+  `strongest_refusal`.
+- **A cloud drive refuses Cmdr's trash** (#164): CarbonCore next, Finder ONLY with `FinderFallback::On`. ❌ No
+  `TrashNotWritable` for a missing Trash. DETAILS § "A cloud drive refuses".
 - **A test that really trashes holds `testing::TrashCleanup`** (`docs/testing.md`).
-- **Delete and trash don't `fsync`, and ❌ never a global `sync(2)`** (it stalled every other app; `clippy.toml` bans
-  `libc::sync`).
+- **Delete and trash don't `fsync`; ❌ never a global `sync(2)`** (it stalled every app).
 - **A scan bailing with `Err(Cancelled)` emits no `write-cancelled`; its top-level caller does**
   (`emit_cancelled_if_aborted`), or it fires once per frame.
 

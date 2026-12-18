@@ -1398,6 +1398,14 @@
   "@fileOperations.errorDialog.technicalDetailsAria": {
     "sourceHash": "708186c"
   },
+  "fileOperations.askFinder.button": "Požádat Finder o smazání",
+  "@fileOperations.askFinder.button": {
+    "sourceHash": "867ce38"
+  },
+  "fileOperations.askFinder.always": "Dělat to vždy",
+  "@fileOperations.askFinder.always": {
+    "sourceHash": "2543e4b"
+  },
   "fileOperations.errorDialog.retry": "Zkusit znovu",
   "@fileOperations.errorDialog.retry": {
     "sourceHash": "942087c"

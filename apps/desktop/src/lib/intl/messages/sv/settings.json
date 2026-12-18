@@ -3700,6 +3700,18 @@
   "@settings.advanced.card.input": {
     "sourceHash": "36ecb4f"
   },
+  "settings.fileOperations.trashThroughFinder.label": "Be Finder radera det som en molntjänst inte låter Cmdr flytta till papperskorgen",
+  "@settings.fileOperations.trashThroughFinder.label": {
+    "sourceHash": "1ed9645"
+  },
+  "settings.fileOperations.trashThroughFinder.description": "Vissa molntjänster, som OneDrive, låter inte Cmdr flytta filer som Cmdr inte har skapat till papperskorgen. Cmdr ber då Finder att göra det, och när det här är på gör Cmdr det utan att fråga dig varje gång. Första gången frågar macOS om Cmdr får styra Finder.",
+  "@settings.fileOperations.trashThroughFinder.description": {
+    "sourceHash": "f655db3"
+  },
+  "settings.fileOperations.trashThroughFinder.keywords": "papperskorg, radera, ta bort, moln, nekad, behörighet, automatisering, reservlösning",
+  "@settings.fileOperations.trashThroughFinder.keywords": {
+    "sourceHash": "9d4f1cc"
+  },
   "settings.advanced.card.fileOperations": "Filåtgärder",
   "@settings.advanced.card.fileOperations": {
     "sourceHash": "ed23515"

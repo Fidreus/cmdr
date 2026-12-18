@@ -12,6 +12,7 @@
  * change what the running transfer is doing.
  */
 
+import { mayAskFinderUnprompted } from '../delete/ask-finder'
 import {
   compressFiles,
   copyBetweenVolumes,
@@ -83,6 +84,9 @@ export interface TransferDispatchConfig {
   folderCount?: number
   /** Change attributes only: what the person touched in the dialog, applied per item in Rust. */
   attributesChange?: AttributeChangeRequest
+  /** Trash only: `true` from the person's "Ask Finder to delete" click. Absent, the
+   *  `fileOperations.trashThroughFinder` setting decides (`ask-finder.ts`). */
+  askFinderToTrash?: boolean
 }
 
 /** The sources split by kind for the backend's queue summary, when the caller knew. */
@@ -219,7 +223,12 @@ function startInPlaceOperation(
     return trashFiles(
       config.sourcePaths,
       config.itemSizes,
-      { progressIntervalMs, previewId: config.previewId, sourceKinds },
+      {
+        progressIntervalMs,
+        previewId: config.previewId,
+        sourceKinds,
+        askFinderToTrash: config.askFinderToTrash ?? mayAskFinderUnprompted(),
+      },
       config.initiator,
     )
   }

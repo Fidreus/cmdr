@@ -3279,7 +3279,7 @@
   },
   "cloud-provider": {
     "chosen": "cloudová služba",
-    "accept": ["cloud"],
+    "accept": ["cloud", "cloudové úložiště", "cloudová úložiště"],
     "forms": "f.: cloud storage → cloudové úložiště; managed by a cloud provider → spravuje cloudová služba",
     "confidence": "tentative",
     "sources": "macOS SystemSettings (Vyberte cloudovou službu); MS (cloud → cloud)",
@@ -5030,5 +5030,10 @@
     "confidence": "high",
     "forms": "in the cloud → v cloudu; from the cloud → z cloudu; adjective → cloudový (Cloudové úložiště)",
     "sources": "macOS Finder (ukládání … do cloudu, Cloudové úložiště, cloudovou službu); Microsoft TBX cloud; Dolphin Cloud"
+  },
+  "automation": {
+    "chosen": "Automatizace",
+    "confidence": "high",
+    "sources": "macOS SecurityPrivacyExtension.appex Localizable.loctable AUTOMATION → Automatizace (macOS 27, 2026-12-18); MS TBX Automation → Automatizace"
   }
 }

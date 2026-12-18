@@ -2182,7 +2182,13 @@
       "suggestedOps.reversible.moveBack": "Moving files back where they were is remettre à sa place, the put-back verb Finder uses (Remettre).",
       "transfer.trash": "English-sense: moving to the trash is placer dans la corbeille.",
       "stateRecovery.credentials.body": "a move to a new computer is changing machines (un passage à un nouveau PC/ordinateur), not moving files",
-      "sync.review.trash": "the other branch is the trash action, so the move-to-trash ruling placer dans la corbeille wins over déplacer"
+      "sync.review.trash": "the other branch is the trash action, so the move-to-trash ruling placer dans la corbeille wins over déplacer",
+      "errors.write.trashRefused.message.cloudDriveRefused": "English-sense: moving to the trash is placer dans la corbeille.",
+      "errors.write.trashRefused.message.finderNotAllowed": "English-sense: moving to the trash is placer dans la corbeille.",
+      "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "English-sense: moving to the trash is placer dans la corbeille.",
+      "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "English-sense: moving to the trash is placer dans la corbeille.",
+      "settings.fileOperations.trashThroughFinder.description": "English-sense: moving to the trash is placer dans la corbeille.",
+      "settings.fileOperations.trashThroughFinder.label": "English-sense: moving to the trash is placer dans la corbeille."
     },
     "forms": "progress noun Déplacement (Déplacement vers {destination}); participles déplacé/déplacés",
     "sources": "macOS Finder (Déplacer les éléments ici)"

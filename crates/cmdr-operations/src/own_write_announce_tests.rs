@@ -324,6 +324,7 @@ fn a_trash_announces_each_item_while_it_still_exists() {
         &rig.state(),
         &[rig.join("src/a.txt")],
         None,
+        super::delete::trash::FinderFallback::Off,
     )
     .expect("trash");
 

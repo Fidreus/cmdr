@@ -168,7 +168,7 @@ fn trash_empty_sources_emits_complete_via_sink() {
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(0)));
 
-    let result = trash_files_with_progress(&*events, "op-trash-empty", &state, &[], None);
+    let result = trash_files_with_progress(&*events, "op-trash-empty", &state, &[], None, FinderFallback::Off);
     assert!(result.is_ok(), "expected Ok, got {:?}", result);
 
     let complete = events.complete.lock().unwrap();
@@ -192,7 +192,7 @@ fn trash_pre_cancel_emits_cancelled_via_sink() {
     state.intent().set_for_test(crate::OperationIntent::Stopped); // Stopped
 
     let sources = [PathBuf::from("/nonexistent_trash_test_12345/file.txt")];
-    let result = trash_files_with_progress(&*events, "op-trash-cancel", &state, &sources, None);
+    let result = trash_files_with_progress(&*events, "op-trash-cancel", &state, &sources, None, FinderFallback::Off);
     assert!(matches!(result, Err(WriteOperationError::Cancelled { .. })));
 
     let cancelled = events.cancelled.lock().unwrap();
@@ -216,7 +216,14 @@ fn trash_all_sources_missing_emits_error_via_sink() {
         PathBuf::from("/nonexistent_trash_test_aaa/x.txt"),
         PathBuf::from("/nonexistent_trash_test_bbb/y.txt"),
     ];
-    let result = trash_files_with_progress(&*events, "op-trash-all-missing", &state, &sources, None);
+    let result = trash_files_with_progress(
+        &*events,
+        "op-trash-all-missing",
+        &state,
+        &sources,
+        None,
+        FinderFallback::Off,
+    );
     // Vanished sources, so `Other`: the dialog must not offer a permission grant
     // as the way through something that isn't a permission problem.
     assert!(matches!(
@@ -250,6 +257,7 @@ fn a_source_trash_could_not_take_reports_itself_as_failed() {
         &state,
         std::slice::from_ref(&missing),
         None,
+        FinderFallback::Off,
     );
     assert!(matches!(
         result,
@@ -288,7 +296,14 @@ fn a_partly_refused_batch_reports_what_it_left_behind() {
     let _trash = TrashCleanup::of(&[&taken]);
 
     let sources = [taken.clone(), refused.clone()];
-    let result = trash_files_with_progress(&*events, "op-trash-partial", &state, &sources, None);
+    let result = trash_files_with_progress(
+        &*events,
+        "op-trash-partial",
+        &state,
+        &sources,
+        None,
+        FinderFallback::Off,
+    );
     assert!(result.is_ok(), "the item that DID go must not be reported as a failure");
 
     let complete = events.complete.lock().unwrap();
@@ -302,6 +317,7 @@ fn a_partly_refused_batch_reports_what_it_left_behind() {
         Some(TrashRefusedItems {
             item_count: 1,
             reason: TrashRefusalKind::Other,
+            finder_may_trash: Vec::new(),
         }),
         "a completion that says nothing here reads as a clean success"
     );
@@ -331,7 +347,14 @@ fn a_batch_the_os_took_in_full_reports_nothing_left_behind() {
     let _trash = TrashCleanup::of(&[&first, &second]);
 
     let sources = [first, second];
-    let result = trash_files_with_progress(&*events, "op-trash-all-taken", &state, &sources, None);
+    let result = trash_files_with_progress(
+        &*events,
+        "op-trash-all-taken",
+        &state,
+        &sources,
+        None,
+        FinderFallback::Off,
+    );
     assert!(result.is_ok());
 
     let complete = events.complete.lock().unwrap();
@@ -672,4 +695,68 @@ fn test_cancellation_flag_checked_by_state() {
     assert!(!state.intent().is_cancelled());
     state.intent().set_for_test(crate::OperationIntent::Stopped);
     assert!(state.intent().is_cancelled());
+}
+
+/// "Ask Finder to delete" trashes exactly the items the cloud drive refused, and only
+/// from a batch that hadn't asked Finder yet (cmdr-reports#164).
+#[test]
+fn finder_is_offered_only_the_cloud_drive_refusals_of_a_batch_that_did_not_ask_it() {
+    let item = |path: PathBuf, reason| TrashItemError {
+        path,
+        message: String::new().into(),
+        reason,
+        codes: None,
+        online_only: false,
+    };
+    let errors = [
+        item(PathBuf::from("/cloud/a.txt"), TrashRefusalKind::CloudDriveRefused),
+        item(PathBuf::from("/cloud/locked.txt"), TrashRefusalKind::Locked),
+        item(PathBuf::from("/cloud/b.txt"), TrashRefusalKind::CloudDriveRefused),
+    ];
+
+    assert_eq!(
+        finder_may_trash(&errors, FinderFallback::Off),
+        vec!["/cloud/a.txt".to_string(), "/cloud/b.txt".to_string()]
+    );
+    assert!(
+        finder_may_trash(&errors, FinderFallback::On).is_empty(),
+        "Finder already answered"
+    );
+    assert_eq!(
+        strongest_refusal(&[
+            item(PathBuf::from("/x"), TrashRefusalKind::TrashNotWritable),
+            item(PathBuf::from("/y"), TrashRefusalKind::CloudDriveRefused)
+        ]),
+        TrashRefusalKind::CloudDriveRefused,
+        "the cloud drive's refusal names a way through the Trash check can't"
+    );
+}
+
+/// macOS's first "control Finder" prompt waits on a person, so a batch's clock pauses
+/// for it and the ETA doesn't charge those minutes to the trash (cmdr-reports#164).
+#[test]
+fn a_finder_prompt_pauses_the_batchs_human_wait_clock() {
+    use super::platform::PersonWait as _;
+    let events = CollectorEventSink::new();
+    let engine = TestOperations::new();
+    let state = engine.new_operation_state(Duration::from_millis(0));
+    let person = BatchPersonWait {
+        state: &state,
+        events: &events,
+    };
+
+    person.set_waiting(true);
+    let opened = crate::rt::now();
+    assert!(
+        state.human_wait.total_at(opened + Duration::from_secs(60)) >= Duration::from_secs(60),
+        "an open prompt is counted as a person's time"
+    );
+
+    person.set_waiting(false);
+    let closed = state.human_wait.total_at(crate::rt::now());
+    assert_eq!(
+        state.human_wait.total_at(crate::rt::now() + Duration::from_secs(60)),
+        closed,
+        "an answered prompt stops counting"
+    );
 }

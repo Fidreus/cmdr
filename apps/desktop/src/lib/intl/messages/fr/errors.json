@@ -1781,6 +1781,26 @@
   "@errors.write.trashRefused.suggestion.noTrashForVolumeWithoutKey": {
     "sourceHash": "d582f73"
   },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Votre service cloud n’a pas laissé Cmdr placer # élément dans la corbeille.} many {Votre service cloud n’a pas laissé Cmdr placer # éléments dans la corbeille.} other {Votre service cloud n’a pas laissé Cmdr placer # éléments dans la corbeille.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr n’est pas autorisé à demander à Finder de placer # élément dans la corbeille.} many {Cmdr n’est pas autorisé à demander à Finder de placer # éléments dans la corbeille.} other {Cmdr n’est pas autorisé à demander à Finder de placer # éléments dans la corbeille.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Certains services cloud, comme OneDrive, ne laissent que l’app qui a créé un fichier le placer dans la corbeille. Vous pouvez aussi supprimer définitivement les éléments avec {deletePermanentlyKey} : votre service cloud conserve les fichiers supprimés pendant un certain temps, vous pouvez donc toujours les récupérer.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Certains services cloud, comme OneDrive, ne laissent que l’app qui a créé un fichier le placer dans la corbeille. Vous pouvez aussi supprimer les éléments avec la commande « Supprimer définitivement » : votre service cloud conserve les fichiers supprimés pendant un certain temps, vous pouvez donc toujours les récupérer.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
+  },
+  "errors.write.trashRefused.suggestion.finderNotAllowed": "Pour que Cmdr puisse demander à Finder, activez Finder sous Cmdr dans Réglages Système > Confidentialité et sécurité > Automatisation.",
+  "@errors.write.trashRefused.suggestion.finderNotAllowed": {
+    "sourceHash": "b4a3df7"
+  },
   "errors.write.trashRefused.suggestion.inUse": "Fermez-les dans cette app, puis réessayez.",
   "@errors.write.trashRefused.suggestion.inUse": {
     "sourceHash": "5254176"

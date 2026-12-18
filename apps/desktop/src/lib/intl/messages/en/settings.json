@@ -4693,6 +4693,18 @@
   "@settings.advanced.card.input": {
     "description": "Heading of the input card (drag threshold, type-to-jump reset delay) in Settings > Advanced."
   },
+  "settings.fileOperations.trashThroughFinder.label": "Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash",
+  "@settings.fileOperations.trashThroughFinder.label": {
+    "description": "Settings switch label in Settings > Advanced > File operations. Some cloud drives (OneDrive, for example) don’t let Cmdr move files it didn’t create to the trash. When this is on, Cmdr asks Finder (the macOS file manager) to move them to the trash for it, without asking the person first. Keep “Finder” as is: it’s the name of the macOS app."
+  },
+  "settings.fileOperations.trashThroughFinder.description": "Some cloud drives, like OneDrive, don’t let Cmdr move files it didn’t create to the trash. Cmdr then asks Finder to do it, and with this on, it does so without asking you each time. The first time, macOS asks whether Cmdr may control Finder.",
+  "@settings.fileOperations.trashThroughFinder.description": {
+    "description": "Help text (in an info tip) for the switch that lets Cmdr ask Finder to move to the trash what a cloud drive won’t let Cmdr move itself. “It” in “do it” is moving the files to the trash. The last sentence warns about macOS’s one-time permission question (“Cmdr wants access to control Finder”). Keep “Finder” and “OneDrive” as is."
+  },
+  "settings.fileOperations.trashThroughFinder.keywords": "trash, delete, cloud, refused, permission, automation, fallback",
+  "@settings.fileOperations.trashThroughFinder.keywords": {
+    "description": "Search keywords for the “Ask Finder to delete what a cloud drive won’t let Cmdr move to the trash” setting (settings.fileOperations.trashThroughFinder.label) in Settings > Advanced. What it does: when a cloud drive won’t let Cmdr move a file to the trash, Cmdr asks Finder to do it, without asking first. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.advanced.card.fileOperations": "File operations",
   "@settings.advanced.card.fileOperations": {
     "description": "Heading of the file-operations card (max conflicts to show, progress update interval) in Settings > Advanced."

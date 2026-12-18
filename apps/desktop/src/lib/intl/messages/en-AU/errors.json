@@ -186,5 +186,21 @@
   "errors.serverRequest.blockedByPolicy": "Your organisation turned this feature off for Cmdr.",
   "@errors.serverRequest.blockedByPolicy": {
     "sourceHash": "acbeb5b"
+  },
+  "errors.write.trashRefused.message.cloudDriveRefused": "{count, plural, one {Your cloud drive wouldn’t let Cmdr move # item to the Bin.} other {Your cloud drive wouldn’t let Cmdr move # items to the Bin.}}",
+  "@errors.write.trashRefused.message.cloudDriveRefused": {
+    "sourceHash": "97cb345"
+  },
+  "errors.write.trashRefused.message.finderNotAllowed": "{count, plural, one {Cmdr isn’t allowed to ask Finder to move # item to the Bin.} other {Cmdr isn’t allowed to ask Finder to move # items to the Bin.}}",
+  "@errors.write.trashRefused.message.finderNotAllowed": {
+    "sourceHash": "a4b5e7e"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the Bin. You can also delete the items permanently with {deletePermanentlyKey}: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithKey": {
+    "sourceHash": "2a80a9b"
+  },
+  "errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": "Some cloud drives, like OneDrive, let only the app that made a file move it to the Bin. You can also delete the items with the Delete permanently command: your cloud drive keeps deleted files for a while, so you can still get them back.",
+  "@errors.write.trashRefused.suggestion.cloudDriveRefusedWithoutKey": {
+    "sourceHash": "e77a4b1"
   }
 }

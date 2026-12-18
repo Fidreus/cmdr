@@ -1037,7 +1037,7 @@
   },
   "create": {
     "chosen": "létrehozás",
-    "accept": ["létrehoz", "létrejö", "létrehozott", "létrehozta", "hozz létre"],
+    "accept": ["létrehoz", "létrejö", "létrehozott", "létrehozta", "hozz létre", "hozott létre"],
     "forms": "Create folder → Mappa létrehozása; the folder was created → a mappa létrejött",
     "confidence": "high",
     "sources": "Nautilus (… létrehozása); catalog",

@@ -34,6 +34,8 @@ import { dismissQueueHandoffToast } from '#lib/file-operations/queue/queue-hando
 import { tString } from '#lib/intl/messages.svelte.js'
 import { planCompletionToasts } from '#lib/file-operations/transfer/transfer-complete-toast.js'
 import TrashCompleteToastContent from '#lib/file-operations/delete/TrashCompleteToastContent.svelte'
+import { raiseTrashRefusedToast } from '#lib/file-operations/delete/trash-refused-toast.js'
+import { offersAskFinder } from '#lib/file-operations/delete/ask-finder.js'
 import AttributesCompleteToastContent from '#lib/file-operations/attributes/AttributesCompleteToastContent.svelte'
 import { attributesCompleteToastId } from '#lib/file-operations/attributes/attributes-undo.js'
 import { maybeShowAlreadyGoneToast } from '#lib/file-operations/delete/already-gone-toast.js'
@@ -83,14 +85,15 @@ import type {
   BrowseUnlockRequest,
 } from './dialog-props'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
-import type { AttributeChangeRequest } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, TrashRefusedItems } from '#lib/ipc/bindings.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { announceOperationBlocked } from '../file-operations/operation-start-gate'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
 import { formatByteSize } from '#lib/units/index.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { shownName } from '#lib/path/escape.js'
-import { joinPath, lastName } from '#lib/path/grammar.js'
+import { joinPath, lastName, parentOrRoot } from '#lib/path/grammar.js'
+import { DEFAULT_VOLUME_ID } from '#lib/tauri-commands/storage.js'
 
 const log = getAppLogger('fileExplorer')
 
@@ -111,6 +114,23 @@ const log = getAppLogger('fileExplorer')
 export function retryPropsFrom(props: TransferProgressPropsData): TransferProgressPropsData | null {
   if (holdsCompressPassword(props)) return null
   return { ...props, previewId: null, preKnownConflicts: undefined, mcpRequestId: undefined, initiator: 'user' }
+}
+
+/** A trash of `paths` (the items a cloud drive refused) allowed to ask Finder, from the props of
+ *  the trash that was refused: same pane and folder, none of its per-item sizes or counts. */
+export function askFinderPropsFrom(props: TransferProgressPropsData, paths: string[]): TransferProgressPropsData {
+  return {
+    ...props,
+    operationType: 'trash',
+    sourcePaths: paths,
+    previewId: null,
+    itemSizes: undefined,
+    fileCount: undefined,
+    folderCount: undefined,
+    mcpRequestId: undefined,
+    initiator: 'user',
+    askFinderToTrash: true,
+  }
 }
 
 /** Whether `props` is a compress that carries a zip password (which no re-dispatch may take along). */
@@ -238,15 +258,14 @@ export function createDialogState(deps: DialogStateDeps) {
     durabilityMessage: string | null,
     sourceFolderPath: string | undefined,
     trashed: TrashedItems,
+    askFinder: (() => void) | null = null,
   ): void {
     // A job that ran in the background still has "Sent to the background" up,
     // stale now: this toast takes its place (a no-op for a foreground one).
     if (settledOperationId) dismissQueueHandoffToast(settledOperationId)
     raiseOutcomeToast(op, settledOperationId, message, level, sourceFolderPath, trashed)
-    // Last, so it lands newest. 10s to match the trash toast it stands beside.
-    if (refusedMessage !== null) {
-      addToast(refusedMessage, { level: 'warn', timeoutMs: 10000 })
-    }
+    // Last, so it lands newest.
+    if (refusedMessage !== null) raiseTrashRefusedToast(refusedMessage, askFinder)
     // Stays until closed: the files landed, but they may not survive the drive going away, and
     // that's worth reading in full.
     if (durabilityMessage !== null) {
@@ -370,6 +389,7 @@ export function createDialogState(deps: DialogStateDeps) {
         sourcePaths: props?.sourcePaths ?? [],
         itemCount: filesProcessed,
       },
+      askFinderAction(props, refused),
     )
     // Last, so it lands newest: the items a delete or trash found already gone.
     maybeShowAlreadyGoneToast(alreadyGone)
@@ -409,6 +429,49 @@ export function createDialogState(deps: DialogStateDeps) {
     }
     showTransferErrorDialog = false
     transferErrorProps = null
+  }
+
+  /** The partly refused trash's "Ask Finder to delete", or `null` where it has nothing to offer. */
+  function askFinderAction(
+    props: TransferProgressPropsData | null,
+    refused: TrashRefusedItems | null | undefined,
+  ): (() => void) | null {
+    const paths = refused?.finderMayTrash ?? []
+    if (props === null || !offersAskFinder(paths)) return null
+    return () => {
+      askFinderAfterPartialTrash(askFinderPropsFrom(props, paths))
+    }
+  }
+
+  /** "Ask Finder to delete" for a trash this window didn't start (an adopted one): no birth
+   *  context to start from, so a background trash of `paths` from their own folder, which needs
+   *  no progress slot and touches no birth state. */
+  function askFinderWithoutBirth(paths: string[]): void {
+    const folder = parentOrRoot(paths[0] ?? '/')
+    askFinderAfterPartialTrash({
+      operationType: 'trash',
+      sourcePaths: paths,
+      sourceFolderPath: folder,
+      // The pane showing that folder, if one does, is the one whose rows the trash takes.
+      sourcePaneSide: deps.getRightPaneRef()?.getCurrentPath() === folder ? 'right' : 'left',
+      previewId: null,
+      sourceVolumeId: DEFAULT_VOLUME_ID,
+      initiator: 'user',
+      duplicateFollowUp: 'nothing',
+      startInBackground: true,
+      askFinderToTrash: true,
+    })
+  }
+
+  /** "Ask Finder to delete" from a partly refused trash's toast. With the progress dialog still
+   *  up (kept open on its done state), it runs in the background, which needs no slot. */
+  function askFinderAfterPartialTrash(props: TransferProgressPropsData): void {
+    log.info('trash asked Finder from the refusal toast')
+    if (props.startInBackground || progressSlotHolder() !== null) {
+      void background.start({ ...props, startInBackground: true })
+    } else {
+      startBirthOperation(props)
+    }
   }
 
   /** Starts `retry` as a NEW operation through the same start every operation
@@ -576,6 +639,7 @@ export function createDialogState(deps: DialogStateDeps) {
       }
       openTransferError(operationType, error, failedOperationId, progressAtStop)
     },
+    askFinder: askFinderWithoutBirth,
     onRefocus: deps.onRefocus,
   })
 
@@ -1079,6 +1143,15 @@ export function createDialogState(deps: DialogStateDeps) {
     handleTransferErrorCopyAnyway() {
       const retry = transferErrorProps?.retry ?? null
       startAgainFromErrorDialog(retry && { ...retry, spaceShortfall: 'proceed' }, 'started anyway')
+    },
+
+    /** The error dialog's "Ask Finder to delete" after a cloud drive refused the trash: a new
+     *  trash of exactly the items it kept, allowed to ask Finder (`ask-finder.ts`). */
+    handleTransferErrorAskFinder() {
+      const retry = transferErrorProps?.retry ?? null
+      const error = transferErrorProps?.error
+      const paths = error?.type === 'trash_refused' ? (error.finderMayTrash ?? []) : []
+      startAgainFromErrorDialog(retry && askFinderPropsFrom(retry, paths), 'asked Finder')
     },
 
     handleNewFolderCreated(folderName: string) {

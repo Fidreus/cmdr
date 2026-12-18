@@ -26,6 +26,7 @@
  *    selection (noun + was/were), never for display.
  */
 
+import { offersAskFinder } from '../delete/ask-finder'
 import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
 import { formatConjunctionList } from '#lib/intl/list-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
@@ -146,7 +147,8 @@ export function planCompletionToasts(
   return {
     message: quiet ? null : composeTransferCompleteToast(input),
     level,
-    refused: keptOpen ? null : refused,
+    // The done state says what stayed, but it can't offer Finder, so that toast still speaks.
+    refused: keptOpen && !offersAskFinder(input.refused?.finderMayTrash) ? null : refused,
     durability,
   }
 }

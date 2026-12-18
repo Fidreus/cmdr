@@ -1397,6 +1397,14 @@
   "@fileOperations.errorDialog.technicalDetailsAria": {
     "sourceHash": "708186c"
   },
+  "fileOperations.askFinder.button": "Попросить Finder удалить",
+  "@fileOperations.askFinder.button": {
+    "sourceHash": "867ce38"
+  },
+  "fileOperations.askFinder.always": "Всегда так делать",
+  "@fileOperations.askFinder.always": {
+    "sourceHash": "2543e4b"
+  },
   "fileOperations.errorDialog.retry": "Повторить",
   "@fileOperations.errorDialog.retry": {
     "sourceHash": "942087c"
