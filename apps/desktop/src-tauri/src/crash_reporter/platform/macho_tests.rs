@@ -133,43 +133,30 @@ fn frames_without_a_name_render_like_the_signal_path() {
     assert_eq!(frames, ["Cmdr+0x40", "0x00007fff00001000"]);
 }
 
-/// The end-to-end proof, the way CRASH-6AUVK happened: a running copy of this test binary has
-/// its file replaced on disk, then names its own frames. `std::backtrace` would read the new file.
+/// The way CRASH-6AUVK happened: the file on disk holds another build (an update replaced it), and
+/// the running image still names its own frames. `std::backtrace` would read the new file.
+///
+/// In-process, through the path seam: launching a copy of this test binary to replace its own file
+/// cost 3–5 s of macOS first-launch assessment of a never-seen 0.5 GB executable, which crossed
+/// nextest's 8 s cap under load. `the_running_test_binary_matches_its_file_on_disk` covers the
+/// `current_exe` wiring.
 #[test]
 fn a_binary_replaced_while_running_still_names_its_own_frames() {
     const TEST_PATH: &str =
         "crash_reporter::platform::macho_tests::a_binary_replaced_while_running_still_names_its_own_frames";
-    const CHILD_OUT_ENV: &str = "CMDR_TEST_STALE_IMAGE_CHILD_OUT";
 
-    if let Some(out) = crate::native_text::env_path(CHILD_OUT_ENV) {
-        let exe = std::env::current_exe().expect("current exe");
-        let replacement = exe.with_extension("next");
-        std::fs::write(&replacement, thin_image(CPU_TYPE_ARM64, [5; 16])).expect("write the update");
-        std::fs::rename(&replacement, &exe).expect("swap it in, as an updater does");
-        let frames = super::stale_image_frames().expect("the file on disk is no longer this image");
-        std::fs::write(out, frames.join("\n")).expect("report the frames");
-        return;
-    }
-
+    let cputype = macho::header(running_image()).expect("header").cputype;
     let dir = crate::test_support::TestDir::new("macho-stale-image");
-    let copy = dir.join("cmdr-test-copy");
-    std::fs::copy(std::env::current_exe().expect("current test binary"), &copy).expect("copy the test binary");
-    let out = dir.join("frames.txt");
-    let output = std::process::Command::new(&copy)
-        .args(["--exact", TEST_PATH, "--nocapture", "--test-threads=1"])
-        .env(CHILD_OUT_ENV, &out)
-        .output()
-        .expect("launch the copy");
-    assert!(
-        output.status.success(),
-        "the child must report.\nstderr:\n{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let frames = std::fs::read_to_string(&out).expect("the child's frames");
+    let update = dir.join("Cmdr");
+    std::fs::write(&update, thin_image(cputype, [5; 16])).expect("write the update");
+
+    let frames = super::imp::stale_image_frames_against(Some(&update))
+        .expect("the file on disk is no longer this image")
+        .join("\n");
     assert!(
         frames
             .lines()
-            .any(|frame| frame == "cmdr_lib::crash_reporter::platform::imp::stale_image_frames"),
+            .any(|frame| frame == "cmdr_lib::crash_reporter::platform::imp::stale_image_frames_against"),
         "the walk names its own capture from the running image:\n{frames}"
     );
     assert!(

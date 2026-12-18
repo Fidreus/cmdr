@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { loadDialogGallery } from './load-dialog-gallery'
+
+// The real harness imports every dialog and every fixture module, which took ~4.5 s to transform
+// and crossed vitest's 5 s timeout under load. This test pins the GATE, not the harness (which
+// `DialogGallery.svelte.test.ts` mounts for real), so a stand-in at the same path is enough: a
+// loader importing any other path would load the real file or fail, never this marker.
+const harness = vi.hoisted(() => ({ default: (): void => {} }))
+vi.mock('./DialogGallery.svelte', () => harness)
 
 // Vitest runs with `import.meta.env.DEV` set, so this pins the dev side of the gate: the main
 // layout gets the real harness. The release side (`null`, and no harness in the output) is a
@@ -10,6 +17,6 @@ describe('loadDialogGallery', () => {
     const pending = loadDialogGallery()
     expect(pending).not.toBeNull()
     const module = await pending
-    expect(module?.default).toBeTypeOf('function')
+    expect(module?.default).toBe(harness.default)
   })
 })

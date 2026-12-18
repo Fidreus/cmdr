@@ -372,14 +372,39 @@ describe('every overlay value stays renderable where base en is', () => {
  * (`pickPlatformBranch`), never per branch name: either key may be a platform block
  * while the other isn't.
  */
+function keyFamily(key: string): string {
+  return key.split('.').slice(0, 2).join('.')
+}
+
+/**
+ * The aria keys, and every other key bucketed by family, so a pair check scans one family. Scanning
+ * every label for every aria key was aria × catalog (millions of family splits against base en),
+ * which took ~0.8 s alone and crossed vitest's 5 s timeout under load.
+ */
+function bucketAriaAndLabels(base: Record<string, string>): {
+  ariaKeys: string[]
+  labelsByFamily: Map<string, string[]>
+} {
+  const ariaKeys: string[] = []
+  const labelsByFamily = new Map<string, string[]>()
+  for (const key of Object.keys(base)) {
+    if (/aria/i.test(key)) {
+      ariaKeys.push(key)
+      continue
+    }
+    const family = keyFamily(key)
+    const bucket = labelsByFamily.get(family)
+    if (bucket === undefined) labelsByFamily.set(family, [key])
+    else bucket.push(key)
+  }
+  return { ariaKeys, labelsByFamily }
+}
+
 function brokenAriaNames(tag: string, base: Record<string, string>, overlay: Record<string, string>): string[] {
   const broken: string[] = []
-  const family = (key: string): string => key.split('.').slice(0, 2).join('.')
-  const ariaKeys = Object.keys(base).filter((k) => /aria/i.test(k))
-  const labelKeys = Object.keys(base).filter((k) => !/aria/i.test(k))
+  const { ariaKeys, labelsByFamily } = bucketAriaAndLabels(base)
   for (const ariaKey of ariaKeys) {
-    for (const labelKey of labelKeys) {
-      if (family(labelKey) !== family(ariaKey)) continue
+    for (const labelKey of labelsByFamily.get(keyFamily(ariaKey)) ?? []) {
       const readers = distinctReaders([base[labelKey], base[ariaKey], overlay[labelKey], overlay[ariaKey]])
       for (const platform of readers) {
         const labelValue = pickPlatformBranch(base[labelKey], platform)

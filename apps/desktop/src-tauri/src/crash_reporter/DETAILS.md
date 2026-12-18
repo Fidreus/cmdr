@@ -679,7 +679,10 @@ address lands exactly on `ConnectingTcpRemote::poll` in 0.63.0's binary (verifie
   vendored copy (`vendor/rfd/CMDR-PATCH.md`, Change 2).
 - **Known gap**: Linux and Windows keep `std`'s names. A Linux package upgrade can replace the binary the same way; it'd
   need the ELF build id compared the same way.
-- **Tested** by `macho_tests.rs`, end to end: a copy of the test binary replaces its own file, then names its frames.
+- **Tested** by `macho_tests.rs`, in-process: `stale_image_frames_against` reads a file holding another image's UUID,
+  then names the running frames. Not a child that replaces its own file: launching a never-seen copy of the 0.5 GB test
+  binary cost 3–5 s of macOS first-launch assessment (verified on macOS 27.2, `time` on a fresh copy vs. a second exec,
+  2026-12-18), which crossed nextest's 8 s cap under load.
 
 ## What we never send
 

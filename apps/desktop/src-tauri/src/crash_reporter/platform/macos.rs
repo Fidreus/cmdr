@@ -87,6 +87,13 @@ pub(crate) fn on_main_thread() -> Option<bool> {
 /// keeps `std::backtrace`'s names. `std` resolves from the FILE, so after an update it named every
 /// frame from the new build (CRASH-6AUVK). `DETAILS.md` § Stale binary on disk.
 pub(crate) fn stale_image_frames() -> Option<Vec<String>> {
+    stale_image_frames_against(std::env::current_exe().ok().as_deref())
+}
+
+/// `stale_image_frames` against the file at `exe` (`None`: unknown, which counts as stale). The
+/// seam lets a test point it at a replaced file in-process: launching a copy of the 0.5 GB test
+/// binary to replace its own file cost 3–5 s of macOS first-launch assessment per run.
+pub(super) fn stale_image_frames_against(exe: Option<&Path>) -> Option<Vec<String>> {
     use super::macho;
 
     // SAFETY: as in `current_image_base`, index 0 is the always-loaded main executable.
@@ -103,9 +110,7 @@ pub(crate) fn stale_image_frames() -> Option<Vec<String>> {
     // the start of `__TEXT`, for the process's life.
     let image = unsafe { std::slice::from_raw_parts(header, len) };
     let running_uuid = macho::image_uuid(image)?;
-    let on_disk = std::env::current_exe()
-        .ok()
-        .and_then(|exe| macho::uuid_on_disk(&exe, running.cputype));
+    let on_disk = exe.and_then(|exe| macho::uuid_on_disk(exe, running.cputype));
     // Unreadable counts as stale too: `std` reads the same file, so it can't name anything either.
     if on_disk == Some(running_uuid) {
         return None;
