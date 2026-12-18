@@ -28,6 +28,12 @@ certificate, and the data-safety sweep add to what's there without contradicting
 the cap, adding any of them means cutting something else. The Features box "Command line interface" stays unchecked: the
 new `cmdr <path>` command only opens a folder in the app, which isn't what that box promises.
 
+v0.65.0 changed nothing here (checked 2026-12-18), so there's nothing to submit for it. No line became false: the
+17-language count holds, the description names no feature whose status moved ("Tell me about this" went beta but isn't
+in it), and the Archives, Operations, and Basics lines still hold. Its new features (F-keys without Fn, Change
+attributes, archives inside archives, byte search in the viewer) add to what's there, and with 8 characters left under
+the cap, any of them would need a cut. No reshoot since 2026-11-28, so the screenshots and captions stay.
+
 **v0.64.0 edit submitted 2026-12-10, awaiting admin approval** (the fields below carry it). On top of what was prepared,
 David ticked **FTP Client** as a fourth application type and set the **Homebrew cask** field to `cmdr` (see Application
 type and More info):

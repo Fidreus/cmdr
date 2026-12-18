@@ -4,13 +4,17 @@ Live: https://cmdr.macupdate.com/ (accepted from the 2026-09-18 v0.46.0 submissi
 through). Submission form: https://member.macupdate.com/content/submit (needs a MacUpdate member account). The same form
 creates and modifies a listing: type `Cmdr` into "Modify an existing listing?" at the top to load this one.
 
-Status: **v0.64.0 update submitted 2026-12-10, exactly as the fields below have it (no new screenshots), and David
-pinged the reviewer the same day.** Check the live page in a week or two. The fields below carry it: version `0.64.0`,
-Version changes for v0.64.0 plus highlights from v0.62.0–v0.63.0 (neither got a submission), and four Description edits
-for what shipped since the v0.61.0 text: a "Sync and compare" bullet (Synchronize folders and Compare by content, both
-alpha), an "Archives" bullet (0.63.0's formats, 7z and password-protected compression, and 0.64.0's e-books, iOS apps,
-and Python wheels), and custom themes in the Design bullet. The screenshots stayed the 2026-11-28 set already on the
-listing (no reshoot since, so none were re-uploaded). The SMB speed edit below rode along.
+Status: **v0.65.0 update prepared 2026-12-18, filled into the form in David's Chrome, not yet submitted.** It carries
+version `0.65.0` and its Version changes; the Description and screenshots stay as v0.64.0 sent them (no claim became
+false, and no reshoot since 2026-11-28). Submit, then ping the reviewer.
+
+The previous one: **v0.64.0 update submitted 2026-12-10, exactly as the fields below have it (no new screenshots), and
+David pinged the reviewer the same day.** Check the live page in a week or two. The fields below carry it: version
+`0.64.0`, Version changes for v0.64.0 plus highlights from v0.62.0–v0.63.0 (neither got a submission), and four
+Description edits for what shipped since the v0.61.0 text: a "Sync and compare" bullet (Synchronize folders and Compare
+by content, both alpha), an "Archives" bullet (0.63.0's formats, 7z and password-protected compression, and 0.64.0's
+e-books, iOS apps, and Python wheels), and custom themes in the Design bullet. The screenshots stayed the 2026-11-28 set
+already on the listing (no reshoot since, so none were re-uploaded). The SMB speed edit below rode along.
 
 The previous submission, a **screenshots-only update on 2026-11-28**, after the v0.62.0 release: the five PNGs converted
 from the 2026-11-28 reshoot, the Download URL reset to the dynamic link (the form had loaded the pinned v0.53.0 URL
@@ -64,7 +68,7 @@ the Price field and the note to the review team instead.
 - **Product page URL**: `https://getcmdr.com`
 - **Purchase URL**: `https://getcmdr.com/pricing`
 - **Developer support URL**: `https://github.com/getcmdr/cmdr/issues`
-- **Version number**: `0.64.0`
+- **Version number**: `0.65.0`
 - **Price**: leave empty (their hint says empty means free). Cmdr is free for personal use; commercial licenses are sold
   on the purchase URL and explained to the review team below.
 
@@ -195,75 +199,51 @@ A blazing-fast, keyboard-driven two-pane file manager for macOS, with fully opti
 
 ### Version changes
 
-Their hint asks for the changes in the current version, with `<h5>` section heads and `<ul>` lists. This covers v0.64.0
-in full (no patches yet), minus its non-app entries, and ends with one list of highlights from v0.62.0–v0.63.0, since
-neither got a submission. MacUpdate takes `<p>` in this field too.
+Their hint asks for the changes in the current version, with `<h5>` section heads and `<ul>` lists. This covers v0.65.0
+(no patches yet), minus its non-app entries, trimmed to the highlights. v0.64.0 was submitted, so no catch-up list.
+MacUpdate takes `<p>` in this field too.
 
 ```html
+<p>
+  Three main things: F-keys that work on Macs whose top row sends brightness and volume, Change attributes, and archives
+  inside archives. Plus about 30 fixes and speed-ups for huge selections.
+</p>
 <h5>New</h5>
 <ul>
   <li>
-    Synchronize folders (alpha, ⌥⇧F5): compare two folder trees on any two drives, servers, or phones by date, size, or
-    content, adjust any row, review, and run the sync as one undoable operation. Profiles save your setups. Contributed
-    by Fredrik Idréus.
+    F-keys work without Fn: on a Mac whose top row sends brightness and volume, one toggle in Settings &gt; Keyboard
+    shortcuts makes F1–F12 act as F-keys while Cmdr is in front, and puts your keyboard back when you switch apps.
   </li>
   <li>
-    Compare by content (alpha, ⇧F3): a side-by-side text diff with changed characters marked, or a byte compare for
-    binary files, from any drive or server. Also contributed by Fredrik Idréus.
+    Change attributes (⌃A): set permissions (also on SFTP and NFS), macOS Locked and Hidden, or an SMB share's
+    Read-only, Hidden, System, and Archive, optionally for what's inside, undoable from History.
   </li>
-  <li>
-    Custom themes: pick Retro blue or Classic gray in Settings > Appearance, or write your own colors and fonts in a
-    small TOML file. Every save applies live, and any problem shows with its line.
-  </li>
-  <li>
-    Your own "open .flac with this app" rules, set in one click from the Open with menu, ahead of the macOS default,
-    plus an "Opening files" page in Settings.
-  </li>
-  <li>Browse inside e-books, iOS apps, Firefox add-ons, VS Code extensions, and Python wheels, read-only.</li>
-  <li>Cmdr asks you to sign in when a share mounted by macOS needs an account.</li>
-  <li>Make a new folder with ⌘⇧N, like in Finder.</li>
-  <li>Screen readers hear copy, move, and delete progress.</li>
-  <li>Ask Cmdr (optional AI) can compare two folders and propose a sync for you to review.</li>
+  <li>Browse archives inside archives, up to four levels deep, like backup.zip/logs.tar.gz/.</li>
+  <li>Open self-extracting RAR .exe installers like any RAR.</li>
+  <li>Search the viewer's Hex and Binary views by bytes, like 50 4B 03 04, even in multi-GB files.</li>
+  <li>"Open with" for folders and mixed selections, led by the apps you picked before.</li>
+  <li>Open a folder in a new tab from its right-click menu, or in the background with a middle click.</li>
+  <li>Multi-Rename reads photo fields from Canon CR3, Fuji RAF, AVIF, JPEG XL, and 13 more RAW formats.</li>
+  <li>Ask Cmdr (optional AI) proves duplicates byte for byte, and remembers why you rejected a suggestion.</li>
 </ul>
 <h5>Improved</h5>
 <ul>
-  <li>Install with a plain "brew install --cask cmdr", now that Cmdr is in Homebrew's main catalog.</li>
-  <li>⌘Z opens the operation log, where you pick what to undo (in text fields it still undoes typing).</li>
-  <li>Comic book archives open in your comic reader on Enter, and ⌘↓ browses inside.</li>
-  <li>Idle file watches no longer wake the CPU, and Cmdr catches up faster after a long sleep.</li>
-  <li>Cmdr says when a copy stalls because the destination NAS is slow to save.</li>
+  <li>Huge selections are fast: ⌘A, copy, move, and delete on 200,000 files start in moments.</li>
+  <li>
+    Adding files to a big zip writes only the new part, and opening files inside a zip on a NAS is about 3.4x faster.
+  </li>
+  <li>⌘F's "photos" type finds HEIF, TIFF, AVIF, JPEG XL, and camera RAW files.</li>
+  <li>"Tell me about this" is out of alpha, and shows an item's permissions.</li>
 </ul>
 <h5>Fixed</h5>
-<p>About 15 fixes. The main ones:</p>
+<p>About 30 fixes. The main ones:</p>
 <ul>
-  <li>Copying a file out of a zip onto that same zip replaced the whole archive on Overwrite.</li>
-  <li>Files whose names aren't valid text went missing from NFS folders, or got copied under a garbled name.</li>
-  <li>SMB servers that only speak SMB1 said "couldn't reach" instead of using the macOS fallback.</li>
-  <li>An SMB server saved by its Bonjour name didn't list its shares.</li>
-  <li>Cmdr could crash, or a file picker didn't show, after a silent update.</li>
-  <li>Saved servers, favorites, or presets could silently not save. Now there's "Try again".</li>
-  <li>Arrow keys stopped working when the indexing hourglass disappeared.</li>
-</ul>
-<h5>Security</h5>
-<ul>
-  <li>An updated JSON library closes a validation gap and a stack overflow on crafted input.</li>
-</ul>
-<h5>Also new since v0.61.0</h5>
-<ul>
-  <li>
-    RAR support (alpha), plus LZH, .cab, comic book archives, and single .gz, .xz, and .zst files, all browsable like
-    folders.
-  </li>
-  <li>Compress to 7z as well as zip, and protect either with a password (AES-256).</li>
-  <li>
-    "Tell me about this" (alpha, ⌘⇧I): what any file or folder is, where it came from, and what removing it means.
-  </li>
-  <li>Copies between two shares of one SMB server stay on the server, at disk speed.</li>
-  <li>Folder-scoped searches are up to 100x faster on big drives.</li>
-  <li>Quick Look previews files inside zips, and on phones and servers.</li>
-  <li>Every location picker row has a letter shortcut, like C for the startup disk.</li>
-  <li>The Servers list looks like a regular file list, and Settings got calmer.</li>
-  <li>About 120 fixes, many of them for data safety.</li>
+  <li>Copies to another drive or a share cut resource forks over 4 KB short.</li>
+  <li>Backing out of the delete dialog mid-confirm could still run the delete.</li>
+  <li>A share mounted in Finder as a user got a guest session that refused every write.</li>
+  <li>OneDrive files Cmdr didn't create wouldn't go to the trash.</li>
+  <li>F3 on a cloud-only file timed out instead of waiting for the download.</li>
+  <li>An operation waited out an SMB outage for 15 minutes after macOS mounted the share back.</li>
 </ul>
 ```
 
@@ -294,7 +274,15 @@ macOS 12 Monterey or later, both Apple Silicon and Intel. macOS 10.15 Catalina a
 
 ## Comments for the review team
 
-For an update, keep it short. The v0.64.0 update (draft, not yet sent):
+For an update, keep it short. The v0.65.0 update (draft, not yet sent):
+
+```
+Hi folks! This is the v0.65.0 update: new version number and version changes (F-keys without Fn, changing permissions and attributes, and archives inside archives). Thanks!
+
+David
+```
+
+The v0.64.0 update (2026-12-10):
 
 ```
 Hi folks! This is the v0.64.0 update: new version number, version changes (v0.64.0, plus highlights since v0.61.0), and a slightly updated description (folder sync, file compare, archives, and custom themes added). Thanks!
