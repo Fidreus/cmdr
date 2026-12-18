@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { createSqliteD1, type SqliteD1 } from './sqlite-d1-test-helper'
-import { formatCiLine, readCiBriefLine } from './ci-brief'
+import { formatCiLine, readCiBriefLine, readCiStillRed } from './ci-brief'
 import type { WorkflowJob, WorkflowRun } from './ci-github'
 import type { Bindings } from './types'
 
@@ -182,5 +182,28 @@ describe('readCiBriefLine', () => {
     fakeGitHub([])
     expect(await readCiBriefLine(env({ CI_HEALTH_REPO: undefined }), NOW)).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('readCiStillRed', () => {
+  function saveSince(signal: string, state: string, changedAt: string) {
+    db.sqlite
+      .prepare(`INSERT INTO ci_health (signal, state, changed_at, checked_at) VALUES (?, ?, ?, 'x')`)
+      .run(signal, state, changedAt)
+  }
+
+  it('lists every signal still red, oldest first, with the day it went red', async () => {
+    saveSince('main', 'green', '2026-11-01T00:00:00.000Z')
+    saveSince('upkeep', 'red', '2026-11-05T13:00:00.000Z')
+    saveSince('slow-checks', 'red', '2026-10-28T04:00:00.000Z')
+    saveSince('nightly-ran', 'silent', '2026-11-04T04:00:00.000Z')
+    expect(await readCiStillRed(env())).toBe('Still red: slow-checks since 2026-10-28, upkeep since 2026-11-05.')
+  })
+
+  it('says nothing when nothing is red, or CI health is off', async () => {
+    saveSince('main', 'green', '2026-11-01T00:00:00.000Z')
+    expect(await readCiStillRed(env())).toBeNull()
+    saveSince('upkeep', 'red', '2026-11-05T13:00:00.000Z')
+    expect(await readCiStillRed(env({ CI_HEALTH_REPO: undefined }))).toBeNull()
   })
 })

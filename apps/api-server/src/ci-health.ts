@@ -5,10 +5,12 @@
  *
  * - **Verdicts** (`green` / `red`): the newest run that decided something, per watched workflow
  *   ({@link WATCHED}). `success` is green; `failure`, `timed_out`, and `startup_failure` are red;
- *   anything else (cancelled, skipped, still running) is passed over. Read from `conclusion` and
- *   `status` alone, never from a title or a log line.
- * - **Silence** (`ok` / `silent`): the nightly hasn't started in {@link NIGHTLY_SILENT_HOURS} (judged
- *   only once GitHub lists one schedule run), or `main`'s head commit is older than
+ *   anything else (cancelled, skipped, still running) is passed over, and so is a red run whose
+ *   only failed jobs are hosted macOS jobs GitHub never gave a runner ({@link isLostRunnerJob}).
+ *   Read from `conclusion`, `status`, and typed job fields alone, never from a title or a log line.
+ * - **Silence** (`ok` / `silent`): no nightly started after its newest slot that's at least
+ *   {@link NIGHTLY_MAX_DELAY_HOURS} old ({@link nightlySilent}; judged only once GitHub lists one
+ *   schedule run), or `main`'s head commit is older than
  *   {@link HEAD_RUN_GRACE_HOURS} by its committer date with no `ci.yml` push run. The committer date
  *   stands in for "landed at" because GitHub doesn't expose push times; a push run appears within
  *   seconds, so an old-dated commit that just landed can't be mistaken for one without a run.
@@ -19,7 +21,16 @@
  * Throws only when D1 does, which `runCronJob` turns into the usual cron alarm. A GitHub failure
  * never throws.
  */
-import { CiGitHubError, ciGet, ciRepo, listRunJobs, listWorkflowRuns, type WorkflowRun } from './ci-github'
+import {
+  CI_GATE_JOB,
+  CiGitHubError,
+  ciGet,
+  ciRepo,
+  listRunJobs,
+  listWorkflowRuns,
+  type WorkflowJob,
+  type WorkflowRun,
+} from './ci-github'
 import { recordOpsEvent } from './ops-events'
 import type { Bindings } from './types'
 
@@ -54,8 +65,16 @@ const VERDICTS: Readonly<Partial<Record<string, 'green' | 'red'>>> = {
   startup_failure: 'red',
 }
 
-/** The nightly is scheduled once a day; two more hours absorbs GitHub's schedule delays. */
-export const NIGHTLY_SILENT_HOURS = 26
+/**
+ * The nightly's schedule, exactly as `ci.yml` writes it (a test holds the two together). Only the
+ * `M H * * *` shape: a daily run at one UTC minute.
+ */
+export const NIGHTLY_CRON = '17 15 * * *'
+/**
+ * How long a nightly slot waits for its run before silence counts: GitHub starts this repo's
+ * schedules hours late, at worst 22.2 h so far (`docs/tooling/ci.md` § Nightly full run).
+ */
+export const NIGHTLY_MAX_DELAY_HOURS = 24
 /** The attempt `ci-upkeep.yml` stops at: 1 lost, 2 retried hosted, 3 on the M1 (`ci.yml`'s `desktop-rust-macos`). */
 export const NIGHTLY_LAST_ATTEMPT = 3
 /** How long a red nightly attempt waits for `ci-upkeep.yml` to start its retry, which takes a minute or two. */
@@ -68,6 +87,55 @@ const RUNS_PER_READ = 20
 const FAILED_JOBS_SHOWN = 5
 
 const HOUR_MS = 3_600_000
+const DAY_MS = 24 * HOUR_MS
+
+/** {@link NIGHTLY_CRON}'s UTC minute of the day. */
+function nightlySlotMinute(): number {
+  const match = /^(\d+) (\d+) \* \* \*$/.exec(NIGHTLY_CRON)
+  if (!match) throw new Error(`NIGHTLY_CRON isn't a daily 'M H * * *' cron: ${NIGHTLY_CRON}`)
+  return Number(match[2]) * 60 + Number(match[1])
+}
+
+/** The newest nightly slot at least {@link NIGHTLY_MAX_DELAY_HOURS} old: the latest one whose run must have started by now. */
+export function dueNightlySlot(now: Date): Date {
+  const latest = now.getTime() - NIGHTLY_MAX_DELAY_HOURS * HOUR_MS
+  const dayStart = Math.floor(latest / DAY_MS) * DAY_MS
+  const slot = dayStart + nightlySlotMinute() * 60_000
+  return new Date(slot <= latest ? slot : slot - DAY_MS)
+}
+
+/**
+ * Whether the nightly is silent: no schedule run started after {@link dueNightlySlot}. Measured from
+ * the slot, not the last start, so a late run followed by a punctual one (28.3 h apart, ops event
+ * 1000170) or a cron moved to a later hour doesn't read as a missed night.
+ */
+export function nightlySilent(latestCreatedAt: string, now: Date): boolean {
+  return Date.parse(latestCreatedAt) < dueNightlySlot(now).getTime()
+}
+
+/** What makes a job one GitHub never gave a hosted macOS runner. */
+const LOST_RUNNER = { conclusion: 'cancelled', labelPrefix: 'macos-' } as const
+
+/**
+ * {@link isLostRunnerJob} as jq, which `ci-upkeep.yml`'s `retry-lost-nightly-macos` carries verbatim
+ * (that job checks out no code, so it can't read a shared file; a test holds the two together).
+ */
+export const LOST_RUNNER_JQ = `.conclusion == "${LOST_RUNNER.conclusion}" and (.runner_id // 0) == 0 and (.steps | length) == 0 and any(.labels[]; startswith("${LOST_RUNNER.labelPrefix}"))`
+
+/**
+ * A hosted macOS job GitHub never gave a runner: `cancelled`, no runner, no steps, on a `macos-*`
+ * label. A timeout has a runner and steps; a failed test isn't `cancelled`. A job read without a
+ * `steps` list doesn't count, so a short read errs toward alerting.
+ */
+export function isLostRunnerJob(job: WorkflowJob): boolean {
+  return (
+    job.conclusion === LOST_RUNNER.conclusion &&
+    (job.runner_id ?? 0) === 0 &&
+    Array.isArray(job.steps) &&
+    job.steps.length === 0 &&
+    job.labels.some((label) => label.startsWith(LOST_RUNNER.labelPrefix))
+  )
+}
 
 /** `2026-11-05 03:00 UTC`. */
 export function utcMinute(iso: string): string {
@@ -98,16 +166,6 @@ export function awaitingRetry(runs: WorkflowRun[], now: Date): boolean {
   if (VERDICTS[newest.conclusion] !== 'red') return false
   if ((newest.run_attempt ?? 1) >= NIGHTLY_LAST_ATTEMPT || !newest.updated_at) return false
   return now.getTime() - Date.parse(newest.updated_at) < RETRY_GRACE_MINUTES * 60_000
-}
-
-/** The newest run that decided something, with its verdict. */
-export function decidingRun(runs: WorkflowRun[]): { run: WorkflowRun; verdict: 'green' | 'red' } | null {
-  for (const run of runs) {
-    if (run.status !== 'completed' || run.conclusion === null) continue
-    const verdict = VERDICTS[run.conclusion]
-    if (verdict) return { run, verdict }
-  }
-  return null
 }
 
 /** The last state seen for `signal`, then `state` saved as the new one. Returns the previous (null the first time). */
@@ -142,18 +200,56 @@ const FAILED_JOB: Readonly<Partial<Record<string, true>>> = {
   cancelled: true,
 }
 
-/** The names of a red run's failed jobs, or an empty list when they can't be read (the alert goes out regardless). */
-async function failedJobs(env: Bindings, repo: string, runId: number): Promise<string[]> {
+function isFailedJob(job: WorkflowJob): boolean {
+  return job.conclusion !== null && FAILED_JOB[job.conclusion] === true
+}
+
+/**
+ * Whether GitHub's lost runners alone made a run red: at least one failed job, and every one but the
+ * gate (which fails because they did) a hosted macOS job that never got a runner. The same rule
+ * `retry-lost-nightly-macos` retries by, so a lost-runner night that ran out of retries, or CI
+ * upkeep's macOS cache warm-up losing its runner, isn't red.
+ */
+export function onlyLostRunners(jobs: WorkflowJob[]): boolean {
+  const failed = jobs.filter((job) => isFailedJob(job) && job.name !== CI_GATE_JOB)
+  return failed.length > 0 && failed.every(isLostRunnerJob)
+}
+
+/** A red run's latest-attempt jobs, or null when they can't be read (it counts as red, and the alert goes out regardless). */
+async function readJobs(env: Bindings, repo: string, runId: number): Promise<WorkflowJob[] | null> {
   try {
-    const jobs = await listRunJobs(env, repo, runId)
-    return jobs.filter((job) => job.conclusion !== null && FAILED_JOB[job.conclusion]).map((job) => job.name)
+    return await listRunJobs(env, repo, runId)
   } catch {
-    return []
+    return null
   }
 }
 
-async function redMessage(env: Bindings, repo: string, watched: Watched, run: WorkflowRun): Promise<string> {
-  const failed = await failedJobs(env, repo, run.id)
+interface Decided {
+  run: WorkflowRun
+  verdict: 'green' | 'red'
+  /** A red run's jobs; null for a green run, or when they couldn't be read. */
+  jobs: WorkflowJob[] | null
+}
+
+/**
+ * The newest run that decided something, with its verdict, passing over a red run only lost runners
+ * made red ({@link onlyLostRunners}). That costs one jobs read per red run it looks at.
+ */
+async function decidingRun(env: Bindings, repo: string, runs: WorkflowRun[]): Promise<Decided | null> {
+  for (const run of runs) {
+    if (run.status !== 'completed' || run.conclusion === null) continue
+    const verdict = VERDICTS[run.conclusion]
+    if (!verdict) continue
+    if (verdict === 'green') return { run, verdict, jobs: null }
+    const jobs = await readJobs(env, repo, run.id)
+    if (jobs && onlyLostRunners(jobs)) continue
+    return { run, verdict, jobs }
+  }
+  return null
+}
+
+function redMessage(watched: Watched, run: WorkflowRun, runJobs: WorkflowJob[] | null): string {
+  const failed = (runJobs ?? []).filter(isFailedJob).map((job) => job.name)
   const shown = failed.slice(0, FAILED_JOBS_SHOWN)
   const more = failed.length > shown.length ? `, and ${String(failed.length - shown.length)} more` : ''
   const jobs = shown.length ? ` Failed: ${shown.join(', ')}${more}.` : ''
@@ -164,8 +260,8 @@ function greenMessage(watched: Watched, run: WorkflowRun): string {
   return `${watched.label} is back to green (${commitPhrase(run)}). Run: ${run.html_url}`
 }
 
-function nightlySilentMessage(latest: WorkflowRun): string {
-  return `The nightly full run hasn't started in ${String(NIGHTLY_SILENT_HOURS)} hours (the last one started ${utcMinute(latest.created_at)}). Check that the CI workflow is enabled (gh workflow enable CI) and that its schedule is still in ci.yml.`
+function nightlySilentMessage(latest: WorkflowRun, now: Date): string {
+  return `No nightly full run started for the ${utcMinute(dueNightlySlot(now).toISOString())} slot in the ${String(NIGHTLY_MAX_DELAY_HOURS)} hours since (the last one started ${utcMinute(latest.created_at)}). Check that the CI workflow is enabled (gh workflow enable CI) and that its schedule is still in ci.yml.`
 }
 
 function describeFailure(e: unknown): string {
@@ -213,9 +309,9 @@ async function readAllRuns(
  */
 async function observeNightlyRan(env: Bindings, now: Date, latest: WorkflowRun | undefined): Promise<void> {
   if (!latest) return
-  const silent = now.getTime() - Date.parse(latest.created_at) > NIGHTLY_SILENT_HOURS * HOUR_MS
+  const silent = nightlySilent(latest.created_at, now)
   await observe(env, now, 'nightly-ran', silent ? 'silent' : 'ok', (previous) => {
-    if (silent) return nightlySilentMessage(latest)
+    if (silent) return nightlySilentMessage(latest, now)
     return previous === 'silent'
       ? `The nightly full run is running again (the last one started ${utcMinute(latest.created_at)}).`
       : null
@@ -254,10 +350,10 @@ export async function handleCiHealth(env: Bindings, now: Date = new Date()): Pro
     const list = runs.get(watched.signal) ?? []
     // Leave the state as it was; the next tick sees the retry running, or the red that stayed.
     if (watched.retried && awaitingRetry(list, now)) continue
-    const decided = decidingRun(list)
+    const decided = await decidingRun(env, repo, list)
     if (!decided) continue
-    await observe(env, now, watched.signal, decided.verdict, async (previous) => {
-      if (decided.verdict === 'red') return redMessage(env, repo, watched, decided.run)
+    await observe(env, now, watched.signal, decided.verdict, (previous) => {
+      if (decided.verdict === 'red') return redMessage(watched, decided.run, decided.jobs)
       return previous === 'red' ? greenMessage(watched, decided.run) : null
     })
   }

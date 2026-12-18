@@ -233,6 +233,18 @@ describe('handleMorningBrief', () => {
     )
   })
 
+  it('names a CI signal that is still red among the tripwires, so it never goes quiet', async () => {
+    fakeGitHub([], { down: true })
+    db.sqlite
+      .prepare(`INSERT INTO ci_health (signal, state, changed_at, checked_at) VALUES (?, 'red', ?, 'x')`)
+      .run('slow-checks', '2026-12-05T04:00:00.000Z')
+
+    await handleMorningBrief(testEnv({ CI_HEALTH_REPO: 'getcmdr/cmdr' }), TICK)
+
+    expect(lastEmail().html).toContain('Look closer')
+    expect(lastEmail().html).toContain('Still red: slow-checks since 2026-12-05.')
+  })
+
   it('leaves the CI line out without CI_HEALTH_REPO', async () => {
     fakeGitHub([])
     await handleMorningBrief(testEnv(), TICK)

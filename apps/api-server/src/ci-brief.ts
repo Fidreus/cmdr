@@ -17,15 +17,21 @@
  * {@link RUNS_TRIED_PER_LAND} job listings each, and one cache read. Never throws on GitHub: what it
  * couldn't read, the line says so.
  */
-import { ciGet, ciRepo, listRunJobs, listWorkflowRuns, type MergedPull, type WorkflowJob } from './ci-github'
+import {
+  CI_GATE_JOB,
+  ciGet,
+  ciRepo,
+  listRunJobs,
+  listWorkflowRuns,
+  type MergedPull,
+  type WorkflowJob,
+} from './ci-github'
 import type { Bindings } from './types'
 
 /** The most lands one brief looks up; past it the count reads `30+`. */
 const MAX_LANDS = 30
 /** Runs per land head tried for a green `CI OK`, newest first (a light run can sit in front of the land run). */
 const RUNS_TRIED_PER_LAND = 3
-/** The gate job a land run names, and `main`'s ruleset requires by this name. */
-const LAND_GATE_JOB = 'CI OK'
 const DAY_MS = 86_400_000
 
 type Verdict = 'green' | 'red'
@@ -102,7 +108,7 @@ async function findLand(env: Bindings, repo: string, sha: string): Promise<Land 
   const completed = runs.filter((run) => run.status === 'completed').slice(0, RUNS_TRIED_PER_LAND)
   for (const run of completed) {
     const jobs = await listRunJobs(env, repo, run.id)
-    const gate = jobs.find((job) => job.name === LAND_GATE_JOB && job.conclusion === 'success')
+    const gate = jobs.find((job) => job.name === CI_GATE_JOB && job.conclusion === 'success')
     if (!gate) continue
     const started = run.run_started_at ? Date.parse(run.run_started_at) : NaN
     const ended = gate.completed_at ? Date.parse(gate.completed_at) : NaN
@@ -158,6 +164,21 @@ async function orNull<T>(what: string, read: () => Promise<T>): Promise<T | null
     console.error(`Morning brief: reading ${what} for the CI line failed`, e)
     return null
   }
+}
+
+/**
+ * `Still red: slow-checks since 2026-12-05, upkeep since 2026-12-18.`: every signal whose saved
+ * verdict is red, oldest first, by the day it went red. `ci-health.ts` alerts once per change, so
+ * without this a red that stays red goes quiet after its one digest line. Null when nothing is red
+ * or CI health is off. Throws only when D1 does.
+ */
+export async function readCiStillRed(env: Bindings): Promise<string | null> {
+  if (!ciRepo(env)) return null
+  const rows = await env.TELEMETRY_DB.prepare(
+    `SELECT signal, changed_at FROM ci_health WHERE state = 'red' ORDER BY changed_at, signal`,
+  ).all<{ signal: string; changed_at: string }>()
+  if (rows.results.length === 0) return null
+  return `Still red: ${rows.results.map((row) => `${row.signal} since ${row.changed_at.slice(0, 10)}`).join(', ')}.`
 }
 
 /** The brief's CI line, or null without `CI_HEALTH_REPO`. Never throws. */

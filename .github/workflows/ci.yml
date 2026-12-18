@@ -39,6 +39,7 @@ on:
   # (median 8 h, 0.9–22 h, 2026-11-06 to 12-17), so the slot sits in the afternoon to start the
   # run in the Stockholm night. `docs/tooling/ci.md` § Nightly full run.
   schedule:
+    # ci-health measures nightly silence from this slot (`NIGHTLY_CRON` in `apps/api-server/src/ci-health.ts`, held equal by a test).
     - cron: '17 15 * * *' # 15:17 UTC daily, off the hour; GitHub's delay moves it into the night
 
 permissions:

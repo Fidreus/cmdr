@@ -833,6 +833,12 @@ three-hour job), `ci-brief.ts` (the brief's line), `ci-github.ts` (the reads). O
   while the file 404s), `slow-checks.yml`, `advisories.yml`. Per signal, the newest run that decided something:
   `success` green; `failure`, `timed_out`, `startup_failure` red; cancelled, skipped, and running runs passed over.
   Always `status`/`conclusion`, ❌ never a title or log.
+- **A lost runner isn't red**: a red run whose failed jobs (the `CI OK` gate aside) are all hosted macOS jobs GitHub
+  never gave a machine (`cancelled`, `runner_id` 0, no steps, a `macos-*` label) is passed over like a cancelled one
+  (`onlyLostRunners`). Any other failed job beside it keeps the run red, and so does a run whose jobs can't be read. The
+  rule is `retry-lost-nightly-macos`'s: `LOST_RUNNER_JQ` in `ci-health.ts` is the jq that job runs, and
+  `ci-health.test.ts` fails if `ci-upkeep.yml` drifts from it. Covers CI upkeep's "Warm Rust build cache (macOS)" (runs
+  50279177394, 50309382453) and a nightly that ran out of retries.
 - **A retried nightly**: `ci-upkeep.yml` re-runs a nightly whose only failure was a hosted macOS job GitHub gave no
   runner (`docs/tooling/ci.md` § Nightly full run). A re-run is the same run, running again, so the verdict is the final
   attempt's. To cover the minute or two before the retry starts, a red nightly whose attempt ended under 15 min ago
@@ -841,9 +847,13 @@ three-hour job), `ci-brief.ts` (the brief's line), `ci-github.ts` (the reads). O
   jobs, run link), red→green ("back to green"), and a red on first sight; nothing while a state holds.
 - **Failed jobs** in a red alert: `failure`, `timed_out`, `startup_failure`, and `cancelled`, since GitHub concludes a
   job its `timeout-minutes` stopped `cancelled` (the macOS lane on nightly 49653943359 read as only `CI OK` before).
-- **Silence**: the nightly not started in 26 h (judged only once GitHub lists one schedule run, so a brand-new schedule
-  doesn't alarm), or `main`'s head commit older than an hour by committer date with no `ci.yml` push run. Each alerts
-  once, and once more when it clears.
+- **Silence**: no nightly started after its due slot (judged only once GitHub lists one schedule run, so a brand-new
+  schedule doesn't alarm), or `main`'s head commit older than an hour by committer date with no `ci.yml` push run. Each
+  alerts once, and once more when it clears.
+- **The due slot** is the newest `NIGHTLY_CRON` time (`ci.yml`'s `17 15 * * *`, held equal by a test) at least 24 h old,
+  since GitHub has started a nightly up to 22.2 h late. Measuring from the last START instead alerted twice for nothing:
+  a late run followed by a punctual one (ops event 1000170, runs 49347054743 → 49653943359, 28.3 h apart) and the cron
+  moving from 02:17 to 15:17 (2026-12-17, last start 08:25). `ci-health.test.ts`'s `nightlySilent` tests replay both.
 - **GitHub down never throws**: any refused read is one `Couldn't check CI: …` line on the way down (none on the way
   back), and a state it couldn't read stays as it was. Only D1 failures throw, into the usual cron alarm.
 - **The brief's line**:
@@ -852,9 +862,13 @@ three-hour job), `ci-brief.ts` (the brief's line), `ci-github.ts` (the reads). O
   has a green `CI OK` job (only land runs name the gate that; light runs say `CI light`). Median: run start to `CI OK`
   done. macOS: of the lands whose macOS lane ran (a non-skipped job on a `cmdr-m1` or `macos-*` label), those on
   `cmdr-m1`. Cache: `actions/cache/usage`. A part GitHub won't answer reads as unknown.
-- **API budget**: the job makes six reads a tick (five run listings and `main`'s head), plus one jobs read per red
-  transition. The brief makes one PR listing, up to 30 lands times (one run listing plus at most three jobs reads), and
-  one cache read: about 25 calls on a 10-land day (verified live against `getcmdr/cmdr`, 2026-11-05: 21 lands, 48 s).
+- **Still red**: the brief's tripwires add `Still red: slow-checks since 2026-12-05, …` for every signal whose saved
+  state is `red`, oldest first by `changed_at` (`readCiStillRed`, D1 only). Alerts fire on a change, so without it a red
+  that stays red goes quiet after one digest line (slow-checks sat red from 2026-12-05 unnoticed).
+- **API budget**: the job makes six reads a tick (five run listings and `main`'s head), plus one jobs read per red run
+  it looks at (a red signal costs one every tick; a lost-runner red one more for the run behind it). The brief makes one
+  PR listing, up to 30 lands times (one run listing plus at most three jobs reads), and one cache read: about 25 calls
+  on a 10-land day (verified live against `getcmdr/cmdr`, 2026-11-05: 21 lands, 48 s).
 - **Token**: every read works unauthenticated on a public repo, but Workers share Cloudflare's egress IPs and their
   60-an-hour budget, so `GITHUB_PROJECT_TOKEN` rides along when set (a classic PAT reads public repos whatever its
   scope). Only sent, never widened.

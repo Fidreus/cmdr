@@ -773,7 +773,8 @@ jobs:
           # That job's name, which picks attempt 3's runner afresh when it's re-run.
           RUNNER_JOB: Pick the nightly macOS runner
         run: |
-          # A job GitHub never gave a hosted macOS runner, by its typed fields.
+          # A job GitHub never gave a hosted macOS runner, by its typed fields. Byte-identical to
+          # `LOST_RUNNER_JQ` in `apps/api-server/src/ci-health.ts`, which judges CI health by it (a test holds the two together).
           no_runner='.conclusion == "cancelled" and (.runner_id // 0) == 0 and (.steps | length) == 0 and any(.labels[]; startswith("macos-"))'
           attempt=1
           while :; do

@@ -38,7 +38,17 @@ export interface WorkflowJob {
   /** The `runs-on` labels, which say where the job ran (`cmdr-m1`, `macos-26`, `ubuntu-latest`). */
   labels: string[]
   completed_at: string | null
+  /** The runner that picked the job up; 0 (or null) when none ever did. */
+  runner_id?: number | null
+  /** The steps it ran; empty when no runner ever started it. */
+  steps?: unknown[]
 }
+
+/**
+ * The gate job a full `ci.yml` run names: it fails whenever a job before it did, so it's never a
+ * failure of its own. `main`'s ruleset requires it BY NAME.
+ */
+export const CI_GATE_JOB = 'CI OK'
 
 export interface MergedPull {
   merged_at: string | null

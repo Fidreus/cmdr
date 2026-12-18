@@ -2,9 +2,11 @@
  * CI health against a REAL SQLite and a fake GitHub: an ops event on each green→red and red→green
  * change, on silence, and one line when GitHub can't be read, never a thrown job.
  */
+/* eslint-disable-next-line no-restricted-imports -- Node-side test; reads the real workflow files. */
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { createSqliteD1, type SqliteD1 } from './sqlite-d1-test-helper'
-import { handleCiHealth } from './ci-health'
+import { handleCiHealth, LOST_RUNNER_JQ, NIGHTLY_CRON, nightlySilent } from './ci-health'
 import type { WorkflowJob, WorkflowRun } from './ci-github'
 import type { Bindings } from './types'
 
@@ -213,6 +215,9 @@ describe('handleCiHealth', () => {
             conclusion: 'cancelled',
             labels: ['macos-26'],
             completed_at: null,
+            // A runner picked it up and ran steps: a timeout, not a lost runner.
+            runner_id: 1000049185,
+            steps: [{ name: 'Set up job' }],
           },
           {
             name: 'Desktop (Rust, macOS) / Lane marker',
@@ -295,13 +300,14 @@ describe('handleCiHealth', () => {
     expect(main).toEqual({ state: 'red' })
   })
 
-  it('alerts once when the nightly has not run in 26 hours, and again when it is back', async () => {
+  it('alerts once when no nightly started after the newest slot a day old, and again when it is back', async () => {
+    // NOW is 2026-11-05 12:00, so the newest 15:17 slot at least 24 h old is 2026-11-03 15:17.
     fakeGitHub({
-      runs: healthy({ 'ci.yml:schedule': [run('success', { event: 'schedule', created_at: hoursAgo(30) })] }),
+      runs: healthy({ 'ci.yml:schedule': [run('success', { event: 'schedule', created_at: hoursAgo(46) })] }),
     })
     await handleCiHealth(env(), NOW)
     expect(opsEvents().map((event) => event.message)).toEqual([
-      "The nightly full run hasn't started in 26 hours (the last one started 2026-11-04 06:00 UTC). Check that the CI workflow is enabled (gh workflow enable CI) and that its schedule is still in ci.yml.",
+      'No nightly full run started for the 2026-11-03 15:17 UTC slot in the 24 hours since (the last one started 2026-11-03 14:00 UTC). Check that the CI workflow is enabled (gh workflow enable CI) and that its schedule is still in ci.yml.',
     ])
 
     await handleCiHealth(env(), NOW)
@@ -318,6 +324,108 @@ describe('handleCiHealth', () => {
     fakeGitHub({ runs: healthy({ 'ci.yml:schedule': [] }) })
     await handleCiHealth(env(), NOW)
     expect(opsEvents()).toEqual([])
+  })
+
+  it('stays quiet while a late nightly still started after its due slot, however long ago that was', async () => {
+    // 44 h ago is 2026-11-03 16:00, after the 2026-11-03 15:17 slot: GitHub ran it late, but ran it.
+    fakeGitHub({
+      runs: healthy({ 'ci.yml:schedule': [run('success', { event: 'schedule', created_at: hoursAgo(44) })] }),
+    })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toEqual([])
+  })
+
+  it('passes over a run whose only failed jobs are hosted macOS jobs GitHub never gave a runner', async () => {
+    fakeGitHub({ runs: healthy() })
+    await handleCiHealth(env(), NOW)
+
+    // CI upkeep runs 50279177394 and 50309382453: "Warm Rust build cache (macOS)" cancelled at 15 min, no runner.
+    const lost = run('failure', { event: 'workflow_run' })
+    const nightlyLost = run('failure', { event: 'schedule', created_at: hoursAgo(9), run_attempt: 3 })
+    const lostJob = {
+      name: 'Warm Rust build cache (macOS)',
+      conclusion: 'cancelled',
+      labels: ['macos-26'],
+      completed_at: null,
+      runner_id: 0,
+      steps: [],
+    }
+    fakeGitHub({
+      runs: healthy({
+        'ci-upkeep.yml': [lost, run('success', { event: 'workflow_run' })],
+        'ci.yml:schedule': [nightlyLost, run('success', { event: 'schedule', created_at: hoursAgo(30) })],
+      }),
+      jobs: {
+        [lost.id]: [
+          lostJob,
+          {
+            name: 'Warm E2E build cache',
+            conclusion: 'success',
+            labels: ['ubuntu-latest'],
+            completed_at: null,
+            runner_id: 7,
+            steps: [{}],
+          },
+        ],
+        // The nightly's gate fails because the lane did; it isn't a failure of its own.
+        [nightlyLost.id]: [
+          { ...lostJob, name: 'Desktop (Rust, macOS) / Clippy, rustdoc, tests, module cycles' },
+          {
+            name: 'CI OK',
+            conclusion: 'failure',
+            labels: ['ubuntu-latest'],
+            completed_at: null,
+            runner_id: 8,
+            steps: [{}],
+          },
+        ],
+      },
+    })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toEqual([])
+    const states = db.sqlite.prepare(`SELECT signal, state FROM ci_health WHERE signal IN ('upkeep', 'nightly')`).all()
+    expect(states).toEqual([
+      { signal: 'nightly', state: 'green' },
+      { signal: 'upkeep', state: 'green' },
+    ])
+  })
+
+  it('still alerts when a lost macOS runner sits beside a real failure', async () => {
+    const red = run('failure', { event: 'workflow_run' })
+    fakeGitHub({
+      runs: healthy({ 'ci-upkeep.yml': [red] }),
+      jobs: {
+        [red.id]: [
+          {
+            name: 'Warm Rust build cache (macOS)',
+            conclusion: 'cancelled',
+            labels: ['macos-26'],
+            completed_at: null,
+            runner_id: 0,
+            steps: [],
+          },
+          {
+            name: 'Warm E2E build cache',
+            conclusion: 'failure',
+            labels: ['ubuntu-latest'],
+            completed_at: null,
+            runner_id: 7,
+            steps: [{}],
+          },
+        ],
+      },
+    })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toHaveLength(1)
+    expect(opsEvents()[0].message).toContain('Failed: Warm Rust build cache (macOS), Warm E2E build cache.')
+  })
+
+  it('counts a red run as red when it lists no lost job (or no jobs at all)', async () => {
+    const red = run('failure', { event: 'workflow_run' })
+    fakeGitHub({ runs: healthy({ 'ci-upkeep.yml': [red] }) })
+    await handleCiHealth(env(), NOW)
+    expect(opsEvents()).toHaveLength(1)
+    expect(opsEvents()[0].message).toMatch(/^CI upkeep went red on main/)
   })
 
   it("alerts when main's head has had no CI run for over an hour, and not before", async () => {
@@ -347,5 +455,38 @@ describe('handleCiHealth', () => {
     await handleCiHealth(env({ GITHUB_PROJECT_TOKEN: 'ghp_project' }), NOW)
     const init = fetchMock.mock.calls[0][1] as RequestInit
     expect((init.headers as Record<string, string>).authorization).toBe('Bearer ghp_project')
+  })
+})
+
+describe('nightlySilent', () => {
+  it('stays quiet on the 2026-12-18 false alert: started 12-17 08:25, cron moved to 15:17 that evening', () => {
+    // The old rule fired on the 12:00 tick, 26 h after the last start.
+    expect(nightlySilent('2026-12-17T08:25:25Z', new Date('2026-12-18T12:00:00Z'))).toBe(false)
+  })
+
+  it('stays quiet on ops event 1000170: runs 49347054743 → 49653943359, 28.3 h apart', () => {
+    // The old rule fired on the 21:00 tick of 12-15; the next nightly started 21:39.
+    expect(nightlySilent('2026-12-14T17:23:30Z', new Date('2026-12-15T21:00:00Z'))).toBe(false)
+  })
+
+  it('goes silent once a slot is a day old with no run started after it', () => {
+    // The 2026-12-17 15:17 slot is due from 2026-12-18 15:17.
+    expect(nightlySilent('2026-12-17T15:00:00Z', new Date('2026-12-18T15:16:00Z'))).toBe(false)
+    expect(nightlySilent('2026-12-17T15:00:00Z', new Date('2026-12-18T15:18:00Z'))).toBe(true)
+    expect(nightlySilent('2026-12-17T15:20:00Z', new Date('2026-12-19T15:16:00Z'))).toBe(false)
+  })
+})
+
+describe('definitions shared with the workflows', () => {
+  const workflow = (name: string) =>
+    readFileSync(new URL(`../../../.github/workflows/${name}`, import.meta.url), 'utf8')
+
+  it("measures silence from ci.yml's one schedule", () => {
+    const crons = [...workflow('ci.yml').matchAll(/^\s*- cron: '([^']+)'/gm)].map((match) => match[1])
+    expect(crons).toEqual([NIGHTLY_CRON])
+  })
+
+  it("judges a lost runner exactly as ci-upkeep.yml's retry-lost-nightly-macos does", () => {
+    expect(workflow('ci-upkeep.yml')).toContain(`no_runner='${LOST_RUNNER_JQ}'`)
   })
 })

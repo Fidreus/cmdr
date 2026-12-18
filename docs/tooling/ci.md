@@ -530,10 +530,11 @@ repo's schedules hard (the `*/10` CLA sweep fired about four times a day), so no
 
 ### A macOS job GitHub never gave a runner
 
-GitHub sometimes never hands a hosted `macos-26` job a runner: it cancels the job after ~19 min ("The job was not
-acquired by Runner of type hosted even after multiple attempts"), and the nightly reads red with nothing wrong in the
-code (runs 49347054743, 50009894893, and the nightlies of 2026-12-01, 12-09, and 12-10). `ci-upkeep.yml`'s
-`retry-lost-nightly-macos` re-runs such a nightly:
+GitHub sometimes never hands a hosted `macos-26` job a runner: it cancels the job ("The job was not acquired by Runner
+of type hosted even after multiple attempts") after about 19 min on the nightlies, and after exactly 15 min on CI
+upkeep's "Warm Rust build cache (macOS)" (runs 50279177394 and 50309382453, 2026-12-18, `started_at` to `completed_at`),
+and the nightly reads red with nothing wrong in the code (runs 49347054743, 50009894893, and the nightlies of
+2026-12-01, 12-09, and 12-10). `ci-upkeep.yml`'s `retry-lost-nightly-macos` re-runs such a nightly:
 
 - **Only that cause.** It acts when attempt 1 is red and EVERY red job but `CI OK` is a lost one: `cancelled`, no runner
   (`runner_id` 0), no steps, on a `macos-*` label. These typed fields tell it from a timeout (a runner, steps run) or a
@@ -567,9 +568,11 @@ code (runs 49347054743, 50009894893, and the nightlies of 2026-12-01, 12-09, and
 GitHub's own Actions failure emails are OFF on David's account, so nothing from GitHub says `main` went red. The API
 server's three-hour cron asks GitHub instead (`apps/api-server/src/ci-health.ts`) and puts a `ci-health` line in the
 digest when something CHANGES: `main`'s push CI, the nightly, `ci-upkeep.yml`, `slow-checks.yml`, or `advisories.yml`
-going red or back to green, the nightly not starting for 26 hours, or `main`'s head commit sitting an hour with no CI
-run. The 06:30 morning brief carries one CI line with the last day's numbers (lands, their median CI time, the macOS
-lane's M1 share, the Actions cache size). Definitions and API budget: `apps/api-server/DETAILS.md` § CI health.
+going red or back to green, no nightly starting within 24 hours of its cron slot, or `main`'s head commit sitting an
+hour with no CI run. The 06:30 morning brief carries one CI line with the last day's numbers (lands, their median CI
+time, the macOS lane's M1 share, the Actions cache size), and its tripwires name every signal still red and since when,
+so a red that stays red never goes quiet. A run whose only failures are lost hosted macOS runners isn't red. Definitions
+and API budget: `apps/api-server/DETAILS.md` § CI health.
 
 ## Slow checks cadence
 

@@ -9,7 +9,7 @@
 
 import { sendMorningBriefEmail, type BriefArrivals, type BriefCard } from './email/morning-brief'
 import { humanReportRecipient } from './email/send'
-import { readCiBriefLine } from './ci-brief'
+import { readCiBriefLine, readCiStillRed } from './ci-brief'
 import { NOT_A_SIGNUP } from './ops-events'
 import { listOpenCards, resolveIssueTarget } from './github-issues'
 import { NEEDS_REPLY_LABEL, UNPROCESSED_LABEL } from './report-cards'
@@ -180,6 +180,9 @@ export async function handleMorningBrief(env: Bindings, tick: Date): Promise<voi
 
   const reconciled = await reconcileBundles(env)
   if (reconciled) tripwires.push(reconciled)
+
+  const stillRed = await readCiStillRed(env)
+  if (stillRed) tripwires.push(stillRed)
 
   await sendMorningBriefEmail({
     content: {
