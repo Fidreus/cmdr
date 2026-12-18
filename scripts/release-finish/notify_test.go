@@ -36,12 +36,17 @@ func TestAPingGoesOutOncePerKeyWithTheTokenAndPriority(t *testing.T) {
 	n.url = srv.URL
 
 	link := "https://github.com/getcmdr/cmdr/actions/runs/1"
-	n.send(approvalPing("v1.2.3", link))
-	n.send(approvalPing("v1.2.3", link)) // the wait loop sees `waiting` on every poll
+	n.send(approvalPing("v1.2.3", link, "release", "1"))
+	n.send(approvalPing("v1.2.3", link, "release", "1")) // the wait loop sees `waiting` on every poll
 	n.send(outPing("v1.2.3", link))
 
 	if len(*got) != 2 {
 		t.Fatalf("want one approval ping and one out ping, got %d: %+v", len(*got), *got)
+	}
+	// A re-run of the sign jobs needs a fresh approval, so its attempt pings again.
+	n.send(approvalPing("v1.2.3", link, "release-m1", "3"))
+	if len(*got) != 3 {
+		t.Fatalf("want a second approval ping for attempt 3, got %d", len(*got))
 	}
 	first := (*got)[0]
 	if first.auth != "Bearer tk_test" || first.priority != "high" || first.click != link {

@@ -282,12 +282,10 @@ jobs:
       !cancelled() && needs.guard.result == 'success' && (
         (needs.guard.outputs.update-signing == 'ci' && needs.ci-gate.result == 'success' && needs.draft.result == 'skipped') ||
         (needs.guard.outputs.update-signing == 'local' && needs.draft.result == 'success'))
-    # Two runners can build this: GitHub's hosted macOS images, and David's self-hosted M3 MBP
-    # (`[self-hosted, macOS, ARM64]`). GitHub-hosted is the ACTIVE one; see
-    # `docs/guides/releasing.md` § "Which runner builds the release" for the trade-offs and the
-    # Finder-Automation permission problem that took the self-hosted one out of service.
-    # Switching back is this line and the one in `sign`, plus re-enabling the runner service on
-    # the Mac.
+    # GitHub's hosted macOS image builds every release; see `docs/guides/releasing.md` § "Which
+    # runner builds the release" for why, and the Finder-Automation permission problem that took
+    # self-hosted builds out of service. ❌ Never route this job to the M1: it runs every build
+    # hook, and only `sign` has a (break-glass) M1 fallback (`sign-runner`).
     #
     # ❗ Pinned to the IMAGE, ❌ never `macos-latest`: an image carries exactly one Xcode major, so
     # this line picks the macOS SDK the bundle links against, and Apple gates behavior changes on
@@ -401,21 +399,71 @@ jobs:
   # beyond these three and David approves the `release` environment once. On 2026-11-06 (v0.60.0)
   # a separate `pkg` job twice found no macOS runner in 15 minutes and stalled the release by half
   # an hour. `docs/guides/releasing.md` § The installer package.
-  sign:
-    name: Sign and notarize (${{ matrix.arch }})
+  #
+  # Where `sign` runs, decided per attempt. A job of its own because a re-run keeps every passed
+  # job's outputs: this one answers hosted `macos-26` and the `release` environment, except in the
+  # attempt `release-finish.sh` starts by re-running THIS job (which re-runs `sign` and everything
+  # after it) once hosted macOS lost the `sign` jobs twice. Then the repository variable
+  # `RELEASE_SIGN_ON_M1_TAG` names this tag, and it answers the M1's signer runner
+  # (`cmdr-m1-sign`, never the CI slots) and the `release-m1` environment, which holds the signing
+  # secrets only while `release-finish.sh` has that window open. `local` mode only: the updater key
+  # never goes near the M1. The finish script finds this job by its NAME, so ❌ don't rename it
+  # without `scripts/release-finish/m1.go`. `docs/guides/releasing.md` § The M1 fallback for `sign`.
+  sign-runner:
+    name: Pick the sign jobs' runner
     needs: [guard, compile]
     if: >-
       !cancelled() && needs.guard.result == 'success' && needs.compile.result == 'success'
-    # The same image as `compile`; see the comment there before changing either.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runs-on: ${{ steps.pick.outputs.runs-on }}
+      environment: ${{ steps.pick.outputs.environment }}
+      self-hosted: ${{ steps.pick.outputs.self-hosted }}
+    steps:
+      - name: Pick hosted, or the M1 while its break-glass window is open for this tag
+        id: pick
+        env:
+          M1_TAG: ${{ vars.RELEASE_SIGN_ON_M1_TAG }}
+          TAG: ${{ github.ref_name }}
+          MODE: ${{ needs.guard.outputs.update-signing }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          pick() {
+            {
+              echo "runs-on=$1"
+              echo "environment=$2"
+              echo "self-hosted=$3"
+            } >>"$GITHUB_OUTPUT"
+            echo "::notice::Attempt $ATTEMPT: the sign jobs run on $4, in the $2 environment."
+          }
+          if [[ -z "$M1_TAG" || "$M1_TAG" != "$TAG" ]]; then
+            pick '"macos-26"' release false "GitHub's hosted macos-26"
+          elif [[ "$MODE" != local ]]; then
+            echo "::error::RELEASE_SIGN_ON_M1_TAG names $TAG, but the M1 fallback is for local signing only (the updater key stays off the M1). Delete the variable and re-run."
+            exit 1
+          else
+            pick '["self-hosted","cmdr-m1-sign"]' release-m1 true "David's M1 (cmdr-m1-sign)"
+          fi
+
+  sign:
+    name: Sign and notarize (${{ matrix.arch }})
+    needs: [guard, compile, sign-runner]
+    if: >-
+      !cancelled() && needs.guard.result == 'success' && needs.compile.result == 'success' && needs.sign-runner.result
+      == 'success'
+    # The same image as `compile` (see the comment there before changing either), unless
+    # `sign-runner` sends this attempt to the M1's signer runner.
+    runs-on: ${{ fromJSON(needs.sign-runner.outputs.runs-on) }}
     # Apple's notarization sits inside this budget, twice for the universal job (the app, then the
     # pkg, about 2.5 minutes more). v0.60.0's three jobs ran 4–5 minutes each.
     timeout-minutes: 60
     # The only job that signs the app and the pkg, notarizes them, or (in `ci` mode) updater-signs
-    # the archives, so the only one in the `release` environment. That environment holds those
-    # secrets and deploys from `v*` tags alone; an environment secret wins over a same-named repo
-    # secret. See `docs/guides/releasing.md` § Signing secrets.
-    environment: release
+    # the archives, so the only one in the `release` environment (`release-m1` on the M1, whose
+    # secrets exist only inside `release-finish.sh`'s break-glass window). Both hold those secrets
+    # and deploy from `v*` tags alone; an environment secret wins over a same-named repo secret.
+    # See `docs/guides/releasing.md` § Signing secrets.
+    environment: ${{ needs.sign-runner.outputs.environment }}
     permissions:
       contents: write # upload the build to the release
     strategy:
@@ -675,9 +723,39 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_PATH: ~/private_keys/AuthKey_${{ secrets.APPLE_API_KEY }}.p8
           # With `CI` set, the DMG bundler skips the Finder AppleScript that lays out the DMG
-          # window (icon positions, background). This keeps it, as every release so far had it.
-          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
+          # window (icon positions, background). Hosted keeps it, as every release so far had it.
+          # The M1's signer runner skips it: it runs with nobody logged in as its user, so there's
+          # no Finder to script, and the TCC Automation grant that path needs is the failure that
+          # took self-hosted releases out of service (`docs/guides/releasing.md` § Which runner
+          # builds the release). An M1-signed DMG opens as a plain window; the app is the same.
+          TAURI_BUNDLER_DMG_IGNORE_CI: ${{ needs.sign-runner.outputs.self-hosted == 'true' && 'false' || 'true' }}
         run: pnpm exec tauri bundle --target ${{ matrix.target }} -c "$RUNNER_TEMP/finder-extension/tauri.overlay.json"
+
+      # The M1 only: there, `bundle_dmg.sh` mounts the DMG read-write in a folder other local
+      # users (the CI slots' `ci-runner`, David's session) can see while it fills it. So before it
+      # goes up, the DMG's app must still be the signed, notarized one, and the DMG must show
+      # nothing else a user would click. A hosted runner has no other users.
+      - name: Check the DMG holds only the signed app (M1)
+        if: needs.sign-runner.outputs.self-hosted == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+          TARGET: ${{ matrix.target }}
+          ASSET_ARCH: ${{ matrix.asset-arch }}
+        run: |
+          set -euo pipefail
+          DMG="target/$TARGET/release/bundle/dmg/Cmdr_${TAG#v}_${ASSET_ARCH}.dmg"
+          MOUNT="$RUNNER_TEMP/dmg-check"
+          hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "$DMG" > /dev/null
+          trap 'hdiutil detach "$MOUNT" -force > /dev/null 2>&1 || true' EXIT
+          # Dot entries (Finder's layout files) are hidden in Finder, so only what a user sees counts.
+          EXTRA=$(find "$MOUNT" -mindepth 1 -maxdepth 1 ! -name '.*' ! -name Cmdr.app ! -name Applications)
+          if [ -n "$EXTRA" ]; then
+            echo "::error::The DMG holds more than Cmdr.app and Applications: $EXTRA"
+            exit 1
+          fi
+          codesign --verify --deep --strict "$MOUNT/Cmdr.app"
+          xcrun stapler validate "$MOUNT/Cmdr.app"
+          spctl --assess --type execute --verbose=2 "$MOUNT/Cmdr.app"
 
       # The installer package, universal only (an MDM pushes one package to every Mac). Its two
       # steps run while the signing material is still here and before anything third-party runs
@@ -722,7 +800,9 @@ jobs:
           # another team or isn't an installer certificate.
           APP_IDENTITY=$(jq -r .bundle.macOS.signingIdentity apps/desktop/src-tauri/tauri.macos.conf.json)
           IDENTITY="Developer ID Installer: ${APP_IDENTITY#Developer ID Application: }"
-          security find-identity -v "$KEYCHAIN_PATH" | grep -qF "\"$IDENTITY\"" || {
+          # A here-string, not a pipe: under pipefail, `grep -q` quitting early can SIGPIPE
+          # `security` and fail a match that succeeded (shellcheck SC2337).
+          grep -qF "\"$IDENTITY\"" <<<"$(security find-identity -v "$KEYCHAIN_PATH")" || {
             echo "::error::The certificate in APPLE_INSTALLER_CERTIFICATE isn't \"$IDENTITY\"."
             security find-identity -v "$KEYCHAIN_PATH"
             exit 1
@@ -759,6 +839,7 @@ jobs:
         if: always()
         run: |
           rm -rf ~/private_keys
+          rm -f "$RUNNER_TEMP"/*.p12
           for keychain in "${LLAMA_SIGN_KEYCHAIN:-}" "${INSTALLER_SIGN_KEYCHAIN:-}"; do
             if [ -n "$keychain" ] && [ -f "$keychain" ]; then
               security delete-keychain "$keychain"
@@ -1057,7 +1138,7 @@ jobs:
           cp target/x86_64-pc-windows-msvc/release/Cmdr.pdb "$OUT/Cmdr_${VERSION}_x64.pdb"
           MSIX="Cmdr_${VERSION}_x64.msix"
           # shellcheck disable=SC2086 # the plan's space-separated names
-          if printf '%s\n' $UPLOADS | grep -qxF "$MSIX"; then
+          if grep -qxF "$MSIX" < <(printf '%s\n' $UPLOADS); then
             ./scripts/windows-package.sh msix -identity release -version "$VERSION" \
               -exe "$RUNNER_TEMP/unbundled/Cmdr.exe" -out "$OUT/$MSIX"
           else

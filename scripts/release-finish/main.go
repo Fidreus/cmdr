@@ -7,7 +7,9 @@
 //
 //  1. waits for that build run AND the full CI run on the tagged commit, printing each job as it
 //     moves, and stops on the first red job of either (`ci.go`); once CI is green, it requires the
-//     CodeQL gate too (`scripts/release-codeql-gate.sh`);
+//     CodeQL gate too (`scripts/release-codeql-gate.sh`). When the build run is red only because
+//     GitHub gave its `sign` jobs no hosted macOS runner, it re-runs them on hosted once, then
+//     signs on David's M1 through a break-glass window it opens and always closes (`m1.go`);
 //  2. downloads the files the updater key signs (the release asset manifest's update payloads,
 //     plus the advisory list once a Windows or Linux release ships one) from the draft;
 //  3. verifies each one's build provenance with `gh attestation verify`, pinned to
@@ -229,6 +231,10 @@ func run(cfg config) error {
 			return err
 		}
 	} else {
+		// Closed by default: a window a dead run left open closes before anything else.
+		if err := closeStaleM1Window(cfg, ghCLI); err != nil {
+			return err
+		}
 		published, err := waitUntilSignable(cfg, commit)
 		if err != nil {
 			return err
@@ -466,17 +472,7 @@ func waitForBuildAndCI(cfg config, commit string) error {
 			return err
 		}
 		if !buildDone {
-			v, err := viewRun(build.ID)
-			if err != nil {
-				return err
-			}
-			for _, line := range jobChanges(seen, v.ciJobs()) {
-				fmt.Println("    Build: " + line)
-			}
-			if awaitingApproval(v.ciJobs()) {
-				alerts.send(approvalPing(cfg.tag, runURL(build.ID)))
-			}
-			if buildDone, err = buildSignable(cfg, build.ID, v); err != nil {
+			if buildDone, err = pollBuild(cfg, build.ID, seen); err != nil {
 				return err
 			}
 		}
@@ -485,6 +481,35 @@ func waitForBuildAndCI(cfg config, commit string) error {
 		}
 		time.Sleep(ciPollEvery)
 	}
+}
+
+// pollBuild looks at the build run once: its job changes, the approval ping, and whether it's
+// signable yet.
+func pollBuild(cfg config, id int64, seen map[string]string) (bool, error) {
+	v, err := viewRun(id)
+	if err != nil {
+		return false, err
+	}
+	for _, line := range jobChanges(seen, v.ciJobs()) {
+		fmt.Println("    Build: " + line)
+	}
+	if awaitingApproval(v.ciJobs()) {
+		alerts.send(approvalPing(cfg.tag, runURL(id), "release", fmt.Sprint(v.Attempt)))
+	}
+	done, err := buildSignable(cfg, id, v)
+	if err == nil {
+		return done, nil
+	}
+	// Red only because GitHub gave `sign` no hosted runner: re-run it on hosted once, then on the
+	// M1 (`m1.go`). Anything else stops here.
+	handled, rerr := recoverLostSign(cfg, id, v)
+	if rerr != nil {
+		return false, rerr
+	}
+	if !handled {
+		return false, err
+	}
+	return false, nil
 }
 
 func listRuns(tag, event string) ([]workflowRun, error) {
@@ -522,6 +547,7 @@ func waitForNewRun(tag, event string, before []workflowRun) error {
 type runView struct {
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
+	Attempt    int    `json:"attempt"`
 	Jobs       []struct {
 		Name       string `json:"name"`
 		Status     string `json:"status"`
@@ -530,7 +556,7 @@ type runView struct {
 }
 
 func viewRun(id int64) (runView, error) {
-	out, err := output("", nil, "gh", "run", "view", fmt.Sprint(id), "-R", repo, "--json", "status,conclusion,jobs")
+	out, err := output("", nil, "gh", "run", "view", fmt.Sprint(id), "-R", repo, "--json", "status,conclusion,attempt,jobs")
 	if err != nil {
 		return runView{}, err
 	}

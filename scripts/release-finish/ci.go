@@ -39,18 +39,24 @@ type ciJob struct {
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
 	URL        string `json:"html_url"`
+	// What tells a job GitHub never gave a runner (`lostToNoRunner`) and which attempt it belongs
+	// to: the REST jobs API's fields, empty from `gh run view`.
+	RunnerID   int64             `json:"runner_id"`
+	Labels     []string          `json:"labels"`
+	Steps      []json.RawMessage `json:"steps"`
+	RunAttempt int               `json:"run_attempt"`
 }
 
 // state is the job's conclusion once it has one, else its status. GitHub's `waiting` means a
-// deployment protection rule holds the job: in this repo only the `release` environment's
-// required reviewer (David), which pauses `sign` (`docs/guides/releasing.md` §
-// Signing secrets), so the wait names it instead of looking stuck.
+// deployment protection rule holds the job: in this repo only the required reviewer (David) of
+// `release` or `release-m1`, which pauses `sign` (`docs/guides/releasing.md` § Signing secrets),
+// so the wait names it instead of looking stuck.
 func (j ciJob) state() string {
 	if j.Conclusion != "" {
 		return j.Conclusion
 	}
 	if j.Status == "waiting" {
-		return "waiting for David's approval (the `release` environment; approve it in the run's page)"
+		return "waiting for David's approval (`release`, or `release-m1` on the M1; approve it in the run's page)"
 	}
 	return j.Status
 }

@@ -31,6 +31,8 @@ David's approval" (`scripts/release-finish/ci.go`, `ciJob.state`). Where each va
 - ❌ **Never add a signing secret at repo level.** `release.yml` calls the pipeline with `secrets: inherit`, so a
   repo-level copy reaches every job, and any branch workflow could read it. (The repo-level copies were deleted on
   2026-10-08, after v0.51.0 signed and notarized from the environment alone.)
+- **`release-m1`** is the M1 fallback's environment, with the same policy and no secrets except inside the break-glass
+  window `release-finish.sh` opens (§ The M1 fallback for `sign`).
 - **The updater key isn't on GitHub at all**: it signs on the laptop (§ Who signs the update archives). Its
   `TAURI_SIGNING_*` copies were deleted from the `release` environment on 2026-10-15, after v0.53.0, the first `local`
   release, shipped and an installed copy updated to it. Going back to `ci` mode puts them back (§ Switching modes).
@@ -720,8 +722,8 @@ readers, and why it's never `latest.json`: `apps/desktop/src-tauri/src/security_
 ## Which runner builds the release
 
 **GitHub-hosted (`macos-26`) builds every release**, set in `release-pipeline.yml` (`compile.runs-on` and
-`sign.runs-on`, which must match). This repo is public, so hosted macOS minutes are free. No self-hosted runner is
-registered, and nothing needs one.
+`sign-runner`'s hosted answer for `sign`, which must match). This repo is public, so hosted macOS minutes are free. The
+M1's `cmdr-m1` CI slots never build a release.
 
 - **Why the image and not `macos-latest`**: an image carries exactly one Xcode major, so that line picks the macOS SDK
   the bundle links against, and Apple gates behavior changes on it. A build step asserts the SDK major and fails before
@@ -751,6 +753,9 @@ DMG step hangs ~2 minutes and fails every job. Mind the runner version too: the 
 which needs `actions-runner` 2.327.0 or newer (added in that release, 2025-07-22); an older runner rejects the step
 outright. The workflow still carries its self-hosted-specific guards (the stale-`/Volumes/Cmdr` detach, the keychain
 search-list restore), so nothing else has to change, but the build split then protects much less (above).
+
+**The one exception is `sign`'s break-glass fallback to the M1** (next section): never `compile`, and only after hosted
+lost the sign jobs twice.
 
 Re-enabling the persistent cargo target dir belongs with that switch, not before it: the old `CARGO_TARGET_DIR`
 (`~/.cache/cmdr-release-target`, outside the workspace `actions/checkout` wipes) was safe ONLY because the jobs ran
@@ -924,6 +929,100 @@ the dev override is the only routine way to see it.
 Nothing here needs a real old Mac: `apps/desktop/scripts/app-boot-guard.test.ts` runs the actual guard with each Safari
 15.4 capability removed in turn, and fails on ES6 syntax that old WebKit couldn't parse. The smoke test is about how the
 screen LOOKS, which no test can judge.
+
+## The M1 fallback for `sign`
+
+GitHub sometimes never gives a hosted `macos-26` job a runner and cancels it about 20–30 minutes later. That hit all
+three `Sign and notarize (...)` jobs of v0.64.0 (2026-12-10) and v0.65.0 (2026-12-18, run 50256300555: waiting from
+09:16:53Z, cancelled 09:47:08Z), each after David had approved. `release-finish.sh` handles it by itself (`local` mode
+only), and never signs or publishes anything by hand:
+
+1. **It recognizes the loss** from GitHub's typed job fields, the same fingerprint `ci-upkeep.yml`'s nightly retry
+   reads: `cancelled`, `runner_id` 0, no steps, a `macos-*` label (`lostToNoRunner` in `scripts/release-finish/m1.go`).
+   Any other red job, or a sign job lost on the M1, stops the script as before.
+2. **Attempt 1 lost them**: it re-runs the failed jobs on hosted (`gh run rerun --failed`) and pings David to approve
+   `release` again.
+3. **A later attempt lost them too**: it opens the break-glass window (below), re-runs the `Pick the sign jobs' runner`
+   job (`sign-runner`), which re-runs `sign` and everything after it with a fresh answer, and pings David to approve
+   `release-m1`. It waits for the three sign jobs, closes the window however they end, and goes on waiting for the rest
+   of the run as usual.
+
+**Approvals**: GitHub asks for a deployment approval on every attempt, a re-run included, and nothing in its settings
+skips that while a reviewer is required. So the worst case is three: `release` (attempt 1), `release` again (the hosted
+retry), and `release-m1` (the M1 attempt). The fallback itself costs one.
+
+### How `sign` gets to the M1
+
+- `sign-runner` (ubuntu, seconds) answers hosted `macos-26` and the `release` environment, unless the repository
+  variable `RELEASE_SIGN_ON_M1_TAG` names this tag; then it answers `[self-hosted, cmdr-m1-sign]` and `release-m1`. A
+  re-run keeps a passed job's outputs, so only re-running `sign-runner` itself changes the answer (the nightly's
+  `macos-nightly-runner` works the same way). It refuses the M1 in `ci` mode, so the updater key never gets near it.
+- `sign` takes `runs-on` and `environment` from it. On the M1 it also skips the Finder AppleScript that lays out the DMG
+  window (`TAURI_BUNDLER_DMG_IGNORE_CI` is `false`, so the bundler's `CI` check passes `--skip-jenkins`): the signer
+  user has no login session, so there's no Finder to script, and the Automation grant that path needs is what took
+  self-hosted releases out of service (§ Which runner builds the release). An M1-signed DMG opens as a plain window; the
+  app inside is the same.
+- On the M1 it then mounts its DMG read-only and requires that it shows only `Cmdr.app` and `Applications`, and that the
+  app passes `codesign --verify --deep --strict`, `stapler validate`, and `spctl`, before anything goes up: while
+  `bundle_dmg.sh` fills it, the DMG sits mounted read-write in a folder other local users can see.
+
+### The break-glass window
+
+`release-m1` holds **no secret between releases**. The window (`window` in `m1.go`) is the only time it does:
+
+- **Before opening**, it checks the environment exists, a `cmdr-m1-sign` runner is online, and every value is in sops,
+  and names each missing one instead of opening half-filled.
+- **Opening**: each secret goes in with `gh secret set NAME --env release-m1`, the value on stdin (never an argument,
+  never printed), then the variable last, so the M1 can't be picked with the environment half-filled.
+- **What goes in**: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_KEY_BASE64`,
+  `APPLE_API_ISSUER`, `APPLE_INSTALLER_CERTIFICATE`, and `APPLE_INSTALLER_CERTIFICATE_PASSWORD`, each from the sops
+  entry of the same name, plus `APPLE_SIGNING_IDENTITY` from `tauri.macos.conf.json` (a name, not a secret). Never the
+  updater key. Where each value comes from: the vault note `projects/Cmdr/workflow/Cmdr signing keys.md`.
+- **Closing** (on success, failure, the 4-hour wait running out, and Ctrl-C): it deletes every secret
+  `gh secret list --env release-m1` shows and the variable, then lists again and fails loudly if anything is left.
+- **A run that died with the window open** (a closed laptop, a killed terminal): every real `release-finish.sh` run
+  closes a leftover window before anything else. A sign job already running keeps what it started with; one still
+  waiting for approval then fails, and the next window reopens.
+
+### Threat model
+
+- **At rest, the signing secrets live only in the `release` environment and sops** (plus Bitwarden). The M1 sees them
+  only inside a window David's own laptop opened for one tag, and only after he approves `release-m1`.
+- **A dedicated runner, never the CI slots.** The `cmdr-m1` slots run trusted PR and `main` code (a fork's never reaches
+  them: `docs/tooling/ci.md` § The M1 runner), and they keep state between jobs: `~/.cargo`, rustup, mise's tools, the
+  pnpm store, the target dirs. A build script there could plant a patched `node`, `go`, or Tauri CLI that a later job
+  runs, which is exactly what `compile`/`sign` being separate jobs guards against (§ How a release build is split). So
+  `cmdr-m1-sign` must be its own runner as its own non-admin user, whose home `ci-runner` can't read, with a root-owned
+  job-started hook that refuses every job but `release.yml`'s `sign` on a `refs/tags/v*` ref and wipes the user's caches
+  and work dir before and after each job. That keeps it as clean as a hosted machine, one job deep.
+- **Ephemeral on the machine**: the signing keychains live in `$RUNNER_TEMP` and are deleted, the search list reset,
+  `~/private_keys` and any `.p12` removed, by the `always()` step, pass, fail, or cancel. GitHub masks secrets in
+  self-hosted logs the same as hosted ones.
+- **What stays weaker than hosted**: the M1 is a shared, long-lived Mac. Another local user can see `/tmp` and the DMG's
+  read-write mount (hence the DMG check above), and a compromised box (root on it, or David's session) could read the
+  secrets inside the window. The window keeps that to one job, approved by hand.
+- **Provenance doesn't show it**: `attest` runs on hosted ubuntu and `release-finish.sh` verifies with
+  `--deny-self-hosted-runners` against that, so the attestation names the pipeline and the tag either way. Note an
+  M1-signed release in its CHANGELOG section if that matters for a reader.
+
+### One-time setup (David)
+
+Not done yet; until all three exist, the M1 step stops with a message naming what's missing, and a hosted re-run
+(`gh run rerun --failed`) stays the way out.
+
+1. **The environment**: `release-m1` on `getcmdr/cmdr`, required reviewer David, admin bypass off, deployment policy
+   `v*` tags only (like `release`), and no secrets.
+2. **The runner**: a `cmdr-m1-sign` runner on the M1 as a separate user (the `ci_runner` Ansible role in David's infra
+   repo is the model), with the job hook described under § Threat model, full Xcode usable by that user, and runner
+   2.327.0 or newer (the pinned actions are `node24`).
+3. **sops**: the entries above that aren't there yet. On 2026-12-18 sops held only `APPLE_API_ISSUER` and
+   `APPLE_API_KEY_BASE64`.
+
+**Testing it**: `scripts/release-finish/m1_test.go` covers recognizing the loss, the window's open and close (values on
+stdin, the variable last, nothing left), and the job names against the workflow. Only a real loss proves the rest: a
+pipeline test tag (§ Testing the pipeline without releasing) can't make GitHub withhold a runner, but setting
+`RELEASE_SIGN_ON_M1_TAG` to a test tag's name before its push routes its first attempt to the M1 (fill `release-m1` by
+hand for it, and empty it after).
 
 ## Keep the Mac awake during the build (self-hosted only)
 
@@ -1609,6 +1708,13 @@ Fix the cause, then run it again; it picks up where the release stands.
 
 - **"the release's full CI run is red"**: § The CI gate. Re-run a flake's failed jobs and run this again; abort a real
   failure with `./scripts/release.sh -abort X.Y.Z`.
+- **"there's no release-m1 environment", "no cmdr-m1-sign runner is online", or "sops lacks …"**: hosted lost the sign
+  jobs twice and the M1 fallback isn't ready (§ The M1 fallback for `sign`, One-time setup). Re-run the failed jobs on
+  hosted (`gh run rerun <id> --failed`) and run this again.
+- **"couldn't close the M1 signing window"**: delete what it names by hand
+  (`gh secret delete NAME --env release-m1 -R getcmdr/cmdr`,
+  `gh variable delete RELEASE_SIGN_ON_M1_TAG -R getcmdr/cmdr`) and check
+  `gh secret list --env release-m1 -R getcmdr/cmdr` is empty before anything else.
 - **"no full CI run … on <sha>"**: the CI dispatch never happened. `./scripts/release.sh X.Y.Z` resumes and starts it.
 - **"refusing to sign … its build provenance didn't verify"**: the tag push's `attest` job failed or didn't run, or the
   archive on the draft isn't the one the pipeline built at the tag. Check the `attest` job first (re-run failed jobs if

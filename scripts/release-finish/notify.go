@@ -98,7 +98,7 @@ func (n *notifier) send(p ping) {
 }
 
 // awaitingApproval: a job GitHub holds at `waiting`, which in this repo is only `sign` behind the
-// `release` environment's required reviewer (`ciJob.state`).
+// required reviewer of `release` or `release-m1` (`ciJob.state`).
 func awaitingApproval(jobs []ciJob) bool {
 	for _, j := range jobs {
 		if j.Status == "waiting" {
@@ -108,11 +108,13 @@ func awaitingApproval(jobs []ciJob) bool {
 	return false
 }
 
-func approvalPing(tag string, runLink string) ping {
+// approvalPing asks once per attempt: a re-run of the sign jobs (on hosted again, or on the M1)
+// needs a fresh approval, of `environment`.
+func approvalPing(tag, runLink, environment, attempt string) ping {
 	return ping{
-		key:      "approval",
+		key:      "approval-" + attempt,
 		title:    fmt.Sprintf("Cmdr %s needs your signing approval", tag),
-		body:     "The build is done. Open the run, then Review deployments and approve `release`. One approval covers all three signing jobs.",
+		body:     fmt.Sprintf("Open the run, then Review deployments and approve `%s` (attempt %s). One approval covers all three signing jobs.", environment, attempt),
 		priority: "high",
 		tags:     "key",
 		link:     runLink,

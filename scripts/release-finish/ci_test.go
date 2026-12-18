@@ -117,7 +117,7 @@ func TestJobChangesPrintsEachJobOncePerState(t *testing.T) {
 // sit at `waiting` until he approves. The wait must say so, or a paused release looks stuck.
 func TestJobChangesNamesTheApprovalAJobWaitsFor(t *testing.T) {
 	got := jobChanges(map[string]string{}, []ciJob{job("sign", "waiting", "")})
-	want := []string{"sign: waiting for David's approval (the `release` environment; approve it in the run's page)"}
+	want := []string{"sign: waiting for David's approval (`release`, or `release-m1` on the M1; approve it in the run's page)"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}

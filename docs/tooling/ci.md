@@ -736,6 +736,8 @@ tests 154 s, module cycles 174 s). Hosted, the same lane took 29–50 min, media
   depends on the OS version can pass on one and fail on the other; the nightly and the release gate catch the hosted
   side. One exception: a nightly whose hosted macOS job GitHub twice gave no runner falls back to the M1 while it's
   online (§ Nightly full run).
+- **Never a release's signing**: the slots keep state between jobs, so the release `sign` jobs' M1 fallback uses a
+  dedicated `cmdr-m1-sign` runner instead (`docs/guides/releasing.md` § The M1 fallback for `sign`).
 - **Xcode**: the box has full Xcode (selected, license accepted, first launch done), which the Finder extension's x86_64
   slice needs (§ macOS lane). The `ci_runner` role fails its play if `ci-runner` can't use it (verified as `ci-runner`,
   Xcode 27.2, both slices built, 2026-11-05).
