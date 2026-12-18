@@ -280,6 +280,19 @@ at 100 bound parameters; every token passes `assertSafeToken` first. `seenEvents
 list because D1 rejects a `UNION ALL` of 30 probes ("too many terms in compound SELECT", production, 2026-11-11), which
 plain SQLite accepts.
 
+**Decision: `pane_navigated` reads through its own partial index on `volume_kind`.** `pane_navigated` is ~80% of the
+mapped events and ~80% of it is `volume_kind=local`, which counts toward nothing. After usage roughly doubled in late
+November, the 30d window read 360,866 rows (636,378 for 90d) and the dashboard report, which reads two windows beside
+its other D1 sources, intermittently hit "D1 DB is overloaded. Too many resources consumed within a 10 second window" (a
+500 on `/admin/feature-usage`, 2026-12-18, `wrangler tail`). So `featureUsageSql` is a `UNION ALL` of index ranges: the
+plain events through `idx_analytics_event_event_occurred`, and each `propIndexes` event through its partial expression
+index (`0036_pane_navigated_volume_kind_index.sql`) on only the kinds the mapping counts, named with `INDEXED BY` so a
+planner change errors instead of silently reading every local navigation again. Each branch groups on its own: D1 also
+bills each row that goes through the `GROUP BY` sorter, and a shared `GROUP BY` over the union would add a co-routine
+pass. A feature mapping both an indexed and a plain event gets one row per branch for an install, which
+`assembleFeatureUsage` folds. The index's expression must stay byte-identical to `jsonPropSql`'s `json_extract`, or
+`INDEXED BY` fails; `feature-usage.test.ts` checks the plan against the real migrations.
+
 ## Active installs (`GET /admin/active-installs`)
 
 `?days=N` (an integer 1..400, default 181, else 400; `parseDays`). Returns `{ days, windows }`, both built from the

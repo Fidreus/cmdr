@@ -12,6 +12,7 @@ import { insertEventsSql, insertHeartbeatSql, upsertInstallSummarySql } from '..
 import {
   featureUsageDefinitions,
   featureUsageSql,
+  paneNavigatedVolumeKindIndex,
   queryFeatureUsage,
   seenEventsSql,
   type FeatureUsage,
@@ -156,6 +157,59 @@ describe('the feature-usage queries against real SQLite', () => {
     expect(byId(features, 'search').firstSeenAt).toBe('2026-10-20T11:00:00.000Z')
     expect(byId(features, 'archives').firstSeenAt).toBe('2026-11-02T09:01:00.000Z')
     expect(byId(features, 'multi-rename').firstSeenAt).toBeNull()
+  })
+
+  // Regression anchor (2026-12-18): `pane_navigated` is ~80% of the mapped events and ~80% of those are
+  // `volume_kind=local`, which counts toward nothing. Reading them all through the event index cost 264,000
+  // rows per 30-day window, and the report's two windows next to its other sources tipped D1 into "DB is
+  // overloaded", a 500 on the dashboard.
+  it('reads pane_navigated through its volume-kind index, so local navigations are never read', () => {
+    const { sqlite } = seeded()
+    for (const bounded of [false, true]) {
+      const sql = featureUsageSql(featureUsageDefinitions, bounded)
+      const plan = sqlite
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .all(...(bounded ? ['2026-11-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z'] : ['2026-11-01T00:00:00.000Z']))
+        .map((row) => (row as { detail: string }).detail)
+      // The table is read only through index ranges: the plain events, and pane_navigated by volume kind.
+      // (`SCAN e` is the outer read of the UNION ALL co-routine, not the table.)
+      const tableReads = plan.filter((d) => /^(SEARCH|SCAN) (e|analytics_event)\b/.test(d) && d !== 'SCAN e')
+      expect(tableReads).toEqual([
+        expect.stringContaining('USING INDEX idx_analytics_event_event_occurred (event=? AND occurred_at>'),
+        expect.stringContaining(`USING INDEX ${paneNavigatedVolumeKindIndex} (<expr>=? AND occurred_at>`),
+      ])
+      // And pane_navigated isn't also read through the plain event index.
+      expect(sql).not.toMatch(/e\.event IN \([^)]*'pane_navigated'/)
+    }
+  })
+
+  it('counts a navigation into every mapped volume kind and leaves local ones out', async () => {
+    const { d1, sqlite } = seeded()
+    event(sqlite, 'anal_c', 'pane_navigated', '2026-11-05T09:00:00.000Z', { volume_kind: 'smb' })
+    event(sqlite, 'anal_c', 'pane_navigated', '2026-11-05T09:01:00.000Z', { volume_kind: 'git-portal' })
+    event(sqlite, 'anal_c', 'smb_connected', '2026-11-05T08:59:00.000Z')
+    const { features } = await queryFeatureUsage(d1, { since })
+    expect(byId(features, 'network-drives')).toMatchObject({ installs: 1, events: 2 })
+    expect(byId(features, 'git-browser')).toMatchObject({ installs: 1, events: 1 })
+    const total = features.reduce((sum, f) => sum + f.events, 0)
+    // 3 archive panes + 1 archive edit + 3 Ask Cmdr + 3 suggestion groups (the server one counts toward
+    // nothing, but the rename pair and the move do) + 1 search + 3 above; the local pane counts nowhere.
+    expect(total).toBe(3 + 1 + 3 + 3 + 1 + 3)
+  })
+
+  it('counts an install once when one feature maps both an indexed and a plain event', async () => {
+    const { d1, sqlite } = seeded()
+    event(sqlite, 'anal_c', 'pane_navigated', '2026-11-05T09:00:00.000Z', { volume_kind: 'smb' })
+    event(sqlite, 'anal_c', 'smb_connected', '2026-11-05T08:59:00.000Z')
+    const definitions = [
+      {
+        id: 'mixed',
+        name: 'Mixed',
+        matches: [{ event: 'pane_navigated', prop: 'volume_kind', values: ['smb'] }, { event: 'smb_connected' }],
+      },
+    ]
+    const { features } = await queryFeatureUsage(d1, { since }, definitions)
+    expect(features).toMatchObject([{ id: 'mixed', installs: 1, events: 2, parts: [] }])
   })
 
   it('returns every definition, in mapping order, with its sources spelled out', async () => {

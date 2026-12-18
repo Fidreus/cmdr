@@ -161,11 +161,54 @@ function splitSql(split: string | undefined): string {
   return `COALESCE(${propSql(split)}, '(none)')`
 }
 
+/** `pane_navigated`'s partial index on `(volume_kind, occurred_at)`, migration `0036`. */
+export const paneNavigatedVolumeKindIndex = 'idx_analytics_event_pane_navigated_volume_kind'
+
+/**
+ * An event whose prop-filtered matches read through their own partial expression index on that prop, so
+ * the rows no match wants are never read. The index's expression must be byte-identical to `jsonPropSql`.
+ */
+interface PropIndex {
+  event: string
+  prop: string
+  index: string
+}
+
+const propIndexes: readonly PropIndex[] = [
+  { event: 'pane_navigated', prop: 'volume_kind', index: paneNavigatedVolumeKindIndex },
+]
+
+/** The raw `json_extract`, as the expression indexes spell it (no CAST, so the index applies). */
+function jsonPropSql(prop: string): string {
+  return `json_extract(e.properties_json, '$.${assertSafeToken(prop)}')`
+}
+
+/**
+ * An indexed event's branch: the values its matches want, or null when some match reads the event
+ * without filtering on the indexed prop (then the event goes through the plain event index).
+ */
+function indexedValues(definitions: readonly FeatureUsageDefinition[], propIndex: PropIndex): string[] | null {
+  const matches = definitions.flatMap((def) => def.matches).filter((m) => m.event === propIndex.event)
+  if (matches.length === 0) return null
+  const values: string[] = []
+  for (const m of matches) {
+    if (m.prop !== propIndex.prop || m.values === undefined) return null
+    values.push(...m.values)
+  }
+  return [...new Set(values)]
+}
+
 /**
  * One row per (feature, part, install) in the window, with that install's event count; the totals and
  * breakdowns fold in `assembleFeatureUsage`. `?1` is the window start as an RFC 3339 UTC string, the
- * shape `occurred_at` is stored in, so the window is a range on `idx_analytics_event_event_occurred`.
- * `bounded` adds the exclusive end, `?2`, in the same shape.
+ * shape `occurred_at` is stored in, so the window is a range on an `(…, occurred_at)` index. `bounded`
+ * adds the exclusive end, `?2`, in the same shape.
+ *
+ * It's a `UNION ALL` of index ranges, each grouped on its own (`branchSql`): the plain events through
+ * `idx_analytics_event_event_occurred`, and each `propIndexes` event (`pane_navigated`) through its own
+ * partial index, `INDEXED BY` so a planner change fails loudly instead of quietly reading every local
+ * navigation again (~80% of the mapped rows; 264,000 rows per 30-day window on production, 2026-12-18,
+ * which with the report's other reads tipped D1 into "DB is overloaded").
  *
  * The mapping is compiled into `CASE` arms, interpolated (every token passes `assertSafeToken`) rather
  * than bound: D1 caps a statement at 100 bound parameters. A row takes the FIRST arm it matches, so
@@ -176,21 +219,65 @@ function splitSql(split: string | undefined): string {
  * shared CTE. D1 bills every row a statement reads, temp tables included, and on production (30d,
  * 2026-11-11) those shapes read 970,000 and 6,600,000 rows: the planner re-read `pane_navigated`, by far
  * the biggest event, once per volume kind, or scanned the whole map once per event. This shape reads
- * each event in the window once. `DETAILS.md` § Feature usage.
+ * each wanted event in the window once. `DETAILS.md` § Feature usage.
  */
 export function featureUsageSql(definitions: readonly FeatureUsageDefinition[], bounded = false): string {
-  const arms = definitions.flatMap((def) => def.matches.map((match) => ({ def, match })))
+  const range = `e.occurred_at >= ?1${bounded ? ' AND e.occurred_at < ?2' : ''}`
+  const indexed = propIndexes.flatMap((propIndex) => {
+    const values = indexedValues(definitions, propIndex)
+    return values === null ? [] : [{ propIndex, values }]
+  })
+  const indexedEvents = new Set(indexed.map(({ propIndex }) => propIndex.event))
+  const plainEvents = mappedEvents(definitions).filter((event) => !indexedEvents.has(event))
+
+  const branches = [
+    ...(plainEvents.length === 0
+      ? []
+      : [
+          branchSql(
+            definitions,
+            plainEvents,
+            'analytics_event e',
+            `e.event IN (${plainEvents.map(quoted).join(', ')}) AND ${range}`,
+          ),
+        ]),
+    ...indexed.map(({ propIndex, values }) =>
+      branchSql(
+        definitions,
+        [propIndex.event],
+        `analytics_event e INDEXED BY ${assertSafeToken(propIndex.index)}`,
+        `e.event = ${quoted(propIndex.event)} AND ${jsonPropSql(propIndex.prop)} IN (${values.map(quoted).join(', ')}) AND ${range}`,
+      ),
+    ),
+  ]
+  return branches.join('\nUNION ALL\n')
+}
+
+/**
+ * One branch: the `CASE` arms for its own events over one index range, grouped per (feature, part,
+ * install). Each branch aggregates on its own because a `UNION ALL` under a shared `GROUP BY` runs as a
+ * co-routine whose every row D1 bills a second time. Branches read disjoint events, so a (feature, part,
+ * install) can only repeat across them when one feature maps events from both, and `assembleFeatureUsage`
+ * sums and dedupes those.
+ */
+function branchSql(
+  definitions: readonly FeatureUsageDefinition[],
+  events: readonly string[],
+  from: string,
+  where: string,
+): string {
+  const arms = definitions.flatMap((def) =>
+    def.matches.filter((match) => events.includes(match.event)).map((match) => ({ def, match })),
+  )
   const featureCase = arms.map(({ def, match }) => `WHEN ${matchSql(match)} THEN ${quoted(def.id)}`)
   const partCase = arms.map(({ def, match }) => `WHEN ${matchSql(match)} THEN ${splitSql(def.split)}`)
-  const events = mappedEvents(definitions).map(quoted).join(', ')
-  const end = bounded ? ' AND e.occurred_at < ?2' : ''
   return `SELECT feature, part, anal_id AS installId, COUNT(*) AS events
   FROM (
     SELECT e.anal_id AS anal_id,
            CASE ${featureCase.join('\n                ')} END AS feature,
            CASE ${partCase.join('\n                ')} END AS part
-      FROM analytics_event e
-     WHERE e.event IN (${events}) AND e.occurred_at >= ?1${end}
+      FROM ${from}
+     WHERE ${where}
   )
  WHERE feature IS NOT NULL
  GROUP BY feature, part, anal_id`
@@ -267,7 +354,10 @@ export interface FeatureUsageResponse {
   features: FeatureUsage[]
 }
 
-/** One (feature, part, install) group from `featureUsageSql`. `part` is NULL for an unsplit feature. */
+/**
+ * One (feature, part, install) group from a `featureUsageSql` branch; the same triple can come once per
+ * branch. `part` is NULL for an unsplit feature.
+ */
 export interface UsageRow {
   feature: string
   part: string | null
