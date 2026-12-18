@@ -29,7 +29,7 @@
       "id": "archives",
       "name": "Archives",
       "status": "stable",
-      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, plus .app, .xlsx, .docx, .pptx, e-book, iOS app, and Python wheel files."
+      "note": "Browse, create, edit, and extract zip, tar, and 7z archives like folders, including password-protected ones. Also open RAR (alpha), LZH, .cab, and comic book archives, single .gz, .xz, and .zst files, plus .app, .xlsx, .docx, .pptx, e-book, iOS app, and Python wheel files, self-extracting RAR installers, and archives inside archives up to four levels deep."
     },
     {
       "id": "operation-log",
@@ -41,7 +41,7 @@
       "id": "multi-rename",
       "name": "Multi-rename tool",
       "status": "stable",
-      "note": "Rename a whole selection at once, Total Commander style: name and extension masks, search and replace, case changes, counters, and photo and music details like capture dates and track numbers, with a live preview of every row before anything changes. One Undo reverses the whole batch.",
+      "note": "Rename a whole selection at once, Total Commander style: name and extension masks, search and replace, case changes, counters, and photo and music details like capture dates (camera RAW, AVIF, and JPEG XL too) and track numbers, with a live preview of every row before anything changes. One Undo reverses the whole batch.",
       "issueUrl": "https://github.com/getcmdr/cmdr/issues/372"
     },
     {
@@ -158,7 +158,7 @@
       "id": "file-viewer",
       "name": "File viewer",
       "status": "stable",
-      "note": "Opens even 10+ GB files instantly in Text, Binary, Hex, and Media modes, shows Markdown formatted with working links, and has search, word wrap, and support for single lines of any length. Images and PDFs render on servers and phones too."
+      "note": "Opens even 10+ GB files instantly in Text, Binary, Hex, and Media modes, shows Markdown formatted with working links, and has text and byte search, word wrap, and support for single lines of any length. Images and PDFs render on servers and phones too."
     },
     {
       "id": "tabs",
@@ -211,7 +211,7 @@
     {
       "id": "ai-tell-me",
       "name": "Tell me about this",
-      "status": "alpha",
+      "status": "beta",
       "note": "A card for any file or folder: where it came from, what it really is, what owns it, and what removing it means. With AI on, a short AI take sits beside the facts.",
       "issueUrl": "https://github.com/getcmdr/cmdr/issues/1104"
     },

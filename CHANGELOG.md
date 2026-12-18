@@ -5,6 +5,116 @@ This file holds all notable changes to Cmdr over time.
 The format is based on [keep a changelog](https://keepachangelog.com/en/1.1.0/), and we use
 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
 
+## [0.65.0] - 2026-12-18
+
+Three main things now (and a _lot_ of smaller things):
+
+1. **F-keys work!** Do you prefer to use your top row of keys to set the brightness, volume, etc.? Well, then you had to
+   press Fn+F2, Fn+F3, etc. to rename, view, etc. Now you can go to Settings > Keyboard shortcuts, and flip a toggle
+   once and never press Fn again! The tradeoff is of course that you DO need to press Fn+F2 for brightness, etc. while
+   Cmdr is in focus. (This needed a bit hacky solution, please report in `Help > Send feedback...` if it doesn't work
+   well for you!)
+2. **Change attributes** (`⌃A`): set permissions for local files, SFTP, and NFS. Set macOS's Locked and Hidden, and
+   Windows attributes on SMB shares. Every change is undoable.
+3. **Archives inside archives**: `backup.zip/logs.tar.gz/` now opens like any folder, up to four levels deep. Old
+   self-extracting RAR `.exe` installers open as an archive too.
+
+Plus ~30 fixes, speed-ups for huge selections, and other improvements. Details below. Enjoy, and happy holidays!
+
+### Added
+
+- Add Change attributes (⌃A): set permissions (also on SFTP and NFS), macOS Locked and Hidden, or an SMB share's
+  Read-only, Hidden, System, and Archive, optionally for what's inside, never through a link or onto another drive, and
+  undoable from History (19f214ad0, d3b617d95, 4f77c534d, 6b6f21635, dd86ae80b, 04a3820cb, e059d122c, 8d520a2b7,
+  6adaba8d9, e6238cc44, 9608f3069, 1424363c6, 52ad6bb6f)
+- Show an item's permissions in "Tell me about this", where a click opens Change attributes (166389873)
+- Let Ask Cmdr open Change attributes prefilled, for you to confirm (307799b5f, 9877b521f)
+- Browse archives inside archives, up to four levels deep (bf9ae1c74, 72b4681a0, cc211288d, 0b4798b30)
+- Open self-extracting RAR `.exe` installers like any RAR, with Enter (0eed1ece6, ed9bdc66d, 14412fe3c, f42cbb599,
+  1fd8af340)
+- Search the viewer's Hex and Binary views by bytes, like `50 4B 03 04`, even in multi-GB files (5da5642ff, 84f3d288d)
+- Add Search and Tail buttons, with their shortcuts, to the viewer's toolbar (0740ee8b5, 330838829, c0ca1cf74,
+  d8ec84e7c)
+- Add "Open with" for folders and mixed selections, led by the apps you picked before, which Settings lists (0495fc1dd,
+  af3296437, 1498c7e79, 3aa868fc0, fc6c03b69, dc2e005f6, 836a2c3b8)
+- Make F-keys work on Macs whose top row sends brightness and volume, switched only while Cmdr is in front (a87d148f3,
+  4fc3c2650)
+- Open a folder in a new tab from its right-click menu, or in the background with a middle click (e86389017)
+- Add a setting to skip the "done" toast after a clean copy, move, or delete (78feb25fa)
+- Mark archives and document packages with a small badge, since Cmdr opens them as folders (adaeaf107)
+- Show a bar and the time left while counting files, when the total is known (58a76ecbe, 6709de205, 562d3e440)
+- Read Multi-Rename photo fields from Canon CR3, Fuji RAF, AVIF, JPEG XL, and 13 more RAW formats (c396d9f19, d9dadddea,
+  b4b69d0cb, b237c5055)
+- Open Ask Cmdr with F10, and AI suggestions with ⇧F10 (a25045488)
+- Copy any Ask Cmdr prompt or reply as Markdown (78945115d)
+- Move through AI suggestion files with a cursor: Enter shows the file in a pane, F3, F4, and ⇧⏎ view, edit, and open it
+  (69d126651)
+- Reject an AI suggestion with a reason, which Ask Cmdr remembers (6f2a744e5)
+- Let Ask Cmdr prove duplicates byte for byte before calling a file a copy (e6a637038, 3be64b815, 2e2ba2ca8)
+- Let Ask Cmdr look inside a few photos even with image indexing off (d597fb092)
+- Let Ask Cmdr date every photo in a zip in one go, and read loose RAW, AVIF, and JPEG XL photos (f04e5b209, 07401aebc,
+  22871cfe6, c5762fdff)
+
+### Changed
+
+- Make huge selections fast: ⌘A, copy, move, delete, and the conflict check on 200,000 files start in moments, and
+  Cancel lands at once (4e8ac21c7, 589889d8a, 372aefb51, 3311fe8aa, 938656026, 987160a95, b62883156, ae808b002,
+  0cf3a7bc5, 28ec0d371, 880a0fd78, 3cd4a7192, 575c7597c)
+- Add files to a big zip by writing only the new part, and on a NAS, upload only that part (5ca4a9037, 0b18ed02c)
+- Open files inside a zip on a NAS about 3.4x faster (e15d2a6fd)
+- Step through a zip in Quick Look as fast as through a folder, and reopen recent archive or phone files at once in
+  Quick Look and F3 (9f28bf91f, 1d03a2c4f, 5b18cc677)
+- Make Ask Cmdr's cleanups thorough: it reads files to tell what they are, covers every item in one turn, and remembers
+  where things live (9f022f760, b843ee66d, 2dd106a68, 8a33ded04)
+- Find HEIF, TIFF, AVIF, JPEG XL, and camera RAW files with ⌘F's "photos" type (550b031c1)
+- Fill the "only in the cloud" badge light blue, so it stands out (715345ea0, a2420edd7, ec63c5c96)
+- Draw a disabled default button grey in dark mode, like macOS does (72002aa70)
+- Say how to fix it when F5 or F6 gives up on a folder whose list never got ready (6eac67a30)
+- Ship only your OS's copy of each text, making the app's frontend 2.1 MB smaller (4046eaf9b)
+
+### Fixed
+
+- Fix copies to another drive or a share cutting every resource fork over 4 KB to its first 4,096 bytes (4ac69e9fc)
+- Fix backing out of the delete dialog mid-confirm still running the delete, and Cancel being stuck in setup dialogs
+  (7c4de1286)
+- Fix an Enter pressed right after F5 or F6 opening the selected files (23a6081fe)
+- Fix a share mounted in Finder as a user getting a guest session that refused every write (0da2e6496)
+- Fix rename, New folder, and New file failing when a share drops mid-call: they now wait, and you can cancel
+  (f72f8bb90, 596bc34cb)
+- Fix an operation waiting out an SMB outage for 15 minutes after macOS mounted the share back (329d28cd2)
+- Fix OneDrive files Cmdr didn't create refusing to go to the trash, with "Ask Finder to delete" as a last resort
+  (53b15dc6f, 808045fa3, 7577c4909)
+- Fix a cloud-only zip reading as damaged on first open: it opens once downloaded, and Go back works meanwhile
+  (35a3e3ba9, 646d505b8)
+- Fix F3 on a cloud-only file timing out: it now waits and says what's downloading, as the pane does (7be4a8910,
+  fd8e0bc3b, 51ac4b8e0, d9dad8a22)
+- Fix a personal and a work OneDrive, or two Google accounts, sharing one row in the volume switcher (8ab60976f)
+- Fix a drag into a zip on the same disk moving the original instead of copying it (aeeb4dd97)
+- Fix a drag out of an archive opening the Move dialog though it said Copy (2fb648213)
+- Fix History's Roll back skipping trashed items on Linux (34ec99bde)
+- Fix "Delete all Cmdr data" leaving the Finder extension's folders behind (9908b6832)
+- Fix Ask Cmdr crashing Cmdr when it rescanned a drive or turned on its indexing (ba8ac5bac)
+- Fix an Ask Cmdr proposal writing through a broken link onto another drive than its review card named (9a4097176)
+- Fix Ask Cmdr's first memory edit getting refused (8373d2f87)
+- Fix ⌘W closing the tab instead of the Ask Cmdr panel while the panel has focus (990195342)
+- Fix the Reload button on a crashed window doing nothing (24ed8676b)
+- Fix picking an action from the "More" menu in "Tell me about this" crashing the card (0ec5edf88)
+- Fix muted sizes and dates falling below AA contrast on the cursor row and on tinted panes (7a1e2ba40)
+- Fix names that aren't valid UTF-8 not opening in NFS links, git repos, and restic backups (decf859d0)
+- Fix the viewer's arrow keys not scrolling after Escape closed the find bar (d7d4b066e)
+- Fix the "Downloading 3 items…" drag-out toast showing in English only (530d3ecc6)
+- Fix clicking the chosen option of a toggle group making it look unselected (0cada91fb)
+- Fix settings not saving when their file is a link to a missing file (d9355a69a)
+
+### Non-app
+
+- Teach the write-engine fuzzer to change attributes and undo them among copies, moves, and deletes (438717dc5,
+  efa68c3f6)
+- Update to Tauri 2.13.1, fixing a focused-window deadlock and tray-icon drop crashes (1d15e48af)
+- Retry a nightly CI run GitHub gave no macOS runner, falling back to the M1 (cc172a37c, 911733455)
+- Make `pnpm land` collect every CI failure before relaunching (cfcc842b5)
+- Fix the license email promising perpetual buyers "no renewal", and let replies reach support (11805e64b, 389ec513a)
+
 ## [0.64.0] - 2026-12-10
 
 ~15 fixes and a few improvements, including these three really cool things:

@@ -420,7 +420,7 @@ const toc = [
             Full Disk Access and grant only those. It leaves out local network access, which isn't a privacy profile
             setting (macOS 27 can suggest it through the declarative app settings configuration), Photos and Music,
             which Cmdr only uses for icons and thumbnails, and Automation of Finder, which each user approves the first
-            time they use Get info.
+            time Cmdr asks Finder for something (Get info, or a trash a cloud drive refused).
         </li>
         <li>
             <strong>On macOS 27</strong>, Apple marks privacy profiles as deprecated, and they still apply. Full Disk
@@ -571,7 +571,8 @@ const toc = [
             backs it up.
         </li>
         <li>
-            A log of every copy, move, rename, and delete, with paths (up to 3 GB by default). Turning it off in
+            A log of every copy, move, rename, delete, and permission or attribute change, with paths (up to 3 GB by
+            default). Turning it off in
             Settings stops logging new operations, and they can't be undone then.
         </li>
         <li>
@@ -601,7 +602,8 @@ const toc = [
         </li>
         <li>
             Server addresses and usernames for saved network connections, Synchronize folders presets (each a pair of
-            folder paths), which app opens each file type, and settings, including custom themes.
+            folder paths), which app opens each file type, up to five apps the user picked in "Open with" (Settings ›
+            Behavior › Opening files lists them), and settings, including custom themes.
         </li>
         <li>
             Logs with full paths, up to 200 MB by default. Paths are cleaned only when a report is sent, not in the
@@ -753,8 +755,10 @@ const toc = [
         <li><strong>Local network</strong>: to connect to SMB file servers directly and find them on the network.</li>
         <li><strong>Music and Photos</strong>: to read file metadata for icons and thumbnails. Cmdr doesn't read the libraries.</li>
         <li>
-            <strong>Automation of Finder</strong>: to open Finder's Get Info window for a file, the first time someone
-            uses Get info. Cmdr asks Finder for nothing else, and it needs no entitlement for this.
+            <strong>Automation of Finder</strong>: for two things only. One is opening Finder's Get Info window for a
+            file. The other is moving a file to the Trash when a cloud drive like OneDrive refuses Cmdr, and only after
+            the user clicks "Ask Finder to delete" or turns on its setting in Settings › Advanced. macOS asks the first
+            time. Cmdr needs no entitlement for this.
         </li>
     </ul>
     <p>Other things Cmdr does on the system that a reviewer might notice:</p>
@@ -799,6 +803,14 @@ const toc = [
             apps show files in Cmdr".
         </li>
         <li>
+            If the user turns on Settings › Keyboard shortcuts › "Use F1, F2, and the rest as F-keys in Cmdr" (off by
+            default; Cmdr offers it once), Cmdr switches the keyboard's top row to standard F-keys while Cmdr is the
+            active app and switches it back when the user moves to another app or Cmdr quits. It changes the live
+            keyboard mode only, never the System Settings preference, and needs no administrator rights or
+            Accessibility access. A small helper process (Cmdr's own signed binary) runs alongside to put the mode
+            back if Cmdr crashes, and the next launch checks again.
+        </li>
+        <li>
             Cmdr's <code>Info.plist</code> sets one environment variable, <code>MallocLargeCache=0</code>, which turns
             off a macOS memory cache to keep Cmdr's memory use down.
         </li>
@@ -841,7 +853,9 @@ const toc = [
             the names of drives, network shares, and favorites, and the assistant's own notes. When the user's question
             needs it, also parts of text files, text from PDF pages, archive listings, photo metadata (which can include
             GPS location), and text read from images. It can look up what a file or folder is, which sends the same
-            facts as "Tell me about this" (below), without the look inside the file. It can also read Cmdr's own state, its settings with anything
+            facts as "Tell me about this" (below), without the look inside the file. To tell whether a file already exists elsewhere, it can compare it byte
+            for byte with same-size files on the user's indexed drives; Cmdr reads both on the Mac and sends only which
+            ones match, never their bytes. It can also read Cmdr's own state, its settings with anything
             that looks like a secret masked, and its recent logs with identifying details replaced. When Ask Cmdr is
             on, it also looks at folders that changed recently on its own and suggests what to do, sending the same
             kinds of data; turn that off in Settings › AI. In a chat the user started, the assistant can work the app,
@@ -875,7 +889,9 @@ const toc = [
     <p>
         Image search is off by default. When it's on, text recognition and image tags use Apple's built-in Vision
         framework, and searching images by description uses a model Cmdr downloads once and runs through Apple's Core
-        ML. All of it runs on the Mac, and no image or text from it leaves the Mac. IT can turn AI off, allow only
+        ML. With image search off, Ask Cmdr can still have Vision read up to 20 pictures it asks about, on the Mac,
+        and Cmdr keeps nothing from that. All of it runs on the Mac, and no image leaves it; with cloud AI, the text
+        and tags Ask Cmdr asks about go to the provider, as listed above. IT can turn AI off, allow only
         on-device AI, or limit which hosts cloud AI may reach (<a href="#mdm">central management</a>). The optional MCP
         server, off by default, lets AI tools the user installs work Cmdr much as Ask Cmdr does, with two limits: they
         can't read inside files, and they can't write the assistant's notes. Copies, moves, deletes, and anything else
@@ -1065,7 +1081,7 @@ const toc = [
         </li>
         <li>
             <strong>What it's for</strong>: browsing, searching, previewing, and managing files from the keyboard.
-            That's copying, moving, renaming, deleting, comparing, syncing, and organizing files and folders on the Mac's own
+            That's copying, moving, renaming, deleting, comparing, syncing, changing permissions, and organizing files and folders on the Mac's own
             drives, and on servers, phones, and archives the user connects. It's for individuals and businesses, and it
             runs as the logged-in macOS user. It isn't made to serve files to other machines or to be built into
             another product. Its main security properties are in the <a href="#summary">summary</a> and under
@@ -1095,8 +1111,8 @@ const toc = [
                 </li>
                 <li>
                     <strong>Turning on cloud AI</strong>: filenames and parts of the files the user asks about (or
-                    opens "Tell me about this" on) go to the AI provider. Text inside a file can try to steer the assistant. It still can't copy, move, delete, or
-                    rename anything without the user's confirmation; on its own it can only create an empty folder or
+                    opens "Tell me about this" on) go to the AI provider. Text inside a file can try to steer the assistant. It still can't copy, move, delete,
+                    rename, or change the permissions of anything without the user's confirmation; on its own it can only create an empty folder or
                     file and change Finder tags, and a tag change can be undone.
                 </li>
                 <li>

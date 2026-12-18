@@ -294,14 +294,14 @@ const toc = [
             versions.
         </li>
         <li>
-            <strong>Every night, on GitHub</strong>: the full check run on the main branch, so two changes that each
+            <strong>Every night, on GitHub</strong> (the macOS checks fall back to our own Mac when GitHub has none free): the full check run on the main branch, so two changes that each
             passed alone but break together get caught within a day. Also <code>govulncheck</code> for the Go build scripts, an
             unused-dependency scan, and live tests against five AI providers' real APIs. Also fuzzing: random-input
             testing, 20 minutes each, of the parsers that read data from outside (Android phones, WebDAV, S3, and NFS
             server responses, archives, PDFs, image headers, and macOS's record of where a downloaded file came from), where each target checks real properties such as
             round trips, and 30 minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which runs
-            the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the release build and a bundle
-            size limit run on this schedule too, and before every release tag.
+            the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the release build run on this
+            schedule too, and before every release tag.
         </li>
         <li>
             <strong>Every release, on GitHub (macOS)</strong>: a check that the built app uses no macOS framework or
@@ -311,8 +311,9 @@ const toc = [
         <li><strong>On demand</strong>: a 30-minute stress test of repeated copies from an SMB server.</li>
     </ul>
     <p>
-        A release waits for GitHub's checks: a full, green run of every check on the exact commit being released,
-        version bump included (the Windows checks only once Windows ships), plus a green CodeQL scan and no open high or critical CodeQL finding. The app builds
+        A release waits for GitHub's checks: a full, green run of the checks on the exact commit being released,
+        version bump included. It skips the Windows checks until Windows ships, and two macOS jobs that the release
+        build or a Linux check already covers (the Finder extension build and a module-cycle check). It also needs a green CodeQL scan and no open high or critical CodeQL finding. The app builds
         while those checks run, but nothing ships until they're green: the maintainer's signing step refuses without
         them, and the release workflow checks them again before it publishes anything. The only override is a
         repository setting that names one exact release tag, which only the maintainer can set.

@@ -844,6 +844,18 @@ export const roadmapSections: RoadmapSection[] = [
             description: 'Custom colors and fonts and three pre-defined themes.',
             done: true,
           },
+          {
+            date: '(Dec 14)',
+            title: 'Archives in archives',
+            description: 'Browse a zip inside a tar inside a 7z, up to four levels deep.',
+            done: true,
+          },
+          {
+            date: '(Dec 17)',
+            title: 'Change attributes',
+            description: 'Perms, macOS flags, and DOS attrs, even on SMB/NFS/SFTP, undoable.',
+            done: true,
+          },
         ],
       },
     ],

@@ -18,7 +18,7 @@
  */
 
 /** The release and date the page's claims were checked against. */
-export const verifiedAgainst = { version: '0.64.0', date: '2026-12-10' }
+export const verifiedAgainst = { version: '0.65.0', date: '2026-12-18' }
 
 export interface NetworkConnection {
   id: string
