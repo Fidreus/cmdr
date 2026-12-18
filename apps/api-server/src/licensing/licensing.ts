@@ -19,6 +19,7 @@ import {
   getSubscriptionStatus,
   getLicenseTypeFromPriceId,
   getCustomerDetails,
+  getTransactionBusinessName,
   PaddleApiError,
   type ValidationResponse,
   type PriceIdMapping,
@@ -29,7 +30,7 @@ import {
   claimIssuance,
   classifyIssuance,
   classifyManualLicense,
-  isPaddleLicenseRevoked,
+  loadPaddleLicenseFacts,
   loadIssuance,
   loadManualLicense,
   markIssuanceDelivered,
@@ -243,11 +244,11 @@ async function handleValidation(
 
   // A refund leaves the transaction `completed` in Paddle, so only our ledger knows about it. The
   // ledger can take a Paddle license away, never grant one: anything else still comes from Paddle.
-  const revocation = await readPaddleRevocation(baseTransactionId, env.TELEMETRY_DB)
-  if (revocation === 'revoked') return { response: { body: invalidResponse(), status: 200 }, trackingPromise: null }
-  if (revocation === 'unreadable') {
+  const ledger = await readPaddleLedger(baseTransactionId, env.TELEMETRY_DB)
+  if (ledger === 'unreadable') {
     return { response: { body: { error: 'upstream_error' }, status: 502 }, trackingPromise: null }
   }
+  if (ledger.revoked) return { response: { body: invalidResponse(), status: 200 }, trackingPromise: null }
 
   const paddleConfig = getPaddleConfig(env)
   if (!paddleConfig) {
@@ -261,15 +262,7 @@ async function handleValidation(
   }
 
   const { result } = fetchResult
-  const hasExpiration = result.expiresAt !== null
-  const licenseType: LicenseType = hasExpiration ? 'commercial_subscription' : 'commercial_perpetual'
-
-  const body: ValidationResponse = {
-    status: result.status === 'canceled' ? 'expired' : result.status,
-    type: licenseType,
-    organizationName: result.customData?.organizationName ?? null,
-    expiresAt: result.expiresAt,
-  }
+  const body = paddleValidationBody(result, ledger.organizationName)
 
   // Device tracking: runs after the response is sent via waitUntil, never affects latency
   const validDeviceId = isValidDeviceId(deviceId)
@@ -290,16 +283,34 @@ async function handleValidation(
 }
 
 /**
- * Whether the purchase was refunded. `unreadable` (the ledger read threw) answers 502
- * `upstream_error`, the same as a Paddle outage, so the app keeps its cached status rather than
- * reading a D1 blip as anything.
+ * The answer for a live Paddle purchase. Status, type, and expiry come from Paddle; the name is the
+ * one signed into the key, from our ledger, so the app shows the same name before and after its
+ * first check-in. A row fulfilled before the ledger kept the name falls back to Paddle's
+ * `custom_data`, truncated like fulfillment truncated it: that's exactly what those keys carry.
  */
-async function readPaddleRevocation(
+function paddleValidationBody(
+  result: NonNullable<Awaited<ReturnType<typeof getSubscriptionStatus>>>,
+  signedOrganizationName: string | null,
+): ValidationResponse {
+  return {
+    status: result.status === 'canceled' ? 'expired' : result.status,
+    type: result.expiresAt !== null ? 'commercial_subscription' : 'commercial_perpetual',
+    organizationName: signedOrganizationName ?? truncateOrgName(result.customData?.organizationName) ?? null,
+    expiresAt: result.expiresAt,
+  }
+}
+
+/**
+ * Whether the purchase was refunded, and the name signed into its keys. `unreadable` (the ledger
+ * read threw) answers 502 `upstream_error`, the same as a Paddle outage, so the app keeps its cached
+ * status rather than reading a D1 blip as anything.
+ */
+async function readPaddleLedger(
   baseTransactionId: string,
   db: D1Database,
-): Promise<'revoked' | 'not_revoked' | 'unreadable'> {
+): Promise<{ revoked: boolean; organizationName: string | null } | 'unreadable'> {
   try {
-    return (await isPaddleLicenseRevoked(db, baseTransactionId)) ? 'revoked' : 'not_revoked'
+    return await loadPaddleLicenseFacts(db, baseTransactionId)
   } catch (error) {
     console.error('Ledger read failed during validation:', error instanceof Error ? error.message : String(error))
     return 'unreadable'
@@ -449,10 +460,10 @@ function isSubscriptionFollowUp(origin: string | undefined): boolean {
   return origin !== undefined && subscriptionFollowUpOrigins.has(origin)
 }
 
-/** Process a completed Paddle transaction: claim it, mint licenses if needed, email them. */
 /** Work that runs after the response is sent (`waitUntil`), so nobody waits on it. */
 type Background = (work: Promise<void>) => Promise<void>
 
+/** Process a completed Paddle transaction: claim it, mint licenses if needed, email them. */
 async function processCompletedTransaction(
   payload: PaddleWebhookPayload,
   env: Bindings,
@@ -495,19 +506,25 @@ async function processCompletedTransaction(
     (purchaseData.priceId ? getLicenseTypeFromPriceId(purchaseData.priceId, priceIds) : null) ??
     'commercial_subscription'
 
-  // Get organization name: prefer customer's business name, fall back to custom_data
-  const organizationName = customer.businessName ?? purchaseData.organizationName
+  const resolvedName = await resolveOrganizationName(purchaseData, paddleConfig)
+  if (!resolvedName.ok) {
+    return Response.json({ error: 'Failed to fetch the business for the transaction' }, { status: 500 })
+  }
+  const organizationName = resolvedName.name
 
   // Mint only when this claim has no codes yet. A redelivery that inherited codes re-sends those,
   // so a lost email costs a duplicate message, never a second set of usable licenses.
   let licenses: EmailedLicense[]
   if (claim.shortCodes.length === 0) {
+    // One moment for every seat's key and the ledger row, so the ledger's date is the key's date.
+    const issuedAt = new Date().toISOString()
     licenses = await mintLicenses({
       customerEmail: customer.email,
       transactionId: purchaseData.transactionId,
       quantity: purchaseData.quantity,
       licenseType,
       organizationName,
+      issuedAt,
       privateKey: env.ED25519_PRIVATE_KEY,
       kv: env.LICENSE_CODES,
     })
@@ -517,7 +534,8 @@ async function processCompletedTransaction(
       quantity: purchaseData.quantity,
       licenseType,
       customerEmail: customer.email,
-      now: new Date(),
+      organizationName: organizationName ?? null,
+      issuedAt,
     })
   } else {
     licenses = await readStoredLicenses(env.LICENSE_CODES, claim.shortCodes)
@@ -591,18 +609,42 @@ function retryLater(transactionId: string): Response {
 }
 
 /** Truncate organization name to max allowed length */
-function truncateOrgName(name: string | undefined): string | undefined {
+function truncateOrgName(name: string | null | undefined): string | undefined {
   return typeof name === 'string' ? name.slice(0, maxOrganizationNameLength) : undefined
 }
 
-/** Extract purchase data from webhook payload (customer fetched separately via API) */
-function extractPurchaseData(payload: PaddleWebhookPayload): {
+/**
+ * The organization a purchase's licenses are issued to. The business the buyer entered in Paddle's
+ * checkout wins: it's the name on their invoice, entered beside a VAT id. Without one, the name
+ * typed into our pricing page's modal (`custom_data.organizationName`) stands in.
+ */
+async function resolveOrganizationName(
+  purchaseData: PurchaseData,
+  paddleConfig: { apiKey: string; environment: 'sandbox' | 'live' },
+): Promise<{ ok: true; name: string | undefined } | { ok: false }> {
+  if (!purchaseData.businessId) return { ok: true, name: purchaseData.organizationName }
+  try {
+    const businessName = await getTransactionBusinessName(purchaseData.transactionId, paddleConfig)
+    return { ok: true, name: truncateOrgName(businessName) ?? purchaseData.organizationName }
+  } catch (error) {
+    if (!(error instanceof PaddleApiError)) throw error
+    console.error('Failed to fetch the business for:', purchaseData.transactionId, error.message)
+    return { ok: false }
+  }
+}
+
+interface PurchaseData {
   customerId: string
   transactionId: string
   priceId: string | undefined
   quantity: number
   organizationName: string | undefined
-} | null {
+  /** Paddle `biz_...` when the buyer entered business details at checkout. */
+  businessId: string | undefined
+}
+
+/** Extract purchase data from webhook payload (customer fetched separately via API) */
+function extractPurchaseData(payload: PaddleWebhookPayload): PurchaseData | null {
   const customerId = payload.data?.customer_id
   const transactionId = payload.data?.id
 
@@ -614,7 +656,13 @@ function extractPurchaseData(payload: PaddleWebhookPayload): {
     priceId: payload.data?.items?.[0]?.price?.id,
     quantity: payload.data?.items?.[0]?.quantity ?? 1,
     organizationName: truncateOrgName(payload.data?.custom_data?.organizationName),
+    businessId: businessIdOf(payload),
   }
+}
+
+function businessIdOf(payload: PaddleWebhookPayload): string | undefined {
+  const businessId = payload.data?.business_id
+  return typeof businessId === 'string' && businessId.length > 0 ? businessId : undefined
 }
 
 /** Generate one signed license per seat and store each under its short code in KV. */
@@ -624,6 +672,8 @@ async function mintLicenses(params: {
   quantity: number
   licenseType: LicenseType
   organizationName: string | undefined
+  /** ISO 8601, signed into every seat; the same value goes on the ledger row. */
+  issuedAt: string
   privateKey: string
   kv: KVNamespace
 }): Promise<EmailedLicense[]> {
@@ -637,7 +687,7 @@ async function mintLicenses(params: {
       email: params.customerEmail,
       // Each license gets a unique transaction ID suffix for quantity > 1
       transactionId: params.quantity > 1 ? `${params.transactionId}-${String(i + 1)}` : params.transactionId,
-      issuedAt: new Date().toISOString(),
+      issuedAt: params.issuedAt,
       type: params.licenseType,
       organizationName: params.organizationName,
       shortCode,

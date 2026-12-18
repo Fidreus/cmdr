@@ -5,6 +5,7 @@ import { isValidShortCode, validationAnswerSignaturePrefix, type LicenseData } f
 import type { LicenseListing } from './admin-licenses'
 import type { ValidationResponse } from './paddle-api'
 import { issuanceStaleAfterMs } from './license-issuance'
+import { maxOrganizationNameLength } from '../types'
 import { createSmtp2GoStub, type WireEmail } from '../email/smtp2go-test-helpers'
 
 /**
@@ -51,7 +52,13 @@ interface HarnessEnv {
 }
 
 /** What Paddle and SMTP2Go answer, per test. `smtp2go.sent` is the license email off the wire. */
-const paddleCustomer = { email: 'buyer@example.com', name: 'Robin', business: { name: 'Acme Inc' } }
+const paddleCustomer = { email: 'buyer@example.com', name: 'Robin' }
+/**
+ * What Paddle holds per transaction beyond the stub's defaults: the name typed into our pricing
+ * page (`custom_data`) and the business entered in Paddle's checkout. A customer never carries a
+ * business; Paddle hangs it off the transaction (`?include=business`).
+ */
+const paddleTransactions = new Map<string, { organizationName?: string; businessName?: string }>()
 const smtp2go = createSmtp2GoStub()
 /** Any host we didn't stub. Asserted empty after every test: the Worker talks to two services. */
 const unexpectedOutbound: string[] = []
@@ -86,8 +93,21 @@ async function stubbedFetch(input: RequestInfo | URL, init?: RequestInit): Promi
   // Every transaction is a completed one-time purchase, which Paddle keeps answering for after a
   // refund: the refund is an adjustment beside the transaction, never a change to it.
   if (url.startsWith('https://api.paddle.com/transactions/')) {
-    const id = url.slice('https://api.paddle.com/transactions/'.length)
-    return Response.json({ data: { id, status: 'completed', customer_id: 'ctm_01hv8x', custom_data: null } })
+    const [id] = url.slice('https://api.paddle.com/transactions/'.length).split('?')
+    const known = paddleTransactions.get(id)
+    const businessName = known?.businessName
+    return Response.json({
+      data: {
+        id,
+        status: 'completed',
+        customer_id: 'ctm_01hv8x',
+        custom_data: known?.organizationName ? { organizationName: known.organizationName } : null,
+        business_id: businessName ? 'biz_01hv8x' : null,
+        ...(businessName && url.includes('include=business')
+          ? { business: { id: 'biz_01hv8x', name: businessName } }
+          : {}),
+      },
+    })
   }
   if (smtp2go.handles(url)) return await smtp2go.answer(url, input, init)
   unexpectedOutbound.push(url)
@@ -132,7 +152,18 @@ interface Delivery {
 }
 
 /** Deliver a signed `transaction.completed`, the way Paddle does on a completed purchase. */
-async function deliver(params: { transactionId: string; quantity?: number }): Promise<Delivery> {
+async function deliver(params: {
+  transactionId: string
+  quantity?: number
+  /** Typed into our pricing page's modal, sent as `custom_data`. */
+  organizationName?: string
+  /** Entered in Paddle checkout's business form. */
+  businessName?: string
+}): Promise<Delivery> {
+  paddleTransactions.set(params.transactionId, {
+    organizationName: params.organizationName,
+    businessName: params.businessName,
+  })
   const body = JSON.stringify({
     event_id: `evt_${params.transactionId}`,
     event_type: 'transaction.completed',
@@ -140,6 +171,8 @@ async function deliver(params: { transactionId: string; quantity?: number }): Pr
       id: params.transactionId,
       customer_id: 'ctm_01hv8x',
       items: [{ price: { id: perpetualPriceId }, quantity: params.quantity ?? 1 }],
+      business_id: params.businessName ? 'biz_01hv8x' : null,
+      custom_data: params.organizationName ? { organizationName: params.organizationName } : null,
     },
   })
   const response = await server.fetch('http://api.getcmdr.com/webhook/paddle', {
@@ -187,6 +220,7 @@ interface LedgerRow {
   quantity: number | null
   license_type: string | null
   customer_email: string | null
+  organization_name: string | null
   claimed_at: string
   issued_at: string | null
   emailed_at: string | null
@@ -195,7 +229,8 @@ interface LedgerRow {
 async function readLedgerRow(transactionId: string): Promise<LedgerRow | null> {
   const env = await server.getWorker<HarnessEnv>().getEnv()
   return await env.TELEMETRY_DB.prepare(
-    `SELECT source, short_codes, quantity, license_type, customer_email, claimed_at, issued_at, emailed_at
+    `SELECT source, short_codes, quantity, license_type, customer_email, organization_name, claimed_at, issued_at,
+            emailed_at
      FROM license_issuance WHERE transaction_id = ?`,
   )
     .bind(transactionId)
@@ -240,7 +275,7 @@ describe('fulfilling a purchase in the Worker runtime', () => {
   it('mints a signed license, records it, and mails it to the buyer', async () => {
     const transactionId = 'txn_runtime_single'
 
-    const delivery = await deliver({ transactionId })
+    const delivery = await deliver({ transactionId, organizationName: 'Acme' })
 
     expect(delivery.status, `Body: ${delivery.text}\nWorker logs:\n${workerLogs()}`).toBe(200)
     expect(delivery.body).toMatchObject({ status: 'ok', email: paddleCustomer.email, quantity: 1 })
@@ -252,7 +287,7 @@ describe('fulfilling a purchase in the Worker runtime', () => {
       email: paddleCustomer.email,
       transactionId,
       type: 'commercial_perpetual',
-      organizationName: paddleCustomer.business.name,
+      organizationName: 'Acme',
       shortCode: codes[0],
     })
 
@@ -263,8 +298,10 @@ describe('fulfilling a purchase in the Worker runtime', () => {
       quantity: 1,
       license_type: 'commercial_perpetual',
       customer_email: paddleCustomer.email,
+      organization_name: 'Acme',
     })
-    expect(row?.issued_at).toBeTruthy()
+    // The ledger's date is the key's date, to the millisecond.
+    expect(row?.issued_at).toBe(payload.issuedAt)
     expect(row?.emailed_at).toBeTruthy()
 
     expect(smtp2go.sent).toHaveLength(1)
@@ -296,6 +333,53 @@ describe('fulfilling a purchase in the Worker runtime', () => {
       `${transactionId}-2`,
       `${transactionId}-3`,
     ])
+  })
+})
+
+/**
+ * The name in the app comes from the key until the first check-in, and from `/validate` after it
+ * (`apps/desktop/src-tauri/src/licensing/app_status.rs`), so the two must be the same name.
+ */
+describe('the organization a purchase is licensed to', () => {
+  it('signs the business entered at Paddle checkout, and validates with that same name', async () => {
+    const transactionId = 'txn_org_business'
+    const [code] = await buy(transactionId, 1, {
+      organizationName: 'typed on the pricing page',
+      businessName: 'Acme Holding GmbH',
+    })
+
+    expect((await verifyStoredLicense(code)).organizationName).toBe('Acme Holding GmbH')
+    expect((await readLedgerRow(transactionId))?.organization_name).toBe('Acme Holding GmbH')
+    expect((await validate(transactionId)).body.organizationName).toBe('Acme Holding GmbH')
+  })
+
+  it('signs and validates the name typed on the pricing page when there is no business', async () => {
+    const transactionId = 'txn_org_typed'
+    const [code] = await buy(transactionId, 1, { organizationName: 'Acme' })
+
+    expect((await verifyStoredLicense(code)).organizationName).toBe('Acme')
+    expect((await validate(transactionId)).body.organizationName).toBe('Acme')
+  })
+
+  it('keeps every seat on the name the purchase was signed with', async () => {
+    const transactionId = 'txn_org_seats'
+    await buy(transactionId, 2, { businessName: 'Acme Holding GmbH' })
+
+    expect((await validate(`${transactionId}-2`)).body.organizationName).toBe('Acme Holding GmbH')
+  })
+
+  it('answers a purchase fulfilled before the ledger kept the name with what its key carries', async () => {
+    const transactionId = 'txn_org_legacy'
+    const typed = 'A'.repeat(maxOrganizationNameLength + 100)
+    await buy(transactionId, 1, { organizationName: typed })
+    // A row from before the ledger recorded the signed name.
+    const env = await server.getWorker<HarnessEnv>().getEnv()
+    await env.TELEMETRY_DB.prepare(`UPDATE license_issuance SET organization_name = NULL WHERE transaction_id = ?`)
+      .bind(transactionId)
+      .run()
+
+    // Those keys carry Paddle's `custom_data` cut to the length cap, so the answer is cut the same way.
+    expect((await validate(transactionId)).body.organizationName).toBe(typed.slice(0, maxOrganizationNameLength))
   })
 })
 
@@ -418,9 +502,13 @@ async function listLicenses(): Promise<LicenseListing> {
 }
 
 /** Buy a perpetual license and return its codes. */
-async function buy(transactionId: string, quantity = 1): Promise<string[]> {
+async function buy(
+  transactionId: string,
+  quantity = 1,
+  names: { organizationName?: string; businessName?: string } = {},
+): Promise<string[]> {
   const before = await storedCodes()
-  const delivery = await deliver({ transactionId, quantity })
+  const delivery = await deliver({ transactionId, quantity, ...names })
   expect(delivery.status, `Body: ${delivery.text}\nWorker logs:\n${workerLogs()}`).toBe(200)
   return (await storedCodes()).filter((code) => !before.includes(code))
 }

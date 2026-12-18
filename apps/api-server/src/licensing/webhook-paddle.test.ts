@@ -45,6 +45,7 @@ interface IssuanceRow {
   quantity: number | null
   license_type: string | null
   customer_email: string | null
+  organization_name?: string | null
   claimed_at: string
   issued_at: string | null
   emailed_at: string | null
@@ -86,10 +87,11 @@ function createIssuanceD1(): D1Database & { rows: Map<string, IssuanceRow> } {
   }
 
   function recordCodes(args: unknown[]): void {
-    const [shortCodes, quantity, licenseType, customerEmail, issuedAt, id] = args as [
+    const [shortCodes, quantity, licenseType, customerEmail, organizationName, issuedAt, id] = args as [
       string,
       number,
       string,
+      string | null,
       string | null,
       string,
       string,
@@ -101,6 +103,7 @@ function createIssuanceD1(): D1Database & { rows: Map<string, IssuanceRow> } {
       quantity,
       license_type: licenseType,
       customer_email: customerEmail,
+      organization_name: organizationName,
       issued_at: issuedAt,
     })
   }
@@ -149,7 +152,7 @@ function createBindings(overrides: Record<string, unknown> = {}) {
 
 type Bindings = ReturnType<typeof createBindings>
 
-function webhookBody(quantity = 1): string {
+function webhookBody(quantity = 1, extra: Record<string, unknown> = {}): string {
   return JSON.stringify({
     event_id: 'evt_01hv8x',
     event_type: 'transaction.completed',
@@ -157,6 +160,7 @@ function webhookBody(quantity = 1): string {
       id: transactionId,
       customer_id: customerId,
       items: [{ price: { id: 'pri_perpetual' }, quantity }],
+      ...extra,
     },
   })
 }
@@ -177,8 +181,8 @@ async function sign(body: string, timestamp = String(Math.floor(Date.now() / 100
   return `ts=${timestamp};h1=${signature}`
 }
 
-async function deliver(bindings: Bindings, quantity = 1): Promise<Response> {
-  const body = webhookBody(quantity)
+async function deliver(bindings: Bindings, quantity = 1, extra: Record<string, unknown> = {}): Promise<Response> {
+  const body = webhookBody(quantity, extra)
   return app.request(
     '/webhook/paddle',
     { method: 'POST', headers: { 'Paddle-Signature': await sign(body) }, body },
@@ -207,10 +211,40 @@ function storedFullKey(bindings: Bindings, code: string): string {
 beforeEach(() => {
   mockSend.mockClear()
   mockSend.mockImplementation(() => Promise.resolve())
-  globalThis.fetch = vi.fn(() =>
-    Promise.resolve(Response.json({ data: { email: 'buyer@example.com', name: 'Robin', business: { name: 'Acme' } } })),
-  )
+  globalThis.fetch = vi.fn(paddleFetch)
 })
+
+/** The business a buyer entered in Paddle's checkout (its VAT form), for `business_id` purchases. */
+const paddleBusinessName = 'Acme Holding GmbH'
+
+/**
+ * Paddle's API as the webhook reaches it: a customer carries no business (Paddle hangs that off
+ * the transaction), and `?include=business` on the transaction returns the one that was invoiced.
+ */
+function paddleFetch(input: RequestInfo | URL): Promise<Response> {
+  const url = input instanceof Request ? input.url : input.toString()
+  if (url.includes('/customers/')) {
+    return Promise.resolve(Response.json({ data: { id: customerId, email: 'buyer@example.com', name: 'Robin' } }))
+  }
+  if (url.includes(`/transactions/${transactionId}?include=business`)) {
+    return Promise.resolve(
+      Response.json({
+        data: {
+          id: transactionId,
+          business_id: 'biz_01hv8x',
+          business: { id: 'biz_01hv8x', name: paddleBusinessName },
+        },
+      }),
+    )
+  }
+  return Promise.resolve(Response.json({ error: `Not stubbed: ${url}` }, { status: 500 }))
+}
+
+/** The `organizationName` signed into the key stored under `code`. */
+function signedOrganization(bindings: Bindings, code: string): unknown {
+  const [payloadBase64] = storedFullKey(bindings, code).split('.')
+  return (JSON.parse(atob(payloadBase64)) as { organizationName?: unknown }).organizationName
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -279,11 +313,11 @@ describe('POST /webhook/paddle idempotency', () => {
     const bindings = createBindings()
     // SMTP2Go reports a failed send in a 200's body. Treating that as success would mark the
     // purchase delivered and stop Paddle retrying, leaving the buyer with nothing.
-    const paddleFetch = globalThis.fetch
+    const paddleStub = globalThis.fetch
     globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
       (input instanceof Request ? input.url : input.toString()).startsWith(SMTP2GO_API_BASE)
         ? Promise.resolve(Response.json({ data: { succeeded: 0, failed: 1, failures: ['Sender not allowed'] } }))
-        : paddleFetch(input, init),
+        : paddleStub(input, init),
     )
     const realSend = email.realSend
     if (!realSend) throw new Error('The real sendEmail was never captured')
@@ -406,5 +440,53 @@ describe('POST /webhook/paddle idempotency', () => {
     expect(res.status).toBe(401)
     expect(bindings.TELEMETRY_DB.rows.size).toBe(0)
     expect(mintedCodes(bindings)).toHaveLength(0)
+  })
+})
+
+describe('POST /webhook/paddle organization name', () => {
+  it('signs the business the buyer entered at Paddle checkout, and records it on the ledger row', async () => {
+    const bindings = createBindings()
+
+    const res = await deliver(bindings, 2, {
+      business_id: 'biz_01hv8x',
+      custom_data: { organizationName: 'typed on the pricing page' },
+    })
+
+    expect(res.status).toBe(200)
+    for (const code of mintedCodes(bindings)) {
+      expect(signedOrganization(bindings, code)).toBe(paddleBusinessName)
+    }
+    expect(bindings.TELEMETRY_DB.rows.get(transactionId)?.organization_name).toBe(paddleBusinessName)
+  })
+
+  it('falls back to the name typed on the pricing page when Paddle has no business for the purchase', async () => {
+    const bindings = createBindings()
+
+    const res = await deliver(bindings, 1, { business_id: null, custom_data: { organizationName: 'Acme' } })
+
+    expect(res.status).toBe(200)
+    expect(signedOrganization(bindings, mintedCodes(bindings)[0])).toBe('Acme')
+    expect(bindings.TELEMETRY_DB.rows.get(transactionId)?.organization_name).toBe('Acme')
+  })
+
+  it('records no name when the buyer gave none, so the key and the ledger agree', async () => {
+    const bindings = createBindings()
+
+    await deliver(bindings)
+
+    expect(signedOrganization(bindings, mintedCodes(bindings)[0])).toBeUndefined()
+    expect(bindings.TELEMETRY_DB.rows.get(transactionId)?.organization_name).toBeNull()
+  })
+
+  it('signs the same moment into every seat that the ledger records as issued_at', async () => {
+    const bindings = createBindings()
+
+    await deliver(bindings, 2)
+
+    const issuedAt = bindings.TELEMETRY_DB.rows.get(transactionId)?.issued_at
+    for (const code of mintedCodes(bindings)) {
+      const [payloadBase64] = storedFullKey(bindings, code).split('.')
+      expect((JSON.parse(atob(payloadBase64)) as { issuedAt: string }).issuedAt).toBe(issuedAt)
+    }
   })
 })

@@ -216,11 +216,13 @@ export interface PriceIdMapping {
   commercialPerpetual?: string
 }
 
-/** Customer details from Paddle API */
+/**
+ * Customer details from Paddle API. A Paddle customer carries no business: the business (name and
+ * VAT id from checkout's business form) hangs off the transaction, `getTransactionBusinessName`.
+ */
 export interface CustomerDetails {
   email: string
   name: string | null
-  businessName: string | null
 }
 
 /**
@@ -258,14 +260,33 @@ function extractCustomerData(json: unknown): CustomerDetails | null {
 
   const name = typeof data.name === 'string' ? data.name : null
 
-  // Extract business name from the business object (when customer adds business details)
-  let businessName: string | null = null
-  if (data.business && typeof data.business === 'object') {
-    const business = data.business as Record<string, unknown>
-    businessName = typeof business.name === 'string' ? business.name : null
-  }
+  return { email, name }
+}
 
-  return { email, name, businessName }
+/**
+ * The name of the business a transaction was invoiced to: what the buyer entered in the business
+ * form of Paddle's checkout, as it stood when it was added to the transaction (Paddle's `include=
+ * business` snapshot). Null when the transaction has no business. Throws `PaddleApiError` when
+ * Paddle is unreachable or answers anything but a 200, including a 404: fulfillment only asks for a
+ * transaction Paddle just told it about, so a miss is something to retry, never "no business".
+ * (Shape per https://developer.paddle.com/api-reference/transactions/get-transaction, checked 2026-12-18.)
+ */
+export async function getTransactionBusinessName(transactionId: string, config: PaddleConfig): Promise<string | null> {
+  const baseUrl = config.environment === 'sandbox' ? 'https://sandbox-api.paddle.com' : 'https://api.paddle.com'
+  let response: Response
+  try {
+    response = await fetch(`${baseUrl}/transactions/${encodeURIComponent(transactionId)}?include=business`, {
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+    })
+  } catch (error) {
+    throw new PaddleApiError(`Paddle API unreachable: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  if (!response.ok) {
+    throw new PaddleApiError(`Paddle API returned HTTP ${String(response.status)} for transaction business`)
+  }
+  const data = unwrapPaddleData(await response.json())
+  if (!data) throw new PaddleApiError('Paddle API answered a transaction without its data')
+  return stringField(data.business, 'name')
 }
 
 /** What the sale notice says about a purchase, read off Paddle's transaction with its customer and address. */
