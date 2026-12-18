@@ -1007,14 +1007,17 @@ retry), and `release-m1` (the M1 attempt). The fallback itself costs one.
 
 ### One-time setup (David)
 
-Not done yet; until all three exist, the M1 step stops with a message naming what's missing, and a hosted re-run
+Until all three exist, the M1 step stops with a message naming what's missing, and a hosted re-run
 (`gh run rerun --failed`) stays the way out.
 
-1. **The environment**: `release-m1` on `getcmdr/cmdr`, required reviewer David, admin bypass off, deployment policy
-   `v*` tags only (like `release`), and no secrets.
-2. **The runner**: a `cmdr-m1-sign` runner on the M1 as a separate user (the `ci_runner` Ansible role in David's infra
-   repo is the model), with the job hook described under § Threat model, full Xcode usable by that user, and runner
-   2.327.0 or newer (the pinned actions are `node24`).
+1. **The environment** (done, verified 2026-12-18): `release-m1` on `getcmdr/cmdr`, required reviewer David, admin
+   bypass off, deployment policy `v*` tags only (like `release`), and no secrets.
+2. **The runner** (done 2026-12-18): `m1-cmdr-sign`, label `cmdr-m1-sign`, as the `cmdr-signer` user, from the
+   `sign_runner` Ansible role in David's infra repo (its m1mbp CLAUDE.md, § "Release signer runner"): the gate and wipe
+   from § Threat model as root-owned job hooks, full Xcode usable by that user, a pinned `gh` and rustup's `cargo` (the
+   Tauri CLI runs `cargo metadata`) on a PATH without Homebrew, and pf keeping it off the LAN. It updates itself
+   (2.327.0 or newer is needed: the pinned actions are `node24`). One runner, so the three sign jobs run one after
+   another, each fetching its toolchains fresh.
 3. **sops**: the entries above that aren't there yet. On 2026-12-18 sops held only `APPLE_API_ISSUER` and
    `APPLE_API_KEY_BASE64`.
 
@@ -1027,8 +1030,9 @@ hand for it, and empty it after).
 ## Keep the Mac awake during the build (self-hosted only)
 
 **Not needed today**: `runs-on` is a GitHub-hosted image, so the build happens on GitHub's hardware, this Mac can sleep,
-and the laptop can close with no effect on the release. Everything below applies only if a self-hosted runner is ever
-set up again.
+and the laptop can close with no effect on the release. Everything below applies only if a self-hosted runner on this
+Mac is ever set up again. The M1's signer runner (§ The M1 fallback for `sign`) needs none of it: that box stays awake
+through its own always-on `disablesleep` guard.
 
 How a self-hosted build looks from the outside: exactly one `Compile (...)` job goes `in_progress` and the other stays
 `queued` (one machine, serialized), at ~5 min each on a warm cache, so the user keeps the laptop open for the whole
