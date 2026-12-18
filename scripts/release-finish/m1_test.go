@@ -73,6 +73,14 @@ type fakeGH struct {
 func (f *fakeGH) run(stdin string, args ...string) (string, error) {
 	f.calls = append(f.calls, ghCall{stdin, args})
 	joined := strings.Join(args, " ")
+	// Every `secret` and `variable` call below names its target third; anything shorter is an
+	// answer-only call.
+	if len(args) < 3 {
+		if f.answer != nil {
+			return f.answer(args)
+		}
+		return "", nil
+	}
 	switch {
 	case strings.HasPrefix(joined, "secret set "):
 		f.secrets = append(f.secrets, args[2])
