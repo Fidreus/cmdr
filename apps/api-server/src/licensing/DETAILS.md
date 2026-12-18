@@ -162,6 +162,9 @@ signs it into every seat, and records it on the row (`organization_name`); `/val
 - **Which name**: the business the buyer entered in Paddle checkout's business form (name plus VAT id, the name on their
   invoice) wins; without one, `custom_data.organizationName` from our pricing page's modal. Truncated to
   `maxOrganizationNameLength` either way.
+- **The modal's company field** (`apps/website/src/pages/pricing.astro`) carries `autocomplete="organization"` and
+  `maxlength` = the cap, and holds checkout back on an email-shaped value: autofill once put an email address there, and
+  it went into the key as the company name.
 - **Where the business lives**: on the TRANSACTION (`business_id`; `GET /transactions/{id}?include=business` returns the
   snapshot that was invoiced), never on the customer: `GET /customers/{id}` has no business field
   (https://developer.paddle.com/api-reference/customers/get-customer, checked 2026-12-18). Gotcha: fulfillment used to

@@ -304,7 +304,7 @@ const faq = [
                 Company details
             </h2>
             <p class="mb-6 text-sm text-text-secondary">
-                Enter your company name as you'd like it to appear on your invoice.
+                Cmdr shows this name as your license holder. If you add a VAT number at checkout, we'll use the business name you enter there instead.
             </p>
 
             <div class="mb-4">
@@ -314,9 +314,17 @@ const faq = [
                 <input
                     type="text"
                     id="org-name-input"
+                    name="organization"
+                    autocomplete="organization"
+                    maxlength="500"
+                    aria-describedby="org-name-hint"
                     placeholder="Example: Acme Inc."
                     class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
+                {/* Autofill can drop an email address here, and the license would carry it as the company name. */}
+                <p id="org-name-hint" class="mt-2 hidden text-sm text-warning" aria-live="polite">
+                    That looks like an email address. Enter your company's name here.
+                </p>
             </div>
 
             <div class="mb-6">
@@ -326,6 +334,8 @@ const faq = [
                 <input
                     type="email"
                     id="org-email-input"
+                    name="email"
+                    autocomplete="email"
                     placeholder="Example: you@acme.com"
                     class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
@@ -380,6 +390,13 @@ const faq = [
                     const modalEmailInput = document.getElementById('org-email-input')
                     const modalClose = document.getElementById('org-modal-close')
                     const modalContinue = document.getElementById('org-modal-continue')
+                    const modalNameHint = document.getElementById('org-name-hint')
+
+                    // An email address in the company field (often autofill's doing) would be signed into
+                    // the license as the company name, so it holds the checkout back until fixed.
+                    function looksLikeEmail(value) {
+                        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+                    }
 
                     // Track which price is being purchased
                     let pendingPriceId = null
@@ -417,9 +434,12 @@ const faq = [
                     }
 
                     function updateContinueButton() {
-                        const hasName = modalNameInput.value.trim().length > 0
+                        const name = modalNameInput.value.trim()
+                        const nameIsEmail = looksLikeEmail(name)
+                        modalNameHint.classList.toggle('hidden', !nameIsEmail)
+                        modalNameInput.setAttribute('aria-invalid', nameIsEmail ? 'true' : 'false')
                         const hasEmail = modalEmailInput.value.trim().length > 0
-                        modalContinue.disabled = !hasName || !hasEmail
+                        modalContinue.disabled = name.length === 0 || nameIsEmail || !hasEmail
                     }
 
                     function hideModal() {
@@ -487,7 +507,7 @@ const faq = [
                     modalContinue.addEventListener('click', function () {
                         const orgName = modalNameInput.value.trim()
                         const email = modalEmailInput.value.trim()
-                        if (!orgName || !email || !pendingPriceId) return
+                        if (!orgName || looksLikeEmail(orgName) || !email || !pendingPriceId) return
 
                         const priceIdToUse = pendingPriceId
                         hideModal()
