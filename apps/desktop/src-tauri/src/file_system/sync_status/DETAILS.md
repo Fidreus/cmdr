@@ -157,8 +157,11 @@ holding, an `OnlineOnly` badge outside a domain would silently disappear, and th
 and shortcut only the `NSURL` read.
 
 **Accepted edge:** a symlink pointing at a file inside a domain, from outside one, reads as not cloud-managed. The walk
-canonicalizes the DIRECTORY (which is what makes iCloud's "Desktop & Documents Folders" work, where `~/Desktop` is a
-link into the domain) but not the leaf, because leaves are files and there are millions of them.
+canonicalizes the DIRECTORY (so a linked route into a domain, like `~/iCloud Drive` or Dropbox's `~/Dropbox`, still
+counts) but not the leaf, because leaves are files and there are millions of them. iCloud's "Desktop & Documents
+Folders" needs no link at all: `~/Desktop` and `~/Documents` stay real folders, each carrying the domain-root marker
+itself, and `com~apple~CloudDocs/Documents` is the link, pointing back at them (verified on macOS 27.2.1 with the
+setting on, `xattr` and `readlink`, 2026-12-18).
 
 **Conservative edge in the backstop:** `~/Library/Mobile Documents` can exist without iCloud Drive being on, and then it
 carries no marker. On a machine with no other provider that reads as "the marker is gone", so the fast path switches

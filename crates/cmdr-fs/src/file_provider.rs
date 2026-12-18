@@ -239,9 +239,14 @@ impl FileProviderDomains {
         if let Some(remembered) = self.remembered(dir, now) {
             return Some(remembered);
         }
-        // Resolve symlinks first: with iCloud's "Desktop & Documents Folders" on,
-        // `~/Desktop` is a link into the iCloud domain, and walking the link's own
-        // ancestors would find nothing and call the whole domain ordinary.
+        // Resolve symlinks first: a link into a domain (Dropbox's `~/Dropbox`, or
+        // `~/iCloud Drive`) would otherwise walk the link's own ancestors, find
+        // nothing, and call the whole domain ordinary. iCloud's "Desktop & Documents
+        // Folders" needs no resolving: `~/Desktop` and `~/Documents` stay real
+        // folders, each marked as a domain root itself, and
+        // `com~apple~CloudDocs/Documents` is the link, pointing back at them
+        // (verified on macOS 27.2.1 with the setting on, `xattr` and `readlink`,
+        // 2026-12-18).
         let real = std::fs::canonicalize(dir).ok()?;
 
         let mut walked = vec![dir.to_path_buf()];
