@@ -19,6 +19,7 @@ import AboutActions from './AboutActions.svelte'
 import AboutVerdict from './AboutVerdict.svelte'
 import AboutAiHint from './AboutAiHint.svelte'
 import { aboutThisFixtures } from '#lib/dialog-gallery/fixtures/about-this.js'
+import { getBadgeStatus } from '#lib/feature-status.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
@@ -94,10 +95,11 @@ describe('AboutThisDialog a11y', () => {
     expect(document.activeElement?.classList.contains('card')).toBe(true)
   })
 
-  it('wears the feature’s ALPHA pill in its title, beside the name', async () => {
+  it('wears the feature’s status pill in its title, beside the name', async () => {
+    // Read from feature-status.json, so a graduation in release prep doesn't need this file.
     const target = await render('downloaded')
     const title = target.querySelector('#about-this-title')
-    expect(title?.querySelector('.feature-status-badge')?.textContent).toBe('alpha')
+    expect(title?.querySelector('.feature-status-badge')?.textContent).toBe(getBadgeStatus('ai-tell-me'))
   })
 
   it('announces the headline once, when the facts settle, and never per fact', async () => {
