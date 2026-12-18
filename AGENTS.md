@@ -195,9 +195,9 @@ inventory). Desktop-specific test, MCP, and E2E mechanics live in `apps/desktop/
 - Step back per milestone: is it solid AND elegant AND documented?
 - An **outside contributor's PR**: land it without asking them for anything, and have GitHub mark it merged.
   `docs/guides/handling-prs.md`.
-- **Landing**: a worktree branch reaches `main` only through `pnpm land`, on green CI (the lead lands in the background;
-  ETA: `pnpm land eta`). Push each green milestone with `pnpm land -no-wait`: a light run (all but macOS and E2E). Green
-  branches land as is; batch the rest (`docs/guides/multi-agent-refactors.md`). `scripts/land/CLAUDE.md`.
+- **Landing**: branches reach `main` only through `pnpm land`, on green CI (ETA: `pnpm land eta`). Push each green
+  milestone with `pnpm land -no-wait` (light: no macOS, no E2E). **One land run at a time**: green branches land as is;
+  batch the rest into one (`docs/guides/multi-agent-refactors.md`). `scripts/land/CLAUDE.md`.
 - Commits: nobody reads PRs, so the message explains the change. Conventional-commits style, leading with impact: the
   title says what the change achieves and why, which feeds our release notes. No title length cap, comprehensive bodies
   fine, no wraps, entities in backticks. Never `Co-Authored-By`.
