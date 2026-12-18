@@ -52,6 +52,11 @@ interface MintRequest {
   organizationName: string | null
   /** ISO 8601, or null for a perpetual license. */
   expiresAt: string | null
+  /**
+   * ISO 8601, never in the future. Normally now; a replacement for a purchase carries the ORIGINAL
+   * purchase date, since "updates for a year after purchase" will read it off the key.
+   */
+  issuedAt: string | null
   note: string
   sendEmail: boolean
 }
@@ -62,6 +67,7 @@ interface MintBody {
   type?: unknown
   organizationName?: unknown
   expiresAt?: unknown
+  issuedAt?: unknown
   note?: unknown
   sendEmail?: unknown
 }
@@ -77,12 +83,13 @@ manualLicenses.post('/admin/generate', async (c) => {
   const transactionId = generateManualTransactionId()
   const shortCode = generateShortCode()
   const now = new Date()
+  const issuedAt = request.issuedAt ?? now.toISOString()
 
   const fullKey = await generateLicenseKey(
     {
       email: request.email,
       transactionId,
-      issuedAt: now.toISOString(),
+      issuedAt,
       type: request.licenseType,
       organizationName: request.organizationName ?? undefined,
       shortCode,
@@ -102,6 +109,7 @@ manualLicenses.post('/admin/generate', async (c) => {
     organizationName: request.organizationName,
     expiresAt: request.expiresAt,
     note: request.note,
+    issuedAt,
     now,
   })
 
@@ -116,6 +124,7 @@ manualLicenses.post('/admin/generate', async (c) => {
     type: request.licenseType,
     organizationName: request.organizationName,
     expiresAt: request.expiresAt,
+    issuedAt,
   }
   console.log('Minted a manual license for', redactEmail(request.email), '-', request.note)
 
@@ -240,6 +249,7 @@ function parseMintRequest(body: MintBody): { ok: true; request: MintRequest } | 
       licenseType,
       organizationName: optional.organizationName,
       expiresAt: optional.expiresAt,
+      issuedAt: optional.issuedAt,
       note: note.trim(),
       sendEmail: body.sendEmail === true,
     },
@@ -248,8 +258,10 @@ function parseMintRequest(body: MintBody): { ok: true; request: MintRequest } | 
 
 function parseOptionalFields(
   body: MintBody,
-): { customerName: string; organizationName: string | null; expiresAt: string | null } | { message: string } {
-  const { customerName, organizationName, expiresAt } = body
+):
+  | { customerName: string; organizationName: string | null; expiresAt: string | null; issuedAt: string | null }
+  | { message: string } {
+  const { customerName, organizationName } = body
 
   if (customerName !== undefined && (typeof customerName !== 'string' || customerName.length > maxCustomerNameLength)) {
     return { message: `Customer name must be a string of at most ${String(maxCustomerNameLength)} characters` }
@@ -261,20 +273,44 @@ function parseOptionalFields(
     return { message: `Organization name must be a string of at most ${String(maxOrganizationNameLength)} characters` }
   }
 
-  let normalizedExpiry: string | null = null
-  if (expiresAt !== undefined && expiresAt !== null) {
-    if (typeof expiresAt !== 'string') return { message: 'Expiry must be an ISO 8601 date string' }
-    const parsedExpiry = Date.parse(expiresAt)
-    if (Number.isNaN(parsedExpiry)) return { message: 'Expiry must be an ISO 8601 date string' }
-    if (parsedExpiry <= Date.now()) return { message: 'Expiry is in the past, so the license would be born expired' }
-    normalizedExpiry = new Date(parsedExpiry).toISOString()
-  }
+  const expiresAt = parseExpiresAt(body.expiresAt)
+  if ('message' in expiresAt) return expiresAt
+  const issuedAt = parseIssuedAt(body.issuedAt)
+  if ('message' in issuedAt) return issuedAt
 
   return {
     customerName: typeof customerName === 'string' && customerName.length > 0 ? customerName : 'there',
     organizationName: typeof organizationName === 'string' ? organizationName : null,
-    expiresAt: normalizedExpiry,
+    expiresAt: expiresAt.value,
+    issuedAt: issuedAt.value,
   }
+}
+
+/**
+ * An optional expiry, refused in the past. It counts against NOW, not against a backdated issue
+ * date: a replacement whose original term already ran out would be born expired.
+ */
+function parseExpiresAt(expiresAt: unknown): { value: string | null } | { message: string } {
+  if (expiresAt === undefined || expiresAt === null) return { value: null }
+  if (typeof expiresAt !== 'string') return { message: 'Expiry must be an ISO 8601 date string' }
+  const parsed = Date.parse(expiresAt)
+  if (Number.isNaN(parsed)) return { message: 'Expiry must be an ISO 8601 date string' }
+  if (parsed <= Date.now()) return { message: 'Expiry is in the past, so the license would be born expired' }
+  return { value: new Date(parsed).toISOString() }
+}
+
+/**
+ * An optional backdated issue date. Refused in the future: a key "issued" next month would push a
+ * purchase-anchored window (like a year of updates) past what was bought. No floor, so a typo'd
+ * year is the caller's to catch: the mint script prints the date back.
+ */
+function parseIssuedAt(issuedAt: unknown): { value: string | null } | { message: string } {
+  if (issuedAt === undefined || issuedAt === null) return { value: null }
+  if (typeof issuedAt !== 'string') return { message: 'Issue date must be an ISO 8601 date string' }
+  const parsed = Date.parse(issuedAt)
+  if (Number.isNaN(parsed)) return { message: 'Issue date must be an ISO 8601 date string' }
+  if (parsed > Date.now()) return { message: 'Issue date is in the future: a license is issued now or earlier' }
+  return { value: new Date(parsed).toISOString() }
 }
 
 /**

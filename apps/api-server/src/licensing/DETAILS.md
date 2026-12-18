@@ -240,6 +240,22 @@ node apps/api-server/scripts/mint-license.js --email test_user_13@example.com --
 a perpetual license. `--dry-run` prints the request. Without `--send` the code is only printed, which is what you want
 when you're pasting it into a reply yourself.
 
+**Backdating (`--issued-at`, the route's `issuedAt`)**: `2026-03-14` (start of that day, UTC) or an exact timestamp. It
+goes into the signed key's `issuedAt` and the row's `issued_at`; `claimed_at` stays the moment we wrote the row, so the
+listing's order and the audit trail stay true. Use it for a replacement, with the ORIGINAL purchase date (Paddle's
+`billed_at`): a purchase-anchored term like "updates for a year" will read the key's `issuedAt`, and a replacement must
+not restart it.
+
+- **Refused in the future**, by the script and by the route. There's no floor, so the script echoes the date back to
+  catch a typo'd year.
+- **Decision: an `--expires` span counts from the issue date** (`scripts/license-dates.js`): "bought 2026-03-14 for a
+  year" ends 2027-03-14, not a year after the reissue. A bare `--expires` date is an end date and ignores the issue
+  date. The route still refuses an expiry already past, so a replacement whose term ran out is refused rather than born
+  expired.
+- **Replacing a purchase's key** (for example, the wrong company name): mint with `--org`, `--issued-at` the purchase's
+  `billed_at`, the purchase's `--expires` shape (none for perpetual), and a note naming the `txn_` it replaces. The
+  original key keeps validating: `/admin/revoke` refuses `txn_` ids (refund it in Paddle to kill it).
+
 - **A note is required**, in the script and in the route. A free license nobody can explain later is worse than no
   record, and this table is the only place that explanation can live.
 - **The type follows the expiry**, exactly as it does for a purchase: dated → `commercial_subscription`, undated →

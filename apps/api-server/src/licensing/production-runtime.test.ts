@@ -127,6 +127,7 @@ interface MintedLicense {
   type: string
   organizationName: string | null
   expiresAt: string | null
+  issuedAt?: string
   emailed: boolean
   error?: string
 }
@@ -296,6 +297,54 @@ describe('minting a license in the Worker runtime', () => {
     })
 
     expect(status).toBe(400)
+  })
+
+  it('backdates a replacement to the original purchase, in the signed key and in the ledger', async () => {
+    const issuedAt = '2026-03-14T09:30:00.000Z'
+
+    const { status, text, minted } = await generate({
+      email: 'replacement@example.com',
+      organizationName: 'Acme',
+      note: 'Replaces a purchase whose key named the wrong company',
+      issuedAt,
+    })
+
+    expect(status, text).toBe(200)
+    expect(minted.issuedAt).toBe(issuedAt)
+    const [payloadBase64] = (minted.fullKey ?? '').split('.')
+    const payload = JSON.parse(new TextDecoder().decode(base64ToBytes(payloadBase64))) as LicenseData
+    expect(payload.issuedAt).toBe(issuedAt)
+    const env = await server.getWorker<HarnessEnv>().getEnv()
+    const row = await env.TELEMETRY_DB.prepare(
+      `SELECT issued_at, claimed_at FROM license_issuance WHERE transaction_id = ?`,
+    )
+      .bind(minted.transactionId)
+      .first<{ issued_at: string; claimed_at: string }>()
+    expect(row?.issued_at).toBe(issuedAt)
+    // The claim is when WE wrote it: the listing orders by it, and it's the audit trail.
+    expect(Date.parse(row?.claimed_at ?? '')).toBeGreaterThan(Date.parse(issuedAt))
+    expect((await validate(minted.transactionId)).body.status).toBe('active')
+  })
+
+  it('signs the minting moment when no issue date is given', async () => {
+    const before = Date.now()
+
+    const { minted } = await generate({ email: 'now@example.com', note: 'no backdating' })
+
+    const [payloadBase64] = (minted.fullKey ?? '').split('.')
+    const payload = JSON.parse(new TextDecoder().decode(base64ToBytes(payloadBase64))) as LicenseData
+    expect(Date.parse(payload.issuedAt)).toBeGreaterThanOrEqual(before)
+    expect(minted.issuedAt).toBe(payload.issuedAt)
+  })
+
+  it('refuses an issue date in the future, or one it cannot read', async () => {
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+
+    expect((await generate({ email: 'future@example.com', note: 'future', issuedAt: future })).status).toBe(400)
+    expect((await generate({ email: 'garbled@example.com', note: 'garbled', issuedAt: 'last March' })).status).toBe(400)
+    expect((await generate({ email: 'wrong-type@example.com', note: 'number', issuedAt: 1773480600000 })).status).toBe(
+      400,
+    )
   })
 
   it('keeps the license when delivery falls over, and hands the code back', async () => {

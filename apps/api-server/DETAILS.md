@@ -109,7 +109,8 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 - **`scripts/generate-keys.js`**: Ed25519 key pair generation (run once at setup).
 - **`scripts/setup-cf-infra.sh`**: Cloudflare KV namespace provisioning + the R2 lifecycle rule.
 - **`scripts/mint-license.js`** / **`scripts/revoke-license.js`**: hand out a license, or take one back. They share
-  `scripts/admin-api.js` (token + request). Runbook: `src/licensing/DETAILS.md` § Manual licenses.
+  `scripts/admin-api.js` (token + request) and `scripts/license-dates.js` (the mint's `--issued-at` / `--expires`,
+  unit-tested by the node project). Runbook: `src/licensing/DETAILS.md` § Manual licenses.
 
 ## Routes
 

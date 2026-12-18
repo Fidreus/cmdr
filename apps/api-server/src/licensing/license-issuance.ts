@@ -355,6 +355,9 @@ export async function recordManualLicense(
     organizationName: string | null
     expiresAt: string | null
     note: string
+    /** ISO 8601, the `issuedAt` signed into the key: now, or a replaced purchase's date. */
+    issuedAt: string
+    /** When we wrote the row (`claimed_at`), whatever the key's issue date. */
     now: Date
   },
 ): Promise<void> {
@@ -374,7 +377,7 @@ export async function recordManualLicense(
       params.expiresAt,
       params.note,
       params.now.toISOString(),
-      params.now.toISOString(),
+      params.issuedAt,
     )
     .run()
 }
