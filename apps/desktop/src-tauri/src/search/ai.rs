@@ -26,13 +26,6 @@ pub(crate) fn translate_display(parsed: &ParsedLlmResponse, query: &SearchQuery)
     translate::build_translate_display(parsed, query, &SystemZone)
 }
 
-/// The instant an ISO date (YYYY-MM-DD) starts on this machine's calendar. The MCP
-/// `search` tool reads its date arguments through it, so an agent's
-/// `modifiedAfter: "2025-01-01"` means the user's day, as the dialog's does.
-pub fn iso_date_to_timestamp(date_str: &str) -> Result<u64, String> {
-    translate::iso_date_to_timestamp(date_str, &SystemZone)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

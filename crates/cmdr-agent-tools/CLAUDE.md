@@ -7,10 +7,10 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 ## Module map
 
 - **host/**: `Host` (plain values as fields; one seam trait per file: `volume_facts.rs`, `disk_access.rs`,
-  `log_reads.rs`, `settled_ops.rs`, `about.rs`) and `HostBuilder`.
+  `log_reads.rs`, `settled_ops.rs`, `about.rs`, `live_search.rs`) and `HostBuilder`.
 - **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
-- **read/**: path-addressed reads (`about_item`; `list_dir` and `search` join). **ctx.rs**: `CallCtx`, `WriteIntent`,
+- **read/**: path-addressed reads (`about_item`, `search`; `list_dir` joins). **ctx.rs**: `CallCtx`, `WriteIntent`,
   `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`, `operations_list` / `operations_get`,
   `operation_status`). **schemas.rs**: one fn per tool.
 - **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,

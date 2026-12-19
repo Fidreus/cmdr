@@ -694,3 +694,53 @@ mod index_relative {
         assert_eq!(relative("/Users/x", Some("//testnas.local/share")), None);
     }
 }
+
+// ── `parse_size`: the human sizes the agent tools take ───────────────────────
+
+#[test]
+fn parse_size_with_space() {
+    // SI symbols are base 1000, the way Cmdr's SI sizes and the "MB" in its copy mean them.
+    assert_eq!(parse_size("1 MB").expect("parses"), 1_000_000);
+    assert_eq!(parse_size("500 kB").expect("parses"), 500_000);
+    assert_eq!(parse_size("2 GB").expect("parses"), 2_000_000_000);
+    assert_eq!(parse_size("1 TB").expect("parses"), 1_000_000_000_000);
+    assert_eq!(parse_size("100 B").expect("parses"), 100);
+}
+
+#[test]
+fn parse_size_no_space() {
+    assert_eq!(parse_size("1MB").expect("parses"), 1_000_000);
+    assert_eq!(parse_size("500KB").expect("parses"), 500_000);
+    assert_eq!(parse_size("2GB").expect("parses"), 2_000_000_000);
+}
+
+#[test]
+fn parse_size_case_insensitive() {
+    // Uppercase "KB" (no i) is read leniently as the SI kilobyte, like "kB".
+    assert_eq!(parse_size("1 mb").expect("parses"), 1_000_000);
+    assert_eq!(parse_size("500 kb").expect("parses"), 500_000);
+    assert_eq!(parse_size("500 KB").expect("parses"), 500_000);
+    assert_eq!(parse_size("1 Mb").expect("parses"), 1_000_000);
+}
+
+#[test]
+fn parse_size_iec() {
+    // The IEC binary symbols Cmdr's own sizes read in (`search::format_size`), so a size the
+    // model read off a listing parses back to the same bytes.
+    assert_eq!(parse_size("1 KiB").expect("parses"), 1_024);
+    assert_eq!(parse_size("1.5 MiB").expect("parses"), 1_572_864);
+    assert_eq!(parse_size("2GiB").expect("parses"), 2_147_483_648);
+    assert_eq!(parse_size("1 tib").expect("parses"), 1_099_511_627_776);
+}
+
+#[test]
+fn parse_size_decimal() {
+    assert_eq!(parse_size("1.5 MB").expect("parses"), 1_500_000);
+    assert_eq!(parse_size("0.5 GiB").expect("parses"), 536_870_912);
+}
+
+#[test]
+fn parse_size_invalid() {
+    assert!(parse_size("abc").is_none());
+    assert!(parse_size("MB").is_none());
+}

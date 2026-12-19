@@ -5,7 +5,6 @@ use super::nav::{
     GoToFailure, PaneChoice, SelectableVolume, nav_result, pane_reports_volume, resolve_volume_selector,
     select_volume_result,
 };
-use super::search::parse_human_size;
 use super::*;
 
 #[test]
@@ -314,54 +313,6 @@ fn test_volume_list_not_empty() {
             .any(|l| l.category == crate::volumes::LocationCategory::MainVolume),
         "Should have main volume"
     );
-}
-
-#[test]
-fn test_parse_human_size_with_space() {
-    // SI symbols are base 1000, the way Cmdr's SI sizes and the "MB" in its copy mean them.
-    assert_eq!(parse_human_size("1 MB").unwrap(), 1_000_000);
-    assert_eq!(parse_human_size("500 kB").unwrap(), 500_000);
-    assert_eq!(parse_human_size("2 GB").unwrap(), 2_000_000_000);
-    assert_eq!(parse_human_size("1 TB").unwrap(), 1_000_000_000_000);
-    assert_eq!(parse_human_size("100 B").unwrap(), 100);
-}
-
-#[test]
-fn test_parse_human_size_no_space() {
-    assert_eq!(parse_human_size("1MB").unwrap(), 1_000_000);
-    assert_eq!(parse_human_size("500KB").unwrap(), 500_000);
-    assert_eq!(parse_human_size("2GB").unwrap(), 2_000_000_000);
-}
-
-#[test]
-fn test_parse_human_size_case_insensitive() {
-    // Uppercase "KB" (no i) is read leniently as the SI kilobyte, like "kB".
-    assert_eq!(parse_human_size("1 mb").unwrap(), 1_000_000);
-    assert_eq!(parse_human_size("500 kb").unwrap(), 500_000);
-    assert_eq!(parse_human_size("500 KB").unwrap(), 500_000);
-    assert_eq!(parse_human_size("1 Mb").unwrap(), 1_000_000);
-}
-
-#[test]
-fn test_parse_human_size_iec() {
-    // The IEC binary symbols Cmdr's own sizes read in (`search::format_size`), so a size the
-    // model read off a listing parses back to the same bytes.
-    assert_eq!(parse_human_size("1 KiB").unwrap(), 1_024);
-    assert_eq!(parse_human_size("1.5 MiB").unwrap(), 1_572_864);
-    assert_eq!(parse_human_size("2GiB").unwrap(), 2_147_483_648);
-    assert_eq!(parse_human_size("1 tib").unwrap(), 1_099_511_627_776);
-}
-
-#[test]
-fn test_parse_human_size_decimal() {
-    assert_eq!(parse_human_size("1.5 MB").unwrap(), 1_500_000);
-    assert_eq!(parse_human_size("0.5 GiB").unwrap(), 536_870_912);
-}
-
-#[test]
-fn test_parse_human_size_invalid() {
-    assert!(parse_human_size("abc").is_err());
-    assert!(parse_human_size("MB").is_err());
 }
 
 // === parse_mcp_response: the per-request completion signal ===

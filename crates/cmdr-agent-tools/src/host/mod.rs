@@ -15,12 +15,14 @@ use cmdr_operations::Operations;
 
 mod about;
 mod disk_access;
+mod live_search;
 mod log_reads;
 mod settled_ops;
 mod volume_facts;
 
 pub use about::{About, AboutLookup};
 pub use disk_access::{DiskAccess, DiskAccessFact};
+pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
 pub use volume_facts::VolumeFactsSource;
@@ -36,6 +38,7 @@ pub struct Host {
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
     about: Option<Arc<dyn About>>,
+    live_search: Option<Arc<dyn LiveSearch>>,
 }
 
 impl Host {
@@ -52,6 +55,7 @@ impl Host {
                 log_reads: None,
                 settled_ops: None,
                 about: None,
+                live_search: None,
             },
         }
     }
@@ -103,6 +107,11 @@ impl Host {
     pub fn about(&self) -> Option<&Arc<dyn About>> {
         self.about.as_ref()
     }
+
+    /// The live search `search` runs, or `None` when this host didn't supply one.
+    pub fn live_search(&self) -> Option<&Arc<dyn LiveSearch>> {
+        self.live_search.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -152,6 +161,12 @@ impl HostBuilder {
     /// The card lookup `about_item` reads ([`About`]).
     pub fn about(mut self, about: Arc<dyn About>) -> Self {
         self.host.about = Some(about);
+        self
+    }
+
+    /// The live search the `search` tool runs.
+    pub fn live_search(mut self, live_search: Arc<dyn LiveSearch>) -> Self {
+        self.host.live_search = Some(live_search);
         self
     }
 }
