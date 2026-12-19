@@ -80,6 +80,24 @@ async fn a_same_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_rollb
     );
 }
 
+/// The bit is explicit: answers that say `skips_folder_merges: false` (a windowless move that
+/// isn't an agent's) merge as a person's move does, and the op says it can't be undone.
+#[tokio::test]
+async fn answers_that_dont_skip_folder_merges_merge_like_a_persons_move() {
+    let mut fixture = MoveLoop::new("op-answered-merge");
+    fixture.answers = Some(StartAnswers {
+        skips_folder_merges: false,
+        ..StartAnswers::skipping_clashes()
+    });
+    let sources = a_move_where_a_folder_meets_a_folder(&fixture);
+
+    fixture.move_same_fs(&sources, &fixture.path("dst"), &config(ConflictResolution::Skip));
+
+    assert_eq!(fixture.read("dst/album/fresh.txt"), "SRC-fresh", "the folder merged");
+    assert_eq!(fixture.read("dst/album/keep.txt"), "DEST-keep");
+    assert_eq!(fixture.op_row().rollback_state, RollbackState::NotRollbackable);
+}
+
 #[tokio::test]
 async fn a_skipped_folder_is_named_in_the_skip_list_with_the_folder_that_stayed() {
     let fixture = MoveLoop::new("op-agent-skip-list").started_as_agent(true);

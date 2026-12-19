@@ -362,6 +362,7 @@ impl Step {
                 ClashAnswer::Skip
             },
             requires_rollbackable: true,
+            ..StartAnswers::skipping_clashes()
         })
     }
 

@@ -19,8 +19,9 @@ use super::KnownSize;
 ///   (`WriteOperationConfig::held_to_its_answers`).
 /// - **A folder meeting a folder** (a move): skipped as the clash it is, in the skip list as
 ///   `conflict` with a `folder` destination, instead of merged (a merge ends the undo,
-///   `DirectoryMerge`). Holds for every answered move on one filesystem, one volume, or a
-///   staged cross-filesystem move; a person's move merges as it always did.
+///   `DirectoryMerge`), when `skips_folder_merges` says so (the default). Holds on one
+///   filesystem, one volume, or a staged cross-filesystem move; a person's move merges as it
+///   always did.
 /// - **Locked items** (a move): left where they are, each in the skip list as
 ///   `locked`. ❌ Never unlocked: that's a person's consent.
 /// - **Sources that left while queued**: carried on without, each in the skip
@@ -46,9 +47,22 @@ pub struct StartAnswers {
     /// left alone (its source stays, and the rows already journaled for it are
     /// taken back); a swap over an original and an in-place archive edit stop the
     /// operation with a taken-name refusal. What already ran stays journaled and
-    /// rollbackable. Without it, an operation does what a person's would, and
+    /// rollbackable. Without it, an operation does what a person's would (bar
+    /// a clash, which it skips or keeps both, and a folder merge, per `skips_folder_merges`) and
     /// says in its journal what it couldn't undo.
     pub requires_rollbackable: bool,
+    /// A folder meeting a same-named folder on a move is skipped as the clash it is, instead of
+    /// merged (a merge ends the undo, `DirectoryMerge`). Explicit, ❌ never inferred from the
+    /// answers existing: a windowless operation that isn't an agent's (a CLI, a scheduled job)
+    /// merges as a person's move does, and says `false` here.
+    pub skips_folder_merges: bool,
+}
+
+impl Default for StartAnswers {
+    /// An agent's start: skips every clash and every folder merge, promises nothing about undo.
+    fn default() -> Self {
+        Self::skipping_clashes()
+    }
 }
 
 impl StartAnswers {
@@ -58,6 +72,7 @@ impl StartAnswers {
         Self {
             on_clash: ClashAnswer::Skip,
             requires_rollbackable: false,
+            skips_folder_merges: true,
         }
     }
 }

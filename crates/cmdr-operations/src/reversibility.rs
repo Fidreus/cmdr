@@ -69,6 +69,10 @@ pub struct ReversibilityQuery {
     pub destination: Option<(String, String)>,
     /// What a name already taken at the destination gets.
     pub policy: ConflictResolution,
+    /// The start will carry `StartAnswers::skips_folder_merges`: a move leaves a folder that
+    /// meets a same-named folder where it is. ❌ Never read off the policy: a person's Skip
+    /// merges. `false` asks about a move as a person's dialog would start it.
+    pub skips_folder_merges: bool,
 }
 
 /// What the engine can say about a write before it starts.
@@ -252,13 +256,13 @@ impl crate::Operations {
                 .await
         };
         if !shape.reads_collisions(query.policy) {
-            return verdict_for(shape, query.policy, &[]);
+            return verdict_for(shape, query.policy, query.skips_folder_merges, &[]);
         }
         match self
             .top_level_collisions(deadline, query, dest_volume_id, dest_path)
             .await
         {
-            Ok(collisions) => verdict_for(shape, query.policy, &collisions),
+            Ok(collisions) => verdict_for(shape, query.policy, query.skips_folder_merges, &collisions),
             Err(unknown) => Reversibility::Unknown(unknown),
         }
     }
@@ -405,6 +409,7 @@ fn may_replace(policy: ConflictResolution) -> bool {
 pub(crate) fn verdict_for(
     shape: TransferShape,
     policy: ConflictResolution,
+    skips_folder_merges: bool,
     collisions: &[ScanConflict],
 ) -> Reversibility {
     if collisions.is_empty() {
@@ -419,16 +424,22 @@ pub(crate) fn verdict_for(
             not(NotRollbackableReason::Overwrote)
         }
         TransferShape::Copy | TransferShape::MoveCrossVolume => Reversibility::FullyRollbackable,
-        // A move asked about under Skip or KeepBoth is an agent's (`StartAnswers`): it leaves a
-        // folder that meets a same-named folder where it is (`WriteOperationState::skips_folder_merges`),
-        // so nothing merges. A person's move (Stop, or an Overwrite family) still does.
-        TransferShape::MoveRenaming if !may_replace(policy) => Reversibility::FullyRollbackable,
+        // A move whose start skips folder merges (`StartAnswers::skips_folder_merges`) leaves a
+        // folder that meets a same-named folder where it is, so nothing merges. Any other move
+        // does, whatever its policy: a person's Skip merges too.
+        TransferShape::MoveRenaming if !may_replace(policy) && (skips_folder_merges || !merges) => {
+            Reversibility::FullyRollbackable
+        }
         // Staged, it also has to take back the rows phase 2 wrote for what it leaves out
         // (`OpJournal::retract_source`), which an op that requires a rollbackable result does for
         // a Skip. A kept-both clash would land beside the existing name, which phase 2's rows
         // don't follow, so that one still voids the undo.
-        TransferShape::MoveStaged if policy == ConflictResolution::Skip => Reversibility::FullyRollbackable,
-        TransferShape::MoveStaged if !may_replace(policy) => not(NotRollbackableReason::StagedConflictResolved),
+        TransferShape::MoveStaged if skips_folder_merges && policy == ConflictResolution::Skip => {
+            Reversibility::FullyRollbackable
+        }
+        TransferShape::MoveStaged if !may_replace(policy) && (skips_folder_merges || !merges) => {
+            not(NotRollbackableReason::StagedConflictResolved)
+        }
         _ if merges => not(NotRollbackableReason::DirectoryMerge),
         _ => not(NotRollbackableReason::Overwrote),
     }
