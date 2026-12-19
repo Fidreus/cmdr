@@ -126,8 +126,8 @@ instant row for mkdir, mkfile, and paste-as-file through it too.
 
 ### Two listers, one entry
 
-- **`read_dir`** (`read_dir_entries`): every name, then one `lstat` per entry, plus one `stat` of a link's target for
-  `is_directory`. Linux, and every macOS filesystem but APFS and HFS+.
+- **`read_dir`** (`read_dir_entries`): every name, then one `lstat` per entry, plus one `stat` of a link's target
+  (through `LinkFollow`) for `is_directory`. Linux, and every macOS filesystem but APFS and HFS+.
 - **`getattrlistbulk`** (`crates/cmdr-local/src/reading/bulk.rs`, macOS): one syscall per 64 KiB batch, every attribute
   an entry needs plus the added date in each record, decoded through `cmdr_fs::attr_buf` (the one decoder of that
   layout; `crates/cmdr-fs/DETAILS.md` § "`attr_buf`: the packed attribute layout"). At 100k entries, 1.4× faster warm
@@ -164,6 +164,25 @@ else). Bulk builds its trusted entries from the record, with the same rules: `is
 `stat`), everything else from the link; `permissions = (ACCESSMASK & 0o7777) | type_bits(OBJTYPE)` (APFS's mask already
 carries `S_IFMT`, HFS+'s may not); `physical_size` from `ALLOCSIZE`, which matches `st_blocks * 512` on APFS and HFS+
 (compressed and sparse files included).
+
+**Following a link (`crates/cmdr-local/src/reading/follow.rs`, #2116).** A link's folderness is its target's, one `stat`
+away, and that `stat` is where a link into `~/Library/Messages` raised a macOS prompt over the Full Disk Access question
+and a link onto a dead mount stalled the listing. Every builder asks the folder's `LinkFollow` (`ListingDir::follow()`,
+built once per listing, per `get_single_entry`, and per mutation patch from `ListingHost::full_disk_access_pending`),
+never `stat`s itself. Non-links never reach it.
+
+- **The gate.** While the question is on screen, the link is resolved component by component, each checked against
+  `cmdr_fs::tcc_paths` BEFORE it's looked at (so a link to a link, or through a folder link, into a protected place
+  never touches it). A refused target lists as a link with `is_directory` false: nothing was followed. Same predicate as
+  the agent tools' `DiskAccess::before_touch`; the reader can't depend on that crate, so the seam is one `ListingHost`
+  method the app answers from `fda_gate`.
+- **The bound.** The follow runs on one helper thread per listing (spawned at its first link, gone with the listing),
+  waited on for 2 s (`FOLLOW_BUDGET`). An overrun (a dead mount) trips the listing: that link and every later one list
+  unfollowed, and the stuck thread finishes alone. Both sides spin tens of microseconds before sleeping, because a
+  thread wake costs more than the `stat` (measured 2026-12-19, macOS release build, `listing_bench`: 10,620 entries with
+  300 links 26.1 → 28.9 ms wall (about 9 µs per sparse link, the helper's first wake), CPU 26 → 35 ms; a 10,000-entry
+  folder with 5,000 links 36.2 → 37.6 ms, CPU 36 → 57 ms from the spin; entries that aren't links pay nothing).
+- ❌ Don't `stat` a link's target anywhere in a lister outside `LinkFollow`.
 
 **❗ Never drop, invent, or reshape an entry.** Write paths act on this listing's fields: delete stops descending at
 `is_symlink` (a link reported as a plain folder deletes its TARGET's children), hardlink dedup and rollback's

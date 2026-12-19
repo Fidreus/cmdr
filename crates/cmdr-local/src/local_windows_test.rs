@@ -457,14 +457,19 @@ fn a_case_only_rename_leaves_the_old_spelling_gone_for_the_watcher() {
     let old = std::path::PathBuf::from(format!("{root}/a.txt"));
     let new = std::path::PathBuf::from(format!("{root}/A.txt"));
     assert!(std::fs::metadata(&old).is_ok(), "NTFS answers case-insensitively");
-    let err = get_single_entry(&old).expect_err("the old spelling isn't on disk");
+    let err = get_single_entry(&old, cmdr_fs::volume::host::VolumeHost::detached().listings())
+        .expect_err("the old spelling isn't on disk");
     assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
-    let entry = get_single_entry(&new).expect("the new spelling is");
+    let entry =
+        get_single_entry(&new, cmdr_fs::volume::host::VolumeHost::detached().listings()).expect("the new spelling is");
     assert_eq!(entry.name, "A.txt");
     assert_eq!(
-        get_single_entry(&test_dir.native().join("gone.txt"))
-            .expect_err("nothing there")
-            .kind(),
+        get_single_entry(
+            &test_dir.native().join("gone.txt"),
+            cmdr_fs::volume::host::VolumeHost::detached().listings()
+        )
+        .expect_err("nothing there")
+        .kind(),
         std::io::ErrorKind::NotFound
     );
 }

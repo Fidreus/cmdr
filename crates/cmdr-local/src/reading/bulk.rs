@@ -20,7 +20,7 @@
 
 use std::collections::HashSet;
 use std::ffi::{CString, OsStr};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
@@ -273,7 +273,7 @@ fn entry_from_record(
         // today's minimal row needs to know whether it's a link, which only an
         // unerrored record's valid type can say.
         let hint = if record.error == 0 { record.obj_type } else { None };
-        return match entry_from_lstat(&path, row, dot_hidden, added) {
+        return match entry_from_lstat(&path, row, dot_hidden, added, dir.follow()) {
             Ok(entry) => Ok(Some(entry)),
             Err(row) => hint
                 .map(|obj_type| Some(minimal_row(row, obj_type == VLNK, dot_hidden)))
@@ -288,7 +288,7 @@ fn entry_from_record(
             name: row.name.clone(),
             path: row.path.clone(),
         };
-        return Ok(Some(match single_entry(&path, row) {
+        return Ok(Some(match single_entry(&path, row, dir.follow()) {
             Ok(entry) => FileEntry {
                 is_hidden: entry.is_hidden || dot_hidden.contains(&*entry.name.wire()),
                 ..entry
@@ -301,7 +301,7 @@ fn entry_from_record(
     // `getattrlistbulk` never follows a link: a link's folderness is its
     // target's, one `stat` away, while everything else stays the link's own.
     let is_symlink = attrs.obj_type == VLNK;
-    let target_is_dir = is_symlink && fs::metadata(&path).is_ok_and(|m| m.is_dir());
+    let target_is_dir = is_symlink && dir.follow().target_is_dir(&path);
     let is_dir = attrs.obj_type == VDIR || target_is_dir;
     // `Metadata::is_file()`: a regular file, never a link, device, or socket.
     let regular = attrs.file.filter(|_| attrs.obj_type == VREG);

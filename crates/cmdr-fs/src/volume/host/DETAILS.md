@@ -95,6 +95,9 @@ most entangled one, with archive, MTP, and local POSIX checked for anything SMB 
 - `open_listing_paths` ⇐ `Listings::open_listing_paths`. For a backend with nothing to subscribe to: NFSv3's poller
   sends one `GETATTR` per directory this answers, per tick, and nothing when it answers empty. Defaults to empty, so
   every host without panes needs no change.
+- `full_disk_access_pending` ⇐ `fda_gate::is_fda_pending_runtime`. Only the local reader asks, once per listing (never
+  per entry), to keep its link-following off protected places while the question is on screen
+  (`crates/cmdr-local/DETAILS.md` § "Following a link"). Defaults to `false`.
 - `local_watch_coverage` ⇐ `Listings::listings_for_local_path` + `watcher::coverage_for_listings`. Only the local
   backend asks: it doesn't know its own volume id, so it asks by absolute path, once per directory a walker visits. A
   pure in-memory read; the coverage was decided when the watch was armed.

@@ -15,7 +15,7 @@ mod scan;
 mod xattrs;
 
 use crate::reading::{
-    ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
+    LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
 };
 use crate::rename_volume_error;
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
@@ -591,11 +591,12 @@ impl Volume for LocalPosixVolume {
         let located = self
             .located(path)
             .map(|(abs_path, app)| (abs_path, app.map(Cow::into_owned)));
+        let follow = LinkFollow::of(self.host.listings());
         Box::pin(async move {
             let (abs_path, app) = located?;
             spawn_blocking(move || {
                 let row = Row::of(&abs_path, app.as_deref()).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
-                single_entry(&abs_path, row).map_err(|e| VolumeError::from_io_at(&e, &abs_path))
+                single_entry(&abs_path, row, &follow).map_err(|e| VolumeError::from_io_at(&e, &abs_path))
             })
             .await
             .expect("spawn_blocking metadata closure doesn't panic and the task is uncancelable")

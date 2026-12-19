@@ -146,6 +146,17 @@ pub trait ListingHost: Send + Sync {
     fn sort_listing(&self, entries: &mut [FileEntry]) {
         entries.sort_by(|a, b| b.is_directory.cmp(&a.is_directory).then_with(|| a.name.cmp(&b.name)));
     }
+
+    /// Whether the Full Disk Access question is on screen, so a read must not touch a place a
+    /// macOS privacy rule covers (a native prompt would stack on the question).
+    ///
+    /// For the local reader, which follows each child link to learn whether it points at a
+    /// folder, and must not follow one into a protected place meanwhile (#2116). One call per
+    /// listing, ❌ never per entry. The default is `false`, the right answer off macOS and for a
+    /// host with no such question; Cmdr answers with its Full Disk Access gate.
+    fn full_disk_access_pending(&self) -> bool {
+        false
+    }
 }
 
 /// Nothing is showing anything: changes go nowhere and the oracle always misses.

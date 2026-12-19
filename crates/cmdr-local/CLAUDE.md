@@ -7,14 +7,14 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
 ## Module map
 
 - **platform/** picks the volume per OS family: **local_posix.rs** with **local_posix/** (`scan`, `links`, `xattrs`,
-  one-line delegations), **local_windows.rs** with **local_windows/** (`paths`, the `\\?\` crossing; `rename`, `links`,
-  `scan`), and the pure Windows rules **anchor.rs**, **reparse.rs**, **short_names.rs**. **streams.rs**,
-  **copy_scan.rs**, **item_metadata.rs**, and **attributes.rs**: both siblings' byte movement, copy scan, landed
-  metadata, and attribute model.
+  one-line delegations), **local_windows.rs** with **local_windows/** (`paths`, `rename`, `links`, `scan`), the pure
+  Windows rules (**anchor.rs**, **reparse.rs**, **short_names.rs**), and both siblings' **streams.rs**,
+  **copy_scan.rs**, **item_metadata.rs**, **attributes.rs**.
 - **reading.rs** (the local reader; the watcher and `tags.rs` read through it) with **reading/row.rs** (row paths) and
-  **reading/bulk.rs** (macOS `getattrlistbulk`), **mutation.rs** (a mutation's listing patch), **taken_names.rs**
-  (conflict scan), **space.rs** + **live_space.rs**, the OS probes (**filesystem_kind.rs**, **mount_table.rs**,
-  **statfs.rs**, **nsurl.rs**, **linux_mounts.rs**), and **mounts/**, the one door to the mount table.
+  **reading/bulk.rs** (macOS `getattrlistbulk`), **reading/follow.rs** (links), **mutation.rs** (a mutation's listing
+  patch), **taken_names.rs** (conflict scan), **space.rs** + **live_space.rs**, the OS probes (**filesystem_kind.rs**,
+  **mount_table.rs**, **statfs.rs**, **nsurl.rs**, **linux_mounts.rs**), and **mounts/**, the one door to the mount
+  table.
 
 ## Must-knows
 
@@ -34,16 +34,17 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
   `fsync` (kept per file here, unlike the local engine's: this engine's concurrent copies overlap them), and the device
   barrier comes from the volume's `DeviceBarriers` (every 2 s, and in `flush_writes`). ❌ A caller that reports a write
   done, or deletes a moved source, without `flush_writes` first loses data on eject. DETAILS § the durability decision.
-- **Force-rename is an atomic replacement**, so `supports_atomic_replace_rename()` is true. Network backends whose force
-  path deletes first must not inherit that answer.
+- **Force-rename is an atomic replacement** (`supports_atomic_replace_rename()` is true); no network backend inherits
+  it.
 - **❗ The two listers yield the same entries, field for field** (`reading_parity_test.rs` runs every cell through
   both): delete trusts `is_symlink`, hardlink dedup `inode`. A doubtful bulk record re-stats through `entry_from_lstat`,
   a doubtful stream re-lists through `read_dir` from scratch: ❌ never drop, invent, merge, or return a partial listing.
-  `added_at` is filled on APFS/HFS+ whichever lister ran, and by `get_single_entry`. DETAILS § "The local reader".
-- **`FileEntry::is_hidden` folds in `UF_HIDDEN` and root-only `/.hidden`** on top of the dot check, from data the
-  listing already has (no extra syscall).
-- **Feed `on_progress` in `list_directory`**: the stat loop runs on `spawn_blocking`, so it publishes into a tally the
-  async side samples. DETAILS § "The local reader".
+  `added_at` is filled on APFS/HFS+ by either lister and by `get_single_entry`. DETAILS § "The local reader".
+- **`FileEntry::is_hidden` folds in `UF_HIDDEN` and root-only `/.hidden`** on top of the dot check, with no extra
+  syscall.
+- **Feed `on_progress` in `list_directory`** through the tally the async side samples. DETAILS § "The local reader".
+- **Follow a link only through `LinkFollow`** (`crates/cmdr-local/src/reading/follow.rs`): off protected places while
+  the Full Disk Access question is open, bounded on a dead mount (#2116). ❌ No bare `stat` in a lister.
 - **A test build answers space from `statvfs`, never NSURL** (#357). Gate test scaffolding on
   `any(test, feature = "testing")`, ❌ never `cfg(test)` alone: the app's tests turn `testing` on and need the same
   behavior. A gate that changes BEHAVIOR reads `TEST_FAST_PATHS` instead, so the engine's bench measures what ships.
