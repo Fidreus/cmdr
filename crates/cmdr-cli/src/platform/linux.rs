@@ -34,10 +34,10 @@ pub(crate) fn delegate(_args: &[OsString]) -> ExitCode {
 
 /// `$XDG_DATA_HOME` when it's absolute, else `~/.local/share`, as `dirs::data_dir()` reads it.
 pub(crate) fn os_data_dir() -> Option<PathBuf> {
-    // allowed-native-text: XDG_DATA_HOME and HOME are native paths the OS hands over
     let env = |name: &str| {
         std::env::var_os(name)
             .filter(|value| !value.is_empty())
+            // allowed-native-text: XDG_DATA_HOME and HOME are native paths the OS hands over
             .map(PathBuf::from)
     };
     env("XDG_DATA_HOME")
