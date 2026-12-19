@@ -1090,12 +1090,14 @@ var surfaceGuardedCrates = []struct {
 		// exposes. Every later tool adds one fn to `schemas` and one to `jobs` (or its
 		// family's module): raise with it. Argued item by item in
 		// `crates/cmdr-agent-tools/DETAILS.md` § "The public surface"; `Host` is a plain
-		// struct of values and seams, so no `HandleType`.
+		// struct of values and seams, so no `HandleType`. M2 (the job reads) added the
+		// two seams a host answers (`OperationLogReads`, `SettledOps` with its
+		// `SettledOp` / `SettledEnding`) and three tools' schema and handler fns.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   21,
+			RootPromises:   25,
 			PublicModules:  2,
-			SubsystemItems: 4,
+			SubsystemItems: 10,
 		},
 	},
 }

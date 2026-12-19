@@ -1569,8 +1569,10 @@ dependencies = [
  "cmdr-index",
  "cmdr-operation-log",
  "cmdr-operations",
+ "rusqlite",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-util",
 ]

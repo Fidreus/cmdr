@@ -8,8 +8,16 @@
 //! its own new file. A seam the host didn't supply answers a typed "unavailable",
 //! ❌ never a panic.
 
+use std::sync::Arc;
+
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
+
+mod log_reads;
+mod settled_ops;
+
+pub use log_reads::OperationLogReads;
+pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
 
 /// The values and seams a host answers for the tools.
 pub struct Host {
@@ -17,6 +25,8 @@ pub struct Host {
     runtime: Runtime,
     max_result_tokens: usize,
     // ── Seams (append new ones at the end) ──
+    log_reads: Option<Arc<dyn OperationLogReads>>,
+    settled_ops: Option<Arc<dyn SettledOps>>,
 }
 
 impl Host {
@@ -28,6 +38,8 @@ impl Host {
                 engine: None,
                 runtime,
                 max_result_tokens,
+                log_reads: None,
+                settled_ops: None,
             },
         }
     }
@@ -48,6 +60,17 @@ impl Host {
     pub fn max_result_tokens(&self) -> usize {
         self.max_result_tokens
     }
+
+    /// The operation log's journal, or `None` when this host didn't supply one.
+    pub fn log_reads(&self) -> Option<&Arc<dyn OperationLogReads>> {
+        self.log_reads.as_ref()
+    }
+
+    /// The record of settled operations and its change signal, or `None` when this host didn't
+    /// supply one.
+    pub fn settled_ops(&self) -> Option<&Arc<dyn SettledOps>> {
+        self.settled_ops.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -66,5 +89,17 @@ impl HostBuilder {
     /// The finished host.
     pub fn build(self) -> Host {
         self.host
+    }
+
+    /// The journal the job tools read history from.
+    pub fn log_reads(mut self, log_reads: Arc<dyn OperationLogReads>) -> Self {
+        self.host.log_reads = Some(log_reads);
+        self
+    }
+
+    /// The record of settled operations `operation_status` reads, and waits on.
+    pub fn settled_ops(mut self, settled_ops: Arc<dyn SettledOps>) -> Self {
+        self.host.settled_ops = Some(settled_ops);
+        self
     }
 }

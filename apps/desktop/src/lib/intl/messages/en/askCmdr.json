@@ -3667,5 +3667,17 @@
     "description": "What came back, after a tool line’s label: Cmdr kept a sensitive file’s contents from the assistant (a key, a password store, mail). It’s a safety feature working, not a failure. It says what Cmdr did; its twin askCmdr.tool.preview.status.protected describes a file. One phrase may serve both if it reads right in each place. Lowercase where your language allows it, since it follows the label on one line.",
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.operationStatus.doing": "Checking on an operation",
+  "@askCmdr.tool.operationStatus.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant checks how one file operation (a copy, a move) is going, and may wait a little for it to finish. Pairs with askCmdr.tool.operationStatus.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.operationStatus.done": "Checked on an operation",
+  "@askCmdr.tool.operationStatus.done": {
+    "description": "Past-tense label on the same tool line once that came back. It only read where the operation stands; it didn't change anything. Pairs with askCmdr.tool.operationStatus.doing.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   }
 }

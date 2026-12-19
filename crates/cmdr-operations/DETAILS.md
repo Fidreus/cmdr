@@ -1677,10 +1677,11 @@ the host's test surface, never a promise to a shipped build.
 
 **MCP consumer note**: the MCP server records each op's terminal outcome into a bounded ring (`ui_state::terminal_ops`)
 at the `TauriEventSink` emit sites for `write-complete` / `write-cancelled` / `write-error`, so its
-`await operation_complete` can report a settled op's status. It has to tap these terminal events specifically:
-`operations-changed` fires AFTER removal-on-terminal, so a completed or cancelled op leaves the snapshot entirely. A
-FAILED op is the one exception — it stays on the snapshot as a retained row (see
-[Retained failures](#retained-failures)) — but the ring still owns `Completed` / `Cancelled`. See
+`await operation_complete` and `operation_status` can report a settled op's status (the ring's change signal, bumped on
+each settle and on each conflict, sources-gone, or Locked-items park, lets `operation_status` wait without polling). It
+has to tap these terminal events specifically: `operations-changed` fires AFTER removal-on-terminal, so a completed or
+cancelled op leaves the snapshot entirely. A FAILED op is the one exception — it stays on the snapshot as a retained row
+(see [Retained failures](#retained-failures)) — but the ring still owns `Completed` / `Cancelled`. See
 `apps/desktop/src-tauri/src/ui_state/DETAILS.md` § State stores.
 
 ## Operation manager

@@ -6,9 +6,10 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 
 ## Module map
 
-- **host/**: `Host` (plain values as fields; one seam trait per file as tools need them) and `HostBuilder`.
-- **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: steering running operations (`queue`).
-  **schemas.rs**: one fn per tool.
+- **host/**: `Host` (plain values as fields; one seam trait per file: `OperationLogReads`, `SettledOps`) and
+  `HostBuilder`.
+- **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
+  `operations_list` / `operations_get`, `operation_status`). **schemas.rs**: one fn per tool.
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the
   app's tools share.
 
@@ -24,7 +25,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
   `impl HostBuilder`, one `mod` line, the trait in its own file, one call at the end of the app's `build_host`. A
   missing seam answers a typed "unavailable", ❌ never a panic.
 - **Spawn, wait, and read the clock through the host** (`Host::runtime`, `cmdr_fs::rt`); `clippy.toml` refuses ambient
-  ones.
+  ones. ❌ **A wait never polls**: subscribe to a seam's signal before the first read (`operation_status` over
+  `SettledOps`), and a test counts the reads.
 - **A list fits one result**: `fit_to_result_budget(items, host.max_result_tokens())`, voicing `total` / `returned` /
   `truncated`.
 - **The surface is capped** (`index-crate-isolation-ceilings.go`): each new tool adds one fn to `schemas` and one to its
