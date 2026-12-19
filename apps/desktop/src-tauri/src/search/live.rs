@@ -41,10 +41,10 @@ pub(crate) mod events;
 mod walked;
 
 pub(crate) use cmdr_search::run::{
-    BATCH_INTERVAL, CoverageFacts, CoverageKind, LiveRun, ResultStream, RunOrigin, RunSink, SearchPhase,
-    SearchRunCoverage, SearchRunError, SearchRuns, UnreadableGround, UnresolvedScope, WalkEnding,
+    AnswerEnding, BATCH_INTERVAL, CoverageFacts, CoverageKind, LiveAnswer, LiveRun, ResultStream, RunOrigin, RunSink,
+    SearchPhase, SearchRunCoverage, SearchRunError, SearchRuns, UnreadableGround, UnresolvedScope, WalkEnding,
 };
-pub(crate) use collect::{AnswerEnding, CollectingSink, LiveAnswer};
+pub(crate) use collect::CollectingSink;
 pub(crate) use events::TauriSearchEventSink;
 
 /// How many walk messages may queue between the walk's thread and the run's.

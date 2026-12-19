@@ -828,11 +828,15 @@ var surfaceGuardedCrates = []struct {
 		// MCP tool uses, the two DTOs, and `LocalDays` (the host's calendar). Its
 		// submodules stay private, so these are the whole promise; the host supplies
 		// the clock and zone, which is why the pipeline could leave the app at all.
+		//
+		// Raised 2026-12-19, `SubsystemItems` 125 -> 127 (#1993, M4), by the folded answer a
+		// live run hands a caller that can't listen: `LiveAnswer` and `AnswerEnding`, which
+		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
 			RootPromises:   38,
 			PublicModules:  12,
-			SubsystemItems: 125,
+			SubsystemItems: 127,
 		},
 	},
 	{

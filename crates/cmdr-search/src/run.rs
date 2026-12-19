@@ -26,11 +26,13 @@
 //! (`docs/specs/unindexed-search-plan.md` Decision 11). Superseding is scoped to the
 //! DIALOG, the one asker that retypes; see [`RunOrigin`].
 
+mod answer;
 mod registry;
 mod report;
 mod state;
 mod stream;
 
+pub use answer::{AnswerEnding, LiveAnswer};
 pub use registry::{LiveRun, RunOrigin, SearchRuns};
 pub use report::{CoverageFacts, UnreadableGround, UnresolvedScope};
 pub use state::{CoverageKind, SearchPhase, SearchRunCoverage, SearchRunError, WalkEnding};
