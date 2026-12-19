@@ -20,7 +20,10 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use crate::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf, native_text_of};
-pub use crate::archive_extensions::{
+#[path = "archive_extensions.rs"]
+mod extensions;
+
+pub use extensions::{
     AddedKind, ArchiveExtensionOverrides, ArchiveExtensions, NameVerdict, archive_extensions,
     archive_extensions_generation, is_built_in_archive_extension, set_archive_extensions,
 };
@@ -229,7 +232,7 @@ impl ArchiveFormat {
 /// others as siblings. `x.part1.rar`, `x.part01.rar`, and a plain `x.rar` are.
 /// The check runs before the suffix table, so reshaping the table can't drop it.
 ///
-/// Reads the table in force ([`crate::archive_extensions`]): a suffix the person
+/// Reads the table in force ([`extensions`]): a suffix the person
 /// removed is `None`, and so is one they ADDED, whose format only its bytes can say
 /// ([`archive_name_verdict`] tells the two apart). ❌ Never default that `None` to a
 /// format: a caller that needs one for an archive name takes the confirmed or
@@ -242,7 +245,7 @@ pub fn format_for_name(name: &str) -> Option<ArchiveFormat> {
 /// built-in suffix with its format, a suffix the person added (format by bytes
 /// only), or `None` for a plain file. Suffix-only, no I/O.
 pub fn archive_name_verdict(name: &str) -> Option<NameVerdict> {
-    crate::archive_extensions::with_table(|table| table.verdict(name))
+    extensions::with_table(|table| table.verdict(name))
 }
 
 /// The format `name` denotes by the BUILT-IN table alone, whatever the person
@@ -289,9 +292,9 @@ pub fn decompressed_name(name: &str) -> Option<&str> {
 }
 
 /// The suffix entry `name` matches under the table in force
-/// ([`crate::archive_extensions`]), as its byte length and its format.
+/// ([`extensions`]), as its byte length and its format.
 fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
-    crate::archive_extensions::with_table(|table| match matching_suffix_in(table, name)? {
+    extensions::with_table(|table| match matching_suffix_in(table, name)? {
         (len, NameVerdict::Known(format)) => Some((len, format)),
         (_, NameVerdict::Added(_)) => None,
     })
@@ -490,7 +493,7 @@ pub fn format_for_path(path: &Path) -> Option<ArchiveFormat> {
 /// True for a suffix the person added too ([`NameVerdict::Added`]), whose format the
 /// confirm finds in its bytes; false for a built-in they removed.
 pub fn has_supported_archive_extension(name: &str) -> bool {
-    crate::archive_extensions::with_table(|table| table.names_archive(name))
+    extensions::with_table(|table| table.names_archive(name))
 }
 
 /// The extension-only boundary candidate (no I/O). If a path component (scanning
@@ -574,7 +577,7 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// names no file the split is `None`. A name is read as its native text
 /// ([`AppName::native_text`](crate::app_path::AppName::native_text)), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    crate::archive_extensions::with_table(|table| archive_boundary_candidate_at_in(table, path))
+    extensions::with_table(|table| archive_boundary_candidate_at_in(table, path))
 }
 
 /// [`archive_boundary_candidate_at`] under `table` rather than the table in force:
@@ -604,7 +607,7 @@ pub fn archive_boundary_candidates_at_in<'a>(
 /// the probe says so. Every other caller keeps the direct split, so a path that
 /// merely passes through an `.exe` costs nothing there.
 pub fn sfx_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    crate::archive_extensions::with_table(|table| sfx_boundary_candidate_at_in(table, path))
+    extensions::with_table(|table| sfx_boundary_candidate_at_in(table, path))
 }
 
 /// [`sfx_boundary_candidate_at`] under `table` (see [`archive_boundary_candidate_at_in`]).

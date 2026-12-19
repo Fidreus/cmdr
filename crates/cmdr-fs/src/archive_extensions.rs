@@ -1,5 +1,5 @@
 //! The person's edits to which names Cmdr browses as archives (Settings › Opening
-//! files): the runtime half of the suffix vocabulary in [`archive_format`](crate::archive_format).
+//! files): the runtime half of the suffix vocabulary in [`archive_format`](super).
 //!
 //! The built-in table there is fixed; this module holds what the person changed on
 //! top of it ([`ArchiveExtensionOverrides`], as the frontend folds its three rows),
@@ -19,7 +19,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 
 use serde::{Deserialize, Serialize};
 
-use crate::archive_format::{ArchiveFormat, SNIFFED_SUFFIXES, SUFFIXES};
+use super::{ArchiveFormat, SNIFFED_SUFFIXES, SUFFIXES};
 
 /// The person's edits to which names Cmdr browses as archives (Settings › Opening files).
 // DEFAULT-OK: no edits is the built-in table, exactly what a fresh install and the demo browse.
@@ -150,9 +150,9 @@ impl ArchiveExtensions {
         self.added.is_empty() && self.removed.is_empty()
     }
 
-    /// What `name` says under this table (see [`crate::archive_format::archive_name_verdict`]).
+    /// What `name` says under this table (see [`super::archive_name_verdict`]).
     pub fn verdict(&self, name: &str) -> Option<NameVerdict> {
-        crate::archive_format::matching_suffix_in(self, name).map(|(_, verdict)| verdict)
+        super::matching_suffix_in(self, name).map(|(_, verdict)| verdict)
     }
 
     /// The format `name` denotes under this table: `None` for a non-archive AND for an
