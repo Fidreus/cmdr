@@ -74,7 +74,7 @@ pub(super) fn index_coverage(volume: &VolumeView, indexed: bool, days: &dyn Loca
 /// live index (so `false` distinguishes "not in the index" from an empty folder).
 /// Reuses `status_token` + `Freshness::is_authoritative` so it can't drift from the
 /// rest of the app.
-pub(super) fn coverage(enabled: bool, freshness: Option<Freshness>, indexed: bool) -> Coverage {
+pub(crate) fn coverage(enabled: bool, freshness: Option<Freshness>, indexed: bool) -> Coverage {
     // A fresh index vouches only for the folders it lists: unlisted ground was read
     // by nobody, however fresh the volume.
     let authoritative = indexed && freshness.is_some_and(|f| f.is_authoritative());
@@ -109,7 +109,7 @@ pub(super) fn coverage(enabled: bool, freshness: Option<Freshness>, indexed: boo
 /// on disk: `stale` plus `asOf`, the one offline vocabulary `list_volumes` speaks
 /// too (`read/volumes.rs`), and ❌ never authoritative, since nothing has looked
 /// at the volume since.
-fn offline_coverage(name: &str, as_of: Option<u64>, days: &dyn LocalDays) -> Coverage {
+pub(crate) fn offline_coverage(name: &str, as_of: Option<u64>, days: &dyn LocalDays) -> Coverage {
     let note = match as_of {
         Some(at) => format!(
             "{name} isn't connected, so this is its drive index as of {}, and can't see changes since. Connect it for a live answer.",

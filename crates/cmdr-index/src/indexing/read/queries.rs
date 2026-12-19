@@ -397,7 +397,7 @@ pub fn get_debug_status(volume_id: &str) -> Result<IndexDebugStatusResponse, Str
 /// the root every other reader of it uses too. A MOUNTED volume with no instance
 /// (its indexing is off) reads nothing: its leftover database describes a walk
 /// the user turned off, and a pane would show its sizes as current.
-enum IndexReader {
+pub(super) enum IndexReader {
     Live(std::sync::Arc<super::enrichment::ReadPool>),
     Stored {
         /// Boxed: a `rusqlite::Connection` dwarfs the `Arc` beside it.
@@ -410,7 +410,7 @@ enum IndexReader {
 impl IndexReader {
     /// `None` when the volume has nothing to read: no instance, and either it's
     /// mounted or no readable database is on disk.
-    fn for_volume(volume_id: &str) -> Option<Self> {
+    pub(super) fn for_volume(volume_id: &str) -> Option<Self> {
         if let Some(pool) = get_read_pool_for(volume_id) {
             return Some(Self::Live(pool));
         }
@@ -431,14 +431,14 @@ impl IndexReader {
 
     /// `normalized` in this volume's index path space, `None` when it isn't on
     /// the volume.
-    fn index_path(&self, volume_id: &str, normalized: &str) -> Option<String> {
+    pub(super) fn index_path(&self, volume_id: &str, normalized: &str) -> Option<String> {
         match self {
             Self::Live(_) => index_read_path(volume_id, normalized),
             Self::Stored { root, .. } => index_read_path_pure(volume_id, normalized, root.as_deref()),
         }
     }
 
-    fn with_conn<T>(&self, read: impl FnOnce(&rusqlite::Connection) -> T) -> Result<T, String> {
+    pub(super) fn with_conn<T>(&self, read: impl FnOnce(&rusqlite::Connection) -> T) -> Result<T, String> {
         match self {
             Self::Live(pool) => pool.with_conn(read),
             Self::Stored { index, .. } => Ok(read(index.conn())),

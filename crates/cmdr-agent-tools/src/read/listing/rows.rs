@@ -64,7 +64,8 @@ fn size_qualifier(is_lower_bound: bool, is_updating: bool) -> Option<&'static st
 /// link could leave the tree or loop. The wire shape still carries two booleans
 /// (`isDirectory` / `isSymlink`); this is the vocabulary the code reasons in, so
 /// no caller has to pass two same-typed flags in the right order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) enum RowKind {
     File,
     Folder,
@@ -76,7 +77,7 @@ impl RowKind {
     /// Read the kind off an index row's two flags. The one place the pair is
     /// interpreted, so a transposition has one place to hide instead of every
     /// call site.
-    pub(super) fn of(is_directory: bool, is_symlink: bool) -> Self {
+    pub(crate) fn of(is_directory: bool, is_symlink: bool) -> Self {
         match (is_directory, is_symlink) {
             (false, false) => Self::File,
             (true, false) => Self::Folder,
@@ -114,7 +115,7 @@ pub(crate) struct SizeClaim {
 
 impl SizeClaim {
     /// A size the index states outright: exact, and nothing is moving it.
-    pub(super) fn exact(bytes: Option<u64>) -> Self {
+    pub(crate) fn exact(bytes: Option<u64>) -> Self {
         Self {
             bytes,
             is_lower_bound: false,
@@ -124,7 +125,7 @@ impl SizeClaim {
 
     /// No size to state. `exact(None)` by another name, for the call site that
     /// knows the folder but not its total and must say nothing rather than guess.
-    pub(super) fn unknown() -> Self {
+    pub(crate) fn unknown() -> Self {
         Self::exact(None)
     }
 

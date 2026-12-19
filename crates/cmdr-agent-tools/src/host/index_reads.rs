@@ -28,6 +28,16 @@ pub trait IndexReads: Send + Sync {
     /// The index's own failure, in words.
     fn list_children(&self, volume_id: &str, path: &str) -> Result<Option<Vec<EntryRow>>, String>;
 
+    /// The one row `volume_id`'s index holds for `path`: what it is (a folder, a file, a link), a
+    /// file's size, its mtime. `None` when the index doesn't hold the path. Unlike
+    /// [`list_children`](Self::list_children), a row under a folder nothing has listed still
+    /// answers: the row is a fact about that entry.
+    ///
+    /// # Errors
+    ///
+    /// The index's own failure, in words.
+    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String>;
+
     /// The recursive size, counts, and honesty flags under `path`, or `None` when the index
     /// doesn't cover it.
     ///

@@ -14,6 +14,7 @@ use crate::jobs::{
 };
 use crate::json;
 use crate::read::AboutItemRequest;
+use crate::read::FolderSizesRequest;
 use crate::read::SearchRequest;
 use crate::write::{CreateFileRequest, CreateFolderRequest, TagItemsRequest};
 
@@ -45,6 +46,11 @@ pub fn search() -> Value {
 /// `list_dir`: a folder's children, from the drive index or one live read, sortable by size.
 pub fn list_dir() -> Value {
     crate::read::list_dir_schema()
+}
+
+/// `folder_sizes`: how big each of several files and folders is, with the coverage each size earned.
+pub fn folder_sizes() -> Value {
+    json::schema_of::<FolderSizesRequest>()
 }
 
 /// `operation_status`: one operation's state by id, optionally waiting until it settles.

@@ -41,6 +41,10 @@ impl IndexReads for NoIndex {
         Ok(None)
     }
 
+    fn entry(&self, _volume_id: &str, _path: &str) -> Result<Option<EntryRow>, String> {
+        Ok(None)
+    }
+
     fn dir_stats(&self, _volume_id: &str, _path: &str) -> Result<Option<DirStats>, String> {
         Ok(None)
     }

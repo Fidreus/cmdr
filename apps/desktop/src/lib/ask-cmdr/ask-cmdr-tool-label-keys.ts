@@ -28,6 +28,7 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
   app_state: { doing: 'askCmdr.tool.appState.doing', done: 'askCmdr.tool.appState.done' },
   about_item: { doing: 'askCmdr.tool.aboutItem.doing', done: 'askCmdr.tool.aboutItem.done' },
   list_dir: { doing: 'askCmdr.tool.listDir.doing', done: 'askCmdr.tool.listDir.done' },
+  folder_sizes: { doing: 'askCmdr.tool.folderSizes.doing', done: 'askCmdr.tool.folderSizes.done' },
   list_pane_files: { doing: 'askCmdr.tool.listDir.doing', done: 'askCmdr.tool.listDir.done' },
   important_folders: { doing: 'askCmdr.tool.importantFolders.doing', done: 'askCmdr.tool.importantFolders.done' },
   folder_importance: { doing: 'askCmdr.tool.folderImportance.doing', done: 'askCmdr.tool.folderImportance.done' },

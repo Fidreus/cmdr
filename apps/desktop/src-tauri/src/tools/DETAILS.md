@@ -630,6 +630,12 @@ tool-result JSON the model reads.
   `search` with the same sort ranks a whole drive — see § One tool, both questions.
   Every number also arrives spoken (`sizeHuman`, `modifiedHuman`, `recursiveSizeHuman`, `totalHuman` /
   `availableHuman`) and a paged answer carries a `remainder` — see § Numbers arrive already spoken.
+- **`folder_sizes`** (`crates/cmdr-agent-tools/src/read/sizes.rs`, hosted through the same `hosted/{index_reads,live_listing}.rs`)
+  — `paths` (1–200, each a read through the path door) + optional `volumeId`; one row per path with its `location`,
+  `kind`, size, and `coverage` (the `list_dir` block). Sizes come from the index (`Index::entry`, `Index::dir_stats`),
+  else one bounded live stat for a file, else a stored index dated `asOf`; a folder the index doesn't cover and a link
+  answer `sizeUnknown` (never walked, never zero). Answers and rules: `crates/cmdr-agent-tools/DETAILS.md` § `folder_sizes`.
+  Its table entry is `SubjectSpec::None` (its rail line is the param-less label) and `Load::Deferred`.
 - **`search`** (`crates/cmdr-agent-tools/src/read/search.rs`, a typed `Tool` run with `host_params`) — find files across ONE whole drive by name
   pattern (glob or regex), size range, modified range, or type, over the same live path a person's search takes
   (`search::run_live_collected`: the index where it covers the scope, a walk for the rest, so an unindexed drive still

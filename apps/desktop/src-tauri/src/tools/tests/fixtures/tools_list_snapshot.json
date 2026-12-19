@@ -2336,6 +2336,35 @@
       }
     },
     {
+      "name": "folder_sizes",
+      "description": "How big each of up to 200 files and folders is, from the drive index, each with the coverage it earned (index or live, stale, still updating). A folder's size is its recursive total. Cmdr never walks a folder live to measure it: a folder the index doesn't cover and a link both answer unknown, never zero. A file the index lacks gets one live read. list_dir sizes one folder's children; search ranks a whole drive.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "Files and folders to size: absolute or ~-relative, 1 to 200. A folder's size is its recursive total from the drive index; Cmdr never walks a folder live to measure it. Relay each row's coverage and any qualified size (≥, ~), never a bare number."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on connected volumes."
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "list_pane_files",
       "description": "List up to 200 entries of the focused pane from its listing cache, never the index or disk. A selection hides the folder's other rows: scope says which you got. Its location is the volume ID and parent path a rename proposal needs.",
       "inputSchema": {

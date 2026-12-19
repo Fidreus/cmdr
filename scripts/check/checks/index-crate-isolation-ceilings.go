@@ -136,6 +136,11 @@ var surfaceGuardedCrates = []struct {
 		// lists would fork the policy. Why, in the audit doc below under "Ground the scanner
 		// skips".
 		//
+		// Raised on 2026-12-19, `HandleMethods` 42 -> 43, for ONE method and no root promise:
+		// `Index::entry`, one entry's row by path, so Ask Cmdr's `folder_sizes` reads a file's
+		// size and a path's kind (a link earns no total) without listing a folder per path
+		// (#1993 M5). Why, in the audit doc below under "One entry by path".
+		//
 		// The free `RootPromises` slot (52 of 53) went on 2026-12-15 to ONE item, no raise:
 		// `ImageLook`, a look at a few images through the indexing engine with nothing
 		// stored, so Ask Cmdr can see a photo while image indexing is off (#1923). The
@@ -150,7 +155,7 @@ var surfaceGuardedCrates = []struct {
 		HandleType: "Index",
 		Ceilings: surfaceCeilings{
 			RootPromises:   53,
-			HandleMethods:  42,
+			HandleMethods:  43,
 			PublicModules:  17,
 			SubsystemItems: 158,
 		},
@@ -1156,11 +1161,12 @@ var surfaceGuardedCrates = []struct {
 		// `PathUse`: the path door's list for the crate's own tools, read off the request types.
 		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
 		// Merged M3b + M4 + M6 + M7, measured 2026-12-19: 52 root promises, 46 items.
+		// M5 (`folder_sizes`) adds its schema fn and its handler fn: 48 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   52,
 			PublicModules:  5,
-			SubsystemItems: 46,
+			SubsystemItems: 48,
 		},
 	},
 }

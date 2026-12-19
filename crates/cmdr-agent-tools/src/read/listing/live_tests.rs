@@ -17,7 +17,7 @@ use tokio::sync::Notify;
 use super::*;
 use crate::host::DiskAccess;
 use crate::place::MissToken;
-use crate::read::listing::gate::{ScanSkips, gate_local};
+use crate::read::listing::gate::{ScanSkips, gate_entry_local, gate_local};
 
 /// A place the injected privacy rule guards: any path with this component.
 const GUARDED: &str = "Guarded";
@@ -130,6 +130,81 @@ fn a_protected_folder_is_refused_while_the_disk_access_question_is_open() {
     assert_eq!(
         gate_local(&target(&root, &path), answered().as_ref()),
         Err(LiveMiss::NotFound)
+    );
+}
+
+// ── The entry gate (`folder_sizes`' stat) ──────────────────────────────────────
+
+/// ❗ An entry's own last name is the item: a link there is reported where it sits, never
+/// followed (a link that leaves the volume is still the volume's link).
+#[test]
+fn an_entry_that_is_a_link_is_gated_where_it_sits_not_where_it_points() {
+    let ours = TestDir::new("live-entry-link");
+    let theirs = TestDir::new("live-entry-link-target");
+    std::fs::create_dir(theirs.join("photos")).expect("dir");
+    symlink(theirs.join("photos"), ours.join("photos")).expect("link");
+    let root = physical(&ours);
+    let path = format!("{root}/photos");
+    assert_eq!(
+        gate_entry_local(&target(&root, &path), answered().as_ref()),
+        Ok(path.clone()),
+        "the entry stays its own link"
+    );
+    // The folder gate follows it, and refuses where it leads.
+    assert!(matches!(
+        gate_local(&target(&root, &path), answered().as_ref()),
+        Err(LiveMiss::LeadsOffVolume { .. })
+    ));
+}
+
+/// The entry's PARENT resolves through its links, as a read of it would.
+#[test]
+fn an_entrys_parent_resolves_through_its_links() {
+    let dir = TestDir::new("live-entry-parent");
+    std::fs::create_dir_all(dir.join("real")).expect("dir");
+    symlink(dir.join("real"), dir.join("alias")).expect("link");
+    let root = physical(&dir);
+    assert_eq!(
+        gate_entry_local(&target(&root, &format!("{root}/alias/a.txt")), answered().as_ref()),
+        Ok(format!("{root}/real/a.txt"))
+    );
+}
+
+#[test]
+fn a_protected_entry_is_refused_before_it_is_touched_while_the_question_is_open() {
+    let dir = TestDir::new("live-entry-guarded");
+    let root = physical(&dir);
+    // Neither exists, so a refusal can only have come before a stat.
+    for path in [format!("{root}/{GUARDED}"), format!("{root}/{GUARDED}/taxes.pdf")] {
+        assert_eq!(
+            gate_entry_local(&target(&root, &path), pending().as_ref()),
+            Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending)),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn an_entry_the_index_skips_is_refused() {
+    let dir = TestDir::new("live-entry-skipped");
+    std::fs::create_dir_all(dir.join(".Spotlight-V100")).expect("dirs");
+    let root = physical(&dir);
+    assert_eq!(
+        gate_entry_local(&target(&root, &format!("{root}/.Spotlight-V100")), answered().as_ref()),
+        Err(LiveMiss::Excluded {
+            name: ".Spotlight-V100".to_string()
+        })
+    );
+}
+
+/// A root has no last name to keep: it gates as the folder it is.
+#[test]
+fn a_root_gates_as_a_folder() {
+    let dir = TestDir::new("live-entry-root");
+    let root = physical(&dir);
+    assert_eq!(
+        gate_entry_local(&target(&root, &root), answered().as_ref()),
+        gate_local(&target(&root, &root), answered().as_ref())
     );
 }
 

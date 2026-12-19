@@ -66,8 +66,11 @@ mod readers;
 mod request;
 mod rows;
 mod source;
+mod stat;
 
-pub(crate) use live::{LIVE_READ, LiveAsk, answer_live};
+#[cfg(test)]
+pub(crate) use live::PrivacyGate;
+pub(crate) use live::{LIVE_READ, LiveAsk, LiveMiss, Stall, answer_live, live_target, reconnects};
 pub(crate) use readers::{LiveDeps, answer_read};
 #[cfg(test)]
 use request::{DEFAULT_LIMIT, MAX_LIMIT};
@@ -78,7 +81,8 @@ pub use rows::human_size;
 use rows::qualified_size;
 pub(crate) use rows::{ChildEntry, RowKind, SizeClaim};
 use source::index_coverage;
-pub(crate) use source::{Coverage, IndexReach, ListSource};
+pub(crate) use source::{Coverage, IndexReach, ListSource, coverage, offline_coverage};
+pub(crate) use stat::{StatAsk, Statted, stat_places};
 
 /// What a listing's rows are spoken and ordered in: the result budget they're fitted to, the
 /// calendar their dates read on, and the collator their names rank by. All the host's, read once

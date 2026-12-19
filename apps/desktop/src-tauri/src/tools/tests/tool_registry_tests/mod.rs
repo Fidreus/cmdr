@@ -75,6 +75,7 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "search_photos",
     "image_facts",
     "list_dir",
+    "folder_sizes",
     "memory_diagnostics",
     "cpu_diagnostics",
     "app_state",

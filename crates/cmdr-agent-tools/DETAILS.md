@@ -61,9 +61,10 @@ none, which the caller answers as "unavailable"):
   host's facts. The calendar is not among them: `search` and `list_dir` speak one clock, and a second one would let two
   tools render the same instant differently.
 
-- **`IndexReads`** (`index_reads.rs`): the drive index by volume id: a folder's children, its recursive stats, a
-  volume's status (`IndexVolumeFact`: enabled and freshness), the ground a walker holds, and whether the scanner skips a
-  path. Plain blocking reads, each a fact the index holds. The app answers it over `index_host::index()`.
+- **`IndexReads`** (`index_reads.rs`): the drive index by volume id: a folder's children, one entry's row by path, its
+  recursive stats, a volume's status (`IndexVolumeFact`: enabled and freshness), the ground a walker holds, and whether
+  the scanner skips a path. Plain blocking reads, each a fact the index holds. The app answers it over
+  `index_host::index()`.
 - **`LiveListing`** (`live_listing.rs`): the registered volume behind an id, and the pane's archive-aware resolve of a
   path (`ResolvedVolume`). The crate gates and bounds the read; the host owns the registry. The app answers it over
   `VolumeManager`.
@@ -354,6 +355,46 @@ Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are 
   `apps/desktop/src-tauri/src/tools/hosted/test_host.rs`), and the whole answers are pinned through the dispatch by
   `apps/desktop/src-tauri/src/tools/tests/list_dir_golden_tests.rs`.
 
+## `folder_sizes` (`crates/cmdr-agent-tools/src/read/sizes.rs`)
+
+How big each of up to 200 files and folders is, with the coverage each size earned (#1993 M5). A typed `Tool`
+(`FolderSizes`: `FolderSizesRequest` in, `FolderSizesAnswer` out, no refusal of its own; a count outside 1–200 or an
+empty path is `invalidParams` on `paths`). `paths` is declared by type (`ReadPathText`), so the path door reads it as a
+read.
+
+- **Where a size comes from**, per path, in `list_dir`'s own order across a proven share's members: (1) a live index's
+  row (`IndexReads::entry`): a folder's recursive total (`dir_stats`), a file's size; (2) one bounded live stat of a
+  connected volume, for a path no live index holds a row for, or a file whose row records no size
+  (`crates/cmdr-agent-tools/src/read/listing/stat.rs`); (3) the freshest stored index of a volume that isn't connected,
+  dated (`asOf`, never authoritative). A path nothing can answer is `volumeNotConnected`.
+- **No live recursive walk, no wrong zero.** A folder is never measured live: a stat of one answers its kind and
+  `sizeUnknown: notIndexed`. A folder the index holds without a total is `noTotal`, a file with no recorded size
+  `noSizeRecorded`. A link earns no total (`link`, whichever kind of link it is, and even when the index holds totals
+  under its name): the answer names it, and the caller asks for its target. A row without a size has no `size` and no
+  `sizeHuman`, and the answer counts it (`unknown`).
+- **Every size says its coverage**: the row's `coverage` is `list_dir`'s own block (`source`: `index`, `live`,
+  `offlineIndex`; `indexStatus`; `authoritative`; `asOf`; `note`), the qualifier rides inside `sizeHuman` (`≥` for a
+  lower bound, `~` while the indexer can still move it, motion first), and `sizeIsStale` names a total from an older
+  epoch. A folder's `fileCount` and `folderCount` come from the same stats. `authoritative` means "the size stated is
+  vouched for": a fresh index that holds the row, or a stat just now; a row with no size is never authoritative.
+- **`combined`** (more than one path asked, at least one sized) sums the sized rows shown, and wears `≥` when any shown
+  row has no size (a floor) or a lower-bound total, `~` when any is moving.
+- **The live stat** (`stat_places`) is one bounded task per volume over all of its waiting paths: the host's runtime,
+  the one-read-per-volume slot (`Busy` when a `list_dir` read is in flight), the 10-second budget with a cooperative
+  stop and a grace, and the call's cancel. Each path passes `gate_entry` BEFORE it's touched: its parent resolves
+  through links (the Full Disk Access gate asked at every place on the way), the entry's own place is asked before it's
+  stat'ed (an open question answers `needsDiskAccess`), the scanner's skips apply, and the entry's own last name is
+  never followed (a link is reported where it sits). Volumes are read one after the other, so a call spanning two dead
+  mounts waits for each. A pass that ran out of time answers the paths it didn't reach as unreachable, never blank.
+- **A miss is a row**, in the location contract's shape: an unresolved place, a path nothing is at, an unreadable one, a
+  drive that isn't connected. One bad path never fails the call.
+- **The cut**: `shape` fits the rows to the result budget and says how far it got (`asked`, `returned`, `truncated`,
+  `note`); the counts and `combined` read the rows shown.
+- **Cells**: the crate's (`crates/cmdr-agent-tools/src/read/sizes/tests.rs`: each source, qualifier, link, unknown, the
+  shaped answer, the request; `stat.rs` and `live_tests.rs` beside it: the stat and the entry gate) over a fake
+  `IndexReads`, and the app's goldens through the dispatch
+  (`apps/desktop/src-tauri/src/tools/tests/folder_sizes_golden_tests.rs`), which run the live tier over a real folder.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
@@ -371,19 +412,19 @@ Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are 
 
 Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- M7): 52 root promises, five public modules, 46 items in them. Item by item:
+- M7 + M5): 52 root promises, five public modules, 48 items in them. Item by item:
 
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (11 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`, `create_folder`, `create_file`, `tag_items`. One fn per tool,
-  named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod schemas` (12 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`.
+  One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
-* **`pub mod read` (8 items)**: the handlers `about_item`, `search`, and `list_dir`; `human_size`, the one spoken-size
-  formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four fns `ai_search`
-  (which stays in the app because it calls the model) reaches the run and the shaping through: `run_search`,
-  `shape_ai_search`, `row_limit`, and `wait_budget`.
+* **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
+  one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
+  fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
+  `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
 * **`pub mod write` (3 items, M7)**: the three write tools' handlers.
 
 * **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
@@ -408,14 +449,14 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (11 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`, `create_folder`, `create_file`, `tag_items`. One fn per tool,
-  named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod schemas` (12 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`.
+  One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
-* **`pub mod read` (8 items)**: the handlers `about_item`, `search`, and `list_dir`; `human_size`, the one spoken-size
-  formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four fns `ai_search`
-  (which stays in the app because it calls the model) reaches the run and the shaping through: `run_search`,
-  `shape_ai_search`, `row_limit`, and `wait_budget`.
+* **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
+  one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
+  fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
+  `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
 * **`pub mod write` (3 items, M7)**: the three write tools' handlers.
 * **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,

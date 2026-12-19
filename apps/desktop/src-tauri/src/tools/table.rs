@@ -727,6 +727,16 @@ mcp_tools! {
         load: Load::Core,
         run: host_params cmdr_agent_tools::read::list_dir
     },
+    "folder_sizes" => {
+        id: FolderSizes,
+        brief: "Size many files and folders at once from the drive index.",
+        desc: "How big each of up to 200 files and folders is, from the drive index, each with the coverage it earned (index or live, stale, still updating). A folder's size is its recursive total. Cmdr never walks a folder live to measure it: a folder the index doesn't cover and a link both answer unknown, never zero. A file the index lacks gets one live read. list_dir sizes one folder's children; search ranks a whole drive.",
+        schema: cmdr_agent_tools::schemas::folder_sizes(),
+        subject: SubjectSpec::None,
+        access: Access::Read,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::read::folder_sizes
+    },
     "list_pane_files" => {
         id: ListPaneFiles,
         brief: "List the focused pane's selection or folder, with its location.",

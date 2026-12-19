@@ -11,8 +11,9 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
   `tags.rs`, `content_gate.rs`) and `HostBuilder`.
 - **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
-- **read/**: the path-addressed reads: `about_item`, `search`, and `listing/` (`list_dir`: the index, one bounded live
-  read, or an offline index, with honest coverage).
+- **read/**: the path-addressed reads: `about_item`, `search`, `sizes.rs` (`folder_sizes`: many sizes, each with its
+  coverage, no live walk), and `listing/` (`list_dir`: the index, one bounded live read, or an offline index, with
+  honest coverage; `stat.rs`: the bounded stat both reuse).
 - **write/**: the write tools (`create_folder`, `create_file`, `tag_items`) and their plan. **path_fields.rs**: path
   fields read off request types.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,

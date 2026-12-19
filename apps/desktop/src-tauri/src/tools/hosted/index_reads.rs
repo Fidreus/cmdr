@@ -15,6 +15,10 @@ impl IndexReads for AppIndexReads {
         index().list_children(volume_id, path).map_err(|e| e.to_string())
     }
 
+    fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, String> {
+        index().entry(volume_id, path).map_err(|e| e.to_string())
+    }
+
     fn dir_stats(&self, volume_id: &str, path: &str) -> Result<Option<DirStats>, String> {
         index().dir_stats(volume_id, path).map_err(|e| e.to_string())
     }

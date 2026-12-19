@@ -1,7 +1,7 @@
 //! Which of a tool's request fields are paths, read off the request TYPE.
 //!
-//! Every path field of a crate tool is declared by its type ([`WriteTargetText`], [`WriteSourceText`]; a read path joins when
-//! a tool types its own): a string on the wire, marked in the derived schema, so the host's path door
+//! Every path field of a crate tool is declared by its type ([`ReadPathText`], [`WriteTargetText`],
+//! [`WriteSourceText`]): a string on the wire, marked in the derived schema, so the host's path door
 //! answers [`path_fields`] from the types and a tool can't name a path the door misses (#1993's
 //! `destination` landmine). The mark rides the schema as `x-cmdr-path`, which the tidy pass strips
 //! from the wire (`json::schema_of`); the walk here reads it from the raw schema.
@@ -64,6 +64,7 @@ pub fn path_fields(tool: &str) -> &'static [PathField] {
             ("create_folder", fields_of::<crate::write::CreateFolderRequest>()),
             ("create_file", fields_of::<crate::write::CreateFileRequest>()),
             ("tag_items", fields_of::<crate::write::TagItemsRequest>()),
+            ("folder_sizes", fields_of::<crate::read::FolderSizesRequest>()),
         ]
     });
     table
@@ -140,6 +141,11 @@ macro_rules! path_text {
     };
 }
 
+path_text!(
+    /// A file or folder a read looks at.
+    ReadPathText,
+    "read"
+);
 path_text!(
     /// A folder or archive a write lands in.
     WriteTargetText,

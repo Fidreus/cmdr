@@ -48,6 +48,72 @@ pub(super) async fn gate(
     }
 }
 
+/// The gate for ONE ENTRY: a file, or a folder asked about for its size. Like [`gate`] for the
+/// entry's parent, but the entry's own last name is the item, a link included: it is checked
+/// against the privacy rules before it's touched and the scanner's skips, and never followed.
+/// Answers the entry's path in the volume's own spelling, its parent's links resolved.
+pub(super) async fn gate_entry(
+    runtime: &Runtime,
+    target: &LiveTarget,
+    path: &str,
+    local_fs: bool,
+    policy: GatePolicy,
+) -> Result<String, LiveMiss> {
+    let target = LiveTarget {
+        path: path.to_string(),
+        ..target.clone()
+    };
+    runtime
+        .spawn_blocking(move || {
+            if local_fs {
+                gate_entry_local(&target, policy.as_ref())
+            } else {
+                skipped_by_the_index(&target, &target.path).map(|()| target.path.clone())
+            }
+        })
+        .await
+        .map_err(|_| LiveMiss::Unreachable(Stall::Failed))?
+}
+
+/// [`gate_entry`] on a volume of `std::fs` paths. A path with no last name to keep (a root, a
+/// `..`, the volume's root) is a folder like any other, so the folder gate answers it. Blocking.
+pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> Result<String, LiveMiss> {
+    let trimmed = target.path.trim_end_matches('/');
+    // The volume's own root has no parent inside the volume, so it gates as the folder it is.
+    let Some((parent, name)) = trimmed
+        .rsplit_once('/')
+        .filter(|(_, name)| !matches!(*name, "" | "." | ".."))
+        .filter(|_| trimmed != target.root.trim_end_matches('/'))
+    else {
+        return gate_local(target, policy);
+    };
+    let parent = LiveTarget {
+        path: if parent.is_empty() {
+            "/".to_string()
+        } else {
+            parent.to_string()
+        },
+        ..target.clone()
+    };
+    let physical_parent = gate_local(&parent, policy)?;
+    let entry = format!("{}/{name}", physical_parent.trim_end_matches('/'));
+    // The entry's own place is asked before anything touches it, as every place on the way was.
+    if native_place(&entry).is_some_and(|place| policy.before_touch(&place) == DiskAccessFact::Pending) {
+        return Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending));
+    }
+    skipped_by_the_index(target, &entry)?;
+    Ok(entry)
+}
+
+/// `text` as the native place it names, links unresolved: the walk's start with each name joined.
+pub(crate) fn native_place(text: &str) -> Option<PathBuf> {
+    let (start, steps) = native_walk(text)?;
+    Some(steps.into_iter().fold(start, |place, step| match step {
+        Step::Name(name) => place.join(name),
+        Step::Up => place.parent().map_or(place.clone(), Path::to_path_buf),
+    }))
+}
+
 /// The privacy rules a gate applies: the host's Full Disk Access facts (`DiskAccess`), asked
 /// before a place is touched and after the OS refuses one. A test hands a fake, so it needs no
 /// guarded folder.

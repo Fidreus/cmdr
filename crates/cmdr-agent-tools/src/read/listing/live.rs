@@ -33,15 +33,15 @@ use tokio_util::sync::CancellationToken;
 use cmdr_index::Freshness;
 use cmdr_search::translate::LocalDays;
 
-pub(crate) use super::gate::GatePolicy;
-use super::gate::{LiveTarget, gate};
+use super::gate::gate;
+pub(crate) use super::gate::{GatePolicy, LiveTarget};
 pub(crate) use super::live_miss::{LIVE_READ, LiveMiss, LiveReadConfig, OtherVolume, PrivacyGate, Stall};
 use super::{
     ChildEntry, Coverage, ListDirRefusal, ListDirResult, ListOptions, ListSource, Reading, RowKind, Shaping, SizeClaim,
     VolumeView, sort_and_page,
 };
 use crate::budget::fit_to_result_budget;
-use crate::host::{DiskAccess, DiskAccessFact, Host, LiveListing};
+use crate::host::{DiskAccess, DiskAccessFact, Host, IndexReads, LiveListing};
 use crate::index_status::status_token;
 use crate::place::{Location, ResolvedLocation, VolumeFacts};
 use crate::tool::Failure;
@@ -56,7 +56,7 @@ pub(crate) const LIVE_ENTRY_CAP: usize = 10_000;
 /// `in_archive`: an archive served the listing, so its `NotSupported` is the
 /// archive's rejection family (not an archive, an unsupported format, past the
 /// size cap), the way the pane's `listing_host/events.rs::reads_as_unreadable_archive` reads it.
-fn volume_miss(
+pub(super) fn volume_miss(
     error: &VolumeError,
     path: Option<&Path>,
     policy: &dyn DiskAccess,
@@ -95,10 +95,10 @@ fn volume_miss(
 static IN_FLIGHT: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 /// A claimed slot in [`IN_FLIGHT`], freed on drop.
-struct Slot(String);
+pub(super) struct Slot(String);
 
 impl Slot {
-    fn claim(volume_id: &str) -> Option<Self> {
+    pub(super) fn claim(volume_id: &str) -> Option<Self> {
         // The lock is released before a `Slot` exists: its drop takes the lock too.
         let claimed = IN_FLIGHT.lock_ignore_poison().insert(volume_id.to_string());
         claimed.then(|| Self(volume_id.to_string()))
@@ -332,25 +332,7 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
             reconnects,
         )));
     };
-    let target = LiveTarget {
-        root: ask.resolved.root.clone(),
-        path: location.path.clone(),
-        others: ask
-            .facts
-            .volumes
-            .iter()
-            .filter(|v| v.live && v.id != location.volume_id)
-            .map(|v| OtherVolume {
-                volume_id: v.id.clone(),
-                name: v.name.clone(),
-                root: v.root.clone(),
-            })
-            .collect(),
-        skips: {
-            let (index, volume_id) = (Arc::clone(index), location.volume_id.clone());
-            Arc::new(move |path: &str| index.scan_skips(&volume_id, path))
-        },
-    };
+    let target = live_target(ask.facts, ask.resolved, index);
     let runtime = ask.host.runtime().clone();
     let (listing, policy, volume_id) = (Arc::clone(listing), Arc::clone(policy), location.volume_id.clone());
     let read = {
@@ -374,10 +356,34 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<Lis
     }
 }
 
+/// What a live read of `resolved` is gated against: its volume's root, every other live volume,
+/// and the scanner's skips (asked of the index by the volume's id).
+pub(crate) fn live_target(facts: &VolumeFacts, resolved: &ResolvedLocation, index: &Arc<dyn IndexReads>) -> LiveTarget {
+    let location = &resolved.location;
+    LiveTarget {
+        root: resolved.root.clone(),
+        path: location.path.clone(),
+        others: facts
+            .volumes
+            .iter()
+            .filter(|v| v.live && v.id != location.volume_id)
+            .map(|v| OtherVolume {
+                volume_id: v.id.clone(),
+                name: v.name.clone(),
+                root: v.root.clone(),
+            })
+            .collect(),
+        skips: {
+            let (index, volume_id) = (Arc::clone(index), location.volume_id.clone());
+            Arc::new(move |path: &str| index.scan_skips(&volume_id, path))
+        },
+    }
+}
+
 /// Whether `volume_id` is a session Cmdr owns, which the frontend's backoff loop brings back
 /// after a drop and `connect_volume` can wait out. An OS mount or a local disk isn't: Cmdr has
 /// nothing of its own to reconnect there.
-fn reconnects(facts: &VolumeFacts, volume_id: &str) -> bool {
+pub(crate) fn reconnects(facts: &VolumeFacts, volume_id: &str) -> bool {
     use cmdr_fs::volume::ConnectionState;
     facts.get(volume_id).is_some_and(|v| {
         matches!(

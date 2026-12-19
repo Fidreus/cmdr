@@ -873,6 +873,8 @@ export type MessageKey =
   | 'askCmdr.tool.folderImportance.done'
   | 'askCmdr.tool.folderImportance.folder.doing'
   | 'askCmdr.tool.folderImportance.folder.done'
+  | 'askCmdr.tool.folderSizes.doing'
+  | 'askCmdr.tool.folderSizes.done'
   | 'askCmdr.tool.getSuggestionGroup.doing'
   | 'askCmdr.tool.getSuggestionGroup.done'
   | 'askCmdr.tool.goToLatestDownload.doing'

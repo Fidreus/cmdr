@@ -462,6 +462,21 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 - **Test plan**: cells per coverage case and qualifier; the budget cut.
 - **DONE**: honest sizes for indexed folders, files, and an unindexed share in the dev app.
 
+- **Built (2026-12-19, on the typed core)**: `folder_sizes` is a typed `Tool` (`src/read/sizes.rs`, request
+  `FolderSizesRequest`, no refusal of its own). The code corrected the plan in these ways:
+  - **A new index read.** "Files from the index row" had no read behind it: `list_children` answers only a LISTED
+    folder, and `dir_stats` is folders only. `IndexReads` gained `entry(volume, path)` over a new `Index::entry`
+    (`HandleMethods` 42 → 43; the ceiling raise needs David's OK and is argued in the index handle audit).
+  - **The stat is a shared piece, not a file of its own**: `read/listing/stat.rs` (one bounded pass per volume over the
+    `list_dir` gate, with a new `gate_entry` that never follows the entry's own last link), because the
+    one-read-per-volume slot and the gate live there. The plan's `src/schemas/` file is the crate's one `schemas.rs` fn.
+  - **A link earns no size of any kind** (the plan said "no total"): the index's own size for a link is the link's,
+    which isn't what anyone asks, so both kinds answer `sizeUnknown: link`.
+  - **Unknown is a typed reason** (`notIndexed`, `noTotal`, `link`, `noSizeRecorded`), and the answer counts rows with
+    no size (`unknown`) beside the rows with one (`sized`); `combined` sums what's shown and wears `≥` over unknowns.
+  - The table entry is `SubjectSpec::None` (a rail line with no subject) with a param-less label, and `Load::Deferred`.
+  - Public surface: the schema fn and the handler fn (`SubsystemItems` 46 → 48).
+
 ### M6: `about_item` moves
 
 - **Scope**: move `tools/read/about.rs` into `src/read/about.rs` over `About` (returning
