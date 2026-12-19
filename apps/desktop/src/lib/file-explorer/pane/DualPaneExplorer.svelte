@@ -86,7 +86,7 @@
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import { smbReconnectManager } from '../network/smb-reconnect-manager.svelte'
     import type { TransferOperationType } from '../types'
-    import type { Initiator, ProgressAtStop } from '#lib/tauri-commands/index.js'
+    import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
     import { createDialogState } from './dialogs/dialog-state.svelte'
     import type {
         AdoptedOperationData,
