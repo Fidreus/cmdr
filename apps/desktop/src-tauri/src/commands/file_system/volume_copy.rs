@@ -427,6 +427,10 @@ mod tests {
         use cmdr_operation_log::types::{ExecutionStatus, Initiator};
         use cmdr_operations::testing::TestOperationLog;
 
+        /// The sent text for a native path: app paths take `/`, so a Windows `D:\a\b` goes as `D:/a/b`.
+        fn app_text(path: &std::path::Path) -> String {
+            path.display().to_string().replace('\\', "/")
+        }
         let scratch = cmdr_fs::testing::scratch_root();
         crate::file_system::volume::manager::get_volume_manager().register_if_absent(
             "root",
@@ -450,9 +454,9 @@ mod tests {
                 Ok(engine),
                 Arc::new(CollectorEventSink::new()),
                 "root".to_string(),
-                vec![source.display().to_string()],
+                vec![app_text(&source)],
                 "root".to_string(),
-                destination.display().to_string(),
+                app_text(&destination),
                 None,
                 initiator,
             )
