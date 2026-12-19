@@ -586,6 +586,10 @@
     ],
     "zh-Hant": [
       {
+        "source": "Interrupted",
+        "reason": "A status tag keeps its aspect marker (style.md § A status word in a table cell): `activity.proposal.interrupted` is `已中斷` beside `已同意` / `已完成` / `已拒絕`. `errors.listing.interrupted.title` is an error's headline, which names what got cut off: `操作被中斷`."
+      },
+      {
         "source": "Overwrite if smaller",
         "reason": "A caption names a policy; the setting option is a command. `fileOperations.transferProgress.policyName.overwriteSmaller` follows `檔案已經存在時：`, so it names the policy `覆寫較小的`; `settings.fileOperations.defaultConflictPolicy.opt.overwriteSmaller` reuses the copy dialog radio's all-clashes command `覆寫全部較小的`."
       },
