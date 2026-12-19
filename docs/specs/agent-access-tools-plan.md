@@ -11,7 +11,7 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1–3 folded in; nothing built. Four calls are pending David (§ Pending
+**Status**: planned 2026-12-19; review rounds 1–4 folded in; nothing built. Four calls are pending David (§ Pending
 David): the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
 
 ## Loud rules (every milestone, every agent)
@@ -130,7 +130,7 @@ every seam reporting facts). M0 holds only what `queue` needs; each later milest
 - **Operation sinks**: reuse the engine's own factory, `EngineHost::operation_sink()`, so an agent's op shows in the
   window's queue like a person's. ❌ No second sink seam.
 - **The runtime**: `cmdr_fs::rt::Runtime` (the `VolumeHost`'s), and the crate's `clippy.toml` refuses ambient spawns and
-  direct clock reads like its siblings, so M2's waits and M3's deadlines run on the host's runtime and clock.
+  direct clock reads like its siblings, so M2's waits and M3b's deadlines run on the host's runtime and clock.
 - **The result budget**: `max_result_tokens: usize`, a field.
 - **`Host` in the app**: built in `tools/hosted/mod.rs::build_host` and managed as `OnceLock<Arc<Host>>`
   (`app.manage(...)` in setup, and in the `mock_app` builder), filled on first use, so a `mock_app` test gets one the
@@ -147,15 +147,15 @@ The seams, by milestone:
 
 - **`OperationLogReads`**: a read-only connection on demand, `None` when the DB doesn't exist ("no history"). M2.
 - **`SettledOps`**: a finished op's outcome (the ring) plus one subscription that fires when an op settles OR parks. M2.
-- **`DiskAccess`**: the Full Disk Access fact for a place. M3 adds it; M4 uses it (M4 rebases on M3 for it, or whoever
+- **`DiskAccess`**: the Full Disk Access fact for a place. M3a adds it (Wave 1), so M3b and M4 both use it and neither
   lands second takes the first's file).
 - **`VolumeFacts`**: an in-memory snapshot for the resolver, ❌ never a `statfs`. M1.
-- **`IndexReads`**, **`LiveListing`** (archive route, provider readdir), **`Space`**: M3. **`LiveSearch`**: M4.
+- **`IndexReads`**, **`LiveListing`** (archive route, provider readdir), **`Space`**: M3b. **`LiveSearch`**: M4.
   **`About`**: M6. **`Tags`** (read and write a file's tags, journaled): M7.
 - **`ContentGate`**: over `sensitive.rs`, for every write's places: `write_source(&AppPath)` (a source the rules name,
   `CmdrData` included, refuses as `protected`: a rename, trash, move, copy, or compress of `~/.aws` or Cmdr's own data
   is refused), `write_target(&AppPath)` (a destination, or a rename's new path, under a credential rule or `CmdrData`
-  refuses), the leave-out check, and `place_identity(&AppPath)` (the physical place: realpath, device, inode). M8b.
+  refuses), the leave-out check, and `place_identity(&AppPath)` (the physical place: realpath, device, inode). M8b1.
 
 ### 3. Registering into the one table
 
@@ -167,7 +167,7 @@ pub struct CallCtx {
     pub cancel: tokio_util::sync::CancellationToken,
     /// The turn was user-started; an outside client counts as user-started.
     pub started: bool,
-    /// What a person agreed to, when the tool's ask plan asked (M8b fills it).
+    /// What a person agreed to, when the tool's ask plan asked (M8b1 fills it).
     pub agreed: Option<WriteIntent>,
 }
 
@@ -303,21 +303,25 @@ Waves run in order; milestones in a wave run in parallel, one agent and one work
 branches one at a time, each rebased on the last.
 
 - **Wave 0**: M0.
-- **Wave 1**: M1 ∥ M2 ∥ M8a (M8a is engine-only).
-- **Wave 2** (after M1; M7 also after M2): M3 ∥ M4 ∥ M6 ∥ M7.
-- **Wave 3**: M5 (after M3) ∥ M8b (after M7 and M8a).
-- **Wave 4** (after M8b): M8c ∥ M9b ∥ M10a (M10a is engine-only).
-- **Wave 5**: M9a (after M10a: `move_items` never ships without the halfway rule, or a race-born folder merges silently
-  under a `FullyRollbackable` verdict), then M10b, then M11.
+- **Wave 1** (after M0): M1 ∥ M2 ∥ M3a ∥ M8a (M8a is engine-only).
+- **Wave 2** (after M1; M3b also after M3a; M7 also after M2 and M8a): M3b ∥ M4 ∥ M6 ∥ M7. M4 needs M3a's `DiskAccess`.
+- **Wave 3**: M5 (after M3b) ∥ M8b1 (after M7 and M8a).
+- **Wave 4** (after M8b1): M8b2 ∥ M10a (M10a is engine-only).
+- **Wave 5** (after M8b2 and M10a): M8c ∥ M9a ∥ M9b. `move_items` and `compress_items` never ship without the halfway
+  rule: a race-born folder (a move) or a race-born archive (a compress: `ArchiveOverwrite` / `ZipEditUnsupported`) would
+  flip a `FullyRollbackable` verdict silently.
+- **Wave 6**: M10b, then M11.
 
 **Hotspot files** (append-only; on a rebase conflict keep both sides and regenerate): `tools/table.rs`,
 `tools/agent_path.rs` (`fields`), `tools/tests/tool_registry_tests/mod.rs` and `access.rs`,
 `tools/tests/fixtures/tools_list_snapshot.json` (`UPDATE_SNAPSHOT=1`, then read the diff),
 `apps/desktop/src/lib/ask-cmdr/ask-cmdr-tool-label-keys.ts`, `apps/desktop/src/lib/intl/messages/en/askCmdr.json`,
-`crates/cmdr-operations/src/types.rs` (M8a and M10a), and the seam lines in § 2 ("Adding a seam"): every milestone that
-adds a seam appends exactly one field, one builder method, one `mod` line, and one `build_host` call, each at the end of
-its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_reads`, `live_listing`, `space`; M4
-`live_search`; M6 `about`; M7 `tags`; M8b `content_gate`.
+`crates/cmdr-operations/src/types.rs` (M8a and M10a), the crate's module lines (`src/lib.rs`, `src/read/mod.rs`,
+`src/schemas/mod.rs` for M3b, M4, M5, M6, M7; `src/write/mod.rs` for M7, M8b1, M8b2, M8c, M9a, M9b), and the seam lines
+in § 2 ("Adding a seam"): every milestone that adds a seam appends exactly one field, one builder method, one `mod`
+line, and one `build_host` call, each at the end of its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`;
+M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`; M6 `about`; M7 `tags`; M8b1
+`content_gate`.
 
 ### M0: the crate, the host, and the first moved tool
 
@@ -389,22 +393,31 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
   fails if the handler polls (a subscription that never fires plus a counter on status reads).
 - **DONE**: in the dev app, `operation_status` with `waitSeconds` follows a window-started copy and returns on settle.
 
-### M3: `list_dir` moves
+### M3a: the listing's prerequisites (Wave 1)
+
+- **Scope**: move `app_text::{parse, of_native}` into `cmdr-fs` beside `app_path`, re-exported for the app's 134 other
+  uses (confirm the `cmdr-fs` wasm build). Add the `DiskAccess` seam (§ 2, "Adding a seam") and its app answer over
+  `fda_gate`, which both M3b and M4 read.
+- **Files**: `apps/desktop/src-tauri/src/app_text.rs` (re-export), `crates/cmdr-fs/`, crate `src/host/disk_access.rs`
+  plus its seam lines, `tools/hosted/disk_access.rs`.
+- **Test plan**: `app_text_test.rs` green unchanged (moved or kept as an app cell); a `DiskAccess` cell per answer
+  (pending, granted, refused); the `cmdr-fs` wasm build.
+- **DONE**: no behavior change; both pieces ready for Wave 2.
+
+### M3b: `list_dir` moves
 
 - **Scope**: move `tools/read/listing.rs` and `tools/read/listing/` into `src/read/listing/` over `IndexReads`,
-  `LiveListing`, `Space`, `DiskAccess` (each added per § 2, "Adding a seam"). Switch `tauri::async_runtime::spawn` /
+  `LiveListing`, `Space` (each added per § 2) and M3a's `DiskAccess`. Switch `tauri::async_runtime::spawn` /
   `spawn_blocking` to the `Host`'s `cmdr_fs::rt::Runtime` (the app's shared runtime: an abandoned read must still finish
-  after the turn's runtime ends). Move `app_text::{parse, of_native}` into `cmdr-fs` beside `app_path`, re-exported for
-  the app's other uses (confirm the `cmdr-fs` wasm build).
-- **Files**: those app files, crate `src/read/listing/`, the four seam files and their append-only lines,
-  `tools/hosted/{index_reads,live_listing,space,disk_access}.rs`, `app_text.rs`, `crates/cmdr-fs/`, `table.rs` (one
-  `run:`), `tools/DETAILS.md`.
+  after the turn's runtime ends).
+- **Files**: those app files, crate `src/read/listing/`, the three seam files and their append-only lines,
+  `tools/hosted/{index_reads,live_listing,space}.rs`, `table.rs` (one `run:`), `tools/DETAILS.md`.
 - **Landmines**: the disk-access check runs BEFORE `lstat` touches a place, ❌ never `canonicalize` first. The
   one-read-per-volume slot and the abandon-at-deadline behavior must survive the runtime switch: re-pin them.
   `sizeIsUpdating` reads walked ground from the same instant as the rest of `VolumeView`. Live tests that need
   `volume_host::host` or `test_support` (`live_shape_tests.rs`) stay in the app as integration tests.
 - **Test plan**: first commit: goldens for the index, live, archive, offline, and each miss shape. Then goldens
-  unchanged; the deadline and single-flight tests re-pinned on tokio; `transcript_179_tests.rs` green.
+  unchanged; the deadline and single-flight tests re-pinned on the host's runtime; `transcript_179_tests.rs` green.
 - **DONE**: `list_dir` runs from the crate on a local disk, an archive, and a connected share in the dev app.
 
 ### M4: `search` moves
@@ -446,8 +459,8 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
 - **Files**: crate `src/write/`, `src/schemas/`, `tools/hosted/` (the `Tags` answer), hotspots, `agent_path_tests.rs`
   (`PATH_SHAPED` gains `destination`).
 - **Landmines**: `destination` isn't in `PATH_SHAPED` today, so a missing `fields` entry would pass silently. A create's
-  `parent` is `Use::WriteTarget`; sources are `Use::WriteSource`. Until M8a, `reversibility` comes from a crate-side
-  table for these three kinds only.
+  `parent` is `Use::WriteTarget`; sources are `Use::WriteSource`. `reversibility` comes from M8a's `plan_reversibility`
+  for these kinds too, ❌ never a crate-side table (invariant 9).
 - **Test plan**: intent cells (each miss, each side, spanning volumes); create over a temp dir and an `InMemoryVolume`;
   a create onto a taken name refuses `AlreadyExists`, typed; tag over a fake `Tags`; journal rows credit `agent` /
   `aiClient`; a `dryRun` starts nothing (no op, no journal row, no change on disk).
@@ -465,7 +478,7 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
     left out and counted with reason `protected` (pending David, decision 1). It runs in the transfer walk AND in fresh
     compression's plan walk (`archive_edit/fresh_plan.rs`), or `compress_items ~` makes an archive holding `.ssh` that
     the gate can't see inside.
-  - **Declare `requires_rollbackable`** on the start config, with no effect yet (M10a gives it one), so M8b compiles.
+  - **Declare `requires_rollbackable`** on the start config, with no effect yet (M10a gives it one), so M8b1 compiles.
 - **Files**: `crates/cmdr-operations/` (`src/types.rs`, `src/conflict*.rs`, `src/conflict_preflight.rs`,
   `src/locked_sources.rs`, `src/queued_sources.rs`, `src/free_space.rs`, the per-source outcome path,
   `src/archive_edit/fresh_plan.rs`, a new `src/reversibility.rs`, their docs).
@@ -473,34 +486,42 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
   per chunk. A symlink copies as a link: don't follow it to judge it. The pre-flight is top-level only by design: the
   verdict for a cross-FS move is "any top-level collision ⇒ `Not`".
 - **Test plan**: TDD each answer (no question event reaches a recording sink); skip lists with reasons on copy and move;
-  `plan_reversibility` cells per kind and volume pair from the note's table (Linux trash `Unknown`); leave-out cells in
-  a copy and in a fresh compress.
+  `plan_reversibility` cells per kind and volume pair from the note's table (Linux trash `Unknown`; create and tag
+  always `FullyRollbackable`, since M7 reads them from here); leave-out cells in a copy and in a fresh compress.
 - **DONE**: engine tests green; the person's window behavior unchanged when no answers are passed.
 
-### M8b: transfer safety, the ask, and `copy_items`
+### M8b1: transfer safety and the ask
 
 - **Scope**: answer `ContentGate` (all four checks, § 2; the leave-out check feeds M8a's hook); the destination's
   `place_identity` in the intent, rechecked at the second read and at start; `AskFacts::PathWrite` carrying the
   `WriteIntent`, its tool-ask copy, `ask_plans::plan_path_write`; `CallCtx.agreed` filled from it; `ExpectedSources`
   built from the agreed intent; `requires_rollbackable` set when the verdict was `FullyRollbackable` (the flag's effect
-  lands in M10a); the tool `copy_items`.
-- **Files**: crate `src/write/{transfer,copy}.rs`, `tools/sensitive.rs` (transfer-source entry point), `tools/ask.rs`,
-  `tools/ask_plans.rs`, `tools/hosted/`, `apps/desktop/src/lib/tool-ask/`, hotspots.
+  lands in M10a). No user-visible tool: proven through a test-only write tool registered in a `cfg(test)` table cell (or
+  the crate's start path called directly), so nothing half-built reaches `tools/list`.
+- **Files**: crate `src/write/{transfer,gate}.rs`, `src/host/content_gate.rs` plus its seam lines, `tools/sensitive.rs`
+  (the write entry points), `tools/ask.rs`, `tools/ask_plans.rs`, `tools/hosted/content_gate.rs`,
+  `apps/desktop/src/lib/tool-ask/`.
 - **Landmines**: the start must use `agreed`, never re-run `intent`, when a person was asked; direct mode has no
   `agreed` and runs from the intent.
-- **Test plan**: gate cells (a source under `.ssh`, a folder holding `.ssh`, a `.env` inside, a symlink to `.ssh`); the
-  ask reads twice and refuses `changedWhileAsking`; a source changed after the yes is refused at admission; copy
-  local→local and local→`InMemoryVolume` with both policies, journal rows, reversibility. A destination swapped for a
-  symlink between the two reads refuses, and so does one swapped between the yes and the start; a destination under
-  `~/.ssh` or Cmdr's data dir refuses. A `dryRun` starts nothing (no op, no journal row, no queue entry, folder
-  unchanged). Cancel mid-copy keeps what's written and journals it (`docs/testing.md` § the write-side rule: cancel and
-  a conflict policy).
+- **Test plan**: gate cells (a source under `.ssh`, a folder holding `.ssh`, a `.env` inside, a symlink to `.ssh`, a
+  destination under `~/.ssh` or Cmdr's data dir); the ask reads twice and refuses `changedWhileAsking`; a source changed
+  after the yes is refused at admission; a destination swapped for a symlink between the two reads refuses, and so does
+  one swapped between the yes and the start.
+- **DONE**: the layer is green under its tests, and the tool-ask copy is approved by the lead.
+
+### M8b2: `copy_items`
+
+- **Scope**: the tool `copy_items` over M8b1's layer.
+- **Files**: crate `src/write/copy.rs`, `src/schemas/`, hotspots.
+- **Test plan**: copy local→local and local→`InMemoryVolume` with both policies, journal rows, reversibility. A `dryRun`
+  starts nothing (no op, no journal row, no queue entry, folder unchanged). Cancel mid-copy keeps what's written and
+  journals it (`docs/testing.md` § the write-side rule: cancel and a conflict policy).
 - **DONE**: with a window open and nothing selected, an outside client copies by path across two volume kinds after a
   tool-ask yes (none in direct mode), and `operation_status` follows it to the end.
 
 ### M8c: `extract_archive`
 
-- **Scope**: `path` (an archive or a folder inside one) + `destination`: a copy of its entries over M8b's layer.
+- **Scope**: `path` (an archive or a folder inside one) + `destination`: a copy of its entries over M8b2's layer.
 - **Files**: crate `src/write/extract.rs`, hotspots.
 - **Landmines**: an encrypted entry has no password path: refuse typed. Extract is a copy in the journal, so
   rollbackable on a copy's terms.
@@ -511,7 +532,7 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
 
 ### M9a: `move_items` and `trash_items`
 
-- **Scope**: both over M8b's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
+- **Scope**: both over M8b1's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
 - **Files**: crate `src/write/{move_items,trash}.rs`, hotspots.
 - **Landmines**: a trash or move source passes `write_source`, so Cmdr's own data (the journal) can't be trashed or
   moved by an agent, which would destroy rollback history.
@@ -545,7 +566,11 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
   - **`requires_rollbackable`**: each `note_not_rollbackable` site checks BEFORE the act; with the flag, skip the item,
     else stop the op there; the outcome lists what stopped.
 - **Files**: `crates/cmdr-operations/` (`transfer/move_op/same_fs.rs`, `cross_fs.rs`, `transfer/volume/move_same.rs`,
-  `src/types.rs`, `state.rs`), `crates/cmdr-operation-log/` (`writer.rs`, `capture.rs`), their docs.
+  `transfer/staged_write_landing.rs` (`Overwrote`), `archive_edit/remote.rs` (`ZipEditUnsupported`), `journal.rs`
+  (`TrashLocationUnknown`), `src/types.rs`, `state.rs`), `crates/cmdr-operation-log/` (`writer.rs`, `capture.rs`), their
+  docs. Every `note_not_rollbackable` call site gets the before-the-act check, or invariant 9 can't hold. Linux trash
+  never runs with the flag: its preflight is `Unknown` (§ Rollbackability), so `journal.rs`'s site only needs to stay
+  honest.
 - **Landmines**: a person's move keeps merging as today. A retraction must move the tree summary in its rows' own
   transaction (op-log must-knows).
 - **Test plan**: a race-born folder (created after the pre-flight) stops before the merge; a cross-FS Skip stays
@@ -600,9 +625,9 @@ its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_read
 The plan proceeds on these provisional picks.
 
 1. **A protected entry inside a copied folder**: left out and counted (`protected` in the skip list), or the whole call
-   refused. Pick: left out and counted. Changes M8a's hook and M8b if refused instead.
+   refused. Pick: left out and counted. Changes M8a's hook and M8b1 if refused instead.
 2. **Conflict policies for agents**: `skip` and `keepBoth` only, no overwrite until the engine sets an overwritten file
    aside for undo. Changes § 7 and M8a.
 3. **Move the existing path reads into the crate** (`list_dir`, `search`, `about_item`, `operations_*`, `queue`) instead
-   of second tools. Changes M0, M2, M3, M4, M6.
+   of second tools. Changes M0, M2, M3b, M4, M6.
 4. **The tool names** in § 9, which `cmdr <verb>` inherits. Cheap to change only before #1995 ships.
