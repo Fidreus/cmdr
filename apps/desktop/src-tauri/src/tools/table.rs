@@ -10,8 +10,8 @@ use serde_json::Value;
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
     app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
-    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, queue, quit,
-    search, sync, tags, unlock, view,
+    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, quit, search, sync,
+    tags, unlock, view,
 };
 use super::ask_plans;
 use super::params;
@@ -445,21 +445,21 @@ mcp_tools! {
                (array) for several; operations_rollback asks a person to undo it instead. \
                continue_without_gone answers a pendingSourcesGone question; skip_locked answers a \
                pendingLockedSources one. See cmdr://state operations for ids.",
-        schema: schemas::queue_schema(),
+        schema: cmdr_agent_tools::schemas::queue(),
         subject: SubjectSpec::None,
         access: Access::AppState,
         load: Load::Deferred,
-        run: params_only queue::execute_queue
+        run: host_params cmdr_agent_tools::jobs::queue
     },
     "queue_move_locked" => {
         id: QueueMoveLocked,
         brief: "Answer a move's Locked items question by unlocking them for the move.",
         desc: "Answer a move's pendingLockedSources question in a person's place: unlock its Locked items for the move, and lock each again where it lands. See cmdr://state operations for ids.",
-        schema: schemas::queue_move_locked_schema(),
+        schema: cmdr_agent_tools::schemas::queue_move_locked(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::DevOnly("the question is already in front of the person, and it clears their Locked flag or deny ACL"),
         load: Load::Deferred,
-        run: params_only queue::execute_queue_move_locked
+        run: host_params cmdr_agent_tools::jobs::queue_move_locked
     },
     "resolve_conflict" => {
         id: ResolveConflict,

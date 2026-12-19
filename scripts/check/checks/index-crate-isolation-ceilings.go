@@ -1079,4 +1079,17 @@ var surfaceGuardedCrates = []struct {
 			SubsystemItems: 0,
 		},
 	},
+	{
+		// Measured 2026-12-19 at the crate's creation (#1993, M0), exactly what it
+		// exposes. Every later tool adds one fn to `schemas` and one to `jobs` (or its
+		// family's module): raise with it. Argued item by item in
+		// `crates/cmdr-agent-tools/DETAILS.md` § "The public surface"; `Host` is a plain
+		// struct of values and seams, so no `HandleType`.
+		Name: "cmdr-agent-tools",
+		Ceilings: surfaceCeilings{
+			RootPromises:   21,
+			PublicModules:  2,
+			SubsystemItems: 4,
+		},
+	},
 }

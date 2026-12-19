@@ -36,8 +36,16 @@ bytes are the provider's cache key. So a wake sees `copy` and hears `refusedInBa
 outside-client-only when the agent was fenced off from writes, and each new tool defaulted to agent-only. So nothing here
 may bring back a per-caller list: a split needs a reason in the entry.
 
-**Decision: a module, not a crate.** Crates here carry no `tauri`, and handlers need `AppHandle`, events, and pane stores,
-so a crate would need a host abstraction over nearly every handler for little gain.
+**Decision: a module for pane-driven handlers, a crate for path-addressed ones.** Crates here carry no `tauri`, and a
+pane-driven handler needs `AppHandle`, events, and pane stores, so a crate would need a host abstraction over nearly every
+one of them for little gain: those stay here. A path-addressed handler (explicit places in, typed results out, no pane)
+needs none of that, so it lives in `crates/cmdr-agent-tools/`, which a core-only binary can host too
+(`docs/specs/agent-access-plan.md` Decision 8). The entry stays in `table.rs` with its `access`, so `admit`, the path door,
+and the human gate don't change; it names the crate's schema and handler with the `host_params` run shape. That shape
+builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`) and maps its `ToolFailure` back onto
+`ToolError` with a plain function. `hosted/` sits inside `tools/` because the seams it answers reach `sensitive.rs`,
+`location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
+first use, and cached only once the write engine is installed. The crate's rules: `crates/cmdr-agent-tools/DETAILS.md`.
 
 **What's left of the cycle.** `tools` still imports `agent::{store, suggested_ops, memory, chat::budget, types,
 llm::types, AgentDb}`, because proposal and memory handlers write the agent's stores and the size contract shares the one
