@@ -131,13 +131,23 @@ describe('archive suffix table ↔ the backend`s `format_for_name`', () => {
     expect([...SUPPORTED_ARCHIVE_SUFFIXES].sort()).toEqual([...backendSuffixes].sort())
   })
 
-  it('treats every document container as browsable but NOT writable', () => {
-    // The asymmetry that makes browsing a `.docx` safe to offer at all.
-    for (const suffix of ['.docx', '.xlsx', '.pptx', '.jar', '.apk', '.epub', '.ipa', '.xpi', '.vsix', '.whl']) {
+  it('treats every document container as browsable AND writable, like the zip it is', () => {
+    // #1736: Cmdr edits what it can technically edit, documents included.
+    const documents = ['.docx', '.xlsx', '.pptx', '.jar', '.apk', '.epub', '.ipa', '.xpi', '.vsix', '.whl']
+    for (const suffix of documents) {
       expect(SUPPORTED_ARCHIVE_SUFFIXES, suffix).toContain(suffix)
-      expect(WRITABLE_ARCHIVE_SUFFIXES, suffix).not.toContain(suffix)
+      expect(isWritableArchiveName(`report${suffix.toUpperCase()}`), suffix).toBe(true)
     }
-    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip', '.cbz'])
+    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip', '.cbz', ...documents])
+  })
+
+  it('makes exactly the zips writable, mirroring the backend write guard', () => {
+    // The backend admits `ArchiveFormat::Zip` and `Ooxml` (`ensure_zip_writable`).
+    // Every suffix its table maps to one of those is writable here, and no other.
+    const table = readFileSync(resolve(process.cwd(), '../../crates/cmdr-fs/src/archive_format.rs'), 'utf8')
+    const zipSuffixes = [...table.matchAll(/\("(\.[^"]+)", ArchiveFormat::(Zip|Ooxml)\)/g)].map((m) => m[1])
+    expect(zipSuffixes.length, 'failed to parse the Rust SUFFIXES table').toBeGreaterThan(10)
+    expect([...WRITABLE_ARCHIVE_SUFFIXES].sort()).toEqual([...zipSuffixes].sort())
   })
 
   it('treats RAR continuation parts exactly as the shared case list says', () => {

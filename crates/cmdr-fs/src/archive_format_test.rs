@@ -248,9 +248,9 @@ fn ooxml_documents_and_app_packages_are_browsable_containers() {
 
 #[test]
 fn a_document_container_is_a_distinct_format_from_a_plain_zip() {
-    // The distinction the write guard rests on: `ensure_zip_writable` admits
-    // `Zip` and nothing else, so `.docx != Zip` is what makes a Word document
-    // unmutatable by construction rather than by a rule someone remembers.
+    // Both are writable (#1736), but an edit treats a document differently (no
+    // `__MACOSX` sidecar goes in) and Compress never creates one, so the host
+    // still tells `.docx` from `.zip` by its format.
     assert_ne!(format_for_name("report.docx"), format_for_name("archive.zip"));
     assert_eq!(format_for_name("archive.zip"), Some(ArchiveFormat::Zip));
 }

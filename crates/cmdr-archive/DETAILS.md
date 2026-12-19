@@ -618,28 +618,52 @@ in-archive pane's write capability from the PATH (`pane/volume/volume-capabiliti
 precisely because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the
 declaration against the refusals.
 
-## Why a document container is its own format
+## Document containers are zips you can edit
 
-The enum and its suffix table live one crate down, in `crates/cmdr-fs/src/archive_format.rs`; the reason this variant
-exists is here, because it's the app's write guard that the variant serves.
+The enum and its suffix table live one crate down, in `crates/cmdr-fs/src/archive_format.rs`; what the variant means is
+here.
 
-`.docx`, `.xlsx`, `.pptx`, `.jar`, `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, and `.whl` map to `ArchiveFormat::Ooxml`
-rather than to `Zip`, even though they are zips down to the last byte and read through the identical code path (one
-shared match arm in the index parser, the same `PK\x03\x04` magic confirm).
+`.docx`, `.xlsx`, `.pptx`, `.jar`, `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, and `.whl` map to `ArchiveFormat::Ooxml`.
+They are zips down to the last byte: they read through the identical code path (one shared match arm in the index
+parser, the same `PK\x03\x04` magic confirm), and the host's write guard (`ensure_zip_writable` /
+`ensure_archive_writable` in `crates/cmdr-operations/src/archive_edit/routing.rs`) admits `Zip` and `Ooxml` alike.
 
-**Decision/Why**: the app's write chokepoint is `ensure_zip_writable`, which admits `Some(ArchiveFormat::Zip)` and
-refuses everything else. Every archive-edit route — create, rename, delete, copy-in, move-out — funnels through it. So
-the format a name maps to IS its writability, and `.docx == Zip` would have made every Office document mutable: delete
-`word/document.xml` out of a Word file and the user gets a corrupt document from having wandered in to look around.
-`Ooxml` is unwritable because it isn't `Zip`, which needed no change to the guard at all — the invariant is
-unrepresentable rather than stated, the preference `AGENTS.md` asks for. ❌ Never fold it back into `Zip`, and never add
-it to the guard.
+**Decision/Why**: David decided documents and packages are editable
+([#1736](https://github.com/getcmdr/cmdr/issues/1736)): Cmdr lets a person edit anything it can technically handle, and
+keeping them read-only was a poor design decision. A person who renames or deletes a part of a Word file asked for that
+edit; what Cmdr owes them is that nothing ELSE changes.
 
-`label()` answers `"zip"` for it (the container it genuinely is) and it is deliberately excluded from
-`every_label_round_trips_through_format_for_name`: one variant covers 10 suffixes, so no single label can round-trip to
-it. It is not a Compress target.
+**Why `Ooxml` is still its own variant**: what's around the bytes differs. An edit adds no `__MACOSX` sidecar to a
+document (below), and Compress never creates one (`creatable_format` reads the built-in table and refuses it: Compress
+makes archives, and a fresh `.docx` of someone's files opens in no app). The same names also default Enter to Open
+(`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "Enter-behavior policy (archives and bundles)") and may claim a
+document in `cmdr-about`'s sniff. `label()` answers `"zip"` for it (the container it genuinely is) and it is excluded
+from `every_label_round_trips_through_format_for_name`: one variant covers 10 suffixes, so no label round-trips to it.
 
-The frontend mirrors the same split with two suffix lists in `pane/volume/volume-capabilities.ts` (browsable vs
-writable), and a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two
-is silent and the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable
-inside a read-only container.
+**What keeps an edited document intact** (the mutator's guards, `src/mutation/DETAILS.md` § "Documents"):
+
+- **An EPUB's `mimetype` stays the first entry, STORED, with no extra field.** OCF requires it, ODF the same of an
+  OpenDocument file. A kept `mimetype` raw-copies in place (the full rewrite keeps the original order; the lean append
+  adds behind everything). One the edit WRITES (an Overwrite, a re-add) goes first, stored and bare, and forces the full
+  rewrite. The rule follows the entry, not the format, so an `.odt` the person added as an extension (which registers as
+  `Zip`) gets it too. Pinned by `src/mutation/mutator_document_test.rs`.
+- **No `__MACOSX` sidecar goes into a document.** A copy-in sets `Changeset::document` from the archive's name
+  (`is_document_container`), and the mutator then writes no AppleDouble entry: Word, an EPUB reader, or the JVM would
+  meet a stray `__MACOSX/` part. A plain zip keeps its sidecars. Pinned by `mutator_apple_double_test.rs` and
+  `copy_into_tests.rs` (macOS only: the sidecars come from real xattrs).
+
+**What an edit costs a document, said rather than blocked**:
+
+- **A signed package loses its signature on ANY edit**: a `.jar`'s `META-INF/*.SF` / `.RSA`, an `.xpi`'s
+  `META-INF/mozilla.rsa`, a `.vsix`'s `.signature.p7s`, an `.ipa`'s `_CodeSignature`, and a signed Office file's
+  `_xmlsignatures/` all hash entries the edit changed, so verification fails (Java refuses a tampered signed jar, iOS
+  won't install the `.ipa`). An `.apk`'s v2+ APK Signing Block sits between the last entry and the central directory and
+  signs both: the full rewrite drops it (it's no entry, so nothing copies it), and the lean append keeps it in place but
+  writes new entries and a new directory behind it, which it no longer covers. A `.whl`'s `RECORD` lists every file's
+  hash, so an installer that checks it refuses a changed one. Re-signing is the owner's job, with their key.
+- **A new OOXML part is unknown to `[Content_Types].xml`** unless the person edits that too, and Word may then offer to
+  repair the file. Replacing an existing part (an image under `word/media/`) has no such cost.
+
+The frontend mirrors the guard with two suffix lists in `pane/volume/archive-paths.ts` (browsable vs writable), and
+tests there parse this crate's `SUFFIXES` table: the browsable list must equal it, and the writable one must equal its
+`Zip` and `Ooxml` rows.

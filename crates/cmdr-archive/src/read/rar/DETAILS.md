@@ -5,11 +5,11 @@ design came from `docs/specs/rar-read-plan.md`, since wiped).
 
 ## Decisions and scope
 
-- **Read only, forever.** No RAR encoder or writer. `ArchiveFormat::Rar` is unwritable because it isn't `Zip`, the same
-  way `Ooxml` is, so `ensure_zip_writable` needed (and ❌ must get) no change. Comic archives route to their container:
-  `.cbr` RAR, `.cb7` 7z, `.cbt` tar, all read-only, and `.cbz` a zip, writable like one (it's a user-assembled image
-  archive; nothing breaks if a page is renamed). Enter on any of them follows the `zip` key of `archive-enter-policy.ts`
-  (default Ask, which offers Open), with no `comic` key of its own.
+- **Read only, forever.** No RAR encoder or writer. `ArchiveFormat::Rar` is unwritable because it isn't a zip (`Zip` or
+  `Ooxml`), so `ensure_zip_writable` needed (and ❌ must get) no change. Comic archives route to their container: `.cbr`
+  RAR, `.cb7` 7z, `.cbt` tar, all read-only, and `.cbz` a zip, writable like one (it's a user-assembled image archive;
+  nothing breaks if a page is renamed). Enter on any of them follows the `zip` key of `archive-enter-policy.ts` (default
+  Ask, which offers Open), with no `comic` key of its own.
 - **Clean-room references only.** Allowed, with attribution: RARLAB's public technote, libarchive's
   `archive_read_support_format_rar{,5}.c` (BSD-2), rar-codec's `read.rs` in `danalec/rgx` (Apache-2.0), and rarchive
   (MIT, `gelenmedya/rarchive`). ❌ Never UnRAR, the `unrar` crate, or 7-Zip's `Rar*` decoders (they carry the UnRAR

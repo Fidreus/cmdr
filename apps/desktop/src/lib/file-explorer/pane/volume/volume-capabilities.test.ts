@@ -835,17 +835,11 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     }
   })
 
-  it('returns the READ-ONLY archive row inside a DOCUMENT container, on a writable drive', () => {
-    // The data-safety property, at the UI layer. A `.docx` is a zip, so nothing
-    // about the format stops the mutator — only the refusal does. A user who
-    // steps inside a Word file to look around must find every write affordance
-    // off, so they can't hand themselves a corrupt document.
-    //
-    // The drive underneath is deliberately writable and exporting: if this row
-    // ever folded in the parent's answer, the pane would go writable and this
-    // would catch it. The backend refuses too (`ensure_zip_writable` admits
-    // `ArchiveFormat::Zip` alone), so an MCP or IPC caller is stopped as well —
-    // this is the visible half of a guarantee, not the whole of it.
+  it('returns the WRITABLE archive row inside a DOCUMENT container, like any zip', () => {
+    // #1736: a `.docx`, `.epub`, or `.jar` is a zip, and Cmdr edits what it can
+    // technically edit. The backend keeps the document intact (no `__MACOSX`
+    // sidecars, an EPUB's `mimetype` first); this row only lets the edit start.
+    // Nested inside another archive it's read-only, like any zip.
     volumes.list = [
       vol({
         id: 'root',
@@ -872,14 +866,14 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     ]) {
       const caps = capabilitiesForPane('root', path)
       expect(caps.kind, path).toBe('archive')
-      expect(caps.canWrite, path).toBe(false)
-      // Reading out still works: browse it, copy a part out, preview it.
+      expect(caps.canWrite, path).toBe(true)
       expect(caps.canBeSource, path).toBe(true)
       expect(caps.hasBackendListing, path).toBe(true)
     }
+    expect(capabilitiesForPane('root', '/x/outer.zip/book.epub/OEBPS').canWrite).toBe(false)
   })
 
-  it('keeps a real `.zip` writable, so read-only did not become a blanket refusal', () => {
+  it('keeps a real `.zip` writable', () => {
     volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
     expect(capabilitiesForPane('root', '/x/real.zip/inner').canWrite).toBe(true)
   })

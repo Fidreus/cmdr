@@ -9106,8 +9106,8 @@ export type ArchiveWritability =
   // A zip on the archive route: copy in, delete, rename, and new folders work.
   | 'writable'
   /**
-   *  An archive Cmdr browses read-only (tar, 7z, RAR, a document container, or
-   *  one inside another archive or a snapshot).
+   *  An archive Cmdr browses read-only (tar, 7z, RAR, or one inside another
+   *  archive or a snapshot).
    */
   | 'readOnly'
   // No archive is routed there: a plain file, a folder, or nothing at all.

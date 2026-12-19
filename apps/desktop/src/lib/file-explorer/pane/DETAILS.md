@@ -2082,20 +2082,21 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
 
 - **`capabilitiesForPane(volumeId, path)`** returns the `archive` capability row when the path crosses an archive, else
   defers to `capabilitiesFor(volumeId)`. The pane's `caps` uses it (`capabilitiesForPane(volumeId, currentPath)`), so
-  `hasBackendListing` / `hasParentRow` / `syncsToMcp` / `canWrite` are all true for a zip; a tar, 7z, or OOXML boundary
-  gets the read-only variant (`canWrite: false`, `canBeSource: true` so extract-out still works). ⌘C/⌘X are refused
-  separately and route to F5/F6, since archive-inner paths aren't OS-resolvable URLs. ❌ The archive branch never folds
-  in the PARENT drive's published capabilities: they answer for the drive, and the pane is inside a file on it.
-- **A DOCUMENT container (`.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` / `.epub` / `.ipa` / `.xpi` / `.vsix` / `.whl`)
-  browses but is never writable**, and two suffix tables express that here: `SUPPORTED_ARCHIVE_SUFFIXES` (browsable,
-  mirrors the backend's `format_for_name` — a test parses the Rust table and asserts set equality) and
-  `WRITABLE_ARCHIVE_SUFFIXES`, which is `['.zip', '.cbz']` (a `.cbz` is a zip its owner assembled from comic pages) and
-  ❌ must never take a document container. A later RAR part (`x.part2.rar`) is no archive at all:
+  `hasBackendListing` / `hasParentRow` / `syncsToMcp` / `canWrite` are all true for a zip (an OOXML document included);
+  a tar or 7z boundary gets the read-only variant (`canWrite: false`, `canBeSource: true` so extract-out still works).
+  ⌘C/⌘X are refused separately and route to F5/F6, since archive-inner paths aren't OS-resolvable URLs. ❌ The archive
+  branch never folds in the PARENT drive's published capabilities: they answer for the drive, and the pane is inside a
+  file on it.
+- **Every zip is writable, a DOCUMENT container (`.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` / `.epub` / `.ipa` /
+  `.xpi` / `.vsix` / `.whl`) included**, and two suffix tables express that here: `SUPPORTED_ARCHIVE_SUFFIXES`
+  (browsable, mirrors the backend's `format_for_name`; a test parses the Rust table and asserts set equality) and
+  `WRITABLE_ARCHIVE_SUFFIXES`: `.zip`, `.cbz` (a zip its owner assembled from comic pages), and the documents, exactly
+  the table's `Zip` and `Ooxml` rows (a second test pins that). A later RAR part (`x.part2.rar`) is no archive at all:
   `hasSupportedArchiveExtension` mirrors the backend's continuation rule, and both sides read
   `crates/cmdr-fs/src/archive_continuation_cases.txt`, so the rule can't drift. These lists are the VISIBLE half only:
   the backend refuses by TYPE, so an MCP or IPC caller that never sees a dialog is refused too, and read-only holds by
-  construction rather than by hidden buttons. Why the split exists at all is the backend's decision to own:
-  `crates/cmdr-archive/DETAILS.md` § "Why a document container is its own format".
+  construction rather than by hidden buttons. Why documents are editable, and what keeps one intact, is the backend's to
+  own: `crates/cmdr-archive/DETAILS.md` § "Document containers are zips you can edit".
 - **The person's edits to the table (Settings › Opening files) apply on top of it, never in it.**
   `SUPPORTED_ARCHIVE_SUFFIXES` stays the built-ins (so the Rust parity test compares like with like), and every check
   reads `effectiveArchiveSuffixes()`: the built-ins minus `removed`, plus `added`, from the backend-shaped

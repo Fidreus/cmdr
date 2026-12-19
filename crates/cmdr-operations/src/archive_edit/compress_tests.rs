@@ -367,8 +367,9 @@ async fn compress_refuses_a_read_only_destination_without_touching_its_bytes() {
     std::fs::create_dir_all(&src_root).expect("mkdir src");
     std::fs::write(src_root.join("one.txt"), b"first").expect("w1");
 
-    // Every destination whose FORMAT Cmdr refuses to write: a document container
-    // and the read-only tar family. A `.docx` is the one a user is most likely to
+    // Every destination whose FORMAT a fresh compress refuses to create: a document
+    // container (Compress makes archives, not documents, though an existing one is
+    // editable) and the read-only tar family. A `.docx` is the one a user is most likely to
     // have sitting in the folder they're compressing into. (A `.7z` is a format a
     // fresh compress writes: `compress_7z_tests.rs`.)
     for name in ["report.docx", "sheet.xlsx", "lib.jar", "old.tar", "old.tar.gz"] {

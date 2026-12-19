@@ -213,6 +213,8 @@ fn build_copy_into_changeset_inner(
             // The per-edit level is set on this changeset later, in
             // `archive_copy_into_start`, from the operation config.
             compression_level: None,
+            // Set there too, from the archive's name.
+            document: false,
         },
         skipped_count: plan.skipped_count,
     })

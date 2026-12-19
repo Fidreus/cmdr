@@ -30,7 +30,8 @@ pub struct AddEntry {
 /// handed to `mutator::apply`, which is deterministic and conflict-free.
 ///
 /// Ordering of application: retained entries (verbatim) first, then `mkdirs`,
-/// then `adds`. `deletes` and `renames` reshape the retained set (they never add
+/// then `adds`, except an archive-root `mimetype` add, which goes ahead of them
+/// all (an EPUB or OpenDocument reader wants it first; `mutator.rs`). `deletes` and `renames` reshape the retained set (they never add
 /// bytes). Inner paths are trimmed of surrounding slashes internally, so a
 /// caller may pass `dir` or `/dir/` interchangeably.
 #[derive(Default)]
@@ -70,6 +71,11 @@ pub struct Changeset {
     /// default (level 6). Retained entries are raw-copied and unaffected. Set once
     /// per edit from the user's compression-level setting; see `add_entry_options`.
     pub compression_level: Option<i64>,
+    /// `true` when the zip is a document or app package (`ArchiveFormat::Ooxml`: a
+    /// `.docx`, `.epub`, `.jar`, …): the edit writes no `__MACOSX` sidecar, which
+    /// the document's own reader would take for a part of it. The host sets it from
+    /// the archive's format. `false` (a plain zip) keeps sidecars worth keeping.
+    pub document: bool,
 }
 
 /// Why an archive edit failed. Cancellation is a first-class, non-error outcome

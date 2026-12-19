@@ -130,7 +130,7 @@ sink, pause gate, cancel intent via the `MutationHooks` seam, and the remote pul
   (David's call, so an ordinary zip stays clean for Windows users): provenance, quarantine, the last-used date
   (`com.apple.lastuseddate#PS`, on most opened files), and an all-zero FinderInfo aren't, and cost one name-only
   `flistxattr`. A written sidecar carries the quarantine and the last-used date too. macOS only. The host's fresh-ZIP
-  producer calls the same two functions.
+  producer calls the same two functions. Never into a document (§ Documents).
 - **Every delete and rename takes the item's sidecars along** (`plan.rs`: `with_sidecar_deletes` /
   `with_sidecar_renames`): its own and, for a folder, every one under `__MACOSX/<folder>/`. So F8, F2, and a move OUT of
   a zip leave no orphan. Every add and sourced mkdir also drops any sidecar already at its name: the new item writes its
@@ -224,6 +224,26 @@ sink, pause gate, cancel intent via the `MutationHooks` seam, and the remote pul
   (`a_folder_replacing_a_file_keeps_the_entries_hidden_under_it`, `deleting_a_file_keeps_the_entries_hidden_under_it`,
   and their siblings), end to end by `cmdr-operations`' `copy_into_clash_tests.rs` (#591).
 
+## Documents
+
+A document container or app package (`ArchiveFormat::Ooxml`: `.docx`, `.epub`, `.jar`, …) is a zip, and editable like
+one ([#1736](https://github.com/getcmdr/cmdr/issues/1736); why, and what an edit costs a signed package:
+`../../DETAILS.md` § "Document containers are zips you can edit"). Two rules keep an edited one a document:
+
+- **The archive-root `mimetype` is entry 0, STORED, with no extra field, and holds its exact bytes.** OCF requires it of
+  an EPUB and ODF of an OpenDocument file; a strict reader sniffs the first 58 bytes of the file. A KEPT one needs no
+  code: the full rewrite raw-copies kept entries in their original order (name bytes, method, and extra field as
+  stored), and the lean append writes only behind the old entries. A WRITTEN one (an Overwrite, a re-add after a delete)
+  goes through `write_leading_mimetype`, ahead of every kept entry: stored, dated by the DOS field alone (❌ never
+  `with_entry_mtime`, whose `UT` field is an extra field), no sidecar. `tail::only_adds` sends any such add to the full
+  rewrite, since an append can't put anything first. The rule follows the entry name, not the format: an `.odt` the
+  person added as an extension registers as `Zip` and needs it just the same, and a plain zip doesn't care where its
+  `mimetype` sits.
+- **No `__MACOSX` sidecar goes in.** `Changeset::document` (the host sets it from the archive's name,
+  `archive_edit::routing::is_document_container`) turns off both sidecar writes in `write_new_entries`. A sidecar folder
+  is a stray part to Word, an EPUB reader, or the JVM. Deletes and renames still take an item's sidecar along, so one a
+  Finder-made document already holds goes with its item.
+
 ## Testing
 
 `mutator_tail_test.rs` pins the lean append through `apply`: the original's bytes kept and its directory copied
@@ -241,6 +261,9 @@ byte-identical, decrypting through the `zip` crate and `unzip -P`, and the refus
 the entry-name rules: a Shift-JIS name and an unflagged UTF-8 one keep their bytes and flags through an edit, and a
 delete or rename finds a Shift-JIS entry by its shown name. `mutator_archive_shape_test.rs` pins the archive-level
 shape: the comment, a self-extractor prefix, a symlinked archive, the duplicate-name refusal, two names sharing one
-local header each deleting alone, and the entry-under-a-file refusal.
+local header each deleting alone, and the entry-under-a-file refusal. `mutator_document_test.rs` pins § Documents'
+`mimetype` rule through every edit shape (lean add, mkdir, delete, rename, overwrite of a chapter and of `mimetype`
+itself, a re-add), reading the raw local and central headers; `mutator_apple_double_test.rs` the no-sidecar rule
+(macOS).
 `crates/cmdr-operations/src/archive_edit/routing_tests.rs::ensure_zip_writable_allows_zip_and_refuses_read_only_formats`
-pins the non-zip-refuses-typed matrix.
+pins the non-zip-refuses-typed matrix, and `ensure_zip_writable_admits_every_document_container` the documents.
