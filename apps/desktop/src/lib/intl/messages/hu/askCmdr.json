@@ -897,11 +897,11 @@
   "@askCmdr.find.loadedOnly": {
     "sourceHash": "8b4e09d"
   },
-  "askCmdr.activity.open": "AI activity",
+  "askCmdr.activity.open": "AI-tevékenység",
   "@askCmdr.activity.open": {
     "sourceHash": "004ebca"
   },
-  "askCmdr.wake.activity": "AI activity",
+  "askCmdr.wake.activity": "AI-tevékenység",
   "@askCmdr.wake.activity": {
     "sourceHash": "004ebca"
   },
@@ -2255,11 +2255,11 @@
   "@askCmdr.tool.outcome.protected": {
     "sourceHash": "6a22c60"
   },
-  "askCmdr.tool.operationStatus.doing": "Checking on an operation",
+  "askCmdr.tool.operationStatus.doing": "Egy művelet állapotának ellenőrzése",
   "@askCmdr.tool.operationStatus.doing": {
     "sourceHash": "aa1cae0"
   },
-  "askCmdr.tool.operationStatus.done": "Checked on an operation",
+  "askCmdr.tool.operationStatus.done": "Egy művelet állapota ellenőrizve",
   "@askCmdr.tool.operationStatus.done": {
     "sourceHash": "e6069eb"
   }
