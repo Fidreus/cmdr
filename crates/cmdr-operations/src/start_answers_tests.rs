@@ -352,3 +352,171 @@ async fn a_persons_volume_copy_still_copies_what_an_agent_would_leave_out() {
         "a person's copy is theirs to make"
     );
 }
+
+// ============================================================================
+// A move leaves protected entries behind, and no agent transfer follows a link
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_volume_move_with_answers_leaves_protected_entries_at_the_source_and_counts_them() {
+    let engine = engine();
+    let (mem, other) = volume_fixture(&engine).await;
+    other.create_directory(&path("/out")).await.expect("a destination");
+    let collector = Arc::new(CollectorEventSink::new());
+
+    engine
+        .start_volume_move(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "mem".into(),
+            vec![path("/src/proj")],
+            "other".into(),
+            "/out".into(),
+            answered(ClashAnswer::Skip),
+            Initiator::AiClient,
+            None,
+        )
+        .await
+        .expect("the move starts");
+    let skipped = settled(&collector).await.expect("a move carries its skip list");
+
+    assert!(other.exists(&path("/out/proj/b.txt")).await, "the rest moved");
+    assert!(
+        !other.exists(&path("/out/proj/.ssh")).await && !other.exists(&path("/out/proj/notes/secret.key")).await,
+        "❌ a protected entry never lands on the other volume"
+    );
+    assert!(
+        mem.exists(&path("/src/proj/.ssh/id")).await,
+        "the protected folder stayed, whole"
+    );
+    assert!(
+        mem.exists(&path("/src/proj/notes/secret.key")).await,
+        "so did the protected file"
+    );
+    assert!(
+        !mem.exists(&path("/src/proj/b.txt")).await,
+        "what moved is gone from the source"
+    );
+    let names = reasons(&skipped);
+    assert!(
+        names.contains(&("/src/proj/.ssh".to_string(), SkipCause::Protected)),
+        "{names:?}"
+    );
+    assert!(
+        names.contains(&("/src/proj/notes/secret.key".to_string(), SkipCause::Protected)),
+        "{names:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_persons_volume_move_still_carries_what_an_agent_would_leave_behind() {
+    let engine = engine();
+    let (_, other) = volume_fixture(&engine).await;
+    other.create_directory(&path("/out")).await.expect("a destination");
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_move(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "mem".into(),
+            vec![path("/src/proj")],
+            "other".into(),
+            "/out".into(),
+            unanswered(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the move starts");
+    settled(&collector).await;
+    assert!(
+        other.exists(&path("/out/proj/.ssh/id")).await,
+        "a person's move is theirs to make"
+    );
+}
+
+/// `mem` holds a link at `/src/proj/shortcut`; `other` can't hold links, so a transfer that lands
+/// it has to follow it (the pointed-at bytes would land under the link's own name).
+async fn link_fixture(engine: &TestOperations) -> (Arc<InMemoryVolume>, Arc<InMemoryVolume>) {
+    let (mem, other) = volume_fixture(engine).await;
+    mem.plant_symlink(Path::new("/src/proj/shortcut"), Path::new("/src/proj/.ssh/id"));
+    other.create_directory(&path("/out")).await.expect("a destination");
+    (mem, other)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agents_copy_leaves_a_link_it_would_have_to_follow_and_says_so() {
+    let engine = engine();
+    let (_, other) = link_fixture(&engine).await;
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_copy(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "mem".into(),
+            vec![path("/src/proj")],
+            "other".into(),
+            "/out".into(),
+            answered(ClashAnswer::Skip),
+            Initiator::AiClient,
+            None,
+        )
+        .await
+        .expect("the copy starts");
+    let skipped = settled(&collector).await.expect("a skip list");
+    assert!(
+        !other.exists(&path("/out/proj/shortcut")).await,
+        "❌ the link's target never lands under the link's name"
+    );
+    assert!(
+        reasons(&skipped).contains(&("/src/proj/shortcut".to_string(), SkipCause::Link)),
+        "{:?}",
+        reasons(&skipped)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agents_move_leaves_a_link_at_the_source_where_a_move_would_follow_it() {
+    let engine = engine();
+    let (mem, other) = link_fixture(&engine).await;
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_move(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "mem".into(),
+            vec![path("/src/proj")],
+            "other".into(),
+            "/out".into(),
+            answered(ClashAnswer::Skip),
+            Initiator::AiClient,
+            None,
+        )
+        .await
+        .expect("the move starts");
+    let skipped = settled(&collector).await.expect("a skip list");
+    assert!(!other.exists(&path("/out/proj/shortcut")).await);
+    assert!(mem.exists(&path("/src/proj/shortcut")).await, "the link stayed");
+    assert!(reasons(&skipped).contains(&("/src/proj/shortcut".to_string(), SkipCause::Link)));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_persons_copy_of_the_same_link_is_unchanged() {
+    let engine = engine();
+    let (_, other) = link_fixture(&engine).await;
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_copy(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "mem".into(),
+            vec![path("/src/proj")],
+            "other".into(),
+            "/out".into(),
+            unanswered(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the copy starts");
+    settled(&collector).await;
+    assert!(
+        other.exists(&path("/out/proj/shortcut")).await,
+        "a person's copy follows it, as before"
+    );
+}

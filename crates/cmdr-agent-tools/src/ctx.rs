@@ -6,10 +6,11 @@
 //! core-only binary builds them its own way.
 
 use cmdr_operation_log::types::Initiator;
-use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility};
+use cmdr_operations::{ConflictResolution, ExpectedSources, PlannedWrite, Reversibility};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
+use crate::host::{PlaceIdentity, WriteTargetRefusal};
 use crate::place::Location;
 
 /// JSON-RPC 2.0's "invalid params": the caller asked for something this call can't do.
@@ -55,6 +56,37 @@ pub struct WriteIntent {
     pub policy: ConflictResolution,
     /// Whether the engine says up front that undo can reverse all of it.
     pub reversibility: Reversibility,
+    /// Where the destination physically was when the plan was made (its real path, device, and
+    /// inode). The ask's second read and the start read it again and refuse a mismatch, so a link
+    /// swapped in during the five-minute ask can't redirect the write. `None` for a write with no
+    /// destination folder.
+    pub destination_identity: Option<PlaceIdentity>,
+    /// What each source was when the plan was made. The start holds the engine to it, so a source
+    /// changed after the person said yes is left out at admission, ❌ never copied as if it were
+    /// the one they saw. `None` for a write that binds no sources (a create, a tag).
+    pub expected_sources: Option<ExpectedSources>,
+    /// What a person has to say yes to knowingly: protected ground under a source that moves, or
+    /// under a place a folder lands. Empty for a plain write. With any, a start nobody was asked
+    /// about (direct mode) refuses `needsPerson`.
+    pub cautions: Vec<Caution>,
+}
+
+/// Something about a write a person must agree to knowingly, because it can't be undone by name
+/// alone: the protection of what it touches rides on where that sits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "why", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Caution {
+    /// A source that moves, goes to the trash, or is renamed holds protected ground (a browser
+    /// profile, saved logins, mail) under it, whose protection comes from where it sits.
+    HoldsProtected {
+        /// What kind of ground.
+        kind: WriteTargetRefusal,
+    },
+    /// A folder lands where it would merge into protected ground, or one a program starts from.
+    LandsInProtected {
+        /// What kind of ground.
+        kind: WriteTargetRefusal,
+    },
 }
 
 /// A refusal, in the JSON-RPC error's shape: `code`, the human-readable `message`, and

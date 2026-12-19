@@ -63,6 +63,15 @@ pub(crate) const HOST_NOT_ALLOWED: RefusalToken = RefusalToken("hostNotAllowed")
 /// `destination`: A dialog won't open because its destination can't take the write (the window's start gate); the message says why.
 pub(crate) const DESTINATION: RefusalToken = RefusalToken("destination");
 
+/// `destinationChanged` (from a transfer): The destination isn't the place it was when the write was planned (a link was swapped in, or the folder was replaced), so nothing was written; `path` names it.
+pub(crate) const DESTINATION_CHANGED: RefusalToken = RefusalToken("destinationChanged");
+
+/// `engineRefused` (from a transfer): The engine refused to start it; `error` is its typed reason.
+pub(crate) const ENGINE_REFUSED: RefusalToken = RefusalToken("engineRefused");
+
+/// `holdsCmdrData` (from a transfer): An item that would move holds Cmdr's own data under it, or a folder would merge into that data; no agent does either, whoever agrees. `side` and `path` say which.
+pub(crate) const HOLDS_CMDR_DATA: RefusalToken = RefusalToken("holdsCmdrData");
+
 /// `homeFolder`: A dialog won't open because the home folder is in the way (the window's home-folder guard).
 pub(crate) const HOME_FOLDER: RefusalToken = RefusalToken("homeFolder");
 
@@ -213,6 +222,9 @@ pub(crate) const NOT_RESPONDING: RefusalToken = RefusalToken("notResponding");
 /// `notRollbackable`: The operation can't be rolled back (its detail says why).
 pub(crate) const NOT_ROLLBACKABLE: RefusalToken = RefusalToken("notRollbackable");
 
+/// `needsPerson` (from a transfer): The write takes protected ground along or merges into it, so it needs a person's yes, and nobody was asked (direct mode); `cautions` says which.
+pub(crate) const NEEDS_PERSON: RefusalToken = RefusalToken("needsPerson");
+
 /// `notRunning` (from `queue`): `pause` found an operation that isn't running (queued, or already over).
 pub(crate) const NOT_RUNNING: RefusalToken = RefusalToken("notRunning");
 
@@ -261,7 +273,7 @@ pub(crate) const PATH_UNANSWERED: RefusalToken = RefusalToken("pathUnanswered");
 /// `permanentDelete`: A delete dialog would delete permanently, which never runs in the background.
 pub(crate) const PERMANENT_DELETE: RefusalToken = RefusalToken("permanentDelete");
 
-/// `protected`: The text holds something Cmdr never hands to AI tools (its `kind` names which).
+/// `protected`: The text holds something Cmdr never hands to AI tools (its `kind` names which), or an item a transfer would act on is such a thing (`side`, `path`, and `kind` say which): copying, moving, compressing, or renaming it out is a read by another name.
 pub(crate) const PROTECTED: RefusalToken = RefusalToken("protected");
 
 /// `refusedInBackground`: The tool runs only when a person asked for the turn, and Cmdr started this one.
@@ -360,7 +372,13 @@ pub(crate) const PARENT_NOT_WRITABLE: RefusalToken = RefusalToken("parentNotWrit
 /// `sipProtected` (from `create_folder` and `create_file`): System Integrity Protection owns the path; no permission grant unlocks it.
 pub(crate) const SIP_PROTECTED: RefusalToken = RefusalToken("sipProtected");
 
-/// `sourcesSpanVolumes` (from `tag_items`): The paths are on more than one volume; `groups` names each group. One call is one operation and one undo, so send a call per volume.
+/// `sourceUnavailable` (from a transfer): A source couldn't be read when the write was planned; `path` names it and `state` says `gone` or `unreadable`.
+pub(crate) const SOURCE_UNAVAILABLE: RefusalToken = RefusalToken("sourceUnavailable");
+
+/// `sourceUnchecked` (from a transfer): Nothing proved where a source is (a hung mount, no native spelling), so it failed closed.
+pub(crate) const SOURCE_UNCHECKED: RefusalToken = RefusalToken("sourceUnchecked");
+
+/// `sourcesSpanVolumes` (from `tag_items` and a transfer): The paths are on more than one volume; `groups` names each group. One call is one operation and one undo, so send a call per volume.
 pub(crate) const SOURCES_SPAN_VOLUMES: RefusalToken = RefusalToken("sourcesSpanVolumes");
 
 /// `storageFull` (from `create_folder` and `create_file`): The volume is full.
@@ -369,10 +387,10 @@ pub(crate) const STORAGE_FULL: RefusalToken = RefusalToken("storageFull");
 /// `volumeUnreachable` (from `create_folder` and `create_file`): The volume went away or didn't answer (a share that dropped, a phone unplugged).
 pub(crate) const VOLUME_UNREACHABLE: RefusalToken = RefusalToken("volumeUnreachable");
 
-/// `writeProtected` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): The place takes no new entry from an agent: credentials, a browser profile, a message store, Cmdr's own data, or an autostart place (a launch agent, a shell's startup file, a repository's hooks); `kind` names which.
+/// `writeProtected` (from `create_folder`, `create_file`, a transfer, and the pane `mkdir` / `mkfile`): The place takes no new entry from an agent: credentials, a browser profile, a message store, Cmdr's own data, or an autostart place (a launch agent, a shell's startup file, a repository's hooks); `kind` names which.
 pub(crate) const WRITE_PROTECTED: RefusalToken = RefusalToken("writeProtected");
 
-/// `writeTargetUnchecked` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): Nothing proved where the place is (a hung mount, no native spelling), so the write failed closed.
+/// `writeTargetUnchecked` (from `create_folder`, `create_file`, a transfer, and the pane `mkdir` / `mkfile`): Nothing proved where the place is (a hung mount, no native spelling), so the write failed closed.
 pub(crate) const WRITE_TARGET_UNCHECKED: RefusalToken = RefusalToken("writeTargetUnchecked");
 
 /// Every token, sorted by spelling.
@@ -394,15 +412,18 @@ pub(crate) const ALL: &[RefusalToken] = &[
     CLOUD_AI_OFF,
     DECLINED,
     DESTINATION,
+    DESTINATION_CHANGED,
     DEV_ONLY,
     DEVICE_DISCONNECT_REFUSED,
     DIALOG_OPEN,
     DIFFERENT_CONTAINER,
     DIRECT_MODE_OFF,
+    ENGINE_REFUSED,
     EXPIRED,
     FILE_LOCKED,
     FOLDER_STALLED,
     HELD_BEFORE_EJECT,
+    HOLDS_CMDR_DATA,
     HOME_FOLDER,
     HOST_NOT_ALLOWED,
     INVALID_PARAMS,
@@ -416,6 +437,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NAME_REFUSED,
     NEEDS_ADMINISTRATOR,
     NEEDS_MOVE_DIALOG,
+    NEEDS_PERSON,
     NO_SELECTION,
     NO_WINDOW,
     NO_PASSWORD_PROMPT,
@@ -462,6 +484,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SIP_PROTECTED,
     SOMETHING_ELSE,
     SOURCE,
+    SOURCE_UNAVAILABLE,
+    SOURCE_UNCHECKED,
     SOURCES_SPAN_VOLUMES,
     STALE_ANSWER,
     STORAGE_FULL,

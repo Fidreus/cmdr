@@ -9218,6 +9218,36 @@ export type AskFacts =
     }
   | { kind: 'removeServer'; hostId: string; name: string }
   | { kind: 'indexing'; action: IndexingAction; volumeId: string; name: string }
+  // A write by path that moves existing things: copy, move, trash, compress, rename.
+  | {
+      kind: 'pathWrite'
+      action: PathWriteAction
+      // How many top-level items it acts on.
+      itemCount: number
+      /**
+       *  The first few items, each with the folder it sits in: the question lists them, so an
+       *  injected second source can't hide behind "and one more".
+       */
+      items: PathWriteItem[]
+      /**
+       *  The folder (or archive) it lands in, as a person reads the path. `None` for a trash or
+       *  a rename, which land nowhere.
+       */
+      shownDestination: string | null
+      /**
+       *  Where the destination really is, when that isn't the path it was named by (a link, or
+       *  another spelling): the place the write would land.
+       */
+      resolvedDestination: string | null
+      // The destination's volume, by the name a person knows.
+      destinationVolume: string | null
+      // What a file whose name is already taken there gets (folders of the same name merge).
+      onClash: PathWriteClash
+      // What the person must know before agreeing: ground that rides along or is merged into.
+      cautions: PathWriteCaution[]
+      // Whether undo can reverse all of it, as the engine says before it starts.
+      undo: PathWriteUndo
+    }
 
 // Whether an attachment references a file or a folder, on the wire.
 export type AttachmentKindView = 'file' | 'folder'
@@ -20443,6 +20473,47 @@ export type PathVolumeResolution = {
   timedOut: boolean
 }
 
+// What a path write does, as a question names it.
+export type PathWriteAction = 'copy' | 'move' | 'trash' | 'compress' | 'rename'
+
+// Something about a path write that a person has to agree to knowingly.
+export type PathWriteCaution =
+  // An item that moves holds private data under it (browser profiles, mail, keys).
+  | 'holdsPrivateData'
+  // An item that moves holds a place programs start from by themselves.
+  | 'holdsAutostart'
+  // A folder lands where it merges into private data.
+  | 'landsInPrivateData'
+  // A folder lands where it merges into a place programs start from by themselves.
+  | 'landsInAutostart'
+
+/**
+ *  What a file whose name is already taken at the destination gets. Folders of the same name
+ *  merge under both answers.
+ */
+export type PathWriteClash =
+  // The item stays where it is.
+  | 'skip'
+  // It lands under a free " (1)" name.
+  | 'keepBoth'
+
+// One item a path write acts on.
+export type PathWriteItem = {
+  // Its own name.
+  name: string
+  // The folder it sits in, as a person reads the path.
+  folder: string
+}
+
+// Whether undo can reverse a write, as the question tells the person.
+export type PathWriteUndo =
+  // Everything it does can be undone.
+  | 'yes'
+  // Part of what it does can't be undone.
+  | 'no'
+  // The engine can't tell before it starts.
+  | 'unknown'
+
 export type PatternType = 'glob' | 'regex'
 
 /**
@@ -25520,6 +25591,12 @@ export type SkipCause =
    *  data), so a copy or compress left it out.
    */
   | { kind: 'protected' }
+  /**
+   *  An agent's transfer meets a link it would have to follow (a move across volumes, or a
+   *  destination that can't hold links), and never dereferences one inside a tree: it stays
+   *  where it is.
+   */
+  | { kind: 'link' }
   // A move found it Locked and left it in place.
   | { kind: 'locked' }
   // It left its folder while the operation waited in the queue.

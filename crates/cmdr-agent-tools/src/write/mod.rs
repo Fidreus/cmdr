@@ -10,13 +10,18 @@
 //! Every write passes the call's initiator.
 
 mod create;
+mod gate;
 #[cfg(test)]
 mod host_tests;
 mod intent;
 mod place;
 mod tag;
+mod transfer;
+mod transfer_refusal;
 
 pub(crate) use create::{CreateFileRequest, CreateFolderRequest, CreateRefusal};
 pub use create::{create_file, create_folder};
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};
+pub use transfer::{TransferKind, plan_transfer, start_transfer};
+pub(crate) use transfer_refusal::TransferRefusal;

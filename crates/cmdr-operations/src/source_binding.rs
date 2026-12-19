@@ -315,7 +315,10 @@ pub(crate) fn normalized_path(path: &AppPath) -> String {
 /// map has a bug, and the failure mode of guessing "probably fine" is acting on a
 /// file nobody reviewed. A caller that wants no checking at all passes no
 /// `ExpectedSources` rather than an empty one.
-#[derive(Debug, Clone)]
+///
+/// `PartialEq` is for the agent tools' ask: a person's yes covers the binding the question showed, so a source
+/// touched while they decided makes the second read differ.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExpectedSources {
     /// Keyed by each source's app path by the per-source key rule (`source_keys.rs`), so
     /// a body holding a source typed finds it as is, and one holding the start's

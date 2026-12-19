@@ -30,7 +30,7 @@ mod tags;
 mod volume_facts;
 
 pub use about::{About, AboutLookup};
-pub use content_gate::{ContentGate, WriteTargetRefusal};
+pub use content_gate::{ContentGate, PlaceIdentity, WriteTargetRefusal, leave_out_hook};
 pub use disk_access::{DiskAccess, DiskAccessFact};
 pub use index_reads::{IndexReads, IndexVolumeFact};
 pub use live_listing::LiveListing;

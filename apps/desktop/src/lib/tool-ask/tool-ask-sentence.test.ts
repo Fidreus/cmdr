@@ -88,4 +88,90 @@ describe('askSentence', () => {
     expect(title.length).toBeGreaterThan(0)
     expect(body).toContain('Backup')
   })
+
+  describe('a path write', () => {
+    function pathWrite(facts: Partial<Extract<AskFacts, { kind: 'pathWrite' }>>): AskFacts {
+      return {
+        kind: 'pathWrite',
+        action: 'copy',
+        itemCount: 1,
+        items: [{ name: 'report.pdf', folder: '/Users/me/Downloads' }],
+        shownDestination: '/Users/me/Backup',
+        resolvedDestination: null,
+        destinationVolume: 'Macintosh HD',
+        onClash: 'skip',
+        cautions: [],
+        undo: 'yes',
+        ...facts,
+      }
+    }
+
+    it('one item is listed with its folder, and the destination and its volume are said', () => {
+      const sentence = askSentence(pathWrite({}))
+      expect(sentence.title).toBe('Copy this item?')
+      expect(sentence.body).toBe('This copies 1 item to /Users/me/Backup.')
+      expect(sentence.list).toEqual(['report.pdf in /Users/me/Downloads'])
+      expect(sentence.notes).toEqual([
+        'The destination is on Macintosh HD.',
+        'If a folder meets a folder with the same name, they merge. A file whose name is already taken stays where it is.',
+        'You can undo all of this afterward.',
+      ])
+    })
+
+    it('every item the facts carry is listed, then the count of the rest, with a thousands separator', () => {
+      const sentence = askSentence(
+        pathWrite({
+          action: 'move',
+          itemCount: 1203,
+          items: [
+            { name: 'a.txt', folder: '/x' },
+            { name: 'Application Support', folder: '/Users/me/Library' },
+            { name: 'c.txt', folder: '/y' },
+          ],
+        }),
+      )
+      expect(sentence.title).toBe('Move these items?')
+      expect(sentence.body).toBe('This moves 1,203 items to /Users/me/Backup.')
+      expect(sentence.list).toEqual([
+        'a.txt in /x',
+        'Application Support in /Users/me/Library',
+        'c.txt in /y',
+        'and 1,200 more',
+      ])
+    })
+
+    it('each caution is said before anything else, in its own words', () => {
+      const sentence = askSentence(pathWrite({ cautions: ['holdsPrivateData', 'landsInAutostart'] }))
+      expect(sentence.notes?.[0]).toContain('private data')
+      expect(sentence.notes?.[1]).toContain('start from by themselves')
+      expect(askSentence(pathWrite({ cautions: ['holdsAutostart'] })).notes?.[0]).toContain('start by themselves')
+      expect(askSentence(pathWrite({ cautions: ['landsInPrivateData'] })).notes?.[0]).toContain('merge into folders')
+    })
+
+    it('a destination that is really somewhere else says where', () => {
+      const notes = askSentence(pathWrite({ resolvedDestination: '/Volumes/share/public' })).notes
+      expect(notes).toContain('That folder is really /Volumes/share/public.')
+    })
+
+    it('each clash and undo answer reads as itself', () => {
+      expect(askSentence(pathWrite({ onClash: 'keepBoth' })).notes?.join(' ')).toContain('“(1)”')
+      expect(askSentence(pathWrite({ undo: 'no' })).notes?.join(' ')).toContain('can’t be undone')
+      expect(askSentence(pathWrite({ undo: 'unknown' })).notes?.join(' ')).toContain('can’t tell yet')
+    })
+
+    it('a trash and a rename land nowhere, so they name no destination and no clash', () => {
+      for (const action of ['trash', 'rename'] as const) {
+        const sentence = askSentence(pathWrite({ action, shownDestination: null, destinationVolume: null }))
+        expect(sentence.body).toContain('1 item')
+        expect(sentence.notes).toEqual(['You can undo all of this afterward.'])
+      }
+    })
+
+    it('a compress names the archive it makes', () => {
+      const sentence = askSentence(pathWrite({ action: 'compress', shownDestination: '/Users/me/out.zip' }))
+      expect(sentence.title).toBe('Compress this item?')
+      expect(sentence.body).toBe('This compresses 1 item into /Users/me/out.zip.')
+      expect(sentence.notes?.join(' ')).not.toContain('merge')
+    })
+  })
 })

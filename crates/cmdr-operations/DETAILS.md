@@ -1689,11 +1689,14 @@ M8a.
   `WriteSettledGuard:: reporting_skips` carries it on `write-settled` for a copy, a move, and a fresh compress; every
   other operation's `skipped` is `None` (it keeps no list), ❌ never a wrong zero. A person's copy records too: the
   field is additive (`null` on the wire when `None`; specta's unified mode can't express `skip_serializing_if`).
-- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules. `leaving_out_protected` sets
-  `WriteOperationState::protected` only for an operation with answers, and only a copy's or a compress's start chains
-  it: ❌ never a move's, which can't leave a child behind cleanly (a same-filesystem move renames the whole folder).
-  It's asked per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link), ❌
-  never of a selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan walk
+- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules (`operations_host::install` takes it from
+  `lib.rs`, answered by `tools::hosted::content_gate`). `leaving_out_protected` sets `WriteOperationState::protected`
+  only for an operation with answers; a copy's, a compress's, and a move's start chain it. A same-filesystem move
+  renames the folder whole and never walks it; a move across volumes copies and sweeps a ledger, so a left-out child
+  stays in its source folder. The same walk leaves out a LINK it would have to follow (a move, or a destination that
+  can't hold links), counted `SkipCause::Link`: an agent's transfer never dereferences a link inside a tree. It's asked
+  per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link), ❌ never of a
+  selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan walk
   (`scan_walker.rs::is_left_out`), the volume merge walk (`transfer/volume/merge.rs`), and fresh compression's plan walk
   (`archive_edit/fresh_plan.rs`). Gap: on the volume engine the backend's scan ran without the check, so a left-out
   entry's bytes stay in the transfer's totals.

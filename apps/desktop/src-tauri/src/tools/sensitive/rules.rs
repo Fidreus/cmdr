@@ -507,6 +507,65 @@ impl<R> Rule<R> {
     }
 }
 
+impl<R> Rule<R> {
+    /// Whether a path of these folded components could have protected ground UNDER it: some
+    /// non-empty tail of the path (a rule's spelling can start at any depth) is a proper
+    /// prefix of the rule's anchor, so extending it by the missing parts lands on the rule. A
+    /// path that already is the rule's own place isn't "above" it; that's `covers`.
+    fn lies_above(&self, parts: &[String], moved: &[Moved]) -> bool {
+        let above = |anchor: &[&str]| {
+            (0..parts.len()).any(|at| {
+                let tail = &parts[at..];
+                tail.len() < anchor.len() && tail.iter().zip(anchor).all(|(have, want)| *want == ANY || have == want)
+            })
+        };
+        self.dirs.iter().any(|dir| {
+            dir.spellings().iter().any(|spelling| {
+                let anchor: Vec<&str> = spelling.iter().chain(self.parts).copied().collect();
+                above(&anchor)
+            }) || moved.iter().any(|(moved_dir, root)| {
+                moved_dir == dir && !root.is_empty() && {
+                    let anchor: Vec<&str> = root
+                        .iter()
+                        .map(String::as_str)
+                        .chain(self.parts.iter().copied())
+                        .collect();
+                    // The moved dir is absolute: the path starts it, ❌ not at any depth.
+                    parts.len() < anchor.len() && parts.iter().zip(&anchor).all(|(have, want)| have == want)
+                }
+            })
+        })
+    }
+}
+
+/// Which protected ground could sit UNDER a path of these folded components: moving or trashing
+/// the path takes it along, and a folder landing there merges into it. `None` for a path no
+/// rule's anchor passes through. Cmdr's own data dir is the caller's (it has no rule).
+pub(super) fn protected_under(parts: &[String], moved: &[Moved]) -> Option<Protected> {
+    RULES
+        .iter()
+        .find(|rule| rule.lies_above(parts, moved))
+        .map(|rule| rule.reason)
+}
+
+/// Whether autostart ground could sit under the path ([`AUTOSTART`]).
+pub(super) fn autostart_under(parts: &[String], moved: &[Moved]) -> bool {
+    AUTOSTART.iter().any(|rule| rule.lies_above(parts, moved))
+}
+
+/// Where each OS keeps an app's data, for the anchors under which Cmdr's own data dir sits
+/// (`com.veszelovszki.cmdr*`, every instance): the rule-less check `classify` makes by name.
+const CMDR_ANCHORS: &[Rule<()>] = &[rule(
+    &[MacSupport, XdgData, WinRoaming, WinLocal],
+    &["com.veszelovszki.cmdr"],
+    (),
+)];
+
+/// Whether Cmdr's own data could sit under the path, by the default places it lives in.
+pub(super) fn cmdr_data_under(parts: &[String], moved: &[Moved]) -> bool {
+    CMDR_ANCHORS.iter().any(|rule| rule.lies_above(parts, moved))
+}
+
 /// Which rule protects a path of these folded components, if any. `moved` is where the host
 /// keeps the per-user dirs it relocated.
 pub(super) fn protecting(parts: &[String], moved: &[Moved]) -> Option<Protected> {

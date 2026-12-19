@@ -168,7 +168,7 @@ pub struct CallCtx {
     pub cancel: tokio_util::sync::CancellationToken,
     /// The turn was user-started; an outside client counts as user-started.
     pub started: bool,
-    /// What a person agreed to, when the tool's ask plan asked (M8b1 fills it).
+    /// What a person agreed to, when the tool's ask plan asked (M8b1 fills it, from `AskFacts::PathWrite`).
     pub agreed: Option<WriteIntent>,
 }
 
@@ -557,6 +557,45 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   after the yes is refused at admission; a destination swapped for a symlink between the two reads refuses, and so does
   one swapped between the yes and the start.
 - **DONE**: the layer is green under its tests, and the tool-ask copy is approved by the lead.
+
+**Built (2026-12-19), and where the code corrected the plan**: the layer is `src/write/{transfer,gate}.rs`, the app's
+answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and no tool sits on it
+(`tools/path_write_tests.rs` drives the pieces a table entry would).
+
+- `ContentGate` has four questions, and `place_identity` takes app text and answers a `PlaceIdentity`
+  (`Disk { real, node }` or `Named`), not an `&AppPath` with a device and inode: the node is `cmdr_fs`'s `FileId`, which
+  already holds both. `leaves_out` is the engine's protected-entries hook, installed through `leave_out_hook`;
+  `operations_host::install` takes it as a parameter, because the module can't import the tools that answer it without
+  closing a cycle.
+- `write_source` follows links AND judges the item's own name, where the path door leaves a source's last name alone: a
+  link into `.ssh` is a way to it. It never answers `autostart`: taking an entry out of such a place disables it.
+- **Every top-level name a write would land is gated, not only the destination folder** (a folder named `LaunchAgents`
+  copied into `~/Library` lands in an autostart place), and a rename's new path is `gate::check_new_path` for M9b.
+  Deeper landings are the `Caution` check below.
+- **The gate runs again at the start**, for every source and landing, beside the destination's identity: a folder on a
+  source's path may have become a link while the question was up (a cell pins it).
+- `WriteIntent` carries `expected_sources` as well as `destination_identity`, so a source touched during the ask refuses
+  `changedWhileAsking` at the second read, and one touched after the yes is left out at admission (skip reason drift).
+- `agreed` rides `AskFacts::PathWrite.intent` (`#[serde(skip)]`, `#[specta(skip)]`), so the dialog never sees
+  fingerprints. The table's `ask:` fn doesn't receive the tool's name, so there's no single `plan_path_write`: each tool
+  adds a one-line wrapper over `path_write_plan(host, kind, params)`.
+- Refusals: a source is `protected` (`side`, `path`, `kind`) or `sourceUnchecked`; a destination is `writeProtected` or
+  `writeTargetUnchecked`, the creates' tokens. `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, and
+  `engineRefused` complete the family. A source that can't be read refuses instead of dropping out.
+- **Review round (David's calls, 2026-12-19)**: (1) a source that holds protected ground under it (anchored rules lose
+  their protection when the parent moves: `Library/Containers`, `.config`, `.git`) is a `Caution` for a move (and, in
+  M9, a trash or rename): the question says why, and with nobody asked (direct mode) the start refuses `needsPerson`;
+  one that holds Cmdr's own data refuses outright (`holdsCmdrData`). `ContentGate::holds_under` answers it. (2) A move
+  across volumes (and a staged cross-filesystem move) leaves protected entries at the source like a copy, counted
+  `protected`; a same-filesystem rename carries a non-ancestor whole, and its entries keep their names. (3) An agent's
+  transfer never dereferences a link inside a tree: where a move or a link-less destination would have to follow one,
+  the engine leaves it out, counted `link`. A person's own transfer is unchanged (scoped by `StartAnswers`). Gap: the
+  local engine's staged cross-filesystem move and its links aren't pinned by a cell. (4) A folder landing where it
+  merges into protected or autostart ground (`Library` into `~`, `.git` into a repo) is a `Caution` too, judged by the
+  same ancestor check on each landing path; ground nested deeper under a name that isn't above an anchor isn't a landing
+  in that place. (5) The question lists the first three items with their folders and the count of the rest, says folders
+  merge, and shows where the destination really is.
+- The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
 
 ### M8b2: `copy_items`
 

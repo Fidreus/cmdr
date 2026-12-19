@@ -11,7 +11,13 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use crate::host::{ContentGate, Tags, VolumeFactsSource, WriteTargetRefusal};
+use cmdr_fs::app_path::{AppPath, PathArithmetic};
+use cmdr_fs::file_identity::{FileId, Follow};
+
+use crate::host::{ContentGate, PlaceIdentity, Tags, VolumeFactsSource, WriteTargetRefusal};
+
+/// What a gate's async methods return.
+type GateFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
 
 /// Fixed volume facts, for a host that places paths without a registry.
@@ -28,11 +34,126 @@ impl VolumeFactsSource for FixedFacts {
 struct Open;
 
 impl ContentGate for Open {
-    fn write_target<'a>(
+    fn write_target<'a>(&'a self, _path: &'a str) -> GateFuture<'a, Result<(), WriteTargetRefusal>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn write_source<'a>(&'a self, _path: &'a str) -> GateFuture<'a, Result<(), WriteTargetRefusal>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn place_identity<'a>(&'a self, _path: &'a str) -> GateFuture<'a, Result<PlaceIdentity, WriteTargetRefusal>> {
+        Box::pin(async { Ok(PlaceIdentity::Named) })
+    }
+
+    fn holds_under<'a>(
         &'a self,
         _path: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<(), WriteTargetRefusal>> + Send + 'a>> {
-        Box::pin(async { Ok(()) })
+    ) -> GateFuture<'a, Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn leaves_out(&self, _path: &AppPath, _is_directory: bool) -> bool {
+        false
+    }
+}
+
+/// A gate with the host's rules in miniature, over the real disk: it follows links (the longest
+/// existing part, resolved), refuses by component name, reads a place's identity the way the app
+/// does, and records what it was asked. What the cells that ARE about the gate use.
+///
+/// - `.ssh` anywhere on the real path: credentials, for a source or a target.
+/// - `LaunchAgents` on a target's real path: autostart (never a source's).
+/// - `hung`: unchecked.
+/// - It leaves out an entry named `.ssh`, `secret.key`, or starting `.env`, as a link when it is one.
+#[derive(Default)]
+pub(crate) struct FsGate {
+    pub(crate) targets: std::sync::Mutex<Vec<String>>,
+    pub(crate) sources: std::sync::Mutex<Vec<String>>,
+}
+
+impl FsGate {
+    /// The path with every link followed as far as it exists, plus the rest.
+    fn real(path: &str) -> Option<(std::path::PathBuf, Option<std::path::PathBuf>)> {
+        let mut rest = Vec::new();
+        // allowed-native-text: a fake gate over the real disk, for temp paths
+        for ancestor in std::path::Path::new(path).ancestors() {
+            if let Ok(real) = std::fs::canonicalize(ancestor) {
+                let joined = rest.iter().rev().fold(real.clone(), |joined, part| joined.join(part));
+                return Some((joined, Some(real)));
+            }
+            rest.push(ancestor.file_name()?.to_os_string());
+        }
+        None
+    }
+
+    fn judge(path: &str, target: bool) -> Result<(), WriteTargetRefusal> {
+        let (real, _) = Self::real(path).ok_or(WriteTargetRefusal::Unchecked)?;
+        for text in [path.to_string(), real.to_string_lossy().into_owned()] {
+            if text.contains("/hung/") {
+                return Err(WriteTargetRefusal::Unchecked);
+            }
+            if text.split('/').any(|part| part == ".ssh") {
+                return Err(WriteTargetRefusal::Credentials);
+            }
+            if target && text.split('/').any(|part| part == "LaunchAgents") {
+                return Err(WriteTargetRefusal::Autostart);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl ContentGate for FsGate {
+    fn write_target<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<(), WriteTargetRefusal>> {
+        self.targets.lock().expect("the log").push(path.to_string());
+        let answer = Self::judge(path, true);
+        Box::pin(async move { answer })
+    }
+
+    fn write_source<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<(), WriteTargetRefusal>> {
+        self.sources.lock().expect("the log").push(path.to_string());
+        let answer = Self::judge(path, false);
+        Box::pin(async move { answer })
+    }
+
+    fn place_identity<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<PlaceIdentity, WriteTargetRefusal>> {
+        let answer = Self::real(path)
+            .map(|(real, existing)| PlaceIdentity::Disk {
+                real: real.to_string_lossy().into_owned(),
+                node: existing.and_then(|existing| FileId::at(&existing, Follow::Links)),
+            })
+            .ok_or(WriteTargetRefusal::Unchecked);
+        Box::pin(async move { answer })
+    }
+
+    fn holds_under<'a>(
+        &'a self,
+        path: &'a str,
+    ) -> GateFuture<'a, Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> {
+        // The miniature's anchored ground: the parent of `.ssh`-like anchors is `Application Support`
+        // (a profile under it), `Library` is above an autostart place, `holdscmdr` above Cmdr's data.
+        let answer = Self::real(path).ok_or(WriteTargetRefusal::Unchecked).map(|(real, _)| {
+            [path.to_string(), real.to_string_lossy().into_owned()]
+                .iter()
+                .find_map(|text| {
+                    // Anchored, as the real rules are: a place is named by what sits above it too.
+                    let mut names = text.trim_end_matches('/').rsplit('/');
+                    let (last, parent) = (names.next().unwrap_or_default(), names.next().unwrap_or_default());
+                    match (parent, last) {
+                        ("u", "holdscmdr") => Some(WriteTargetRefusal::CmdrData),
+                        ("Library", "Application Support") => Some(WriteTargetRefusal::BrowserData),
+                        (_, "Library" | ".git") => Some(WriteTargetRefusal::Autostart),
+                        _ => None,
+                    }
+                })
+        });
+        Box::pin(async move { answer })
+    }
+
+    fn leaves_out(&self, path: &AppPath, _is_directory: bool) -> bool {
+        path.file_name()
+            .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key") || name.wire().starts_with(".env"))
     }
 }
 

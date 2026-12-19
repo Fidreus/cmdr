@@ -1162,11 +1162,22 @@ var surfaceGuardedCrates = []struct {
 		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
 		// Merged M3b + M4 + M6 + M7, measured 2026-12-19: 52 root promises, 46 items.
 		// M5 (`folder_sizes`) adds its schema fn and its handler fn: 48 items.
+		//
+		// M8b1 (#1993, the transfer safety gate) adds two root promises, `PlaceIdentity` (the
+		// fact a host reads for a destination's physical place, which the plan and the start
+		// compare) and `leave_out_hook` (the one fn that turns the host's `ContentGate` into
+		// the engine's protected-entries hook, so one rule feeds both), and three items in
+		// `write`: `TransferKind`, `plan_transfer` (the intent the host's ask shows a person),
+		// and `start_transfer` (the start that runs from what they agreed to). `copy_items` and
+		// `move_items` call the same layer, so they add only their schema fn and handler fn.
+		// The review round adds `Caution` (what a person must agree to knowingly: protected ground
+		// under a source that moves or under a place a folder merges into), a field type of
+		// `WriteIntent` the host's question words. Measured 2026-12-19: 55 root promises, 51 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   52,
+			RootPromises:   55,
 			PublicModules:  5,
-			SubsystemItems: 48,
+			SubsystemItems: 51,
 		},
 	},
 }
