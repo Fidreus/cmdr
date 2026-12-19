@@ -193,3 +193,30 @@ async fn a_same_root_move_lands_in_its_destination_as_before() {
     settle(&events).await;
     assert_eq!(std::fs::read(dir.join("dst/y")).expect("moved"), b"x");
 }
+
+/// A source that is a scheme path (`smb://…`) names no file on the boot disk: the one door
+/// refuses it before any engine starts, and nothing is created.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_of_a_scheme_path_from_the_boot_volume_is_refused() {
+    ensure_root_volume();
+    let dir = link_tree("wire_move_scheme_source");
+    std::fs::create_dir(dir.join("dst")).unwrap();
+    let events = Arc::new(CollectorEventSink::new());
+    let refused = move_between_volumes_on(
+        operations(),
+        Arc::clone(&events) as Arc<dyn OperationEventSink>,
+        "root".into(),
+        vec!["smb://testnas.local/share/a.txt".to_string()],
+        "root".into(),
+        wire(&dir, "dst"),
+        None,
+        Initiator::User,
+    )
+    .await;
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(events.settled.lock_ignore_poison().is_empty(), "nothing started");
+    assert!(
+        cmdr_fs::dir_read::read_dir(dir.join("dst")).unwrap().next().is_none(),
+        "nothing landed"
+    );
+}

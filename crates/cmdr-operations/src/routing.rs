@@ -476,6 +476,7 @@ impl crate::Operations {
         config: VolumeCopyConfig,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
+        #[cfg(not(target_family = "wasm"))] mut clock: crate::StartClock,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // As `route_volume_copy` does.
         let config = config.held_to_its_answers();
@@ -531,6 +532,8 @@ impl crate::Operations {
             into_zip,
         )?;
 
+        #[cfg(not(target_family = "wasm"))]
+        clock.lap("the home-folder guard, the volumes, and the leaves");
         if out_of_zip {
             refuse_landing_on_its_own_archive(
                 &source_volume,
@@ -574,7 +577,7 @@ impl crate::Operations {
                 .await;
         }
 
-        self.move_between_volumes(
+        self.move_between_volumes_timed(
             events,
             source_volume_id,
             source_volume,
@@ -586,6 +589,8 @@ impl crate::Operations {
             TargetNames::default(),
             initiator,
             expected_sources,
+            #[cfg(not(target_family = "wasm"))]
+            clock,
         )
         .await
     }
@@ -654,6 +659,9 @@ impl crate::Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // The stopwatch runs from here, so a local move's laps include the routing (#1952).
+        #[cfg(not(target_family = "wasm"))]
+        let mut clock = crate::StartClock::new("move start");
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let source_paths = distinct_sources(source_paths);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): the route
@@ -668,6 +676,8 @@ impl crate::Operations {
             dest_path: dest_path.clone(),
             config: config.clone(),
         };
+        #[cfg(not(target_family = "wasm"))]
+        clock.lap("collapsing repeats and the retry recipe");
         let started = self
             .route_volume_move(
                 events,
@@ -678,6 +688,8 @@ impl crate::Operations {
                 config,
                 initiator,
                 expected_sources,
+                #[cfg(not(target_family = "wasm"))]
+                clock,
             )
             .await?;
         retry::attach(self, &started.operation_id, recipe);

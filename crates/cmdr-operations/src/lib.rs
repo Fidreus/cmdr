@@ -492,13 +492,13 @@ mod named_leaf_entry_tests;
 // The local move engine's own entry, driven by the engine's cells only.
 #[cfg(all(test, not(target_family = "wasm")))]
 mod local_move_entry;
-// One move door: the local engine runs every local move, whichever start reached it (typed-core TC2a).
 #[cfg(test)]
 mod named_leaf_undo_tests;
 #[cfg(test)]
 mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
+// One move door: the local engine runs every local move, whichever start reached it (typed-core TC2a).
 #[cfg(test)]
 mod one_move_door_tests;
 #[cfg(test)]

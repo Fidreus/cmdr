@@ -6,7 +6,8 @@
 //!   renames from staged copies. Asked FIRST, so a move between two folders of one local
 //!   volume (or two local volumes) can cross a filesystem boundary and still copy: the
 //!   same-volume path below has no cross-device fallback (`LocalPosixVolume::rename` answers
-//!   `EXDEV`). Every door reaches this through `start_volume_move`
+//!   `EXDEV`). Every door reaches this through `start_volume_move`, or `start_rename_by_move` (which
+//!   always passes new names, so it keeps the same-volume path)
 //! - Same volume (same Arc): `volume.rename()` per file (instant for MTP MoveObject) — `move_same`,
 //!   which copies then deletes instead where the volume's renames copy (S3). A rename that runs
 //!   as a move (new names) keeps this path on a local volume too
@@ -72,6 +73,45 @@ impl crate::Operations {
         target_names: TargetNames,
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<ExpectedSources>,
+    ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        self.move_between_volumes_timed(
+            events,
+            source_volume_id,
+            source_volume,
+            source_paths,
+            dest_volume_id,
+            dest_volume,
+            dest_path,
+            config,
+            target_names,
+            initiator,
+            expected_sources,
+            #[cfg(not(target_family = "wasm"))]
+            crate::StartClock::new("move start"),
+        )
+        .await
+    }
+
+    /// [`Self::move_between_volumes`] with the start's stopwatch from where the start began
+    /// (`start_volume_move`), so a local move's laps count the routing before the engine.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "`move_between_volumes`' arguments plus the start's stopwatch"
+    )]
+    pub(crate) async fn move_between_volumes_timed(
+        &self,
+        events: Arc<dyn OperationEventSink>,
+        source_volume_id: String,
+        source_volume: Arc<dyn Volume>,
+        source_paths: Vec<AppPathBuf>,
+        dest_volume_id: String,
+        dest_volume: Arc<dyn Volume>,
+        dest_path: AppPathBuf,
+        config: VolumeCopyConfig,
+        target_names: TargetNames,
+        initiator: cmdr_operation_log::types::Initiator,
+        expected_sources: Option<ExpectedSources>,
+        #[cfg(not(target_family = "wasm"))] mut clock: crate::StartClock,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Idempotent; the routed start already held it (`held_to_its_answers`).
         let config = config.held_to_its_answers();
@@ -151,9 +191,10 @@ impl crate::Operations {
                     dest_root.clone(),
                 ),
             );
+            clock.lap("routing and the native paths");
             return self
                 .local_move_start(
-                    crate::StartClock::new("move start"),
+                    clock,
                     events,
                     absolute_sources,
                     absolute_dest,

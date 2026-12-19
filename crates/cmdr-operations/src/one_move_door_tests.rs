@@ -531,12 +531,10 @@ async fn a_failed_router_move_that_moved_nothing_retries_in_full() {
     assert_eq!(std::fs::read(fixture.dest().join("c.txt")).expect("c landed"), b"ccc");
 }
 
-/// A retry is a NEW start over the original's sources (`routing/retry.rs`), so one that
-/// failed after moving some of them meets those gone: it fails typed, naming the first,
-/// and loses nothing. Pinned as it behaves, on either engine; a retry that skips what
-/// already moved is its own change.
+/// A retry is a NEW start, over the sources the original left: one that failed after moving
+/// some finds those gone and moves only the rest.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_failed_router_move_that_moved_some_fails_its_retry_typed_and_loses_nothing() {
+async fn a_failed_router_move_that_moved_some_retries_only_what_is_left() {
     let (fixture, engine, trace, operation_id) = failed_router_move(false).await;
     assert!(
         fixture.dest().join("a.txt").exists(),
@@ -548,15 +546,79 @@ async fn a_failed_router_move_that_moved_some_fails_its_retry_typed_and_loses_no
 
     assert_eq!(
         trace.errors().len(),
-        2,
-        "the retry meets the moved source: {:?}",
+        1,
+        "the retry itself ends clean: {:?}",
         trace.trace()
     );
     assert_eq!(std::fs::read(fixture.dest().join("a.txt")).expect("a stays"), b"aaa");
-    assert_eq!(
-        std::fs::read(fixture.dir.join("locked/c.txt")).expect("c is still at its source"),
-        b"ccc"
+    assert_eq!(std::fs::read(fixture.dest().join("c.txt")).expect("c landed"), b"ccc");
+}
+
+/// A retry with nothing left to move refuses typed, and the failed row keeps its Retry.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retry_with_every_source_gone_refuses_typed() {
+    let (fixture, engine, _trace, operation_id) = failed_router_move(false).await;
+    std::fs::remove_file(fixture.dir.join("locked/c.txt")).expect("c is gone");
+    std::fs::remove_file(fixture.dest().join("a.txt")).expect("a is gone from where the retry looks");
+    // a.txt left its source when it moved, so every source is now missing.
+    let refused = engine
+        .retry_failed_operation(&OperationId::from_wire(operation_id))
+        .await;
+    assert!(
+        matches!(refused, Err(WriteOperationError::SourceNotFound { .. })),
+        "{refused:?}"
     );
+}
+
+/// A local move and a boot-disk delete share the disk's one lane: a delete started while a
+/// move holds it waits Queued, and the move's own lane is the boot volume's real
+/// `Volume::lane_key()`, the key a copy takes too. (Before, a plain move reserved lane `root`
+/// and a boot-disk delete `root` too; moving the move to `/` without moving the delete let
+/// "trash X/a, then move X" run at once.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_boot_disk_delete_waits_behind_a_running_local_move() {
+    use crate::types::LifecycleStatus;
+    let fixture = Fixture::new("one_door_lane");
+    std::fs::write(fixture.dest().join("a.txt"), b"already here").expect("clash");
+    let (engine, _log) = engine();
+    // The move parks on its clash under the default `Stop`, holding its lanes.
+    let trace = Arc::new(TraceSink::default());
+    let moving = start_through(
+        Door::Router,
+        &engine,
+        Arc::clone(&trace),
+        &fixture.sources(),
+        &fixture.dest(),
+        None,
+    )
+    .await
+    .expect("the move starts");
+    wait_until_async(WAIT, "the move to ask", || trace.has("conflict")).await;
+
+    let deleting_trace = Arc::new(TraceSink::default());
+    let deleting = engine
+        .delete_files_start(
+            Arc::clone(&deleting_trace) as Arc<dyn OperationEventSink>,
+            app_paths_of(&[fixture.dir.join("src/zzz-unrelated.txt")]),
+            WriteOperationConfig::default(),
+            None,
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the delete starts");
+    assert_eq!(
+        engine
+            .manager()
+            .lifecycle_status(&OperationId::from_wire(deleting.operation_id.clone())),
+        Some(LifecycleStatus::Queued),
+        "the delete waits for the disk the move holds"
+    );
+    assert!(!deleting_trace.has("settled"));
+
+    engine.cancel_write_operation(&OperationId::from_wire(moving.operation_id), false);
+    settled(&trace).await;
+    engine.cancel_write_operation(&OperationId::from_wire(deleting.operation_id), false);
 }
 
 /// A route that serves a path read-only (a `.git` view, a restic snapshot, an archive inside
@@ -614,6 +676,43 @@ async fn a_read_only_route_refuses_a_move_by_the_side_it_touches() {
             );
         }
     }
+}
+
+/// A restic repo whose folder the route can't decide on (its listing failed or outran its
+/// deadline) reads as the drive for a read, but a move INTO it refuses: a write there could put a
+/// real `Browse snapshots` folder inside someone's repo. A move OUT of a view it can't confirm
+/// finds no such file on the drive, so nothing moves. (The window's old check, which read the
+/// folder with I/O, passed an undecided folder; the router now refuses it.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_into_an_undecided_restic_view_refuses() {
+    use cmdr_fs::volume::RoutedKind;
+    let fixture = Fixture::new("one_door_restic_undecided");
+    let view = fixture.dir.join("repo/Browse snapshots");
+    let (engine, _log) = engine();
+    engine
+        .volumes()
+        .undecided_route(&app_path_of(&view), RoutedKind::Restic);
+    let refused = start_through(
+        Door::Router,
+        &engine,
+        Arc::new(TraceSink::default()),
+        &[fixture.dir.join("src/a.txt")],
+        &view.join("latest"),
+        None,
+    )
+    .await;
+    assert!(
+        matches!(
+            refused,
+            Err(WriteOperationError::ReadOnlyDevice {
+                side: ReadOnlySide::Destination,
+                ..
+            })
+        ),
+        "{refused:?}"
+    );
+    assert!(fixture.dir.join("src/a.txt").exists(), "nothing moved");
+    assert!(!view.exists(), "nothing was created inside the repo");
 }
 
 /// A move across a real filesystem boundary under one root. Needs a real second

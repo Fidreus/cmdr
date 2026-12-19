@@ -82,9 +82,9 @@ impl Operations {
                 )
                 .await;
         }
-        // A host with no local disk (the browser demo) has no `std::fs` engine to
-        // run this on: its `root` is a volume, so the move is a volume move, which
-        // runs the home-folder guard itself.
+        // A cell whose engine registers no local `root` has no `std::fs` disk to run
+        // this on: its `root` is a volume, so the move is a volume move, which runs
+        // the home-folder guard itself.
         let _ = (volume_ids, lanes, sides);
         self.start_volume_move(
             events,

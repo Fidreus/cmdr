@@ -142,6 +142,13 @@ impl crate::Operations {
         if resolved.routed.is_some_and(|kind| !kind.takes_writes()) {
             return Err(destination_takes_no_writes(&volume));
         }
+        // A restic repo the route couldn't decide on (its listing failed or outran its
+        // deadline) reads as the drive, but a write there could put a real `Browse snapshots`
+        // folder inside someone's repo: refuse it, as the old window check's fail-closed
+        // intent (and `ResolvedVolume::unconfirmed`'s contract) asks.
+        if resolved.unconfirmed == Some(RoutedKind::Restic) {
+            return Err(destination_takes_no_writes(&volume));
+        }
         Ok(ResolvedDestination {
             volume,
             routed: resolved.routed,

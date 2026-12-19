@@ -106,11 +106,14 @@ impl RetryRecipe {
                     .await
             }
             RetryStart::Move => {
+                // A move that failed part way already moved some sources: re-sending them
+                // would fail the retry on the first one, so only what's still there goes.
+                let sources = self.sources_still_there(engine).await?;
                 engine
                     .start_volume_move(
                         events,
                         self.source_volume_id.clone(),
-                        self.source_paths.clone(),
+                        sources,
                         self.dest_volume_id.clone(),
                         self.dest_path.clone(),
                         config,
@@ -119,6 +122,27 @@ impl RetryRecipe {
                     )
                     .await
             }
+        }
+    }
+
+    /// The recipe's sources the source volume still has. Only ever shortens the list, so it
+    /// can't lose anything; when none is left the retry refuses typed, naming the first.
+    async fn sources_still_there(&self, engine: &Operations) -> Result<Vec<AppPathBuf>, WriteOperationError> {
+        let Some(volume) = engine.host().volumes().get(&self.source_volume_id) else {
+            // The route says what's wrong with the volume.
+            return Ok(self.source_paths.clone());
+        };
+        let mut left = Vec::with_capacity(self.source_paths.len());
+        for source in &self.source_paths {
+            if volume.exists(source).await {
+                left.push(source.clone());
+            }
+        }
+        match (left.is_empty(), self.source_paths.first()) {
+            (true, Some(first)) => Err(WriteOperationError::SourceNotFound {
+                path: crate::transfer::volume::failed_path_text(first),
+            }),
+            _ => Ok(left),
         }
     }
 }
