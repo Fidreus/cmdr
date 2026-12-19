@@ -1770,9 +1770,10 @@ defaulting to root so the ~169 existing `new(...)` sites are untouched and tests
 The both-local branches of `copy_between_volumes` / `move_between_volumes` compute the two lane keys from the live
 volume handles and pass them into `copy_files_start` / `local_move_start` as `Some(lanes)`. The test-only
 `move_files_start` (`local_move_entry.rs`) passes `None`, so the entry point derives a lane from `volume_ids`
-(`local_lanes`): empty → the `root` lane, else one lane per id; the window's move takes the live lanes, so a plain local
-move queues with a copy on the same mount. This is a faithful proxy for `lane_key()` on the path where no `Volume`
-handle is threaded through — it uses each id as an opaque whole, with no substring parsing.
+(`local_lanes`): empty → the `root` lane, else one lane per id; a boot-disk move (the window's, through
+`start_volume_move`) takes the volume's live lane AND `root`, so it waits for copies and for local deletes and trashes,
+which don't wait for each other. This is a faithful proxy for `lane_key()` on the path where no `Volume` handle is
+threaded through — it uses each id as an opaque whole, with no substring parsing.
 
 ### Admission — global FIFO, atomic multi-lane reservation
 

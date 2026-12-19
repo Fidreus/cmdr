@@ -304,7 +304,7 @@ impl Operations {
             config.dry_run
         );
 
-        let lanes = lanes.unwrap_or_else(|| self.local_lanes(&volume_ids));
+        let lanes = lanes.unwrap_or_else(|| local_lanes(&volume_ids));
         let summary = path_summary(&sources, Some(&destination), config.source_kinds);
         self.start_write_operation(
             events,
@@ -388,7 +388,7 @@ impl Operations {
             .free_preview_a_rename_never_reads(config, &sources, &destination)
             .await;
         clock.lap("the rename probe");
-        let lanes = lanes.unwrap_or_else(|| self.local_lanes(&volume_ids));
+        let lanes = lanes.unwrap_or_else(|| local_lanes(&volume_ids));
         let summary = path_summary(&sources, Some(&destination), config.source_kinds);
         let mut op_clock = clock.clone();
         let started = self
@@ -497,7 +497,7 @@ impl Operations {
                 initiator,
                 config.progress_interval_ms,
                 vec![],
-                vec![self.boot_lane()],
+                vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)],
                 summary,
                 config.preview_id.clone(),
                 sources.len() as u64,
@@ -566,7 +566,7 @@ impl Operations {
             initiator,
             config.progress_interval_ms,
             vec![],
-            vec![self.boot_lane()],
+            vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)],
             summary,
             None,
             sources.len() as u64,
@@ -674,28 +674,14 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
     }
 }
 
-impl Operations {
-    /// The boot disk's lane: the registered `root` volume's own `Volume::lane_key()`, the key
-    /// every volume-routed transfer reserves, so a local delete or trash and a move or copy on
-    /// the boot disk wait for each other. `root` by name where no volume is registered.
-    pub(crate) fn boot_lane(&self) -> LaneKey {
-        self.host()
-            .volumes()
-            .get(cmdr_fs::volume::DEFAULT_VOLUME_ID)
-            .map_or_else(
-                || LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID),
-                |volume| volume.lane_key(),
-            )
-    }
-
-    /// Lane keys for a local-FS op when the caller didn't supply explicit ones: the boot lane
-    /// for a pure same-`root` op, else a lane per distinct volume id (so two transfers to the
-    /// same local disk serialize). Each id is an opaque whole (no substring parsing).
-    fn local_lanes(&self, volume_ids: &[String]) -> Vec<LaneKey> {
-        if volume_ids.is_empty() {
-            vec![self.boot_lane()]
-        } else {
-            volume_ids.iter().cloned().map(LaneKey::new).collect()
-        }
+/// Lane keys for a local-FS op when the caller didn't supply explicit ones.
+/// A pure same-`root` op gets the single `root` lane (where a delete or trash reserves
+/// too); a local→removable copy (which carries the ejectable volume's id in `volume_ids`)
+/// gets a lane per distinct id. Each id is an opaque whole (no substring parsing).
+fn local_lanes(volume_ids: &[String]) -> Vec<LaneKey> {
+    if volume_ids.is_empty() {
+        vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)]
+    } else {
+        volume_ids.iter().cloned().map(LaneKey::new).collect()
     }
 }

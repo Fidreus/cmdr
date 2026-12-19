@@ -169,6 +169,16 @@ impl crate::Operations {
             if !same_volume {
                 lanes.push(dest_volume.lane_key());
             }
+            // A move on the boot disk also holds the `root` lane a local delete or trash
+            // reserves, so it waits for those as well as for copies (which take the volume's
+            // own lane). A trash vs a copy stays as it was: they don't share a lane.
+            let boot = cmdr_fs::volume::LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+            if (source_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID
+                || dest_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID)
+                && !lanes.contains(&boot)
+            {
+                lanes.push(boot);
+            }
             let volume_ids = if same_volume {
                 vec![source_volume_id.clone()]
             } else {

@@ -41,6 +41,7 @@ use super::super::event_sinks::OperationEventSink;
 use super::super::manager::StartAgain;
 use super::super::types::{VolumeCopyConfig, WriteOperationError, WriteOperationStartResult};
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::volume::Presence;
 use cmdr_operation_log::types::Initiator;
 
 /// Which start a retry runs again.
@@ -134,7 +135,9 @@ impl RetryRecipe {
         };
         let mut left = Vec::with_capacity(self.source_paths.len());
         for source in &self.source_paths {
-            if volume.exists(source).await {
+            // Dropped only when the volume SAYS it's gone: a refusal or a dropped session is
+            // `Unknown`, and the retry keeps that source for its own start to answer.
+            if volume.presence(source).await != Presence::Absent {
                 left.push(source.clone());
             }
         }

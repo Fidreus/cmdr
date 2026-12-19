@@ -621,6 +621,97 @@ async fn a_boot_disk_delete_waits_behind_a_running_local_move() {
     engine.cancel_write_operation(&OperationId::from_wire(deleting.operation_id), false);
 }
 
+/// A copy parked on its clash holds the boot volume's own lane. A second move waits behind it;
+/// a delete (which reserves `root` alone) runs at once, as a trash of one file shouldn't wait
+/// for a long copy. And a move holds BOTH lanes, so it waits for copies and for deletes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_boot_disk_move_waits_behind_a_copy_but_a_delete_does_not() {
+    use crate::types::LifecycleStatus;
+    let fixture = Fixture::new("one_door_copy_lane");
+    std::fs::write(fixture.dest().join("a.txt"), b"already here").expect("clash");
+    std::fs::write(fixture.dir.join("src/gone.txt"), b"to delete").expect("file to delete");
+    let (engine, _log) = engine();
+    let copy_trace = Arc::new(TraceSink::default());
+    let copying = engine
+        .start_volume_copy(
+            Arc::clone(&copy_trace) as Arc<dyn OperationEventSink>,
+            "root".into(),
+            app_paths_of(fixture.sources()),
+            "root".into(),
+            fixture.dest().to_string_lossy().into_owned(),
+            VolumeCopyConfig::default(),
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the copy starts");
+    wait_until_async(WAIT, "the copy to ask", || copy_trace.has("conflict")).await;
+
+    // A delete shares no lane with a copy: it runs to its end while the copy waits on its answer.
+    let delete_trace = Arc::new(TraceSink::default());
+    engine
+        .delete_files_start(
+            Arc::clone(&delete_trace) as Arc<dyn OperationEventSink>,
+            app_paths_of(&[fixture.dir.join("src/gone.txt")]),
+            WriteOperationConfig::default(),
+            None,
+            Initiator::User,
+            None,
+        )
+        .await
+        .expect("the delete starts");
+    settled(&delete_trace).await;
+    assert!(
+        !fixture.dir.join("src/gone.txt").exists(),
+        "the delete ran during the copy"
+    );
+
+    // A move holds the copy's lane too, so it waits.
+    let move_trace = Arc::new(TraceSink::default());
+    let moving = start_through(
+        Door::Router,
+        &engine,
+        Arc::clone(&move_trace),
+        &[fixture.dir.join("src/b.txt")],
+        &fixture.dir.join("elsewhere"),
+        None,
+    )
+    .await
+    .expect("the move starts");
+    assert_eq!(
+        engine
+            .manager()
+            .lifecycle_status(&OperationId::from_wire(moving.operation_id.clone())),
+        Some(LifecycleStatus::Queued),
+        "the move waits behind the copy"
+    );
+
+    engine.cancel_write_operation(&OperationId::from_wire(copying.operation_id), false);
+    engine.cancel_write_operation(&OperationId::from_wire(moving.operation_id), false);
+}
+
+/// A source the volume can't tell about (a folder it may not enter) is `Unknown`, not gone:
+/// the retry keeps it for its own start to answer, rather than dropping it and finishing "clean".
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retry_keeps_a_source_it_cannot_tell_about() {
+    use std::os::unix::fs::PermissionsExt;
+    let (fixture, engine, trace, operation_id) = failed_router_move(true).await;
+    let locked = fixture.dir.join("locked");
+    // Only the locked source remains in the recipe after `a.txt` is removed from the picture.
+    std::fs::remove_file(fixture.dir.join("src/a.txt")).ok();
+    std::fs::remove_file(fixture.dest().join("a.txt")).ok();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("close the folder");
+    let retried = engine
+        .retry_failed_operation(&OperationId::from_wire(operation_id))
+        .await;
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).expect("reopen");
+    assert!(
+        matches!(retried, Ok(crate::RetryOutcome::Started { .. })),
+        "kept, so the retry starts and says why it can't: {retried:?} {:?}",
+        trace.trace()
+    );
+}
+
 /// A route that serves a path read-only (a `.git` view, a restic snapshot, an archive inside
 /// one, an archive inside an archive) refuses a move OUT of it by its source and INTO it by
 /// its destination, naming the route's own volume, before anything starts. Nothing moves.
@@ -703,13 +794,11 @@ async fn a_move_into_an_undecided_restic_view_refuses() {
     .await;
     assert!(
         matches!(
-            refused,
-            Err(WriteOperationError::ReadOnlyDevice {
-                side: ReadOnlySide::Destination,
-                ..
-            })
+            &refused,
+            Err(WriteOperationError::ReadOnlyDevice { side: ReadOnlySide::Destination, device_name: None, path })
+                if path.ends_with("Browse snapshots/latest")
         ),
-        "{refused:?}"
+        "names the folder the person typed and no device, so the boot disk isn't called read-only: {refused:?}"
     );
     assert!(fixture.dir.join("src/a.txt").exists(), "nothing moved");
     assert!(!view.exists(), "nothing was created inside the repo");
