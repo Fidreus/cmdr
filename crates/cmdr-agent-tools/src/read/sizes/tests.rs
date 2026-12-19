@@ -282,6 +282,36 @@ fn a_symlinked_folder_earns_no_total() {
     assert_eq!((row.size.bytes, row.counts, row.why), (None, None, Some(Why::Link)));
 }
 
+/// ❗ A folder a walk hasn't counted into yet has a total row of zero, incomplete. "≥ 0 B, 0 files"
+/// would read as an empty folder.
+#[test]
+fn a_folder_nothing_has_counted_into_yet_is_unknown_not_an_empty_one() {
+    let index = fresh().with(
+        "root",
+        "/data",
+        entry("data", true, false, None),
+        Some(DirStats {
+            recursive_file_count: 0,
+            recursive_dir_count: 0,
+            ..stats(0, false, false, false)
+        }),
+    );
+    let row = found(from_index(&index, "/data"));
+    assert_eq!((row.size.bytes, row.counts, row.why), (None, None, Some(Why::NoTotal)));
+    // A COMPLETE zero is a real empty folder.
+    let empty = fresh().with(
+        "root",
+        "/data",
+        entry("data", true, false, None),
+        Some(DirStats {
+            recursive_file_count: 0,
+            recursive_dir_count: 0,
+            ..stats(0, true, false, false)
+        }),
+    );
+    assert_eq!(found(from_index(&empty, "/data")).size.bytes, Some(0));
+}
+
 #[test]
 fn a_folder_the_index_holds_without_a_total_is_unknown_not_zero() {
     let index = fresh().with("root", "/data", entry("data", true, false, None), None);

@@ -62,7 +62,7 @@ pub(crate) struct FolderSizesRequest {
 pub(crate) enum Why {
     /// A folder the drive index doesn't cover. Cmdr doesn't walk it live to measure it.
     NotIndexed,
-    /// A folder the index holds, with no total recorded for it yet.
+    /// A folder the index holds, with no total recorded for it, or none counted into it yet.
     NoTotal,
     /// A link: it has no size of its own to report, and following it could leave the tree.
     Link,
@@ -77,7 +77,9 @@ impl Why {
             Why::NotIndexed => {
                 "The drive index doesn't cover this folder, so it has no size, and Cmdr doesn't walk a folder live to measure it. Say it's unknown, never zero."
             }
-            Why::NoTotal => "The index holds this folder but no total for it yet. Say it's unknown, never zero.",
+            Why::NoTotal => {
+                "The index holds this folder but has counted nothing under it yet. Say it's unknown, never zero."
+            }
             Why::Link => {
                 "This is a link, and a link has no size of its own to report. Ask for its target to size that."
             }
@@ -317,6 +319,16 @@ fn read_entry(
         RowKind::SymlinkToFile | RowKind::SymlinkToFolder => found(SizeClaim::unknown(), Some(Why::Link)),
         RowKind::File => file_row(&row, found),
         RowKind::Folder => match index.dir_stats(index_id, path).map_err(Failure::internal)? {
+            // A total nothing has counted into yet (a walk still on its way): "at least 0 B" and
+            // "0 files" would read as an empty folder, so it's unknown.
+            Some(stats)
+                if !stats.recursive_size_complete
+                    && stats.recursive_size == 0
+                    && stats.recursive_file_count == 0
+                    && stats.recursive_dir_count == 0 =>
+            {
+                found(SizeClaim::unknown(), Some(Why::NoTotal))
+            }
             Some(stats) => Found {
                 size: SizeClaim {
                     bytes: Some(stats.recursive_size),

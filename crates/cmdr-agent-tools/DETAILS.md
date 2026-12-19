@@ -369,14 +369,16 @@ read.
   dated (`asOf`, never authoritative). A path nothing can answer is `volumeNotConnected`.
 - **No live recursive walk, no wrong zero.** A folder is never measured live: a stat of one answers its kind and
   `sizeUnknown: notIndexed`. A folder the index holds without a total is `noTotal`, a file with no recorded size
-  `noSizeRecorded`. A link earns no total (`link`, whichever kind of link it is, and even when the index holds totals
-  under its name): the answer names it, and the caller asks for its target. A row without a size has no `size` and no
-  `sizeHuman`, and the answer counts it (`unknown`).
+  `noSizeRecorded`; so is a folder nothing has counted into yet (an incomplete total of zero bytes and zero entries, a
+  walk still on its way), where "≥ 0 B, 0 files" would read as an empty one. A link earns no total (`link`, whichever
+  kind of link it is, and even when the index holds totals under its name): the answer names it, and the caller asks for
+  its target. A row without a size has no `size` and no `sizeHuman`, and the answer counts it (`unknown`).
 - **Every size says its coverage**: the row's `coverage` is `list_dir`'s own block (`source`: `index`, `live`,
   `offlineIndex`; `indexStatus`; `authoritative`; `asOf`; `note`), the qualifier rides inside `sizeHuman` (`≥` for a
   lower bound, `~` while the indexer can still move it, motion first), and `sizeIsStale` names a total from an older
-  epoch. A folder's `fileCount` and `folderCount` come from the same stats. `authoritative` means "the size stated is
-  vouched for": a fresh index that holds the row, or a stat just now; a row with no size is never authoritative.
+  epoch. A folder's `fileCount` and `folderCount` come from the same stats, so they're floors whenever
+  `sizeIsLowerBound` is. `authoritative` means "the size stated is vouched for": a fresh index that holds the row, or a
+  stat just now; a row with no size is never authoritative.
 - **`combined`** (more than one path asked, at least one sized) sums the sized rows shown, and wears `≥` when any shown
   row has no size (a floor) or a lower-bound total, `~` when any is moving.
 - **The live stat** (`stat_places`) is one bounded task per volume over all of its waiting paths: the host's runtime,
