@@ -1455,7 +1455,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             TabContextAction,
             // emit_to("main"): a date picked from a file list header's Sort by popup, for its pane.
             DateSortMenuPick,
-            // emit_to("main"): the header popup's "Auto set column widths" check, for its pane.
+            // emit_to("main"): the header popup's "Automatic column widths" check, for its pane.
             AutoColumnWidthsPick,
             FunctionKeyBarHideRequested,
             // emit_to("main"): a tag toggle left unreadable files alone; the FE toasts it.

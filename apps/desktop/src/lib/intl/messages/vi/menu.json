@@ -284,9 +284,9 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
-  "menu.view.autoColumnWidths": "Tự động đặt độ rộng cột",
+  "menu.view.autoColumnWidths": "Độ rộng cột tự động",
   "@menu.view.autoColumnWidths": {
-    "sourceHash": "2385e41"
+    "sourceHash": "7529b8e"
   },
   "menu.view.sortBy": "Sắp xếp theo",
   "@menu.view.sortBy": {

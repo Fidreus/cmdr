@@ -106,7 +106,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'view.briefMode': 'Switch to Brief view',
   'view.fullMode': 'Switch to Full view',
   'view.setMode': 'Set pane view mode',
-  'view.toggleAutoColumnWidths': 'Toggle auto column widths',
+  'view.toggleAutoColumnWidths': 'Toggle automatic column widths',
   'view.zoom.set75': 'Zoom to 75%',
   'view.zoom.set100': 'Zoom to 100%',
   'view.zoom.set125': 'Zoom to 125%',

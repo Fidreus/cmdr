@@ -1,5 +1,5 @@
 /**
- * `autoColumnWidthsOf`: the one answer the header popup, View > Auto set column widths,
+ * `autoColumnWidthsOf`: the one answer the header popup, View > Automatic column widths,
  * and the palette command read for whether a tab's column widths are the user's to set.
  */
 import { describe, expect, it, vi } from 'vitest'

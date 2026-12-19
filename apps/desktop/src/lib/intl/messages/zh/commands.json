@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "切换自动列宽",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "让完整视图的列宽适应文件，或保留你拖动设置的列宽。",
   "@commands.viewToggleAutoColumnWidths.description": {

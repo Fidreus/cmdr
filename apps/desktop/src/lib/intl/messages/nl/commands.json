@@ -211,7 +211,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Automatische kolombreedte aan/uit",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Stemt de kolommen in Volledige weergave af op de bestanden, of houdt de breedtes aan die je met slepen hebt ingesteld.",
   "@commands.viewToggleAutoColumnWidths.description": {

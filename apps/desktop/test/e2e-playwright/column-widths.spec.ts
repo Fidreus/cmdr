@@ -4,7 +4,7 @@
  * - in manual mode Name is a fixed track: narrowing it in a wide pane moves every later border
  *   left and leaves the spare room empty after the last column (the row still spans the pane),
  * - double-clicking a border fits that column to the rows on screen (the tab stays manual),
- * - the "Toggle auto column widths" command returns the tab to auto,
+ * - the "Toggle automatic column widths" command returns the tab to auto,
  * - tracks wider than the pane scroll horizontally, the header following the rows,
  * - a new tab inherits the active tab's column widths (read back through `cmdr://state`).
  *
@@ -121,7 +121,7 @@ async function restoreAutoSingleTab(tauriPage: Page): Promise<void> {
     await mcpCall('tab', { pane, action: 'close_others' }).catch(() => {})
   }
   if ((await readColumns(tauriPage).catch(() => null))?.manual === true) {
-    await executeViaCommandPalette(tauriPage, 'Toggle auto column widths')
+    await executeViaCommandPalette(tauriPage, 'Toggle automatic column widths')
     await expect.poll(async () => (await readColumns(tauriPage)).manual, { timeout: waitBudget(5000) }).toBe(false)
   }
 }
@@ -178,7 +178,7 @@ test.describe('Full view resizable columns', () => {
   }) => {
     // Unticking Auto seeds manual from the layout on screen: no border moves.
     const geoAuto = await readGeometry(tauriPage)
-    await executeViaCommandPalette(tauriPage, 'Toggle auto column widths')
+    await executeViaCommandPalette(tauriPage, 'Toggle automatic column widths')
     await expect.poll(async () => (await readColumns(tauriPage)).manual, { timeout: waitBudget(5000) }).toBe(true)
     const before = await readColumns(tauriPage)
     const geoBefore = await readGeometry(tauriPage)
@@ -233,7 +233,7 @@ test.describe('Full view resizable columns', () => {
     await dragBorder(tauriPage, 'size', 80)
     await expect.poll(async () => (await readColumns(tauriPage)).manual, { timeout: waitBudget(5000) }).toBe(true)
 
-    await executeViaCommandPalette(tauriPage, 'Toggle auto column widths')
+    await executeViaCommandPalette(tauriPage, 'Toggle automatic column widths')
 
     await expect.poll(async () => (await readColumns(tauriPage)).manual, { timeout: waitBudget(5000) }).toBe(false)
     expect(Math.abs((await readColumns(tauriPage)).widths.size - auto.widths.size)).toBeLessThanOrEqual(1)

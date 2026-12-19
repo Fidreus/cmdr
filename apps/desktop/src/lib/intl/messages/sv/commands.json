@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Växla automatisk kolumnbredd",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Anpassar kolumnerna i Fullständig vy efter filerna eller behåller bredderna du ställt in genom att dra.",
   "@commands.viewToggleAutoColumnWidths.description": {

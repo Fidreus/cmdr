@@ -218,8 +218,8 @@ export interface ExplorerAPI {
   ) => Promise<void>
   getFocusedPane: () => 'left' | 'right'
   /**
-   * Flips "Auto set column widths" for a pane's active tab (the focused pane by default): the
-   * command, View > Auto set column widths, and the header popup's check. Full view only.
+   * Flips "Automatic column widths" for a pane's active tab (the focused pane by default): the
+   * command, View > Automatic column widths, and the header popup's check. Full view only.
    */
   toggleAutoColumnWidths: (pane?: 'left' | 'right') => void
   /**

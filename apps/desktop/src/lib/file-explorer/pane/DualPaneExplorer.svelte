@@ -1013,7 +1013,7 @@
     }
 
     /**
-     * Flips "Auto set column widths" for a pane's active tab (the focused pane by default):
+     * Flips "Automatic column widths" for a pane's active tab (the focused pane by default):
      * auto turns manual from the widths on screen, manual returns to auto. Full view only; the
      * command palette and the View menu reach it. A no-op where the widths aren't the user's
      * (`autoColumnWidthsOf`: Brief view, a search-results pane).

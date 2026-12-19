@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Alternar largura automática das colunas",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Ajusta as colunas da visualização completa aos arquivos ou mantém as larguras que você definiu arrastando.",
   "@commands.viewToggleAutoColumnWidths.description": {

@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Activar o desactivar el ancho automático de columnas",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Ajusta las columnas de la vista completa a los archivos o conserva los anchos definidos al arrastrar.",
   "@commands.viewToggleAutoColumnWidths.description": {
