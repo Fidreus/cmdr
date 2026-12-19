@@ -153,12 +153,12 @@ async fn the_preview_counts_a_repeated_path_once() {
             Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             app_paths_of(repeated(&files)),
-            None,
             "root".into(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
         )
+        .await
         .expect("the scan starts");
     wait_until_async(WAIT, "the scan's complete event", || {
         !sink.complete.lock().expect("collector mutex").is_empty()

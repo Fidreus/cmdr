@@ -895,6 +895,16 @@ against the value AT THE WRITE. A load-validate-`store` let a Rollback click tha
 `Stopped` landing in its gap, deleting the partials quit meant to keep; the `intent_write_gap` test seam parks a writer
 there (`state_tests.rs` § "two stops racing on one intent").
 
+**Scan preview volume pick.** `start_scan_preview` takes the source volume's id and picks what reads the sources itself
+(`scan_source_volume`), so no door repeats it and the demo's host gets it too: a first source a route serves
+(`routes_over_its_parent`, then `resolve` and `is_routed`) scans through that read-only volume; the host's local disk id
+takes the `std::fs` walk; any other id scans through the volume the host holds for it, or is refused up front with
+`ScanPreviewRefusal::SourceNotConnected` (❌ never walked on the Mac). The routed `resolve` runs before the preview
+exists, so the scan watchdog can't bound it: it keeps its own 15 s bound (`ROUTED_PICK_LIMIT`) and degrades to the
+parent volume, which reaches a terminal outcome the ordinary way. The home-folder refusal for a `Delete` preview comes
+first, so the guard costs no I/O. Pinned by `scan_preview_routing_tests.rs` (fakes) and the app's
+`apps/desktop/src-tauri/src/operations_host/scan_preview_routing_tests.rs` (a real `.zip`).
+
 **Scan preview state.** `Operations::start_scan_preview` registers one entry in its engine's `ScanPreviews`
 (`scan_cache_previews.rs`, a child of `scan_cache.rs`) and spawns a walk that holds the engine until it settles. The
 `preview_id` is the CALLER's: the dialog mints it before it asks, so its Cancel can free the preview while the start's
@@ -2556,8 +2566,8 @@ only by duplicating it.
   parent volume takes `copy_between_volumes`'s both-local fast path against a path `std::fs` can't stat: the scan finds
   nothing, the preview caches zero files, and the transfer dialog sits on "Verifying before copy" until it ends in
   "Couldn't finish copying". Routed, both read with `open_read_stream` and walk with `scan_for_copy` on the cross-volume
-  engine. The same generalization runs in `commands/file_system/write_ops.rs::scan_preview_source_volume`, which sizes
-  the transfer before it starts.
+  engine. The same generalization runs in `Operations::start_scan_preview` (`scan_preview.rs`, `scan_source_volume`),
+  which sizes the transfer before it starts.
 - **`RoutedKind` rather than a bool, because the two routes part ways on a MOVE.** An archive can delete its source
   entries after the extract lands (the compound move-out op), a snapshot cannot: a file in a branch snapshot has no
   inode to remove. So `start_volume_move` refuses a `GitPortal` source with the typed `ReadOnlyDevice`, named for the

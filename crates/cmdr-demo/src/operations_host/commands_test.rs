@@ -149,6 +149,34 @@ async fn copy(demo: &Demo, sources: &[&str], dest: &str, conflict_resolution: &s
     started["operationId"].as_str().expect("an operation id").to_string()
 }
 
+/// The scan preview's volume pick is the engine's, so the page gets it: a volume no registry holds is refused,
+/// ❌ never walked, and the page's own volume scans.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_preview_picks_its_volume_in_the_engine() {
+    let (demo, events) = demo();
+
+    let refused = demo
+        .invoke(
+            "start_scan_preview",
+            json!({ "previewId": "gone", "sources": ["/Users/you/a.txt"], "sourceVolumeId": "an-unplugged-phone", "purpose": "transfer" }),
+        )
+        .await
+        .expect_err("a volume nothing holds is refused");
+    assert_eq!(refused["type"], "source_not_connected", "{refused}");
+    assert_eq!(refused["volumeId"], "an-unplugged-phone", "{refused}");
+
+    call(
+        &demo,
+        "start_scan_preview",
+        json!({ "previewId": "page", "sources": ["/Users/you/a.txt"], "sourceVolumeId": "root", "purpose": "transfer" }),
+    )
+    .await;
+    let done = events
+        .wait_for("scan-preview-complete", |p| p["previewId"] == "page")
+        .await;
+    assert_eq!(done["filesTotal"], 1, "{done}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_copy_lands_every_file_and_the_open_pane_sees_it() {
     let (demo, events) = demo();

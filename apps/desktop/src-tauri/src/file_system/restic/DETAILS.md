@@ -96,13 +96,11 @@ the passwords, opened repos, and indexes, so eviction never drops an index or fo
 `resolve` plus `RoutedKind::takes_writes` / `can_give_up_files`: a restic route takes no writes, and a move out of one
 is refused before anything is copied, like git's. When the confirm can't decide (the repo folder's listing failed or
 outran its deadline), `resolve` answers an UNDECIDED passthrough and those write gates refuse on it too
-(`file_system/volume/DETAILS.md` § "Resolving a path: the three routes"). Two seams bypass `resolve` and ask here, each CONFIRMED (❌ never the
-permissive path predicate, which would refuse a copy into a real folder named `Browse snapshots`):
+(`file_system/volume/DETAILS.md` § "Resolving a path: the three routes"). The local trash refuses through the same
+`resolve` once, in `Operations::trash_files_start` (pinned by `apps/desktop/src-tauri/src/operations_host/trash_routing_tests.rs`); the window's
+command carries no copy of the check. One seam bypasses `resolve` and asks here, CONFIRMED (❌ never the permissive
+path predicate, which would refuse a copy into a real folder named `Browse snapshots`):
 
-- **The local trash's route guard** (`commands/file_system/write_ops.rs` `reject_if_routed_over_a_parent`) has paths with
-  no volume id, so `local_path_is_in_a_restic_view` asks the memo for the boot volume and otherwise reads the candidate
-  folder with `std::fs`, giving up past 32 entries. It's the write path, not the listing hot path, and an unconfirmed
-  miss that wrote would put a real `Browse snapshots` folder inside someone's repo.
 - **The agent's rename plan** (`tools/propose/rename/plan.rs`) must never probe a mount, so
   `memo_says_in_a_restic_view` answers from the memo alone, under the focused pane's volume id. A pane only stands
   inside a view after the route confirmed its repo.

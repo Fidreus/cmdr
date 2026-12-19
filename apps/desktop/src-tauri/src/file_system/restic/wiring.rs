@@ -1,15 +1,11 @@
-//! The parked hub every restic view shares, and the confirmed "is this inside
-//! a restic view?" question for the seams that bypass `VolumeManager::resolve`.
+//! The parked hub every restic view shares, and the memo question the agent's
+//! rename plan asks without probing a mount.
 
-use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::entry::FileEntry;
 use cmdr_fs::restic_view::restic_route_candidates;
-use cmdr_restic::{ResticRepos, is_restic_repo};
-
-use crate::file_system::volume::DEFAULT_VOLUME_ID;
+use cmdr_restic::ResticRepos;
 
 static REPOS: OnceLock<Arc<ResticRepos>> = OnceLock::new();
 
@@ -31,29 +27,6 @@ pub fn repos() -> &'static Arc<ResticRepos> {
 /// listing.
 pub(super) const MAX_REPO_ROOT_ENTRIES: usize = 32;
 
-/// Whether a LOCAL `path` sits at or inside a restic repo's `Browse snapshots`
-/// view, CONFIRMED: the guard for the local write fast path and the agent's
-/// rename plan, which take paths with no volume id and bypass `resolve`.
-///
-/// Lexical candidates first (zero I/O for every ordinary path), then the hub's
-/// memo for the boot volume, then a bounded `std::fs` read of the candidate
-/// folder. ❌ Not the permissive lexical predicate: a real folder named
-/// `Browse snapshots` outside a repo takes ordinary writes, and refusing them
-/// would be a bug the other way. An unconfirmed miss that wrote, though, would
-/// put a real `Browse snapshots` folder inside someone's repo, which is why this
-/// does the I/O the routing hot path doesn't.
-pub fn local_path_is_in_a_restic_view(path: &AppPath) -> bool {
-    restic_route_candidates(path).any(|repo_root| {
-        match repos().serves_confirmed_at(DEFAULT_VOLUME_ID, repo_root) {
-            Some(known) => known,
-            // A folder with no native path holds no repo `std::fs` can read.
-            None => repo_root
-                .to_native()
-                .is_ok_and(|folder| local_folder_is_a_repo(&folder)),
-        }
-    })
-}
-
 /// Whether `path` on `volume_id` sits at or inside the view of a repo the hub
 /// has CONFIRMED, from its memo alone: zero I/O, for the agent's rename plan,
 /// which names a row's own problem before it stats anything. A repo a pane
@@ -65,31 +38,4 @@ pub fn local_path_is_in_a_restic_view(path: &AppPath) -> bool {
 /// `is_a_view_row` refuses such a row regardless.
 pub fn memo_says_in_a_restic_view(volume_id: &str, path: &AppPath) -> bool {
     restic_route_candidates(path).any(|repo_root| repos().serves_confirmed_at(volume_id, repo_root) == Some(true))
-}
-
-/// Reads `folder` with `std::fs` and asks `is_restic_repo`, giving up past
-/// [`MAX_REPO_ROOT_ENTRIES`]. Any failure to read is "not a repo".
-fn local_folder_is_a_repo(folder: &Path) -> bool {
-    let Ok(read) = cmdr_fs::dir_read::read_dir(folder) else {
-        return false;
-    };
-    let mut entries = Vec::new();
-    for entry in read {
-        let Ok(entry) = entry else {
-            return false;
-        };
-        if entries.len() == MAX_REPO_ROOT_ENTRIES {
-            return false;
-        }
-        let Ok(kind) = entry.file_type() else {
-            return false;
-        };
-        let (name, path) = (entry.file_name(), entry.path());
-        let (name, path) = (name.to_string_lossy(), path.to_string_lossy());
-        // A probe, ❌ no listing: a name no row holds is none of the repo's names, so it's left out uncounted.
-        if let Ok(row) = FileEntry::from_listed_text(&name, &path, kind.is_dir(), kind.is_symlink()) {
-            entries.push(row);
-        }
-    }
-    is_restic_repo(&entries)
 }

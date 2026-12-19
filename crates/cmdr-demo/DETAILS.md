@@ -455,6 +455,10 @@ here crosses at `to_native`.
   dialog's `previewId` carried in its config; `trash_files` and `move_to_trash` refuse typed (`trash_not_supported`), as
   a volume without a Trash does, and F8 takes the app's permanent-delete confirm. `trash_routing_for_paths` answers the
   plain trash route (nothing online-only here).
+- **The preview's volume pick is the engine's**: `start_scan_preview` takes the volume id and picks the reader itself,
+  as on the desktop (`crates/cmdr-operations/DETAILS.md` § "Scan preview volume pick"). The demo's host routes nothing
+  (`routes_over_its_parent` is `false`) and has no local disk, so a preview reads the volume its id names, and an id
+  nothing holds is refused with `SourceNotConnected`.
 - **No host work around writes**: no `~` expansion, no S3 cost pricing (`check_rename_validity` prices nothing), no
   analytics, no indexing priority, and `get_volume_space` answers the one volume's live space for every path.
 - **Search** (`search.rs`): recent searches last the session; a scope resolves its symlinks through

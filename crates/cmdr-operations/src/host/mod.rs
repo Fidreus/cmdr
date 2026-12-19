@@ -244,6 +244,11 @@ impl EngineHost {
         &*self.volumes
     }
 
+    /// [`Self::volumes`], owned: for work that outlives the borrow (a detached resolve).
+    pub(crate) fn volumes_arc(&self) -> Arc<dyn OperationVolumes> {
+        Arc::clone(&self.volumes)
+    }
+
     pub(crate) fn events(&self) -> &dyn EngineEvents {
         &*self.events
     }

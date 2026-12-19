@@ -326,6 +326,16 @@ it a refusal inside the first frame reported nothing deleted (ERR-RB2XQ, cmdr-re
 `a_refused_delete_reports_every_file_it_already_removed`). Cmdr has no elevated delete on purpose: a privileged helper
 is a security-sensitive surface for a rare case, and Finder (with an admin password) or `sudo` is the way through.
 
+## A routed source is refused once (`trash_files_start`)
+
+A path a route serves (inside a `.zip`, a repo's `.git` trees, a restic view) has no file for the OS trash, so
+`trash_files_start` refuses the batch with `ReadOnlyDevice { side: Source }`, naming the routed volume
+(`routed_writes::first_routed`), after the home-folder guard and after it frees the dialog's preview. This is the only
+check: the window's `trash_files` command repeats none (pinned by the app's
+`apps/desktop/src-tauri/src/operations_host/trash_routing_tests.rs`, which runs the zip, portal, and restic routes
+through the app's registry). A path with no native spelling then fails `start_natives` as an `IoError`, so it is
+refused, never skipped.
+
 ## What a batch trash reports (`trash_files_with_progress`)
 
 `trashItemAtURL` is atomic per top-level item, so a batch has three endings, not two, and each one has to be readable

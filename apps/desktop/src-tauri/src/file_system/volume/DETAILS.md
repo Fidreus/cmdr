@@ -1367,7 +1367,7 @@ here or there: `crates/cmdr-smb/DETAILS.md` § "Which side a test lives on".
 
 Prefer a **private** `VolumeManager::new()` (most `manager.rs` and `archive_routing.rs` tests do), or a **unique**
 volume id when the code under test reaches for `get_volume_manager()`. Neither works for the handful of tests whose
-subject IS a hardcoded id: `create_*_core(None, …)`, `write_payload_to_dir(None, …)`, and `scan_preview_source_volume`
+subject IS a hardcoded id: `create_*_core(None, …)`, and `write_payload_to_dir(None, …)`
 resolve `None` to `"root"`, so the volume has to be registered under exactly that.
 
 Under plain `cargo test` a crate's tests share one process, so those tests are all writing to one `"root"` slot:
