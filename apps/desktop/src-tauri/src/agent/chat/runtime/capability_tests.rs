@@ -382,8 +382,16 @@ async fn every_dialog_the_agent_opens_waits_for_a_person_and_names_the_agent() {
 /// The one written exception: a folder with a name is made with no dialog, and records the agent.
 #[tokio::test]
 async fn the_agent_creates_a_named_folder_itself_either_way() {
+    // The pane holds a real folder: the write-target gate resolves the folder before it lets a named
+    // create through, and a made-up POSIX path like `/test` has no Windows spelling to resolve.
+    let dir = crate::test_support::AppTestDir::new("agent-mkdir");
+    let folder = dir.app_path().wire().into_owned();
     for call in both_ways(&ToolId::Mkdir, &json!({ "pane": "left", "name": "Reports" })) {
         let front = FakeFrontend::new();
+        front
+            .app
+            .state::<PaneStateStore>()
+            .set_left(pane_holding(&folder, &["a.txt"]));
         let answer = front.call(call.clone(), TurnOrigin::Text).await;
         assert_eq!(answer, json!("OK: Created folder Reports."), "{call:?}");
         assert_eq!(front.payload_of("mcp-mkdir")["initiator"], "agent", "{call:?}");

@@ -49,7 +49,21 @@ fn whole(result: ToolResult) -> String {
 
 fn dated(path: &std::path::Path) {
     // Read-only handle: a folder can't be opened for writing, and `futimens` needs ownership only.
+    #[cfg(unix)]
     let file = std::fs::File::open(path).expect("open to date");
+    // Windows opens a folder only with `FILE_FLAG_BACKUP_SEMANTICS`, and `SetFileTime` needs
+    // `FILE_WRITE_ATTRIBUTES` (a plain read handle is refused with "Access is denied").
+    #[cfg(windows)]
+    let file = {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        std::fs::OpenOptions::new()
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(path)
+            .expect("open to date")
+    };
     file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(MODIFIED))
         .expect("set the modified time");
 }
