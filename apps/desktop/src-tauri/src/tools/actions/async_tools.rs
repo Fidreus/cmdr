@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::{PaneStateStore, ToolError, ToolResult, mcp_round_trip};
+use crate::tools::refusal_tokens;
 use crate::tools::resources::indexing::freshness_token;
 use crate::ui_state::pane_state::{PaneListing, PaneState};
 use crate::ui_state::terminal_ops;
@@ -104,11 +105,15 @@ pub async fn execute_await<R: Runtime>(app: &AppHandle<R>, params: &Value) -> To
 
         let check = check_pane_condition(condition, &value, &state);
         if check == PaneCheck::Stalled {
-            return Err(ToolError::internal(format!(
-                "The {pane} pane's folder {} isn't answering: its server or drive stopped responding mid-read, so it has no rows to check '{condition}' against. Cmdr keeps retrying in the background and opens it once it answers. Navigate elsewhere, or retry later.",
-                state.path
-            ))
-            .with_data(json!({ "reason": "folderStalled", "path": state.path })));
+            return Err(ToolError::refused(
+                refusal_tokens::FOLDER_STALLED,
+                format!(
+                    "The {pane} pane's folder {} isn't answering: its server or drive stopped responding mid-read, so it has no rows to check '{condition}' against. Cmdr keeps retrying in the background and opens it once it answers. Navigate elsewhere, or retry later.",
+                    state.path
+                ),
+            )
+            .with_internal_code()
+            .fact("path", &state.path));
         }
 
         if check == PaneCheck::Met {
@@ -553,13 +558,15 @@ pub async fn execute_set_setting<R: Runtime>(app: &AppHandle<R>, params: &Value)
 }
 
 /// The organization's policy refuses this write: checked here, before the round trip, so the
-/// frontend's own refusal is the backstop rather than the gate. `data.reason` is the contract.
+/// frontend's own refusal is the backstop rather than the gate. `data.refusal` is the contract.
 pub(in crate::tools) fn managed_write_refusal(id: &str, value: &Value) -> Option<ToolError> {
     crate::managed_policy::refuses_write(&crate::managed_policy::current(), id, value).then(|| {
-        ToolError::invalid_params(format!(
-            "'{id}' is managed by the organization's policy on this computer, so it can't be changed here, not even in Cmdr itself."
-        ))
-        .with_data(json!({ "reason": "managedByOrganization" }))
+        ToolError::refused(
+            refusal_tokens::MANAGED_BY_ORGANIZATION,
+            format!(
+                "'{id}' is managed by the organization's policy on this computer, so it can't be changed here, not even in Cmdr itself."
+            ),
+        )
     })
 }
 
@@ -744,7 +751,7 @@ mod set_setting_tests {
         let _policy = override_for_test(forcing(&[DISABLE_USAGE_STATS]));
         let err = managed_write_refusal("analytics.enabled", &json!(true)).expect("refused");
         assert_eq!(err.code, ToolError::invalid_params("").code);
-        assert_eq!(err.data, Some(json!({ "reason": "managedByOrganization" })));
+        assert_eq!(err.data, Some(json!({ "refusal": "managedByOrganization" })));
     }
 
     #[test]

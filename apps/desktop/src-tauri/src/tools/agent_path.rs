@@ -5,7 +5,7 @@
 //! - **Each `..` is the volume's answer**: the text goes through
 //!   `AppHost::registry().resolve_typed(…, TypedBy::Agent)`, so `/x/link/../y` names the
 //!   place `ls` names, a `..` above a root is `pathOffRoot`, and a volume that can't answer
-//!   refuses. Every refusal is a typed tool error (`data.reason`, [`Refusal::token`]),
+//!   refuses. Every refusal is a typed tool error (`data.refusal`, [`Refusal::token`]),
 //!   ❌ never a silent re-anchor and ❌ never classified by its message.
 //! - **A write's place is checked where it really is** ([`Use::WriteTarget`],
 //!   [`Use::WriteSource`]): a local path whose PHYSICAL place (links followed, by a
@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, NotAnAppPath, PathArithmetic, PathFlavor, is_scheme_url};
 use cmdr_fs::typed_path::{TypedBy, TypedPathRefusal};
 use cmdr_fs::volume::VolumeError;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::ToolError;
 use super::refusal_tokens::{self, RefusalToken};
@@ -156,7 +156,7 @@ fn fields(tool: &str) -> &'static [Field] {
 }
 
 /// Why an agent's path names no place a tool acts on. Typed: a tool error carries
-/// [`Self::token`] as `data.reason`.
+/// [`Self::token`] as `data.refusal`.
 #[derive(Debug)]
 pub(crate) enum Refusal {
     /// The resolver's own refusal (`OffRoot`, `Unanswered`, a relative path, …).
@@ -185,30 +185,41 @@ impl Refusal {
     /// The tool error for the text at `field`.
     fn into_error(self, field: &str, text: &str) -> ToolError {
         let token = self.token();
-        let mut data = json!({ "reason": token, "field": field, "path": text });
         let error = match self {
-            Self::Typed(TypedPathRefusal::NoBase) => ToolError::invalid_params(format!(
-                "At {field}, '{text}' is a relative path. Send an absolute path, or one starting with ~."
-            )),
-            Self::Typed(TypedPathRefusal::OffRoot) => ToolError::invalid_params(format!(
-                "At {field}, '{text}' climbs above its volume's root with '..'. Send a path on the volume, as cmdr://state or a listing shows it."
-            )),
-            Self::Typed(TypedPathRefusal::Unanswered(err)) => ToolError::internal(format!(
-                "Couldn't tell where '..' in '{text}' (at {field}) leads: the volume didn't answer ({err}). Retry, or send the folder's own path."
-            )),
-            Self::Typed(why) => ToolError::invalid_params(format!("At {field}, '{text}' names no place: {why}.")),
-            Self::LeadsOffVolume { resolved } => {
-                data["resolved"] = json!(&*resolved.wire());
-                ToolError::invalid_params(format!(
+            Self::Typed(TypedPathRefusal::NoBase) => ToolError::refused(
+                token,
+                format!("At {field}, '{text}' is a relative path. Send an absolute path, or one starting with ~."),
+            ),
+            Self::Typed(TypedPathRefusal::OffRoot) => ToolError::refused(
+                token,
+                format!(
+                    "At {field}, '{text}' climbs above its volume's root with '..'. Send a path on the volume, as cmdr://state or a listing shows it."
+                ),
+            ),
+            Self::Typed(TypedPathRefusal::Unanswered(err)) => ToolError::refused(
+                token,
+                format!(
+                    "Couldn't tell where '..' in '{text}' (at {field}) leads: the volume didn't answer ({err}). Retry, or send the folder's own path."
+                ),
+            )
+            .with_internal_code(),
+            Self::Typed(why) => ToolError::refused(token, format!("At {field}, '{text}' names no place: {why}.")),
+            Self::LeadsOffVolume { resolved } => ToolError::refused(
+                token,
+                format!(
                     "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands.",
                     resolved = resolved.wire(),
-                ))
-            }
-            Self::AmbiguousName => ToolError::invalid_params(format!(
-                "At {field}, '{text}' matches a name Cmdr shows with a placeholder character (U+FFFD) for bytes that aren't text, so it can't tell which file you mean. Ask the user to act on it in Cmdr."
-            )),
+                ),
+            )
+            .fact("resolved", &*resolved.wire()),
+            Self::AmbiguousName => ToolError::refused(
+                token,
+                format!(
+                    "At {field}, '{text}' matches a name Cmdr shows with a placeholder character (U+FFFD) for bytes that aren't text, so it can't tell which file you mean. Ask the user to act on it in Cmdr."
+                ),
+            ),
         };
-        error.with_data(data)
+        error.fact("field", field).fact("path", text)
     }
 }
 

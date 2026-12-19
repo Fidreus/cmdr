@@ -565,7 +565,7 @@ fn nav_result_says_the_folder_is_stalled() {
     assert!(stalled.message.contains("isn't answering"), "says why");
     assert_eq!(
         stalled.data,
-        Some(json!({ "reason": "folderStalled", "path": "/Volumes/nas/photos" }))
+        Some(json!({ "refusal": "folderStalled", "path": "/Volumes/nas/photos" }))
     );
 }
 
@@ -616,7 +616,7 @@ fn select_volume_result_says_the_folder_is_stalled() {
     assert!(stalled.message.contains("isn't answering"), "says why");
     assert_eq!(
         stalled.data,
-        Some(json!({ "reason": "folderStalled", "path": "/Volumes/testshare/photos" }))
+        Some(json!({ "refusal": "folderStalled", "path": "/Volumes/testshare/photos" }))
     );
 }
 
@@ -756,7 +756,7 @@ fn duplicate_volume_name_is_refused_with_the_ids_that_disambiguate_it() {
     assert_eq!(
         err.data,
         Some(json!({
-            "reason": "ambiguousVolumeName",
+            "refusal": "ambiguousVolumeName",
             "matchingVolumeIds": ["mtp-pixel:1", "adb-pixel"]
         }))
     );
@@ -774,7 +774,7 @@ fn unknown_volume_id_reports_the_available_stable_references() {
     assert_eq!(
         err.data,
         Some(json!({
-            "reason": "volumeNotFound",
+            "refusal": "volumeNotFound",
             "availableVolumes": ["Pixel 9 (adb-pixel)", "Servers (network)"]
         }))
     );
@@ -1174,7 +1174,7 @@ fn tab_move_result_refuses_with_a_typed_reason() {
         let err =
             tab_move_result("t1", "left", "right", TabMoveAck::Refused(refusal)).expect_err("a refusal is an error");
         assert_eq!(err.code, INVALID_PARAMS);
-        assert_eq!(err.data, Some(json!({ "reason": reason })));
+        assert_eq!(err.data, Some(json!({ "refusal": reason })));
     }
 }
 

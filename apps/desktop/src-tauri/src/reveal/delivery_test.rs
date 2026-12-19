@@ -190,7 +190,7 @@ fn a_move_that_never_opened_the_folder_says_so() {
 fn a_folder_that_stopped_answering_reads_as_not_answering() {
     let stalled = GoToFailure::NotOpened(
         crate::tools::ToolError::internal("stalled")
-            .with_data(serde_json::json!({ "reason": "folderStalled", "path": "/Volumes/nas" })),
+            .with_data(serde_json::json!({ "refusal": "folderStalled", "path": "/Volumes/nas" })),
     );
     assert_eq!(
         not_shown_for_plan(&plan("/Volumes/nas", &["a.txt"]), &stalled).reason,

@@ -23,8 +23,10 @@ use placement::{Placement, offline_note, place};
 use result::{AiSearchResult, shape_answer};
 
 use super::{ToolError, ToolResult};
+use crate::managed_policy::ManagedAiRefusal;
 use crate::search::PatternType;
 use crate::search::{self, AnswerEnding, LiveAnswer, SearchQuery, summarize_query};
+use crate::tools::refusal_tokens::{self, RefusalToken};
 
 /// The least time worth starting `ai_search`'s widened retry with. Below it the
 /// retry would report "still walking" over ground it barely touched, which is
@@ -279,6 +281,17 @@ fn build_search_query_from_translate(
     }
 }
 
+/// The token for the managed-policy rule that refused. The rule is always set when the kind is
+/// `Managed`; the fallback names the policy itself.
+fn managed_ai_token(rule: Option<ManagedAiRefusal>) -> RefusalToken {
+    match rule {
+        Some(ManagedAiRefusal::AiOff) => refusal_tokens::AI_OFF,
+        Some(ManagedAiRefusal::CloudAiOff) => refusal_tokens::CLOUD_AI_OFF,
+        Some(ManagedAiRefusal::HostNotAllowed) => refusal_tokens::HOST_NOT_ALLOWED,
+        None => refusal_tokens::MANAGED_BY_ORGANIZATION,
+    }
+}
+
 /// The tool error for a translate refusal, chosen by the TYPED kind (no string-matching): the
 /// not-set-up and not-allowed cases get a clear, actionable message instead of the
 /// error-copy-rule-banned "failed".
@@ -290,12 +303,16 @@ fn translate_refusal(e: &crate::ai::AiTranslateError) -> ToolError {
             crate::intl::settings_window_name_en()
         )),
         // Only the user can allow it, in the app: an MCP client can't flip this switch.
-        K::NoCloudConsent => ToolError::invalid_params("Cloud AI isn't allowed in Cmdr's settings.")
-            .with_data(serde_json::json!({ "reason": "cloudAiNotAllowed" })),
+        K::NoCloudConsent => ToolError::refused(
+            refusal_tokens::CLOUD_AI_NOT_ALLOWED,
+            "Cloud AI isn't allowed in Cmdr's settings.",
+        ),
         // The organization's policy: nobody in the app can change it, so the client gets the
         // rule's own name to tell the user.
-        K::Managed => ToolError::invalid_params("Your organization's policy doesn't allow this AI request.")
-            .with_data(serde_json::json!({ "reason": e.managed })),
+        K::Managed => ToolError::refused(
+            managed_ai_token(e.managed),
+            "Your organization's policy doesn't allow this AI request.",
+        ),
         _ => ToolError::internal(format!("AI search couldn't run: {}", e.message)),
     }
 }
@@ -463,7 +480,7 @@ mod tests {
         use crate::ai::{AiTranslateError, AiTranslateErrorKind};
         let err = translate_refusal(&AiTranslateError::new(AiTranslateErrorKind::NoCloudConsent, "detail"));
         assert_eq!(err.code, ToolError::invalid_params("").code);
-        assert_eq!(err.data, Some(json!({ "reason": "cloudAiNotAllowed" })));
+        assert_eq!(err.data, Some(json!({ "refusal": "cloudAiNotAllowed" })));
     }
 
     /// The organization's policy reaches an MCP client as the refusal's own name, so a client can
@@ -479,7 +496,7 @@ mod tests {
         ] {
             let err = translate_refusal(&AiTranslateError::from_refusal(refusal));
             assert_eq!(err.code, ToolError::invalid_params("").code);
-            assert_eq!(err.data, Some(json!({ "reason": reason })));
+            assert_eq!(err.data, Some(json!({ "refusal": reason })));
         }
     }
 

@@ -122,7 +122,7 @@ async fn a_socket_caller_never_gets_direct_mode() {
         }))
         .await;
     let refused = client.reply().await;
-    assert_eq!(refused["error"]["data"]["reason"], json!("directModeOff"), "{refused}");
+    assert_eq!(refused["error"]["data"]["refusal"], json!("directModeOff"), "{refused}");
 
     stop_socket();
     crate::tools::policy::set_direct_mode_for_test(false);

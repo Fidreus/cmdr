@@ -10,6 +10,7 @@ use super::{
 };
 use crate::tools::ToolCtx;
 use crate::tools::ask::{AskFacts, changed_while_asking};
+use crate::tools::refusal_tokens;
 
 /// Round-trip budget for `nav_to_path`. Generous because the FE waits for the listing to
 /// complete, and a remote share's can take a while; it also has to outlast the FE's own
@@ -53,9 +54,11 @@ pub(super) fn nav_result(pane: &str, requested: &str, ack: NavAck) -> ToolResult
     }
 }
 
-/// The error for a folder that stalled, with a typed `reason` an agent can branch on.
+/// The error for a folder that stalled, with a typed `refusal` an agent can branch on.
 fn stalled_error(message: String, path: &str) -> ToolError {
-    ToolError::internal(message).with_data(json!({ "reason": "folderStalled", "path": path }))
+    ToolError::refused(refusal_tokens::FOLDER_STALLED, message)
+        .with_internal_code()
+        .fact("path", path)
 }
 
 /// Round-trip budget for `select_volume`. The FE holds its reply for the switch's
@@ -125,11 +128,14 @@ pub(super) fn resolve_volume_selector(
             .find(|row| row.id == id)
             .cloned()
             .ok_or_else(|| {
-                ToolError::invalid_params(format!(
-                    "Volume id '{id}' not found. Available volumes: {}",
-                    available().join(", ")
-                ))
-                .with_data(json!({ "reason": "volumeNotFound", "availableVolumes": available() }))
+                ToolError::refused(
+                    refusal_tokens::VOLUME_NOT_FOUND,
+                    format!(
+                        "Volume id '{id}' not found. Available volumes: {}",
+                        available().join(", ")
+                    ),
+                )
+                .fact("availableVolumes", available())
             });
     }
 
@@ -143,18 +149,24 @@ pub(super) fn resolve_volume_selector(
         .collect();
     match matches.as_slice() {
         [found] => Ok((*found).clone()),
-        [] => Err(ToolError::invalid_params(format!(
-            "Volume '{name}' not found. Available volumes: {}",
-            available().join(", ")
-        ))
-        .with_data(json!({ "reason": "volumeNotFound", "availableVolumes": available() }))),
+        [] => Err(ToolError::refused(
+            refusal_tokens::VOLUME_NOT_FOUND,
+            format!(
+                "Volume '{name}' not found. Available volumes: {}",
+                available().join(", ")
+            ),
+        )
+        .fact("availableVolumes", available())),
         _ => {
             let matching_ids: Vec<&str> = matches.iter().map(|row| row.id.as_str()).collect();
-            Err(ToolError::invalid_params(format!(
-                "Volume name '{name}' is ambiguous. Use volumeId instead. Matching ids: {}",
-                matching_ids.join(", ")
-            ))
-            .with_data(json!({ "reason": "ambiguousVolumeName", "matchingVolumeIds": matching_ids })))
+            Err(ToolError::refused(
+                refusal_tokens::AMBIGUOUS_VOLUME_NAME,
+                format!(
+                    "Volume name '{name}' is ambiguous. Use volumeId instead. Matching ids: {}",
+                    matching_ids.join(", ")
+                ),
+            )
+            .fact("matchingVolumeIds", matching_ids))
         }
     }
 }
@@ -285,16 +297,16 @@ pub(crate) enum GoToFailure {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 impl GoToFailure {
     /// Whether the folder's server or drive stopped answering, read off the typed
-    /// `data.reason` that `stalled_error` attaches, ❌ never off the message.
+    /// `data.refusal` that `stalled_error` attaches, ❌ never off the message.
     pub(crate) fn folder_stalled(&self) -> bool {
         let Self::NotOpened(err) = self else {
             return false;
         };
         err.data
             .as_ref()
-            .and_then(|data| data.get("reason"))
+            .and_then(|data| data.get("refusal"))
             .and_then(Value::as_str)
-            == Some("folderStalled")
+            == Some(refusal_tokens::FOLDER_STALLED.as_str())
     }
 
     pub(crate) fn error(&self) -> &ToolError {

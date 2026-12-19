@@ -243,9 +243,10 @@ generated line per other tool it can reach (`deferred_tool_lines`). An outside c
 One list of every refusal token the agent door speaks: a documented `RefusalToken` constant per token (its doc is the
 token's one meaning and names the key it rides) plus a sorted `ALL`. A token means one thing across every door and tool.
 
-- **The key is `data.refusal`** (`docs/specs/typed-core-plan.md` § 1). The five job tools of `cmdr-agent-tools` use it
-  alone; the app's older refusals still ride `data.reason` or `data.outcome` too, which each constant's doc says until
-  they move.
+- **The key is `data.refusal`** (`docs/specs/typed-core-plan.md` § 1), for every door. The app builds a refusal only
+  through `ToolError::refused(RefusalToken)`, adding facts with `.fact(key, value)` (never under `refusal` or `reason`;
+  `with_internal_code()` re-codes the few that report a fault on Cmdr's side). A token the window relays (a round trip's
+  answer, a dialog's refusal) comes in through `RefusalToken::from_wire`, an unknown one as `somethingElse`.
 - **The cell** (`refusal_tokens/tests.rs`) checks `ALL` is sorted and unique, and that every token `policy::Refusal`, the
   path door, the ask gate, and `cmdr_agent_tools::refusal_tokens()` can produce is listed. Adding a token means adding its
   constant here; the cell fails until you do.
@@ -311,7 +312,7 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
 - **An input holding U+FFFD is checked against its folder** (`refuse_an_ambiguous_name`): for each name of the resolved
   path holding U+FFFD, one listing of its folder (only then, so a plain path costs nothing), and when a sibling's
   `shown()` equals the input name while its real name differs, the call refuses `ambiguousName`, shaped like its
-  siblings (`invalid_params`, the kind in `data.reason`), even when a file with the literal name exists: the agent saw both rows
+  siblings (`invalid_params`, the kind in `data.refusal`), even when a file with the literal name exists: the agent saw both rows
   as one spelling. A folder that isn't there holds no sibling; a volume that doesn't answer refuses `pathUnanswered`,
   ❌ never a guess that the literal was meant. It covers Windows' POSIX-shaped paths too. Cells: `agent_path_tests.rs`,
   over an `InMemoryVolume` whose escaped row is built by hand.
@@ -480,7 +481,7 @@ driving a dev build can reach everything. The agent never gets it, and ❌ no pr
   `developer.mcpDirectMode` key in someone's `settings.json` parses and turns nothing on; launch reads no Keychain item
   to clean anything up.
 - **Off**, a `DevOnly`, `ReadContents`, or `Memory` tool, and `multi_rename`'s media fields, refuse an outside client with
-  `data: { reason: "directModeOff" }` (`admit`), saying the person can do it in Cmdr. `tools/list` still lists them.
+  `data: { refusal: "directModeOff" }` (`admit`), saying the person can do it in Cmdr. `tools/list` still lists them.
 - **Decision: an outside client reads file contents only in direct mode.** `ReadContents` covers `inspect_file`,
   `image_facts`, `search_photos`, and `about_item`, and `multi_rename`'s media fields refuse the same way, closing the
   side door. `about_item` reads no contents, but as `Read` any process holding `mcp.token` could ask where every file in

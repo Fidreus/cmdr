@@ -432,7 +432,7 @@ async fn a_refusal_names_the_field_it_came_from() {
         .await
         .expect_err("relative");
     let data = err.data.expect("typed data");
-    assert_eq!(data["reason"], json!("pathRelative"));
+    assert_eq!(data["refusal"], json!("pathRelative"));
     assert_eq!(data["field"], json!("/paths/0"));
 }
 
@@ -647,6 +647,6 @@ async fn an_ambiguous_name_is_a_typed_refusal_like_its_siblings() {
         .expect_err("ambiguous");
     assert_eq!(err.code, crate::tools::error_codes::INVALID_PARAMS);
     let data = err.data.expect("typed data");
-    assert_eq!(data["reason"], json!("ambiguousName"));
+    assert_eq!(data["refusal"], json!("ambiguousName"));
     assert_eq!(data["field"], json!("/paths/0"));
 }

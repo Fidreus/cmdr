@@ -228,7 +228,7 @@ fn call_verdict(error: &ToolError) -> (log::Level, &'static str) {
 /// since `data` holds free values beside it.
 fn error_token(data: Option<&Value>) -> &str {
     let is_token = |text: &&str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    ["refusal", "reason", "outcome"]
+    ["refusal", "outcome"]
         .into_iter()
         .find_map(|field| data?.get(field)?.as_str().filter(is_token))
         .unwrap_or("none")
@@ -361,8 +361,8 @@ pub(super) mod tests {
         assert_eq!(call_verdict(&declined), (log::Level::Debug, "declined"));
         let refused = ToolError::invalid_params("No.").with_data(json!({ "refusal": "directModeOff" }));
         assert_eq!(call_verdict(&refused), (log::Level::Warn, "failed"));
-        let reason_only = ToolError::invalid_params("No.").with_data(json!({ "reason": "declined" }));
-        assert_eq!(call_verdict(&reason_only), (log::Level::Warn, "failed"));
+        let outcome_only = ToolError::invalid_params("No.").with_data(json!({ "outcome": "declined" }));
+        assert_eq!(call_verdict(&outcome_only), (log::Level::Warn, "failed"));
         assert_eq!(
             call_verdict(&ToolError::invalid_params("No.")),
             (log::Level::Warn, "failed")
@@ -373,7 +373,12 @@ pub(super) mod tests {
     /// token-shaped one gets written.
     #[test]
     fn a_data_value_that_isnt_a_token_isnt_logged() {
-        assert_eq!(error_token(Some(&json!({"reason": "folderStalled"}))), "folderStalled");
+        assert_eq!(error_token(Some(&json!({"refusal": "folderStalled"}))), "folderStalled");
+        assert_eq!(
+            error_token(Some(&json!({"reason": "a sentence"}))),
+            "none",
+            "`reason` isn't a token key"
+        );
         assert_eq!(error_token(Some(&json!({"refusal": "two words"}))), "none");
         assert_eq!(error_token(Some(&json!({"outcome": 5}))), "none");
         assert_eq!(error_token(Some(&json!({"path": "/a"}))), "none");

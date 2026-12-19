@@ -3,10 +3,11 @@
 //! [`read_resource`](super::read_resource) an outside client's `resources/read` calls, byte for byte.
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 
 use crate::agent::chat::budget::{CHARS_PER_TOKEN_ESTIMATE, MAX_TOOL_RESULT_TOKENS};
+use crate::tools::refusal_tokens;
 use crate::tools::sensitive::Protected;
 use crate::tools::{ToolError, ToolResult};
 
@@ -30,19 +31,22 @@ impl ResourceError {
     /// reaching into this file.
     pub(crate) fn into_tool_error(self) -> ToolError {
         match self {
-            ResourceError::UnknownUri(uri) => ToolError::invalid_params(format!(
-                "Unknown resource URI: {uri}. It takes cmdr://state, cmdr://settings, cmdr://logs, cmdr://indexing, cmdr://importance, or cmdr://dialogs/available."
-            ))
-            .with_data(json!({ "reason": "unknownResource" })),
-            ResourceError::Protected(reason) => ToolError::invalid_params(
+            ResourceError::UnknownUri(uri) => ToolError::refused(
+                refusal_tokens::UNKNOWN_RESOURCE,
+                format!(
+                    "Unknown resource URI: {uri}. It takes cmdr://state, cmdr://settings, cmdr://logs, cmdr://indexing, cmdr://importance, or cmdr://dialogs/available."
+                ),
+            ),
+            ResourceError::Protected(kind) => ToolError::refused(
+                refusal_tokens::PROTECTED,
                 "Cmdr's recent log holds text that looks like a private key, so Cmdr doesn't hand it to AI tools. \
                  Tell the user; asking again won't change it until the log moves on.",
             )
-            .with_data(json!({ "refusal": "protected", "reason": reason })),
-            ResourceError::WindowSilent => ToolError::invalid_params(
+            .fact("kind", kind),
+            ResourceError::WindowSilent => ToolError::refused(
+                refusal_tokens::WINDOW_SILENT,
                 "Cmdr's window didn't answer in time, so this can't be read right now. Say so rather than guessing at it.",
-            )
-            .with_data(json!({ "reason": "windowSilent" })),
+            ),
             ResourceError::Unavailable(detail) => ToolError::invalid_params(detail),
             ResourceError::Path(refused) => refused,
         }

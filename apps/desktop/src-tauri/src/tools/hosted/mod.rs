@@ -137,7 +137,7 @@ mod tests {
     #[test]
     fn a_refusal_crosses_field_for_field() {
         let failure = ToolFailure {
-            data: Some(json!({ "reason": "test_reason" })),
+            data: Some(json!({ "refusal": "test_refusal" })),
             ..ToolFailure::invalid_params("a test refusal")
         };
         let error = tool_error(failure.clone());

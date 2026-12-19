@@ -10,7 +10,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_operation_log::types::Initiator;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
 use super::actions::ToolError;
@@ -111,12 +111,7 @@ impl Refusal {
 
     /// The refusal as a tool answer. `data` is the contract; the message is the human half.
     pub fn into_error(self, name: &str) -> ToolError {
-        match self {
-            Refusal::DirectModeOff => {
-                ToolError::invalid_params(self.message(name)).with_data(json!({ "reason": self.token().as_str() }))
-            }
-            Refusal::InBackground | Refusal::DevOnly(_) => ToolError::refused(self.token(), self.message(name)),
-        }
+        ToolError::refused(self.token(), self.message(name))
     }
 }
 
@@ -253,6 +248,8 @@ fn direct_mode_from(e2e_honored: bool, run: AutomatedRun, env_asks: bool) -> boo
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     const RUNS: [AutomatedRun; 3] = [AutomatedRun::None, AutomatedRun::E2e, AutomatedRun::Capture];
@@ -428,7 +425,7 @@ mod tests {
                 panic!("{access:?} refuses off direct mode");
             };
             let error = refusal.into_error("resolve_conflict");
-            assert_eq!(error.data, Some(json!({ "reason": "directModeOff" })));
+            assert_eq!(error.data, Some(json!({ "refusal": "directModeOff" })));
             assert_eq!(
                 error.message,
                 "Outside clients can't run resolve_conflict. Tell the person what you'd like done, and they'll do \

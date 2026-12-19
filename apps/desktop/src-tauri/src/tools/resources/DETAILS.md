@@ -31,7 +31,7 @@ A row parked on a Stop-mode name clash also carries a `pendingConflict:` block â
 
 **Decision: `offset`, on top of the design's `read_resource(uri)`.** `cmdr://settings` alone runs past one result, so a cut with no way on would leave a setting the agent can't reach. A paging parameter works for every view without teaching each builder a query.
 
-`ResourceError` is the typed answer both callers share: `UnknownUri` (`data.reason: unknownResource`), `Protected`, `WindowSilent` (`data.reason: windowSilent`), and `Unavailable`, a store or file that isn't there. All keep JSON-RPC's invalid-params code, as `resources/read` always answered.
+`ResourceError` is the typed answer both callers share: `UnknownUri` (`data.refusal: unknownResource`), `Protected`, `WindowSilent` (`data.refusal: windowSilent`), and `Unavailable`, a store or file that isn't there. All keep JSON-RPC's invalid-params code, as `resources/read` always answered.
 
 ## Decisions
 

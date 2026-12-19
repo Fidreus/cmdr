@@ -5,8 +5,9 @@ which calls these by path. Up: `../CLAUDE.md`.
 
 ## Files
 
-- **`mod.rs`**: shared types (`ToolResult`, `ToolError`), the `*_round_trip` helpers, and `user_path_param` /
+- **`mod.rs`**: the `*_round_trip` helpers, and `user_path_param` /
   `expand_user_path` (tilde expansion). Dispatch is generated in the registry, not here.
+- **`tool_error.rs`**: `ToolError` and `ToolResult`; a refusal is built only through `ToolError::refused(RefusalToken)`, its token on `data.refusal`.
 - **`ack.rs`**: the ack contract (`AckSignal` variants, `snapshot_generation`, `wait_for_ack`, default budgets).
 - Category handlers, one file per tool family (`nav.rs`, `file_ops.rs`, `memory.rs`, `cpu.rs`, `multi_rename.rs`, …).
   Which tools each one owns: DETAILS.md.

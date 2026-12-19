@@ -87,7 +87,7 @@ async fn an_outside_client_off_direct_mode_is_refused() {
     let error = about(Caller::External { direct: false }, json!({ "path": "/tmp" }))
         .await
         .expect_err("refused");
-    assert_eq!(error.data, Some(json!({ "reason": "directModeOff" })));
+    assert_eq!(error.data, Some(json!({ "refusal": "directModeOff" })));
 }
 
 /// In direct mode it answers, and the read lands in the security log by tool.

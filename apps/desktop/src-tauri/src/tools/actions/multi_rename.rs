@@ -35,6 +35,7 @@ use crate::multi_rename::media::{FileJob, Loader, MediaRead, SessionMedia};
 use crate::multi_rename::plan::{Compiled, MultiRenameSpec, NameEdits, NoMedia, PreviewRow, RowStatus, preview_names};
 use crate::security_log::ContentTool;
 use crate::tools::policy::{Caller, ToolCtx, Verdict, admit, note_content_read};
+use crate::tools::refusal_tokens;
 use crate::tools::registry::Access;
 use crate::tools::sensitive::{GateStop, Protected, classify, note_refusal, path_gate_within, refuse_private_key_text};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
@@ -619,23 +620,31 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     ) {
         Ok(group) => group,
         Err(ProposalRefusal::NothingReady) => {
-            return Err(ToolError::invalid_params(
+            return Err(ToolError::refused(
+                refusal_tokens::NOTHING_READY,
                 "No row is ready to rename, so there's nothing to propose. Run a dry run to see why.",
             )
-            .with_data(json!({ "reason": "nothingReady", "counts": counts })));
+            .fact("counts", counts));
         }
         Err(ProposalRefusal::TooMany { ready }) => {
-            return Err(ToolError::invalid_params(format!(
-                "Too many renames for one proposal: this batch has {}, and the cap is {MAX_PROPOSED_RENAMES}. Select fewer files.",
-                crate::pluralize::pluralize(ready as u64, "ready row")
-            ))
-            .with_data(json!({ "reason": "tooMany", "ready": ready, "max": MAX_PROPOSED_RENAMES })));
+            return Err(ToolError::refused(
+                refusal_tokens::TOO_MANY,
+                format!(
+                    "Too many renames for one proposal: this batch has {}, and the cap is {MAX_PROPOSED_RENAMES}. Select fewer files.",
+                    crate::pluralize::pluralize(ready as u64, "ready row")
+                ),
+            )
+            .fact("ready", ready)
+            .fact("max", MAX_PROPOSED_RENAMES));
         }
         Err(ProposalRefusal::NameNotJoinable { name }) => {
-            return Err(ToolError::invalid_params(format!(
-                "'{name}' can't be named inside this folder, so the batch can't be proposed. Leave it out of the names."
-            ))
-            .with_data(json!({ "reason": "nameNotJoinable", "name": name })));
+            return Err(ToolError::refused(
+                refusal_tokens::NAME_NOT_JOINABLE,
+                format!(
+                    "'{name}' can't be named inside this folder, so the batch can't be proposed. Leave it out of the names."
+                ),
+            )
+            .fact("name", name));
         }
     };
     let op_count = group.intent.op_count();
