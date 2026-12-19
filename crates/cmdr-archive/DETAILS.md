@@ -390,6 +390,8 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   as a plain file. The cases, first parts included, live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which
   the Rust test and the FE mirror's Vitest both read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z,
   `.cbt` tar, `.cbz` zip (so writable).
+- **The confirm answers a format, not a yes.** For a built-in name it's the name's, magic-checked; for a name the person
+  added, the one its bytes are ("Archive extensions the person added" below). The host registers exactly that.
 - **Confirm is parent-aware, so `resolve` is `async`, and this crate owns both halves.** `confirm_archive_boundary` is
   `std::fs`-only, so it can confirm only a LOCAL parent. For a REMOTE parent (direct SMB / MTP, a restic snapshot), the
   `.zip` isn't reachable through the local filesystem, so `confirm_remote_archive_boundary`
@@ -483,6 +485,41 @@ against an archive target: the local `copy`/`move`/`delete`/`trash` fast-paths a
 `rename_managed`) return a clean refusal. Move also rejects an archive SOURCE (a move deletes the source side). These
 seams are the archive-edit routing points when the target is a writable zip. The live watch turns the edit's final
 atomic rename into the post-edit refresh; see `src/watch/DETAILS.md`.
+
+## Archive extensions the person added (getcmdr/cmdr#1736)
+
+Settings › Opening files lets a person add extensions (`.ktmod`, `.war`) and remove built-ins (`.cbr`). The table and
+its global live in `cmdr-fs` (`crates/cmdr-fs/DETAILS.md` § "Archive extensions the person edits"); this section is what
+the confirm and the host do with an ADDED name, the self-extracting tier above being the precedent (a name that says
+"archive" only once bytes are read).
+
+- **An added name says "archive", never a format** (`NameVerdict::Added`): `is_archive` is true and every pure split
+  stops at it, but `format_for_name` answers `None`. **Decision/Why: added names are confirmed by bytes, never
+  defaulted.** The person typed an extension, not a format, and a guess is a data hazard: the host's old
+  `register_archive` fell back to `Zip` for a name with no format, which for an added name would have handed the zip
+  mutator any file so named (a 7z, a text file) as writable. So the confirm returns the format it FOUND and the host
+  registers exactly that (`ArchiveFile::plain(path, format)`, as SFX passes `Rar`); no route re-derives a format from a
+  name, and no format means no route: the file stays a plain file and opens as one.
+- **Detection** (`src/detect.rs`): every signature on the first 512 bytes, the same predicates a built-in name's confirm
+  uses (zip, RAR, 7z, cab, ustar tar, the compressions; LHA's heuristic last, as the weakest). Brotli has no signature,
+  so it's never tried and a brotli-only file stays plain. A compression's magic is ambiguous between a tar and one
+  compressed file, so the stream's start is decoded (`read::decode_head`, the real decoders over the prefix) and `ustar`
+  looked for at offset 257. zstd, LZ4, and bzip2 emit whole blocks, so the prefix grows 512 B → 64 KiB → 1 MiB
+  (`DETECT_PREFIX_STEPS`); still undecided at the cap, a stream whose start decodes is called a single compressed file
+  (the reading that always opens). Bytes behind a real magic that don't decode are no archive.
+- **No name fallback.** A built-in name routes on a cloud-only file and on a failed read (`sniff_verdict`); an added
+  name has nothing to fall back on, so both are "not an archive" (local: `file_archive_format`; remote:
+  `confirm_remote_archive_boundary`, which reads by position or, on a parent with no positioned reads such as an archive
+  around a nested one, from the start of a read stream).
+- **Writability follows the registered format** (`ArchiveVolume::format`): the host's write guard (`cmdr-operations`'
+  `ensure_archive_writable`) admits an added name only when the archive routed there was registered as `Zip`, and the
+  frontend asks `archive_writability` for the same answer (`confirmed-writable-archives.svelte.ts`). A built-in name
+  keeps answering by its suffix.
+- **Cost.** One 512-byte read per confirm for the common case (a zip-, 7z-, or RAR-based mod); a compressed stream reads
+  at most 1 MiB and decodes until one tar block is out. Confirms aren't cached (a built-in name's aren't either), so a
+  bzip2 or zstd stream with big blocks pays its prefix per resolve.
+- **A table edit** unregisters the archive volumes whose name no longer says archive and re-reads every listing
+  (`set_archive_extensions`, the host's `unregister_archives_no_longer_named`).
 
 ## Self-extracting RAR (an `.exe` with an archive appended)
 

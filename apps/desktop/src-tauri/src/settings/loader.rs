@@ -168,6 +168,12 @@ pub struct Settings {
     /// `set_media_index_network_volume_enabled`.
     #[serde(alias = "mediaIndex.networkVolumes", default)]
     pub media_index_network_volumes: Vec<String>,
+    /// The three Settings › Opening files rows (`behavior.archiveExtensions.*`), folded
+    /// into which names the backend browses as archives (`archive_extensions.rs`).
+    /// Seeded into `cmdr_fs::archive_format` at startup, before any listing; live
+    /// changes flow through `set_archive_extensions`.
+    #[serde(skip)]
+    pub archive_extensions: cmdr_fs::archive_format::ArchiveExtensionOverrides,
     /// Volume ids marked "always index": enrich regardless of the importance
     /// threshold (a rarely-browsed NAS scores low on navigation-based importance, so
     /// its photos would otherwise defer forever). Seeded + live-applied like the
@@ -268,6 +274,7 @@ impl Default for Settings {
             standard_function_keys: false,
             image_index_enabled: None,
             media_index_network_volumes: Vec::new(),
+            archive_extensions: Default::default(),
             media_index_always_index_volumes: Vec::new(),
             media_index_always_index_folders: Vec::new(),
             media_index_importance_threshold: None,
@@ -415,6 +422,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         .unwrap_or(false);
     let image_index_enabled = json.get("mediaIndex.enabled").and_then(|v| v.as_bool());
     let media_index_network_volumes = parse_string_array(&json, "mediaIndex.networkVolumes");
+    let archive_extensions = parse_archive_extensions(&json);
     let media_index_always_index_volumes = parse_string_array(&json, "mediaIndex.alwaysIndexVolumes");
     let media_index_always_index_folders = parse_string_array(&json, "mediaIndex.alwaysIndexFolders");
     let media_index_importance_threshold = json.get("mediaIndex.importanceThreshold").and_then(|v| v.as_f64());
@@ -467,6 +475,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         standard_function_keys,
         image_index_enabled,
         media_index_network_volumes,
+        archive_extensions,
         media_index_always_index_volumes,
         media_index_always_index_folders,
         media_index_importance_threshold,
@@ -480,6 +489,19 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
 /// Parse a JSON array of strings at `key` into a `Vec<String>` (non-string elements
 /// dropped). A missing key or a non-array value yields an empty vec, so an absent
 /// setting reads as "none opted in / no overrides" (the sparse-store default).
+/// The `behavior.archiveExtensions.*` rows in `json`, folded for the backend.
+fn parse_archive_extensions(json: &serde_json::Value) -> cmdr_fs::archive_format::ArchiveExtensionOverrides {
+    use super::archive_extensions::{ArchiveExtensionRows, OOXML_ROW_KEY, ZIP_ROW_KEY, fold_archive_extension_rows};
+    let (zip, ooxml) = (
+        parse_string_array(json, ZIP_ROW_KEY),
+        parse_string_array(json, OOXML_ROW_KEY),
+    );
+    fold_archive_extension_rows(&ArchiveExtensionRows {
+        zip: &zip,
+        ooxml: &ooxml,
+    })
+}
+
 fn parse_string_array(json: &serde_json::Value, key: &str) -> Vec<String> {
     json.get(key)
         .and_then(|v| v.as_array())

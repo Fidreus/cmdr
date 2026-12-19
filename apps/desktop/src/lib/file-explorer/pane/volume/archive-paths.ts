@@ -2,19 +2,25 @@
  * Archive-path vocabulary: which suffixes make a name an archive, which of those
  * are writable, and the two boundary checks (`pathCrossesArchiveBoundary` /
  * `pathInsideArchive`) every archive-aware site picks between. Pure string work, no
- * I/O: a leaf `volume-capabilities.ts` and its consumers build on. The one thing it
- * reads besides the path is which `.exe` files the backend confirmed
- * (`confirmed-sfx-archives.svelte.ts`).
+ * I/O: a leaf `volume-capabilities.ts` and its consumers build on. Besides the path it
+ * reads two session facts: which `.exe` files the backend confirmed
+ * (`confirmed-sfx-archives.svelte.ts`), and the person's edits to the suffix table
+ * (`archive-extension-overrides.svelte.ts`, Settings › Opening files).
  */
 
+import type { ArchiveExtensionOverrides } from '#lib/tauri-commands/index.js'
+import { archiveExtensionOverrides } from './archive-extension-overrides.svelte'
 import { isConfirmedSfxArchive } from './confirmed-sfx-archives.svelte'
+import { isConfirmedWritableArchive } from './confirmed-writable-archives.svelte'
 
 /**
- * The supported archive-name SUFFIXES, MIRRORING the backend's `format_for_name`
+ * The BUILT-IN archive-name SUFFIXES, MIRRORING the backend's `format_for_name`
  * (`crates/cmdr-fs/src/archive_format.rs`). Kept in lockstep — the FE does the
  * cheap suffix pre-filter, the backend stat- and magic-confirms on actual
  * navigation. Suffix-based (not just the last `.ext`) and longest-first, so
  * `.tar.gz` is a tar, never `.tar` nor a single compressed file named `x.tar`.
+ * The checks below read it through `nameVerdict`, which applies the
+ * person's added and removed extensions; this table stays the built-ins alone.
  */
 export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.tar.gz',
@@ -114,6 +120,20 @@ export function unconfirmedSfxArchiveOf(path: string): string | null {
 }
 
 /**
+ * The archive `path` is at or inside when its name is one the person ADDED (Settings › Opening
+ * files) and the backend hasn't yet confirmed it as a writable zip this session, else `null`. Such
+ * a name says no format, so the write gate waits on the backend's word
+ * (`confirmed-writable-archives.svelte.ts`). Pure, no I/O.
+ */
+export function unconfirmedAddedArchiveOf(path: string): string | null {
+  const segments = path.split('/')
+  const boundary = archiveBoundaryIndex(segments)
+  if (boundary === -1 || !isUserAddedArchiveName(segments[boundary])) return null
+  const archive = segments.slice(0, boundary + 1).join('/')
+  return isConfirmedWritableArchive(archive) ? null : archive
+}
+
+/**
  * The index of the first segment that is an archive boundary: one carrying a supported archive
  * extension, or an `.exe` the backend confirmed. `-1` when none. Leftmost wins, as in the backend.
  */
@@ -122,6 +142,53 @@ export function archiveBoundaryIndex(segments: readonly string[]): number {
     (segment, index) =>
       hasSupportedArchiveExtension(segment) || isConfirmedSfxArchive(segments.slice(0, index + 1).join('/')),
   )
+}
+
+/** The overrides `nameVerdict` last read, as suffixes with their dot. */
+let effective: { from: ArchiveExtensionOverrides; removed: ReadonlySet<string>; added: readonly string[] } | null = null
+
+function effectiveFor(overrides: ArchiveExtensionOverrides): NonNullable<typeof effective> {
+  if (effective?.from === overrides) return effective
+  effective = {
+    from: overrides,
+    removed: new Set(overrides.removed.map((extension) => `.${extension}`)),
+    added: overrides.added.map((extension) => `.${extension}`),
+  }
+  return effective
+}
+
+/** The longest of `suffixes` that `name` ends with (after a real stem), or `null`. */
+function longestSuffixOf(name: string, suffixes: readonly string[]): string | null {
+  let longest: string | null = null
+  for (const suffix of suffixes) {
+    if (nameHasSuffix(name, suffix) && (longest === null || suffix.length > longest.length)) longest = suffix
+  }
+  return longest
+}
+
+/**
+ * What `name` says about being an archive NOW, with the person's edits (Settings › Opening
+ * files) applied, exactly as the backend's runtime table decides (`matching_suffix_in` in
+ * `crates/cmdr-fs/src/archive_format.rs`): the LONGEST matching suffix wins, built-in and added
+ * alike, and when it's a built-in the person removed, the name is a plain file (removing `.tar.gz`
+ * doesn't make `x.tar.gz` a `.gz`). `added` means an archive whose format only its bytes say.
+ */
+function nameVerdict(name: string): 'builtIn' | 'added' | null {
+  if (namesALaterRarPart(name)) return null
+  const { removed, added } = effectiveFor(archiveExtensionOverrides())
+  const builtIn = longestSuffixOf(name, SUPPORTED_ARCHIVE_SUFFIXES)
+  const addedSuffix = added.length === 0 ? null : longestSuffixOf(name, added)
+  if (addedSuffix !== null && (builtIn === null || addedSuffix.length > builtIn.length)) return 'added'
+  return builtIn !== null && !removed.has(builtIn) ? 'builtIn' : null
+}
+
+/**
+ * Whether `name` is an archive only because the person added its extension: its format is
+ * unknown until the backend reads its bytes, so its writability is the backend's word
+ * (`confirmed-writable-archives.svelte.ts`), never its name's.
+ */
+export function isUserAddedArchiveName(name: string): boolean {
+  return nameVerdict(name) === 'added'
 }
 
 /** Whether `name` ends with `suffix` and has a real stem before it. */
@@ -156,13 +223,12 @@ export function isArchiveContinuationName(name: string): boolean {
 }
 
 /**
- * True if `name`'s suffix is a supported archive format (case-insensitive).
- * Mirrors the backend's `has_supported_archive_extension`, including its rule
- * that a later RAR part (`x.part2.rar`) is a plain file, not an archive.
+ * True if `name`'s suffix is a supported archive format (case-insensitive), with the person's
+ * added and removed extensions applied. Mirrors the backend's `has_supported_archive_extension`,
+ * including its rule that a later RAR part (`x.part2.rar`) is a plain file, not an archive.
  */
 export function hasSupportedArchiveExtension(name: string): boolean {
-  if (namesALaterRarPart(name)) return false
-  return SUPPORTED_ARCHIVE_SUFFIXES.some((s) => nameHasSuffix(name, s))
+  return nameVerdict(name) !== null
 }
 
 /** True if `name` is a WRITABLE archive (zip, `.cbz`); tar, 7z, and RAR return false. */

@@ -1,0 +1,17 @@
+{
+  "about": "The fold of the three Settings › Opening files rows into ArchiveExtensionOverrides. Read by BOTH folds' tests (Rust `settings/archive_extensions.rs`, TS `archive-extension-lists.test.ts`), so the startup seed and the live push can't drift.",
+  "cases": [
+    { "name": "no edits", "zip": [], "ooxml": [], "bundle": [], "added": [], "removed": [] },
+    { "name": "added from either archive row", "zip": ["+war"], "ooxml": ["+ktmod"], "bundle": [], "added": ["ktmod", "war"], "removed": [] },
+    { "name": "an added built-in is no addition", "zip": ["+zip", "+docx"], "ooxml": [], "bundle": [], "added": [], "removed": [] },
+    { "name": "a built-in taken out of its own row", "zip": [], "ooxml": ["-cbr"], "bundle": [], "added": [], "removed": ["cbr"] },
+    { "name": "moved between the archive rows", "zip": ["+cbz"], "ooxml": ["-cbz"], "bundle": [], "added": [], "removed": [] },
+    { "name": "moved to App bundles is removed", "zip": [], "ooxml": ["-cbz"], "bundle": ["+cbz", "+plugin"], "added": [], "removed": ["cbz"] },
+    { "name": "the bundle row adds and removes nothing", "zip": [], "ooxml": [], "bundle": ["+plugin", "-app"], "added": [], "removed": [] },
+    { "name": "a removal outside the row's defaults means nothing", "zip": ["-docx", "-ktmod"], "ooxml": ["-zip"], "bundle": [], "added": [], "removed": [] },
+    { "name": "spaces, a leading dot, and case are forgiven", "zip": [" +.KtMod ", "+ War", "- .TAR.GZ"], "ooxml": ["-.CBR"], "bundle": [], "added": ["ktmod", "war"], "removed": ["cbr", "tar.gz"] },
+    { "name": "an added .exe or one ending in it is ignored", "zip": ["+exe", "+foo.exe", "+.EXE"], "ooxml": [], "bundle": [], "added": [], "removed": [] },
+    { "name": "broken entries are skipped", "zip": ["war", "+", "-", "+a b", "+a/b", "+x..y", "+y.", "*zip"], "ooxml": [], "bundle": [], "added": [], "removed": [] },
+    { "name": "repeats count once", "zip": ["+war", "+war", "-rar", "-rar"], "ooxml": ["+war"], "bundle": [], "added": ["war"], "removed": ["rar"] }
+  ]
+}

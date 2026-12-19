@@ -29,7 +29,7 @@ use super::super::types::{
 use super::copy_into_plan::{build_copy_into_changeset, build_copy_into_changeset_interactive};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
-use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use cmdr_archive::mutator::{self, MutationError};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -138,7 +138,7 @@ impl crate::Operations {
         // wrongly return `None`.
         let (archive_path, dest_inner) = archive_and_inner(&dest_full_path)
             .ok_or_else(|| read_only_error(&dest_full_path, ReadOnlySide::Destination))?;
-        ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
+        ensure_archive_writable(self.host(), &parent_volume_id, &archive_path, ReadOnlySide::Destination).await?;
         // A destination folder whose name isn't text is no folder of the zip.
         let dest_inner = normalize_inner_path(&dest_inner).ok_or_else(|| WriteOperationError::DestinationNotFound {
             path: failed_path_text(&dest_full_path),

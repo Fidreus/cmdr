@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_archive::ArchiveNode;
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
-use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at, format_for_name};
+use cmdr_fs::archive_format::{ArchiveFormat, NameVerdict, archive_boundary_candidate_at, archive_name_verdict};
 
 use super::Ask;
 use super::archive::{self, ArchiveRoute};
@@ -102,12 +102,19 @@ pub(super) fn groups(paths: &[String]) -> Vec<Vec<usize>> {
 
 /// Whether `archive_path`'s name denotes a multi-member sequential format, the ones
 /// `ArchiveVolume::extraction_is_sequential` answers `true` for.
+///
+/// A name the person added says no format, so it may be one: the pass confirms with
+/// the registered volume (`extractable`) and drops it when it isn't.
 fn names_sequential(archive_path: &AppPath) -> bool {
-    archive_path
+    let verdict = archive_path
         .file_name()
         .and_then(AppName::native_text)
-        .and_then(|name| format_for_name(&name))
-        .is_some_and(|f| f.is_sequential() && !matches!(f, ArchiveFormat::Compressed(_)))
+        .and_then(|name| archive_name_verdict(&name));
+    match verdict {
+        Some(NameVerdict::Known(f)) => f.is_sequential() && !matches!(f, ArchiveFormat::Compressed(_)),
+        Some(NameVerdict::Added) => true,
+        None => false,
+    }
 }
 
 /// A member the pass will extract.

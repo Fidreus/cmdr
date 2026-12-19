@@ -33,6 +33,8 @@
 //! that exists to survive a wedged mount.
 //!
 //! [`alloc_count`] counts heap allocations, for the cells that pin an allocation ceiling.
+//!
+//! [`archive_extensions`] puts a person's archive-extension edits in force for one test.
 #![allow(
     clippy::disallowed_methods,
     reason = "test scaffolding (the `testing` feature) runs only in a host's test binary, on its own clocks"
@@ -40,6 +42,7 @@
 
 pub mod alloc_count;
 mod app_paths;
+pub mod archive_extensions;
 #[cfg(target_os = "macos")]
 pub mod disk_images;
 #[cfg(target_os = "macos")]

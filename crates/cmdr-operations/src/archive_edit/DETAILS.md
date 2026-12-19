@@ -28,6 +28,18 @@ confirm would wrongly fail for a remote zip): confirmation already happened at t
 `path_is_inside_archive_*` tests in `apps/desktop/src-tauri/src/file_system/volume/manager/archive_routing.rs` (the
 registry's routing).
 
+## The write guard (`routing.rs`)
+
+Every existing-archive route (create, rename, delete, copy-in, move-out) calls `ensure_archive_writable` before the
+mutator, typed `ReadOnlyDevice` on a refusal. A built-in name answers by its suffix (`ensure_zip_writable`: `Zip` only,
+so `.zip` and `.cbz`; a document container is `Ooxml`, `crates/cmdr-archive/DETAILS.md` § "Why a document container is
+its own format"). A name the person ADDED in Settings (`.ktmod`) says no format, so the guard asks the host which format
+the archive routed there was REGISTERED with, the one its bytes were confirmed as (`registered_archive_format`:
+`resolve` on the parent drive, `RoutedKind::Archive`, `ArchiveVolume::format`), and admits only `Zip`. Nothing routed
+there, or any other format, is refused. Why bytes and never a default: `crates/cmdr-archive/DETAILS.md` § "Archive
+extensions the person added". `ensure_zip_writable` alone refuses an added name, so a site that skips the host can only
+err read-only. Pinned by `routing_tests.rs`.
+
 ## Local vs remote: one closure, one dispatcher (`run_managed_edit`)
 
 Every apply site in `archive_edit/` runs its plan+apply through
@@ -452,8 +464,9 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   and never publishes. Pinned by `fresh_zip` tests plus local/remote compress tests for backpressure, late source
   failure, publication refusal/recovery, aliases, old-target preservation, remote sources, and same-device MTP fallback.
 
-- **The writability guard precedes registration and every write.** `compress_start` first calls `ensure_zip_writable`,
-  so document containers and read-only archive formats are refused with their bytes unchanged.
+- **The writability guard precedes registration and every write.** `compress_start` first asks `creatable_format`, by
+  the BUILT-IN suffix table whatever the person edited, so document containers and read-only archive formats are refused
+  with their bytes unchanged.
 - **Compression level has two owners with one setting.** Fresh creation carries `VolumeCopyConfig::compression_level` on
   `CompressSettings` to each entry's options; existing-archive additions carry it on the `Changeset`. `None` means level
   six, values clamp to 1–9, and internal diagnostic ZIPs keep their own fixed level.

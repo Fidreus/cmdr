@@ -391,6 +391,25 @@ pub async fn set_show_virtual_git_portal(enabled: bool) {
     crate::file_system::git::wiring::refresh_all_virtual_listings_after_toggle();
 }
 
+/// Puts the person's archive extensions in force (Settings › Opening files, the three
+/// rows folded as `settings/archive_extensions.rs` folds them). Pushed live from the
+/// frontend whenever a row changes; the startup seed comes from the loader.
+///
+/// When the table changed: archive volumes whose name no longer says archive are
+/// unregistered (no route keeps serving a removed `.cbr` as a folder), then every
+/// open listing is re-read, so `is_archive` and the panes inside an archive catch up
+/// at once. `async` keeps the fan-out off the IPC main thread, as for
+/// [`set_show_virtual_git_portal`].
+#[tauri::command]
+#[specta::specta]
+pub async fn set_archive_extensions(overrides: cmdr_fs::archive_format::ArchiveExtensionOverrides) {
+    if !cmdr_fs::archive_format::set_archive_extensions(&overrides) {
+        return;
+    }
+    crate::file_system::volume::manager::get_volume_manager().unregister_archives_no_longer_named();
+    crate::listing_host::refresh_listings_where(|_| true);
+}
+
 /// Update menu accelerator for a command.
 /// Called from frontend when keyboard shortcuts are changed.
 #[tauri::command]

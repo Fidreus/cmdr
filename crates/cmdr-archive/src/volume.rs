@@ -201,6 +201,14 @@ impl ArchiveVolume {
         self
     }
 
+    /// The format this volume reads its archive as: what the host registered it with,
+    /// which for a name the person added is the one its BYTES were confirmed as. The
+    /// host's write guard and its archive-writability answer ask this, ❌ never the
+    /// name, for such an archive (`DETAILS.md` § "Archive extensions the person added").
+    pub fn format(&self) -> ArchiveFormat {
+        self.format
+    }
+
     /// `source` as this volume's archive: shifted past a self-extracting stub, else as is.
     pub(super) fn shifted(&self, source: Arc<dyn ArchiveByteSource>) -> Arc<dyn ArchiveByteSource> {
         shifted_by(self.sfx_offset, source)

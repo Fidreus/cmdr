@@ -2096,6 +2096,14 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   the backend refuses by TYPE, so an MCP or IPC caller that never sees a dialog is refused too, and read-only holds by
   construction rather than by hidden buttons. Why the split exists at all is the backend's decision to own:
   `crates/cmdr-archive/DETAILS.md` § "Why a document container is its own format".
+- **The person's edits to the table (Settings › Opening files) apply on top of it, never in it.**
+  `SUPPORTED_ARCHIVE_SUFFIXES` stays the built-ins (so the Rust parity test compares like with like), and every check
+  reads `effectiveArchiveSuffixes()`: the built-ins minus `removed`, plus `added`, from the backend-shaped
+  `ArchiveExtensionOverrides` in `volume/archive-extension-overrides.svelte.ts` (reactive, so a pane's capabilities
+  redraw on an edit). The same overrides reach the backend (`setArchiveExtensions`), so its `isArchive` and boundary
+  resolution agree. An ADDED name has no format until the backend reads its bytes, so the write gate
+  (`archiveReadOnlyReason`) treats it as read-only unless `volume/confirmed-writable-archives.svelte.ts` holds its path
+  (a backend-confirmed zip, per session, like `confirmed-sfx-archives`); a built-in name keeps its suffix's rule.
 - **Why `VolumeInfo.mountIsReadOnly` still matters**: the archive pane's `volumeId` is the parent drive. A writable zip
   runs the real managed archive-edit flow, but a zip that lives on a read-only `VolumeInfo` (a locked disk image) can't
   be rewritten in place — the write guards (`file-operation-commands.ts` `readOnlyRefusal`, `transfer-entry.ts`
@@ -2316,9 +2324,19 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   file/folder (the caller does its normal open/browse). Zip archives default Ask (matched off `entry.isArchive`, so
   tar/7z join automatically when the backend flags them); bundles default Ask (matched by directory extension);
   Office/app packages and comic books (`.docx`/`.xlsx`/`.pptx`/`.jar`/`.apk`/`.cbz`/`.cbr`/`.cb7`/`.cbt`) default Open
-  (`OOXML_EXTENSIONS`, only extensions the backend flags `isArchive`, or Browse would quietly launch). The actions come
-  in as a per-format map; `enterBehaviorFromSettings(getSetting)` builds it by walking the format list, so the resolver
-  stays a pure leaf and a new format is read for free.
+  (the documents row's list; a built-in there must be one the backend flags `isArchive`, or Browse would quietly
+  launch). The actions come in as a per-format map; `enterBehaviorFromSettings(getSetting)` builds it by walking the
+  format list, so the resolver stays a pure leaf and a new format is read for free.
+- **Each row's extensions are a list the person edits** (Settings › Opening files). The built-ins live ONCE, in
+  `opening/archive-extension-lists.ts` (the zip row's are the browsable suffixes the documents row leaves over), with
+  the pure parse, fix, check, diff, and fold. The stored value is a DELTA per row (`behavior.archiveExtensions.<row>`:
+  `+ktmod`, `-cbr`), so a built-in a later release adds still reaches someone who edited their list. The live lists sit
+  in `opening/archive-extension-state.svelte.ts`, fed in every window by `settings/archive-extensions-sync.ts`, which
+  also hands `toOverrides` to the boundary checks above. The documents matcher picks the row holding the LONGEST
+  extension a file name ends with, so `x.tar.gz` follows `tar.gz` even when someone moved `gz` to the documents row. A
+  removed built-in is a plain file (the backend stops flagging it `isArchive`); moving one between the two archive rows
+  is a `-` in one and a `+` in the other, which the backend fold treats as neither added nor removed. The bundle row is
+  frontend-only.
 - **A format IS its setting.** Each descriptor carries a `settingId` (`behavior.archiveEnter.zip` / `.ooxml` /
   `.bundle`), which is the whole answer to "can the user configure this format?" — there is no second `configurable`
   flag to disagree with it. `archive-enter-policy.test.ts` asserts parity both ways: every format names a registry entry
@@ -2351,14 +2369,15 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   guard (`key-dispatch.ts`, which only exempts `[role="dialog"]`) doesn't yank focus off the `role="menu"`; on close the
   controller calls `restoreFocus` (`onRequestFocus`), which re-focuses the explorer container so keyboard routing
   resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Opening files'])`.
-- **Settings** live in `settings/sections/ArchivesSection.svelte`: three registry-driven `SettingRow` +
-  `SettingToggleGroup` rows over the three ids, so the section itself reads, writes, defaults, and validates nothing.
-  Each row's description and search `terms` list its format's extensions from `enterFormatExtensions` (the classifier's
-  own list, through the registry's `descriptionParams`), so a search for `cbz` lands on the documents row. Under the zip
-  and documents rows, `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open in
-  default app under Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key nobody
-  bound. Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which
-  unpacks the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
+- **Settings** live in `settings/sections/OpeningFilesSection.svelte`: three registry-driven `SettingRow` +
+  `SettingToggleGroup` rows over the three ids, each followed by its extension list (`ArchiveExtensionsField`, see
+  `settings/sections/DETAILS.md`). Each Enter row's description and search terms list its format's extensions from
+  `enterFormatExtensions` (the classifier's own live list, through the registry's `descriptionParams` and `liveTerms`),
+  so a search for `cbz` lands on the documents row, and one for an added `ktmod` too. Under the zip and documents rows,
+  `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open in default app under
+  Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key nobody bound. Installs
+  from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which unpacks the old
+  `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
 
 ### The openable badge
 

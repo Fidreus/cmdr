@@ -9,6 +9,7 @@ use cmdr_fs::testing::AppTestDir;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 
 use super::{confirm_archive_boundary_on_parent, confirm_remote_archive_boundary};
+use crate::ArchiveFormat;
 use crate::testing::at;
 
 const ZIP_BYTES: &[u8] = b"PK\x03\x04not-a-real-archive-body";
@@ -23,9 +24,18 @@ async fn remote_volume_with(parent: InMemoryVolume, path: &AppPath, bytes: &[u8]
     parent
 }
 
-fn split(archive: &AppPath, inner: &str) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+/// The confirm's answer for a zip at `archive` and `inner` inside it.
+fn split(archive: &AppPath, inner: &str) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
+    split_as(archive, inner, ArchiveFormat::Zip)
+}
+
+fn split_as(
+    archive: &AppPath,
+    inner: &str,
+    format: ArchiveFormat,
+) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
     let inner = RelativeAppPath::new(inner).expect("a relative inner path").to_owned();
-    Some((archive.to_owned(), inner))
+    Some((archive.to_owned(), inner, format))
 }
 
 /// A scratch dir holding `name` with `bytes`, and that file's app path.
@@ -99,7 +109,10 @@ async fn a_remote_parent_confirms_a_zip_through_its_own_reads() {
         split(zip, "docs/readme.txt")
     );
     assert_eq!(confirm_archive_boundary_on_parent(&parent, zip).await, split(zip, ""));
-    assert!(confirm_remote_archive_boundary(&parent, zip).await);
+    assert_eq!(
+        confirm_remote_archive_boundary(&parent, zip).await,
+        Some(ArchiveFormat::Zip)
+    );
     // One tar block, so a plain tar's ustar magic at offset 257 is in reach.
     assert_eq!(parent.read_range_log().first(), Some(&(0, 512)));
 }
@@ -160,7 +173,7 @@ async fn a_remote_confirm_checks_the_named_formats_magic() {
 
     assert_eq!(
         confirm_archive_boundary_on_parent(&parent, &at(tgz, "d/f.txt")).await,
-        split(tgz, "d/f.txt")
+        split_as(tgz, "d/f.txt", ArchiveFormat::Tar(crate::TarCodec::Gzip))
     );
     assert_eq!(
         confirm_archive_boundary_on_parent(&parent, zip_bytes_as_tgz).await,
@@ -200,7 +213,10 @@ async fn a_transient_remote_sniff_fault_still_routes() {
     )
     .await;
 
-    assert!(confirm_remote_archive_boundary(&parent, zip).await);
+    assert_eq!(
+        confirm_remote_archive_boundary(&parent, zip).await,
+        Some(ArchiveFormat::Zip)
+    );
 }
 
 #[tokio::test]
@@ -214,4 +230,66 @@ async fn a_remote_parent_confirms_through_its_own_io_never_on_disk() {
         confirm_archive_boundary_on_parent(&parent, &at(&zip, "inner")).await,
         None
     );
+}
+
+// ---- A name the person added: its bytes decide ------------------------------
+
+use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
+
+#[tokio::test]
+async fn an_added_name_is_confirmed_as_the_format_its_bytes_say_on_a_local_or_remote_parent() {
+    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
+    let seven_z = crate::test_fixtures::build_solid_7z(&[("a.txt", b"fake")]);
+
+    let (_dir, zip_mod) = on_disk("zipped.ktmod", ZIP_BYTES);
+    let (_dir2, seven_z_mod) = on_disk("packed.ktmod", &seven_z);
+    let (_dir3, text_mod) = on_disk("notes.ktmod", b"plain fake notes, no archive");
+    let local = InMemoryVolume::new("Local").with_local_fs_access();
+    assert_eq!(
+        confirm_archive_boundary_on_parent(&local, &at(&zip_mod, "a.txt")).await,
+        split(&zip_mod, "a.txt")
+    );
+    assert_eq!(
+        confirm_archive_boundary_on_parent(&local, &seven_z_mod).await,
+        split_as(&seven_z_mod, "", ArchiveFormat::SevenZ)
+    );
+    assert_eq!(confirm_archive_boundary_on_parent(&local, &text_mod).await, None);
+
+    let remote_mod = app_path!("/device/packed.ktmod");
+    let remote = remote_parent_with(remote_mod, &seven_z).await;
+    assert_eq!(
+        confirm_remote_archive_boundary(&remote, remote_mod).await,
+        Some(ArchiveFormat::SevenZ)
+    );
+}
+
+#[tokio::test]
+async fn an_added_name_whose_bytes_cant_be_read_stays_a_plain_file() {
+    // A built-in name routes on a failed sniff (its name says the format); an added one
+    // has nothing to go by.
+    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
+    let fault = VolumeError::IoError {
+        message: "connection reset".into(),
+        raw_os_error: None,
+    };
+    let path = app_path!("/share/mod.ktmod");
+    let parent = remote_volume_with(
+        InMemoryVolume::new("Remote").with_read_range_failing(fault),
+        path,
+        ZIP_BYTES,
+    )
+    .await;
+    assert_eq!(confirm_remote_archive_boundary(&parent, path).await, None);
+}
+
+#[tokio::test]
+async fn a_removed_built_in_name_is_no_archive_candidate_at_all() {
+    let _edits = ScopedArchiveExtensions::new(&[], &["zip"]);
+    let zip = app_path!("/device/bundle.zip");
+    let parent = remote_parent_with(zip, ZIP_BYTES).await;
+    assert_eq!(
+        confirm_archive_boundary_on_parent(&parent, &at(zip, "inner")).await,
+        None
+    );
+    assert!(parent.read_range_log().is_empty(), "a plain file costs no read");
 }

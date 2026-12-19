@@ -54,6 +54,7 @@ import { loadSystemLocales, pickUiLocale, watchSystemLocales } from '#lib/intl/o
 import { trackLanguageResolved } from '#lib/intl/language-analytics.js'
 import { refreshSystemStrings } from '#lib/system-strings.svelte.js'
 import { pushConfigToBackend } from './ai-config'
+import { pushArchiveExtensionsToBackend } from './archive-extensions-sync'
 import { noteSlotSettingChanged } from '#lib/ask-cmdr/ask-cmdr-trigger.svelte.js'
 import { pushLowDiskSpaceConfigToBackend } from '#lib/low-disk-space/notifications-mode.js'
 import { cancelScheduledAdbConfigPush, pushAdbConfigToBackend, scheduleAdbConfigPush } from '#lib/adb/adb-settings.js'
@@ -154,6 +155,9 @@ async function applyBackendSettings(): Promise<void> {
   // Virtual `.git` portal toggle. Same rationale as above: backend reads at startup,
   // but a re-push keeps dev/hot-reload aligned with whatever the user persisted.
   await setShowVirtualGitPortal(getSetting('fileExplorer.git.showVirtualGitPortal'))
+
+  // The person's archive extension lists. Same rationale: the loader seeds them, re-pushed here.
+  await pushArchiveExtensionsToBackend()
 
   // Disk-space poller's rounding base. Same rationale: read at startup, re-pushed here.
   await setDiskSpaceSizeFormat(getSetting('appearance.fileSizeFormat'))
@@ -285,6 +289,11 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   'updates.errorReports': (v) => void setErrorReportsEnabled(v as boolean),
   'securityLog.enabled': (v) => void setSecurityLogEnabled(v as boolean),
   'fileExplorer.git.showVirtualGitPortal': (v) => void setShowVirtualGitPortal(v as boolean),
+  // Either archive row's list: the helper re-reads all three, since the fold spans rows
+  // (moving `.cbz` between rows is a `-` in one and a `+` in the other). The bundle row is
+  // frontend-only, so it pushes nothing.
+  'behavior.archiveExtensions.zip': () => void pushArchiveExtensionsToBackend(),
+  'behavior.archiveExtensions.ooxml': () => void pushArchiveExtensionsToBackend(),
   'network.enabled': (v) => void setNetworkEnabled(v as boolean),
   'search.recentSearches.maxCount': (v) => void applyRecentSearchesMaxCount(v as number),
   'selection.recentSelections.maxCount': (v) => void applyRecentSelectionsMaxCount(v as number),

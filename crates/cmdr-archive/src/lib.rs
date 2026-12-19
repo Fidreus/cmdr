@@ -78,6 +78,7 @@ pub mod fuzzing;
 
 mod apple_double;
 mod boundary_on_parent;
+mod detect;
 mod mutation;
 mod sfx;
 #[cfg(test)]

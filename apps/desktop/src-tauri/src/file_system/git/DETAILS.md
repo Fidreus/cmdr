@@ -156,7 +156,7 @@ under `.git` are unaffected either way: they're the local volume's, and always w
 **Toggle invalidates open listings.** Flipping the atomic alone isn't enough: panes already showing a `.git/...`
 listing keep their cached children until the next navigation. So `set_show_virtual_git_portal` also calls
 `wiring::refresh_all_virtual_listings_after_toggle`, which emits a `FullRefresh` for every cached listing that IS a
-`.git` directory or sits inside one, on any volume.
+`.git` directory or sits inside one, on any volume (`listing_host::refresh_listings_where`).
 
 **Gotcha**: that set comes from the LISTING CACHE, ❌ never from the watcher registry.
 **Why**: a pane standing in `.git/` doesn't imply a `subscribe_git_state` for that repo, so the registry-derived

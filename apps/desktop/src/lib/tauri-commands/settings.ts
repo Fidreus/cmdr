@@ -190,6 +190,19 @@ export async function revealLogFile(): Promise<RevealLogError | null> {
  */
 export const setShowVirtualGitPortal = forwardIpc(() => commands.setShowVirtualGitPortal)
 
+/**
+ * The person's edits to which names Cmdr browses as archives (Settings › Opening files), as the
+ * backend takes them. Extensions are lowercase with no leading dot.
+ */
+export type { ArchiveExtensionOverrides } from '#lib/ipc/bindings.js'
+
+/**
+ * Tells the backend which extensions the person added to or removed from the archive lists, so
+ * its listings flag them (`isArchive`) and its boundary checks agree with the frontend's. Pushed
+ * at startup and whenever one of the `behavior.archiveExtensions.*` settings changes.
+ */
+export const setArchiveExtensions = forwardIpc(() => commands.setArchiveExtensions)
+
 // ============================================================================
 // MCP server commands
 // ============================================================================

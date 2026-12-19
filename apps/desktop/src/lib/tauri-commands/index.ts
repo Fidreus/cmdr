@@ -20,6 +20,7 @@ export {
   getFileBeside,
   getArchiveSetFirstPart,
   probeSfxArchive,
+  archiveWritability,
   cancelSfxProbe,
   getSelectionSnapshot,
   getSelectionEntries,
@@ -974,6 +975,7 @@ export {
   revealSecurityLog,
   revealLogFile,
   setShowVirtualGitPortal,
+  setArchiveExtensions,
   setIndexingEnabled,
   setImageIndexEnabled,
   setOperationLogEnabled,
@@ -1023,6 +1025,7 @@ export type {
   SuggestionStreamEvent,
   FolderSuggestionsStream,
   McpServerOutcome,
+  ArchiveExtensionOverrides,
 } from './settings'
 
 // "Tell me about this": the card's stream and cancel

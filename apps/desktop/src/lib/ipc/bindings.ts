@@ -791,6 +791,16 @@ export const commands = {
       ListingLookupError
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
   /**
+   *  How writes into the archive at `path` (the archive file, or any path inside it) on
+   *  `volume_id` go: `writable` for a zip on the archive route, `readOnly` for any other
+   *  confirmed archive, `notAnArchive` when nothing routes there (a plain file, its bytes
+   *  no archive format). Resolves the archive as a listing entering it would, so it costs
+   *  the same confirm (a stat and a few hundred bytes read, at most a bounded prefix for
+   *  a compressed stream).
+   */
+  archiveWritability: (volumeId: string, path: string) =>
+    __TAURI_INVOKE<ArchiveWritability>('archive_writability', { volumeId, path }),
+  /**
    *  Probes the `.exe` at `path` on `volume_id`. `probe_id` is the caller's, so an Esc can
    *  name the probe it stops ([`cancel_sfx_probe`]). Answers
    *  [`SfxProbeAnswer::Program`] for anything but a clear archive or a cancel, so a failure
@@ -4336,6 +4346,19 @@ export const commands = {
    *  running" (crash report 2026-05-05).
    */
   setShowVirtualGitPortal: (enabled: boolean) => __TAURI_INVOKE<void>('set_show_virtual_git_portal', { enabled }),
+  /**
+   *  Puts the person's archive extensions in force (Settings › Opening files, the three
+   *  rows folded as `settings/archive_extensions.rs` folds them). Pushed live from the
+   *  frontend whenever a row changes; the startup seed comes from the loader.
+   *
+   *  When the table changed: archive volumes whose name no longer says archive are
+   *  unregistered (no route keeps serving a removed `.cbr` as a folder), then every
+   *  open listing is re-read, so `is_archive` and the panes inside an archive catch up
+   *  at once. `async` keeps the fan-out off the IPC main thread, as for
+   *  [`set_show_virtual_git_portal`].
+   */
+  setArchiveExtensions: (overrides: ArchiveExtensionOverrides) =>
+    __TAURI_INVOKE<void>('set_archive_extensions', { overrides }),
   /**
    *  Receives batched log entries from the frontend and re-emits them through the Rust `log` facade.
    *  This ensures frontend logs appear in the terminal and log file alongside Rust logs.
@@ -8996,6 +9019,17 @@ export type ApprovalResultView =
    */
   | { kind: 'couldNotStart' }
 
+// The person's edits to which names Cmdr browses as archives (Settings › Opening files).
+export type ArchiveExtensionOverrides = {
+  /**
+   *  Extensions NOT in the built-in table that the person added to the Archives or Docs & packs row:
+   *  listed as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
+   */
+  added: string[]
+  // Built-in archive/document extensions that are in NEITHER row any more: plain files everywhere.
+  removed: string[]
+}
+
 // The archive-specific distinction a non-UI viewer consumer may act on.
 export type ArchiveFailureKind =
   // The archive uses a feature this build cannot decode.
@@ -9066,6 +9100,18 @@ export type ArchivePromptMode =
  *  may carry the more specific `WriteOperationType::Compress`.
  */
 export type ArchiveSubkind = 'compress' | 'edit' | 'extract'
+
+// How writes into a confirmed archive go, by the format its route registered.
+export type ArchiveWritability =
+  // A zip on the archive route: copy in, delete, rename, and new folders work.
+  | 'writable'
+  /**
+   *  An archive Cmdr browses read-only (tar, 7z, RAR, a document container, or
+   *  one inside another archive or a snapshot).
+   */
+  | 'readOnly'
+  // No archive is routed there: a plain file, a folder, or nothing at all.
+  | 'notAnArchive'
 
 /**
  *  What a send the backend took answers: the thread it runs in, and the turn's run, which every

@@ -381,10 +381,13 @@ parser → `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be 
 these five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
 
 **Format detection (`format.rs`).** `format_for_name` is the single source of truth (both
-`has_supported_archive_extension` and the FE mirror defer to it). It matches by NAME SUFFIX, longest-first, so `.tar.gz`
-is a gzip tar (not the `.tar` its substring suggests, nor a single compressed file named `x.tar`); a bare `.gz` is a
-single compressed file (§ "Single compressed files"). Every codec a single file has also wraps a tar (`TarCodec`: gzip,
-bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases, plus `.taz` (`TarCodec::GzipOrLzw`).
+`has_supported_archive_extension` and the FE mirror defer to it), except for a suffix the person ADDED in Settings,
+which names no format: `decode_head` (the real decoders over an in-memory prefix) lets `../detect.rs` tell a compressed
+tar from one compressed file by its bytes (`../../DETAILS.md` § "Archive extensions the person added"). It matches by
+NAME SUFFIX, longest-first, so `.tar.gz` is a gzip tar (not the `.tar` its substring suggests, nor a single compressed
+file named `x.tar`); a bare `.gz` is a single compressed file (§ "Single compressed files"). Every codec a single file
+has also wraps a tar (`TarCodec`: gzip, bzip2, xz, zstd, LZ4, brotli, `compress`), each with its short aliases, plus
+`.taz` (`TarCodec::GzipOrLzw`).
 
 - **Decision: an alias is in only when a mainstream tool reads it the same way.** The aliases come from bsdtar's
   `tar/creation_set.c` (`.tgz`, `.tbz`/`.tbz2`, `.txz`, `.tzst`, `.tZ`) and 7-Zip's handler registrations (`.tlz4` and

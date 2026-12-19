@@ -453,7 +453,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     descriptionKey: 'settings.archives.zip.enterDescription',
     descriptionParams: () => extensionsParam('zip'),
     keywordsKey: 'settings.behavior.archiveEnter.zip.keywords',
-    terms: [...enterFormatExtensions('zip')],
+    liveTerms: () => enterFormatExtensions('zip'),
     type: 'enum',
     default: 'ask',
     component: 'toggle-group',
@@ -473,7 +473,8 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     descriptionKey: 'settings.archives.ooxml.enterDescription',
     descriptionParams: () => extensionsParam('ooxml'),
     keywordsKey: 'settings.behavior.archiveEnter.ooxml.keywords',
-    terms: [...enterFormatExtensions('ooxml'), 'office', 'word', 'excel', 'powerpoint'],
+    terms: ['office', 'word', 'excel', 'powerpoint'],
+    liveTerms: () => enterFormatExtensions('ooxml'),
     type: 'enum',
     default: 'open',
     component: 'toggle-group',
@@ -493,7 +494,7 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     descriptionKey: 'settings.archives.bundle.enterDescription',
     descriptionParams: () => extensionsParam('bundle'),
     keywordsKey: 'settings.behavior.archiveEnter.bundle.keywords',
-    terms: [...enterFormatExtensions('bundle')],
+    liveTerms: () => enterFormatExtensions('bundle'),
     needsCapability: 'appBundles',
     type: 'enum',
     default: 'ask',
@@ -505,6 +506,47 @@ export const behaviorSettings: SettingDefinitionSource[] = [
         { value: 'ask', labelKey: 'settings.archives.opt.ask' },
       ],
     },
+  },
+
+  // Each Enter row's extension list, as edits to its built-ins (`+ktmod`, `-cbr`): the list itself
+  // and the parse, fix, and check rules live in
+  // `file-explorer/pane/opening/archive-extension-lists.ts`. Rendered by `OpeningFilesSection`
+  // under its Enter row through `ArchiveExtensionsField`, which saves only a valid list. Applied
+  // in every window (`settings/archive-extensions-sync.ts`) and pushed to the backend by
+  // `settings-applier.ts`; the bundle row is frontend-only.
+  {
+    id: 'behavior.archiveExtensions.zip',
+    section: ['Behavior', 'Opening files'],
+    cardKey: 'settings.openingFiles.card.enter',
+    labelKey: 'settings.archiveExtensions.zip.label',
+    descriptionKey: 'settings.archiveExtensions.zip.description',
+    keywordsKey: 'settings.behavior.archiveExtensions.zip.keywords',
+    liveTerms: () => enterFormatExtensions('zip'),
+    type: 'string-array',
+    default: [],
+  },
+  {
+    id: 'behavior.archiveExtensions.ooxml',
+    section: ['Behavior', 'Opening files'],
+    cardKey: 'settings.openingFiles.card.enter',
+    labelKey: 'settings.archiveExtensions.ooxml.label',
+    descriptionKey: 'settings.archiveExtensions.ooxml.description',
+    keywordsKey: 'settings.behavior.archiveExtensions.ooxml.keywords',
+    liveTerms: () => enterFormatExtensions('ooxml'),
+    type: 'string-array',
+    default: [],
+  },
+  {
+    id: 'behavior.archiveExtensions.bundle',
+    section: ['Behavior', 'Opening files'],
+    cardKey: 'settings.openingFiles.card.enter',
+    labelKey: 'settings.archiveExtensions.bundle.label',
+    descriptionKey: 'settings.archiveExtensions.bundle.description',
+    keywordsKey: 'settings.behavior.archiveExtensions.bundle.keywords',
+    liveTerms: () => enterFormatExtensions('bundle'),
+    needsCapability: 'appBundles',
+    type: 'string-array',
+    default: [],
   },
 
   // ========================================================================

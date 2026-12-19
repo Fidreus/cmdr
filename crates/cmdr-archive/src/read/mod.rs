@@ -78,6 +78,7 @@ mod zip_codec_test;
 mod zip_large_deflate_test;
 
 pub(crate) use cab_header::starts_a_cab_header;
+pub(crate) use format::{DecodedHead, decode_head};
 // The RAR header fuzzing body and the cheap KDF's switch, for the crate-root
 // `fuzzing` seam.
 #[cfg(feature = "fuzzing")]

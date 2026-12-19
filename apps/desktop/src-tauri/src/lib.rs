@@ -558,6 +558,11 @@ pub fn run() {
 
             // Load persisted settings early so MTP enabled flag is set before the watcher starts
             let saved_settings = settings::load_settings(app.handle());
+            // The names the person browses as archives (Settings › Opening files), before
+            // anything lists a folder: `is_archive` and every boundary split read them.
+            // The frontend pushes every later change (`set_archive_extensions`).
+            // Whether it changed doesn't matter here: nothing is listed yet to re-list.
+            let _ = cmdr_fs::archive_format::set_archive_extensions(&saved_settings.archive_extensions);
 
             // Set the FDA gate before the first `emit_volumes_changed_now()` below.
             // The gate suppresses path-based icon fetches in `volumes::list_locations`

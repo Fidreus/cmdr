@@ -38,6 +38,7 @@ import {
   findPathIndex,
   pathExistsChecked,
   probeSfxArchive,
+  archiveWritability,
   resolvePathVolume,
   listDirectoryEnd,
   listDirectoryStart,
@@ -74,8 +75,9 @@ import * as benchmark from '#lib/benchmark.js'
 import { isEventForCurrentLoad } from './listing-token'
 import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
-import { unconfirmedSfxArchiveOf } from '../volume/archive-paths'
+import { unconfirmedAddedArchiveOf, unconfirmedSfxArchiveOf } from '../volume/archive-paths'
 import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
+import { rememberWritableArchive } from '../volume/confirmed-writable-archives.svelte'
 
 const log = getAppLogger('fileExplorer')
 
@@ -426,6 +428,20 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     }
   }
 
+  /**
+   * Asks the backend how writes into `archive` go: an archive whose extension the person added,
+   * which names no format, so the pane's write gate waits on the format the backend confirmed from
+   * its bytes (`archiveWritability`). Not awaited: the listing goes ahead, and the pane's write
+   * affordances redraw when the answer lands (the store is reactive).
+   */
+  async function confirmAddedArchiveWritability(volumeId: string, archive: string): Promise<void> {
+    try {
+      if ((await archiveWritability(volumeId, archive)) === 'writable') rememberWritableArchive(archive)
+    } catch {
+      // No answer: the archive stays read-only in the pane, the safe side.
+    }
+  }
+
   async function loadDirectory(args: LoadDirectoryArgs) {
     if (landedBeforeDotDot(args.path)) return
     await loadDirectoryAt(args)
@@ -511,6 +527,10 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
       await confirmSfxArchive(volumeId, unconfirmedExe)
       if (thisGeneration !== loadGeneration) return
     }
+    // An archive whose extension the person added says no format by name: ask whether its bytes
+    // made it a writable zip, alongside the listing.
+    const unconfirmedAdded = unconfirmedAddedArchiveOf(path)
+    if (unconfirmedAdded !== null) void confirmAddedArchiveWritability(volumeId, unconfirmedAdded)
 
     const includeHidden = deps.getIncludeHidden()
 

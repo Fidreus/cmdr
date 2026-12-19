@@ -11,8 +11,9 @@ use super::VolumeManager;
 use super::archive_routing::{ArchiveFile, archive_below};
 use super::routing::ArchiveRoot;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
-use cmdr_fs::app_path::AppPath;
-use cmdr_fs::archive_format::MAX_ARCHIVE_NESTING;
+use cmdr_archive::ArchiveFormat;
+use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
+use cmdr_fs::archive_format::{MAX_ARCHIVE_NESTING, NameVerdict, archive_name_verdict};
 use std::sync::Arc;
 
 impl VolumeManager {
@@ -49,21 +50,18 @@ impl VolumeManager {
             if inner.is_empty() && archive_root == ArchiveRoot::File {
                 break;
             }
-            // A folder named like an archive, a locked outer archive, or no such
-            // entry: the archive around it answers for the path.
-            if !around
-                .get_metadata(&zip_path)
-                .await
-                .is_ok_and(|entry| !entry.is_directory)
-            {
+            // A folder named like an archive, a locked outer archive, no such entry,
+            // or an added name whose bytes say no format: the archive around it
+            // answers for the path.
+            let Some(format) = nested_archive_format(around.as_ref(), &zip_path).await else {
                 break;
-            }
+            };
             let archive_id = nested_archive_volume_id(&around, &zip_path);
             match self.register_archive(
                 archive_id,
                 volume_id,
                 around,
-                ArchiveFile::plain(zip_path),
+                ArchiveFile::plain(zip_path, format),
                 path,
                 RoutedKind::NestedArchive,
             ) {
@@ -92,6 +90,23 @@ impl VolumeManager {
             ArchiveRoot::Folder => self.resolve_to_list(volume_id, path).await,
         };
         resolved.routed == Some(RoutedKind::NestedArchive)
+    }
+}
+
+/// The format of the archive-named entry `zip_path` inside the archive `around`, or
+/// `None` when it's no file there. A built-in name's format is its name's, on a stat
+/// alone (the unpack is its magic check). A name the person ADDED has none by name,
+/// so its first bytes, read from the start of the entry's stream, decide
+/// (`cmdr_archive::confirm_remote_archive_boundary`); nothing found leaves it a file.
+async fn nested_archive_format(around: &dyn Volume, zip_path: &AppPath) -> Option<ArchiveFormat> {
+    let name = zip_path.file_name().and_then(AppName::native_text)?;
+    match archive_name_verdict(&name)? {
+        NameVerdict::Known(format) => around
+            .get_metadata(zip_path)
+            .await
+            .is_ok_and(|entry| !entry.is_directory)
+            .then_some(format),
+        NameVerdict::Added => cmdr_archive::confirm_remote_archive_boundary(around, zip_path).await,
     }
 }
 
