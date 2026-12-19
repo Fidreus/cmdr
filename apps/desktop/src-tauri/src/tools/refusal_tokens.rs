@@ -5,7 +5,7 @@
 //! § 1), and rides `data.refusal` alone: the app builds a refusal only through
 //! `ToolError::refused(RefusalToken)`, and `ToolError::with_data` refuses a `refusal` or `reason`
 //! key. The cells next to this file check that [`ALL`] is sorted and unique, that every token a
-//! typed set produces is listed ([`policy::Refusal`], the path door's, the ask gate's, and the
+//! typed set produces is listed ([`super::policy::Refusal`], the path door's, the ask gate's, and the
 //! crate's own typed tools'), and that nothing else writes the key.
 
 /// One refusal token, as it rides the wire.
