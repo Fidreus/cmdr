@@ -298,7 +298,8 @@ async fn route_call<R: Runtime>(
         let RenameDispatchOutcome { result, proposal } = crate::tools::propose::rename::dispatch(
             app,
             scope,
-            cmdr_operation_log::types::Initiator::Agent,
+            // The turn's own caller, as every other tool's context carries it.
+            Caller::Agent { origin: turn.origin }.initiator(),
             &call.call_id,
             &arguments,
         )

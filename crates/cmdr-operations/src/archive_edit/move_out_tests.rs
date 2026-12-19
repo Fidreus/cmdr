@@ -1087,6 +1087,11 @@ async fn move_out_journals_its_row_under_the_initiator_of_whoever_started_it() {
         assert_eq!(row.kind, OpKind::ArchiveEdit);
         assert_eq!(row.archive_subkind, Some(ArchiveSubkind::Edit));
         assert_eq!(
+            (row.items_done, row.bytes_total),
+            (1, 7),
+            "the header says what the extract moved, ❌ not zero done"
+        );
+        assert_eq!(
             row.rollback_state,
             RollbackState::NotRollbackable,
             "an archive rewrite can't be reversed"

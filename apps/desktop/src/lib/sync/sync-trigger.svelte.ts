@@ -20,6 +20,8 @@ export interface SyncDialogRequest {
   mode?: SyncMode
   /** The options a tool named; the rest are the remembered ones, then the defaults. */
   options?: CompareOptions
+  /** The id the backend holds a tool's proposal under (`null` for a person's own); the backend credits the run from it. */
+  proposal: string | null
   /** Who asked: `user` for ⌥⇧F5, the menu, and the palette. A Start says who started the run. */
   initiator: Initiator
   /** The opening event asked for the started-elsewhere guard (`#lib/ui/started-elsewhere-guard.ts`). */

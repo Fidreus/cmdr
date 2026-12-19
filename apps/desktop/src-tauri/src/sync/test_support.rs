@@ -10,7 +10,7 @@ use cmdr_sync::model::{CompareOptions, SyncMode};
 use cmdr_sync::presets::SyncLocation;
 
 use super::error::SyncError;
-use super::session::{Emit, Opened, SyncSessions, resolve_sides};
+use super::session::{Emit, SyncSessions, resolve_sides};
 use super::wire::{SyncEvent, SyncReady};
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
@@ -120,21 +120,21 @@ pub(crate) async fn opened(
     mode: SyncMode,
     options: CompareOptions,
 ) -> (String, Result<SyncReady, SyncError>) {
-    opened_as(sessions, left, right, mode, options, &Opened::own()).await
+    opened_as(sessions, left, right, mode, options, None).await
 }
 
-/// [`opened`], as the frontend opens a dialog a proposer or a preset made.
+/// [`opened`], under the proposal a dialog carries (`None` for a person's own).
 pub(crate) async fn opened_as(
     sessions: &SyncSessions,
     left: SyncLocation,
     right: SyncLocation,
     mode: SyncMode,
     options: CompareOptions,
-    opened: &Opened,
+    proposal: Option<&str>,
 ) -> (String, Result<SyncReady, SyncError>) {
     let heard = Arc::new(Heard::default());
     let (left, right) = resolve_sides(&left, &right).await.expect("both sides resolve");
-    let id = sessions.open(left, right, mode, options, opened, heard.emit());
+    let id = sessions.open(left, right, mode, options, proposal, heard.emit());
     let ready = sessions.wait_ready(&id, SyncSettings::default()).await;
     (id, ready)
 }

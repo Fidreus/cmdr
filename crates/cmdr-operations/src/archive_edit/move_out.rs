@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use super::super::OperationEventSink;
 use super::super::event_sinks::SinkDecorator;
-use super::super::journal::{finalize_archive_op, open_archive_op_between};
+use super::super::journal::{PackedTotals, finalize_archive_op, open_archive_op_between};
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::super::state::WriteSettledGuard;
 use super::super::summary::volume_items_at;
@@ -189,6 +189,8 @@ impl crate::Operations {
                     journal_item_count,
                 );
 
+                // What the extract moved, for the row's header: set once the extract is read back.
+                let moved: PackedTotals;
                 let status: ExecutionStatus = 'run: {
                     // Phase 1 — extract. The suppressing sink forwards progress/conflict
                     // to the FE but withholds the copy's terminal events (the compound op
@@ -211,6 +213,11 @@ impl crate::Operations {
                     let files_extracted = captured.as_ref().map(|c| c.files_processed).unwrap_or(0);
                     let bytes_extracted = captured.as_ref().map(|c| c.bytes_processed).unwrap_or(0);
                     let files_skipped = captured.as_ref().map(|c| c.files_skipped).unwrap_or(0);
+                    moved = PackedTotals {
+                        entries: files_extracted as u64,
+                        entries_done: files_extracted.saturating_sub(files_skipped) as u64,
+                        source_bytes: bytes_extracted,
+                    };
 
                     // Cancel / rollback: leave the archive byte-for-byte intact. This
                     // matches the plain cross-volume move, whose source-delete phase never
@@ -411,7 +418,7 @@ impl crate::Operations {
                 };
 
                 // Closes the row the move opened, before the terminal's cleanup.
-                finalize_archive_op(state.scope(), ArchiveSubkind::Edit, false, status, None);
+                finalize_archive_op(state.scope(), ArchiveSubkind::Edit, false, status, Some(moved));
                 task_guard.disarm();
                 ops.manager().on_settled(&op_id);
             })

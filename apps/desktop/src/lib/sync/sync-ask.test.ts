@@ -9,6 +9,7 @@ describe('parseSyncAsk', () => {
         right: { volumeId: 'smb-testnas.local', path: '/b' },
         mode: 'updateRight',
         options: { by: 'content', subfolders: false, includeHidden: true, filter: { include: ['*.txt'], exclude: [] } },
+        proposal: 'prop-1',
         initiator: 'agent',
         guard: true,
       }),
@@ -17,6 +18,7 @@ describe('parseSyncAsk', () => {
       right: { volumeId: 'smb-testnas.local', path: '/b' },
       mode: 'updateRight',
       options: { by: 'content', subfolders: false, includeHidden: true, filter: { include: ['*.txt'], exclude: [] } },
+      proposal: 'prop-1',
     })
   })
 
@@ -28,7 +30,7 @@ describe('parseSyncAsk', () => {
         mode: 'deleteEverything',
         options: { by: 'vibes', subfolders: 'yes', filter: { include: [1] } },
       }),
-    ).toEqual({ left: undefined, right: undefined, mode: undefined, options: undefined })
+    ).toEqual({ left: undefined, right: undefined, mode: undefined, options: undefined, proposal: undefined })
   })
 
   it('an empty options object is no options', () => {

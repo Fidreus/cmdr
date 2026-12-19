@@ -39,7 +39,7 @@ use super::wire::{
 };
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
-pub(crate) use provenance::Opened;
+pub(crate) use provenance::{NamedKeys, Proposal};
 
 const LOG_TARGET: &str = "sync::session";
 
@@ -125,9 +125,8 @@ struct State {
     shown_review: Option<SyncReview>,
     /// The running job's Cancel; `None` when idle.
     job: Option<CancellationToken>,
-    /// What the agent or client that opened this dialog proposed, `None` for a person's own.
-    /// A run credits it (`State::credited`).
-    proposal: Option<provenance::Proposal>,
+    /// Whose dialog this is, for crediting the run (`State::credited`).
+    provenance: provenance::Provenance,
 }
 
 /// One dialog's comparison.
@@ -219,6 +218,8 @@ pub(crate) struct SyncSessions {
     runtime: Runtime,
     max_sessions: usize,
     sessions: Mutex<Vec<Arc<Session>>>,
+    /// What proposers asked for, which a dialog's sessions point at.
+    proposals: provenance::Proposals,
 }
 
 impl SyncSessions {
@@ -232,6 +233,7 @@ impl SyncSessions {
             runtime,
             max_sessions: max_sessions.max(1),
             sessions: Mutex::new(Vec::new()),
+            proposals: provenance::Proposals::default(),
         }
     }
 
@@ -252,7 +254,7 @@ impl SyncSessions {
         right: Side,
         mode: SyncMode,
         options: CompareOptions,
-        opened: &Opened,
+        proposal: Option<&str>,
         emit: Emit,
     ) -> String {
         let id = uuid::Uuid::new_v4().to_string();
@@ -261,12 +263,12 @@ impl SyncSessions {
             working: false,
             outcome: Err(SyncError::NotReady),
         });
-        let proposal = self.proposal_for(opened, &left, &right, mode, &options);
+        let provenance = self.provenance_of(proposal, &options);
         let session = Arc::new(Session {
             id: id.clone(),
             emit,
             state: Mutex::new(State {
-                proposal,
+                provenance,
                 left,
                 right,
                 mode,

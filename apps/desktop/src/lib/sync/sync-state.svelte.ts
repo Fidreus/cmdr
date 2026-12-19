@@ -326,11 +326,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
   async function open(): Promise<void> {
     if (!rememberedRead) await adoptRemembered()
     if (disposed) return
-    // The session this one replaces, still open until the new one answers: a proposal outlives a
-    // preset that re-opens the dialog on other folders only if the backend can read it from there.
-    const replaced = sessionId
-    sessionId = null
-    inBackground(replaced, syncCancel)
+    endSession()
     phase = 'opening'
     failure = null
     notice = null
@@ -341,12 +337,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     grid.reset(0)
     const generation = ++optionsGeneration
     try {
-      let opened: Awaited<ReturnType<typeof syncOpen>>
-      try {
-        opened = await syncOpen(left, right, mode, options, request.initiator, replaced)
-      } finally {
-        inBackground(replaced, syncClose)
-      }
+      const opened = await syncOpen(left, right, mode, options, request.proposal)
       if (!opened.ok) {
         if (generation === optionsGeneration && !isDisposed()) {
           phase = 'failed'
@@ -372,16 +363,11 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
   function endSession(): void {
     const id = sessionId
     sessionId = null
-    inBackground(id, syncCancel)
-    inBackground(id, syncClose)
-  }
-
-  /** Calls `call` on session `id` without waiting; a failure only logs (the session is going away). */
-  function inBackground(id: string | null, call: (id: string) => Promise<unknown>): void {
     if (id === null) return
     void (async () => {
       try {
-        await call(id)
+        await syncCancel(id)
+        await syncClose(id)
       } catch (error: unknown) {
         log.debug("Couldn't end sync session {id}: {error}", { id, error })
       }

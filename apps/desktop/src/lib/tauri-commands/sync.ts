@@ -11,7 +11,6 @@ import {
   type GuardOutcome,
   type GuardRefusal,
   type ModeDeviation,
-  type Initiator,
   type NameFilter,
   type NodeKind,
   type PlanAction,
@@ -101,19 +100,17 @@ function result<T, E>(res: { status: 'ok'; data: T } | { status: 'error'; error:
  * Opens a session comparing two folders and starts walking both trees. Answers its id at once;
  * `onSyncWalkProgress` reports each side, and {@link syncWaitReady} hears how the walk ended.
  *
- * `initiator` is the stamp the dialog opened with (`user` for a person's own, else who proposed it),
- * and `continues` the session a preset replaced when it re-opened the dialog on other folders. The
- * backend session remembers the proposal and credits the run itself.
+ * `proposal` is the id `propose_sync` made, carried by the dialog (`null` for a person's own). The
+ * backend holds the proposal and credits the run itself, so this can only point at one.
  */
 export async function syncOpen(
   left: SyncLocation,
   right: SyncLocation,
   mode: SyncMode,
   options: CompareOptions,
-  initiator: Initiator,
-  continues: string | null,
+  proposal: string | null,
 ): Promise<SyncResult<SyncOpened>> {
-  return result(await commands.syncOpen(left, right, mode, options, initiator, continues))
+  return result(await commands.syncOpen(left, right, mode, options, proposal))
 }
 
 /** Waits for the session's walk or pass, then answers the grid's size, the counts, and the review. */

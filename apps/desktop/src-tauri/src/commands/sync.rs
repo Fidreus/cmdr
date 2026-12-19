@@ -11,7 +11,6 @@
 
 use std::sync::Arc;
 
-use cmdr_operation_log::types::Initiator;
 use cmdr_operations::OperationEventSink;
 use cmdr_sync::model::{CompareOptions, PlanAction, SyncMode};
 use cmdr_sync::presets::{
@@ -25,7 +24,7 @@ use crate::sync::app::{app_sync, tauri_emit};
 use crate::sync::error::SyncError;
 use crate::sync::last_settings::{LAST_SETTINGS, LastSync, SyncLastSettings};
 use crate::sync::preset_store::PRESETS;
-use crate::sync::session::{Opened, resolve_sides};
+use crate::sync::session::resolve_sides;
 use crate::sync::wire::{
     SyncActionChanged, SyncOpened, SyncReady, SyncReview, SyncRowsPage, SyncStartedAnswer, SyncViewChanged,
 };
@@ -35,10 +34,10 @@ use crate::sync::wire::{
 /// `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
 /// when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
 ///
-/// `initiator` is the stamp the dialog opened with (`user` for a person's own, else who
-/// proposed it), and `continues` the session a preset replaced when it re-opened the dialog on
-/// other folders. The session remembers the proposal and credits the run itself
-/// (`crate::sync::session`'s `State::credited`): `sync_start` takes no initiator.
+/// `proposal` is the id `propose_sync` made and the dialog carries (`None` for a person's own).
+/// The backend holds what was proposed and who proposed it, so the webview can only point at a
+/// proposal, and the session credits the run itself (`State::credited`): `sync_start` takes no
+/// initiator.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_open(
@@ -47,15 +46,10 @@ pub async fn sync_open(
     right: SyncLocation,
     mode: SyncMode,
     options: CompareOptions,
-    initiator: Initiator,
-    continues: Option<String>,
+    proposal: Option<String>,
 ) -> Result<SyncOpened, SyncError> {
     let (left, right) = resolve_sides(&left, &right).await?;
-    let opened = Opened {
-        by: initiator,
-        continues,
-    };
-    let session_id = app_sync().open(left, right, mode, options, &opened, tauri_emit(app));
+    let session_id = app_sync().open(left, right, mode, options, proposal.as_deref(), tauri_emit(app));
     Ok(SyncOpened { session_id })
 }
 

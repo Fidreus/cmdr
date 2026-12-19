@@ -79,7 +79,7 @@ const mocked = (fn: unknown): Mocked => fn as Mocked
 
 /** Every session call: the wrapper, the command it reaches, and the arguments it forwards. */
 const resultCalls: [string, (...args: never[]) => Promise<unknown>, unknown, unknown[]][] = [
-  ['syncOpen', syncOpen, commands.syncOpen, [left, right, 'mirrorRight', options, 'agent', 'P']],
+  ['syncOpen', syncOpen, commands.syncOpen, [left, right, 'mirrorRight', options, 'P']],
   ['syncWaitReady', syncWaitReady, commands.syncWaitReady, ['S']],
   ['syncCancel', syncCancel, commands.syncCancel, ['S']],
   ['syncGetRows', syncGetRows, commands.syncGetRows, ['S', 10, 50]],

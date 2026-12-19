@@ -1,6 +1,7 @@
 /**
  * Validate-parses the `propose_sync` tool's `mcp-sync` payload (`src-tauri/src/tools/actions/
- * sync.rs`): `{ left: { volumeId, path }, right: …, mode, options }`. Every field is checked, ❌
+ * sync.rs`): `{ left: { volumeId, path }, right: …, mode, options, proposal }` (`proposal` is the id the backend holds the
+ * proposal under; the dialog only carries it to `sync_open`). Every field is checked, ❌
  * never `as`-cast: a malformed folder is dropped (the dialog then uses that pane's folder), an
  * unknown mode or option is left out (the dialog's default stands). Who asked (`initiator`,
  * `guard`) is `parseStartedBy`'s, in `routes/(main)/mcp-listeners.ts`.
@@ -60,11 +61,13 @@ export function parseSyncAsk(raw: Record<string, unknown>): {
   right?: SyncLocation
   mode?: SyncMode
   options?: CompareOptions
+  proposal?: string
 } {
   return {
     left: location(raw.left),
     right: location(raw.right),
     mode: MODES.find((known) => known === raw.mode),
     options: options(raw.options),
+    proposal: typeof raw.proposal === 'string' && raw.proposal !== '' ? raw.proposal : undefined,
   }
 }

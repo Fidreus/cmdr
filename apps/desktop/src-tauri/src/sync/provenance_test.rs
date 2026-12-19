@@ -1,7 +1,7 @@
 //! Who a sync run credits: a person's own dialog is theirs, a proposal is its proposer's, and the
-//! session decides "the person changed it" from the plan against the proposal, ❌ never from a
-//! touch. Each cell starts a real run on an engine journaling into a scratch log and reads the
-//! row's initiator back.
+//! session decides "the person changed it" from the plan against the proposal the backend holds,
+//! ❌ never from a touch or a chain of sessions. Each cell starts a real run on an engine
+//! journaling into a scratch log and reads the rows' initiator back.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,9 +9,10 @@ use std::time::Duration;
 use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator};
 use cmdr_operations::testing::{CollectorEventSink, TestOperationLog};
-use cmdr_sync::model::{PlanAction, SyncMode};
+use cmdr_sync::model::{CompareOptions, PlanAction, SyncMode, SyncSide};
+use cmdr_sync::presets::SyncLocation;
 
-use super::session::{Opened, SyncSessions};
+use super::session::{NamedKeys, Proposal, SyncSessions, resolve_side};
 use super::test_support::{Disk, generation, opened_as, options, store};
 use crate::settings::SyncSettings;
 use crate::test_support::wait_until_async;
@@ -24,29 +25,62 @@ async fn pair() -> (Disk, Disk) {
     (left, right)
 }
 
-fn by(initiator: Initiator) -> Opened {
-    Opened {
-        by: initiator,
-        continues: None,
-    }
+/// What `propose_sync` records: who asked, and the folders, mode, and options it asked for.
+async fn propose(
+    sessions: &SyncSessions,
+    proposer: Initiator,
+    left: &Disk,
+    right: &Disk,
+    mode: SyncMode,
+    proposed: CompareOptions,
+    named: NamedKeys,
+) -> String {
+    let side = |location: SyncLocation, side: SyncSide| async move {
+        let resolved = resolve_side(&location, side).await.expect("a side resolves");
+        (resolved.volume_id, resolved.root)
+    };
+    sessions.propose(Proposal::new(
+        proposer,
+        side(left.at("/L"), SyncSide::Left).await,
+        side(right.at("/R"), SyncSide::Right).await,
+        mode,
+        proposed,
+        named,
+    ))
 }
 
-/// Opens a session the way a proposer's dialog opens, and waits for its comparison.
-async fn open(sessions: &SyncSessions, left: &Disk, right: &Disk, opened: &Opened) -> String {
-    let (id, ready) = opened_as(
+async fn propose_plain(sessions: &SyncSessions, proposer: Initiator, left: &Disk, right: &Disk) -> String {
+    propose(
         sessions,
-        left.at("/L"),
-        right.at("/R"),
+        proposer,
+        left,
+        right,
         SyncMode::UpdateRight,
         options(),
-        opened,
+        NamedKeys::default(),
     )
-    .await;
+    .await
+}
+
+/// Opens a session on `/L` and `/R` the way the dialog does, under `proposal`.
+async fn open(sessions: &SyncSessions, left: &Disk, right: &Disk, proposal: Option<&str>) -> String {
+    open_with(sessions, left, right, SyncMode::UpdateRight, options(), proposal).await
+}
+
+async fn open_with(
+    sessions: &SyncSessions,
+    left: &Disk,
+    right: &Disk,
+    mode: SyncMode,
+    options: CompareOptions,
+    proposal: Option<&str>,
+) -> String {
+    let (id, ready) = opened_as(sessions, left.at("/L"), right.at("/R"), mode, options, proposal).await;
     ready.expect("ready");
     id
 }
 
-/// Starts the run on a journaling engine and answers who its row credits.
+/// Starts the run on a journaling engine and answers who its rows credit.
 async fn credited(sessions: &SyncSessions, id: &str) -> Initiator {
     sessions.review(id, SyncSettings::default()).await.expect("a review");
     let log = TestOperationLog::new("sync-provenance");
@@ -92,15 +126,19 @@ fn first_row(sessions: &SyncSessions, id: &str) -> u32 {
     sessions.rows(id, 0, 1).expect("rows").rows[0].item_id
 }
 
+fn skip_first_row(sessions: &SyncSessions, id: &str) {
+    let docs = first_row(sessions, id);
+    sessions
+        .set_action(id, generation(sessions, id), docs, Some(PlanAction::Skip))
+        .expect("a pick");
+}
+
 #[tokio::test]
 async fn a_dialog_a_person_opened_credits_the_person() {
     let (left, right) = pair().await;
     let sessions = store();
-    let id = open(&sessions, &left, &right, &Opened::own()).await;
-    let docs = first_row(&sessions, &id);
-    sessions
-        .set_action(&id, generation(&sessions, &id), docs, Some(PlanAction::Skip))
-        .expect("a pick");
+    let id = open(&sessions, &left, &right, None).await;
+    skip_first_row(&sessions, &id);
 
     assert_eq!(credited(&sessions, &id).await, Initiator::User);
 }
@@ -110,7 +148,8 @@ async fn a_proposal_nobody_changed_credits_its_proposer() {
     for proposer in [Initiator::Agent, Initiator::AiClient] {
         let (left, right) = pair().await;
         let sessions = store();
-        let id = open(&sessions, &left, &right, &by(proposer)).await;
+        let proposal = propose_plain(&sessions, proposer, &left, &right).await;
+        let id = open(&sessions, &left, &right, Some(&proposal)).await;
 
         assert_eq!(credited(&sessions, &id).await, proposer);
     }
@@ -120,11 +159,9 @@ async fn a_proposal_nobody_changed_credits_its_proposer() {
 async fn a_row_the_person_changed_makes_the_agents_proposal_mixed_provenance() {
     let (left, right) = pair().await;
     let sessions = store();
-    let id = open(&sessions, &left, &right, &by(Initiator::Agent)).await;
-    let docs = first_row(&sessions, &id);
-    sessions
-        .set_action(&id, generation(&sessions, &id), docs, Some(PlanAction::Skip))
-        .expect("a pick");
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let id = open(&sessions, &left, &right, Some(&proposal)).await;
+    skip_first_row(&sessions, &id);
 
     assert_eq!(credited(&sessions, &id).await, Initiator::AgentEdited);
 }
@@ -134,11 +171,10 @@ async fn a_row_the_person_changed_makes_the_agents_proposal_mixed_provenance() {
 async fn a_pick_put_back_is_no_edit() {
     let (left, right) = pair().await;
     let sessions = store();
-    let id = open(&sessions, &left, &right, &by(Initiator::Agent)).await;
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let id = open(&sessions, &left, &right, Some(&proposal)).await;
     let docs = first_row(&sessions, &id);
-    sessions
-        .set_action(&id, generation(&sessions, &id), docs, Some(PlanAction::Skip))
-        .expect("a pick");
+    skip_first_row(&sessions, &id);
     sessions
         .set_action(&id, generation(&sessions, &id), docs, None)
         .expect("back to the plan's");
@@ -152,27 +188,23 @@ async fn a_pick_put_back_is_no_edit() {
 async fn an_outside_clients_proposal_stays_the_clients_after_an_edit() {
     let (left, right) = pair().await;
     let sessions = store();
-    let id = open(&sessions, &left, &right, &by(Initiator::AiClient)).await;
-    let docs = first_row(&sessions, &id);
-    sessions
-        .set_action(&id, generation(&sessions, &id), docs, Some(PlanAction::Skip))
-        .expect("a pick");
+    let proposal = propose_plain(&sessions, Initiator::AiClient, &left, &right).await;
+    let id = open(&sessions, &left, &right, Some(&proposal)).await;
+    skip_first_row(&sessions, &id);
 
     assert_eq!(credited(&sessions, &id).await, Initiator::AiClient);
 }
 
-/// A preset re-opens the dialog on its folders, so the proposal rides on to the new session
-/// (`continues`). One that lands back on what was proposed changed nothing.
+/// A preset re-opens the dialog on its plan, a new session under the same proposal. One that
+/// lands back on what was proposed changed nothing.
 #[tokio::test]
 async fn a_preset_that_lands_on_the_proposed_plan_is_no_edit() {
     let (left, right) = pair().await;
     let sessions = store();
-    let first = open(&sessions, &left, &right, &by(Initiator::Agent)).await;
-    let again = Opened {
-        by: Initiator::Agent,
-        continues: Some(first),
-    };
-    let id = open(&sessions, &left, &right, &again).await;
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let first = open(&sessions, &left, &right, Some(&proposal)).await;
+    sessions.close(&first);
+    let id = open(&sessions, &left, &right, Some(&proposal)).await;
 
     assert_eq!(credited(&sessions, &id).await, Initiator::Agent);
 }
@@ -181,48 +213,134 @@ async fn a_preset_that_lands_on_the_proposed_plan_is_no_edit() {
 #[tokio::test]
 async fn a_preset_that_changes_the_folders_is_an_edit() {
     let (left, right) = pair().await;
-    let (other_left, _) = (Disk::new("prov-other-left"), ());
-    other_left.file("/L/docs/a.txt", b"other", 2_000).await;
+    let other = Disk::new("prov-other-left");
+    other.file("/L/docs/a.txt", b"other", 2_000).await;
     let sessions = store();
-    let first = open(&sessions, &left, &right, &by(Initiator::Agent)).await;
-    let again = Opened {
-        by: Initiator::Agent,
-        continues: Some(first),
-    };
-    let (id, ready) = opened_as(
-        &sessions,
-        other_left.at("/L"),
-        right.at("/R"),
-        SyncMode::UpdateRight,
-        options(),
-        &again,
-    )
-    .await;
-    ready.expect("ready");
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    open(&sessions, &left, &right, Some(&proposal)).await;
+    let id = open(&sessions, &other, &right, Some(&proposal)).await;
 
     assert_eq!(credited(&sessions, &id).await, Initiator::AgentEdited);
 }
 
-/// A preset that sets another mode or option is an edit too.
 #[tokio::test]
 async fn a_preset_that_changes_the_mode_is_an_edit() {
     let (left, right) = pair().await;
     let sessions = store();
-    let first = open(&sessions, &left, &right, &by(Initiator::Agent)).await;
-    let again = Opened {
-        by: Initiator::Agent,
-        continues: Some(first),
-    };
-    let (id, ready) = opened_as(
-        &sessions,
-        left.at("/L"),
-        right.at("/R"),
-        SyncMode::BothWays,
-        options(),
-        &again,
-    )
-    .await;
-    ready.expect("ready");
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    open(&sessions, &left, &right, Some(&proposal)).await;
+    let id = open_with(&sessions, &left, &right, SyncMode::BothWays, options(), Some(&proposal)).await;
 
     assert_eq!(credited(&sessions, &id).await, Initiator::AgentEdited);
+}
+
+/// A key the proposer named is held to its value; one it left to the person's settings is not.
+#[tokio::test]
+async fn an_option_the_proposer_named_is_held_to_its_value() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let proposed = CompareOptions {
+        subfolders: false,
+        ..options()
+    };
+    let proposal = propose(
+        &sessions,
+        Initiator::Agent,
+        &left,
+        &right,
+        SyncMode::UpdateRight,
+        proposed.clone(),
+        NamedKeys {
+            subfolders: true,
+            ..NamedKeys::default()
+        },
+    )
+    .await;
+    let as_proposed = open_with(
+        &sessions,
+        &left,
+        &right,
+        SyncMode::UpdateRight,
+        proposed,
+        Some(&proposal),
+    )
+    .await;
+    let changed = open_with(
+        &sessions,
+        &left,
+        &right,
+        SyncMode::UpdateRight,
+        options(),
+        Some(&proposal),
+    )
+    .await;
+
+    assert_eq!(credited(&sessions, &as_proposed).await, Initiator::Agent);
+    assert_eq!(credited(&sessions, &changed).await, Initiator::AgentEdited);
+}
+
+// ── The broken chains: the proposal outlives every way a session can go missing ──────────────
+
+/// The proposer's first open fails (here: a side that doesn't resolve), the person picks other
+/// folders, and the dialog opens again.
+#[tokio::test]
+async fn an_open_that_failed_first_doesnt_hand_the_person_s_plan_to_the_agent() {
+    let (left, right) = pair().await;
+    let other = Disk::new("prov-failed-other");
+    other.file("/L/docs/a.txt", b"x", 2_000).await;
+    let sessions = store();
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let missing = SyncLocation {
+        volume_id: "no-such-volume".to_string(),
+        path: "/L".to_string(),
+    };
+    assert!(super::session::resolve_sides(&missing, &right.at("/R")).await.is_err());
+    let id = open(&sessions, &other, &right, Some(&proposal)).await;
+
+    assert_eq!(credited(&sessions, &id).await, Initiator::AgentEdited);
+}
+
+/// A preset re-open fails after the old session was closed, and the dialog opens again.
+#[tokio::test]
+async fn a_preset_reopen_after_the_old_session_closed_keeps_the_proposal() {
+    let (left, right) = pair().await;
+    let other = Disk::new("prov-closed-other");
+    other.file("/L/docs/a.txt", b"x", 2_000).await;
+    let sessions = store();
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let first = open(&sessions, &left, &right, Some(&proposal)).await;
+    sessions.close(&first);
+    let id = open(&sessions, &other, &right, Some(&proposal)).await;
+
+    assert_eq!(credited(&sessions, &id).await, Initiator::AgentEdited);
+}
+
+/// Two opens overlap: each stands on its own against the one proposal.
+#[tokio::test]
+async fn overlapping_opens_each_compare_against_the_proposal() {
+    let (left, right) = pair().await;
+    let other = Disk::new("prov-overlap-other");
+    other.file("/L/docs/a.txt", b"x", 2_000).await;
+    let other_right = Disk::new("prov-overlap-other-right");
+    other_right.file("/R/docs/a.txt", b"old", 1_000).await;
+    let sessions = store();
+    let proposal = propose_plain(&sessions, Initiator::Agent, &left, &right).await;
+    let (as_proposed, elsewhere) = tokio::join!(
+        open(&sessions, &left, &right, Some(&proposal)),
+        open(&sessions, &other, &other_right, Some(&proposal)),
+    );
+
+    assert_eq!(credited(&sessions, &as_proposed).await, Initiator::Agent);
+    assert_eq!(credited(&sessions, &elsewhere).await, Initiator::AgentEdited);
+}
+
+/// The webview can only point at a proposal: one the backend doesn't hold credits the outside
+/// client, ❌ never the person.
+#[tokio::test]
+async fn a_proposal_the_backend_doesnt_hold_credits_the_outside_client() {
+    let (left, right) = pair().await;
+    let sessions = store();
+    let id = open(&sessions, &left, &right, Some("made-up")).await;
+
+    assert_eq!(credited(&sessions, &id).await, Initiator::AiClient);
 }

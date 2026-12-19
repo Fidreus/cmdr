@@ -89,6 +89,7 @@ function changedAnswer(patch: Partial<SyncActionChanged> = {}): SyncActionChange
 const request: SyncDialogRequest = {
   left: { volumeId: 'root', path: '/tmp/test_left' },
   right: { volumeId: 'root', path: '/tmp/test_right' },
+  proposal: null,
   initiator: 'user',
   guard: false,
 }
@@ -141,7 +142,6 @@ describe('createSyncState', () => {
         includeHidden: false,
         filter: { include: [], exclude: [] },
       },
-      'user',
       null,
     )
     expect(tool.phase).toBe('ready')
@@ -158,7 +158,6 @@ describe('createSyncState', () => {
       request.right,
       'mirrorRight',
       expect.objectContaining({ by: 'sizeOnly', subfolders: true, filter: { include: ['*.txt'], exclude: [] } }),
-      'user',
       null,
     )
     expect(tool.filterText).toBe('*.txt')
@@ -432,14 +431,7 @@ describe('createSyncState', () => {
     ipc.syncSetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
     const agent = make({ mode: 'mirrorRight', initiator: 'agent', guard: true })
     await agent.open()
-    expect(ipc.syncOpen).toHaveBeenLastCalledWith(
-      request.left,
-      request.right,
-      'mirrorRight',
-      expect.anything(),
-      'agent',
-      null,
-    )
+    expect(ipc.syncOpen).toHaveBeenLastCalledWith(request.left, request.right, 'mirrorRight', expect.anything(), null)
     await agent.start()
     expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 200)
     await agent.act('skip')
@@ -592,7 +584,7 @@ describe('the last settings', () => {
   it('opens with the remembered mode, options, and show filters, over the pane’s hidden files', async () => {
     const tool = makeWith()
     await tool.open()
-    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'bothWays', remembered.options, 'user', null)
+    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'bothWays', remembered.options, null)
     expect(tool.mode).toBe('bothWays')
     expect(tool.filterText).toBe('*.jpg, !*.tmp')
     expect(tool.filters).toEqual(remembered.filters)
@@ -608,7 +600,6 @@ describe('the last settings', () => {
       request.right,
       'compareOnly',
       expect.objectContaining({ includeHidden: true, subfolders: true }),
-      'user',
       null,
     )
   })
@@ -621,7 +612,6 @@ describe('the last settings', () => {
       request.right,
       'mirrorRight',
       { ...remembered.options, by: 'content' },
-      'agent',
       null,
     )
     expect(tool.filters).toEqual(remembered.filters)
@@ -696,12 +686,11 @@ describe('the last settings', () => {
       request.right,
       'compareOnly',
       expect.objectContaining({ by: 'dateAndSize', includeHidden: false }),
-      'user',
       null,
     )
   })
 
-  it('hands the session a preset replaces on to the new one, so the proposal outlives the swap', async () => {
+  it('points every open at the proposal the request carries, a preset’s re-open included', async () => {
     ipc.getSyncPresets.mockResolvedValue([
       {
         id: 'p1',
@@ -711,22 +700,10 @@ describe('the last settings', () => {
         options: { by: 'dateAndSize', subfolders: true },
       },
     ])
-    ipc.syncOpen
-      .mockResolvedValueOnce({ ok: true, value: { sessionId: 's1' } })
-      .mockResolvedValueOnce({ ok: true, value: { sessionId: 's2' } })
-    const tool = makeWith({ initiator: 'agent', mode: 'mirrorRight' })
+    const tool = makeWith({ initiator: 'agent', mode: 'mirrorRight', proposal: 'prop-1' })
     await tool.open()
     await tool.loadPresets()
     await tool.loadPreset('p1')
-    expect(ipc.syncOpen).toHaveBeenLastCalledWith(
-      { volumeId: 'root', path: '/tmp/other_left' },
-      request.right,
-      'mirrorRight',
-      expect.anything(),
-      'agent',
-      's1',
-    )
-    await settle()
-    expect(ipc.syncClose).toHaveBeenCalledWith('s1')
+    expect(ipc.syncOpen.mock.calls.map((call) => call[4])).toEqual(['prop-1', 'prop-1'])
   })
 })

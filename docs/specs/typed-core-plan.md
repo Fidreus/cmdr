@@ -683,23 +683,31 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
 - **Scope**:
   - **Proposals** record their proposer's `Initiator` (the propose call's `Caller::initiator()`; #1994 adds which agent)
     on the proposal row, through a store migration, and the approval bridge and `bulk_rename_initiator` read it: an
-    outside client's approved proposal credits `aiClient`, and a reviewed edit still makes it mixed provenance.
-  - **The archive move-out** takes its caller's initiator (`route_archive_move_out`).
-  - **Sync**: the session records its proposal's provenance at `sync_open` and hands it on when a preset re-opens the
-    dialog on new folders; `sync_start` stops taking an initiator, and the session decides `agentEdited` from the plan
-    against the proposal, as `commands/agent/bulk_rename.rs` decides a bulk rename's.
+    outside client's approved proposal credits `aiClient`. A reviewed edit makes Ask Cmdr's proposal `agentEdited`
+    (`Initiator::after_review`); an outside client's edited proposal stays `aiClient`, since the log has no mixed
+    variant for a client and crediting Ask Cmdr would misname the proposer. #1994's per-agent identity revisits that.
+  - **The archive move-out** takes its caller's initiator (`route_archive_move_out`) and, built, journals one
+    `archive_edit` row under it (it opened none before), finalized with the extract's file and byte totals.
+  - **Sync**: `propose_sync` records the proposal in the backend (proposer, folders, mode, named options) and puts its
+    id on the dialog request; `sync_open` takes that id in place of an initiator, so there is no chain of sessions to
+    break, and `sync_start` takes no initiator. The session decides `agentEdited` from the plan against the proposal, as
+    `commands/agent/bulk_rename.rs` decides a bulk rename's. An id the backend doesn't hold credits `aiClient`.
 - **Intentions**: every provenance decision is the backend's; the frontend relays only the stamp on an agent-opened
   dialog or round trip (sealed in TC4b).
 - **Landmines**: the proposal row's new column is an appended `Migration` in the agent store's ladder
   (`apps/desktop/src-tauri/src/agent/store/CLAUDE.md`), and a row stored before it reads as `agent`, today's credit for
   every stored proposal. "Edited" is a diff against the proposal, ❌ never a touch: a preset that lands back on the
   proposed plan isn't an edit. The guard's line keeps its initiator (`started-elsewhere-guard.ts`).
-- **Test plan**: per command that takes an initiator today (`write_ops.rs`: create, delete, trash; `volume_copy.rs`:
-  copy, move, rename by move, compress; `rename.rs`: rename, move to trash; `attributes.rs`; `operation_log.rs`:
-  rollback; `sync.rs`; `agent/bulk_rename.rs`), a cell that an agent-opened flow credits the agent and a person's own
-  credits `user`. Plus: an outside client's approved proposal credits `aiClient`; an agent-opened move out of a zip
-  credits the agent (first pinning what it journals today); a preset that changes nothing journals `agent`, and one that
-  changes a row journals `agentEdited`.
+- **Test plan** (as built): an approved group journals its proposer, `agent` and `aiClient` (the bridge cell, red first
+  with `aiClient` credited as `agent`); a group keeps its proposer and an amend hands it over, and a row stored before
+  v18 reads `agent`; a move out of a zip journals one row under each of `user`, `aiClient`, and `agent` (red first: no
+  row at all today, so it didn't journal anything to pin) with the extract's totals; `bulk_rename_initiator` over
+  proposer and edit; sync: a person's own dialog is `user`, an untouched proposal its proposer's, a changed row, folder,
+  mode, or named option `agentEdited` for Ask Cmdr and never for a client, a put-back pick and a preset on the same plan
+  no edit, and the broken chains (a failed first open, a re-open after the old session closed, two opens at once, an id
+  the backend doesn't hold) each red first against the chain design; one command-level cell (`copy_between_volumes_on`).
+  The per-command cells (`write_ops.rs`, the rest of `volume_copy.rs`, `rename.rs`, `attributes.rs`, `operation_log.rs`)
+  moved to TC4b, which gives each command an `_on(engine, sink, …)` seam.
 - **Docs**: `apps/desktop/src-tauri/src/agent/store/CLAUDE.md` and `DETAILS.md` (the ladder's new step, the proposal
   row's proposer), `agent/suggested_ops/DETAILS.md` (the bridge credits the proposer), `tools/propose/DETAILS.md`,
   `agent/DETAILS.md` and `agent/activity/DETAILS.md` where they state who an approval credits,
@@ -719,7 +727,11 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
 - **Intentions**: when the relayed fact becomes an identity, the webview can carry it and can't change it.
 - **Landmines**: the guard keeps reading the display field; a stamp from before a restart fails to unseal, so it credits
   `aiClient`.
-- **Test plan**: a forged, altered, and pre-restart stamp each credit `aiClient`; an intact one credits its agent.
+- **Test plan**: a forged, altered, and pre-restart stamp each credit `aiClient`; an intact one credits its agent. TC4b
+  also owns the per-command cells TC4a left: every command that takes an initiator (`write_ops.rs`: create, delete,
+  trash; `volume_copy.rs`: copy, move, rename by move, compress; `rename.rs`: rename, move to trash; `attributes.rs`;
+  `operation_log.rs`: rollback) gets an `_on(engine, sink, …)` seam like `copy_between_volumes_on`, and a cell that an
+  agent-opened flow credits the agent and a person's own credits `user`.
 - **Docs**: `apps/desktop/src-tauri/src/tools/DETAILS.md` (the stamp's seal), the doc comments on `ToolCtx::stamp` and
   in `mcp-listeners.ts` and `started-elsewhere-guard.ts`, and #1994's grant docs.
 - **DONE**: decided and built with #1994's grant record; no write command reads provenance from plain wire data.

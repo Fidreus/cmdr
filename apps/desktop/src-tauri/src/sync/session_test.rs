@@ -12,7 +12,7 @@ use cmdr_sync::plan::{ActionRefusal, ModeDeviation};
 use cmdr_sync::view::SyncShowFilters;
 
 use super::error::SyncError;
-use super::session::{Opened, SyncSessions, resolve_side, resolve_sides};
+use super::session::{SyncSessions, resolve_side, resolve_sides};
 use super::test_support::{Disk, Heard, generation, opened, options, store};
 use super::wire::{SyncDeleteVia, SyncEvent};
 use crate::settings::{NoTrashTarget, SyncSettings};
@@ -440,7 +440,7 @@ async fn the_walk_reports_each_side() {
         resolve_side(&right.at("/R"), SyncSide::Right).await.expect("right"),
         SyncMode::CompareOnly,
         options(),
-        &Opened::own(),
+        None,
         heard.emit(),
     );
     sessions.wait_ready(&id, SyncSettings::default()).await.expect("ready");

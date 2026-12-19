@@ -2827,22 +2827,18 @@ export const commands = {
    *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
    *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
    *
-   *  `initiator` is the stamp the dialog opened with (`user` for a person's own, else who
-   *  proposed it), and `continues` the session a preset replaced when it re-opened the dialog on
-   *  other folders. The session remembers the proposal and credits the run itself
-   *  (`crate::sync::session`'s `State::credited`): `sync_start` takes no initiator.
+   *  `proposal` is the id `propose_sync` made and the dialog carries (`None` for a person's own).
+   *  The backend holds what was proposed and who proposed it, so the webview can only point at a
+   *  proposal, and the session credits the run itself (`State::credited`): `sync_start` takes no
+   *  initiator.
    */
   syncOpen: (
     left: SyncLocation,
     right: SyncLocation,
     mode: SyncMode,
     options: CompareOptions,
-    initiator: Initiator,
-    continues: string | null,
-  ) =>
-    typedError<SyncOpened, SyncError>(
-      __TAURI_INVOKE('sync_open', { left, right, mode, options, initiator, continues }),
-    ),
+    proposal: string | null,
+  ) => typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options, proposal })),
   /**
    *  Waits for the session's running walk or pass, then answers the grid's size and
    *  counts and the plan's review. Without a comparison, why: `rootUnreadable`,

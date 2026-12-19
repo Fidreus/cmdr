@@ -26,6 +26,8 @@ export interface SyncAsk {
   right?: SyncLocation
   mode?: SyncMode
   options?: CompareOptions
+  /** The id the backend holds a tool's proposal under, which `sync_open` points at. */
+  proposal?: string
   initiator: Initiator
   guard?: boolean
 }
@@ -62,6 +64,7 @@ export function resolveSyncRequest(
       right,
       mode: ask?.mode,
       options: ask?.options,
+      proposal: ask?.proposal ?? null,
       initiator: ask?.initiator ?? 'user',
       guard: ask?.guard ?? false,
     },

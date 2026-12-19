@@ -696,7 +696,7 @@ pub(super) fn finalize_op_reporting(
 /// bytes. The status cache can't answer this at finalize, because both finishing
 /// phases clear their totals.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct PackedTotals {
+pub(crate) struct PackedTotals {
     pub entries: u64,
     pub entries_done: u64,
     pub source_bytes: u64,
