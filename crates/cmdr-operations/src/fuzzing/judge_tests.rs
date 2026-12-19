@@ -684,3 +684,28 @@ fn a_rescued_file_the_next_step_moves_keeps_its_name_and_its_bytes() {
         ran.steps[1].terminal
     );
 }
+
+/// The nightly lane's clause-8 finding (run 50467807171), shrunk: a copy out
+/// of an SMB zip answers Overwrite onto the folder `/a`, sets the folder aside,
+/// and the session blips before the file lands. The failure names `/a` at its
+/// aside, and clauses 1 and 8 matched that aside by its exact path, so the
+/// files inside the folder read as an unreported temp.
+#[test]
+fn an_overwrite_of_a_folder_from_a_zip_whose_session_blips_names_the_folder_at_its_aside() {
+    let program = Program::decode(&[
+        0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x1f,
+    ]);
+    let ran = run_program(&program);
+    let Some(super::Terminal::Failed(event)) = ran.steps[0].terminal.as_ref() else {
+        panic!("the copy fails: {:?}", ran.steps[0].terminal);
+    };
+    assert!(
+        matches!(
+            &event.error,
+            crate::types::WriteOperationError::OriginalsKeptAside { recovered, .. }
+                if recovered.len() == 1 && recovered[0].path == "/a"
+        ),
+        "{:?}",
+        event.error
+    );
+}

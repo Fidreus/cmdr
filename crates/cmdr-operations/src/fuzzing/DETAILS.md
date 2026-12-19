@@ -415,16 +415,17 @@ different calls or ended differently until the named fix.
   an owner's access revoked (contents first, the undo opens the folder first) and granted (the folder first), a file
   locked beside a selected link, an SMB share's read-only never on a folder, a folders-only change, a change cancelled
   midway, a write the volume refuses, an undo that leaves what a later change moved on, and a WebDAV change refused at
-  its start. Nine fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose
-  source stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until
-  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap,
-  whose failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only
-  entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't
-  classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share
-  cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved
-  out beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto
-  its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read
-  as a fresh rescue).
+  its start. 10 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose source
+  stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until the
+  snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap, whose
+  failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only entries
+  clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't classify,
+  which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share cut off,
+  whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved out
+  beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its
+  own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read as a
+  fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's named
+  aside clauses 1 and 8 read as unreported until a reported path covered what's under it).
 
 ## Routes (`routes.rs`)
 
