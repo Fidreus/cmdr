@@ -5,7 +5,7 @@
 //!   ambiguous (the same text can name a folder on the local disk, an SMB share, or an
 //!   MTP device), so pairing it with a mandatory `volume_id` makes "a path without a
 //!   volume" unrepresentable.
-//! - **`resolve.rs`**: [`resolve`] places a [`LocationInput`] on a volume over
+//! - **`resolve.rs`**: [`resolve()`] places a [`LocationInput`] on a volume over
 //!   [`VolumeFacts`], the in-memory snapshot a host gathers (the app's
 //!   `location/facts.rs`, through the `VolumeFacts` seam), plus [`volume_root`], the one
 //!   root rule.
