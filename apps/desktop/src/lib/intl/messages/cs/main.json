@@ -283,19 +283,19 @@
   "@main.cliCommand.adminPromptUninstall": {
     "sourceHash": "df420ea"
   },
-  "main.backgroundClose.title": "{platform, select, macos {Cmdr keeps running in the menu bar} windows {Cmdr keeps running in the notification area} other {Cmdr keeps running in the system tray}}",
+  "main.backgroundClose.title": "{platform, select, macos {Cmdr dál běží v řádku nabídek} windows {Cmdr dál běží v oznamovací oblasti} other {Cmdr dál běží v systémové liště}}",
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Your transfers and indexing keep going. To open Cmdr again, click its icon in the menu bar. To stop it, choose Quit there or press ⌘Q.} windows {Your transfers and indexing keep going. To open Cmdr again, click its icon in the notification area. To stop it, choose Exit there or press Ctrl+Q.} other {Your transfers and indexing keep going. To open Cmdr again, click its icon in the system tray. To stop it, choose Quit there or press Ctrl+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v řádku nabídek. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím ⌘Q.} windows {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v oznamovací oblasti. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.} other {Přenosy a indexování pokračují. Cmdr znovu otevřete kliknutím na jeho ikonu v systémové liště. Ukončíte ho tamtéž volbou „Ukončit Cmdr“ nebo stisknutím Ctrl+Q.}}",
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
-  "main.backgroundClose.gotIt": "Got it",
+  "main.backgroundClose.gotIt": "Rozumím",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"
   },
-  "main.backgroundClose.quit": "{platform, select, windows {Exit Cmdr} other {Quit Cmdr}}",
+  "main.backgroundClose.quit": "{platform, select, windows {Ukončit Cmdr} other {Ukončit Cmdr}}",
   "@main.backgroundClose.quit": {
     "sourceHash": "af7cf85"
   }
