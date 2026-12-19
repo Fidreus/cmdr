@@ -272,9 +272,9 @@
   "@ui.confirmDialog.cancel": {
     "description": "The cancelling button of a native confirmation alert that carries a checkbox (Forget server's \"Also forget the saved password\"). Use your language's standard word on a Cancel button, the one the OS's own dialogs show."
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr started this.",
+  "ui.startedElsewhere.agent": "An agent started this.",
   "@ui.startedElsewhere.agent": {
-    "description": "A line inside a confirmation dialog, or under the inline rename field, that Ask Cmdr (the app's built-in AI assistant) opened by itself. It tells the person the action wasn't theirs and that nothing happens until they confirm it. Keep the name Ask Cmdr untranslated.",
+    "description": "A line inside a confirmation dialog, or under the inline rename field, that an AI agent (the app's built-in assistant) opened by itself. It tells the person the action wasn't theirs and that nothing happens until they confirm it.",
     "screenshot": "delete-confirmation-started-by-agent.png"
   },
   "ui.startedElsewhere.aiClient": "An AI client started this.",
