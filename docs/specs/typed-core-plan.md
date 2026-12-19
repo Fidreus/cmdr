@@ -111,11 +111,12 @@ nothing built. Builds on `docs/specs/agent-access-plan.md` (umbrella
   under `refusal`), the path door's (`agent_path.rs`), `folderStalled`, `volumeNotFound`, `cloudAiNotAllowed`,
   `managedByOrganization`, multi-rename's, and `cmdr mcp`'s shipped `Unreachable` set
   (`crates/cmdr-cli/src/unreachable.rs`, documented in `docs/tooling/mcp.md`). `data.outcome` carries
-  `resolve_conflict`'s, `unlock`'s, and `quit`'s refusals in snake_case, beside `outcome_unknown`, which isn't a refusal
-  (the write may have run). The crate's `ToolFailure` answers `data.unavailable` (`crates/cmdr-agent-tools/src/ctx.rs`),
-  and the five job tools refuse with `invalid_params(message)` and `data: null` (pinned by
-  `tools/tests/queue_golden_tests.rs` and `operation_log_golden_tests.rs`). Some refusals have typed data and no token
-  at all (`blockingDialog`, the schema gate's property lists, multi-rename's `specError`). Readers:
+  `resolve_conflict`'s, `unlock`'s, and `quit`'s refusals in snake_case and `eject`'s in its `EjectError` serde tags
+  (`actions/eject.rs`), beside `outcome: "unknown"` (`ToolError::outcome_unknown`, `actions/mod.rs`), which isn't a
+  refusal (the write may have run). The crate's `ToolFailure` answers `data.unavailable`
+  (`crates/cmdr-agent-tools/src/ctx.rs`), and the five job tools refuse with `invalid_params(message)` and `data: null`
+  (pinned by `tools/tests/queue_golden_tests.rs` and `operation_log_golden_tests.rs`). Some refusals have typed data and
+  no token at all (`blockingDialog`, the schema gate's property lists, multi-rename's `specError`). Readers:
   `mcp/handler.rs::error_token` tries `refusal`, `reason`, then `outcome`; `tool_gate::error_content` and `call_verdict`
   read `refusal`; `nav.rs::folder_stalled` reads `reason`; and `tool_gate::is_about_the_params` (whether Ask Cmdr hands
   the model the schema) reads "`INVALID_PARAMS` with no `data`", so a typed token on a params refusal would silently
@@ -215,7 +216,7 @@ pub(crate) enum QueueRefusal {
     NotRunning { operation_id: String },        // pause, `PauseOutcome::NotApplicable`
     NotPaused { operation_id: String },         // resume, `PauseOutcome::NotApplicable`
     NotAsking { operation_id: String, question: Question }, // `sourcesGone` | `lockedSources`
-    UnknownOperation { operation_id: String },  // not queued, running, or paused
+    NotControllable { operation_id: String },   // not queued, running, or paused (it may be journaled)
     SettledMeanwhile { operation_id: String },  // it settled before the answer arrived
 }
 
@@ -224,8 +225,9 @@ impl Tool for Queue {
     type Request = QueueRequest;
     type Answer = QueueOutcome; // the manager's typed outcome per action; `shape` words "OK: …"
     type Refusal = QueueRefusal;
-    // run: match on `action`; a by-id action without `operationId` is
-    // `Failure::InvalidParam { field: "operationId", takes: Some("an operation id for that action") }`,
+    // run: match on `action`; a by-id action without `operationId`, or with "" (which decodes fine as a
+    // `String`, and `minLength` isn't an allowed keyword), is
+    // `Failure::InvalidParam { field: "operationId", takes: Some("an operation id for that action") }`;
     // an empty `operationIds` is `Failure::InvalidParam { field: "operationIds", takes: None }`.
 }
 
@@ -234,20 +236,24 @@ pub async fn queue(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
 }
 ```
 
-`queue_move_locked` shares `QueueRefusal`; `operations_get` refuses `UnknownOperation` (its journal miss stays a
-refusal, as today, so its golden holds); `operations_list` and `operation_status` refuse nothing of their own
-(`NoRefusal`: an unknown id is `operation_status`'s `state: unknown` answer). One constant bounds `operation_status`'s
-wait in both the schema and the check, `const MAX_WAIT_SECONDS: u64 = 55` (`jobs/status.rs`):
-`#[schemars(range(max = MAX_WAIT_SECONDS))]` on `wait_seconds: Option<u64>` (schemars 1.x takes an expression there;
-else a `schema_with` fn reading the constant), and `run` answers
-`Failure::InvalidParam { field: "waitSeconds", takes: None }` past it, so the schema's `maximum: 55` and the refusal's
-"a whole number from 0 to 55" come from one number.
+`queue_move_locked` shares `QueueRefusal`; `operations_get` refuses `unknownOperation`, meaning "no journal row with
+this id" as rollback's token does today (its journal miss stays a refusal, as today, so its golden holds), which is why
+`queue`'s "not live" is a token of its own, `notControllable` (`resolve_conflict`'s snake_case `unknown_operation` keeps
+its engine spelling and its "not live" meaning; the token list's docs say both); an empty `operationId` on
+`operations_get` and `operation_status` is `Failure::InvalidParam` in `run`, as on `queue`; `operations_list` and
+`operation_status` refuse nothing of their own (`NoRefusal`: an unknown id is `operation_status`'s `state: unknown`
+answer). One constant bounds `operation_status`'s wait in both the schema and the check,
+`const MAX_WAIT_SECONDS: u64 = 55` (`jobs/status.rs`): `#[schemars(range(max = MAX_WAIT_SECONDS))]` on
+`wait_seconds: Option<u64>` (schemars 1.x takes an expression there; else a `schema_with` fn reading the constant), and
+`run` answers `Failure::InvalidParam { field: "waitSeconds", takes: None }` past it, so the schema's `maximum: 55` and
+the refusal's "a whole number from 0 to 55" come from one number.
 
 - **Decoding** is the adapter's, after the app's schema gate. A failure names its field from the deserializer's path
   (`serde_path_to_error`), the value it got from the params at that path, and what the field takes from its schema, as
-  `refusal: "invalidParams"` with `field`, `got`, and `takes`, worded "'{field}' takes {takes}; got {got}."; ❌ never a
-  reading of serde's message. A clamp stays a clamp: a field the hand parser clamped (`jobs/log.rs`, `parse_limit`)
-  decodes wide and clamps in `run`, where a narrow type would start refusing.
+  `refusal: "invalidParams"` with `field`, `got`, and `takes`, worded "'{field}' takes {takes}; got {got}."; a field
+  that was absent omits `got` and reads "got nothing". ❌ Never a reading of serde's message. A clamp stays a clamp: a
+  field the hand parser clamped (`jobs/log.rs`, `parse_limit`) decodes wide and clamps in `run`, where a narrow type
+  would start refusing.
 - **The schema is derived** through a transform that keeps only the allowed keywords: subschemas inlined, every object
   closed down to the leaves (schemars closes only a `deny_unknown_fields` struct), an `Option` as its inner type (and
   not required), a documented enum's `oneOf` of `const`s folded into one `enum` with the variants' docs moved into the
@@ -271,10 +277,10 @@ else a `schema_with` fn reading the constant), and `run` answers
     `refusal: "dialogOpen"`, the schema gate `invalidParams`, `specError` `invalidSpec`, each keeping its facts) move in
     TC1b, before Wave 2's next tool moves, so no moved tool's goldens change twice.
   - `read_tool`'s `protected` keeps `refusal` and renames its sub-kind `reason: "privateKey"` to `kind` (TC1b).
-  - Never: `outcome: "outcome_unknown"` (not a refusal; `ToolError::outcome_is_unknown` reads it), the answer rows'
-    sentence `reason` (answers, with the token already under `refusal`), memory's `refused` (an answer whose stored rail
-    rows `MemoryRefusalKind::from_token` reads back, so a rename breaks history), and `dialog_confirm`'s frontend
-    `reason` (internal IPC, not agent wire).
+  - Never: `outcome: "unknown"` (`ToolError::outcome_unknown`'s marker, not a refusal; `ToolError::outcome_is_unknown`
+    reads it), the answer rows' sentence `reason` (answers, with the token already under `refusal`), memory's `refused`
+    (an answer whose stored rail rows `MemoryRefusalKind::from_token` reads back, so a rename breaks history), and
+    `dialog_confirm`'s frontend `reason` (internal IPC, not agent wire).
   - An untyped app handler's `invalid_params(message)` with no `data` keeps meaning "your params" to
     `is_about_the_params` until its tool goes typed; ❌ a typed tool never answers one.
 - **One vocabulary, one list**: `apps/desktop/src-tauri/src/tools/refusal_tokens.rs` holds every token as a documented
@@ -510,14 +516,22 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
      schema uses only the allowed keywords. This is the commit a TC1 "no" reverts to.
   2. The token list at its baseline: today's tokens on every key, each constant's doc naming the key it rides until
      TC1b, and the cell over the typed sets that exist (`policy::Refusal`, the path door, the ask gate).
-  3. The five tools converted, goldens unchanged.
+  3. The five tools converted, goldens unchanged. To hold them, this commit carries a temporary map in the adapter from
+     each decode or `InvalidParam` field to its old sentence, answered with `data: null`, and maps every refusal to
+     `data: null`; commit 4 deletes the map.
   4. **The refusal commit** (named, reviewed line by line): every refusal of the five tools gains its `data.refusal`
-     token and fields (`notRunning`, `notPaused`, `notAsking`, `unknownOperation`, `settledMeanwhile`, `invalidParams`,
-     `unavailable`), and the bad-value refusals become the decode failure: `Invalid value for 'kind'`,
+     token and fields (`notRunning`, `notPaused`, `notAsking`, `notControllable`, `settledMeanwhile`,
+     `unknownOperation`, `invalidParams`, `unavailable`), and the bad-value refusals become the decode failure:
+     `queue`'s `action must be 'pause', … (got '{other}')`, `Invalid value for 'kind'`,
      `'operationIds' must be an array of strings` and its empty twin, `This action requires an 'operationId' parameter`,
-     `nameMatch must be 'exact' or 'prefix'`, `'waitSeconds' must be a whole number from 0 to 55`, and the non-integer
-     `limit` and `offset` refusals. Every other `message` stays byte for byte. `is_about_the_params` reads
-     `invalidParams` here, with a cell that a decode failure still hands Ask Cmdr's model the schema.
+     `Missing 'operationId' parameter` for an empty id (`jobs/log.rs`, pinned by `operation_log_golden_tests.rs` and
+     `jobs/status/tests.rs`), `nameMatch must be 'exact' or 'prefix'`,
+     `'waitSeconds' must be a whole number from 0 to 55`, and the non-integer `limit` and `offset` refusals. Every other
+     `message` stays byte for byte. **Ask Cmdr's schema hand-off changes here, named**: all five tools are deferred
+     (`Load::Deferred` in `tools/table.rs`) and refuse with no `data` today, so every refusal of theirs (`notRunning`,
+     an unknown id, …) re-hands the model the schema; after this commit only `invalidParams` does. `is_about_the_params`
+     reads `invalidParams`, with two cells: a decode failure hands the schema back, and a `Failure::Tool` refusal
+     doesn't.
   5. `agentEdited` in `operations_list`'s `initiator` filter, with a cell (#2106).
 - **Intentions**: prove the unit where goldens show every byte. The app's table, `host_params`, and `hosted/` don't
   change; the crate's surface gains `refusal_tokens()` alone.
@@ -541,40 +555,61 @@ TC1 before #1993's Wave 2 goes on; TC1b before M3b; TC2a before M9a and M10a; TC
   (`UPDATE_SNAPSHOT=1`) with its diff reviewed; a cell per `every_variant` value (token, fields, sentence); the token
   cell; the schema hand-off cell; `operation_status`'s no-poll cell unchanged.
 - **Docs**: `crates/cmdr-agent-tools/CLAUDE.md` (the handler must-know becomes the typed unit; module map gains
-  `json.rs`) and `DETAILS.md` (the unit, the adapter, the transform, the fallback, the refusal key, and § The public
-  surface's raised ceiling with its reason); `ctx.rs`'s `ToolFailure::unavailable` doc; `schemas.rs`'s module doc
-  (derived, not authored); `apps/desktop/src-tauri/src/tools/DETAILS.md` § Adding a tool and a short § Refusal tokens
-  pointing at `refusal_tokens.rs`; `agent/tool_gate.rs`'s `is_about_the_params` doc; the tools plan per § 5.
+  `json.rs`; "❌ A moved tool's texts don't move a byte" gains "outside a named, reviewed commit") and `DETAILS.md` (the
+  unit, the adapter, the transform, the fallback, the refusal key, and § The public surface's raised ceiling with its
+  reason); `ctx.rs`'s `ToolFailure::unavailable` doc; `schemas.rs`'s module doc (derived, not authored);
+  `apps/desktop/src-tauri/src/tools/DETAILS.md` § Adding a tool and a short § Refusal tokens pointing at
+  `refusal_tokens.rs`, plus § Lazy loading's no-`data` rule for the schema hand-off (now also `invalidParams`);
+  `agent/tool_gate.rs`'s `is_about_the_params` doc; the tools plan per § 5, its loud rule that a moved tool's texts
+  don't move included (commit 4 moves some, named).
 - **DONE**: in the dev app, `queue` pauses and resumes a real copy over MCP and `operation_status` waits it out, both
   typed; one live smoke per provider sends a derived schema and gets a tool call back; the tools plan amended.
 
 ### TC1b: one refusal key, every door
 
 - **Scope**: `ToolError::refused(RefusalToken)` (with a `fact(key, value)` builder) becomes the one way the app builds a
-  refusal, writing `data.refusal`; `with_data` debug-asserts it carries no `refusal` or `reason` key. Moved onto it: the
-  `data.reason` sites (`policy.rs`'s `directModeOff`, `agent_path.rs`, `resources/read_tool.rs`,
-  `actions/async_tools.rs`, `actions/nav.rs`, `actions/search.rs`, `actions/app.rs`, `actions/multi_rename.rs`), the
-  refusal tokens on `data.outcome` (`actions/conflicts.rs`, `actions/unlock.rs`, `actions/quit.rs`; spelling unchanged),
-  and the tokenless ones (`blockingDialog` → `dialogOpen`, the schema gate → `invalidParams`, `specError` →
-  `invalidSpec`). Frontend-relayed tokens (round trips, `dialog_confirm`) map through `RefusalToken::from_wire`, an
-  unknown one to the existing `somethingElse`. `read_tool`'s `protected` sub-kind becomes `kind`. `cmdr mcp`'s
-  `Unreachable` writes `data.refusal` (`crates/cmdr-cli/src/unreachable.rs`). Readers: `mcp/handler.rs::error_token`
-  reads `refusal` (and `outcome` for `outcome_unknown` alone), `nav.rs::folder_stalled` reads `refusal`.
+  refusal, writing `data.refusal`; once nothing else writes either key, `with_data` debug-asserts it carries no
+  `refusal` or `reason` key. Moved onto it:
+  - the writers already on `data.refusal` (wire unchanged): `ask.rs` (three), `ask_plans.rs` (six), `actions/mod.rs`
+    (two), `actions/dialog_confirm.rs`, `actions/dialogs.rs`, `actions/operation_log.rs`, `resources/read_tool.rs`, and
+    `policy.rs`'s two; frontend-relayed tokens (round trips, `dialog_confirm`) through `RefusalToken::from_wire`, an
+    unknown one to the existing `somethingElse`;
+  - the `data.reason` sites: `policy.rs`'s `directModeOff`, `agent_path.rs`, `resources/read_tool.rs`,
+    `actions/async_tools.rs`, `actions/nav.rs`, `actions/search.rs`, `actions/app.rs`, `actions/multi_rename.rs`; and
+    `read_tool`'s `protected` sub-kind becomes `kind`;
+  - the refusal tokens on `data.outcome`, spelling unchanged: `actions/conflicts.rs`, `actions/unlock.rs`,
+    `actions/quit.rs`, and `actions/eject.rs` (its `EjectError` tags, with `holders`, `provider`, and `step` as facts);
+  - the tokenless ones: `blockingDialog` → `dialogOpen`, the schema gate → `invalidParams`, `specError` → `invalidSpec`;
+  - `cmdr mcp`'s `Unreachable` (`crates/cmdr-cli/src/unreachable.rs`).
+  - Readers: `mcp/handler.rs::error_token` reads `refusal` (and `outcome` for `outcome: "unknown"` alone),
+    `nav.rs::folder_stalled` reads `refusal`.
 - **Intentions**: a token has one key, so a model, an MCP client, the CLI, and the app's own branches look in one place.
-- **Landmines**: `outcome: "outcome_unknown"`, memory's `refused`, the answer rows' sentence `reason`, and
-  `dialog_confirm`'s reply stay (§ 1 says why). `is_about_the_params` keeps its no-`data` rule for untyped handlers.
-  `cmdr-cli` ships in the release bundle, so its change is a user-facing contract change: say so in the commit's title.
-- **Commits**: the builder and the moves, the token list's baseline notes dropped as each key empties; then one named
-  commit for the pinned texts (`mcp/tests/transport_characterization.rs`, the `directModeOff` cells in `policy.rs`,
-  `about_item_tests.rs`, `multi_rename_test.rs`, `dialog_confirm_test.rs`, and the CLI's `unreachable.rs` cells), each
-  changed only by key.
-- **Test plan**: the token cell lists no token on another key; a cell per moved reader (`error_token`,
-  `folder_stalled`); the `with_data` assertion trips in a cell; the MCP transport characterization green after its named
-  change.
+- **Landmines**: `outcome: "unknown"`, memory's `refused`, the answer rows' sentence `reason`, and `dialog_confirm`'s
+  reply stay (§ 1 says why). `is_about_the_params` keeps its no-`data` rule for untyped handlers. `cmdr-cli` ships in
+  the release bundle, so its change is a user-facing contract change.
+- **Commits**, one per key, each green with its own cells changed only by key, the token list's baseline notes dropped
+  as each key empties:
+  1. `refused()` and the writers already on `data.refusal`, wire unchanged (`ask_tests.rs`, `tool_gate.rs`'s decline
+     cells, and `mcp/handler.rs`'s `refusal` cells stay as they are).
+  2. `data.reason` → `data.refusal` with its readers (`folder_stalled`, `error_token`) and its cells: `policy.rs`'s
+     `directModeOff` cell, `search.rs`'s two, `async_tools.rs`'s, `about_item_tests.rs`, `multi_rename_test.rs`,
+     `dialog_confirm_test.rs`, `reveal/delivery_test.rs`'s `folderStalled`, `mcp/handler.rs`'s `error_token` and
+     `reason_only` cells, `read_tool_tests.rs`'s `kind`, and `mcp/tests/transport_characterization.rs`.
+  3. `data.outcome`'s refusal tokens → `data.refusal`, with `quit.rs`', `unlock.rs`', `conflicts.rs`', and
+     `eject_test.rs`'s cells.
+  4. The tokenless refusals gain tokens, with the schema gate's, `blockingDialog`'s, and multi-rename's cells.
+  5. `cmdr mcp`'s `Unreachable` with its `unreachable.rs` cells, its title flagging the contract change.
+  6. The `with_data` assertion, with a cell that trips it.
+- **Test plan**: each commit's cells; the token cell lists no token on another key; a cell per moved reader
+  (`error_token`, `folder_stalled`); the MCP transport characterization green after commit 2.
 - **Docs**: `docs/tooling/mcp.md` (its `data.reason` for `directModeOff`, `cmdr mcp`, and `ambiguousName`, and
   `data.outcome` for `resolve_conflict`), `apps/desktop/src-tauri/src/tools/DETAILS.md` (§ An agent's path's
-  `data.reason`, § Direct mode, § Refusal tokens), `crates/cmdr-cli/CLAUDE.md` and `DETAILS.md` plus `unreachable.rs`'s
-  and `reach.rs`'s module docs, `agent/tool_gate.rs`'s `error_content` doc, and `mcp/handler.rs`'s `error_token` doc.
+  `data.reason`, § Direct mode, § Refusal tokens), `tools/actions/DETAILS.md` (every `data.outcome` refusal and
+  `data.reason` it documents: `quit`, `resolve_conflict` twice, `unlock`, `eject`'s "Both answers are typed", the pane
+  tools' `data.refusal` lines; re-grep `data.outcome`, `data.reason`, and `data.refusal` at start),
+  `crates/cmdr-cli/CLAUDE.md` and `DETAILS.md` plus `unreachable.rs`'s and `reach.rs`'s module docs, `conflicts.rs`'s
+  and `eject.rs`'s refusal doc comments, `agent/tool_gate.rs`'s `error_content` doc, and `mcp/handler.rs`'s
+  `error_token` doc.
 - **DONE**: no failure anywhere carries a token outside `data.refusal`, and the cell holds it.
 
 ### TC2a: one move door, the local engine first
