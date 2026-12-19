@@ -58,13 +58,6 @@ pub struct StartAnswers {
     pub skips_folder_merges: bool,
 }
 
-impl Default for StartAnswers {
-    /// An agent's start: skips every clash and every folder merge, promises nothing about undo.
-    fn default() -> Self {
-        Self::skipping_clashes()
-    }
-}
-
 impl StartAnswers {
     /// Answers that skip every clash and promise nothing about undo.
     #[must_use]
