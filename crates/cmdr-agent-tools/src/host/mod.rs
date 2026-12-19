@@ -14,6 +14,7 @@ use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
 mod about;
+mod content_gate;
 mod disk_access;
 mod live_search;
 mod log_reads;
@@ -22,6 +23,7 @@ mod tags;
 mod volume_facts;
 
 pub use about::{About, AboutLookup};
+pub use content_gate::{ContentGate, WriteTargetRefusal};
 pub use disk_access::{DiskAccess, DiskAccessFact};
 pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
@@ -42,6 +44,7 @@ pub struct Host {
     about: Option<Arc<dyn About>>,
     tags: Option<Arc<dyn Tags>>,
     live_search: Option<Arc<dyn LiveSearch>>,
+    content_gate: Option<Arc<dyn ContentGate>>,
 }
 
 impl Host {
@@ -60,6 +63,7 @@ impl Host {
                 about: None,
                 tags: None,
                 live_search: None,
+                content_gate: None,
             },
         }
     }
@@ -120,6 +124,12 @@ impl Host {
     /// The live search `search` runs, or `None` when this host didn't supply one.
     pub fn live_search(&self) -> Option<&Arc<dyn LiveSearch>> {
         self.live_search.as_ref()
+    }
+
+    /// The host's write-target rules, or `None` when this host supplied none: a write answers
+    /// "unavailable" rather than land somewhere nobody vouched for.
+    pub fn content_gate(&self) -> Option<&Arc<dyn ContentGate>> {
+        self.content_gate.as_ref()
     }
 }
 
@@ -182,6 +192,12 @@ impl HostBuilder {
     /// The live search the `search` tool runs.
     pub fn live_search(mut self, live_search: Arc<dyn LiveSearch>) -> Self {
         self.host.live_search = Some(live_search);
+        self
+    }
+
+    /// The host's write-target rules ([`ContentGate`]).
+    pub fn content_gate(mut self, content_gate: Arc<dyn ContentGate>) -> Self {
+        self.host.content_gate = Some(content_gate);
         self
     }
 }

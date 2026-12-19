@@ -14,7 +14,8 @@ use serde_json::json;
 
 use super::*;
 use crate::host::{Tags, TagsWritten};
-use crate::test_support::{agent_call, local_fact, write_host};
+use crate::test_support::agent_call;
+use crate::write::host_tests::{local_fact, write_host};
 
 /// What the seam was asked, and the answer it gives.
 struct Scripted {
@@ -317,4 +318,35 @@ fn every_refusal_has_a_token_and_a_sentence() {
         assert!(data["refusal"].as_str().is_some());
         assert!(!variant.message().is_empty());
     }
+}
+
+/// The schema says 200 and serde doesn't enforce it, so `run` counts before a path is placed.
+#[tokio::test(flavor = "multi_thread")]
+async fn more_than_the_most_paths_refuses_before_anything_is_placed_or_written() {
+    let tags = scripted(TagsWritten::default());
+    let (host, _engine) = host_with(Arc::clone(&tags));
+    let paths = |n: usize| -> Vec<String> { (0..n).map(|i| format!("/Users/test/{i}.txt")).collect() };
+
+    let (code, token, data) = refused(
+        tag_items(
+            &host,
+            &agent_call(),
+            &json!({ "paths": paths(MAX_PATHS + 1), "action": "clear" }),
+        )
+        .await,
+    );
+    assert_eq!(
+        (code, token.as_str(), data["field"].as_str()),
+        (-32602, "invalidParams", Some("paths"))
+    );
+    assert!(tags.asked.lock().expect("the log").is_empty());
+
+    tag_items(
+        &host,
+        &agent_call(),
+        &json!({ "paths": paths(MAX_PATHS), "action": "clear" }),
+    )
+    .await
+    .expect("exactly the most is fine");
+    assert_eq!(tags.asked.lock().expect("the log")[0].paths.len(), MAX_PATHS);
 }

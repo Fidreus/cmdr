@@ -56,3 +56,26 @@ fn the_walk_finds_a_mark_nested_in_arrays_and_options() {
         ]
     );
 }
+
+/// No mark can hide: every `x-cmdr-path` in a tool's raw schema is a field the walk found, so a path
+/// type held somewhere the walk doesn't look (a map, a shape it doesn't know) fails here.
+#[test]
+fn every_mark_in_every_request_schema_is_a_field_the_walk_found() {
+    fn check<R: JsonSchema>(tool: &str) {
+        assert_eq!(
+            marks_in(&raw_schema_of::<R>()),
+            fields_of::<R>().len(),
+            "{tool}: a path type the walk doesn't find"
+        );
+    }
+    check::<crate::write::CreateFolderRequest>("create_folder");
+    check::<crate::write::CreateFileRequest>("create_file");
+    check::<crate::write::TagItemsRequest>("tag_items");
+    #[derive(Deserialize, JsonSchema, Debug)]
+    #[allow(dead_code, reason = "a schema-only fixture")]
+    struct InAMap {
+        by_name: std::collections::BTreeMap<String, WriteTargetText>,
+    }
+    check::<InAMap>("a map of paths");
+    assert_eq!(fields_of::<InAMap>()[0].pointer, "/by_name/*");
+}

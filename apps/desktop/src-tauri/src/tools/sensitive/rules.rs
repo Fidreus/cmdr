@@ -60,16 +60,16 @@ const ANY: &str = "*";
 
 /// A run of folded path components, under any of `dirs`, that protects whatever sits at or
 /// under it.
-struct Rule {
+struct Rule<R = Protected> {
     dirs: &'static [Dir],
     parts: &'static [&'static str],
     /// The last part also matches a longer name that continues with a separator: `chrome`
     /// covers `Chrome Beta`, `google-chrome` covers `google-chrome-unstable`.
     family: bool,
-    reason: Protected,
+    reason: R,
 }
 
-const fn rule(dirs: &'static [Dir], parts: &'static [&'static str], reason: Protected) -> Rule {
+const fn rule<R>(dirs: &'static [Dir], parts: &'static [&'static str], reason: R) -> Rule<R> {
     Rule {
         dirs,
         parts,
@@ -78,7 +78,7 @@ const fn rule(dirs: &'static [Dir], parts: &'static [&'static str], reason: Prot
     }
 }
 
-const fn family(dirs: &'static [Dir], parts: &'static [&'static str], reason: Protected) -> Rule {
+const fn family<R>(dirs: &'static [Dir], parts: &'static [&'static str], reason: R) -> Rule<R> {
     Rule {
         dirs,
         parts,
@@ -378,6 +378,69 @@ const RULES: &[Rule] = &[
     family(&[WinLocal], &["packages", "thebrowsercompany.arc"], BrowserData),
 ];
 
+/// Where a program starts by itself, or a repository runs one: a write here plants code that runs
+/// later, as the person, outside Cmdr. Refused as a WRITE target for every agent (a read of these
+/// is fine, so they aren't in [`RULES`]). The rule's reason is the table's own, so it's `()`.
+/// Folded and matched like [`RULES`], so a backup of a home folder counts too.
+const AUTOSTART: &[Rule<()>] = &[
+    // macOS launchd: per-user, per-machine, and daemons (`~/Library`, `/Library`, any depth).
+    rule(&[Anywhere], &["library", "launchagents"], ()),
+    rule(&[Anywhere], &["library", "launchdaemons"], ()),
+    // macOS Login Items (the old plist, and the background-task database).
+    rule(
+        &[Anywhere],
+        &["library", "preferences", "com.apple.loginitems.plist"],
+        (),
+    ),
+    rule(
+        &[Anywhere],
+        &[
+            "library",
+            "application support",
+            "com.apple.backgroundtaskmanagementagent",
+        ],
+        (),
+    ),
+    // Linux desktop autostart and systemd user units (`$XDG_CONFIG_HOME` too).
+    rule(&[XdgConfig], &["autostart"], ()),
+    rule(&[XdgConfig], &["systemd", "user"], ()),
+    // The shells' startup files, which run on every new terminal.
+    rule(&[Home], &[".zshrc"], ()),
+    rule(&[Home], &[".zshenv"], ()),
+    rule(&[Home], &[".zprofile"], ()),
+    rule(&[Home], &[".zlogin"], ()),
+    rule(&[Home], &[".bashrc"], ()),
+    rule(&[Home], &[".bash_profile"], ()),
+    rule(&[Home], &[".bash_login"], ()),
+    rule(&[Home], &[".profile"], ()),
+    rule(&[XdgConfig], &["fish", "config.fish"], ()),
+    // Windows Startup folders: the person's, and everyone's.
+    rule(
+        &[WinRoaming],
+        &["microsoft", "windows", "start menu", "programs", "startup"],
+        (),
+    ),
+    rule(
+        &[Anywhere],
+        &[
+            "programdata",
+            "microsoft",
+            "windows",
+            "start menu",
+            "programs",
+            "startup",
+        ],
+        (),
+    ),
+    // A repository's hooks run on the person's own git commands.
+    rule(&[Anywhere], &[".git", "hooks"], ()),
+];
+
+/// Whether a path of these folded components is an autostart place ([`AUTOSTART`]).
+pub(super) fn autostart(parts: &[String], moved: &[Moved]) -> bool {
+    AUTOSTART.iter().any(|rule| rule.covers(parts, moved))
+}
+
 /// Folded, matched against the last component only: a `.env` FOLDER is a Python venv.
 const CREDENTIAL_FILE_NAMES: &[&str] = &[
     ".netrc",
@@ -399,7 +462,7 @@ const FAMILY_SEPARATORS: [char; 4] = [' ', '-', '.', '_'];
 /// A per-user dir the host keeps somewhere else, as folded components.
 pub(super) type Moved = (Dir, Vec<String>);
 
-impl Rule {
+impl<R> Rule<R> {
     fn last_matches(&self, name: &str, part: &str) -> bool {
         match name.strip_prefix(part) {
             Some("") => true,

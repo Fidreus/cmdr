@@ -10,6 +10,8 @@
 //! Every write passes the call's initiator.
 
 mod create;
+#[cfg(test)]
+mod host_tests;
 mod intent;
 mod place;
 mod tag;

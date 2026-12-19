@@ -43,9 +43,9 @@ pub use budget::{
 };
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 pub use host::{
-    About, AboutLookup, DiskAccess, DiskAccessFact, Host, HostBuilder, LiveSearch, LiveSearchError, OperationLogReads,
-    SettledEnding, SettledOp, SettledOps, TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten,
-    VolumeFactsSource,
+    About, AboutLookup, ContentGate, DiskAccess, DiskAccessFact, Host, HostBuilder, LiveSearch, LiveSearchError,
+    OperationLogReads, SettledEnding, SettledOp, SettledOps, TagAction, TagChange, TagColor, TagSkip, TagSkipReason,
+    Tags, TagsWritten, VolumeFactsSource, WriteTargetRefusal,
 };
 pub use index_status::{freshness_token, status_token};
 pub use json::refusal_tokens;

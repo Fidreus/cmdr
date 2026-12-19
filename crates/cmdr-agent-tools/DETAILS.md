@@ -200,6 +200,18 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
   strips; `path_fields(tool)` walks the raw schema (arrays as `*`, options and branches included) and the app's path
   door answers its `fields(tool)` from it for these tools.
 
+- **A create asks the host's write-target rules first** (`ContentGate::write_target`, the real place: the parent joined
+  with the name, in a dry run too): credentials, browser and message stores, Cmdr's own data (a folder named `MEMORY.md`
+  would jam the agent's memory), and the autostart places (launch agents and daemons, Login Items,
+  `~/.config/autostart`, systemd user units, the shells' startup files, Startup folders, `.git/hooks`: an entry there
+  runs later, as the person). Refusals `writeProtected` with `kind`, or `writeTargetUnchecked` when nothing proved where
+  the place is; a host with no gate answers "unavailable". The app's rules:
+  `apps/desktop/src-tauri/src/tools/sensitive.rs` `write_target_gate` (`AUTOSTART` in `sensitive/rules.rs`), also asked
+  by the pane `mkdir` / `mkfile` with a name. `tag_items` needs no gate: it only writes tag attributes, and the path
+  door keeps it on its volume.
+- **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
+  answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
+
 ## The card read (`about_item`)
 
 `read/about.rs`. The tool shapes what the host's card lookup found; the gathering is the app's (`About` seam,
@@ -309,6 +321,8 @@ M7): 46 root promises, five public modules, 43 items in them. Item by item:
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 - **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
   `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
+- **The `ContentGate` seam (2, M7)**: the trait and its `WriteTargetRefusal` fact. M8b1 adds the transfer checks beside
+  `write_target`.
 - **The path door's list (3, M7)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
   path fields itself, and a list kept beside the tool would be the second definition the types replace.
 - **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which

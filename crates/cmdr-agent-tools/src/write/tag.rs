@@ -216,6 +216,14 @@ impl Tool for TagItemsTool {
     type Refusal = TagRefusal;
 
     async fn run(host: &Host, call: &CallCtx, request: TagItemsRequest) -> Result<TagAnswer, Failure<TagRefusal>> {
+        // The schema says 1 to 200, and serde doesn't enforce it: count here, before a path is
+        // placed or a file touched.
+        if request.paths.is_empty() || request.paths.len() > MAX_PATHS {
+            return Err(Failure::InvalidParam {
+                field: "paths",
+                takes: Some("1 to 200 paths"),
+            });
+        }
         let action = request.action.seam();
         let colors: Vec<TagColor> = request
             .colors

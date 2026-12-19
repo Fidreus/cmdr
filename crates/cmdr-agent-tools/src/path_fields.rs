@@ -79,6 +79,16 @@ pub(crate) fn fields_of<R: JsonSchema>() -> Vec<PathField> {
     out
 }
 
+/// Every path mark in a raw schema, wherever it sits: what [`collect`] must find all of.
+#[cfg(test)]
+pub(crate) fn marks_in(node: &Value) -> usize {
+    match node {
+        Value::Object(object) => usize::from(object.contains_key(MARK)) + object.values().map(marks_in).sum::<usize>(),
+        Value::Array(items) => items.iter().map(marks_in).sum(),
+        _ => 0,
+    }
+}
+
 fn collect(node: &Value, pointer: String, out: &mut Vec<PathField>) {
     let Some(object) = node.as_object() else { return };
     if let Some(usage) = object.get(MARK).and_then(Value::as_str).and_then(PathUse::from_mark) {
@@ -92,6 +102,11 @@ fn collect(node: &Value, pointer: String, out: &mut Vec<PathField>) {
     }
     if let Some(items) = object.get("items") {
         collect(items, format!("{pointer}/*"), out);
+    }
+    // A map's values (`additionalProperties`) name no key the door could declare, so they read as
+    // `*` like an array's items: a path type held in a map still crosses the door.
+    if let Some(values @ Value::Object(_)) = object.get("additionalProperties") {
+        collect(values, format!("{pointer}/*"), out);
     }
     for key in ["anyOf", "oneOf", "allOf"] {
         if let Some(Value::Array(branches)) = object.get(key) {

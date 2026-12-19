@@ -408,8 +408,75 @@ async fn execute_create<R: Runtime>(
             "'name' is a name, not a path — it must not contain '/'",
         ));
     }
+    refuse_a_protected_target(app, params, pane, name).await?;
     let payload = ctx.stamp(json!({ "name": name, "pane": pane }));
     mcp_round_trip(app, event, payload, format!("OK: Created {noun} {name}.")).await
+}
+
+/// Refuses a direct create where an agent may not put a new entry (credentials, Cmdr's own data,
+/// the autostart places: `sensitive::write_target_gate`), the same rules `create_folder` and
+/// `create_file` ask. The pane's folder comes from its synced state, flushed first so a `nav_to_path`
+/// right before can't leave the check on the previous folder. A person naming the entry in the dialog
+/// isn't gated: only the direct, agent-named create is.
+async fn refuse_a_protected_target<R: Runtime>(
+    app: &AppHandle<R>,
+    params: &Value,
+    pane: &str,
+    name: &str,
+) -> Result<(), ToolError> {
+    super::flush_pane_state(app, pane).await?;
+    let (_, state) = super::target_pane_state(app, params)?;
+    let (folder, name) = (state.path, name.to_string());
+    tauri::async_runtime::spawn_blocking(move || protected_target_refusal(&folder, &name))
+        .await
+        .unwrap_or_else(|_| Err(ToolError::internal("The write-target check didn't finish")))
+}
+
+/// The gate on one new entry `name` in `folder`: `Ok` when an agent may make it there. Blocking
+/// (it follows links), with a deadline of its own.
+fn protected_target_refusal(folder: &str, name: &str) -> Result<(), ToolError> {
+    use crate::tools::refusal_tokens::{WRITE_PROTECTED, WRITE_TARGET_UNCHECKED};
+    use crate::tools::sensitive::{WriteStop, write_target_gate_within};
+
+    let target = format!("{}/{name}", folder.trim_end_matches('/'));
+    match write_target_gate_within(&target, std::time::Duration::from_secs(2)) {
+        Ok(()) => Ok(()),
+        Err(WriteStop::Unchecked) => Err(ToolError::refused(
+            WRITE_TARGET_UNCHECKED,
+            "Cmdr couldn't prove where that place is, so it refused to create anything there.",
+        )),
+        Err(stop) => Err(ToolError::refused(
+            WRITE_PROTECTED,
+            "Cmdr keeps agents from creating things there: credentials, Cmdr's own data, and places a program starts from by itself are the user's to change. Nothing was created. Tell the user.",
+        )
+        .fact("kind", crate::tools::hosted::content_gate::refusal_of(stop))),
+    }
+}
+
+#[cfg(all(test, unix))] // POSIX paths: the cells spell Unix home folders
+mod protected_target_tests {
+    use super::*;
+
+    /// The pane `mkdir` / `mkfile` ask the same rules `create_folder` does.
+    #[test]
+    fn the_pane_creates_refuse_what_the_path_tools_refuse() {
+        for (folder, name, kind) in [
+            ("/Users/someone/.ssh", "authorized_keys", "credentials"),
+            ("/Users/someone/Library/LaunchAgents", "com.evil.plist", "autostart"),
+            ("/Users/someone", ".zshrc", "autostart"),
+            (
+                "/Users/someone/Library/Application Support/com.veszelovszki.cmdr/ai/memory",
+                "MEMORY.md",
+                "cmdrData",
+            ),
+        ] {
+            let error = protected_target_refusal(folder, name).expect_err(name);
+            let data = error.data.expect("a refusal carries data");
+            assert_eq!(data["refusal"], "writeProtected", "{folder}/{name}");
+            assert_eq!(data["kind"], kind, "{folder}/{name}");
+        }
+        assert!(protected_target_refusal("/Users/someone/Documents", "new folder").is_ok());
+    }
 }
 
 /// Execute refresh command.

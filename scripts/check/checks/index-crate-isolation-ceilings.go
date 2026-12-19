@@ -673,6 +673,10 @@ var surfaceGuardedCrates = []struct {
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
 		//
+		// M7 (#1993) added one more root promise, `CreateOutcome`: a managed create's typed answer
+		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
+		// string which it got.
+		//
 		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
 		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
 		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
@@ -763,7 +767,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   114,
+			RootPromises:   115,
 			HandleMethods:  64,
 			PublicModules:  1,
 			SubsystemItems: 26,
@@ -1143,10 +1147,11 @@ var surfaceGuardedCrates = []struct {
 		// (its trait plus the six types it speaks: `TagChange`, `TagAction`, `TagColor`,
 		// `TagsWritten`, `TagSkip`, `TagSkipReason`), and `path_fields` with its `PathField` and
 		// `PathUse`: the path door's list for the crate's own tools, read off the request types.
+		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
 		// Measured 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   46,
+			RootPromises:   48,
 			PublicModules:  5,
 			SubsystemItems: 43,
 		},

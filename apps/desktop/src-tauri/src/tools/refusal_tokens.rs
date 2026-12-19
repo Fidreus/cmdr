@@ -363,6 +363,12 @@ pub(crate) const STORAGE_FULL: RefusalToken = RefusalToken("storageFull");
 /// `volumeUnreachable` (from `create_folder` and `create_file`): The volume went away or didn't answer (a share that dropped, a phone unplugged).
 pub(crate) const VOLUME_UNREACHABLE: RefusalToken = RefusalToken("volumeUnreachable");
 
+/// `writeProtected` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): The place takes no new entry from an agent: credentials, a browser profile, a message store, Cmdr's own data, or an autostart place (a launch agent, a shell's startup file, a repository's hooks); `kind` names which.
+pub(crate) const WRITE_PROTECTED: RefusalToken = RefusalToken("writeProtected");
+
+/// `writeTargetUnchecked` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): Nothing proved where the place is (a hung mount, no native spelling), so the write failed closed.
+pub(crate) const WRITE_TARGET_UNCHECKED: RefusalToken = RefusalToken("writeTargetUnchecked");
+
 /// Every token, sorted by spelling.
 pub(crate) const ALL: &[RefusalToken] = &[
     AI_OFF,
@@ -469,6 +475,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     VOLUME_UNAVAILABLE,
     VOLUME_UNREACHABLE,
     WINDOW_SILENT,
+    WRITE_PROTECTED,
+    WRITE_TARGET_UNCHECKED,
 ];
 
 #[cfg(test)]

@@ -83,17 +83,16 @@ async fn write(change: TagChange) -> TagsWritten {
                 stopped_at: None,
             }
         }
-        Err(error) => TagsWritten {
+        // The colors above are the seven real ones (`each_color_is_the_finder_index_its_name_has`),
+        // so a color the store refuses can't happen; if it ever did, nothing was written, and the
+        // answer says so (`tagged: 0`), never that a file refused.
+        Err(TagWriteError::NotAColor(_)) => TagsWritten::default(),
+        Err(TagWriteError::Refused { path, .. }) => TagsWritten {
             changed,
             unchanged: 0,
             skipped: Vec::new(),
             operation_id,
-            stopped_at: Some(match error {
-                TagWriteError::Refused { path, .. } => path,
-                // The colors above are the seven real ones, so this can't happen: say where the
-                // change started, never nothing.
-                TagWriteError::NotAColor(_) => change.paths.first().cloned().unwrap_or_default(),
-            }),
+            stopped_at: Some(path),
         },
     }
 }

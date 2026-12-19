@@ -776,6 +776,10 @@ tool-result JSON the model reads.
   the pane `mkdir` / `mkfile` keep their hand name checks** (`actions/file_ops.rs::execute_create`, and
   `dialog_confirm.rs::commit_name`): those guard a window flow whose failure words come back through the frontend as free
   text, so dropping them would change a shipped tool's wording with no golden to pin it. The new tools have none.
+  **A direct create asks the write-target gate** (`sensitive::write_target_gate`: the read rules' credentials and Cmdr's
+  data, plus the autostart places, links followed), through the crate's `ContentGate` seam (`hosted/content_gate.rs`) for
+  the new tools and `actions/file_ops.rs::protected_target_refusal` for the pane `mkdir` / `mkfile` with a name (after a
+  `flush_pane_state`); refusals `writeProtected` (`kind`) and `writeTargetUnchecked`. A person naming the entry in the dialog isn't gated.
 - **`search_photos`** (`tools/actions/photos.rs`) — photo search by description (CLIP),
   in-image text (OCR), or Vision tag. Shapes the `media_index` read API into a TEXT-ONLY DTO (path + volume + typed
   `matchKind` + optional score + optional OCR snippet / no image bytes), reuses `media_index`'s own `volume_state` for

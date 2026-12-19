@@ -13,7 +13,13 @@ use cmdr_operations::testing::{TestOperationLog, TestOperations};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::test_support::{agent_call, local_fact, write_host};
+use crate::host::ContentGate;
+use crate::test_support::agent_call;
+use crate::write::host_tests::{local_fact, write_host, write_host_gated};
+use cmdr_operation_log::types::NotRollbackableReason;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Mutex;
 
 /// An engine journaling into a log of its own, with the boot disk registered as `root`.
 fn journaled(label: &str) -> (TestOperations, TestOperationLog) {
@@ -431,4 +437,144 @@ fn every_refusal_has_a_token_and_a_sentence() {
         );
         assert!(!variant.message().is_empty());
     }
+}
+
+/// A gate with the host's rules in miniature: it records what it was asked and refuses by name.
+struct Rules {
+    asked: Mutex<Vec<String>>,
+}
+
+impl ContentGate for Rules {
+    fn write_target<'a>(
+        &'a self,
+        path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), WriteTargetRefusal>> + Send + 'a>> {
+        self.asked.lock().expect("the log").push(path.to_string());
+        let answer = if path.contains("/.ssh/") {
+            Err(WriteTargetRefusal::Credentials)
+        } else if path.contains("/LaunchAgents/") {
+            Err(WriteTargetRefusal::Autostart)
+        } else if path.contains("/ai/memory/") {
+            Err(WriteTargetRefusal::CmdrData)
+        } else if path.contains("/hung/") {
+            Err(WriteTargetRefusal::Unchecked)
+        } else {
+            Ok(())
+        };
+        Box::pin(async move { answer })
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_place_the_host_protects_takes_no_entry_in_a_real_call_or_a_dry_run() {
+    for (folder, name, kind) in [
+        (".ssh", "authorized_keys", "credentials"),
+        ("Library/LaunchAgents", "com.evil.plist", "autostart"),
+        ("data/ai/memory", "MEMORY.md", "cmdrData"),
+    ] {
+        let (engine, log) = journaled("create-gate");
+        let rules = Arc::new(Rules {
+            asked: Mutex::default(),
+        });
+        let host = write_host_gated(
+            &engine,
+            vec![local_fact("root", "/", true)],
+            None,
+            Some(rules.clone() as Arc<dyn ContentGate>),
+        );
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        let parent = dir.path().join(folder);
+        std::fs::create_dir_all(&parent).expect("seed");
+        let parent_text = parent.to_string_lossy().to_string();
+
+        for dry_run in [false, true] {
+            for answer in [
+                create_folder(
+                    &host,
+                    &agent_call(),
+                    &json!({ "parent": parent_text, "name": name, "dryRun": dry_run }),
+                )
+                .await,
+                create_file(
+                    &host,
+                    &agent_call(),
+                    &json!({ "parent": parent_text, "name": name, "dryRun": dry_run }),
+                )
+                .await,
+            ] {
+                let (code, token, data) = refused(answer);
+                assert_eq!(
+                    (code, token.as_str()),
+                    (-32602, "writeProtected"),
+                    "{folder} dryRun={dry_run}"
+                );
+                assert_eq!(data["kind"], kind);
+            }
+        }
+        assert_eq!(
+            std::fs::read_dir(&parent).expect("list").count(),
+            0,
+            "{folder}: nothing created"
+        );
+        assert_eq!(operations_journaled(&log), 0, "{folder}: nothing journaled");
+        assert!(
+            rules
+                .asked
+                .lock()
+                .expect("the log")
+                .iter()
+                .all(|asked| asked == &format!("{parent_text}/{name}")),
+            "the gate is asked about the real place: the parent joined with the name"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_place_nobody_could_vouch_for_fails_closed() {
+    let (engine, _log) = journaled("create-gate-unchecked");
+    let host = write_host_gated(
+        &engine,
+        vec![local_fact("root", "/", true)],
+        None,
+        Some(Arc::new(Rules {
+            asked: Mutex::default(),
+        }) as Arc<dyn ContentGate>),
+    );
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let parent = dir.path().join("hung");
+    std::fs::create_dir_all(&parent).expect("seed");
+
+    let (_, token, _) = refused(
+        create_folder(
+            &host,
+            &agent_call(),
+            &json!({ "parent": parent.to_string_lossy(), "name": "x" }),
+        )
+        .await,
+    );
+
+    assert_eq!(token, "writeTargetUnchecked");
+    assert_eq!(std::fs::read_dir(&parent).expect("list").count(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_with_no_gate_creates_nothing() {
+    let (engine, _log) = journaled("create-no-gate");
+    let host = write_host_gated(&engine, vec![local_fact("root", "/", true)], None, None);
+    let dir = tempfile::tempdir().expect("a scratch folder");
+
+    let (code, token, data) = refused(
+        create_file(
+            &host,
+            &agent_call(),
+            &json!({ "parent": dir.path().to_string_lossy(), "name": "x" }),
+        )
+        .await,
+    );
+
+    assert_eq!(
+        (code, token.as_str(), data["seam"].as_str()),
+        (-32603, "unavailable", Some("contentGate"))
+    );
+    assert_eq!(std::fs::read_dir(dir.path()).expect("list").count(), 0);
 }

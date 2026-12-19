@@ -12,8 +12,7 @@
 
 use cmdr_fs::validation::ValidationError;
 use cmdr_fs::volume::VolumeError;
-use cmdr_operation_log::types::NotRollbackableReason;
-use cmdr_operations::{MutationError, Operations, PlannedWrite, Reversibility};
+use cmdr_operations::{CreateOutcome, MutationError, Operations, PlannedWrite, Reversibility};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,7 +20,7 @@ use serde_json::Value;
 use super::intent::{ReversibilityView, plan};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use crate::ctx::{CallCtx, ToolAnswer, WriteIntent};
-use crate::host::Host;
+use crate::host::{Host, WriteTargetRefusal};
 use crate::json::{self, wire};
 use crate::path_fields::WriteTargetText;
 use crate::place::{Location, LocationInput};
@@ -102,6 +101,13 @@ pub(crate) enum CreateRefusal {
     /// The place is read-only: a read-only volume, a repository's `.git` view, an archive that
     /// can't be edited (only zip can).
     ReadOnly { path: String },
+    /// The place takes no new entry from an agent: credentials, Cmdr's own data (a folder named
+    /// `MEMORY.md` would jam the agent's memory), or an autostart place (a launch agent, a shell's
+    /// startup file, a repository's hooks), where an entry runs later. `kind` names which.
+    WriteProtected { kind: WriteTargetRefusal },
+    /// Nothing proves where the place is (a hung mount, a path with no native spelling), so the
+    /// write fails closed.
+    WriteTargetUnchecked,
     /// The volume is full.
     StorageFull,
     /// The volume went away or didn't answer: a share that dropped, a phone unplugged.
@@ -124,6 +130,8 @@ impl WireRefusal for CreateRefusal {
             Self::FileLocked { path } => format!("{path} is locked, so nothing can be added to it."),
             Self::SipProtected { path } => format!("macOS protects {path}, so nothing can be added to it."),
             Self::ReadOnly { path } => format!("{path} is read-only. Nothing was created."),
+            Self::WriteProtected { .. } => "Cmdr keeps agents from creating things there: credentials, Cmdr's own data, and places a program starts from by itself are the user's to change. Nothing was created; `kind` says which. Tell the user.".into(),
+            Self::WriteTargetUnchecked => "Cmdr couldn't prove where that place is, so it refused to create anything there. Check that the volume answers, then retry.".into(),
             Self::StorageFull => "The volume is full. Nothing was created.".into(),
             Self::VolumeUnreachable { volume_id } => format!(
                 "The volume {volume_id} isn't answering. Nothing was created; check list_volumes, or tell the user it needs connecting."
@@ -143,6 +151,10 @@ impl WireRefusal for CreateRefusal {
             Self::FileLocked { path: String::new() },
             Self::SipProtected { path: String::new() },
             Self::ReadOnly { path: String::new() },
+            Self::WriteProtected {
+                kind: WriteTargetRefusal::Autostart,
+            },
+            Self::WriteTargetUnchecked,
             Self::StorageFull,
             Self::VolumeUnreachable {
                 volume_id: String::new(),
@@ -280,6 +292,16 @@ async fn create(
     let parent_place = placed.location;
     let parent_app = app_path(&parent_place.path, "parent")?;
 
+    // The real place, parent joined with the name, in a dry run too: a dry run that said "fine"
+    // for a place the real call refuses would mislead. A host with no gate can't vouch for any
+    // place, so nothing is created.
+    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
+    let target = format!("{}/{}", parent_place.path.trim_end_matches('/'), name);
+    gate.write_target(&target).await.map_err(|refused| match refused {
+        WriteTargetRefusal::Unchecked => Failure::Tool(CreateRefusal::WriteTargetUnchecked),
+        kind => Failure::Tool(CreateRefusal::WriteProtected { kind }),
+    })?;
+
     let intent = plan(
         engine,
         kind.planned(),
@@ -309,29 +331,24 @@ async fn create(
     )
     .await
     .map_err(|error| refusal(error, &parent_place))?;
-    Ok(
-        // The engine answers a path for an instant create and the edit's own operation id for a
-        // zip one; the plan said up front which this is.
-        if intent.reversibility == Reversibility::Not(NotRollbackableReason::ZipEditUnsupported) {
-            CreateAnswer::Started {
-                kind,
-                parent: parent_place,
-                name,
-                operation_id: made,
-                reversibility: intent.reversibility,
-            }
-        } else {
-            CreateAnswer::Created {
-                kind,
-                location: Location {
-                    volume_id: parent_place.volume_id,
-                    path: made,
-                },
-                operation_id: operation_id.as_str().to_string(),
-                reversibility: intent.reversibility,
-            }
+    Ok(match made {
+        CreateOutcome::Created(path) => CreateAnswer::Created {
+            kind,
+            location: Location {
+                volume_id: parent_place.volume_id,
+                path,
+            },
+            operation_id: operation_id.as_str().to_string(),
+            reversibility: intent.reversibility,
         },
-    )
+        CreateOutcome::ArchiveEditStarted(edit_operation_id) => CreateAnswer::Started {
+            kind,
+            parent: parent_place,
+            name,
+            operation_id: edit_operation_id,
+            reversibility: intent.reversibility,
+        },
+    })
 }
 
 /// The engine's managed create for `kind`, credited to the call's initiator.
@@ -343,7 +360,7 @@ async fn run_engine(
     parent: cmdr_fs::app_path::AppPathBuf,
     name: String,
     call: &CallCtx,
-) -> Result<String, MutationError> {
+) -> Result<CreateOutcome, MutationError> {
     match kind {
         NewEntry::Folder => {
             engine
