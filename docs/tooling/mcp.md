@@ -33,7 +33,7 @@ How users' agents connect, and the one door a release build has. The agent's who
 
 `cmdr` is `Cmdr.app/Contents/Helpers/cmdr`, put on PATH by the Homebrew cask or the app menu's "Install “cmdr” command";
 a GUI agent whose PATH lacks it takes the full path. It forwards stdio to `<data_dir>/agent-socket/cmdr.sock` (a named
-pipe on Windows), starts Cmdr with no window when nothing listens, and answers with a typed `data.reason` when it can't
+pipe on Windows), starts Cmdr with no window when nothing listens, and answers with a typed `data.refusal` when it can't
 (`crates/cmdr-cli/DETAILS.md`). A socket caller always gets the off-direct-mode rule, in every build. To try it against
 a dev build: `cargo build -p cmdr-cli`, then point it at the instance with
 `CMDR_DATA_DIR=<data_dir> target/debug/cmdr-cli mcp` (outside a bundle it can't start Cmdr, so start the app first).

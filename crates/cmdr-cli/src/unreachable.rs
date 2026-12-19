@@ -1,5 +1,5 @@
 //! When `cmdr mcp` can't reach Cmdr, it still speaks MCP: each request gets a JSON-RPC error
-//! with the same shape a tool refusal has, a sentence plus a typed `data.reason` to branch on, so
+//! with the same shape a tool refusal has, a sentence plus a typed `data.refusal` to branch on, so
 //! the agent can tell its person what to do. An exit with only a stderr line reads as "the server
 //! crashed" in most clients.
 
@@ -41,7 +41,7 @@ fn answer_for(why: Unreachable, line: &str) -> Option<Value> {
         "error": {
             "code": INTERNAL_ERROR,
             "message": why.message(),
-            "data": { "reason": why.token() },
+            "data": { "refusal": why.token() },
         },
     }))
 }
@@ -73,7 +73,7 @@ mod tests {
         assert_eq!(answers[0]["id"], json!(1));
         assert_eq!(answers[1]["id"], json!("two"));
         assert_eq!(answers[0]["error"]["code"], json!(INTERNAL_ERROR));
-        assert_eq!(answers[0]["error"]["data"], json!({"reason": "notAcceptingAgents"}));
+        assert_eq!(answers[0]["error"]["data"], json!({"refusal": "notAcceptingAgents"}));
     }
 
     #[test]

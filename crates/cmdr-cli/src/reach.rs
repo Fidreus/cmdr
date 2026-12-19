@@ -1,6 +1,6 @@
 //! Reach the running Cmdr's agent socket, starting Cmdr with no window when nobody's running it.
 //! Every way this can end short of a connection is a typed [`Unreachable`], which `cmdr mcp`
-//! hands the agent as `data.reason` (`unreachable.rs`).
+//! hands the agent as `data.refusal` (`unreachable.rs`).
 
 use std::time::{Duration, Instant};
 
@@ -37,7 +37,7 @@ pub(crate) enum Unreachable {
 }
 
 impl Unreachable {
-    /// The token in the JSON-RPC error's `data.reason`.
+    /// The token in the JSON-RPC error's `data.refusal`.
     pub(crate) fn token(self) -> &'static str {
         match self {
             Unreachable::NoDataDir => "noDataDir",

@@ -24,6 +24,7 @@ to agree with it. `cmdr mcp` forwards MCP between an agent's stdio and the runni
 - **No `print!`**: stdout is the MCP stream, written through `io::Write`; human words go to stderr.
 - **The launch hook is background mode's** (getcmdr/cmdr#1991): this crate defines `BACKGROUND_ARG`; acting on it is the
   app's job (`apps/desktop/src-tauri/src/background/launch.rs`).
-- **Typed answers only**: every way `cmdr mcp` fails to reach Cmdr is an `Unreachable` token in `data.reason`.
+- **Typed answers only**: every way `cmdr mcp` fails to reach Cmdr is an `Unreachable` token in `data.refusal`, the key
+  every Cmdr refusal uses.
 
 Architecture, the delegation decision, the launch flow, and what's unverified: `DETAILS.md`.

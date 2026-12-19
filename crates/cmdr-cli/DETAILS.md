@@ -37,7 +37,7 @@ can't name it differently.
 Off macOS there's no bundle with this binary in it yet, so step 4 answers `CantStartHere` (`cmdrNotRunning`).
 
 **Decision: an in-band typed error, not an exit.** When Cmdr can't be reached, `cmdr mcp` stays up and answers each
-request with JSON-RPC `-32603`, a sentence, and `data.reason` (`noDataDir`, `addressTooLong`, `cmdrNotFound`,
+request with JSON-RPC `-32603`, a sentence, and `data.refusal` (`noDataDir`, `addressTooLong`, `cmdrNotFound`,
 `cmdrDidNotStart`, `notAcceptingAgents`, `cmdrNotRunning`, `couldNotConnect`), the same shape a tool refusal has. Most
 clients show a bare exit as "the server crashed"; an answer to `initialize` reaches the agent and its person.
 
