@@ -6,7 +6,7 @@
 //! - **A source** (`write_source`): the read rules, links followed, the item's own name included.
 //! - **A place's identity** (`place_identity`): its real path and node, so a destination swapped
 //!   for a link while a person was deciding reads as a different place.
-//! - **A folder's protected contents** (`leaves_out`, where an entry sits; `lands_in`, where it
+//! - **A folder's protected contents** (`sits_in`, where an entry sits; `lands_in`, where it
 //!   would land, by the target rules): the engine's leave-out hook, by name, once per folder and
 //!   file the walk meets ([`protected_entries`] installs it on the engine).
 
@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use cmdr_agent_tools::{ContentGate, PlaceIdentity, WriteTargetRefusal};
 use cmdr_fs::app_path::AppPath;
-use cmdr_operations::host::ProtectedEntries;
+use cmdr_operations::host::{Grounds, ProtectedEntries};
 
 use crate::tools::sensitive::{self, Holds, Physical, Protected, WriteStop};
 
@@ -85,24 +85,27 @@ impl ContentGate for AppContentGate {
     fn holds_under<'a>(
         &'a self,
         path: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>> + Send + 'a>> {
         let path = path.to_string();
         Box::pin(async move {
             let holds = blocking(move || sensitive::holds_within(&path, GATE_BUDGET)).await?;
-            Ok(holds.map(|held| match held {
-                Holds::CmdrData => WriteTargetRefusal::CmdrData,
-                Holds::Autostart => WriteTargetRefusal::Autostart,
-                Holds::Protected(reason) => refusal_of(WriteStop::Protected(reason)),
-            }))
+            Ok(holds
+                .into_iter()
+                .map(|held| match held {
+                    Holds::CmdrData => WriteTargetRefusal::CmdrData,
+                    Holds::Autostart => WriteTargetRefusal::Autostart,
+                    Holds::Protected(reason) => refusal_of(WriteStop::Protected(reason)),
+                })
+                .collect())
         })
     }
 
-    fn leaves_out(&self, path: &AppPath, is_directory: bool) -> bool {
-        sensitive::leaves_out(&path.wire(), is_directory)
+    fn sits_in(&self, path: &AppPath, is_directory: bool) -> Grounds {
+        sensitive::sits_in(&path.wire(), is_directory)
     }
 
-    fn lands_in(&self, path: &AppPath, is_directory: bool) -> bool {
-        sensitive::lands_protected(&path.wire(), is_directory)
+    fn lands_in(&self, path: &AppPath, is_directory: bool) -> Grounds {
+        sensitive::lands_in(&path.wire(), is_directory)
     }
 }
 

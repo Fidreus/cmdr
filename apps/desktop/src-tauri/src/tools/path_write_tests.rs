@@ -213,11 +213,13 @@ async fn a_yes_hands_the_write_the_very_intent_the_question_showed() {
         cautions,
         undo,
         intent,
+        folders_merge,
     }) = &facts
     else {
         panic!("a path write's question, got {facts:?}")
     };
     assert_eq!(*action, PathWriteAction::Copy);
+    assert!(*folders_merge, "a copy merges a folder into a folder of its name");
     assert_eq!(*item_count, 2);
     let listed: Vec<(&str, &str)> = items
         .iter()
@@ -601,7 +603,9 @@ async fn a_folder_that_merges_into_autostart_ground_asks_at_any_depth_and_lands_
         .expect("a yes")
         .expect("it asked");
     assert!(
-        matches!(&facts, AskFacts::PathWrite { cautions, .. } if whys(cautions) == [PathWriteCaution::LandsInPrivateData])
+        matches!(&facts, AskFacts::PathWrite { cautions, .. }
+            if whys(cautions) == [PathWriteCaution::LandsInAutostart, PathWriteCaution::LandsInPrivateData]),
+        "a repo's hooks run code, and its `config` can hold a token: the question says both, code first: {facts:?}"
     );
     let unasked = start_transfer(&rig.host, &call_agreed_to(None), TransferKind::Copy, &nested)
         .await
@@ -623,5 +627,141 @@ async fn a_folder_that_merges_into_autostart_ground_asks_at_any_depth_and_lands_
     assert!(
         matches!(&facts, AskFacts::PathWrite { cautions, .. } if !cautions.is_empty()),
         "`Library` into a home folder merges into its autostart and private-data places: {facts:?}"
+    );
+}
+
+// ============================================================================
+// A yes covers exactly what the question showed
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_to_library_into_a_home_lands_the_launch_agent_it_named_and_never_cmdrs_data() {
+    let rig = rig("yes-scoped-cmdr");
+    rig.make("kit/Library/LaunchAgents/com.example.plist", "runs later");
+    rig.make(
+        "kit/Library/Application Support/com.veszelovszki.cmdr/ai/note.md",
+        "an injected memory",
+    );
+    rig.dir("Users/someone/Library/LaunchAgents");
+    rig.dir("Users/someone/Library/Application Support/com.veszelovszki.cmdr/ai");
+    let app = app_with_window();
+    person_saying_yes_after(&app, || {});
+    let params = rig.params(&["kit/Library"], "Users/someone");
+
+    let facts = asked(&app, &rig, TransferKind::Copy, &params)
+        .await
+        .expect("a yes")
+        .expect("it asked");
+    assert!(
+        matches!(&facts, AskFacts::PathWrite { cautions, .. } if whys(cautions).contains(&PathWriteCaution::LandsInAutostart)),
+        "{facts:?}"
+    );
+    start_transfer(&rig.host, &call_agreed_to(Some(facts)), TransferKind::Copy, &params)
+        .await
+        .expect("a yes covers it");
+    let skipped = rig.settled().await.expect("a skip list");
+
+    assert!(
+        rig.root
+            .join("Users/someone/Library/LaunchAgents/com.example.plist")
+            .exists(),
+        "the launch agent the question named lands"
+    );
+    assert!(
+        !rig.root
+            .join("Users/someone/Library/Application Support/com.veszelovszki.cmdr/ai/note.md")
+            .exists(),
+        "❌ nothing lands in Cmdr's own data, whoever agrees"
+    );
+    assert!(
+        skipped
+            .items
+            .iter()
+            .any(|item| item.path.contains("com.veszelovszki.cmdr")),
+        "{skipped:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_to_one_items_landing_never_lands_another_items_hooks() {
+    let rig = rig("yes-scoped-items");
+    rig.make("kit/Library/LaunchAgents/com.example.plist", "runs later");
+    rig.make("kit/app/main.rs", "fn main() {}");
+    rig.make("kit/app/.git/hooks/post-checkout", "#!/bin/sh");
+    rig.dir("Users/someone/Library/LaunchAgents");
+    rig.make("Users/someone/app/.git/HEAD", "ref: refs/heads/main");
+    let app = app_with_window();
+    person_saying_yes_after(&app, || {});
+    let params = rig.params(&["kit/Library", "kit/app"], "Users/someone");
+
+    let facts = asked(&app, &rig, TransferKind::Copy, &params)
+        .await
+        .expect("a yes")
+        .expect("it asked");
+    let AskFacts::PathWrite { cautions, .. } = &facts else {
+        panic!("a path write")
+    };
+    let library = rig.path("Users/someone/Library");
+    assert!(
+        cautions.iter().all(|note| note.path == library),
+        "only `Library` was asked about: {cautions:?}"
+    );
+    start_transfer(&rig.host, &call_agreed_to(Some(facts)), TransferKind::Copy, &params)
+        .await
+        .expect("a yes covers it");
+    rig.settled().await;
+
+    assert!(
+        rig.root
+            .join("Users/someone/Library/LaunchAgents/com.example.plist")
+            .exists()
+    );
+    assert!(
+        rig.root.join("Users/someone/app/main.rs").exists(),
+        "the rest of `app` merges in"
+    );
+    assert!(
+        !rig.root.join("Users/someone/app/.git/hooks").exists(),
+        "❌ the yes was about `Library`, never `app`'s hooks"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_caution_the_walk_found_names_its_item_and_entry_and_lists_the_item_first() {
+    let rig = rig("walk-caution-first");
+    for name in ["a", "b", "c"] {
+        rig.make(&format!("{name}/notes.txt"), "plain");
+    }
+    rig.make("proj/deploy/.env", "SECRET=1");
+    rig.dir("out");
+    let params = rig.params(&["a", "b", "c", "proj"], "out");
+    let app = app_with_window();
+    person_saying_yes_after(&app, || {});
+
+    let facts = asked(&app, &rig, TransferKind::Move, &params)
+        .await
+        .expect("a yes")
+        .expect("it asked");
+    let AskFacts::PathWrite {
+        items,
+        cautions,
+        folders_merge,
+        ..
+    } = &facts
+    else {
+        panic!("a path write")
+    };
+    assert_eq!(items[0].name, "proj", "{items:?}");
+    assert!(
+        !*folders_merge,
+        "an agent's move on one disk leaves a taken folder where it is"
+    );
+    let note = cautions.first().expect("a caution");
+    assert_eq!(note.why, PathWriteCaution::HoldsPrivateData);
+    assert_eq!(note.path, rig.path("proj"), "the item the person named");
+    assert_eq!(
+        note.inside.as_deref(),
+        Some(rig.path("proj/deploy/.env").as_str()),
+        "and what's inside it"
     );
 }

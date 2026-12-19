@@ -18,15 +18,18 @@ gate.
 - **A path write's question is words over typed facts** (`AskFacts::PathWrite`, `tool-ask-sentence.ts`): a title and
   body per action (copy, move, trash, compress, rename), a list of the first three items each with its folder (the
   backend lists the items a caution is about first) and the count of the rest, the destination, and smaller `notes`
-  under it: cautions first, each naming its item (private data or autostart ground that rides along or is merged into),
-  where the destination really is when it differs, its volume, what a clash gets (a copy and a move only; folders of the
-  same name merge), and whether undo can reverse all of it (with a caution showing, that undo can't take back what a
-  synced or shared folder already sent). Every path goes through `pathParam`, so Windows shows its own spelling.
+  under it: cautions first, one per kind of ground (code that runs before private data), each naming its item and, where
+  the engine's walk found them, the first entry inside and how many more; where the destination really is when it
+  differs; its volume; what a clash gets (a copy and a move only; folders merge where `foldersMerge` says so, and
+  otherwise a taken folder stays where it is, as an agent's move does on most routes); and whether undo can reverse all
+  of it (with a caution showing, that undo can't take back what a synced or shared folder already sent, or code that
+  ran). Every path goes through `pathParam`, so Windows shows its own spelling.
 - **No reflex yes from the keyboard** (`ToolAskDialog.keys.svelte.test.ts`): no default button, focus parked on the
   scrim (no button has it, so Return presses nothing), and the first Tab lands on Decline on every desktop, even where
-  the row shows Allow first (`ModalDialog` passes `entersInDomOrder` to the focus trap for a guarded dialog). The
-  buttons' look is David's approved one. The backend's whole plan (fingerprints, the destination's identity) never
-  reaches this module: the facts carry the words, and the backend holds the intent the call runs from.
+  the row shows Allow first (`ModalDialog` passes `entersInDomOrder` to the focus trap for a dialog an agent started; a
+  person's own dialogs keep the reading order). The buttons' look is David's approved one. The backend's whole plan
+  (fingerprints, the destination's identity) never reaches this module: the facts carry the words, and the backend holds
+  the intent the call runs from.
 - **Decision: a yes isn't the end of the check.** The dialog says yes and forgets. The backend re-reads what it asked
   about, so this module holds no copy of what the question promised.
 - **Decision: the popup is skipped after a yes.** `open_under_cursor` on an entry set to Ask would otherwise raise the

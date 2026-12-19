@@ -53,7 +53,15 @@ async function openOn(desktop: ConventionsDesktop): Promise<HTMLElement> {
       resolvedDestination: null,
       destinationVolume: null,
       onClash: 'skip',
-      cautions: [{ why: 'holdsPrivateData', path: '/Users/test_user_1/code/proj/.env' }],
+      cautions: [
+        {
+          why: 'holdsPrivateData',
+          path: '/Users/test_user_1/code/proj',
+          inside: '/Users/test_user_1/code/proj/.env',
+          more: 0,
+        },
+      ],
+      foldersMerge: false,
       undo: 'yes',
     },
   })

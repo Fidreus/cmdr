@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRawSnippet, mount, tick, unmount } from 'svelte'
 import ModalDialog from './ModalDialog.svelte'
 import { _resetForTests as resetFocusTraps } from './focus-trap'
+import { ARM_QUIET_MS } from './started-elsewhere-guard'
 import { withConventions } from '#lib/platform/test-platform.js'
 import type { ConventionsDesktop } from '#lib/platform/index.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
@@ -555,3 +556,33 @@ describe.each(['windows', 'gnome', 'kde', 'otherLinux'] as const)(
     })
   },
 )
+
+describe('the first Tab from a parked scrim', () => {
+  const words = createRawSnippet(() => ({ render: () => `<p>Nothing to type here.</p>` }))
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function firstTab(desktop: ConventionsDesktop, extra: Record<string, unknown>): Promise<string> {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    const undo = withConventions(desktop)
+    teardowns.push(undo)
+    const { overlay } = await open({ children: words, ...extra })
+    vi.advanceTimersByTime(ARM_QUIET_MS)
+    await tick()
+    expect(document.activeElement).toBe(overlay)
+    press(overlay, { key: 'Tab' })
+    return document.activeElement?.id ?? ''
+  }
+
+  for (const desktop of ['windows', 'kde'] as ConventionsDesktop[]) {
+    it(`${desktop}: an agent's dialog lands on the dismissing button, whatever the row shows first`, async () => {
+      expect(await firstTab(desktop, { startedBy: 'agent' })).toBe('cancel')
+    })
+
+    it(`${desktop}: a dialog of the person's own operation keeps the reading order (the affirmative one first)`, async () => {
+      expect(await firstTab(desktop, { opensOnItsOwn: true })).toBe('save')
+    })
+  }
+})

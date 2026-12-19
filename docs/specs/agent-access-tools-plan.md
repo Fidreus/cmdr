@@ -582,31 +582,40 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 - Refusals: a source is `protected` (`side`, `path`, `kind`) or `sourceUnchecked`; a destination is `writeProtected` or
   `writeTargetUnchecked`, the creates' tokens. `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, and
   `engineRefused` complete the family. A source that can't be read refuses instead of dropping out.
-- **Review rounds (David's calls, 2026-12-19), for an AGENT's transfer only** (a person's is unchanged, pinned by the
-  `a_persons_*` cells): (1) **Nothing protected leaves its place silently.** A copy, and a move that copies (across
-  volumes or filesystems), leave protected entries at the source, counted `protected`. A move that RENAMES (one
-  filesystem, one volume) can't leave a child behind, so the engine walks the tree after admission with the same hook
-  and refuses `HoldsProtected` before anything moves (`cmdr-operations/src/carried_protected.rs`); the plan asks the
-  same walk (`Operations::protected_a_move_carries`), so the question names it as a caution, direct mode refuses
-  `needsPerson`, and only a person's yes carries it (`StartAnswers::carries_protected`). A source above an anchored rule
-  (`Library/Containers`) is a caution too (`holds_under`), and anything holding Cmdr's own data refuses `holdsCmdrData`
-  outright. (2) **No link inside a tree is dereferenced, on any backend**: the volume merge walk decides per entry from
-  the entry's own type (a link it can't land as a link stays at the source, counted `link`), and where listings hide
-  links (Samba) each entry's stat names it first. The native engines treat a link as a leaf and refuse a drive that
-  holds none typed. Accepted limits, in `docs/threat-model.md` § "8. Cloud AI providers and prompt injection": Samba
-  before 4.23 (its stat follows the link too) and a SELECTED remote link (judged by name, materialized like a person's).
-  (3) **Every entry is judged at its landing path** (`ProtectedEntries::lands_protected`, the write-target rules by
-  name): `app` merging into `~/code` never lands `app/.git/hooks`, left out and counted in a copy, refused in a rename.
-  A landing caution the person agreed to (`Library` into `~`) lets them land (`StartAnswers::lands_protected`). (4) The
-  TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening by path, a server's
-  `Named` identity) are one line each in the threat model. (5) The question lists the first three items with their
-  folders and the count of the rest, cautioned items first, each caution naming its item (`Caution`'s `path`); says
-  folders merge; shows where the destination really is; and, with a caution showing, says undo can't take back what a
-  synced or shared folder already sent. A landing caution needs a landing that's there (a fresh one merges into
-  nothing). The first Tab lands on Decline on every desktop (`trapFocus`'s `entersInDomOrder`); the buttons look as
-  David approved. (6) **Known strictness**: an agent's move skips a folder meeting a folder (M10a), but the rename walk
-  judges that folder's entries at their landing first, so it can refuse a move whose merging folder would have been
-  skipped. Accepted for now.
+- **Review rounds (David's calls, 2026-12-19 and 2026-12-20), for an AGENT's transfer only** (a person's is unchanged,
+  pinned by the `a_persons_*` cells): (1) **Nothing protected leaves its place silently.** A copy, and a move that
+  copies (across volumes or filesystems), leave protected entries at the source, counted `protected`. A move that
+  RENAMES (one filesystem, one volume) can't leave a child behind, so the engine walks the tree after admission and
+  refuses (`HoldsProtected` where an entry sits, `LandsProtected` where it would land) before anything moves
+  (`cmdr-operations/src/carried_protected.rs`); the plan runs the same walk (`Operations::protected_a_move_carries`),
+  collecting every hit, so the question names them and direct mode refuses `needsPerson`. A source above an anchored
+  rule (`Library/Containers`) is a caution too (`holds_under`). Anything holding Cmdr's REAL data dir refuses
+  `holdsCmdrData` outright; a folder that only looks like its parent (a Unity `Library`) doesn't. (2) **No link inside a
+  tree is dereferenced, on any backend**: the volume merge walk decides per entry from the entry's own type (a link it
+  can't land as a link stays at the source, counted `link`), where listings hide links (Samba) each entry's stat names
+  it first (one that won't answer stays out as a maybe-link), and the native engines treat a link as a leaf and refuse a
+  drive that holds none typed. Accepted limits, in `docs/threat-model.md` § "8. Cloud AI providers and prompt
+  injection": Samba before 4.23 (its stat follows the link too) and a SELECTED remote link (judged by name, materialized
+  like a person's). (3) **Every entry is judged at its landing path** (`ProtectedEntries::lands_in`, the write-target
+  rules by name, with each kind of ground), where it merges into a folder that was already there: `app` merging into
+  `~/code` never lands `app/.git/hooks` unasked, and a repo copied or moved to a fresh place keeps its own hooks. (4)
+  **A yes covers exactly what the question showed** (`StartAnswers::agreed`, an `AgreedGround`): each place a caution
+  named with its kinds, and each entry the walk found. The engine checks every protected landing and carry against it,
+  entry by entry; one outside it is left out (a copy) or refuses (a rename), as if nobody agreed. Cmdr's own data is
+  never covered: a yes to `Library` into `~` lands the launch agent it named and nothing in Cmdr's data dir. A caution
+  carries every kind of ground there (`.git` is code that runs AND a token in `config`), and the question says each,
+  code first. (5) The TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening
+  by path, a server's `Named` identity) and the fold's limits (NTFS 8.3 short names) are lines in the threat model. (6)
+  The question lists the first three items with their folders and the count of the rest, cautioned items first, each
+  caution naming its item and, where the walk found them, the first entry inside and how many more; says folders merge
+  for a copy and for an agent's move between two volumes that aren't both local disks, and that a taken folder stays
+  where it is for every other agent move (`WriteIntent::folders_merge`, `Operations::move_merges_folders`); shows where
+  the destination really is; asks about a landing only where a source folder meets an existing folder that would merge;
+  and, with a caution showing, says undo can't take back what a synced or shared folder sent (or code that ran). The
+  first Tab lands on Decline on every desktop for a dialog an agent started (`trapFocus`'s `entersInDomOrder`); a
+  person's own dialogs keep the reading order; the buttons look as David approved. (7) **Known strictness**: an agent's
+  move skips a folder meeting a folder (M10a), but the rename walk judges that folder's entries at their landing first,
+  so it can refuse a move whose merging folder would have been skipped. Accepted for now (David's call, 2026-12-20).
 - The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
 
 ### M8b2: `copy_items`
@@ -651,9 +660,8 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 - **Files**: crate `src/write/{rename,compress}.rs`, hotspots, `agent_path::fields` (`/renames/*/path`).
 - **Landmines**: every rename source passes `gate::check_leaving_sources` (`write_source` plus the ground under it) AND
   its new path passes `write_target` (renaming `~/.aws` to `~/aws` would put credentials where `inspect_file` reads
-  them). A compress reads its sources in place, so the leave-out (judged where each entry sits) covers it. Every
-  compress source passes `write_source`, and each entry passes M8a's leave-out hook, so an archive never re-labels
-  protected contents.
+  them). Every compress source passes `write_source`, and each entry passes M8a's leave-out hook (judged where it sits),
+  so an archive never re-labels protected contents.
 - **Test plan**: single and batch rename, a swap, a taken name refused; `.aws` renamed out and a file renamed into
   `.ssh` both refused; compress to zip and 7z; compressing a folder holding `.ssh` and `.env` yields an archive without
   them, counted; cancel mid-compress; rollback of each.

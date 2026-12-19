@@ -247,30 +247,32 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
 - **The gate is the host's `ContentGate`, six questions** (`host/content_gate.rs`): `write_target` (may a NEW entry
   appear here), `write_source` (may this item be acted on: links followed, its own name included; ❌ never answers
   `autostart`, since taking an entry OUT of such a place disables it), `place_identity` (the destination's real path and
-  node), `holds_under` (the next point), `leaves_out` (an entry protected where it sits, by name), and `lands_in` (an
-  entry protected or autostart where it would land, by name). A copy, move, compress, or rename out of protected ground
-  is a read by another name, so every source passes `write_source`, the destination folder and every top-level name that
-  would land in it pass `write_target` (a folder named `LaunchAgents` copied into `~/Library` lands IN an autostart
-  place), and a rename's new path passes `write_target` (`gate::check_new_path`). `leave_out_hook` turns `leaves_out`
-  and `lands_in` into the engine's `ProtectedEntries`, asked of every entry an agent's transfer walks: a copy, a
-  compress, and a move that copies leave a hit out, counted `protected` (a left-out child stays in its source folder;
-  the sweep deletes a ledger, never the tree), so `app` merging into `~/code` never lands `app/.git/hooks`.
-- **A move that renames carries folders whole, so it's walked** (`Operations::protected_a_move_carries`): it can't leave
-  a child behind, so the plan asks the engine's own walk (the same hook, both questions) and each kind it finds (one
-  protected where it sits, one landing in protected ground) becomes a caution, kept on `WriteIntent::carried`. A start
-  with nobody asked refuses `needsPerson`. With a yes, `answers_for` passes `carries_protected` (a `Holds` was named)
-  and `lands_protected` (a landing caution was shown); the engine walks again after admission and refuses
-  `HoldsProtected` (an operation error) for any kind the yes didn't cover, such as a `.env` dropped in while the
-  question was up. The start doesn't walk a third time.
+  node), `holds_under` (every kind of ground under a place, the next point), `sits_in` (what ground an entry is where it
+  sits, by name), and `lands_in` (what ground an entry would land in, by name). A copy, move, compress, or rename out of
+  protected ground is a read by another name, so every source passes `write_source`, the destination folder and every
+  top-level name that would land in it pass `write_target` (a folder named `LaunchAgents` copied into `~/Library` lands
+  IN an autostart place), and a rename's new path passes `write_target` (`gate::check_new_path`). A volume's root is no
+  item (it has no name to land under). `leave_out_hook` turns `sits_in` and `lands_in` into the engine's
+  `ProtectedEntries`, asked of every entry an agent's transfer walks: a copy, a compress, and a move that copies leave a
+  hit out, counted `protected` (a left-out child stays in its source folder), and a landing counts only where it merges
+  into a folder that was already there, so a repo copied to a fresh place keeps its hooks while `app` merging into
+  `~/code` never lands `app/.git/hooks` unasked.
+- **A move that renames carries folders whole, so it's walked** (`Operations::protected_a_move_carries`): the plan
+  collects every entry the engine's walk finds (`WriteIntent::carried`, each with its kinds), and `carried_cautions`
+  turns them into one caution per source and side, about the item the person named, with the first entry inside and how
+  many more. A start with nobody asked refuses `needsPerson`.
 - **Ground under a place is a caution, not a name** (`holds_under`, `gate::cautions_under`): a source that MOVES holds
-  protected ground when it sits above an anchored rule; a folder LANDING (the destination plus each top-level name)
-  merges into protected or autostart ground when its path sits above one and something is already there (a fresh landing
-  merges into nothing). Both become `WriteIntent::cautions`, each naming its place (`Caution`'s `path`): the question
-  says which item, and a start with nobody asked refuses `needsPerson`. A source holding Cmdr's own data refuses
-  `holdsCmdrData` whoever agrees. The start recomputes them and refuses `needsPerson` when they differ from what was
-  agreed. A copy's sources are no caution: the leave-out takes the protected entries out. The start refuses
-  `needsPerson` for ground that wasn't on the question (a caution not among the agreed ones); one that went away since
-  is no new risk.
+  protected ground when it sits above an anchored rule; a folder LANDING (a source folder meeting a folder already at
+  the destination, where folders merge: a copy, or an agent's move between two volumes that aren't both local disks,
+  `WriteIntent::folders_merge`) merges into what's under that folder. Each caution names its place and EVERY kind of
+  ground there (`.git` is a token in `config` and code in `hooks`). A source holding Cmdr's real data dir refuses
+  `holdsCmdrData` whoever agrees; a landing in Cmdr's data is no question, since the engine leaves it out always.
+- **A yes covers exactly what the question showed** (`answers_for` → `StartAnswers::agreed`): each place a caution named
+  (a source above an anchor, an existing landing) with its kinds, and each entry the walk found, exactly (a walk-found
+  caution's place is the source, which must never cover all of it). The engine checks every protected landing and carry
+  against that set; with nobody asked, it's empty. The start recomputes the text-level cautions and refuses
+  `needsPerson` for ground that wasn't on the question (one that went away is no new risk); what a rename would carry
+  isn't walked a third time, since the engine walks after admission.
 - **What a person agreed to is what runs** (`start`): with `CallCtx::agreed` the start reads sources, destination,
   policy, and verdict from it and never from the request (`agreed` for another kind of write is the host's break). With
   nobody asked (direct mode) it plans from the request, then holds itself to that plan the same way.
@@ -281,8 +283,8 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   question is `changedWhileAsking`. The window left open is the few milliseconds between the start's own re-read and the
   engine opening the destination: no check outside the engine can hold a place open.
 - **The engine's answers, never a question** (`answers_for`): the clash answer from the policy (`skip`, `keepBoth`: ❌
-  no overwrite), `requires_rollbackable` exactly when the plan said `FullyRollbackable` (its effect is M10a's), and the
-  two consents above, only when a person was asked.
+  no overwrite), `requires_rollbackable` exactly when the plan said `FullyRollbackable`, `skips_folder_merges`, and the
+  agreed ground above, only when a person was asked.
 - **Refusals** (`TransferRefusal`, one enum every transfer-family tool shares): `protected` (`side`, `path`, `kind`),
   `sourceUnchecked`, `writeProtected` and `writeTargetUnchecked` (the creates' tokens, one meaning),
   `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, `holdsCmdrData`, `needsPerson`, `engineRefused` (the

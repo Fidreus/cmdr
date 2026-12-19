@@ -113,12 +113,16 @@ impl WireRefusal for TransferRefusal {
             Self::NeedsPerson {
                 cautions: vec![
                     Caution::HoldsProtected {
-                        kind: WriteTargetRefusal::BrowserData,
+                        kinds: vec![WriteTargetRefusal::BrowserData],
                         path: String::new(),
+                        inside: None,
+                        more: 0,
                     },
                     Caution::LandsInProtected {
-                        kind: WriteTargetRefusal::Autostart,
+                        kinds: vec![WriteTargetRefusal::Autostart],
                         path: String::new(),
+                        inside: None,
+                        more: 0,
                     },
                 ],
             },

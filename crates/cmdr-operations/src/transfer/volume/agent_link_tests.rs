@@ -21,7 +21,7 @@ use cmdr_operation_log::types::Initiator;
 use tempfile::TempDir;
 
 use crate::event_sinks::CollectorEventSink;
-use crate::host::{OperationEventSink, ProtectedEntries};
+use crate::host::{Grounds, OperationEventSink, ProtectedEntries};
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, SkipCause, SkippedItems, StartAnswers, VolumeCopyConfig};
 
@@ -31,11 +31,11 @@ const WAIT: Duration = Duration::from_secs(10);
 struct ProtectsNothing;
 
 impl ProtectedEntries for ProtectsNothing {
-    fn is_protected(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn sits_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
     }
-    fn lands_protected(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
     }
 }
 
@@ -157,6 +157,21 @@ mod samba_like {
             path: &'a AppPath,
         ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
             Box::pin(self.listed(path))
+        }
+        /// The stat names the link, as Samba 4.23's does; one named `unstattable` won't answer.
+        fn entry_kind<'a>(
+            &'a self,
+            path: &'a AppPath,
+        ) -> Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::EntryKind, VolumeError>> + Send + 'a>> {
+            Box::pin(async move {
+                if path.wire().ends_with("/unstattable") {
+                    return Err(VolumeError::IoError {
+                        message: "the server didn't answer".into(),
+                        raw_os_error: None,
+                    });
+                }
+                self.inner.entry_kind(path).await
+            })
         }
     });
 }
@@ -362,4 +377,23 @@ async fn a_persons_copy_from_the_same_share_is_unchanged() {
         landed(&dest, "/out/proj/keys/id_ed25519").await,
         "a person's copy materializes the link, as before"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_entry_a_share_wont_stat_is_left_out_as_a_maybe_link_and_the_rest_copies() {
+    // One entry's stat failing doesn't fail its whole folder: it can't be told from a link, so it
+    // stays out (counted `link`), and its siblings still land.
+    let dir = tree();
+    std::fs::write(dir.path().join("src/proj/unstattable"), b"?").expect("an odd file");
+    let engine = engine();
+    let source: Arc<dyn Volume> = Arc::new(samba_like::SambaLike { inner: local(&dir) });
+    let dest = in_memory_dest(InMemoryVolume::new("Dest").with_links()).await;
+
+    let skipped = copy_proj(&engine, source, dest.clone(), "/out", agent())
+        .await
+        .expect("a skip list");
+
+    assert_no_link_followed(&dest).await;
+    assert!(!landed(&dest, "/out/proj/unstattable").await);
+    assert_eq!(links_left(&skipped), vec!["key.txt", "keys", "unstattable"]);
 }

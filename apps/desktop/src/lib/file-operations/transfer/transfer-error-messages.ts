@@ -253,6 +253,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   // No Retry: the same move carries the same private item. The way out is the person's
   // own move, or their yes to the agent's.
   holds_protected: { category: 'needs_action', retryHint: false },
+  // No Retry, for the same reason: the same move lands in the same place.
+  lands_protected: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
   // No Retry: there's nothing left to move, and the identical request meets the same.
   source_already_at_destination: { category: 'needs_action', retryHint: false },
@@ -686,6 +688,8 @@ const NAMED_ITEM_FAMILY: Partial<Record<WriteOperationError['type'], string>> = 
   // An agent's move would carry private data along. It says nothing moved, and how a person
   // can move it.
   holds_protected: 'holdsProtected',
+  // An agent's move would land something where programs start or private data sits.
+  lands_protected: 'landsProtected',
 }
 
 /** A `NAMED_ITEM_FAMILY` variant's message, or `null` for any other variant. */

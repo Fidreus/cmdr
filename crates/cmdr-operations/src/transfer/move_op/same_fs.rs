@@ -61,10 +61,11 @@ pub(super) fn move_with_rename(
     let mut move_tx = MoveTransaction::new();
     // An agent's rename carries every folder whole, so it walks them first and refuses on a
     // protected entry, before anything moves (`crate::carried_protected`).
-    if let Some((protected, judge)) = state.rename_must_not_carry() {
+    if let Some((protected, agreed)) = state.rename_must_not_carry() {
         let sources: Vec<PathBuf> = moving.iter().map(|source| source.entry.path.clone()).collect();
         let cancelled = || state.intent().is_cancelled();
-        let carried = crate::carried_protected::carried_local(protected, judge, &sources, destination, &cancelled)?;
+        let walking = crate::carried_protected::Walking::Against(agreed);
+        let carried = crate::carried_protected::carried_local(protected, walking, &sources, destination, &cancelled)?;
         if let Some(carried) = carried.into_iter().next() {
             return Err(carried.refusal());
         }

@@ -120,6 +120,7 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       onClash: 'skip',
       cautions: [],
       undo: 'yes',
+      foldersMerge: true,
     },
   },
   pathWriteMoveKeepBoth: {
@@ -135,6 +136,7 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       onClash: 'keepBoth',
       cautions: [],
       undo: 'unknown',
+      foldersMerge: true,
     },
   },
   pathWriteMoveHoldsPrivateData: {
@@ -152,10 +154,16 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       destinationVolume: 'Macintosh HD',
       onClash: 'skip',
       cautions: [
-        { why: 'holdsPrivateData', path: '/Users/you/Library/Containers' },
-        { why: 'landsInAutostart', path: '/Users/you/Desktop/Stuff/Archive/.git/hooks' },
+        { why: 'holdsPrivateData', path: '/Users/you/Library/Containers', inside: null, more: 0 },
+        {
+          why: 'landsInAutostart',
+          path: '/Users/you/Desktop/Stuff/Archive',
+          inside: '/Users/you/Desktop/Stuff/Archive/.git/hooks',
+          more: 0,
+        },
       ],
       undo: 'yes',
+      foldersMerge: false,
     },
   },
   pathWriteTrash: {
@@ -175,6 +183,7 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       onClash: 'skip',
       cautions: [],
       undo: 'no',
+      foldersMerge: true,
     },
   },
   pathWriteCompress: {
@@ -193,6 +202,7 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       onClash: 'skip',
       cautions: [],
       undo: 'yes',
+      foldersMerge: true,
     },
   },
   pathWriteRename: {
@@ -211,6 +221,7 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       onClash: 'skip',
       cautions: [],
       undo: 'yes',
+      foldersMerge: true,
     },
   },
 }

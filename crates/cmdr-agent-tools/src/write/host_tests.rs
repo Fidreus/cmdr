@@ -5,6 +5,7 @@
 
 use crate::Host;
 use crate::test_support::TEST_RESULT_TOKENS;
+use cmdr_operations::host::Grounds;
 use cmdr_operations::testing::TestOperations;
 
 use std::future::Future;
@@ -49,16 +50,16 @@ impl ContentGate for Open {
     fn holds_under<'a>(
         &'a self,
         _path: &'a str,
-    ) -> GateFuture<'a, Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> {
-        Box::pin(async { Ok(None) })
+    ) -> GateFuture<'a, Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>> {
+        Box::pin(async { Ok(Vec::new()) })
     }
 
-    fn leaves_out(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn sits_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
     }
 
-    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
     }
 }
 
@@ -131,42 +132,51 @@ impl ContentGate for FsGate {
         Box::pin(async move { answer })
     }
 
-    fn holds_under<'a>(
-        &'a self,
-        path: &'a str,
-    ) -> GateFuture<'a, Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> {
-        // The miniature's anchored ground: the parent of `.ssh`-like anchors is `Application Support`
-        // (a profile under it), `Library` is above an autostart place, `holdscmdr` above Cmdr's data.
+    fn holds_under<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>> {
+        // The miniature's anchored ground, every kind the real rules name: `Application Support`
+        // holds a profile, `Library` holds both a profile and an autostart place (as the real
+        // rules' `Library` does), `.git` holds `config` (credentials) and `hooks` (autostart), and
+        // `holdscmdr` stands for Cmdr's real data dir.
         let answer = Self::real(path).ok_or(WriteTargetRefusal::Unchecked).map(|(real, _)| {
             [path.to_string(), real.to_string_lossy().into_owned()]
                 .iter()
-                .find_map(|text| {
+                .map(|text| {
                     // Anchored, as the real rules are: a place is named by what sits above it too.
                     let mut names = text.trim_end_matches('/').rsplit('/');
                     let (last, parent) = (names.next().unwrap_or_default(), names.next().unwrap_or_default());
                     match (parent, last) {
-                        ("u", "holdscmdr") => Some(WriteTargetRefusal::CmdrData),
-                        ("Library", "Application Support") => Some(WriteTargetRefusal::BrowserData),
-                        (_, "Library" | ".git") => Some(WriteTargetRefusal::Autostart),
-                        _ => None,
+                        ("u", "holdscmdr") => vec![WriteTargetRefusal::CmdrData],
+                        ("Library", "Application Support") => vec![WriteTargetRefusal::BrowserData],
+                        (_, "Library") => vec![WriteTargetRefusal::BrowserData, WriteTargetRefusal::Autostart],
+                        (_, ".git") => vec![WriteTargetRefusal::Credentials, WriteTargetRefusal::Autostart],
+                        _ => Vec::new(),
                     }
                 })
+                .find(|kinds| !kinds.is_empty())
+                .unwrap_or_default()
         });
         Box::pin(async move { answer })
     }
 
-    fn leaves_out(&self, path: &AppPath, _is_directory: bool) -> bool {
-        path.file_name()
-            .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key") || name.wire().starts_with(".env"))
+    fn sits_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds {
+            private: path
+                .file_name()
+                .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key") || name.wire().starts_with(".env")),
+            ..Grounds::NONE
+        }
     }
 
-    /// The target rules by name: a landing under `.ssh` or `LaunchAgents`, or in a `hooks` folder
-    /// under `.git`.
-    fn lands_in(&self, path: &AppPath, _is_directory: bool) -> bool {
+    /// The target rules by name: a landing under `.ssh` (private) or `LaunchAgents`, or in a
+    /// `hooks` folder under `.git` (autostart).
+    fn lands_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
         let text = path.wire();
         let parts: Vec<&str> = text.split('/').collect();
-        parts.windows(2).any(|pair| pair == [".git", "hooks"])
-            || parts.iter().any(|part| matches!(*part, ".ssh" | "LaunchAgents"))
+        Grounds {
+            private: parts.contains(&".ssh"),
+            autostart: parts.windows(2).any(|pair| pair == [".git", "hooks"]) || parts.contains(&"LaunchAgents"),
+            cmdr_data: false,
+        }
     }
 }
 

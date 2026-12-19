@@ -556,19 +556,6 @@ pub(super) fn autostart_under(parts: &[String], moved: &[Moved]) -> bool {
     AUTOSTART.iter().any(|rule| rule.lies_above(parts, moved))
 }
 
-/// Where each OS keeps an app's data, for the anchors under which Cmdr's own data dir sits
-/// (`com.veszelovszki.cmdr*`, every instance): the rule-less check `classify` makes by name.
-const CMDR_ANCHORS: &[Rule<()>] = &[rule(
-    &[MacSupport, XdgData, WinRoaming, WinLocal],
-    &["com.veszelovszki.cmdr"],
-    (),
-)];
-
-/// Whether Cmdr's own data could sit under the path, by the default places it lives in.
-pub(super) fn cmdr_data_under(parts: &[String], moved: &[Moved]) -> bool {
-    CMDR_ANCHORS.iter().any(|rule| rule.lies_above(parts, moved))
-}
-
 /// Which rule protects a path of these folded components, if any. `moved` is where the host
 /// keeps the per-user dirs it relocated.
 pub(super) fn protecting(parts: &[String], moved: &[Moved]) -> Option<Protected> {

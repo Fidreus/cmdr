@@ -19,8 +19,10 @@
 //! - The gate runs AGAIN at the start for every source and landing, since a folder on a source's
 //!   path may have become a link while the question was up.
 //! - **The answers are the engine's, never a question** (`StartAnswers`): a clash is skipped or
-//!   kept as a second copy, protected entries inside a folder are left out and counted, and when
-//!   the plan said undo can reverse everything, the op runs `requires_rollbackable`.
+//!   kept as a second copy; protected entries inside a folder are left out and counted (a move
+//!   that renames refuses instead); only the ground the question named is let through
+//!   (`agreed`, place by place and kind by kind, never Cmdr's data); and when the plan said undo
+//!   can reverse everything, the op runs `requires_rollbackable`.
 //!
 //! What the start can't close is the few milliseconds between its own re-read and the engine
 //! opening the destination: no check outside the engine can hold a place open.
@@ -28,9 +30,10 @@
 use std::collections::BTreeMap;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+use cmdr_operations::host::Grounds;
 use cmdr_operations::{
-    CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility, SourceFingerprint,
-    SourceUnread, StartAnswers, VolumeCopyConfig,
+    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility,
+    SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -215,6 +218,14 @@ pub(crate) async fn plan(
         .map(|place| app_path(&place.path, "paths"))
         .collect::<Result<_, _>>()?;
 
+    // A volume's root has no name to land under, so no landing could be judged for it.
+    if source_paths.iter().any(|path| path.file_name().is_none()) {
+        return Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("items inside a folder, never a volume's root"),
+        });
+    }
+
     // The sensitive gate, before anything is read or fingerprinted.
     check_sources(&**gate, &sources).await.map_err(Failure::Tool)?;
     let leaves = leaf_names(&source_paths);
@@ -222,9 +233,19 @@ pub(crate) async fn plan(
         .await
         .map_err(Failure::Tool)?;
     let identity = identity_of(&**gate, &destination).await.map_err(Failure::Tool)?;
-    let mut cautions = cautions_of(engine, &**gate, kind, &sources, &destination, &leaves).await?;
-    // A move that renames carries every folder whole: the engine walks it, and what it finds is
-    // a question for a person, ❌ never a silent carry.
+    // A copy merges a folder into a same-named folder; an agent's move skips that clash except
+    // between two volumes that aren't both local disks (`StartAnswers::skips_folder_merges`).
+    let folders_merge = match kind {
+        TransferKind::Copy => true,
+        TransferKind::Move => {
+            engine
+                .move_merges_folders(&volume_id, &source_paths, &destination.volume_id, &destination.path)
+                .await
+        }
+    };
+    let mut cautions = cautions_of(engine, &**gate, kind, folders_merge, &sources, &destination, &leaves).await?;
+    // A move that renames carries every folder whole: the engine walks it, and every entry it
+    // finds is a question for a person, ❌ never a silent carry. The yes then covers exactly them.
     let carried = match kind {
         TransferKind::Copy => Vec::new(),
         TransferKind::Move => engine
@@ -232,8 +253,10 @@ pub(crate) async fn plan(
             .await
             .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
     };
-    for carried in &carried {
-        let caution = carried_caution(&**gate, carried).await.map_err(Failure::Tool)?;
+    for caution in carried_cautions(&**gate, &sources, &destination, &carried)
+        .await
+        .map_err(Failure::Tool)?
+    {
         if !cautions.contains(&caution) {
             cautions.push(caution);
         }
@@ -256,38 +279,168 @@ pub(crate) async fn plan(
     intent.expected_sources = Some(expected);
     intent.cautions = cautions;
     intent.carried = carried;
+    intent.folders_merge = folders_merge;
     Ok(Planned::Ready(Box::new(intent)))
 }
 
-/// The caution a protected entry a rename would carry becomes: what kind of ground it is, as the
-/// gate names it (the entry itself, else what sits under it). Cmdr's own data refuses outright.
-async fn carried_caution(
+/// The cautions the protected entries a rename would carry become: one per source and side, about
+/// the item the person named, with the first entry found and how many more, and every kind of
+/// ground among them. The private kind is worded as the gate names the first such entry. Cmdr's
+/// own data under a source refuses outright; one landing in Cmdr's data is no question, since the
+/// engine leaves it out whoever agrees.
+async fn carried_cautions(
     gate: &dyn crate::host::ContentGate,
-    carried: &CarriedProtected,
-) -> Result<Caution, TransferRefusal> {
-    let path = carried.path();
-    let probe = format!("{}/x", path.trim_end_matches('/'));
-    let (first, under) = match carried {
-        CarriedProtected::Holds(_) => (gate.write_source(path).await, gate.write_source(&probe).await),
-        CarriedProtected::LandsIn(_) => (gate.write_target(path).await, gate.write_target(&probe).await),
-    };
-    let named = first.err().or(under.err());
-    match (carried, named) {
-        (_, Some(WriteTargetRefusal::Unchecked)) => Err(TransferRefusal::SourceUnchecked { path: path.to_string() }),
-        (CarriedProtected::Holds(_), Some(WriteTargetRefusal::CmdrData)) => {
-            Err(TransferRefusal::HoldsCmdrData { path: path.to_string() })
+    sources: &[Location],
+    destination: &Location,
+    carried: &[CarriedProtected],
+) -> Result<Vec<Caution>, TransferRefusal> {
+    let mut cautions = Vec::new();
+    let folder = destination.path.trim_end_matches('/');
+    for source in sources {
+        let landing = format!("{folder}/{}", leaf_of(&source.path));
+        for holds in [true, false] {
+            let root = if holds { source.path.as_str() } else { landing.as_str() };
+            let found: Vec<&CarriedProtected> = carried
+                .iter()
+                .filter(|hit| matches!(hit, CarriedProtected::Holds { .. }) == holds && at_or_under(hit.path(), root))
+                .collect();
+            let Some(first) = found.first() else { continue };
+            let grounds = found.iter().fold(Grounds::NONE, |all, hit| all.with(hit.grounds()));
+            if holds && grounds.cmdr_data {
+                return Err(TransferRefusal::HoldsCmdrData {
+                    path: first.path().to_string(),
+                });
+            }
+            let mut kinds = Vec::new();
+            if grounds.private {
+                let private = found
+                    .iter()
+                    .find(|hit| hit.grounds().private)
+                    .map_or(first.path(), |hit| hit.path());
+                kinds.push(private_kind(gate, private, holds).await?);
+            }
+            if grounds.autostart {
+                kinds.push(WriteTargetRefusal::Autostart);
+            }
+            if kinds.is_empty() {
+                continue;
+            }
+            let (path, inside) = (root.to_string(), Some(first.path().to_string()));
+            let more = u32::try_from(found.len() - 1).unwrap_or(u32::MAX);
+            cautions.push(match holds {
+                true => Caution::HoldsProtected {
+                    kinds,
+                    path,
+                    inside,
+                    more,
+                },
+                false => Caution::LandsInProtected {
+                    kinds,
+                    path,
+                    inside,
+                    more,
+                },
+            });
         }
-        // The engine's hook and the gate are the same rules; a name the gate doesn't word still
-        // stays protected, as the gentlest reading of each side.
-        (CarriedProtected::Holds(_), kind) => Ok(Caution::HoldsProtected {
-            kind: kind.unwrap_or(WriteTargetRefusal::Credentials),
-            path: path.to_string(),
-        }),
-        (CarriedProtected::LandsIn(_), kind) => Ok(Caution::LandsInProtected {
-            kind: kind.unwrap_or(WriteTargetRefusal::Autostart),
-            path: path.to_string(),
-        }),
     }
+    Ok(cautions)
+}
+
+/// Which private kind the gate names `path` (or what sits under it) as. A name the gate doesn't
+/// word stays protected as credentials, the gentlest reading; one nobody can vouch for fails
+/// closed.
+async fn private_kind(
+    gate: &dyn crate::host::ContentGate,
+    path: &str,
+    holds: bool,
+) -> Result<WriteTargetRefusal, TransferRefusal> {
+    let probe = format!("{}/x", path.trim_end_matches('/'));
+    let (first, under) = match holds {
+        true => (gate.write_source(path).await, gate.write_source(&probe).await),
+        false => (gate.write_target(path).await, gate.write_target(&probe).await),
+    };
+    match first.err().or(under.err()) {
+        Some(WriteTargetRefusal::Unchecked) => Err(TransferRefusal::SourceUnchecked { path: path.to_string() }),
+        Some(
+            kind @ (WriteTargetRefusal::Credentials
+            | WriteTargetRefusal::BrowserData
+            | WriteTargetRefusal::MessageStore),
+        ) => Ok(kind),
+        _ => Ok(WriteTargetRefusal::Credentials),
+    }
+}
+
+/// Whether `path` is `place` or sits under it, by whole components (app text, one plan's
+/// spelling).
+fn at_or_under(path: &str, place: &str) -> bool {
+    let place = place.trim_end_matches('/');
+    path == place || path.strip_prefix(place).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// An app path's last name.
+fn leaf_of(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
+}
+
+/// The ground a person agreed to, as the engine checks it: every place a caution named with its
+/// kinds (a source above an anchored rule, an existing landing a folder merges into), and every
+/// entry the plan's walk found, exactly (a caution about those names its item, never the whole
+/// item's ground). Empty with nobody asked.
+fn agreed_ground(intent: &WriteIntent) -> AgreedGround {
+    let mut agreed = AgreedGround::nothing();
+    for caution in &intent.cautions {
+        let (Caution::HoldsProtected {
+            kinds, path, inside, ..
+        }
+        | Caution::LandsInProtected {
+            kinds, path, inside, ..
+        }) = caution;
+        let (Some(place), None) = (app_path_text(path), inside) else {
+            continue;
+        };
+        let grounds = grounds_of(kinds);
+        match caution {
+            Caution::HoldsProtected { .. } => agreed.carried.push((place, grounds)),
+            Caution::LandsInProtected { .. } => agreed.landing.push((place, grounds)),
+        }
+    }
+    for hit in &intent.carried {
+        let Some(place) = app_path_text(hit.path()) else {
+            continue;
+        };
+        match hit {
+            CarriedProtected::Holds { grounds, .. } => agreed.carried.push((place, *grounds)),
+            CarriedProtected::LandsIn { grounds, .. } => agreed.landing.push((place, *grounds)),
+        }
+    }
+    agreed
+}
+
+fn app_path_text(text: &str) -> Option<AppPathBuf> {
+    app_path::<TransferRefusal>(text, "paths").ok()
+}
+
+/// The engine's kinds for a caution's.
+fn grounds_of(kinds: &[WriteTargetRefusal]) -> Grounds {
+    kinds.iter().fold(Grounds::NONE, |all, kind| {
+        all.with(match kind {
+            WriteTargetRefusal::Autostart => Grounds {
+                autostart: true,
+                ..Grounds::NONE
+            },
+            WriteTargetRefusal::CmdrData => Grounds {
+                cmdr_data: true,
+                ..Grounds::NONE
+            },
+            WriteTargetRefusal::Unchecked => Grounds::NONE,
+            WriteTargetRefusal::Credentials | WriteTargetRefusal::BrowserData | WriteTargetRefusal::MessageStore => {
+                Grounds {
+                    private: true,
+                    ..Grounds::NONE
+                }
+            }
+        })
+    })
 }
 
 /// What a person must agree to knowingly: a source that MOVES takes the protected ground under it
@@ -300,6 +453,7 @@ async fn cautions_of(
     engine: &cmdr_operations::Operations,
     gate: &dyn crate::host::ContentGate,
     kind: TransferKind,
+    folders_merge: bool,
     sources: &[Location],
     destination: &Location,
     leaves: &[String],
@@ -308,12 +462,18 @@ async fn cautions_of(
     if kind == TransferKind::Move {
         cautions = check_leaving_sources(gate, sources).await.map_err(Failure::Tool)?;
     }
+    // A landing merges only where a source folder meets a folder already there, and only where
+    // folders merge at all (an agent's move skips that clash on most routes).
     let folder = destination.path.trim_end_matches('/');
     let mut landings: Vec<String> = Vec::with_capacity(leaves.len());
-    for leaf in leaves {
-        let landing = format!("{folder}/{leaf}");
-        if landing_exists(engine, &destination.volume_id, &landing).await {
-            landings.push(landing);
+    if folders_merge {
+        for (source, leaf) in sources.iter().zip(leaves) {
+            let landing = format!("{folder}/{leaf}");
+            if is_folder(engine, &source.volume_id, &source.path).await
+                && is_folder(engine, &destination.volume_id, &landing).await
+            {
+                landings.push(landing);
+            }
         }
     }
     for caution in cautions_under(gate, Side::Destination, landings.iter().map(String::as_str))
@@ -327,14 +487,17 @@ async fn cautions_of(
     Ok(cautions)
 }
 
-/// Whether something is at `landing` (app text) on the destination's volume now. A place that
-/// can't be read counts as there: the stricter answer, since it can only add a question.
-async fn landing_exists(engine: &cmdr_operations::Operations, volume_id: &str, landing: &str) -> bool {
-    let Ok(path) = app_path::<TransferRefusal>(landing, "destination") else {
+/// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
+/// counts as one: the stricter answer, since it can only add a question.
+async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+    let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
     match engine.resolve_source_volume(volume_id, Some(&path)).await {
-        Some((volume, _)) => volume.exists(&path).await,
+        Some((volume, _)) => match volume.exists(&path).await {
+            true => volume.is_directory(&path).await.unwrap_or(true),
+            false => false,
+        },
         None => true,
     }
 }
@@ -396,19 +559,13 @@ fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>
 /// there (`lands_protected`). With nobody asked, neither. A transfer a person agreed to with a
 /// "not rollbackable" or "unknown" verdict showing runs without the promise.
 fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
-    let holds = intent
-        .carried
-        .iter()
-        .any(|carried| matches!(carried, CarriedProtected::Holds(_)));
-    let lands = intent
-        .cautions
-        .iter()
-        .any(|caution| matches!(caution, Caution::LandsInProtected { .. }));
     StartAnswers {
         on_clash,
         requires_rollbackable: matches!(intent.reversibility, Reversibility::FullyRollbackable),
-        carries_protected: agreed && holds,
-        lands_protected: agreed && lands,
+        agreed: match agreed {
+            true => agreed_ground(intent),
+            false => AgreedGround::nothing(),
+        },
         // An agent's move skips a folder meeting a folder, as the plan's verdict assumed
         // (`intent::plan` asks `plan_reversibility` with the same bit).
         skips_folder_merges: true,
@@ -467,7 +624,16 @@ pub(crate) async fn start(
     // link swapped in above a profile) is a new question, and with nobody asked there is no yes.
     // What a rename would carry isn't walked again here: the engine walks after admission and
     // refuses anything the yes didn't cover (`StartAnswers::carries_protected`).
-    let cautions = cautions_of(engine, &**gate, kind, &intent.sources, &destination, &leaves).await?;
+    let cautions = cautions_of(
+        engine,
+        &**gate,
+        kind,
+        intent.folders_merge,
+        &intent.sources,
+        &destination,
+        &leaves,
+    )
+    .await?;
     let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
     if new_ground || (!intent.cautions.is_empty() && call.agreed.is_none()) {
         let mut cautions = cautions;

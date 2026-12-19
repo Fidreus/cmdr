@@ -37,28 +37,36 @@ impl WriteOperationState {
         self
     }
 
-    /// The check an agent's RENAME walks its whole tree with before it moves anything, and which
-    /// of its two questions it still asks (`crate::carried_protected`): a rename can't leave a
-    /// protected child behind, so a hit refuses. `None` for a person's operation, and for an
-    /// agent's whose answers carry a person's yes to both kinds of ground.
+    /// The check an agent's RENAME walks its whole tree with before it moves anything, and what
+    /// the person agreed to (`crate::carried_protected`): a rename can't leave a protected child
+    /// behind, so an entry outside the agreed ground refuses. `None` for a person's operation.
     pub(crate) fn rename_must_not_carry(
         &self,
     ) -> Option<(
         &dyn super::super::host::ProtectedEntries,
-        crate::carried_protected::Judge,
+        &super::super::types::AgreedGround,
     )> {
-        let judge = crate::carried_protected::Judge::before_a_rename(self.answers)?;
-        Some((self.protected.as_deref()?, judge))
+        Some((self.protected.as_deref()?, &self.answers.as_ref()?.agreed))
     }
 
-    /// The check each entry's LANDING is judged by in an agent's copy or move: `None` for a
-    /// person's operation, and for an agent's whose answers carry a person's yes to landing in
-    /// protected ground (`StartAnswers::lands_protected`).
-    pub(crate) fn landing_check(&self) -> Option<&dyn super::super::host::ProtectedEntries> {
-        match self.answers {
-            Some(answers) if !answers.lands_protected => self.protected.as_deref(),
-            _ => None,
+    /// Whether an entry an agent's copy or move would land at `landing`, which is `grounds`
+    /// ground, stays out: protected ground the person didn't agree to there, and Cmdr's own data
+    /// always. `folder_existed` says whether the folder it lands in was there before this
+    /// operation: a landing only merges into what was there, so in a folder this walk made it's
+    /// no landing in that ground (Cmdr's data excepted).
+    pub(crate) fn landing_stays_out(
+        &self,
+        landing: &cmdr_fs::app_path::AppPath,
+        grounds: super::super::host::Grounds,
+        folder_existed: impl FnOnce() -> bool,
+    ) -> bool {
+        let Some(answers) = &self.answers else {
+            return false;
+        };
+        if grounds.cmdr_data {
+            return true;
         }
+        grounds.any() && !answers.agreed.covers_landing(landing, grounds) && folder_existed()
     }
 }
 
@@ -69,12 +77,14 @@ impl WriteOperationState {
     /// has: a merge's one row names a folder that also holds files the move never touched, so it
     /// voids the undo (`DirectoryMerge`).
     pub(crate) fn skips_folder_merges(&self) -> bool {
-        self.answers.is_some_and(|answers| answers.skips_folder_merges)
+        self.answers.as_ref().is_some_and(|answers| answers.skips_folder_merges)
     }
 
     /// Whether this operation was told it's fully rollbackable, so every act that would end
     /// that is refused BEFORE it's made (`StartAnswers::requires_rollbackable`).
     pub(crate) fn requires_rollbackable(&self) -> bool {
-        self.answers.is_some_and(|answers| answers.requires_rollbackable)
+        self.answers
+            .as_ref()
+            .is_some_and(|answers| answers.requires_rollbackable)
     }
 }

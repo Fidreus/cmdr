@@ -7,9 +7,11 @@
 //! destination folder and on every name the write would land there (a folder named `LaunchAgents`
 //! copied into `~/Library` lands IN an autostart place), and on a rename's new path.
 //!
-//! Protected entries INSIDE a folder that's copied or compressed are the engine's to leave out and
-//! count (`ContentGate::leaves_out`, through `leave_out_hook`); the gate here refuses only what the
-//! caller named.
+//! Protected entries INSIDE a folder that's copied, moved, or compressed are the engine's, entry by
+//! entry, where they sit (`ContentGate::sits_in`) and where they'd land (`ContentGate::lands_in`),
+//! through `leave_out_hook`: a copy or a move that copies leaves them out and counts them, a move
+//! that renames refuses unless the person's yes covered them. The gate here judges only what the
+//! caller named, and the ground under those places.
 //!
 //! Every function here asks the host's gate again each time it's called: a start re-runs them
 //! even for an intent a person agreed to, because a source or a folder on the path may have been
@@ -108,21 +110,31 @@ pub(super) async fn cautions_under(
             Side::Source => source_refusal(path, fact),
             Side::Destination => target_refusal(path, fact),
         })?;
-        let caution = match (found, side) {
-            (None, _) => continue,
-            // Moving what holds Cmdr's own data refuses outright: it would take the operation
-            // history with it. A folder LANDING above it only merges, and merging is a person's
-            // call like any other protected ground.
-            (Some(WriteTargetRefusal::CmdrData), Side::Source) => {
-                return Err(TransferRefusal::HoldsCmdrData { path: path.to_string() });
-            }
-            (Some(kind), Side::Source) => Caution::HoldsProtected {
-                kind,
+        // Moving what holds Cmdr's own data refuses outright: it would take the operation history
+        // with it. A folder LANDING above it is no question about that data: the engine leaves out
+        // every entry that would land in it, whoever agrees, so only the other kinds are asked.
+        if side == Side::Source && found.contains(&WriteTargetRefusal::CmdrData) {
+            return Err(TransferRefusal::HoldsCmdrData { path: path.to_string() });
+        }
+        let kinds: Vec<WriteTargetRefusal> = found
+            .into_iter()
+            .filter(|kind| *kind != WriteTargetRefusal::CmdrData)
+            .collect();
+        if kinds.is_empty() {
+            continue;
+        }
+        let caution = match side {
+            Side::Source => Caution::HoldsProtected {
+                kinds,
                 path: path.to_string(),
+                inside: None,
+                more: 0,
             },
-            (Some(kind), Side::Destination) => Caution::LandsInProtected {
-                kind,
+            Side::Destination => Caution::LandsInProtected {
+                kinds,
                 path: path.to_string(),
+                inside: None,
+                more: 0,
             },
         };
         if !cautions.contains(&caution) {

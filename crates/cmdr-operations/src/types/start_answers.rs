@@ -4,8 +4,11 @@
 
 use serde::{Deserialize, Serialize};
 
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
+
 use super::ConflictResolution;
 use super::KnownSize;
+use crate::host::Grounds;
 
 /// The answers an operation starts with, so it never parks on a person.
 ///
@@ -37,12 +40,13 @@ use super::KnownSize;
 /// - **Protected entries** inside a copied, moved, or compressed folder, where they sit or where
 ///   they'd land: left out and counted as `protected`, where the host answers the
 ///   `ProtectedEntries` seam. A move that renames can't leave one out, so it refuses
-///   (`WriteOperationError::HoldsProtected`) unless [`StartAnswers::carries_protected`].
+///   (`HoldsProtected`, `LandsProtected`). Only the ground a person agreed to
+///   ([`StartAnswers::agreed`]) goes through, entry by entry; Cmdr's own data never does.
 ///
 /// Rides the config beside it, ❌ never the wire: `#[serde(skip)]` on both
 /// configs, so no dialog can send it. `None` there is a person's operation,
 /// which asks exactly as it always did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StartAnswers {
     /// What a name already taken at the destination gets.
     pub on_clash: ClashAnswer,
@@ -57,18 +61,12 @@ pub struct StartAnswers {
     /// a clash, which it skips or keeps both, and a folder merge, per `skips_folder_merges`) and
     /// says in its journal what it couldn't undo.
     pub requires_rollbackable: bool,
-    /// A person agreed to a move that carries protected entries along whole (the
-    /// question named them). Without it, a move that RENAMES walks its tree after
-    /// admission and refuses `HoldsProtected` on the first protected entry, since a
-    /// rename can't leave one out (`crate::carried_protected`). A copy, and a move
-    /// that copies, leave protected entries out either way.
-    pub carries_protected: bool,
-    /// A person agreed to a transfer that lands entries in protected or autostart
-    /// ground (the question said a folder merges into it). Without it, every entry
-    /// is judged at its landing path (`ProtectedEntries::lands_protected`): a copy
-    /// or a move that copies leaves a hit out, counted `protected`, and a move that
-    /// renames refuses `HoldsProtected` before anything moved.
-    pub lands_protected: bool,
+    /// Exactly the protected ground a person agreed to, place by place and kind by kind, as the
+    /// question showed it. Every protected landing (and every protected entry a rename would
+    /// carry) is checked against it: one it doesn't cover is left out, or refuses a rename, as if
+    /// nobody had agreed. Empty for a start nobody was asked about. Cmdr's own data is never
+    /// covered.
+    pub agreed: AgreedGround,
     /// A folder meeting a same-named folder on a move is skipped as the clash it is, instead of
     /// merged (a merge ends the undo, `DirectoryMerge`). Explicit, ❌ never inferred from the
     /// answers existing: a windowless operation that isn't an agent's (a CLI, a scheduled job)
@@ -84,11 +82,66 @@ impl StartAnswers {
         Self {
             on_clash: ClashAnswer::Skip,
             requires_rollbackable: false,
-            carries_protected: false,
-            lands_protected: false,
+            agreed: AgreedGround::nothing(),
             skips_folder_merges: true,
         }
     }
+}
+
+/// The protected ground a person agreed to an agent's transfer reaching, as the question named
+/// it: each place with the kinds of ground at or under it. A place covers an entry at or under it
+/// (by path components), for the kinds listed there. Cmdr's own data is never covered, whatever
+/// is listed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgreedGround {
+    /// Protected ground a move may carry along where it sits: a source above an anchored rule, or
+    /// an entry the plan's walk found, in the source's spelling.
+    pub carried: Vec<(AppPathBuf, Grounds)>,
+    /// Protected or autostart ground a transfer may land in: an existing place a folder merges
+    /// into, or an entry's landing the plan's walk found, in the destination's spelling.
+    pub landing: Vec<(AppPathBuf, Grounds)>,
+}
+
+impl AgreedGround {
+    /// Nothing agreed: every protected entry stays out, and every rename that would carry one
+    /// refuses.
+    #[must_use]
+    pub const fn nothing() -> Self {
+        Self {
+            carried: Vec::new(),
+            landing: Vec::new(),
+        }
+    }
+
+    /// Whether a rename may carry the entry at `path`, protected as `grounds` where it sits.
+    #[must_use]
+    pub fn covers_carry(&self, path: &AppPath, grounds: Grounds) -> bool {
+        covers(&self.carried, path, grounds)
+    }
+
+    /// Whether an entry may land at `path`, which is `grounds` ground.
+    #[must_use]
+    pub fn covers_landing(&self, path: &AppPath, grounds: Grounds) -> bool {
+        covers(&self.landing, path, grounds)
+    }
+}
+
+fn covers(places: &[(AppPathBuf, Grounds)], path: &AppPath, grounds: Grounds) -> bool {
+    if grounds.cmdr_data {
+        return false;
+    }
+    let agreed = places
+        .iter()
+        .filter(|(place, _)| at_or_under(path, place))
+        .fold(Grounds::NONE, |all, (_, kinds)| all.with(*kinds));
+    grounds.within(agreed)
+}
+
+/// Whether `path` is `place` or sits under it, by whole components.
+fn at_or_under(path: &AppPath, place: &AppPath) -> bool {
+    let (path, place) = (path.wire(), place.wire());
+    let place = place.trim_end_matches('/');
+    *path == *place || path.strip_prefix(place).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// The two clash answers that destroy nothing.

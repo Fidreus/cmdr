@@ -406,22 +406,56 @@ fn folder_of(path: &str) -> &str {
     }
 }
 
-fn caution_of(caution: &Caution) -> PathWriteCautionNote {
+/// A caution's notes, one per kind of ground: the question says each kind there, so a repo's
+/// hooks read as code that runs, never only as private data.
+fn caution_notes(caution: &Caution) -> Vec<PathWriteCautionNote> {
     use cmdr_agent_tools::WriteTargetRefusal::Autostart;
-    let (why, path) = match caution {
-        Caution::HoldsProtected { kind: Autostart, path } => (PathWriteCaution::HoldsAutostart, path),
-        Caution::HoldsProtected { path, .. } => (PathWriteCaution::HoldsPrivateData, path),
-        Caution::LandsInProtected { kind: Autostart, path } => (PathWriteCaution::LandsInAutostart, path),
-        Caution::LandsInProtected { path, .. } => (PathWriteCaution::LandsInPrivateData, path),
-    };
-    PathWriteCautionNote {
-        why,
-        path: fact_text(path),
+    let (Caution::HoldsProtected {
+        kinds,
+        path,
+        inside,
+        more,
     }
+    | Caution::LandsInProtected {
+        kinds,
+        path,
+        inside,
+        more,
+    }) = caution;
+    let holds = matches!(caution, Caution::HoldsProtected { .. });
+    let (private, autostart) = (kinds.iter().any(|kind| *kind != Autostart), kinds.contains(&Autostart));
+    let whys = [
+        (
+            autostart,
+            if holds {
+                PathWriteCaution::HoldsAutostart
+            } else {
+                PathWriteCaution::LandsInAutostart
+            },
+        ),
+        (
+            private,
+            if holds {
+                PathWriteCaution::HoldsPrivateData
+            } else {
+                PathWriteCaution::LandsInPrivateData
+            },
+        ),
+    ];
+    whys.into_iter()
+        .filter(|(shown, _)| *shown)
+        .map(|(_, why)| PathWriteCautionNote {
+            why,
+            path: fact_text(path),
+            inside: inside.as_deref().map(fact_text),
+            more: *more,
+        })
+        .collect()
 }
 
 /// Whether a caution is about `source`: the caution's place is the source, sits under it, or is
-/// where it lands (`landing`), or sits under that. Case as given: both sides come from one plan.
+/// where it lands (`landing`), or sits under that. Both are app text from one plan (the engine's
+/// walk reports in app text too), so they compare as given.
 fn cautioned(intent: &WriteIntent, source: &str, landing: Option<&str>) -> bool {
     let at_or_under = |path: &str, place: &str| {
         let place = place.trim_end_matches(['/', '\\']);
@@ -494,7 +528,8 @@ pub(super) fn path_write_facts(intent: &WriteIntent, destination_volume: Option<
             ConflictResolution::Rename => PathWriteClash::KeepBoth,
             _ => PathWriteClash::Skip,
         },
-        cautions: intent.cautions.iter().map(caution_of).collect(),
+        cautions: intent.cautions.iter().flat_map(caution_notes).collect(),
+        folders_merge: intent.folders_merge,
         undo: match intent.reversibility {
             Reversibility::FullyRollbackable => PathWriteUndo::Yes,
             Reversibility::Not(_) => PathWriteUndo::No,

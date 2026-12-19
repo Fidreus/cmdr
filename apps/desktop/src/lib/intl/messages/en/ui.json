@@ -551,6 +551,78 @@
   "@ui.toolAsk.pathWrite.undoYesButSent": {
     "description": "A smaller line in a file-operation question that also warns about private data or a place programs start from: Cmdr can put the files back afterward (undo), but if the destination is a synced or shared folder (Dropbox, iCloud, a network share), whatever it already uploaded or shared can't be taken back."
   },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} holds private data: {inside}{more, plural, =0 {} other { and {moreText} more}}. Moving it takes that along.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "description": "A warning line in a file-operation question an AI agent asked: moving the item at {path} would take private data inside it along (keys, saved logins, mail). Cmdr names the first such item it found, and how many more.",
+    "placeholders": {
+      "path": {
+        "description": "The item the person is asked about. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "inside": {
+        "description": "The first protected item Cmdr found. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "moreText": {
+        "description": "How many more it found, as a formatted number."
+      }
+    }
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} holds a place where programs start by themselves: {inside}{more, plural, =0 {} other { and {moreText} more}}. Moving it takes that along.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "description": "A warning line in a file-operation question an AI agent asked: the item at {path} holds a place programs start from by themselves (launch agents, git hooks). Cmdr names the first such place it found, and how many more.",
+    "placeholders": {
+      "path": {
+        "description": "The item the person is asked about. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "inside": {
+        "description": "The first protected item Cmdr found. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "moreText": {
+        "description": "How many more it found, as a formatted number."
+      }
+    }
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Moving this would put something in {inside}{more, plural, =0 {} other { and {moreText} more}}, among private data like a browser’s saved logins, mail, or keys.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "description": "A warning line in a file-operation question an AI agent asked: the move would put something into a folder that already holds private data. Cmdr names the first such place, and how many more. {path} is the item's landing folder (not shown in English).",
+    "placeholders": {
+      "path": {
+        "description": "Where the item lands. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "inside": {
+        "description": "The first protected item Cmdr found. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "moreText": {
+        "description": "How many more it found, as a formatted number."
+      }
+    }
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Moving this would put something in {inside}{more, plural, =0 {} other { and {moreText} more}}, where programs start by themselves, so it could run later.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "description": "A warning line in a file-operation question an AI agent asked: the move would put something into a place that already exists and that programs start from by themselves (a git repository's hooks, launch agents), so it could run later without anyone opening it. Cmdr names the first such place, and how many more. {path} is the item's landing folder (not shown in English).",
+    "placeholders": {
+      "path": {
+        "description": "Where the item lands. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "inside": {
+        "description": "The first protected item Cmdr found. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      },
+      "moreText": {
+        "description": "How many more it found, as a formatted number."
+      }
+    }
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "A folder or file whose name is already taken there stays where it is.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "description": "A smaller line in a move question an AI agent asked: when the destination already has an item of the same name, folder or file, this item isn't moved and stays where it is (folders don't merge in this move)."
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "A folder whose name is already taken there stays where it is. A file whose name is taken lands beside it with “(1)” after its name.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "description": "A smaller line in a move question an AI agent asked: a folder whose name is already taken at the destination isn't moved (folders don't merge in this move); a file whose name is taken lands next to it with “(1)” added to its name."
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "You can undo this afterward, but not what a synced or shared folder already sent somewhere else, or anything that already ran.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "description": "A smaller line in a file-operation question that also warns about a place programs start from by themselves: Cmdr can put the files back afterward (undo), but it can't take back what a synced or shared folder (Dropbox, iCloud, a network share) already uploaded, or a program that already ran."
+  },
   "ui.toolAsk.pathWrite.undoNo": "Part of this can’t be undone.",
   "@ui.toolAsk.pathWrite.undoNo": {
     "description": "A smaller line in a file-operation question: at least one thing the operation does can’t be reversed by Cmdr’s undo, so the person should think twice."

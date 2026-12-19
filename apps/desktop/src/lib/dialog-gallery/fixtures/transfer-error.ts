@@ -240,6 +240,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'move',
     error: { type: 'holds_protected', path: '/Users/test_user_11/projects/app/.env' },
   },
+  // An agent's move that would merge a repo's hooks into the person's repo, stopped first.
+  lands_protected: {
+    operationType: 'move',
+    error: { type: 'lands_protected', path: '/Users/test_user_11/code/app/.git/hooks' },
+  },
   cancelled: {
     operationType: 'copy',
     error: { type: 'cancelled', message: 'Cancelled after 1,284 of 12,900 files' },

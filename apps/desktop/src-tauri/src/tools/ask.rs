@@ -103,8 +103,12 @@ pub enum AskFacts {
         resolved_destination: Option<String>,
         /// The destination's volume, by the name a person knows.
         destination_volume: Option<String>,
-        /// What a file whose name is already taken there gets (folders of the same name merge).
+        /// What a file whose name is already taken there gets.
         on_clash: PathWriteClash,
+        /// Whether a folder meeting a folder of its name merges into it: a copy, and an agent's
+        /// move between two volumes that aren't both local disks. Elsewhere an agent's move leaves
+        /// such a folder where it is.
+        folders_merge: bool,
         /// What the person must know before agreeing: ground that rides along or is merged into,
         /// each with the item it's about.
         cautions: Vec<PathWriteCautionNote>,
@@ -159,9 +163,14 @@ pub enum PathWriteCaution {
 #[serde(rename_all = "camelCase")]
 pub struct PathWriteCautionNote {
     pub why: PathWriteCaution,
-    /// The item, as a person reads the path: the source holding the ground, the protected entry
-    /// a move would carry, or the place a folder lands in.
+    /// The item, as a person reads the path: the source the person named, or the existing place
+    /// a folder lands in.
     pub path: String,
+    /// The first protected entry a move found inside it (or landing there), when the engine's walk
+    /// found one: the question says which.
+    pub inside: Option<String>,
+    /// How many more entries the walk found there.
+    pub more: u32,
 }
 
 /// What a file whose name is already taken at the destination gets. Folders of the same name

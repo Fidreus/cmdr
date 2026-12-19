@@ -16,29 +16,64 @@ use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
 use crate::event_sinks::CollectorEventSink;
-use crate::host::{OperationEventSink, ProtectedEntries};
+use crate::host::{Grounds, OperationEventSink, ProtectedEntries};
 use crate::testing::TestOperations;
-use crate::types::{ConflictResolution, SkipCause, SkippedItems, StartAnswers, VolumeCopyConfig};
+use crate::types::{AgreedGround, ConflictResolution, SkipCause, SkippedItems, StartAnswers, VolumeCopyConfig};
 
 const WAIT: Duration = Duration::from_secs(10);
 
-/// The host's rules in miniature: a `.ssh` is protected where it sits, and a repository's hooks
-/// are autostart ground where they land. A folder is judged by what lands under it, as the app's
-/// rules judge it.
+/// The host's rules in miniature: a `.ssh` is protected where it sits; a repository's hooks are
+/// autostart ground where they land, a `.ssh` private ground, and a `com.veszelovszki.cmdr` folder
+/// Cmdr's own data. A folder is judged by what lands under it, as the app's rules judge it.
 pub(crate) struct AgentRules;
 
 impl ProtectedEntries for AgentRules {
-    fn is_protected(&self, path: &AppPath, _is_directory: bool) -> bool {
-        path.wire().rsplit('/').next() == Some(".ssh")
+    fn sits_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds {
+            private: path.wire().rsplit('/').next() == Some(".ssh"),
+            ..Grounds::NONE
+        }
     }
-    fn lands_protected(&self, path: &AppPath, is_directory: bool) -> bool {
+    fn lands_in(&self, path: &AppPath, is_directory: bool) -> Grounds {
         let text = path.wire();
         let judged = if is_directory {
             format!("{text}/x")
         } else {
             text.into_owned()
         };
-        judged.contains("/.git/hooks/")
+        Grounds {
+            autostart: judged.contains("/.git/hooks/"),
+            private: judged.contains("/.ssh/"),
+            cmdr_data: judged.contains("/com.veszelovszki.cmdr/"),
+        }
+    }
+}
+
+pub(crate) const fn autostart() -> Grounds {
+    Grounds {
+        autostart: true,
+        ..Grounds::NONE
+    }
+}
+
+pub(crate) const fn private() -> Grounds {
+    Grounds {
+        private: true,
+        ..Grounds::NONE
+    }
+}
+
+/// An agent's answers whose person agreed to entries landing at these places, of these kinds.
+pub(crate) fn agreeing_to_land(places: &[(&Path, Grounds)]) -> StartAnswers {
+    StartAnswers {
+        agreed: AgreedGround {
+            carried: Vec::new(),
+            landing: places
+                .iter()
+                .map(|(place, grounds)| (crate::testing::app_path_of(place), *grounds))
+                .collect(),
+        },
+        ..StartAnswers::skipping_clashes()
     }
 }
 
@@ -103,6 +138,29 @@ fn local_tree() -> tempfile::TempDir {
         std::fs::write(root.join(file), bytes).expect("a file");
     }
     dir
+}
+
+async fn local_transfer_to(
+    engine: &TestOperations,
+    root: &Path,
+    dest: &str,
+    config: VolumeCopyConfig,
+) -> Arc<CollectorEventSink> {
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_copy(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "root".into(),
+            vec![crate::testing::app_path_of(&root.join("downloads/app"))],
+            "root".into(),
+            crate::testing::app_path_of(&root.join(dest)).into_string(),
+            config,
+            Initiator::AiClient,
+            None,
+        )
+        .await
+        .expect("the copy starts");
+    collector
 }
 
 async fn local_transfer(
@@ -172,10 +230,7 @@ async fn an_agents_local_copy_a_person_agreed_would_land_in_protected_ground_lan
     let dir = local_tree();
     let root = dir.path();
     let agreed = VolumeCopyConfig {
-        answers: Some(StartAnswers {
-            lands_protected: true,
-            ..StartAnswers::skipping_clashes()
-        }),
+        answers: Some(agreeing_to_land(&[(&root.join("code/app"), autostart())])),
         ..agent()
     };
 
@@ -200,6 +255,128 @@ async fn a_persons_local_copy_still_merges_the_hook() {
     assert!(
         root.join("code/app/.git/hooks/post-checkout").exists(),
         "a person's copy is theirs to make"
+    );
+}
+
+/// Copies `sources` (relative to `root`) into `dest` with `answers`, and waits for it to settle.
+async fn copy_with(
+    engine: &TestOperations,
+    root: &Path,
+    sources: &[&str],
+    dest: &str,
+    answers: StartAnswers,
+) -> Option<SkippedItems> {
+    let collector = Arc::new(CollectorEventSink::new());
+    engine
+        .start_volume_copy(
+            collector.clone() as Arc<dyn OperationEventSink>,
+            "root".into(),
+            sources
+                .iter()
+                .map(|rel| crate::testing::app_path_of(&root.join(rel)))
+                .collect(),
+            "root".into(),
+            crate::testing::app_path_of(&root.join(dest)).into_string(),
+            VolumeCopyConfig {
+                answers: Some(answers),
+                ..agent()
+            },
+            Initiator::AiClient,
+            None,
+        )
+        .await
+        .expect("the copy starts");
+    settled(&collector).await
+}
+
+fn plant(root: &Path, files: &[&str]) {
+    for file in files {
+        std::fs::create_dir_all(root.join(file).parent().expect("a parent")).expect("a folder");
+        std::fs::write(root.join(file), "x").expect("a file");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_to_one_places_landing_never_lands_another_places_hooks() {
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    plant(
+        root,
+        &[
+            "kit/app/.git/hooks/a",
+            "kit/lib/.git/hooks/b",
+            "code/app/.git/HEAD",
+            "code/lib/.git/HEAD",
+        ],
+    );
+
+    let answers = agreeing_to_land(&[(&root.join("code/app"), autostart())]);
+    let skipped = copy_with(&engine, root, &["kit/app", "kit/lib"], "code", answers)
+        .await
+        .expect("a skip list");
+
+    assert!(
+        root.join("code/app/.git/hooks/a").exists(),
+        "the agreed place's hook lands"
+    );
+    assert!(
+        !root.join("code/lib/.git/hooks").exists(),
+        "❌ nobody agreed to `lib`'s"
+    );
+    assert_eq!(
+        protected_names(&skipped),
+        vec![crate::wire_paths::engine_text(&root.join("kit/lib/.git/hooks"))]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_to_a_place_never_lets_anything_land_in_cmdrs_data_or_ground_it_didnt_name() {
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    plant(
+        root,
+        &[
+            "kit/home/com.veszelovszki.cmdr/ai/note.md",
+            "kit/home/.ssh/authorized_keys",
+            "kit/home/app/.git/hooks/a",
+            "home/com.veszelovszki.cmdr/ai/MEMORY.md",
+            "home/app/.git/HEAD",
+        ],
+    );
+    std::fs::create_dir_all(root.join("home/.ssh")).expect("a keys folder");
+
+    // The person agreed to autostart ground landing anywhere in `home`, and nothing else.
+    let answers = agreeing_to_land(&[(&root.join("home"), autostart())]);
+    copy_with(&engine, root, &["kit/home"], "", answers).await;
+
+    assert!(root.join("home/app/.git/hooks/a").exists(), "the kind agreed to lands");
+    assert!(
+        !root.join("home/com.veszelovszki.cmdr/ai/note.md").exists(),
+        "❌ nothing lands in Cmdr's own data, whatever was agreed"
+    );
+    assert!(
+        !root.join("home/.ssh/authorized_keys").exists(),
+        "❌ a yes to autostart ground never lands private ground"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_into_a_fresh_place_keeps_a_repos_hooks() {
+    // A landing only merges into what's there: a repo copied to a new folder brings its own hooks,
+    // which were hooks where they sat, so it lands whole.
+    let engine = engine();
+    let dir = local_tree();
+    let root = dir.path();
+    std::fs::create_dir_all(root.join("fresh")).expect("a destination");
+
+    let collector = local_transfer_to(&engine, root, "fresh", agent()).await;
+    settled(&collector).await;
+
+    assert!(
+        root.join("fresh/app/.git/hooks/post-checkout").exists(),
+        "the repo lands whole"
     );
 }
 
@@ -408,9 +585,13 @@ async fn an_agents_rename_inside_one_volume_a_person_agreed_to_carries_it() {
     let mem = rename_tree(&engine).await;
 
     let agreed = StartAnswers {
-        carries_protected: true,
+        agreed: AgreedGround {
+            carried: vec![(path("/src/proj"), private())],
+            landing: Vec::new(),
+        },
         ..StartAnswers::skipping_clashes()
     };
+
     let collector = rename_within(&engine, Some(agreed)).await;
 
     assert!(collector.errors.lock_ignore_poison().is_empty());

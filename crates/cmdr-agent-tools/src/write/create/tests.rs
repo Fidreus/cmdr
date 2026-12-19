@@ -462,16 +462,16 @@ impl ContentGate for Rules {
     fn holds_under<'a>(
         &'a self,
         _path: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<Option<WriteTargetRefusal>, WriteTargetRefusal>> + Send + 'a>> {
-        Box::pin(async { Ok(None) })
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>> + Send + 'a>> {
+        Box::pin(async { Ok(Vec::new()) })
     }
 
-    fn leaves_out(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn sits_in(&self, _path: &AppPath, _is_directory: bool) -> cmdr_operations::host::Grounds {
+        cmdr_operations::host::Grounds::NONE
     }
 
-    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> cmdr_operations::host::Grounds {
+        cmdr_operations::host::Grounds::NONE
     }
 
     fn write_target<'a>(

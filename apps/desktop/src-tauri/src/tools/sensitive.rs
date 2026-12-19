@@ -18,6 +18,7 @@ use std::sync::LazyLock;
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::Duration;
 
+use cmdr_operations::host::Grounds;
 use regex::Regex;
 use serde::Serialize;
 use unicode_normalization::UnicodeNormalization;
@@ -98,18 +99,26 @@ const CMDR_COMPONENT_PREFIX: &str = "com.veszelovszki.cmdr";
 /// `~/.ssh` for `~/.ſsh` (unverified on APFS and NTFS; folding it here only over-refuses). It's the
 /// one character whose fold lands on an ASCII letter that lowercasing misses (the Kelvin sign
 /// already lowercases to `k`).
+///
+/// It drops the code points HFS+ ignores when it looks a name up (zero-width joiners, direction
+/// marks, the BOM): `.g\u{200C}it` opens `.git` there (CVE-2014-9390), and the per-entry landing
+/// check is by name, unresolved, so only the fold can see through one.
 fn fold(component: &str) -> String {
-    let folded = component
-        .nfc()
-        .collect::<String>()
-        .to_lowercase()
-        .replace('\u{17F}', "s");
+    let visible: String = component.chars().filter(|c| !hfs_ignores(*c)).collect();
+    let folded = visible.nfc().collect::<String>().to_lowercase().replace('\u{17F}', "s");
     let name = folded.split(':').next().unwrap_or_default();
     let name = name.trim_end_matches(['.', ' ']);
     match name.is_empty() {
         true => folded,
         false => name.to_string(),
     }
+}
+
+/// The code points HFS+ ignores in a name (Apple TN1150's ignorable list): zero-width
+/// (non-)joiners and the direction marks, the embedding controls, the deprecated format
+/// characters, and the BOM.
+fn hfs_ignores(c: char) -> bool {
+    matches!(c, '\u{200C}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{206A}'..='\u{206F}' | '\u{FEFF}')
 }
 
 /// A path's components, folded, with `.` gone and `..` applied. Splits on `\` as well as `/`:
@@ -385,7 +394,7 @@ fn write_source_gate_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, Path
 /// Support/Google/Chrome`), so moving the anchor's parent strips the name that protected them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Holds {
-    /// Cmdr's own data dir: no agent moves, trashes, renames, or merges into it, whoever agrees.
+    /// Cmdr's real data dir: no agent moves, trashes, or renames it, whoever agrees.
     CmdrData,
     /// Credentials, a browser profile, or a message store.
     Protected(Protected),
@@ -393,44 +402,56 @@ pub(crate) enum Holds {
     Autostart,
 }
 
-/// What protected ground could sit under `path` (app text), on the path as given and after
-/// following every link. Blocking, because it follows links: [`holds_within`] brings a deadline.
-pub(crate) fn holds(path: &str) -> Result<Option<Holds>, WriteStop> {
+/// Every kind of protected ground that could sit under `path` (app text), on the path as given
+/// and after following every link: Cmdr's data first, then private data, then autostart. Blocking,
+/// because it follows links: [`holds_within`] brings a deadline.
+pub(crate) fn holds(path: &str) -> Result<Vec<Holds>, WriteStop> {
     holds_on(path, crate::config::standalone_app_data_dir().as_deref(), &MOVED_DIRS)
 }
 
-fn holds_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, PathBuf)]) -> Result<Option<Holds>, WriteStop> {
+/// `CmdrData` only where the REAL data dir sits under the path (`above_data`): a folder that only
+/// matches the data dir's anchors (a Unity project's `Library` cache, an old Mac's `Library` copied
+/// to the Desktop) holds no Cmdr data a refusal could truthfully name. Cmdr data that really sits
+/// inside such a folder is still found by name, entry by entry (the leave-out and the rename walk).
+fn holds_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, PathBuf)]) -> Result<Vec<Holds>, WriteStop> {
     let folded = folded_dirs(moved);
-    let judge = |text: &str, data_dir: Option<&Path>| -> Option<Holds> {
+    let judge = |text: &str, data_dir: Option<&Path>| -> Vec<Holds> {
         let parts = folded_components(text);
         let data_parts = data_dir.map(|dir| folded_components(&dir.to_string_lossy()));
         let above_data = data_parts
             .as_ref()
             .is_some_and(|data| !parts.is_empty() && data.starts_with(&parts));
-        if above_data || rules::cmdr_data_under(&parts, &folded) {
-            return Some(Holds::CmdrData);
+        let mut found = Vec::new();
+        if above_data {
+            found.push(Holds::CmdrData);
         }
         if let Some(reason) = rules::protected_under(&parts, &folded) {
-            return Some(Holds::Protected(reason));
+            found.push(Holds::Protected(reason));
         }
-        rules::autostart_under(&parts, &folded).then_some(Holds::Autostart)
+        if rules::autostart_under(&parts, &folded) {
+            found.push(Holds::Autostart);
+        }
+        found
     };
-    if let Some(found) = judge(path, data_dir) {
-        return Ok(Some(found));
-    }
+    let mut found = judge(path, data_dir);
     match reach(path) {
-        Reach::ComponentsOnly => Ok(None),
+        Reach::ComponentsOnly => Ok(found),
         Reach::Native(native) => {
             let real = resolve_existing(&native).ok_or(WriteStop::Unchecked)?;
             let real_data = data_dir.and_then(resolve_existing);
-            Ok(judge(&real.to_string_lossy(), real_data.as_deref().or(data_dir)))
+            for held in judge(&real.to_string_lossy(), real_data.as_deref().or(data_dir)) {
+                if !found.contains(&held) {
+                    found.push(held);
+                }
+            }
+            Ok(found)
         }
         Reach::Unresolved => Err(WriteStop::Unchecked),
     }
 }
 
 /// [`holds`] on a thread abandoned at `budget`, failing closed.
-pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Option<Holds>, WriteStop> {
+pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Vec<Holds>, WriteStop> {
     let (send, answer) = channel();
     let owned = path.to_string();
     let spawned = std::thread::Builder::new()
@@ -447,15 +468,15 @@ pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Option<Holds>
     }
 }
 
-/// Whether the entry at `path` (the source volume's own spelling) stays out of an agent's
-/// transferred or compressed folder: the read rules and Cmdr's data dir by NAME, on the path as
-/// given. Pure and quick (once per folder and file a walk meets), and a link is judged as the
-/// link: the engine never follows one inside an agent's tree (one it can't land as a link stays at
-/// the source). A folder is protected when what's UNDER it
-/// is (`.ssh`, a browser profile), not when only its own name matches a file rule: a `.env` FOLDER
-/// is a Python venv, walked as any other.
-pub(crate) fn leaves_out(path: &str, is_directory: bool) -> bool {
-    leaves_out_on(
+/// What protected ground the entry at `path` (the source volume's own spelling) is where it sits,
+/// so an agent's transfer or compress leaves it out: the read rules and Cmdr's data dir by NAME,
+/// on the path as given. Pure and quick (once per folder and file a walk meets), and a link is
+/// judged as the link: the engine never follows one inside an agent's tree (one it can't land as a
+/// link stays at the source). A folder is protected when what's UNDER it is (`.ssh`, a browser
+/// profile), not when only its own name matches a file rule: a `.env` FOLDER is a Python venv,
+/// walked as any other.
+pub(crate) fn sits_in(path: &str, is_directory: bool) -> Grounds {
+    sits_in_on(
         path,
         is_directory,
         crate::config::standalone_app_data_dir().as_deref(),
@@ -463,25 +484,40 @@ pub(crate) fn leaves_out(path: &str, is_directory: bool) -> bool {
     )
 }
 
-fn leaves_out_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> bool {
-    let probe;
-    let judged = if is_directory {
-        probe = format!("{}/x", path.trim_end_matches(['/', '\\']));
-        probe.as_str()
-    } else {
-        path
-    };
-    check_rules(judged, data_dir, moved).is_err()
+/// The path a folder is judged by: what sits under it.
+fn judged_as(path: &str, is_directory: bool) -> std::borrow::Cow<'_, str> {
+    match is_directory {
+        true => format!("{}/x", path.trim_end_matches(['/', '\\'])).into(),
+        false => path.into(),
+    }
 }
 
-/// Whether an entry LANDING at `path` (the destination volume's own spelling) stays out of an
-/// agent's copy or move: [`write_target_gate`]'s rules by NAME, on the path as given (the read
+fn read_grounds(judged: &str, data_dir: Option<&Path>, moved: &[Moved]) -> Grounds {
+    match check_rules(judged, data_dir, moved) {
+        Ok(()) => Grounds::NONE,
+        Err(Protected::CmdrData) => Grounds {
+            cmdr_data: true,
+            ..Grounds::NONE
+        },
+        Err(_) => Grounds {
+            private: true,
+            ..Grounds::NONE
+        },
+    }
+}
+
+fn sits_in_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> Grounds {
+    read_grounds(&judged_as(path, is_directory), data_dir, moved)
+}
+
+/// What ground an entry LANDING at `path` (the destination volume's own spelling) would be in, in
+/// an agent's copy or move: [`write_target_gate`]'s rules by NAME, on the path as given (the read
 /// rules, Cmdr's data dir, and the autostart places). Pure and quick, once per folder and file a
 /// walk lands, and unresolved: the engines treat a link already at the destination as a leaf and
-/// never merge into it. A folder is judged by what lands UNDER it, like [`leaves_out`], so
-/// `.git/hooks` stays out whole while `.git` itself is walked.
-pub(crate) fn lands_protected(path: &str, is_directory: bool) -> bool {
-    lands_protected_on(
+/// never merge into it. A folder is judged by what lands UNDER it, like [`sits_in`], so
+/// `.git/hooks` is autostart ground while `.git` itself is walked.
+pub(crate) fn lands_in(path: &str, is_directory: bool) -> Grounds {
+    lands_in_on(
         path,
         is_directory,
         crate::config::standalone_app_data_dir().as_deref(),
@@ -489,15 +525,12 @@ pub(crate) fn lands_protected(path: &str, is_directory: bool) -> bool {
     )
 }
 
-fn lands_protected_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> bool {
-    let probe;
-    let judged = if is_directory {
-        probe = format!("{}/x", path.trim_end_matches(['/', '\\']));
-        probe.as_str()
-    } else {
-        path
-    };
-    check_rules(judged, data_dir, moved).is_err() || check_autostart(judged, moved).is_err()
+fn lands_in_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> Grounds {
+    let judged = judged_as(path, is_directory);
+    Grounds {
+        autostart: check_autostart(&judged, moved).is_err(),
+        ..read_grounds(&judged, data_dir, moved)
+    }
 }
 
 /// Where a place physically is: what a write's destination is held to from its plan to its start.

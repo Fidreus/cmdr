@@ -63,7 +63,7 @@ fn a_source_nothing_can_place_fails_closed() {
 }
 
 fn lands_text(path: &str, is_directory: bool) -> bool {
-    lands_protected_on(path, is_directory, None, &[])
+    lands_in_on(path, is_directory, None, &[]).any()
 }
 
 #[test]
@@ -90,10 +90,33 @@ fn an_entry_landing_in_autostart_or_protected_ground_is_left_out_by_its_landing_
     ] {
         assert!(!lands_text(path, is_directory), "{path}");
     }
+    // Each landing names its real kind: a repo's hooks run code, keys are private, Cmdr's data is its own.
+    let kinds = |path: &str, is_directory: bool| lands_in_on(path, is_directory, None, &[]);
+    assert_eq!(
+        kinds("/Users/someone/code/app/.git/hooks", true),
+        Grounds {
+            autostart: true,
+            ..Grounds::NONE
+        }
+    );
+    assert_eq!(
+        kinds("/Users/someone/.ssh/authorized_keys", false),
+        Grounds {
+            private: true,
+            ..Grounds::NONE
+        }
+    );
+    assert_eq!(
+        kinds("/Users/someone/Library/Application Support/com.veszelovszki.cmdr", true),
+        Grounds {
+            cmdr_data: true,
+            ..Grounds::NONE
+        }
+    );
 }
 
 fn leaves_out_text(path: &str, is_directory: bool) -> bool {
-    leaves_out_on(path, is_directory, None, &[])
+    sits_in_on(path, is_directory, None, &[]).any()
 }
 
 #[test]
@@ -124,13 +147,8 @@ fn protected_entries_inside_a_copied_folder_are_left_out_by_name() {
 fn a_custom_data_dir_is_left_out_too() {
     let data = TestDir::new(&format!("leave_out_data_{}", std::process::id()));
     let text = crate::app_text::of_native(&data).expect("plain text");
-    assert!(leaves_out_on(&text, true, Some(&*data), &[]));
-    assert!(leaves_out_on(
-        &format!("{text}/ai/memory/MEMORY.md"),
-        false,
-        Some(&*data),
-        &[]
-    ));
+    assert!(sits_in_on(&text, true, Some(&*data), &[]).cmdr_data);
+    assert!(sits_in_on(&format!("{text}/ai/memory/MEMORY.md"), false, Some(&*data), &[]).cmdr_data);
 }
 
 fn identity(path: &Path) -> Physical {
@@ -177,7 +195,7 @@ fn a_scheme_place_is_named_and_a_path_with_no_native_spelling_fails_closed() {
 // Ground UNDER a path: what moving, trashing, or merging into it takes along
 // ============================================================================
 
-fn held(path: &str) -> Result<Option<Holds>, WriteStop> {
+fn held(path: &str) -> Result<Vec<Holds>, WriteStop> {
     holds_on(path, None, &[])
 }
 
@@ -189,55 +207,61 @@ fn the_parent_of_an_anchored_rule_holds_the_ground_under_it() {
         "/Users/someone/Library/Group Containers",
         "/Users/someone/AppData/Local/Google",
     ] {
-        let found = held(path)
-            .expect("it resolves")
-            .unwrap_or_else(|| panic!("nothing is held above {path}"));
-        assert!(matches!(found, Holds::Protected(_)), "{path}: {found:?}");
+        let found = held(path).expect("it resolves");
+        assert!(
+            found.iter().any(|held| matches!(held, Holds::Protected(_))),
+            "{path}: {found:?}"
+        );
     }
 }
 
 #[test]
-fn the_parent_of_cmdrs_own_data_is_refused_outright() {
-    for path in [
-        "/Users/someone/Library/Application Support",
-        "/Users/someone/Library",
-        "/home/someone/.local/share",
-        "/Users/someone/AppData/Roaming",
-    ] {
-        assert_eq!(held(path), Ok(Some(Holds::CmdrData)), "{path}");
-    }
+fn only_the_real_data_dirs_parent_holds_cmdrs_own_data() {
     let data = TestDir::new(&format!("holds_data_{}", std::process::id()));
     let inner = data.join("ai");
     std::fs::create_dir_all(&inner).expect("data");
     let text = |p: &Path| crate::app_text::of_native(p).expect("plain text");
     let parent = data.parent().expect("a parent").to_path_buf();
-    assert_eq!(
-        holds_on(&text(&parent), Some(&data), &[]),
-        Ok(Some(Holds::CmdrData)),
-        "a custom data dir's parent"
+    assert!(
+        holds_on(&text(&parent), Some(&data), &[])
+            .expect("it resolves")
+            .contains(&Holds::CmdrData),
+        "the data dir's parent"
     );
-    assert_eq!(
-        holds_on(&text(&data), Some(&data), &[]),
-        Ok(Some(Holds::CmdrData)),
+    assert!(
+        holds_on(&text(&data), Some(&data), &[])
+            .expect("it resolves")
+            .contains(&Holds::CmdrData),
         "the dir itself"
     );
+    // A folder that only looks like the place Cmdr's data lives (a Unity project's `Library`
+    // cache, an old Mac's `Library` on the Desktop) holds no Cmdr data a refusal could name.
+    for path in [
+        "/Users/someone/Desktop/old-mac/Library",
+        "/Users/someone/projects/game/Library",
+        "/Users/someone/Library/Application Support",
+    ] {
+        assert!(!held(path).expect("it resolves").contains(&Holds::CmdrData), "{path}");
+    }
 }
 
 #[test]
-fn the_parent_of_an_autostart_place_holds_it() {
-    for path in [
-        "/home/someone/.config",
-        "/home/someone/.config/systemd",
-        "/Users/someone/projects/app/.git",
-    ] {
-        assert!(matches!(held(path), Ok(Some(_))), "{path}");
-    }
-    // `.git` holds both its `config` (a token in a remote URL) and its hooks; the credentials answer comes first.
-    assert_eq!(
-        held("/Users/someone/projects/app/.git"),
-        Ok(Some(Holds::Protected(Protected::Credentials)))
+fn every_kind_of_ground_under_a_place_is_named() {
+    // `.git` holds its `config` (a token in a remote URL) AND its hooks: both kinds, so a question
+    // about it can say it runs code.
+    let git = held("/Users/someone/projects/app/.git").expect("it resolves");
+    assert!(git.contains(&Holds::Protected(Protected::Credentials)), "{git:?}");
+    assert!(git.contains(&Holds::Autostart), "{git:?}");
+    assert_eq!(held("/home/someone/.config/systemd"), Ok(vec![Holds::Autostart]));
+    let library = held("/Users/someone/Library").expect("it resolves");
+    assert!(
+        library.contains(&Holds::Autostart),
+        "`Library` holds launch agents: {library:?}"
     );
-    assert_eq!(held("/home/someone/.config/systemd"), Ok(Some(Holds::Autostart)));
+    assert!(
+        library.iter().any(|held| matches!(held, Holds::Protected(_))),
+        "{library:?}"
+    );
 }
 
 #[test]
@@ -249,14 +273,15 @@ fn ordinary_folders_hold_nothing() {
         "/tmp/out",
         "/Volumes/share/public",
     ] {
-        assert_eq!(held(path), Ok(None), "{path}");
+        assert_eq!(held(path), Ok(Vec::new()), "{path}");
     }
 }
 
 #[test]
 fn a_link_to_a_folder_above_cmdrs_data_holds_it_too() {
     let dir = TestDir::new(&format!("holds_link_{}", std::process::id()));
-    std::fs::create_dir_all(dir.join("Users/someone/Library/Application Support")).expect("support");
+    let data = dir.join("Users/someone/Library/Application Support/com.veszelovszki.cmdr");
+    std::fs::create_dir_all(&data).expect("the data dir");
     std::fs::create_dir_all(dir.join("docs")).expect("docs");
     symlink(
         dir.join("Users/someone/Library/Application Support"),
@@ -264,14 +289,20 @@ fn a_link_to_a_folder_above_cmdrs_data_holds_it_too() {
     )
     .expect("a link");
     let text = crate::app_text::of_native(&dir.join("docs/shortcut")).expect("plain text");
-    assert_eq!(holds_on(&text, None, &[]), Ok(Some(Holds::CmdrData)), "{text}");
+    assert!(
+        holds_on(&text, Some(&data), &[])
+            .expect("it resolves")
+            .contains(&Holds::CmdrData),
+        "{text}"
+    );
 }
 
 #[test]
 fn a_folder_named_documents_holds_the_outlook_files_rule_under_it() {
     // `documents/outlook files` is an `Anywhere` rule, so any `Documents` is above it: moving one is a person's call.
-    assert!(matches!(
-        held("/Users/someone/Documents"),
-        Ok(Some(Holds::Protected(Protected::MessageStore)))
-    ));
+    assert!(
+        held("/Users/someone/Documents")
+            .expect("it resolves")
+            .contains(&Holds::Protected(Protected::MessageStore))
+    );
 }

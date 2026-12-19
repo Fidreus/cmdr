@@ -295,6 +295,9 @@ export type WriteOperationError =
   // An agent's move would carry this protected entry along whole (a rename can't leave it
   // behind). Refused before anything moved; only a person's yes carries it.
   | { type: 'holds_protected'; path: string }
+  // An agent's move would land an entry in protected or autostart ground already there (or in
+  // Cmdr's data) that the person's yes didn't cover. Refused before anything moved.
+  | { type: 'lands_protected'; path: string }
   | { type: 'cancelled'; message: string }
   // `side` is null for a backend session that dropped (MTP, SMB), which has no
   // mount table behind it: the copy stays the volume-agnostic one.

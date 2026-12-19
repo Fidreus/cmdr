@@ -1563,6 +1563,13 @@ export const commands = {
        *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
        */
       | { type: 'holds_protected'; path: string }
+      /**
+       *  An agent's move would land an entry at `path`, in protected or autostart ground already
+       *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+       *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+       *  before anything moved (`crate::carried_protected`).
+       */
+      | { type: 'lands_protected'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -9249,8 +9256,14 @@ export type AskFacts =
       resolvedDestination: string | null
       // The destination's volume, by the name a person knows.
       destinationVolume: string | null
-      // What a file whose name is already taken there gets (folders of the same name merge).
+      // What a file whose name is already taken there gets.
       onClash: PathWriteClash
+      /**
+       *  Whether a folder meeting a folder of its name merges into it: a copy, and an agent's
+       *  move between two volumes that aren't both local disks. Elsewhere an agent's move leaves
+       *  such a folder where it is.
+       */
+      foldersMerge: boolean
       /**
        *  What the person must know before agreeing: ground that rides along or is merged into,
        *  each with the item it's about.
@@ -20502,10 +20515,17 @@ export type PathWriteCaution =
 export type PathWriteCautionNote = {
   why: PathWriteCaution
   /**
-   *  The item, as a person reads the path: the source holding the ground, the protected entry
-   *  a move would carry, or the place a folder lands in.
+   *  The item, as a person reads the path: the source the person named, or the existing place
+   *  a folder lands in.
    */
   path: string
+  /**
+   *  The first protected entry a move found inside it (or landing there), when the engine's walk
+   *  found one: the question says which.
+   */
+  inside: string | null
+  // How many more entries the walk found there.
+  more: number
 }
 
 /**
@@ -31568,6 +31588,13 @@ export type WriteOperationError =
    *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
    */
   | { type: 'holds_protected'; path: string }
+  /**
+   *  An agent's move would land an entry at `path`, in protected or autostart ground already
+   *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+   *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+   *  before anything moved (`crate::carried_protected`).
+   */
+  | { type: 'lands_protected'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).

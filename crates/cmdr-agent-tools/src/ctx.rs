@@ -77,6 +77,11 @@ pub struct WriteIntent {
     /// `lands_protected`); without one the engine walks again after admission and refuses. Empty
     /// for anything else.
     pub carried: Vec<CarriedProtected>,
+    /// Whether a source folder meeting a same-named folder at the destination merges into it: a
+    /// copy, and an agent's move only between two volumes that aren't both local disks
+    /// (`Operations::move_merges_folders`). Elsewhere an agent's move leaves such a folder where
+    /// it is, and the question says so.
+    pub folders_merge: bool,
 }
 
 /// Something about a write a person must agree to knowingly, because it can't be undone by name
@@ -87,19 +92,29 @@ pub enum Caution {
     /// A source that moves, goes to the trash, or is renamed holds protected ground (a browser
     /// profile, saved logins, mail) under it, whose protection comes from where it sits.
     HoldsProtected {
-        /// What kind of ground.
-        kind: WriteTargetRefusal,
-        /// What it's about, as app text: the source above an anchored rule, or the protected
-        /// entry a rename would carry. The question names it, so a person sees WHICH item.
+        /// Every kind of ground there (private data, a place a program starts from), never
+        /// `CmdrData`, which refuses instead.
+        kinds: Vec<WriteTargetRefusal>,
+        /// The item it's about, as app text: the source the person named. The question names it,
+        /// so a person sees WHICH item.
         path: String,
+        /// The first protected entry a rename found under it, when the engine's walk found it
+        /// (`None` for ground the rules' anchors name under the source itself).
+        inside: Option<String>,
+        /// How many more entries the walk found under it.
+        more: u32,
     },
     /// A folder lands where it would merge into protected ground, or one a program starts from.
     LandsInProtected {
-        /// What kind of ground.
-        kind: WriteTargetRefusal,
-        /// Where, as app text: the existing landing it merges into, or the entry a rename would
-        /// land there.
+        /// Every kind of ground there, never `CmdrData`: nothing lands in Cmdr's data, whoever
+        /// agrees, so it's no question.
+        kinds: Vec<WriteTargetRefusal>,
+        /// Where, as app text: the existing place a folder merges into.
         path: String,
+        /// The first entry a rename would land there, when the engine's walk found it.
+        inside: Option<String>,
+        /// How many more entries the walk found landing there.
+        more: u32,
     },
 }
 

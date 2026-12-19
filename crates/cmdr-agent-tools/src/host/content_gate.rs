@@ -11,7 +11,7 @@
 //!   from the plan to the start, so a link swapped in meanwhile can't redirect the write.
 //! - [`ContentGate::holds_under`]: what protected ground could sit under a place, by the rules'
 //!   anchors? A source that moves takes it along; a folder landing there merges into it.
-//! - [`ContentGate::leaves_out`]: which entries inside a transferred or compressed folder stay
+//! - [`ContentGate::sits_in`]: which entries inside a transferred or compressed folder stay
 //!   out, where they sit? The engine asks it through [`leave_out_hook`].
 //! - [`ContentGate::lands_in`]: which entries stay out where they'd LAND (a folder merging into a
 //!   repo lands its `.git/hooks`)? Through the same hook.
@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::file_identity::FileId;
-use cmdr_operations::host::ProtectedEntries;
+use cmdr_operations::host::{Grounds, ProtectedEntries};
 use serde::Serialize;
 
 /// Why a place is off limits. A fact the host reports; the tools word the refusal.
@@ -85,33 +85,31 @@ pub trait ContentGate: Send + Sync {
     /// mount, no native spelling): the write fails closed.
     fn place_identity<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<PlaceIdentity, WriteTargetRefusal>>;
 
-    /// What protected ground could sit UNDER `path` (app text), links followed: moving, trashing,
-    /// or renaming it takes that ground along (the rules are anchored, so a protected name loses
-    /// its protection when its parent moves), and a folder landing at it merges into it.
-    /// `Ok(None)` for a path nothing protected passes through; `Ok(Some(CmdrData))` is Cmdr's own
-    /// data, which no agent moves, trashes, or merges into whoever agrees.
-    fn holds_under<'a>(
-        &'a self,
-        path: &'a str,
-    ) -> GateFuture<'a, Result<Option<WriteTargetRefusal>, WriteTargetRefusal>>;
+    /// Every kind of protected ground that could sit UNDER `path` (app text), links followed:
+    /// moving, trashing, or renaming it takes that ground along (the rules are anchored, so a
+    /// protected name loses its protection when its parent moves), and a folder landing at it
+    /// merges into it. Empty for a path nothing protected passes through. `CmdrData` only where
+    /// Cmdr's real data dir sits under the path: no agent moves or trashes that, whoever agrees.
+    fn holds_under<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>>;
 
-    /// Whether the entry at `path` (on the SOURCE volume, as it spells it) must stay out of a
-    /// copy, a move, or a compress. Pure and quick: it runs once per folder and per file the walk
-    /// meets, by name. A link is judged as the link here; the engine never follows one inside an
-    /// agent's tree (one it can't land as a link stays at the source, counted `link`), and a move
-    /// that renames walks with this first and refuses instead of carrying a hit.
-    fn leaves_out(&self, path: &AppPath, is_directory: bool) -> bool;
+    /// What protected ground the entry at `path` (on the SOURCE volume, as it spells it) is where
+    /// it sits, so a copy, a move, or a compress leaves it out. Pure and quick: it runs once per
+    /// folder and per file the walk meets, by name. A link is judged as the link here; the engine
+    /// never follows one inside an agent's tree (one it can't land as a link stays at the source,
+    /// counted `link`), and a move that renames walks with this first and refuses instead of
+    /// carrying a hit nobody agreed to.
+    fn sits_in(&self, path: &AppPath, is_directory: bool) -> Grounds;
 
-    /// Whether an entry LANDING at `path` (on the DESTINATION volume, as it spells it) must stay
-    /// out of a copy or a move: [`Self::write_target`]'s rules by name, unresolved (autostart
-    /// places and a repository's hooks, the read rules, Cmdr's data). Pure and quick, like
-    /// [`Self::leaves_out`]: a folder merging into an existing tree lands each child here.
-    fn lands_in(&self, path: &AppPath, is_directory: bool) -> bool;
+    /// What ground an entry LANDING at `path` (on the DESTINATION volume, as it spells it) would be
+    /// in: [`Self::write_target`]'s rules by name, unresolved (autostart places and a repository's
+    /// hooks, the read rules, Cmdr's data). Pure and quick, like [`Self::sits_in`]: a folder merging
+    /// into an existing tree lands each child here.
+    fn lands_in(&self, path: &AppPath, is_directory: bool) -> Grounds;
 }
 
 /// The engine's protected-entries hook, answered by `gate`: install it when the host builds its
 /// engine (`OperationsBuilder::protected_entries`), so an agent's transferred or compressed folder
-/// leaves out what the gate names where it sits ([`ContentGate::leaves_out`]) or where it would
+/// leaves out what the gate names where it sits ([`ContentGate::sits_in`]) or where it would
 /// land ([`ContentGate::lands_in`]), and counts it as `protected`.
 pub fn leave_out_hook(gate: Arc<dyn ContentGate>) -> Arc<dyn ProtectedEntries> {
     Arc::new(LeaveOut(gate))
@@ -120,11 +118,11 @@ pub fn leave_out_hook(gate: Arc<dyn ContentGate>) -> Arc<dyn ProtectedEntries> {
 struct LeaveOut(Arc<dyn ContentGate>);
 
 impl ProtectedEntries for LeaveOut {
-    fn is_protected(&self, path: &AppPath, is_directory: bool) -> bool {
-        self.0.leaves_out(path, is_directory)
+    fn sits_in(&self, path: &AppPath, is_directory: bool) -> Grounds {
+        self.0.sits_in(path, is_directory)
     }
 
-    fn lands_protected(&self, path: &AppPath, is_directory: bool) -> bool {
+    fn lands_in(&self, path: &AppPath, is_directory: bool) -> Grounds {
         self.0.lands_in(path, is_directory)
     }
 }

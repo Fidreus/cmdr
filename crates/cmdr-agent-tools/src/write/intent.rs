@@ -50,6 +50,7 @@ pub(super) async fn plan(
         expected_sources: None,
         cautions: Vec::new(),
         carried: Vec::new(),
+        folders_merge: false,
     }
 }
 

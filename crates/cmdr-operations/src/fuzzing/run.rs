@@ -372,7 +372,7 @@ impl StepContext<'_> {
         let sink = self.sink(step);
         let held = self.sides.get(from).store.held_entries();
         let answers = step.answers_for(self.agent);
-        let policy = answers.map_or(step.policy, |answers| answers.on_clash.policy());
+        let policy = answers.as_ref().map_or(step.policy, |agent| agent.on_clash.policy());
         let config = VolumeCopyConfig {
             progress_interval_ms: 0,
             conflict_resolution: policy,

@@ -126,13 +126,21 @@ fn scan_sources_internal(
             // allowed-std-join: the local walk's native destination and a path under its source
             path.strip_prefix(from).ok().map(|under| landing.join(under))
         });
-        let lands_protected = |lands: PathBuf| {
-            state.landing_check().is_some_and(|landings| {
-                landed_at(&lands).is_none_or(|landing| landings.lands_protected(&landing, is_directory))
-            })
+        // Judged against what the person agreed to, and only where it merges into a folder that
+        // was there before (the scan runs before anything is created, so a folder there now was).
+        let lands_out = |lands: PathBuf| match landed_at(&lands) {
+            None => true,
+            Some(landing) => {
+                let grounds = protected.lands_in(&landing, is_directory);
+                state.landing_stays_out(&landing, grounds, || {
+                    lands
+                        .parent()
+                        .is_some_and(|folder| std::fs::symlink_metadata(folder).is_ok())
+                })
+            }
         };
         let left_out = match crate::wire_paths::engine_app(path) {
-            Ok(app) => protected.is_protected(&app, is_directory) || lands.is_some_and(lands_protected),
+            Ok(app) => protected.sits_in(&app, is_directory).any() || lands.is_some_and(lands_out),
             Err(_) => true,
         };
         if left_out {

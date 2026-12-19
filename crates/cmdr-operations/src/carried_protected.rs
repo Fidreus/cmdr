@@ -7,11 +7,12 @@
 //! an agent's rename (the native same-filesystem engine, `transfer/move_op/same_fs.rs`, and the
 //! same-volume engine, `transfer/volume/move_same.rs`) the engine walks every folder source with
 //! the hook, both questions per entry (protected where it sits, protected or autostart where it
-//! would land), and refuses `HoldsProtected` on the first hit, after admission and before
-//! anything moved. Only a person's yes to a question that named that kind of ground lets it
-//! through (`StartAnswers::carries_protected`, `StartAnswers::lands_protected`). The agent tools
-//! ask the same walk at plan time ([`crate::Operations::protected_a_move_carries`]) so the
-//! question can say so.
+//! would land), and refuses (`HoldsProtected`, `LandsProtected`) on the first hit the person's yes
+//! didn't cover, after admission and before anything moved (`StartAnswers::agreed`: place by place
+//! and kind by kind; Cmdr's data never). The agent tools ask the same walk at plan time
+//! ([`crate::Operations::protected_a_move_carries`]), collecting every hit, so the question names
+//! them and the yes covers exactly them. A landing counts only where it merges into a folder that
+//! was already there: a repo moved to a fresh place brings hooks that were hooks where they sat.
 //!
 //! A link inside the tree is a leaf, judged by its name and never entered: a rename carries it as
 //! the link. A folder that can't be read fails closed (the walk's error), since a rename would
@@ -22,19 +23,30 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::Volume;
 
-use crate::host::ProtectedEntries;
-use crate::transfer::volume::{ListedName, failed_path_text, listed_path};
-use crate::types::{StartAnswers, WriteOperationError};
+use crate::host::{Grounds, ProtectedEntries};
+use crate::transfer::volume::{ListedName, listed_path};
+use crate::types::{AgreedGround, WriteOperationError};
 
-/// A protected entry a renaming move would carry, as the engine spells its path.
+/// A protected entry a renaming move would carry, its path in app text (`AppPath::wire`), the
+/// spelling the agent tools place paths in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CarriedProtected {
     /// An entry under a source that's protected where it sits (credentials, a profile, Cmdr's
     /// data): its source path.
-    Holds(String),
-    /// An entry that would land in protected or autostart ground (a repository's hooks): its
-    /// landing path.
-    LandsIn(String),
+    Holds {
+        /// The entry.
+        path: String,
+        /// What it is.
+        grounds: Grounds,
+    },
+    /// An entry that would land in protected or autostart ground (a repository's hooks) that's
+    /// already there: its landing path.
+    LandsIn {
+        /// Where it would land.
+        path: String,
+        /// What that ground is.
+        grounds: Grounds,
+    },
 }
 
 impl CarriedProtected {
@@ -42,73 +54,66 @@ impl CarriedProtected {
     #[must_use]
     pub fn path(&self) -> &str {
         match self {
-            Self::Holds(path) | Self::LandsIn(path) => path,
+            Self::Holds { path, .. } | Self::LandsIn { path, .. } => path,
+        }
+    }
+
+    /// The kinds of ground it is.
+    #[must_use]
+    pub fn grounds(&self) -> Grounds {
+        match self {
+            Self::Holds { grounds, .. } | Self::LandsIn { grounds, .. } => *grounds,
         }
     }
 
     /// The engine's refusal for it.
     pub(crate) fn refusal(self) -> WriteOperationError {
         match self {
-            Self::Holds(path) | Self::LandsIn(path) => WriteOperationError::HoldsProtected { path },
+            Self::Holds { path, .. } => WriteOperationError::HoldsProtected { path },
+            Self::LandsIn { path, .. } => WriteOperationError::LandsProtected { path },
         }
     }
 }
 
-/// Which of the two questions a walk asks: the ground a person already agreed to isn't asked.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Judge {
-    /// Ask whether an entry is protected where it sits.
-    pub(crate) sources: bool,
-    /// Ask whether an entry would land in protected or autostart ground.
-    pub(crate) landings: bool,
+/// How a walk reports: every entry (a plan, so the question can name them all and the yes can
+/// cover exactly them), or the first one outside what was agreed (the engine, which refuses).
+#[derive(Clone, Copy)]
+pub(crate) enum Walking<'a> {
+    /// Collect every protected entry.
+    ForThePlan,
+    /// Stop at the first entry `agreed` doesn't cover.
+    Against(&'a AgreedGround),
 }
 
-impl Judge {
-    /// Both questions: what a plan asks, so the question can name each kind.
-    pub(crate) const BOTH: Self = Self {
-        sources: true,
-        landings: true,
-    };
+impl Walking<'_> {
+    /// Whether this hit counts: always for a plan, and for the engine only outside the agreed set.
+    fn counts(self, hit: &CarriedProtected, at: &AppPath) -> bool {
+        match (self, hit) {
+            (Self::ForThePlan, _) => true,
+            (Self::Against(agreed), CarriedProtected::Holds { grounds, .. }) => !agreed.covers_carry(at, *grounds),
+            (Self::Against(agreed), CarriedProtected::LandsIn { grounds, .. }) => !agreed.covers_landing(at, *grounds),
+        }
+    }
 
-    /// What an operation started with `answers` still has to ask before a rename: `None` when a
-    /// person agreed to both kinds of ground (or it's a person's own operation).
-    pub(crate) fn before_a_rename(answers: Option<StartAnswers>) -> Option<Self> {
-        let answers = answers?;
-        let judge = Self {
-            sources: !answers.carries_protected,
-            landings: !answers.lands_protected,
-        };
-        (judge.sources || judge.landings).then_some(judge)
+    fn done(self, found: &[CarriedProtected]) -> bool {
+        matches!(self, Self::Against(_)) && !found.is_empty()
     }
 }
 
-/// What a walk found: the first entry of each kind it was asked about.
-// DEFAULT-OK: the zero value is a walk that hasn't met a protected entry yet, which is where
-// every walk starts.
-#[derive(Default)]
-struct Found {
-    holds: Option<String>,
-    lands_in: Option<String>,
+/// A landing counts only where it merges into what's already there (its folder existed before
+/// the move), or where it's Cmdr's data, which no agent reaches anywhere: a repo moved to a fresh
+/// place brings its own hooks, which were hooks where they sat too.
+fn landing_matters(grounds: Grounds, folder_existed: impl FnOnce() -> bool) -> bool {
+    grounds.cmdr_data || (grounds.any() && folder_existed())
 }
 
-impl Found {
-    fn done(&self, judge: Judge) -> bool {
-        (!judge.sources || self.holds.is_some()) && (!judge.landings || self.lands_in.is_some())
-    }
-
-    fn into_vec(self) -> Vec<CarriedProtected> {
-        let holds = self.holds.map(CarriedProtected::Holds);
-        let lands = self.lands_in.map(CarriedProtected::LandsIn);
-        holds.into_iter().chain(lands).collect()
-    }
-}
-
-/// The first entry of each kind `judge` asks about under any of `sources` (native paths, each
-/// landing at `destination/<its name>`), walking folders only and never entering a link. `Err` is
-/// a folder that couldn't be listed, or a cancel.
+/// The protected entries under any of `sources` (native paths, each landing at
+/// `destination/<its name>`), walking folders only and never entering a link: all of them for a
+/// plan, or the first one `walking` doesn't cover. `Err` is a folder that couldn't be listed, or
+/// a cancel.
 pub(crate) fn carried_local(
     protected: &dyn ProtectedEntries,
-    judge: Judge,
+    walking: Walking<'_>,
     sources: &[PathBuf],
     destination: &Path,
     is_cancelled: &dyn Fn() -> bool,
@@ -122,7 +127,7 @@ pub(crate) fn carried_local(
             Some((source.clone(), destination.join(name)))
         })
         .collect();
-    let mut found = Found::default();
+    let mut found = Vec::new();
     while let Some((dir, lands)) = stack.pop() {
         if is_cancelled() {
             return Err(WriteOperationError::Cancelled {
@@ -133,36 +138,60 @@ pub(crate) fn carried_local(
             path: crate::wire_paths::engine_text(&dir),
             message: cmdr_fs::error_detail::ErrorDetail::from_io(&e),
         };
+        // Whether the folder this level lands in was there before: asked once, on a hit.
+        let lands_existed = std::cell::OnceCell::new();
         for entry in cmdr_fs::dir_read::read_dir(&dir).map_err(unreadable)? {
             let entry = entry.map_err(unreadable)?;
             let is_folder = entry.file_type().map_err(unreadable)?.is_dir();
             // allowed-std-join: the walk's native folders and a name their listing gave
             let (child, landing) = (dir.join(entry.file_name()), lands.join(entry.file_name()));
             // A path with no app spelling can't be judged: it counts as protected (fail closed).
-            let judged = |path: &Path, ask: &dyn Fn(&AppPath) -> bool| {
-                crate::wire_paths::engine_app(path).map_or(true, |app| ask(&app))
+            let (child_app, landing_app) = (
+                crate::wire_paths::engine_app(&child).ok(),
+                crate::wire_paths::engine_app(&landing).ok(),
+            );
+            let unjudged = Grounds {
+                private: true,
+                ..Grounds::NONE
             };
+            let sits = child_app
+                .as_deref()
+                .map_or(unjudged, |app| protected.sits_in(app, is_folder));
+            let lands_grounds = landing_app
+                .as_deref()
+                .map_or(unjudged, |app| protected.lands_in(app, is_folder));
             let mut held = false;
-            if judge.sources && found.holds.is_none() && judged(&child, &|app| protected.is_protected(app, is_folder)) {
-                found.holds = Some(crate::wire_paths::engine_text(&child));
+            if sits.any() {
+                let hit = CarriedProtected::Holds {
+                    path: crate::wire_paths::engine_text(&child),
+                    grounds: sits,
+                };
+                if child_app.as_deref().is_none_or(|at| walking.counts(&hit, at)) {
+                    found.push(hit);
+                }
                 held = true;
             }
-            if judge.landings
-                && found.lands_in.is_none()
-                && judged(&landing, &|app| protected.lands_protected(app, is_folder))
-            {
-                found.lands_in = Some(crate::wire_paths::engine_text(&landing));
+            if landing_matters(lands_grounds, || {
+                *lands_existed.get_or_init(|| std::fs::symlink_metadata(&lands).is_ok())
+            }) {
+                let hit = CarriedProtected::LandsIn {
+                    path: crate::wire_paths::engine_text(&landing),
+                    grounds: lands_grounds,
+                };
+                if landing_app.as_deref().is_none_or(|at| walking.counts(&hit, at)) {
+                    found.push(hit);
+                }
                 held = true;
             }
-            if found.done(judge) {
-                return Ok(found.into_vec());
+            if walking.done(&found) {
+                return Ok(found);
             }
             if is_folder && !held {
                 stack.push((child, landing));
             }
         }
     }
-    Ok(found.into_vec())
+    Ok(found)
 }
 
 /// [`carried_local`] on a volume: `sources` and `destination` in its own spelling. A folder the
@@ -171,7 +200,7 @@ pub(crate) fn carried_local(
 pub(crate) async fn carried_on(
     volume: &dyn Volume,
     protected: &dyn ProtectedEntries,
-    judge: Judge,
+    walking: Walking<'_>,
     sources: &[AppPathBuf],
     destination: &AppPath,
 ) -> Result<Vec<CarriedProtected>, (AppPathBuf, cmdr_fs::volume::VolumeError)> {
@@ -190,35 +219,56 @@ pub(crate) async fn carried_on(
         let lands = under(destination, &name.wire()).map_err(|e| (source.clone(), e))?;
         stack.push((source.clone(), lands));
     }
-    let mut found = Found::default();
+    let mut found = Vec::new();
     while let Some((dir, lands)) = stack.pop() {
         let entries = crate::hidden_links::list_marking_hidden_links(volume, &dir)
             .await
             .map_err(|e| (dir.clone(), e))?;
+        let mut lands_existed: Option<bool> = None;
         for entry in &entries {
             let is_folder = entry.is_directory && !entry.is_symlink;
             let child = listed_path(entry).map_err(|e| (dir.clone(), e))?.into_owned();
             // A name the destination can't hold under the landing folder can't be judged there: it
             // counts as landing in protected ground (fail closed).
             let landing = under(&lands, &entry.name.wire()).ok();
+            let sits = protected.sits_in(&child, is_folder);
+            let lands_grounds = landing.as_deref().map_or(
+                Grounds {
+                    private: true,
+                    ..Grounds::NONE
+                },
+                |landing| protected.lands_in(landing, is_folder),
+            );
             let mut held = false;
-            if judge.sources && found.holds.is_none() && protected.is_protected(&child, is_folder) {
-                found.holds = Some(failed_path_text(&child));
+            if sits.any() {
+                let hit = CarriedProtected::Holds {
+                    path: child.wire().into_owned(),
+                    grounds: sits,
+                };
+                if walking.counts(&hit, &child) {
+                    found.push(hit);
+                }
                 held = true;
             }
-            let lands_protected = landing
-                .as_deref()
-                .is_none_or(|landing| protected.lands_protected(landing, is_folder));
-            if judge.landings && found.lands_in.is_none() && lands_protected {
-                found.lands_in = Some(
-                    landing
-                        .as_deref()
-                        .map_or_else(|| failed_path_text(&child), failed_path_text),
-                );
+            let existed = if lands_grounds.any() && !lands_grounds.cmdr_data && lands_existed.is_none() {
+                Some(volume.exists(&lands).await)
+            } else {
+                lands_existed
+            };
+            lands_existed = existed;
+            if landing_matters(lands_grounds, || existed.unwrap_or(true)) {
+                let shown = landing.as_deref().unwrap_or(&child);
+                let hit = CarriedProtected::LandsIn {
+                    path: shown.wire().into_owned(),
+                    grounds: lands_grounds,
+                };
+                if walking.counts(&hit, shown) {
+                    found.push(hit);
+                }
                 held = true;
             }
-            if found.done(judge) {
-                return Ok(found.into_vec());
+            if walking.done(&found) {
+                return Ok(found);
             }
             if is_folder
                 && !held
@@ -228,7 +278,7 @@ pub(crate) async fn carried_on(
             }
         }
     }
-    Ok(found.into_vec())
+    Ok(found)
 }
 
 /// Why [`crate::Operations::protected_a_move_carries`] couldn't answer: nothing places an end,
@@ -241,6 +291,29 @@ pub struct CarryUnchecked {
 }
 
 impl crate::Operations {
+    /// Whether an agent's move of `sources` into `dest_path` would merge a folder into a
+    /// same-named folder already there. An agent's move skips that clash wherever it renames or
+    /// stages (`StartAnswers::skips_folder_merges`); only the per-file move between two volumes
+    /// that aren't both local disks still merges its folders. A place that can't be resolved
+    /// answers `true`, the stricter reading for the question.
+    pub async fn move_merges_folders(
+        &self,
+        source_volume_id: &str,
+        sources: &[AppPathBuf],
+        dest_volume_id: &str,
+        dest_path: &str,
+    ) -> bool {
+        let (Ok((source_volume, _)), Ok(destination)) = (
+            self.one_source_volume(source_volume_id, sources).await,
+            self.resolve_destination(dest_volume_id, dest_path.to_string()).await,
+        ) else {
+            return true;
+        };
+        self.move_shape(&source_volume, &destination.volume, sources, &destination.path)
+            .await
+            == crate::reversibility::TransferShape::MoveCrossVolume
+    }
+
     /// The protected entries a move of `sources` into `dest_path` would carry along whole: the
     /// first one protected where it sits and the first one that would land in protected or
     /// autostart ground, at most one of each. Empty when it doesn't rename (it copies, and leaves
@@ -262,7 +335,7 @@ impl crate::Operations {
             unplaced(
                 &sources
                     .first()
-                    .map_or_else(|| dest_path.to_string(), |source| failed_path_text(source)),
+                    .map_or_else(|| dest_path.to_string(), |source| source.wire().into_owned()),
             )
         })?;
         let destination = self
@@ -291,7 +364,7 @@ impl crate::Operations {
             return self
                 .host()
                 .runtime()
-                .spawn_blocking(move || carried_local(&*protected, Judge::BOTH, &natives, &dest, &|| false))
+                .spawn_blocking(move || carried_local(&*protected, Walking::ForThePlan, &natives, &dest, &|| false))
                 .await
                 .map_err(|_| unplaced(dest_path))?
                 .map_err(|error| match error {
@@ -303,11 +376,11 @@ impl crate::Operations {
         carried_on(
             source_volume.as_ref(),
             &*protected,
-            Judge::BOTH,
+            Walking::ForThePlan,
             &keys,
             &crate::wire_paths::start_key(&destination.path),
         )
         .await
-        .map_err(|(path, _)| unplaced(&failed_path_text(&path)))
+        .map_err(|(path, _)| unplaced(&path.wire()))
     }
 }

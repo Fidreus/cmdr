@@ -638,15 +638,17 @@ impl<'a> Walk<'a, '_> {
             }
             // What an agent's transfer must leave out, judged before anything is asked of the
             // destination: a protected entry where it sits (credentials, a profile, Cmdr's data),
-            // and one whose LANDING is protected or autostart ground (`app/.git/hooks/x` merging
-            // into a repo, `Library/LaunchAgents` into a home), each by name (`host::ProtectedEntries`).
+            // and one whose LANDING is protected or autostart ground the person didn't agree to
+            // there (`app/.git/hooks/x` merging into a repo, `Library/LaunchAgents` into a home),
+            // or Cmdr's data, each by name (`host::ProtectedEntries`). A level this walk made held
+            // nothing, so a landing in it merges into nothing.
             if let Some(protected) = state.protected.as_deref() {
                 let is_folder = merges_as_a_directory(entry);
-                let lands_protected = state.landing_check().is_some_and(|landings| {
-                    name.under(join_dir)
-                        .is_ok_and(|landing| landings.lands_protected(&landing, is_folder))
+                let lands_out = name.under(join_dir).map_or(true, |landing| {
+                    let grounds = protected.lands_in(&landing, is_folder);
+                    state.landing_stays_out(&landing, grounds, || !level_made_here)
                 });
-                if lands_protected || protected.is_protected(&child_source, is_folder) {
+                if lands_out || protected.sits_in(&child_source, is_folder).any() {
                     let child_row = tree_level.child(&name_text, is_folder, entry.size.unwrap_or(0));
                     leave_out(
                         state,

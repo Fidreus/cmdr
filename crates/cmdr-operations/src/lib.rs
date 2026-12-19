@@ -311,7 +311,7 @@ pub use types::{
 };
 // What an agent's operation answers by itself, and the skip list it settles with
 // (`types/start_answers.rs`).
-pub use types::{DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers};
+pub use types::{AgreedGround, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers};
 
 // What the app-side test cells reach beyond the list above.
 #[cfg(any(test, feature = "testing"))]

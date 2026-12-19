@@ -33,9 +33,16 @@ fn agent() -> Option<StartAnswers> {
     Some(StartAnswers::skipping_clashes())
 }
 
-fn agreed() -> Option<StartAnswers> {
+/// A person agreed to carrying the private ground under `place`.
+fn agreed_to_carry(place: &Path) -> Option<StartAnswers> {
     Some(StartAnswers {
-        carries_protected: true,
+        agreed: crate::types::AgreedGround {
+            carried: vec![(
+                crate::testing::app_path_of(place),
+                crate::agent_landing_tests::private(),
+            )],
+            landing: Vec::new(),
+        },
         ..StartAnswers::skipping_clashes()
     })
 }
@@ -98,12 +105,58 @@ fn an_agents_rename_a_person_agreed_to_carries_the_folder_whole() {
     let dir = proj_tree();
     let root = dir.path();
 
-    renamed(&state(&engine, agreed()), &[root.join("src/proj")], &root.join("out")).expect("it moves");
+    renamed(
+        &state(&engine, agreed_to_carry(&root.join("src/proj/deploy/.ssh"))),
+        &[root.join("src/proj")],
+        &root.join("out"),
+    )
+    .expect("it moves");
 
     assert!(
         root.join("out/proj/deploy/.ssh/id_ed25519").exists(),
         "the yes carried it"
     );
+}
+
+#[test]
+fn a_yes_to_carry_one_secret_never_carries_another_the_question_didnt_name() {
+    let engine = engine();
+    let dir = proj_tree();
+    let root = dir.path();
+    write(root, "src/proj/other/.ssh/id_rsa", "PRIVATE TOO");
+
+    let result = renamed(
+        &state(&engine, agreed_to_carry(&root.join("src/proj/deploy/.ssh"))),
+        &[root.join("src/proj")],
+        &root.join("out"),
+    );
+
+    let expected = crate::wire_paths::engine_text(&root.join("src/proj/other/.ssh"));
+    assert!(
+        matches!(&result, Err(WriteOperationError::HoldsProtected { path }) if *path == expected),
+        "{result:?}"
+    );
+    assert!(root.join("src/proj/deploy/.ssh/id_ed25519").exists(), "nothing moved");
+}
+
+#[test]
+fn an_agents_rename_of_a_repo_into_a_fresh_place_carries_its_own_hooks() {
+    // Its hooks were hooks where they sat; nothing merges into an existing repo.
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    write(root, "code/app/main.rs", "fn main() {}");
+    write(root, "code/app/.git/hooks/post-checkout", "#!/bin/sh");
+    fs::create_dir_all(root.join("archive")).expect("a destination");
+
+    renamed(
+        &state(&engine, agent()),
+        &[root.join("code/app")],
+        &root.join("archive"),
+    )
+    .expect("it moves");
+
+    assert!(root.join("archive/app/.git/hooks/post-checkout").exists());
 }
 
 #[test]
@@ -153,7 +206,7 @@ fn an_agents_rename_that_would_merge_a_hook_into_a_repo_refuses() {
 
     let expected = crate::wire_paths::engine_text(&root.join("code/app/.git/hooks"));
     assert!(
-        matches!(&result, Err(WriteOperationError::HoldsProtected { path }) if *path == expected),
+        matches!(&result, Err(WriteOperationError::LandsProtected { path }) if *path == expected),
         "{result:?}"
     );
     assert!(!root.join("code/app/.git/hooks").exists(), "❌ no hook landed");

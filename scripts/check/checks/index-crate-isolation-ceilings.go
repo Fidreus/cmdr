@@ -682,6 +682,17 @@ var surfaceGuardedCrates = []struct {
 		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
 		// string which it got.
 		//
+		// Raised to 118 root promises, 65 handle methods, and 27 `host` items on 2026-12-20
+		// for a yes scoped to exactly what an agent's question showed (#1993, M8b1 review
+		// round 4): `AgreedGround` (the places and kinds of ground a person agreed to, which
+		// the engine checks every protected landing and carry against: a bool yes let one
+		// caution lift the check for the whole operation), `host::Grounds` (which kinds of
+		// ground an entry is, so a yes to private data never lifts the autostart check), and
+		// `move_merges_folders` (whether an agent's move merges a folder into a folder at
+		// all, so its question says what the move really does). Each answer is the engine's
+		// own (the route, the rules' kinds as the hook reports them), so an app-side copy
+		// would answer for a different operation than the one that runs.
+		//
 		// Raised to 117 root promises on 2026-12-19 for an agent's move that renames
 		// (#1993, M8b1 review round 3): `CarriedProtected` and `CarryUnchecked`, the
 		// typed answer of `protected_a_move_carries`, which walks a renaming move's
@@ -782,10 +793,10 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   117,
-			HandleMethods:  64,
+			RootPromises:   118,
+			HandleMethods:  65,
 			PublicModules:  1,
-			SubsystemItems: 26,
+			SubsystemItems: 27,
 		},
 	},
 	{

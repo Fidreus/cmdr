@@ -321,7 +321,7 @@ impl Operations {
             None,
             Some(config.conflict_resolution),
             config.os_junk_files,
-            config.answers,
+            config.answers.clone(),
             move |events, op_id, state| {
                 let Some(sources) = retain_bound_sources(
                     &*events,
@@ -407,7 +407,7 @@ impl Operations {
                 None,
                 Some(config.conflict_resolution),
                 config.os_junk_files,
-                config.answers,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     op_clock.lap("admission, the preview wait, and the journal row");
                     let Some(sources) = retain_bound_sources(
@@ -509,7 +509,7 @@ impl Operations {
                     .and_then(|first| one_local_side(self.host().volumes(), first)),
                 None,
                 OsJunkFiles::Include,
-                config.answers,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     // The one read of each source (`preflight.rs`): cancellable, and reporting.
                     let mut preflight =
@@ -578,7 +578,7 @@ impl Operations {
                 .and_then(|first| one_local_side(self.host().volumes(), first)),
             None,
             OsJunkFiles::Include,
-            config.answers,
+            config.answers.clone(),
             move |events, op_id, state| {
                 // The one read of each source (`preflight.rs`): cancellable, and reporting.
                 let mut preflight = Preflight::new(&*events, &op_id, WriteOperationType::Trash, &state, sources.len());

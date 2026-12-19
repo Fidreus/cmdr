@@ -44,8 +44,8 @@ export interface TrapFocusOptions {
    * `true`: a first Tab from outside the controls (the parked scrim) lands on the first control in
    * DOM order, not reading order. Rows are written in macOS order, so where the platform shows the
    * affirmative button first (Windows, KDE) the DOM's first footer button is still the dismissing
-   * one: a guarded dialog (`ModalDialog`, an agent's question) never hands a Tab-then-Return its
-   * yes. Default false.
+   * one: a dialog an agent started (`ModalDialog` with `startedBy`) never hands a Tab-then-Return
+   * its yes. A person's own dialogs keep the reading order. Default false.
    */
   entersInDomOrder?: boolean
 }

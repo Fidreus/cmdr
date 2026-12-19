@@ -354,11 +354,12 @@ risk.
   merging into a repo can't land its hooks), and a folder's contents (left out and counted by a copy or a move that
   copies; a move that renames walks the folder first and refuses, since it can't leave a child behind); the engine never
   dereferences a link inside an agent's tree, deciding per entry from the entry's own type on every backend; protected
-  ground a move would carry, or a place a folder merges into, needs the person's yes to a question that names it, and
-  Cmdr's own data never moves; and the destination is held to its physical identity from the question to the start, so a
-  link swapped in while a person decides refuses instead of redirecting the write
-  (`apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate; `docs/security.md` § Cloud AI egress, §
-  AI API keys).
+  ground a move would carry, or a place a folder merges into, needs the person's yes to a question that names each item
+  and each kind of ground, and the yes covers exactly those (every other protected entry still stays out, or refuses a
+  rename); Cmdr's own data never moves and nothing lands in it, whoever agrees; and the destination is held to its
+  physical identity from the question to the start, so a link swapped in while a person decides refuses instead of
+  redirecting the write (`apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate; `docs/security.md`
+  § Cloud AI egress, § AI API keys).
 - **Residual risk**:
   - **Prompt injection is mitigated, not solved.** Injected text can make the agent read more than the user meant (and
     so send it to the provider), start or propose a harmful operation (which a person still has to confirm), or save a
@@ -380,6 +381,9 @@ risk.
       it points at, as for a person; only links INSIDE a tree are left out.
     - **A hard link** to a protected file elsewhere passes every name rule, for the read gate and the write gate alike;
       an agent can't create one, so it's a residual of what's already on disk.
+    - **A short name**: NTFS 8.3 names (`GIT~1` for `.git`) open the same folder, and the per-entry landing check is by
+      name, unresolved, so a source that ships one could land in a repo's hooks on such a volume. The fold handles case,
+      the long s, and the code points HFS+ ignores, not short names.
     - **Code that runs on the person's own commands outside the rules' names** (a custom `core.hooksPath` other than
       Husky's `.husky/`, which is covered), and a place an autostart link points INTO (Mackup's `~/Library/LaunchAgents`
       link into Dropbox), aren't recognized as autostart ground. Direnv's `.envrc` runs only after a `direnv allow` of

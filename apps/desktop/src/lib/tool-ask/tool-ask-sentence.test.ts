@@ -102,6 +102,7 @@ describe('askSentence', () => {
         onClash: 'skip',
         cautions: [],
         undo: 'yes',
+        foldersMerge: true,
         ...facts,
       }
     }
@@ -145,8 +146,8 @@ describe('askSentence', () => {
         pathWrite({
           action: 'move',
           cautions: [
-            { why: 'holdsPrivateData', path: '/Users/me/code/proj/.env' },
-            { why: 'landsInAutostart', path: '/Users/me/code/app/.git/hooks' },
+            { why: 'holdsPrivateData', path: '/Users/me/code/proj/.env', inside: null, more: 0 },
+            { why: 'landsInAutostart', path: '/Users/me/code/app/.git/hooks', inside: null, more: 0 },
           ],
         }),
       )
@@ -157,7 +158,7 @@ describe('askSentence', () => {
         'Something would land in /Users/me/code/app/.git/hooks, where programs start by themselves, so it could run later.',
       )
       const one = (why: 'holdsAutostart' | 'landsInPrivateData'): string | undefined =>
-        askSentence(pathWrite({ cautions: [{ why, path: '/x/Library' }] })).notes?.[0]
+        askSentence(pathWrite({ cautions: [{ why, path: '/x/Library', inside: null, more: 0 }] })).notes?.[0]
       expect(one('holdsAutostart')).toBe(
         '/x/Library holds a place where programs start by themselves. Moving it takes that along.',
       )
@@ -168,12 +169,59 @@ describe('askSentence', () => {
 
     it('with a caution showing, the undo line says undo can’t take back what already went elsewhere', () => {
       const notes = askSentence(
-        pathWrite({ action: 'move', cautions: [{ why: 'holdsPrivateData', path: '/Users/me/proj/.env' }] }),
+        pathWrite({
+          action: 'move',
+          cautions: [{ why: 'holdsPrivateData', path: '/Users/me/proj/.env', inside: null, more: 0 }],
+        }),
       ).notes
       expect(notes).toContain(
         'You can undo this afterward, but not what a synced or shared folder already sent somewhere else.',
       )
       expect(notes).not.toContain('You can undo all of this afterward.')
+    })
+
+    it('a caution the walk found says which entry inside, and how many more', () => {
+      const note = (
+        why: 'holdsPrivateData' | 'holdsAutostart' | 'landsInPrivateData' | 'landsInAutostart',
+        more: number,
+      ) =>
+        askSentence(
+          pathWrite({ action: 'move', cautions: [{ why, path: '/a/proj', inside: '/a/proj/deploy/.env', more }] }),
+        ).notes?.[0]
+      expect(note('holdsPrivateData', 2)).toBe(
+        '/a/proj holds private data: /a/proj/deploy/.env and 2 more. Moving it takes that along.',
+      )
+      expect(note('holdsAutostart', 0)).toBe(
+        '/a/proj holds a place where programs start by themselves: /a/proj/deploy/.env. Moving it takes that along.',
+      )
+      expect(note('landsInAutostart', 0)).toBe(
+        'Moving this would put something in /a/proj/deploy/.env, where programs start by themselves, so it could run later.',
+      )
+      expect(note('landsInPrivateData', 1)).toBe(
+        'Moving this would put something in /a/proj/deploy/.env and 1 more, among private data like a browser’s saved logins, mail, or keys.',
+      )
+    })
+
+    it('a move whose folders don’t merge says a taken folder stays where it is', () => {
+      const notes = (onClash: 'skip' | 'keepBoth') =>
+        askSentence(pathWrite({ action: 'move', foldersMerge: false, onClash })).notes
+      expect(notes('skip')).toContain('A folder or file whose name is already taken there stays where it is.')
+      expect(notes('keepBoth')).toContain(
+        'A folder whose name is already taken there stays where it is. A file whose name is taken lands beside it with “(1)” after its name.',
+      )
+      expect(notes('skip')?.join(' ')).not.toContain('merge')
+    })
+
+    it('beside code that could run, the undo line says undo can’t take that back either', () => {
+      const notes = askSentence(
+        pathWrite({
+          action: 'move',
+          cautions: [{ why: 'landsInAutostart', path: '/c/app', inside: '/c/app/.git/hooks', more: 0 }],
+        }),
+      ).notes
+      expect(notes).toContain(
+        'You can undo this afterward, but not what a synced or shared folder already sent somewhere else, or anything that already ran.',
+      )
     })
 
     it('a destination that is really somewhere else says where', () => {

@@ -712,8 +712,10 @@ async fn a_move_of_the_parent_of_protected_ground_needs_a_yes_and_a_copy_does_no
     assert_eq!(
         moving.cautions,
         [Caution::HoldsProtected {
-            kind: WriteTargetRefusal::BrowserData,
+            kinds: vec![WriteTargetRefusal::BrowserData],
             path: rig.path("u/Library/Application Support"),
+            inside: None,
+            more: 0,
         }],
         "the caution names the item it's about"
     );
@@ -770,9 +772,12 @@ async fn a_folder_that_merges_into_autostart_ground_needs_a_yes_at_every_depth()
     assert_eq!(
         intent.cautions,
         [Caution::LandsInProtected {
-            kind: WriteTargetRefusal::Autostart,
+            kinds: vec![WriteTargetRefusal::BrowserData, WriteTargetRefusal::Autostart],
             path: rig.path("home/Library"),
-        }]
+            inside: None,
+            more: 0,
+        }],
+        "every kind of ground there, the one that runs code among them"
     );
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Copy, &params).await);
     assert_eq!(token, "needsPerson");
@@ -830,11 +835,23 @@ async fn a_move_that_renames_a_folder_holding_a_secret_needs_a_yes_and_a_copy_do
     assert_eq!(
         moving.cautions,
         [Caution::HoldsProtected {
-            kind: WriteTargetRefusal::Credentials,
+            kinds: vec![WriteTargetRefusal::Credentials],
+            path: rig.path("proj"),
+            inside: Some(rig.path("proj/deploy/.env")),
+            more: 0,
+        }],
+        "the item the person named, and what's inside it"
+    );
+    assert_eq!(
+        moving.carried,
+        [CarriedProtected::Holds {
             path: rig.path("proj/deploy/.env"),
+            grounds: Grounds {
+                private: true,
+                ..Grounds::NONE
+            },
         }]
     );
-    assert_eq!(moving.carried, [CarriedProtected::Holds(rig.path("proj/deploy/.env"))]);
 
     // Nobody asked: refused, nothing moved.
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Move, &params).await);
@@ -908,8 +925,10 @@ async fn a_folder_merging_into_a_repo_never_lands_its_hooks() {
     assert_eq!(
         moving.cautions,
         [Caution::LandsInProtected {
-            kind: WriteTargetRefusal::Autostart,
-            path: rig.path("code/app/.git/hooks"),
+            kinds: vec![WriteTargetRefusal::Autostart],
+            path: rig.path("code/app"),
+            inside: Some(rig.path("code/app/.git/hooks")),
+            more: 0,
         }]
     );
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Move, &params).await);
@@ -937,10 +956,28 @@ async fn a_source_that_leaves_its_place_is_judged_for_the_ground_under_it_too() 
     assert_eq!(
         cautions,
         [Caution::HoldsProtected {
-            kind: WriteTargetRefusal::BrowserData,
+            kinds: vec![WriteTargetRefusal::BrowserData],
             path: rig.path("u/Library/Application Support"),
+            inside: None,
+            more: 0,
         }]
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_volumes_root_is_no_item_to_transfer() {
+    // It has no name to land under, so no landing could be judged: refused by its field.
+    let rig = rig();
+    rig.dir("out");
+    let failure = plan_transfer(
+        &rig.host,
+        TransferKind::Copy,
+        &json!({ "paths": ["/"], "destination": rig.path("out") }),
+    )
+    .await
+    .expect_err("refused");
+    assert_eq!(failure.code, -32602, "{failure:?}");
+    assert!(!rig.started());
 }
 
 // ============================================================================
@@ -971,6 +1008,7 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
         expected_sources: None,
         cautions: Vec::new(),
         carried,
+        folders_merge: true,
     };
     let answers = |verdict| answers_for(ClashAnswer::Skip, &intent(verdict, Vec::new()), true);
     assert!(answers(Reversibility::FullyRollbackable).requires_rollbackable);
@@ -987,25 +1025,54 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
         .requires_rollbackable,
         "an op a person agreed to with a `not` verdict showing runs without the flag"
     );
-    // Only a person's yes to a question that named a carried entry lets the engine carry it.
-    let carrying = intent(
+    // A yes covers exactly what the question showed: each place a caution named, with its kinds,
+    // and each entry the walk found; with nobody asked, nothing.
+    let private = Grounds {
+        private: true,
+        ..Grounds::NONE
+    };
+    let mut asked = intent(
         Reversibility::FullyRollbackable,
-        vec![CarriedProtected::Holds("/a/.env".into())],
+        vec![CarriedProtected::Holds {
+            path: "/a/proj/.env".into(),
+            grounds: private,
+        }],
     );
-    assert!(answers_for(ClashAnswer::Skip, &carrying, true).carries_protected);
-    assert!(!answers_for(ClashAnswer::Skip, &carrying, false).carries_protected);
-    assert!(
-        !answers_for(ClashAnswer::Skip, &carrying, true).lands_protected,
-        "the yes named no landing"
+    asked.cautions = vec![
+        Caution::HoldsProtected {
+            kinds: vec![WriteTargetRefusal::Credentials],
+            path: "/a/proj".into(),
+            inside: Some("/a/proj/.env".into()),
+            more: 0,
+        },
+        Caution::LandsInProtected {
+            kinds: vec![WriteTargetRefusal::Autostart],
+            path: "/home/test_user_1/Library".into(),
+            inside: None,
+            more: 0,
+        },
+    ];
+    let agreed = answers_for(ClashAnswer::Skip, &asked, true).agreed;
+    let at = |text: &str| AppPathBuf::parse(text, cmdr_fs::app_path::PathFlavor::Posix).expect("a path");
+    assert_eq!(
+        agreed.carried,
+        [(at("/a/proj/.env"), private)],
+        "the entry, never all of `proj`"
     );
-    assert!(!answers(Reversibility::FullyRollbackable).carries_protected);
-    let mut landing = intent(Reversibility::FullyRollbackable, Vec::new());
-    landing.cautions = vec![Caution::LandsInProtected {
-        kind: WriteTargetRefusal::Autostart,
-        path: "/home/test_user_1/Library".into(),
-    }];
-    assert!(answers_for(ClashAnswer::Skip, &landing, true).lands_protected);
-    assert!(!answers_for(ClashAnswer::Skip, &landing, true).carries_protected);
+    assert_eq!(
+        agreed.landing,
+        [(
+            at("/home/test_user_1/Library"),
+            Grounds {
+                autostart: true,
+                ..Grounds::NONE
+            }
+        )]
+    );
+    assert_eq!(
+        answers_for(ClashAnswer::Skip, &asked, false).agreed,
+        AgreedGround::nothing()
+    );
 }
 
 #[test]

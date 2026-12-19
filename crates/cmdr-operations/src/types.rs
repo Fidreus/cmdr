@@ -45,7 +45,9 @@ pub use queue_row::*;
 pub use scan_preview::*;
 pub use source_items::{SourceItemOutcome, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent};
 pub(crate) use start_answers::SKIP_LIST_CAP;
-pub use start_answers::{ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers};
+pub use start_answers::{
+    AgreedGround, ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers,
+};
 pub use transfer_leaves::TransferLeaves;
 
 // ============================================================================
@@ -705,7 +707,7 @@ impl WriteOperationConfig {
     /// first.
     #[must_use]
     pub fn held_to_its_answers(mut self) -> Self {
-        if let Some(answers) = self.answers {
+        if let Some(answers) = &self.answers {
             self.conflict_resolution = answers.on_clash.policy();
             self.space_shortfall = SpaceShortfall::Refuse;
             self.ask_finder_to_trash = false;
@@ -826,7 +828,7 @@ impl VolumeCopyConfig {
     /// [`WriteOperationConfig::held_to_its_answers`] for a volume transfer.
     #[must_use]
     pub fn held_to_its_answers(mut self) -> Self {
-        if let Some(answers) = self.answers {
+        if let Some(answers) = &self.answers {
             self.conflict_resolution = answers.on_clash.policy();
             self.space_shortfall = SpaceShortfall::Refuse;
             self.preview_id = None;
@@ -869,7 +871,7 @@ impl From<&WriteOperationConfig> for VolumeCopyConfig {
             space_shortfall: config.space_shortfall,
             source_kinds: config.source_kinds,
             os_junk_files: config.os_junk_files,
-            answers: config.answers,
+            answers: config.answers.clone(),
         }
     }
 }

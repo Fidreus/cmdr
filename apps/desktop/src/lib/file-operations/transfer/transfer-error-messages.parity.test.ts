@@ -864,7 +864,18 @@ const cases: Case[] = [
     expected: {
       title: 'This move would take private data along',
       message:
-        'Moving this would take /Users/test_user_1/projects/app/.env along with it, and that’s private data or a place programs start from. An agent can’t move it there without your yes, so nothing moved.',
+        'Moving this would take /Users/test_user_1/projects/app/.env along with it, and that’s private data. An agent can’t move it without your yes, so nothing moved.',
+      suggestion: 'Move it yourself, or ask the agent again and say yes when Cmdr asks.',
+    },
+  },
+  {
+    // A landing, not a carry: says where something would have gone, and that nothing moved.
+    name: 'lands_protected',
+    error: { type: 'lands_protected', path: '/Users/test_user_1/code/app/.git/hooks' },
+    expected: {
+      title: 'This move would put something where it shouldn’t go',
+      message:
+        'Moving this would put something in /Users/test_user_1/code/app/.git/hooks, where programs start by themselves or private data sits. An agent can’t put it there without your yes, so nothing moved.',
       suggestion: 'Move it yourself, or ask the agent again and say yes when Cmdr asks.',
     },
   },

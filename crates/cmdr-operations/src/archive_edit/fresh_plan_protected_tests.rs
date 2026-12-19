@@ -5,7 +5,7 @@ use cmdr_fs::app_path;
 use cmdr_fs::app_path::PathArithmetic;
 
 use super::*;
-use crate::host::ProtectedEntries;
+use crate::host::{Grounds, ProtectedEntries};
 use crate::testing::TestOperations;
 use crate::types::StartAnswers;
 use cmdr_fs::volume::InMemoryVolume;
@@ -14,12 +14,16 @@ use cmdr_fs::volume::InMemoryVolume;
 struct ProtectsCredentials;
 
 impl ProtectedEntries for ProtectsCredentials {
-    fn is_protected(&self, path: &AppPath, _is_directory: bool) -> bool {
-        path.file_name()
-            .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key"))
+    fn sits_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds {
+            private: path
+                .file_name()
+                .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key")),
+            ..Grounds::NONE
+        }
     }
-    fn lands_protected(&self, _path: &AppPath, _is_directory: bool) -> bool {
-        false
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> Grounds {
+        Grounds::NONE
     }
 }
 

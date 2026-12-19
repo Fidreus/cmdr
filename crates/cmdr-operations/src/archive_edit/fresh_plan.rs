@@ -272,7 +272,9 @@ async fn plan_sources_with_context(
                     // the gate never saw inside (`host::ProtectedEntries`). A link is
                     // judged as the link.
                     if let Some(protected) = state.protected.as_deref()
-                        && protected.is_protected(&child_path, child.is_directory && !child.is_symlink)
+                        && protected
+                            .sits_in(&child_path, child.is_directory && !child.is_symlink)
+                            .any()
                     {
                         state.skips.record(failed_path_text(&child_path), SkipCause::Protected);
                         skipped += 1;

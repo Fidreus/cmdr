@@ -65,7 +65,7 @@
     {#snippet footer()}
         <!-- No default button, and no button takes focus: the arming guard parks it on the scrim,
              so a reflex Return presses nothing, and the first Tab lands on Decline on every desktop
-             (`ModalDialog`'s `entersInDomOrder`). -->
+             (`ModalDialog` passes `entersInDomOrder` for a dialog an agent started). -->
         <Button variant="secondary" onclick={onDecline}
             >{tString('ui.toolAsk.decline')}</Button
         >

@@ -889,3 +889,13 @@ fn a_long_s_spells_an_s_as_a_case_insensitive_volume_opens_it() {
     assert_eq!(classify_plain("/Users/someone/.ſsh/id_rsa"), Some(Credentials));
     assert_eq!(classify_plain("/Users/someone/.aws/credentialſ"), Some(Credentials));
 }
+
+#[test]
+fn an_invisible_character_spells_the_name_it_hides_in_as_hfs_plus_opens_it() {
+    // HFS+ ignores these code points when it looks a name up (the CVE-2014-9390 class: `.g\u{200C}it`
+    // opens `.git`), so a name carrying one is judged as the name without it.
+    for hidden in ['\u{200C}', '\u{200D}', '\u{200E}', '\u{202A}', '\u{206A}', '\u{FEFF}'] {
+        let path = format!("/Users/someone/.s{hidden}sh/id_rsa");
+        assert_eq!(classify_plain(&path), Some(Credentials), "{path:?}");
+    }
+}

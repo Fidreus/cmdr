@@ -9,6 +9,9 @@ import type {
   IndexingAction,
   PathWriteAction,
   PathWriteCaution,
+  PathWriteCautionNote,
+  PathWriteClash,
+  PathWriteUndo,
   SettingValueFact,
 } from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
@@ -93,6 +96,44 @@ const CAUTION_WORDS: Record<PathWriteCaution, MessageKey> = {
   landsInAutostart: 'ui.toolAsk.pathWrite.cautionLandsInAutostart',
 }
 
+/** The same cautions when the engine's walk found the entries: they name the first and count the rest. */
+const CAUTION_INSIDE_WORDS: Record<PathWriteCaution, MessageKey> = {
+  holdsPrivateData: 'ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside',
+  holdsAutostart: 'ui.toolAsk.pathWrite.cautionHoldsAutostartInside',
+  landsInPrivateData: 'ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside',
+  landsInAutostart: 'ui.toolAsk.pathWrite.cautionLandsInAutostartInside',
+}
+
+function cautionNote(caution: PathWriteCautionNote): string {
+  if (caution.inside === null) return tString(CAUTION_WORDS[caution.why], { path: pathParam(caution.path) })
+  return tString(CAUTION_INSIDE_WORDS[caution.why], {
+    path: pathParam(caution.path),
+    inside: pathParam(caution.inside),
+    more: caution.more,
+    moreText: formatInteger(caution.more),
+  })
+}
+
+/** What a name already taken at the destination gets: folders merge, or (an agent's move on most routes) stay put. */
+function clashNote(onClash: PathWriteClash, foldersMerge: boolean): string {
+  if (foldersMerge) {
+    return tString(onClash === 'keepBoth' ? 'ui.toolAsk.pathWrite.clashKeepBoth' : 'ui.toolAsk.pathWrite.clashSkip')
+  }
+  return tString(
+    onClash === 'keepBoth' ? 'ui.toolAsk.pathWrite.clashKeepBothNoMerge' : 'ui.toolAsk.pathWrite.clashSkipNoMerge',
+  )
+}
+
+/** Whether undo covers it, and, beside a caution, what undo can't take back. */
+function undoNote(undo: PathWriteUndo, cautions: PathWriteCautionNote[]): string {
+  if (undo === 'no') return tString('ui.toolAsk.pathWrite.undoNo')
+  if (undo === 'unknown') return tString('ui.toolAsk.pathWrite.undoUnknown')
+  if (cautions.length === 0) return tString('ui.toolAsk.pathWrite.undoYes')
+  // Undo puts files back; it can't take back what a synced or shared place already sent on, or code that ran.
+  const runs = cautions.some((caution) => caution.why === 'holdsAutostart' || caution.why === 'landsInAutostart')
+  return tString(runs ? 'ui.toolAsk.pathWrite.undoYesButSentOrRan' : 'ui.toolAsk.pathWrite.undoYesButSent')
+}
+
 function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): AskSentence {
   const {
     action,
@@ -104,6 +145,7 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
     onClash,
     cautions,
     undo,
+    foldersMerge,
   } = facts
   const words = PATH_WRITE_WORDS[action]
   const count = { count: itemCount, countText: formatInteger(itemCount) }
@@ -115,30 +157,13 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
     list.push(tString('ui.toolAsk.pathWrite.moreItems', { restText: formatInteger(itemCount - items.length) }))
   }
   // Each caution names the item it's about; the facts list those items first.
-  const notes: string[] = cautions.map((caution) =>
-    tString(CAUTION_WORDS[caution.why], { path: pathParam(caution.path) }),
-  )
+  const notes: string[] = cautions.map(cautionNote)
   if (resolvedDestination !== null) {
     notes.push(tString('ui.toolAsk.pathWrite.resolvesTo', { path: pathParam(resolvedDestination) }))
   }
   if (destinationVolume !== null) notes.push(tString('ui.toolAsk.pathWrite.onVolume', { volume: destinationVolume }))
-  if (ACTIONS_WITH_CLASHES.has(action)) {
-    notes.push(
-      tString(onClash === 'keepBoth' ? 'ui.toolAsk.pathWrite.clashKeepBoth' : 'ui.toolAsk.pathWrite.clashSkip'),
-    )
-  }
-  notes.push(
-    tString(
-      undo === 'yes'
-        ? // Undo puts files back; it can't take back what a synced or shared place already sent on.
-          cautions.length > 0
-          ? 'ui.toolAsk.pathWrite.undoYesButSent'
-          : 'ui.toolAsk.pathWrite.undoYes'
-        : undo === 'no'
-          ? 'ui.toolAsk.pathWrite.undoNo'
-          : 'ui.toolAsk.pathWrite.undoUnknown',
-    ),
-  )
+  if (ACTIONS_WITH_CLASHES.has(action)) notes.push(clashNote(onClash, foldersMerge))
+  notes.push(undoNote(undo, cautions))
   return {
     title: tString(words.title, { count: itemCount }),
     body: tString(words.body, { ...count, destination: shownDestination === null ? '' : pathParam(shownDestination) }),
