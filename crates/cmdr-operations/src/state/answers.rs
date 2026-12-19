@@ -24,8 +24,9 @@ impl WriteOperationState {
 
     /// Leaves out what the host's protected-entries check names, for an
     /// operation started with answers. A copy's and a compress's starts chain it
-    /// after [`answering`](Self::answering); ❌ never a move's, which can't leave
-    /// a child behind cleanly (a same-filesystem move renames the whole folder).
+    /// after [`answering`](Self::answering). A move chains it too: a same-filesystem move
+    /// renames the whole folder and never walks it, and a move across volumes copies and sweeps a
+    /// ledger, so a left-out child stays in its source folder.
     pub(crate) fn leaving_out_protected(mut self) -> Self {
         if self.answers.is_some() {
             self.protected = self.scope().host().protected_entries().cloned();

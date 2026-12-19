@@ -232,6 +232,57 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 - **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
   answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
+## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
+
+What copy and move (and trash, compress, and rename after them, #1993 M9) share. No tool sits on it yet: `copy_items`
+(M8b2) and `move_items` (M9a) call `transfer::plan` and `transfer::start`; the host's ask calls `plan_transfer`, and the
+call's handler `start_transfer`, over the same request (`TransferRequest`: `paths`, `volumeId`, `destination`,
+`destinationVolumeId`, `onConflict`).
+
+- **One plan, one intent** (`plan`): place every end on a live volume (a miss is an `Ok` answer), hold one source volume
+  (`sourcesSpanVolumes`), run the gate over every source and every landing, read the destination's identity, fingerprint
+  each source, ask the engine for undo's verdict. All of it is the `WriteIntent` (`destination_identity`,
+  `expected_sources`). A source that can't be read refuses `sourceUnavailable`, ❌ never silently dropped: a transfer of
+  nothing must not answer "started".
+- **The gate is the host's `ContentGate`, four questions** (`host/content_gate.rs`): `write_target` (may a NEW entry
+  appear here), `write_source` (may this item be acted on: links followed, its own name included; ❌ never answers
+  `autostart`, since taking an entry OUT of such a place disables it), `place_identity` (the destination's real path and
+  node), and `leaves_out` (a folder's protected contents, by name, once per folder and file). A copy, move, compress, or
+  rename out of protected ground is a read by another name, so every source passes `write_source`, the destination
+  folder and every name that would land in it pass `write_target` (a folder named `LaunchAgents` copied into `~/Library`
+  lands IN an autostart place), and a rename's new path passes `write_target` (`gate::check_new_path`). `leave_out_hook`
+  turns the same gate into the engine's `ProtectedEntries`, so a folder's `.ssh` and `.env` stay out and are counted
+  `protected` in a copy, a compress, AND a move across volumes (the left-out child stays in its source folder; the sweep
+  deletes a ledger, never the tree). A same-filesystem move renames the folder whole and never walks it: its `Anywhere`
+  entries (`.ssh`) keep their names and stay protected, and an entry under an ANCHORED rule (`Library/Containers`) loses
+  its protection when the anchor's parent moves, which is the next point.
+- **Ground under a place is a caution, not a name** (`holds_under`, `gate::cautions_under`): a source that MOVES holds
+  protected ground when it sits above an anchored rule; a folder LANDING (the destination plus each top-level name)
+  merges into protected or autostart ground when its path sits above one. Both become `WriteIntent::cautions`: the
+  question says so, and a start with nobody asked refuses `needsPerson`. A source holding Cmdr's own data refuses
+  `holdsCmdrData` whoever agrees. The start recomputes them and refuses `needsPerson` when they differ from what was
+  agreed. A copy's sources are no caution: the leave-out takes the protected entries out.
+- **What a person agreed to is what runs** (`start`): with `CallCtx::agreed` the start reads sources, destination,
+  policy, and verdict from it and never from the request (`agreed` for another kind of write is the host's break). With
+  nobody asked (direct mode) it plans from the request, then holds itself to that plan the same way.
+- **Held to what was planned**: the start re-runs the gate over every end (a folder on a source's path may have become a
+  link while the question was up), reads the destination's identity again and refuses `destinationChanged` on a
+  mismatch, and hands the engine `ExpectedSources` (a source changed after the plan is left out at admission, skip
+  reason drift). The host's ask compares two plans whole (identity and fingerprints included), so a swap during the
+  question is `changedWhileAsking`. The window left open is the few milliseconds between the start's own re-read and the
+  engine opening the destination: no check outside the engine can hold a place open.
+- **The engine's answers, never a question** (`answers_for`): the clash answer from the policy (`skip`, `keepBoth`: ❌
+  no overwrite), and `requires_rollbackable` exactly when the plan said `FullyRollbackable` (its effect is M10a's).
+- **Refusals** (`TransferRefusal`, one enum every transfer-family tool shares): `protected` (`side`, `path`, `kind`),
+  `sourceUnchecked`, `writeProtected` and `writeTargetUnchecked` (the creates' tokens, one meaning),
+  `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, `holdsCmdrData`, `needsPerson`, `engineRefused` (the
+  engine's own typed error).
+- **Links**: an agent's transfer never dereferences a link inside a tree. The engine leaves out a link it would have to
+  follow (a move across volumes, or a destination that can't hold links), counted `link`; a person's transfer follows as
+  before. A hard link to a protected file passes every name rule (residual, `docs/threat-model.md`).
+- **Not covered here**: trash, compress, and rename starts (M9). The gate fns they need (`check_sources`,
+  `check_new_path`) and their cells are built; compress takes no `ExpectedSources` in the engine today.
+
 ## The card read (`about_item`)
 
 `read/about.rs`. The tool shapes what the host's card lookup found; the gathering is the app's (`About` seam,
@@ -427,7 +478,8 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (3 items, M7)**: the three write tools' handlers.
+* **`pub mod write` (6 items, M7 + M8b1)**: the three write tools' handlers, and the transfer layer's `TransferKind`,
+  `plan_transfer`, and `start_transfer`.
 
 * **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 * **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
@@ -441,8 +493,11 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 * **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
   `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
-* **The `ContentGate` seam (2, M7)**: the trait and its `WriteTargetRefusal` fact. M8b1 adds the transfer checks beside
-  `write_target`.
+* **The `ContentGate` seam (4, M7 + M8b1)**: the trait (four questions: `write_target`, `write_source`,
+  `place_identity`, `leaves_out`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and `leave_out_hook`,
+  the one fn that turns the gate into the engine's protected-entries hook so a single rule feeds both. The transfer
+  layer adds `TransferKind`, `plan_transfer`, and `start_transfer` to `pub mod write`: the ask plans the intent a person
+  is shown, and the start runs from what they agreed to.
 * **The path door's list (3, M7)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
   path fields itself, and a list kept beside the tool would be the second definition the types replace.
 * **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
@@ -459,7 +514,6 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (3 items, M7)**: the three write tools' handlers.
 * **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.

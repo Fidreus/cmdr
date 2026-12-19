@@ -349,7 +349,14 @@ risk.
   (`github.io`, never `jane.github.io`), drops every raw path, sanitizes every string the item wrote, and for a
   protected path keeps name-level facts only; the card's AI take calls with no tools, reads the projection and its look
   inside from ONE fence the content can't close, renders as plain text, and drives no action, so a hostile item can at
-  most make it say something false (`docs/security.md` § Cloud AI egress, § AI API keys).
+  most make it say something false; a write by path is a read by another name when its source is protected, so the same
+  rules gate every source (links followed), every top-level place a write lands (credentials, Cmdr's data, autostart
+  places), and a folder's contents (left out and counted, in a move across volumes too; links inside a tree are never
+  followed); protected ground under a source that moves, or under a place a folder merges into, needs the person's yes,
+  and Cmdr's own data never moves; and the destination is held to its physical identity from the question to the start,
+  so a link swapped in while a person decides refuses instead of redirecting the write
+  (`apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate; `docs/security.md` § Cloud AI egress, §
+  AI API keys).
 - **Residual risk**:
   - **Prompt injection is mitigated, not solved.** Injected text can make the agent read more than the user meant (and
     so send it to the provider), start or propose a harmful operation (which a person still has to confirm), or save a
@@ -432,6 +439,9 @@ risk.
     log, media index, histories, chats) is backed up, and a backup disk without encryption exposes it. Older backups can
     also still hold a `license.json` from before the key moved to the Keychain.
   - Both are described on `/trust` § What is stored where.
+
+A hard link to a protected file elsewhere passes every name rule, for the read gate and the write gate alike; an agent
+can't create one, so it's a residual of what's already on disk.
 
 ## Residual risks, ranked
 

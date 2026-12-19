@@ -506,13 +506,24 @@ impl<'a> Walk<'a, '_> {
         // (`host::ProtectedEntries`). Its bytes are still in the scan's totals,
         // which ran before and without the check. A link is judged as the link.
         if let Some(protected) = state.protected.as_deref() {
+            // An agent's transfer never dereferences a link inside a tree: a link the walk would
+            // have to FOLLOW (a move across volumes, or a destination that can't hold links)
+            // stays where it is, so what it points at (a `.ssh`, a profile) never lands under a
+            // name no rule protects.
+            let follows_links = self.merge.is_some_and(|merge| merge.links.is_none()) || !dest_volume.can_hold_links();
             entries.retain(|entry| {
                 let path = entry.path.as_app_path();
-                let left_out = protected.is_protected(path, merges_as_a_directory(entry));
-                if left_out {
-                    state.skips.record(failed_path_text(path), SkipCause::Protected);
+                let cause = if entry.is_symlink && follows_links {
+                    Some(SkipCause::Link)
+                } else if protected.is_protected(path, merges_as_a_directory(entry)) {
+                    Some(SkipCause::Protected)
+                } else {
+                    None
+                };
+                if let Some(cause) = cause {
+                    state.skips.record(failed_path_text(path), cause);
                 }
-                !left_out
+                cause.is_none()
             });
         }
         // Tree order, whatever order the backend listed in (SMB and MTP don't

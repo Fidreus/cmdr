@@ -9,6 +9,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use cmdr_agent_tools::WriteIntent;
 use cmdr_operation_log::types::Initiator;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -86,6 +87,93 @@ pub enum AskFacts {
         volume_id: String,
         name: String,
     },
+    /// A write by path that moves existing things: copy, move, trash, compress, rename.
+    PathWrite {
+        action: PathWriteAction,
+        /// How many top-level items it acts on.
+        item_count: u32,
+        /// The first few items, each with the folder it sits in: the question lists them, so an
+        /// injected second source can't hide behind "and one more".
+        items: Vec<PathWriteItem>,
+        /// The folder (or archive) it lands in, as a person reads the path. `None` for a trash or
+        /// a rename, which land nowhere.
+        shown_destination: Option<String>,
+        /// Where the destination really is, when that isn't the path it was named by (a link, or
+        /// another spelling): the place the write would land.
+        resolved_destination: Option<String>,
+        /// The destination's volume, by the name a person knows.
+        destination_volume: Option<String>,
+        /// What a file whose name is already taken there gets (folders of the same name merge).
+        on_clash: PathWriteClash,
+        /// What the person must know before agreeing: ground that rides along or is merged into.
+        cautions: Vec<PathWriteCaution>,
+        /// Whether undo can reverse all of it, as the engine says before it starts.
+        undo: PathWriteUndo,
+        /// What the person agrees to: the call RUNS from this (`CallCtx::agreed`), and its
+        /// equality is what the re-check compares, destination identity and source fingerprints
+        /// included. Never on the wire: the dialog sees the facts above, not the fingerprints.
+        #[serde(skip)]
+        #[specta(skip)]
+        intent: Option<Box<WriteIntent>>,
+    },
+}
+
+/// What a path write does, as a question names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteAction {
+    Copy,
+    Move,
+    Trash,
+    Compress,
+    Rename,
+}
+
+/// One item a path write acts on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PathWriteItem {
+    /// Its own name.
+    pub name: String,
+    /// The folder it sits in, as a person reads the path.
+    pub folder: String,
+}
+
+/// Something about a path write that a person has to agree to knowingly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteCaution {
+    /// An item that moves holds private data under it (browser profiles, mail, keys).
+    HoldsPrivateData,
+    /// An item that moves holds a place programs start from by themselves.
+    HoldsAutostart,
+    /// A folder lands where it merges into private data.
+    LandsInPrivateData,
+    /// A folder lands where it merges into a place programs start from by themselves.
+    LandsInAutostart,
+}
+
+/// What a file whose name is already taken at the destination gets. Folders of the same name
+/// merge under both answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteClash {
+    /// The item stays where it is.
+    Skip,
+    /// It lands under a free " (1)" name.
+    KeepBoth,
+}
+
+/// Whether undo can reverse a write, as the question tells the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteUndo {
+    /// Everything it does can be undone.
+    Yes,
+    /// Part of what it does can't be undone.
+    No,
+    /// The engine can't tell before it starts.
+    Unknown,
 }
 
 /// What the `indexing` tool can do to a volume's index, as a question names it.

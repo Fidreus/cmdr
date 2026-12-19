@@ -154,10 +154,16 @@ fn is_under(path: &str, dir: &str) -> bool {
 /// Blocking. `path` is native and holds no `..` (a typed app path's `to_native`, or a host
 /// dir), so each name it peels is a real name.
 fn resolve_existing(path: &Path) -> Option<PathBuf> {
+    resolve_existing_parts(path).map(|(full, _)| full)
+}
+
+/// [`resolve_existing`], and the existing part it resolved (the node a place's identity names).
+fn resolve_existing_parts(path: &Path) -> Option<(PathBuf, PathBuf)> {
     let mut rest = Vec::new();
     for ancestor in path.ancestors() {
         if let Ok(real) = std::fs::canonicalize(ancestor) {
-            return Some(rest.iter().rev().fold(real, |joined, part| joined.join(part)));
+            let full = rest.iter().rev().fold(real.clone(), |joined, part| joined.join(part));
+            return Some((full, real));
         }
         rest.push(ancestor.file_name()?.to_os_string());
     }
@@ -342,6 +348,167 @@ pub(crate) fn write_target_gate_within(path: &str, budget: Duration) -> Result<(
     }
 }
 
+/// Whether the item at `path` (app text) may be copied, moved, trashed, compressed, or renamed.
+/// The read gate's rules on the path as given and after following every link, the item's own last
+/// name included: a link into credentials is a way to them, and a copy of a key is a read by
+/// another name. An autostart place isn't protected here: taking an entry OUT of one disables it,
+/// and only a new entry there is code that runs later ([`write_target_gate`]).
+pub(crate) fn write_source_gate_within(path: &str, budget: Duration) -> Result<(), WriteStop> {
+    path_gate_within(path, budget).map_err(source_stop)
+}
+
+/// A read gate's stop as a source's: a hung resolve and a path nothing places both fail closed.
+fn source_stop(stop: GateStop) -> WriteStop {
+    match stop {
+        GateStop::Protected(reason) => WriteStop::Protected(reason),
+        GateStop::TimedOut | GateStop::Unresolved => WriteStop::Unchecked,
+    }
+}
+
+#[cfg(all(test, unix))]
+fn write_source_gate_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, PathBuf)]) -> Result<(), WriteStop> {
+    gate_on(path, data_dir, moved).map_err(source_stop)
+}
+
+/// What protected ground sits UNDER a path: a move, a trash, or a rename of it takes that ground
+/// along, and a folder landing at it merges into it. The rules are anchored (`Library/Application
+/// Support/Google/Chrome`), so moving the anchor's parent strips the name that protected them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Holds {
+    /// Cmdr's own data dir: no agent moves, trashes, renames, or merges into it, whoever agrees.
+    CmdrData,
+    /// Credentials, a browser profile, or a message store.
+    Protected(Protected),
+    /// A place a program starts from by itself.
+    Autostart,
+}
+
+/// What protected ground could sit under `path` (app text), on the path as given and after
+/// following every link. Blocking, because it follows links: [`holds_within`] brings a deadline.
+pub(crate) fn holds(path: &str) -> Result<Option<Holds>, WriteStop> {
+    holds_on(path, crate::config::standalone_app_data_dir().as_deref(), &MOVED_DIRS)
+}
+
+fn holds_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, PathBuf)]) -> Result<Option<Holds>, WriteStop> {
+    let folded = folded_dirs(moved);
+    let judge = |text: &str, data_dir: Option<&Path>| -> Option<Holds> {
+        let parts = folded_components(text);
+        let data_parts = data_dir.map(|dir| folded_components(&dir.to_string_lossy()));
+        let above_data = data_parts
+            .as_ref()
+            .is_some_and(|data| !parts.is_empty() && data.starts_with(&parts));
+        if above_data || rules::cmdr_data_under(&parts, &folded) {
+            return Some(Holds::CmdrData);
+        }
+        if let Some(reason) = rules::protected_under(&parts, &folded) {
+            return Some(Holds::Protected(reason));
+        }
+        rules::autostart_under(&parts, &folded).then_some(Holds::Autostart)
+    };
+    if let Some(found) = judge(path, data_dir) {
+        return Ok(Some(found));
+    }
+    match reach(path) {
+        Reach::ComponentsOnly => Ok(None),
+        Reach::Native(native) => {
+            let real = resolve_existing(&native).ok_or(WriteStop::Unchecked)?;
+            let real_data = data_dir.and_then(resolve_existing);
+            Ok(judge(&real.to_string_lossy(), real_data.as_deref().or(data_dir)))
+        }
+        Reach::Unresolved => Err(WriteStop::Unchecked),
+    }
+}
+
+/// [`holds`] on a thread abandoned at `budget`, failing closed.
+pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Option<Holds>, WriteStop> {
+    let (send, answer) = channel();
+    let owned = path.to_string();
+    let spawned = std::thread::Builder::new()
+        .name("sensitive-holds".into())
+        .spawn(move || {
+            let _ = send.send(holds(&owned));
+        });
+    if spawned.is_err() {
+        return Err(WriteStop::Unchecked);
+    }
+    match answer.recv_timeout(budget) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => Err(WriteStop::Unchecked),
+    }
+}
+
+/// Whether the entry at `path` (the source volume's own spelling) stays out of a copied or
+/// compressed folder: the read rules and Cmdr's data dir by NAME, on the path as given. Pure and
+/// quick (once per folder and file a walk meets), and a link is judged as the link: the copy
+/// carries it as one and never reads where it points. A folder is protected when what's UNDER it
+/// is (`.ssh`, a browser profile), not when only its own name matches a file rule: a `.env` FOLDER
+/// is a Python venv, walked as any other.
+pub(crate) fn leaves_out(path: &str, is_directory: bool) -> bool {
+    leaves_out_on(
+        path,
+        is_directory,
+        crate::config::standalone_app_data_dir().as_deref(),
+        &MOVED,
+    )
+}
+
+fn leaves_out_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> bool {
+    let probe;
+    let judged = if is_directory {
+        probe = format!("{}/x", path.trim_end_matches(['/', '\\']));
+        probe.as_str()
+    } else {
+        path
+    };
+    check_rules(judged, data_dir, moved).is_err()
+}
+
+/// Where a place physically is: what a write's destination is held to from its plan to its start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Physical {
+    /// A place on this computer's disks: the path with every link followed (the longest part that
+    /// exists, resolved, plus the rest), and the node that existing part is.
+    Disk {
+        real: PathBuf,
+        node: Option<cmdr_fs::file_identity::FileId>,
+    },
+    /// A scheme path (a phone, a server): no realpath reaches it, so its text is the identity.
+    Named,
+}
+
+/// [`Physical`] for `path` (app text). Blocking, because it follows links:
+/// [`physical_place_within`] brings a deadline. Fails closed ([`WriteStop::Unchecked`]) for a path
+/// nothing proves, as the gates do.
+pub(crate) fn physical_place(path: &str) -> Result<Physical, WriteStop> {
+    match reach(path) {
+        Reach::ComponentsOnly => Ok(Physical::Named),
+        Reach::Native(native) => {
+            let (real, existing) = resolve_existing_parts(&native).ok_or(WriteStop::Unchecked)?;
+            let node = cmdr_fs::file_identity::FileId::at(&existing, cmdr_fs::file_identity::Follow::Links);
+            Ok(Physical::Disk { real, node })
+        }
+        Reach::Unresolved => Err(WriteStop::Unchecked),
+    }
+}
+
+/// [`physical_place`] on a thread abandoned at `budget`, failing closed.
+pub(crate) fn physical_place_within(path: &str, budget: Duration) -> Result<Physical, WriteStop> {
+    let (send, answer) = channel();
+    let owned = path.to_string();
+    let spawned = std::thread::Builder::new()
+        .name("sensitive-physical-place".into())
+        .spawn(move || {
+            let _ = send.send(physical_place(&owned));
+        });
+    if spawned.is_err() {
+        return Err(WriteStop::Unchecked);
+    }
+    match answer.recv_timeout(budget) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => Err(WriteStop::Unchecked),
+    }
+}
+
 /// A PEM or PGP private key's armor line, either end. Case-sensitive, as the armor is: prose
 /// about "a private key" doesn't trip it. Also fed to the viewer's matcher by `inspect/find.rs`.
 pub(crate) const PRIVATE_KEY_PATTERN: &str = r"(?:BEGIN|END)[A-Z0-9 ]*PRIVATE KEY";
@@ -363,5 +530,7 @@ mod locations_tests;
 #[cfg(test)]
 #[path = "sensitive_tests.rs"]
 mod tests;
+#[cfg(test)]
+mod transfer_gate_tests;
 #[cfg(test)]
 mod write_target_tests;

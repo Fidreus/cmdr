@@ -96,9 +96,10 @@ impl Operations {
             .with_sides(sides)
             .leaving_out(os_junk)
             .answering(answers);
-        // Only a copy leaves a protected child behind: a move would have to split
-        // the folder it renames (`WriteOperationState::leaving_out_protected`).
-        if operation_type == WriteOperationType::Copy {
+        // A copy and a move leave a protected child behind. A same-filesystem move renames the
+        // whole folder and never walks it (the agent tools refuse or ask about a folder that
+        // holds protected ground), so this reaches the staged copy a cross-filesystem move makes.
+        if matches!(operation_type, WriteOperationType::Copy | WriteOperationType::Move) {
             state = state.leaving_out_protected();
         }
         if let Some(policy) = conflict_policy {

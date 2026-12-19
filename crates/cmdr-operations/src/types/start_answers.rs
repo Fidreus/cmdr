@@ -25,7 +25,10 @@ use super::KnownSize;
 ///   `nameRefused`.
 /// - **A space shortfall**: refused (`SpaceShortfall::Refuse`), before anything
 ///   is written.
-/// - **Protected entries** inside a copied or compressed folder: left out and
+/// - **A link** the walk would have to follow (a move across volumes, or a destination that
+///   can't hold links) is left out and counted as `link`: an agent's transfer never dereferences
+///   one inside a tree.
+/// - **Protected entries** inside a copied, moved, or compressed folder: left out and
 ///   counted as `protected`, where the host answers the `ProtectedEntries` seam.
 ///
 /// Rides the config beside it, ❌ never the wire: `#[serde(skip)]` on both
@@ -126,6 +129,10 @@ pub enum SkipCause {
     /// The host's protected-entries check named it (credentials, Cmdr's own
     /// data), so a copy or compress left it out.
     Protected,
+    /// An agent's transfer meets a link it would have to follow (a move across volumes, or a
+    /// destination that can't hold links), and never dereferences one inside a tree: it stays
+    /// where it is.
+    Link,
     /// A move found it Locked and left it in place.
     Locked,
     /// It left its folder while the operation waited in the queue.
