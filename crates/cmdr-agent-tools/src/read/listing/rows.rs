@@ -71,6 +71,8 @@ pub(crate) enum RowKind {
     Folder,
     SymlinkToFile,
     SymlinkToFolder,
+    /// A link whose target wasn't read (a stat would have followed it somewhere the gate refuses).
+    Symlink,
 }
 
 impl RowKind {
@@ -91,7 +93,7 @@ impl RowKind {
     }
 
     fn is_symlink(self) -> bool {
-        matches!(self, Self::SymlinkToFile | Self::SymlinkToFolder)
+        matches!(self, Self::Symlink | Self::SymlinkToFile | Self::SymlinkToFolder)
     }
 }
 

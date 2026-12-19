@@ -18,7 +18,9 @@
 //! ❗ Pinned by the app's golden cells (`tools/tests/folder_sizes_golden_tests.rs`).
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
+use cmdr_fs::volume::app_paths::path_is_under;
 use cmdr_index::store::EntryRow;
 use cmdr_index::{Freshness, IndexStatusResponse};
 use cmdr_search::translate::LocalDays;
@@ -173,19 +175,29 @@ impl Tool for FolderSizes {
         let Some(index) = host.index_reads() else {
             return Err(Failure::Unavailable("drive index"));
         };
-        let days = host.days();
-        let mut walked = HashMap::new();
-        let mut pending: Vec<Pending> = Vec::with_capacity(paths.len());
-        for path in paths {
-            let input = LocationInput {
-                volume_id: volume_id.clone(),
-                path,
-            };
-            pending.push(match resolve(&facts, &input) {
-                Ok(resolved) => size_from_index(index.as_ref(), &facts, &resolved, days, &mut walked)?,
-                Err(miss) => Pending::Done(Row::Missed(Box::new(LocationMissResult::from(miss)))),
-            });
-        }
+        // Up to 400 index reads: off the async thread, on the host's blocking pool.
+        let (index, days, facts_for_reads) = (Arc::clone(index), host.days_arc(), facts.clone());
+        let pending = host
+            .runtime()
+            .spawn_blocking(move || -> Result<Vec<Pending>, Failure<NoRefusal>> {
+                let mut walked = HashMap::new();
+                let mut pending: Vec<Pending> = Vec::with_capacity(paths.len());
+                for path in paths {
+                    let input = LocationInput {
+                        volume_id: volume_id.clone(),
+                        path,
+                    };
+                    pending.push(match resolve(&facts_for_reads, &input) {
+                        Ok(resolved) => {
+                            size_from_index(index.as_ref(), &facts_for_reads, &resolved, days.as_ref(), &mut walked)?
+                        }
+                        Err(miss) => Pending::Done(Row::Missed(Box::new(LocationMissResult::from(miss)))),
+                    });
+                }
+                Ok(pending)
+            })
+            .await
+            .map_err(Failure::internal)??;
         let rows = finish_with_stats(host, call, &facts, pending).await?;
         Ok(FolderSizesAnswer { rows })
     }
@@ -195,20 +207,55 @@ impl Tool for FolderSizes {
         let fitted = fit_to_result_budget(answer.rows.iter().map(row_wire).collect::<Vec<_>>(), budget);
         let shown = &answer.rows[..fitted.items.len()];
         let (mut sized, mut combined) = (0usize, SizeClaim::exact(Some(0)));
-        for found in shown.iter().filter_map(|row| match row {
-            Row::Found(found) => Some(found),
-            Row::Missed(_) => None,
-        }) {
-            if let Some(bytes) = found.size.bytes {
-                sized += 1;
-                combined.bytes = Some(combined.bytes.unwrap_or(0).saturating_add(bytes));
-                combined.is_lower_bound |= found.size.is_lower_bound;
-                combined.is_updating |= found.size.is_updating;
+        let (mut overlaps, mut soft) = (false, false);
+        let founds: Vec<&Found> = shown
+            .iter()
+            .filter_map(|row| match row {
+                Row::Found(found) => Some(found.as_ref()),
+                Row::Missed(_) => None,
+            })
+            .filter(|found| found.size.bytes.is_some())
+            .collect();
+        for (at, found) in founds.iter().enumerate() {
+            sized += 1;
+            // A path asked twice, or inside another path asked, is already in that one's total.
+            let counted_already = founds.iter().enumerate().any(|(other_at, other)| {
+                other_at != at
+                    && other.location.volume_id == found.location.volume_id
+                    && (other.location.path == found.location.path && other_at < at
+                        || other.location.path != found.location.path
+                            && path_is_under(&found.location.path, &other.location.path)
+                            && other.kind == RowKind::Folder)
+            });
+            if counted_already {
+                overlaps = true;
+                continue;
+            }
+            combined.bytes = Some(
+                combined
+                    .bytes
+                    .unwrap_or(0)
+                    .saturating_add(found.size.bytes.unwrap_or(0)),
+            );
+            combined.is_lower_bound |= found.size.is_lower_bound;
+            combined.is_updating |= found.size.is_updating;
+            // A stale total or a drive's stored index may have moved since: direction unknown.
+            if found.stale || found.coverage.source == ListSource::OfflineIndex {
+                soft = true;
             }
         }
+        combined.is_updating |= soft;
         let unknown = shown.len() - sized;
-        // A sum over rows that include unknowns is a floor.
-        combined.is_lower_bound |= unknown > 0;
+        // A sum over rows that include unknowns, or that the budget cut, is a floor.
+        combined.is_lower_bound |= unknown > 0 || fitted.truncated;
+        let combined_note = match (overlaps, soft) {
+            (true, true) => Some(
+                "Paths that repeat or sit inside another path asked count once. Some figures are stale or from a drive's stored index.",
+            ),
+            (true, false) => Some("Paths that repeat or sit inside another path asked count once."),
+            (false, true) => Some("Some figures are stale or from a drive's stored index."),
+            (false, false) => None,
+        };
         let combined = (asked > 1 && sized > 0).then_some(combined);
         wire(&Wire {
             asked,
@@ -222,6 +269,7 @@ impl Tool for FolderSizes {
                     .bytes
                     .map(|bytes| human_size(bytes, claim.is_lower_bound, claim.is_updating))
             }),
+            combined_note: combined_note.filter(|_| combined.is_some()),
             note: fitted.truncated.then(|| {
                 format!(
                     "The result budget cut this answer short: it reaches path {} of {asked}. Ask again with the rest.",
@@ -316,7 +364,9 @@ fn read_entry(
         via: reader.via.clone(),
     };
     Ok(Some(match kind {
-        RowKind::SymlinkToFile | RowKind::SymlinkToFolder => found(SizeClaim::unknown(), Some(Why::Link)),
+        RowKind::Symlink | RowKind::SymlinkToFile | RowKind::SymlinkToFolder => {
+            found(SizeClaim::unknown(), Some(Why::Link))
+        }
         RowKind::File => file_row(&row, found),
         RowKind::Folder => match index.dir_stats(index_id, path).map_err(Failure::internal)? {
             // A total nothing has counted into yet (a walk still on its way): "at least 0 B" and
@@ -377,7 +427,11 @@ async fn finish_with_stats(
     for (volume_id, slots) in by_volume {
         let (Some(listing), Some(index), Some(policy)) = (host.live_listing(), host.index_reads(), host.disk_access())
         else {
-            return Err(Failure::Unavailable("live listing"));
+            // A host that can't read live still answers what its index held; the rest is a miss.
+            for slot in slots {
+                stats.insert(slot, Statted::Missed(LiveMiss::Unreachable(Stall::Failed)));
+            }
+            continue;
         };
         let paths: Vec<String> = slots
             .iter()
@@ -404,7 +458,7 @@ async fn finish_with_stats(
                 volume_id: volume_id.clone(),
                 target: live_target(facts, reader, index),
                 paths,
-                policy: std::sync::Arc::clone(policy),
+                policy: Arc::clone(policy),
             },
             &call.cancel,
             LIVE_READ,
@@ -438,6 +492,13 @@ fn row_from_stat(
     stat: Option<Statted>,
 ) -> Row {
     let location = &reader.location;
+    let had_row = fallback.is_some();
+    // A stat that couldn't run (busy, out of time, gone) leaves the index's row standing.
+    if matches!(stat, Some(Statted::Missed(LiveMiss::Unreachable(_))))
+        && let Some(found) = fallback
+    {
+        return Row::Found(Box::new(found));
+    }
     let (kind, size) = match stat {
         Some(Statted::Found { kind, size }) => (kind, size),
         Some(Statted::Missed(miss)) => {
@@ -462,11 +523,13 @@ fn row_from_stat(
         stale: false,
         counts: None,
         why,
-        coverage: live_stat_coverage(status.enabled, status.freshness, claim.bytes.is_some()),
+        coverage: live_stat_coverage(status.enabled, status.freshness, claim.bytes.is_some(), had_row),
         via: reader.via.clone(),
     };
     Row::Found(Box::new(match kind {
-        RowKind::SymlinkToFile | RowKind::SymlinkToFolder => live(kind, SizeClaim::unknown(), Some(Why::Link)),
+        RowKind::Symlink | RowKind::SymlinkToFile | RowKind::SymlinkToFolder => {
+            live(kind, SizeClaim::unknown(), Some(Why::Link))
+        }
         RowKind::Folder => live(kind, SizeClaim::unknown(), Some(Why::NotIndexed)),
         RowKind::File => match size {
             Some(bytes) => live(kind, SizeClaim::exact(Some(bytes)), None),
@@ -477,13 +540,20 @@ fn row_from_stat(
 }
 
 /// The coverage of a size read live just now: authoritative when a size was stated.
-fn live_stat_coverage(enabled: bool, freshness: Option<Freshness>, sized: bool) -> Coverage {
+fn live_stat_coverage(enabled: bool, freshness: Option<Freshness>, sized: bool, had_row: bool) -> Coverage {
     Coverage {
         source: ListSource::Live,
         index_status: status_token(enabled, freshness).to_string(),
         authoritative: sized,
         as_of: None,
-        note: Some("Read live just now, because the drive index holds no row for this path.".to_string()),
+        note: Some(
+            if had_row {
+                "Read live just now: the drive index has a row for this path but no size in it."
+            } else {
+                "Read live just now, because the drive index holds no row for this path."
+            }
+            .to_string(),
+        ),
     }
 }
 
@@ -505,6 +575,8 @@ struct Wire<'a> {
     combined: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     combined_human: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    combined_note: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     note: Option<String>,
     rows: Vec<RowWire<'a>>,

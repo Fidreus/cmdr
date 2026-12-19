@@ -585,6 +585,10 @@ fn a_cut_answer_says_how_far_it_got_and_sums_only_what_it_shows() {
     assert_eq!(out["asked"], json!(200));
     assert_eq!(out["sized"].as_u64(), Some(returned));
     assert_eq!(out["combined"].as_u64(), Some(returned * 1_000_000));
+    assert!(
+        out["combinedHuman"].as_str().expect("spoken").starts_with('≥'),
+        "a cut answer's sum is a floor: {out}"
+    );
     assert!(out["note"].as_str().expect("a note").contains("Ask again"));
 }
 
@@ -680,4 +684,91 @@ fn the_schema_bounds_the_paths() {
         (json!(1), json!(200))
     );
     assert_eq!(schema["required"], json!(["paths"]));
+}
+
+/// ❗ A repeated path, or one inside another path asked, is in the other's total already.
+#[test]
+fn a_sum_counts_a_repeated_or_nested_path_once() {
+    let at = |path: &str, bytes| sized(path, bytes, false, false);
+    let nested = Row::Found(Box::new({
+        let Row::Found(found) = sized("/data/big.iso", 1_000_000, false, false) else {
+            unreachable!()
+        };
+        Found {
+            kind: RowKind::File,
+            ..*found
+        }
+    }));
+    let out = shape(
+        vec![
+            at("/data", 5_000_000),
+            nested,
+            at("/data", 5_000_000),
+            at("/other", 1_000_000),
+        ],
+        TEST_RESULT_TOKENS,
+    );
+    assert_eq!(out["combined"], json!(6_000_000));
+    assert_eq!(out["sized"], json!(4), "every row is still sized");
+    assert!(out["combinedNote"].as_str().expect("a note").contains("count once"));
+}
+
+#[test]
+fn a_sum_over_stale_or_stored_figures_is_approximate_and_says_so() {
+    let Row::Found(mut stale) = sized("/a", 1_000_000, false, false) else {
+        unreachable!()
+    };
+    stale.stale = true;
+    let out = shape(
+        vec![Row::Found(stale), sized("/b", 1_000_000, false, false)],
+        TEST_RESULT_TOKENS,
+    );
+    assert_eq!(out["combinedHuman"], json!(spoken("~", 2_000_000)));
+    assert!(out["combinedNote"].as_str().expect("a note").contains("stale"));
+}
+
+/// A stat that couldn't run leaves the index's own row standing.
+#[test]
+fn a_stat_that_couldnt_run_keeps_the_index_row() {
+    let index = fresh().with("root", "/data/new", entry("new", false, false, None), None);
+    let Pending::Stat { fallback, .. } = from_index(&index, "/data/new") else {
+        panic!("waits")
+    };
+    let row = row_found(after_stat(
+        Statted::Missed(LiveMiss::Unreachable(Stall::Busy)),
+        fallback.map(|found| *found),
+    ));
+    assert_eq!(row.why, Some(Why::NoSizeRecorded));
+}
+
+#[test]
+fn a_live_read_of_a_path_the_index_has_a_row_for_says_so() {
+    let index = fresh().with("root", "/data/new", entry("new", false, false, None), None);
+    let Pending::Stat { fallback, .. } = from_index(&index, "/data/new") else {
+        panic!("waits")
+    };
+    let row = row_found(after_stat(
+        Statted::Found {
+            kind: RowKind::File,
+            size: Some(5),
+        },
+        fallback.map(|found| *found),
+    ));
+    assert!(
+        row.coverage
+            .note
+            .expect("note")
+            .contains("has a row for this path but no size")
+    );
+}
+
+/// A host that supplies no live seams still answers the index's rows, and the rest as misses.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_host_with_no_live_listing_degrades_to_index_rows_and_misses() {
+    let index = fresh().with("root", "/data/a.bin", entry("a.bin", false, false, Some(2_000)), None);
+    let out = call(&host(index), json!({ "paths": ["/data/a.bin", "/data/new"] }))
+        .await
+        .expect("answers");
+    assert_eq!(out["rows"][0]["size"], json!(2_000));
+    assert_eq!(out["rows"][1]["miss"], json!("unreachable"));
 }

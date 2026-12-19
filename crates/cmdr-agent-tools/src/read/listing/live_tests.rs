@@ -17,7 +17,7 @@ use tokio::sync::Notify;
 use super::*;
 use crate::host::DiskAccess;
 use crate::place::MissToken;
-use crate::read::listing::gate::{ScanSkips, gate_entry_local, gate_local};
+use crate::read::listing::gate::{Gated, ScanSkips, gate_entry_local, gate_local};
 
 /// A place the injected privacy rule guards: any path with this component.
 const GUARDED: &str = "Guarded";
@@ -147,8 +147,8 @@ fn an_entry_that_is_a_link_is_gated_where_it_sits_not_where_it_points() {
     let path = format!("{root}/photos");
     assert_eq!(
         gate_entry_local(&target(&root, &path), answered().as_ref()),
-        Ok(path.clone()),
-        "the entry stays its own link"
+        Ok(Gated::Link),
+        "a link leaving the volume answers as a link, unstatted"
     );
     // The folder gate follows it, and refuses where it leads.
     assert!(matches!(
@@ -166,7 +166,27 @@ fn an_entrys_parent_resolves_through_its_links() {
     let root = physical(&dir);
     assert_eq!(
         gate_entry_local(&target(&root, &format!("{root}/alias/a.txt")), answered().as_ref()),
-        Ok(format!("{root}/real/a.txt"))
+        Ok(Gated::Entry(format!("{root}/real/a.txt")))
+    );
+}
+
+/// ❗ A link's target is vetted before any stat (which follows it): a link onto a protected place
+/// answers as a link, and the place is never touched; one onto a dead place likewise.
+#[test]
+fn a_link_onto_a_protected_place_is_gated_as_a_link_and_never_followed() {
+    let volume = TestDir::new("live-entry-link-guarded");
+    let elsewhere = TestDir::new("live-entry-link-guarded-target");
+    let root = physical(&volume);
+    // The target doesn't exist: only a refusal before any touch tells the two cases apart.
+    symlink(elsewhere.join(GUARDED).join("secret"), volume.join("inbox")).expect("link");
+    let ask = target(&root, &format!("{root}/inbox"));
+    assert_eq!(gate_entry_local(&ask, pending().as_ref()), Ok(Gated::Link));
+    // A link inside the volume to a real place is statted as any entry.
+    std::fs::write(volume.join("real.txt"), b"x").expect("file");
+    symlink(volume.join("real.txt"), volume.join("ok")).expect("link");
+    assert_eq!(
+        gate_entry_local(&target(&root, &format!("{root}/ok")), pending().as_ref()),
+        Ok(Gated::Entry(format!("{root}/ok")))
     );
 }
 
@@ -204,7 +224,7 @@ fn a_root_gates_as_a_folder() {
     let root = physical(&dir);
     assert_eq!(
         gate_entry_local(&target(&root, &root), answered().as_ref()),
-        gate_local(&target(&root, &root), answered().as_ref())
+        gate_local(&target(&root, &root), answered().as_ref()).map(Gated::Entry)
     );
 }
 

@@ -11,7 +11,7 @@ use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::Volume;
 use tokio_util::sync::CancellationToken;
 
-use super::gate::{GatePolicy, LiveTarget, gate_entry, native_place};
+use super::gate::{GatePolicy, Gated, LiveTarget, gate_entry, native_place};
 use super::live::{run_bounded, volume_miss};
 use super::live_miss::{LiveMiss, LiveReadConfig, Stall};
 use super::rows::RowKind;
@@ -91,7 +91,14 @@ async fn stat_one(
 ) -> Statted {
     let local_fs = volume.supports_local_fs_access();
     let entry = match gate_entry(runtime, target, path, local_fs, Arc::clone(policy)).await {
-        Ok(entry) => entry,
+        Ok(Gated::Entry(entry)) => entry,
+        // Never statted: a stat would follow it.
+        Ok(Gated::Link) => {
+            return Statted::Found {
+                kind: RowKind::Symlink,
+                size: None,
+            };
+        }
         Err(miss) => return Statted::Missed(miss),
     };
     let Some(place) = cmdr_fs::app_path::app_text::read_on_volume(&entry).ok() else {

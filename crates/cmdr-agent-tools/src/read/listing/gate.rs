@@ -48,6 +48,16 @@ pub(super) async fn gate(
     }
 }
 
+/// What passed the entry gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Gated {
+    /// The entry's path (its parent's links resolved), safe to stat.
+    Entry(String),
+    /// The entry is a link whose target the full gate refuses (a protected place, another
+    /// volume, nothing there): a stat would follow it, so none is made, and it answers as a link.
+    Link,
+}
+
 /// The gate for ONE ENTRY: a file, or a folder asked about for its size. Like [`gate`] for the
 /// entry's parent, but the entry's own last name is the item, a link included: it is checked
 /// against the privacy rules before it's touched and the scanner's skips, and never followed.
@@ -58,7 +68,7 @@ pub(super) async fn gate_entry(
     path: &str,
     local_fs: bool,
     policy: GatePolicy,
-) -> Result<String, LiveMiss> {
+) -> Result<Gated, LiveMiss> {
     let target = LiveTarget {
         path: path.to_string(),
         ..target.clone()
@@ -68,7 +78,7 @@ pub(super) async fn gate_entry(
             if local_fs {
                 gate_entry_local(&target, policy.as_ref())
             } else {
-                skipped_by_the_index(&target, &target.path).map(|()| target.path.clone())
+                skipped_by_the_index(&target, &target.path).map(|()| Gated::Entry(target.path.clone()))
             }
         })
         .await
@@ -77,7 +87,7 @@ pub(super) async fn gate_entry(
 
 /// [`gate_entry`] on a volume of `std::fs` paths. A path with no last name to keep (a root, a
 /// `..`, the volume's root) is a folder like any other, so the folder gate answers it. Blocking.
-pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> Result<String, LiveMiss> {
+pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> Result<Gated, LiveMiss> {
     let trimmed = target.path.trim_end_matches('/');
     // The volume's own root has no parent inside the volume, so it gates as the folder it is.
     let Some((parent, name)) = trimmed
@@ -85,7 +95,7 @@ pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> 
         .filter(|(_, name)| !matches!(*name, "" | "." | ".."))
         .filter(|_| trimmed != target.root.trim_end_matches('/'))
     else {
-        return gate_local(target, policy);
+        return gate_local(target, policy).map(Gated::Entry);
     };
     let parent = LiveTarget {
         path: if parent.is_empty() {
@@ -102,7 +112,15 @@ pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> 
         return Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending));
     }
     skipped_by_the_index(target, &entry)?;
-    Ok(entry)
+    // A stat follows a link, so a link is vetted all the way to its target first (a protected
+    // place would prompt, a dead mount would hang): refused, it answers as the link it is.
+    let is_link = native_place(&entry)
+        .and_then(|place| std::fs::symlink_metadata(place).ok())
+        .is_some_and(|meta| meta.file_type().is_symlink());
+    if is_link && gate_local(target, policy).is_err() {
+        return Ok(Gated::Link);
+    }
+    Ok(Gated::Entry(entry))
 }
 
 /// `text` as the native place it names, links unresolved: the walk's start with each name joined.
