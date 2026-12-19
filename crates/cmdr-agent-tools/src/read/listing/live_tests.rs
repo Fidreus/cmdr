@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use cmdr_fs::rt::Runtime;
+use cmdr_fs::rt::time::now;
 use cmdr_fs::testing::{TestDir, unique_test_id, wait_until_async};
 use tokio::sync::Notify;
 
@@ -301,7 +302,7 @@ async fn a_second_read_while_the_first_is_stuck_answers_at_once() {
     .await;
     assert_eq!(first.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
 
-    let started = Instant::now();
+    let started = now();
     let never_runs = |_stop| -> BoxedRead { panic!("a second read must not start behind a stuck one") };
     let second = run_bounded(
         &Runtime::current(),
@@ -351,7 +352,7 @@ async fn stop_answers_cancelled_mid_read_and_the_slot_frees_when_the_read_return
     };
     let stopper = turn.clone();
     tokio::spawn(async move { stopper.cancel() });
-    let started = Instant::now();
+    let started = now();
     let answer = run_bounded(&Runtime::current(), &volume_id, budget, &turn, stuck.read()).await;
     assert_eq!(answer.err(), Some(LiveMiss::Cancelled));
     assert!(started.elapsed() < budget.timeout, "Stop doesn't wait out the read");

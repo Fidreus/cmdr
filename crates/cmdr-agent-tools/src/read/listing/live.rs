@@ -25,7 +25,7 @@ use cmdr_fs::archive_format::archive_boundary_candidate_at;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::pluralize::grouped;
-use cmdr_fs::rt::time::{Instant, sleep_until};
+use cmdr_fs::rt::time::{now, sleep_until};
 use cmdr_fs::rt::{JoinError, Runtime};
 use cmdr_fs::volume::{RoutedKind, Volume, VolumeError};
 use tokio_util::sync::CancellationToken;
@@ -146,7 +146,7 @@ where
         reading.await
     });
 
-    let cooperative_until = Instant::now() + cfg.timeout.saturating_sub(cfg.cancel_grace);
+    let cooperative_until = now() + cfg.timeout.saturating_sub(cfg.cancel_grace);
     tokio::select! {
         done = &mut task => return finished(done, false),
         () = turn_cancel.cancelled() => return Err(LiveMiss::Cancelled),
@@ -158,7 +158,7 @@ where
         done = &mut task => finished(done, true),
         () = turn_cancel.cancelled() => Err(LiveMiss::Cancelled),
         // Dropping `task` detaches it: abandoned, not stopped.
-        () = sleep_until(Instant::now() + cfg.cancel_grace) => Err(LiveMiss::Unreachable(Stall::Deadline)),
+        () = sleep_until(now() + cfg.cancel_grace) => Err(LiveMiss::Unreachable(Stall::Deadline)),
     }
 }
 

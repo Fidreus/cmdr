@@ -651,4 +651,6 @@ fn child_from_row(row: &cmdr_index::store::EntryRow, days: &dyn LocalDays) -> Ch
 #[cfg(test)]
 mod live_shape_tests;
 #[cfg(test)]
+mod order_tests;
+#[cfg(test)]
 mod tests;
