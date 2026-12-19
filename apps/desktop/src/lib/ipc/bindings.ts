@@ -16737,7 +16737,9 @@ export type LocalizedSystemStrings = {
 
 // A navigable destination: a path together with the volume it lives on.
 export type Location = {
+  // The volume the path lives on, as `list_volumes` names it.
   volumeId: string
+  // The app path on that volume.
   path: string
 }
 
@@ -17754,8 +17756,11 @@ export type MetricsSnapshotDto = {
 
 // What kind of miss this is: the token a model branches on.
 export type MissToken =
+  // The named volume isn't one the host knows.
   | 'unknownVolume'
+  // The named volume exists, but the path isn't under its root.
   | 'pathOutsideVolume'
+  // A bare path no live volume holds.
   | 'noVolumeAtPath'
   /**
    *  The volume resolved, but it isn't connected and no source the tool has can

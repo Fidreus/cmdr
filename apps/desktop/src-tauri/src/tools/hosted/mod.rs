@@ -15,6 +15,8 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
+mod volume_facts;
+
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
 #[derive(Default)]
 struct HostSlot(OnceLock<Arc<Host>>);
@@ -47,6 +49,7 @@ fn build_host() -> Host {
     if let Ok(engine) = crate::operations_host::operations() {
         builder = builder.engine(engine.clone());
     }
+    builder = builder.volume_facts(Arc::new(volume_facts::AppVolumeFacts));
     builder.build()
 }
 
@@ -148,5 +151,12 @@ mod tests {
             "cached once the engine is there"
         );
         assert_eq!(first.max_result_tokens(), MAX_TOOL_RESULT_TOKENS);
+    }
+
+    #[tokio::test]
+    async fn the_host_answers_the_apps_volume_facts() {
+        let app = tauri::test::mock_app();
+        let facts = host(app.handle()).volume_facts().await;
+        assert!(facts.is_some(), "the app supplies the seam");
     }
 }

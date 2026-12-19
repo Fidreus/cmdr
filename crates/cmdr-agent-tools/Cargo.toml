@@ -25,9 +25,15 @@ cmdr-operations = { path = "../cmdr-operations" }
 serde = "1"
 # Params arrive and answers leave as JSON values, the wire shape of every tool.
 serde_json = "1"
+# `Location` and `MissToken` cross into the app's `bindings.ts`. Pinned to the exact
+# pre-release `cmdr-fs` and the app use: two `specta` crates in one graph would make
+# these `Type` impls stop satisfying `tauri-specta`.
+specta = { version = "=2.0.0-rc.24", features = ["derive"] }
 # `CancellationToken`, the one cancellation primitive every layer speaks: a call's
 # Stop. `default-features = false` keeps it to `tokio_util::sync`.
 tokio-util = { version = "0.7.18", default-features = false }
+# NFC-folding a share's name, so `testshare` and `TESTSHARE` are one share.
+unicode-normalization = "0.1"
 
 [dev-dependencies]
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation

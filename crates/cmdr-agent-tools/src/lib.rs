@@ -29,6 +29,7 @@ mod host;
 mod index_status;
 pub mod jobs;
 mod params;
+pub mod place;
 pub mod schemas;
 mod shown;
 
@@ -36,6 +37,7 @@ pub use budget::{
     CHARS_PER_TOKEN_ESTIMATE, FittedItems, estimate_serialized_tokens, estimate_tokens_str, fit_to_result_budget,
 };
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
+pub use host::VolumeFactsSource;
 pub use host::{Host, HostBuilder};
 pub use index_status::{freshness_token, status_token};
 pub use params::string_list_param;

@@ -1571,8 +1571,10 @@ dependencies = [
  "cmdr-operations",
  "serde",
  "serde_json",
+ "specta",
  "tokio",
  "tokio-util",
+ "unicode-normalization",
 ]
 
 [[package]]

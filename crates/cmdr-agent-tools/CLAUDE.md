@@ -7,6 +7,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 ## Module map
 
 - **host/**: `Host` (plain values as fields; one seam trait per file as tools need them) and `HostBuilder`.
+- **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
+  re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: steering running operations (`queue`).
   **schemas.rs**: one fn per tool.
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the
@@ -25,6 +27,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
   missing seam answers a typed "unavailable", ❌ never a panic.
 - **Spawn, wait, and read the clock through the host** (`Host::runtime`, `cmdr_fs::rt`); `clippy.toml` refuses ambient
   ones.
+- **Place a path only through `place::resolve`** over the host's `volume_facts()`; a miss is an `Ok`
+  (`LocationMissResult`), ❌ never a `ToolFailure`.
 - **A list fits one result**: `fit_to_result_budget(items, host.max_result_tokens())`, voicing `total` / `returned` /
   `truncated`.
 - **The surface is capped** (`index-crate-isolation-ceilings.go`): each new tool adds one fn to `schemas` and one to its
