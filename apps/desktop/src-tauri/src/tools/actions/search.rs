@@ -25,7 +25,7 @@ use result::{AiSearchResult, shape_answer};
 use super::{ToolError, ToolResult};
 use crate::managed_policy::ManagedAiRefusal;
 use crate::search::PatternType;
-use crate::search::{self, AnswerEnding, LiveAnswer, SearchQuery, summarize_query};
+use crate::search::{self, AnswerEnding, CollectedSearchError, LiveAnswer, ScopeError, SearchQuery, summarize_query};
 use crate::tools::refusal_tokens::{self, RefusalToken};
 
 /// The least time worth starting `ai_search`'s widened retry with. Below it the
@@ -47,10 +47,36 @@ const MAX_LIMIT: u32 = 200;
 /// `KiB`/`MiB`/`GiB`/`TiB` base 1024 (`search::parse_size`), case-insensitive, with or without space.
 pub fn parse_human_size(s: &str) -> Result<u64, ToolError> {
     search::parse_size(s).ok_or_else(|| {
-        ToolError::invalid_params(format!(
-            "Couldn't parse size: \"{}\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).",
-            s.trim()
-        ))
+        ToolError::refused(
+            refusal_tokens::BAD_SIZE,
+            format!(
+                "Couldn't parse size: \"{}\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).",
+                s.trim()
+            ),
+        )
+    })
+}
+
+/// A size param (`"1 MB"`), or a refusal naming the field and what it got.
+fn size_param(params: &Value, field: &str) -> Result<Option<u64>, ToolError> {
+    let Some(text) = params.get(field).and_then(|v| v.as_str()) else {
+        return Ok(None);
+    };
+    parse_human_size(text)
+        .map(Some)
+        .map_err(|refusal| refusal.fact("field", field).fact("got", text))
+}
+
+/// An ISO date param, as the instant its day starts on this machine's calendar, or a refusal
+/// naming the field and what it got.
+fn date_param(params: &Value, field: &str) -> Result<Option<u64>, ToolError> {
+    let Some(text) = params.get(field).and_then(|v| v.as_str()) else {
+        return Ok(None);
+    };
+    search::ai::iso_date_to_timestamp(text).map(Some).map_err(|message| {
+        ToolError::refused(refusal_tokens::BAD_DATE, message)
+            .fact("field", field)
+            .fact("got", text)
     })
 }
 
@@ -65,7 +91,13 @@ async fn run_search(query: SearchQuery, on_index: Option<String>, budget: Durati
     let answer = tokio::task::spawn_blocking(move || search::run_live_collected(query, on_index.as_deref(), budget))
         .await
         .map_err(|e| ToolError::internal(format!("Search couldn't run: {e}")))?
-        .map_err(ToolError::invalid_params)?;
+        .map_err(|error| match error {
+            CollectedSearchError::ScopeSpansVolumes(error) => {
+                let ScopeError::SpansMultipleVolumes { volume_ids } = &error;
+                ToolError::refused(refusal_tokens::SCOPE_SPANS_VOLUMES, error.to_string()).fact("volumeIds", volume_ids)
+            }
+            CollectedSearchError::CouldntStart(message) => ToolError::internal(message),
+        })?;
 
     // A run that couldn't run at all is the caller's problem to fix, so it comes
     // back as an error rather than as an empty list with a note. Branch on the
@@ -73,7 +105,7 @@ async fn run_search(query: SearchQuery, on_index: Option<String>, budget: Durati
     // that won't open is not.
     if let AnswerEnding::Failed { error, message } = &answer.ending {
         return Err(match error {
-            search::SearchRunError::Query => ToolError::invalid_params(message.clone()),
+            search::SearchRunError::Query => ToolError::refused(refusal_tokens::QUERY_REFUSED, message.clone()),
             search::SearchRunError::IndexUnreadable => ToolError::internal(message.clone()),
         });
     }
@@ -112,28 +144,10 @@ pub async fn execute_search(params: &Value) -> ToolResult {
         Some("regex") => PatternType::Regex,
         _ => PatternType::Glob,
     };
-    let min_size = params
-        .get("sizeMin")
-        .and_then(|v| v.as_str())
-        .map(parse_human_size)
-        .transpose()?;
-    let max_size = params
-        .get("sizeMax")
-        .and_then(|v| v.as_str())
-        .map(parse_human_size)
-        .transpose()?;
-    let modified_after = params
-        .get("modifiedAfter")
-        .and_then(|v| v.as_str())
-        .map(search::ai::iso_date_to_timestamp)
-        .transpose()
-        .map_err(ToolError::invalid_params)?;
-    let modified_before = params
-        .get("modifiedBefore")
-        .and_then(|v| v.as_str())
-        .map(search::ai::iso_date_to_timestamp)
-        .transpose()
-        .map_err(ToolError::invalid_params)?;
+    let min_size = size_param(params, "sizeMin")?;
+    let max_size = size_param(params, "sizeMax")?;
+    let modified_after = date_param(params, "modifiedAfter")?;
+    let modified_before = date_param(params, "modifiedBefore")?;
     let is_directory = match params.get("type").and_then(|v| v.as_str()) {
         Some("file") => Some(false),
         Some("dir") => Some(true),

@@ -219,12 +219,12 @@ async fn a_size_that_does_not_parse_is_refused_with_the_format_to_use() {
     pin(
         "bad_size_min",
         &call(json!({ "pattern": "a", "sizeMin": "lots" })).await,
-        r##"{"code":-32602,"message":"Couldn't parse size: \"lots\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).","data":null}"##,
+        r##"{"code":-32602,"message":"Couldn't parse size: \"lots\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).","data":{"refusal":"badSize","field":"sizeMin","got":"lots"}}"##,
     );
     pin(
         "bad_size_max",
         &call(json!({ "pattern": "a", "sizeMax": " 12 parsecs " })).await,
-        r##"{"code":-32602,"message":"Couldn't parse size: \"12 parsecs\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).","data":null}"##,
+        r##"{"code":-32602,"message":"Couldn't parse size: \"12 parsecs\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).","data":{"refusal":"badSize","field":"sizeMax","got":" 12 parsecs "}}"##,
     );
 }
 
@@ -233,12 +233,12 @@ async fn a_date_that_does_not_parse_is_refused() {
     pin(
         "bad_date_after",
         &call(json!({ "pattern": "a", "modifiedAfter": "yesterday" })).await,
-        r##"{"code":-32602,"message":"Invalid date 'yesterday': the 'year' component could not be parsed","data":null}"##,
+        r##"{"code":-32602,"message":"Invalid date 'yesterday': the 'year' component could not be parsed","data":{"refusal":"badDate","field":"modifiedAfter","got":"yesterday"}}"##,
     );
     pin(
         "bad_date_before",
         &call(json!({ "pattern": "a", "modifiedBefore": "1969-12-31" })).await,
-        r##"{"code":-32602,"message":"Date '1969-12-31' is before unix epoch","data":null}"##,
+        r##"{"code":-32602,"message":"Date '1969-12-31' is before unix epoch","data":{"refusal":"badDate","field":"modifiedBefore","got":"1969-12-31"}}"##,
     );
 }
 
@@ -268,8 +268,8 @@ async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_re
     let spanning = call(json!({ "pattern": "a", "scope": format!("{}, {}", server.root, fixture.root) })).await;
     pin(
         "spans_volumes",
-        &spanning.replace(&server.root, "<server>"),
-        r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":null}"##,
+        &spanning.replace(&server.volume_id, "<volume>"),
+        r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":{"refusal":"scopeSpansVolumes","volumeIds":["<volume>","root"]}}"##,
     );
     let regex =
         call(json!({ "pattern": "(", "patternType": "regex", "scope": fixture.root.clone(), "maxWaitSeconds": 10 }))
@@ -277,6 +277,6 @@ async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_re
     pin(
         "bad_regex",
         &fixture.masked(&regex),
-        r##"{"code":-32602,"message":"Invalid pattern: regex parse error:\n    (\n    ^\nerror: unclosed group","data":null}"##,
+        r##"{"code":-32602,"message":"Invalid pattern: regex parse error:\n    (\n    ^\nerror: unclosed group","data":{"refusal":"queryRefused"}}"##,
     );
 }
