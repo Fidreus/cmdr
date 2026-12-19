@@ -370,12 +370,13 @@ pub(crate) enum TransferShape {
     /// their own.
     Copy,
     /// A move that renames: one volume, or one local filesystem. A top-level
-    /// folder meeting a same-named folder MERGES, whatever the policy, and
-    /// that's `DirectoryMerge`.
+    /// folder meeting a same-named folder MERGES for a person (`DirectoryMerge`),
+    /// and is skipped for an agent.
     MoveRenaming,
-    /// A local move across filesystems: staged, then landed. ANY top-level
-    /// collision voids it, Skip included (`StagedConflictResolved`): its rows
-    /// were journaled against the destination name before the clash was met.
+    /// A local move across filesystems: staged, then landed. Its rows were
+    /// journaled against the destination name before a clash was met, so a clash
+    /// voids it (`StagedConflictResolved`) unless the rows are taken back: a Skip
+    /// of an op that requires a rollbackable result does that.
     MoveStaged,
     /// A move between two volumes that aren't both local disks: each file
     /// copied, then its original deleted, journaled per file like a copy.
@@ -418,10 +419,18 @@ pub(crate) fn verdict_for(
             not(NotRollbackableReason::Overwrote)
         }
         TransferShape::Copy | TransferShape::MoveCrossVolume => Reversibility::FullyRollbackable,
-        TransferShape::MoveRenaming | TransferShape::MoveStaged if merges => not(NotRollbackableReason::DirectoryMerge),
-        _ if may_replace(policy) => not(NotRollbackableReason::Overwrote),
-        TransferShape::MoveRenaming => Reversibility::FullyRollbackable,
-        TransferShape::MoveStaged => not(NotRollbackableReason::StagedConflictResolved),
+        // A move asked about under Skip or KeepBoth is an agent's (`StartAnswers`): it leaves a
+        // folder that meets a same-named folder where it is (`WriteOperationState::skips_folder_merges`),
+        // so nothing merges. A person's move (Stop, or an Overwrite family) still does.
+        TransferShape::MoveRenaming if !may_replace(policy) => Reversibility::FullyRollbackable,
+        // Staged, it also has to take back the rows phase 2 wrote for what it leaves out
+        // (`OpJournal::retract_source`), which an op that requires a rollbackable result does for
+        // a Skip. A kept-both clash would land beside the existing name, which phase 2's rows
+        // don't follow, so that one still voids the undo.
+        TransferShape::MoveStaged if policy == ConflictResolution::Skip => Reversibility::FullyRollbackable,
+        TransferShape::MoveStaged if !may_replace(policy) => not(NotRollbackableReason::StagedConflictResolved),
+        _ if merges => not(NotRollbackableReason::DirectoryMerge),
+        _ => not(NotRollbackableReason::Overwrote),
     }
 }
 

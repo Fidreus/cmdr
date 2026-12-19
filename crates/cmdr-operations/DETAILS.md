@@ -1697,15 +1697,33 @@ M8a.
   (`scan_walker.rs::is_left_out`), the volume merge walk (`transfer/volume/merge.rs`), and fresh compression's plan walk
   (`archive_edit/fresh_plan.rs`). Gap: on the volume engine the backend's scan ran without the check, so a left-out
   entry's bytes stay in the transfer's totals.
-- **`requires_rollbackable`** is declared on `StartAnswers` with no effect yet; the refuse-before-act checks at each
-  `note_not_rollbackable` site are M10a's.
+- **A folder meeting a folder, on a move, is skipped for an op with answers**
+  (`WriteOperationState::skips_folder_merges`, ❌ never a person's default: a person's move merges as it always did,
+  pinned by `move_journal_tests.rs` and `rename_merge_tests.rs`). It's the clash it is: the skip list names the source
+  with a `folder` destination, the source stays, and nothing journals a merge. One check per engine, where each used to
+  merge: `same_fs.rs` (right after the rename refused), `transfer/volume/move_same.rs` (in the transfer closure, so a
+  folder born after the resolver's look skips too), and `cross_fs.rs`' phase 3. The per-leaf cross-volume move still
+  merges its folders' files (a copy's rows, rollbackable).
+- **`requires_rollbackable`** makes every act that would end the undo a refusal BEFORE it's made (invariant 9 of
+  `docs/specs/agent-access-tools-plan.md`). Phase 3 of a staged move (`cross_fs.rs`) meets a clash born after the check:
+  it leaves the source out (`leave_staged_source`: the staged copy goes, Phase 4 keeps the original) and TAKES BACK the
+  rows phase 2 journaled for it (`journal::retract_source`, `cmdr-operation-log` DETAILS § "A staged write records where
+  the file will LIVE"), so a Skip stays rollbackable; a kept-both clash is skipped, not renamed aside (phase 2's rows
+  can't follow the new name). If the log can't confirm the retraction, the op is noted `StagedConflictResolved` as ever.
+  A swap over an original (`staged_write_landing::land`, `ReplacesOriginal`) and a remote zip edit
+  (`archive_edit/remote.rs`, before the pull) stop with `DestinationExists`: no policy an answered start can carry
+  reaches either, so they're guards. Without the flag an answered op does what a person's would and notes what it
+  couldn't undo. Left alone on purpose: `journal.rs`' `TrashLocationUnknown` (Linux only, known after the act;
+  `plan_reversibility` answers `Unknown`, so a flagged op never trashes there) and a forced rename (`rename.rs`, an
+  instant op with no answers; the tools never force, and the preflight says `Not(Overwrote)`, #2100).
 - **`plan_reversibility`** (`reversibility.rs`): `FullyRollbackable`, `Not(reason)`, or `Unknown(why)`, from routing (an
   archive on either end, or a move out of one, is `ZipEditUnsupported`), the engine a move would run on (one volume or
-  one local filesystem renames: a top-level folder meeting a folder is `DirectoryMerge`; a local move across filesystems
-  stages: ANY top-level collision is `StagedConflictResolved`, Skip included; two non-local volumes copy and delete per
-  file, like a copy), the policy (the Overwrite family and `Stop` are `Overwrote` on any collision), the conflict
-  pre-flight (read only where the verdict depends on it, on its budget, with an unread source assumed a folder, which
-  can only add a merge), `has_trash` plus the trash platform seam's `REPORTS_WHERE_IT_LANDS` (Linux:
+  one local filesystem renames: a top-level folder meeting a folder is `DirectoryMerge` for a person's policy and
+  skipped, so rollbackable, under Skip or KeepBoth; a local move across filesystems stages: any top-level collision is
+  rollbackable under Skip (the rows are taken back) and `StagedConflictResolved` under KeepBoth; two non-local volumes
+  copy and delete per file, like a copy), the policy (the Overwrite family and `Stop` are `Overwrote` on any collision),
+  the conflict pre-flight (read only where the verdict depends on it, on its budget, with an unread source assumed a
+  folder, which can only add a merge), `has_trash` plus the trash platform seam's `REPORTS_WHERE_IT_LANDS` (Linux:
   `Unknown(trashLocationUnreported)`), and a compress's positive existence probe (`ArchiveOverwrite`). A forced rename
   is `Not(Overwrote)`, whatever its journal row says today (#2100). Create and tag are rollbackable, a create inside an
   archive excepted. ❌ Not `RollbackSupport` (cancel only).

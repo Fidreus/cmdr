@@ -91,15 +91,28 @@ fn a_policy_that_may_replace_a_file_is_not_rollbackable_once_anything_collides()
 }
 
 #[test]
-fn a_renaming_move_onto_a_same_named_folder_merges_whatever_the_policy() {
+fn a_renaming_move_onto_a_same_named_folder_merges_only_for_a_person() {
+    // A person's policies (`Stop`, an Overwrite family) merge, and merging ends the undo.
     for policy in [
-        ConflictResolution::Skip,
-        ConflictResolution::Rename,
+        ConflictResolution::Stop,
         ConflictResolution::Overwrite,
+        ConflictResolution::OverwriteSmaller,
+        ConflictResolution::OverwriteOlder,
     ] {
         assert_eq!(
             verdict_for(TransferShape::MoveRenaming, policy, &[collision(true, true)]),
             NOT(NotRollbackableReason::DirectoryMerge),
+            "{policy:?}"
+        );
+    }
+}
+
+#[test]
+fn an_agents_renaming_move_skips_a_same_named_folder_so_nothing_merges() {
+    for policy in [ConflictResolution::Skip, ConflictResolution::Rename] {
+        assert_eq!(
+            verdict_for(TransferShape::MoveRenaming, policy, &[collision(true, true)]),
+            FULLY,
             "{policy:?}"
         );
     }
@@ -118,21 +131,43 @@ fn a_renaming_move_whose_files_clash_under_skip_or_keep_both_stays_rollbackable(
 }
 
 #[test]
-fn a_staged_move_is_void_on_any_collision_skip_included() {
-    for policy in [ConflictResolution::Skip, ConflictResolution::Rename] {
+fn a_staged_move_that_skips_stays_rollbackable_through_any_collision() {
+    let clashes = [collision(false, false), collision(true, true), collision(true, false)];
+    assert_eq!(
+        verdict_for(TransferShape::MoveStaged, ConflictResolution::Skip, &clashes),
+        FULLY,
+        "a skipped source's rows are taken back"
+    );
+}
+
+#[test]
+fn a_staged_move_that_keeps_both_is_void_on_any_collision() {
+    // The kept name lands beside the existing one, which phase 2's rows don't follow.
+    for clash in [collision(false, false), collision(true, true)] {
         assert_eq!(
-            verdict_for(TransferShape::MoveStaged, policy, &[collision(false, false)]),
-            NOT(NotRollbackableReason::StagedConflictResolved),
-            "{policy:?}"
+            verdict_for(TransferShape::MoveStaged, ConflictResolution::Rename, &[clash]),
+            NOT(NotRollbackableReason::StagedConflictResolved)
         );
     }
+}
+
+#[test]
+fn a_staged_move_under_a_policy_that_may_replace_keeps_its_old_reasons() {
     assert_eq!(
         verdict_for(
             TransferShape::MoveStaged,
-            ConflictResolution::Skip,
+            ConflictResolution::Overwrite,
             &[collision(true, true)]
         ),
         NOT(NotRollbackableReason::DirectoryMerge)
+    );
+    assert_eq!(
+        verdict_for(
+            TransferShape::MoveStaged,
+            ConflictResolution::Overwrite,
+            &[collision(false, false)]
+        ),
+        NOT(NotRollbackableReason::Overwrote)
     );
 }
 
@@ -311,7 +346,7 @@ async fn a_copy_under_skip_is_rollbackable_and_under_overwrite_only_without_a_cl
 }
 
 #[tokio::test]
-async fn a_move_on_one_volume_onto_a_same_named_folder_is_a_merge() {
+async fn a_move_on_one_volume_onto_a_same_named_folder_is_skipped_for_an_agent_and_merges_for_a_person() {
     let (engine, _, _) = rig().await;
     let merge = query(
         PlannedWrite::Move,
@@ -319,8 +354,15 @@ async fn a_move_on_one_volume_onto_a_same_named_folder_is_a_merge() {
         Some(("mem", "/dest")),
         ConflictResolution::Skip,
     );
+    assert_eq!(verdict(&engine, merge).await, FULLY, "an agent's move skips the folder");
+    let person_merge = query(
+        PlannedWrite::Move,
+        &["/src/folder"],
+        Some(("mem", "/dest")),
+        ConflictResolution::Stop,
+    );
     assert_eq!(
-        verdict(&engine, merge).await,
+        verdict(&engine, person_merge).await,
         NOT(NotRollbackableReason::DirectoryMerge)
     );
     let file_clash = query(
@@ -478,7 +520,7 @@ async fn an_extract_is_rollbackable_on_a_copys_terms() {
 /// Two local folders on one disk: the native engine, which renames.
 #[cfg(unix)]
 #[tokio::test]
-async fn a_local_move_on_one_filesystem_onto_a_same_named_folder_is_a_merge() {
+async fn a_local_move_on_one_filesystem_onto_a_same_named_folder_is_skipped_for_an_agent() {
     let engine = TestOperations::new();
     let (src, dest) = (tempfile::tempdir().expect("src"), tempfile::tempdir().expect("dest"));
     std::fs::create_dir(src.path().join("folder")).expect("a source folder");
@@ -498,10 +540,7 @@ async fn a_local_move_on_one_filesystem_onto_a_same_named_folder_is_a_merge() {
         policy: ConflictResolution::Skip,
     };
     let merge = local_move(vec![crate::testing::app_path_of(&src.path().join("folder"))]);
-    assert_eq!(
-        verdict(&engine, merge).await,
-        NOT(NotRollbackableReason::DirectoryMerge)
-    );
+    assert_eq!(verdict(&engine, merge).await, FULLY);
     let file_clash = local_move(vec![crate::testing::app_path_of(&src.path().join("a.txt"))]);
     assert_eq!(
         verdict(&engine, file_clash).await,

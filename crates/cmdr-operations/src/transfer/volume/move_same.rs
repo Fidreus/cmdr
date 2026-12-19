@@ -764,6 +764,19 @@ pub async fn move_within_same_volume_with_progress(
                                 Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_)) => false,
                                 Err(e) => return Err(e.into_write_error()),
                             };
+                        if source_is_dir && dest_item_is_dir && state.skips_folder_merges() {
+                            // An agent's move leaves the folder where it is: the merge below
+                            // would end the undo (`DirectoryMerge`), and the resolver can't have
+                            // seen a folder born after its look. Skipped as the clash it is.
+                            state.skips.record(
+                                super::transfer_error::failed_path_text(&source_app),
+                                super::super::super::types::SkipCause::Conflict {
+                                    destination: super::super::super::types::DestinationEntry::Folder,
+                                    destination_size: None,
+                                },
+                            );
+                            return Ok(TransferOutcome::Skipped { bytes_accounted: 0 });
+                        }
                         if source_is_dir && dest_item_is_dir {
                             let merge_ctx = RenameMergeCtx {
                                 volume: &volume,

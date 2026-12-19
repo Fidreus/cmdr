@@ -33,7 +33,7 @@ use super::rename_onto_free_name;
 use super::source_sweep::{LandedOriginal, SourceStamp, SourceSweep, delete_sources_after_move};
 
 use crate::cancellable::remove_staging_tree_in_background;
-use crate::conflict::{ApplyToAll, IncomingItem, resolve_conflict};
+use crate::conflict::{ApplyToAll, IncomingItem, note_clash_skip, resolve_conflict};
 use crate::durability::flush_created_destinations;
 use crate::event_sinks::OperationEventSink;
 use crate::in_flight_temps::{self, ItemKind};
@@ -53,6 +53,28 @@ use crate::validation::{
     is_real_directory, path_exists_or_is_symlink, refuse_if_cant_tell, validate_file_sizes_for_filesystem,
 };
 use cmdr_fs::staging::StagingTemp;
+
+/// Phase 3 leaves `source` where it is: its staged copy goes (Phase 4 then keeps the original,
+/// which the caller arranges), and the rows phase 2 wrote for it come back out of the journal.
+///
+/// They name a destination that now holds a file this move chose to keep, and reversing them
+/// would carry THAT file to the source. An op that must stay rollbackable
+/// (`requires_rollbackable`) takes them back and stays eligible; any other voids the undo
+/// (`StagedConflictResolved`), as does one whose log can't confirm the rows are gone.
+fn leave_staged_source(state: &WriteOperationState, source: &Path, staged_path: &Path, final_path: &Path) {
+    if staged_path.is_dir() {
+        let _ = cmdr_fs::dir_read::remove_dir_all(staged_path);
+    } else {
+        let _ = fs::remove_file(staged_path);
+    }
+    if state.requires_rollbackable() && journal::retract_source(state.scope(), source, final_path) {
+        return;
+    }
+    journal::note_not_rollbackable(
+        state.scope(),
+        cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved,
+    );
+}
 
 /// Performs cross-filesystem move using atomic staging pattern.
 /// This ensures source files remain intact if the operation fails.
@@ -430,6 +452,23 @@ pub(super) fn move_with_staging(
             // handles rollback. A staged symlink is still a symlink, so it stays
             // a leaf and takes the conflict branch as a type mismatch.
             let mut staging_move_tx = MoveTransaction::new();
+            // An agent's move skips a folder that meets a folder instead of merging it (a merge
+            // ends the undo, `DirectoryMerge`), and one that must stay rollbackable skips ANY
+            // clash it meets here instead of resolving it: a rename-aside or an overwrite lands
+            // the staged copy somewhere phase 2's rows don't name.
+            let skips_clash = if is_real_directory(&staged_path) && is_real_directory(&final_path) {
+                state.skips_folder_merges()
+            } else {
+                state.requires_rollbackable() && path_exists_or_is_symlink(&final_path)
+            };
+            if skips_clash {
+                note_clash_skip(state, source, &final_path);
+                leave_staged_source(state, source, &staged_path, &final_path);
+                skipped_source_paths.insert(source.clone());
+                discarded_staged.insert(staged_path.clone());
+                files_skipped += 1;
+                continue;
+            }
             if is_real_directory(&staged_path) && is_real_directory(&final_path) {
                 // Collect skipped children as STAGED paths, then remap each from
                 // the staging prefix back to its original source path so Phase 4
@@ -512,22 +551,10 @@ pub(super) fn move_with_staging(
                     None => {
                         // Skip: discard the staged copy and remember the original
                         // so Phase 4 doesn't delete it (it never landed).
-                        if staged_path.is_dir() {
-                            let _ = cmdr_fs::dir_read::remove_dir_all(&staged_path);
-                        } else {
-                            let _ = fs::remove_file(&staged_path);
-                        }
+                        leave_staged_source(state, source, &staged_path, &final_path);
                         skipped_source_paths.insert(source.clone());
                         discarded_staged.insert(staged_path.clone());
                         files_skipped += 1;
-                        // The rows phase 2 wrote for this source name a
-                        // destination that now holds the file the user chose to
-                        // keep. Reversing them would carry THAT file to the
-                        // source.
-                        journal::note_not_rollbackable(
-                            state.scope(),
-                            cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved,
-                        );
                         continue;
                     }
                 }
@@ -640,9 +667,9 @@ pub(super) fn move_with_staging(
     // phase 3 renamed the tree out of `.cmdr-staging-<op>/` moments ago. Without
     // these rows a reversal puts every file back and leaves the moved folder's
     // empty skeleton at the destination. They land after every leaf row (phase 2
-    // wrote those), so a `seq DESC` reversal still removes files before dirs.
-    let final_dirs: Vec<PathBuf> = transaction.created_dirs.iter().map(|p| remap(p)).collect();
-    journal::record_created_dirs(state.scope(), &final_dirs);
+    // wrote those), so a `seq DESC` reversal still removes files before dirs. Where each LANDED,
+    // so the staged folder of a source phase 3 skipped gets no row naming the destination's own.
+    journal::record_created_dirs(state.scope(), &final_created_dirs);
     // The staging tree is renamed into place, so nothing this transaction recorded
     // is still a partial to clean up: commit, or the `Drop` net runs a pointless
     // rollback over paths that moved.

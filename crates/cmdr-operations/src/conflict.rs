@@ -383,6 +383,17 @@ pub(super) fn without_a_person(state: &WriteOperationState, resolution: Conflict
     }
 }
 
+/// A clash an operation skips without asking its resolver (a folder meeting a folder on an
+/// agent's move, or any clash an op that must stay rollbackable meets after its check): the
+/// skip list names it with what stays at the destination. The caller leaves the source where
+/// it is.
+pub(super) fn note_clash_skip(state: &WriteOperationState, source: &Path, dest_path: &Path) {
+    state.skips.record(
+        crate::wire_paths::engine_text(source),
+        local_destination_entry(state.scope().host(), dest_path),
+    );
+}
+
 /// What stands at a local clash's destination, for the skip list: its kind,
 /// asked of the ENTRY (a link is a link), and its size (a file's length, a
 /// folder's from the drive index, ❌ never a walk).

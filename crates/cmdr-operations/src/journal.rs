@@ -634,6 +634,17 @@ pub(super) fn note_not_rollbackable(scope: &OpScope, reason: NotRollbackableReas
     }
 }
 
+/// Take back the rows this op recorded for `source` and everything under it, for a staged move
+/// whose landing found `final_dest` taken and left `source` alone: those rows name destinations
+/// the move never reached. `true` when they're surely gone (also with no journal installed),
+/// `false` when the log couldn't say, and the caller then voids the op as it always did.
+pub(super) fn retract_source(scope: &OpScope, source: &Path, final_dest: &Path) -> bool {
+    let Some(journal) = scope.journal() else { return true };
+    let (dir, name) = journal_split(source);
+    let (volume, _) = scope.local_ids_for(source, Some(final_dest));
+    journal.retract_source(volume, &dir, &name)
+}
+
 /// The op's terminal header aggregates — planned total, completed items, and
 /// total bytes — read from the live status cache the queue UI drives. Returned as
 /// `(item_count, items_done, bytes_total)`; `item_count` is `None` when no real

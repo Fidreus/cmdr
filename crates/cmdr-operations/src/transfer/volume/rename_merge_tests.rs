@@ -506,6 +506,21 @@ async fn journaled_same_volume_move(
     destination: &Path,
     config: &VolumeCopyConfig,
 ) -> cmdr_operation_log::store::OperationRow {
+    journaled_same_volume_move_answering(op_id, volume, sources, destination, config, None)
+        .await
+        .0
+}
+
+/// [`journaled_same_volume_move`] as an op that answers by itself (an agent's start), also
+/// handing back what its skip list named.
+async fn journaled_same_volume_move_answering(
+    op_id: &str,
+    volume: &Arc<dyn Volume>,
+    sources: &[PathBuf],
+    destination: &Path,
+    config: &VolumeCopyConfig,
+    answers: Option<crate::types::StartAnswers>,
+) -> (cmdr_operation_log::store::OperationRow, crate::types::SkippedItems) {
     use crate::journal;
     use crate::testing::TestOperationLog;
     use cmdr_operation_log::store::{open_read_connection, read_operation};
@@ -518,7 +533,8 @@ async fn journaled_same_volume_move(
     let state = Arc::new(
         engine
             .new_operation_state(Duration::from_millis(0))
-            .with_journal_volumes("v".into(), "v".into()),
+            .with_journal_volumes("v".into(), "v".into())
+            .answering(answers),
     );
     journal::open_volume_op(
         state.scope(),
@@ -544,7 +560,8 @@ async fn journaled_same_volume_move(
     assert!(result.is_ok(), "expected Ok, got {:?}", result);
 
     let conn = open_read_connection(log.db()).expect("read conn");
-    read_operation(&conn, op_id).expect("read op").expect("op row")
+    let row = read_operation(&conn, op_id).expect("read op").expect("op row");
+    (row, state.skips.snapshot())
 }
 
 /// The same-volume twin of the local merge rule: a folder collision merges, and
@@ -642,4 +659,59 @@ async fn a_same_volume_move_with_no_folder_collision_stays_rollbackable() {
     assert_eq!(read(root, "dst/album/fresh.txt"), b"SRC-fresh");
     assert_eq!(row.rollback_state, RollbackState::Rollbackable);
     assert_eq!(row.not_rollbackable_reason, None);
+}
+
+/// An agent's same-volume move leaves a folder that meets a folder where it is, instead of
+/// merging it: the merge would end the undo, and a skipped item has nothing to undo. The op
+/// stays rollbackable, and the skip list names the folder with what stayed at the destination.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agents_same_volume_move_skips_a_folder_that_meets_a_folder_and_stays_rollbackable() {
+    use crate::types::{DestinationEntry, SkipCause, StartAnswers};
+    use cmdr_operation_log::types::RollbackState;
+
+    let (volume, dir) = local_volume();
+    let root = dir.path();
+    write_file(root, "src/solo.txt", b"SOLO");
+    write_file(root, "src/album/fresh.txt", b"SRC-fresh");
+    write_file(root, "dst/album/keep.txt", b"DEST-keep");
+
+    let config = VolumeCopyConfig {
+        conflict_resolution: ConflictResolution::Skip,
+        progress_interval_ms: 0,
+        ..VolumeCopyConfig::default()
+    };
+    let (row, skipped) = journaled_same_volume_move_answering(
+        "op-merge-agent-skip",
+        &volume,
+        &[root.join("src/solo.txt"), root.join("src/album")],
+        &root.join("dst"),
+        &config,
+        Some(StartAnswers {
+            requires_rollbackable: true,
+            ..StartAnswers::skipping_clashes()
+        }),
+    )
+    .await;
+
+    assert_eq!(read(root, "dst/solo.txt"), b"SOLO", "the rest of the move ran");
+    assert_eq!(
+        read(root, "src/album/fresh.txt"),
+        b"SRC-fresh",
+        "the folder stays where it was"
+    );
+    assert_eq!(read(root, "dst/album/keep.txt"), b"DEST-keep");
+    assert!(
+        !exists(root, "dst/album/fresh.txt"),
+        "nothing merged into the destination's folder"
+    );
+    assert_eq!(row.rollback_state, RollbackState::Rollbackable);
+    assert_eq!(row.not_rollbackable_reason, None);
+    assert_eq!(skipped.total, 1);
+    assert!(matches!(
+        skipped.items[0].reason,
+        SkipCause::Conflict {
+            destination: DestinationEntry::Folder,
+            ..
+        }
+    ));
 }

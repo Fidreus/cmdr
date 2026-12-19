@@ -669,6 +669,58 @@ async fn add_edit_on(
     .await
 }
 
+/// An edit rewrites the remote archive in place, which no undo can reverse
+/// (`ZipEditUnsupported`). An operation told it's fully rollbackable refuses BEFORE it uploads a
+/// byte or touches the original: the archive and its folder are exactly as they were.
+#[tokio::test]
+async fn an_operation_that_must_stay_rollbackable_refuses_a_remote_edit_before_it_uploads() {
+    let archive_path = PathBuf::from("/device/bundle.zip");
+    let original = build_zip(&[("keep.txt", b"keep me")]);
+    let parent = remote_parent_with_zip(&archive_path, &original).await;
+    let state = Arc::new(
+        TestOperations::new()
+            .new_operation_state(Duration::from_millis(50))
+            .answering(Some(crate::types::StartAnswers {
+                requires_rollbackable: true,
+                ..crate::types::StartAnswers::skipping_clashes()
+            })),
+    );
+
+    let pulled = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&pulled);
+    let result = pull_apply_upload_swap(
+        parent.clone() as Arc<dyn Volume>,
+        "remote",
+        crate::testing::app_path_of(&archive_path),
+        state,
+        Default::default(),
+        move |_working: &Path| -> Result<(), super::EditError> {
+            seen.store(true, Ordering::SeqCst);
+            Ok(())
+        },
+    )
+    .await;
+
+    assert!(
+        matches!(
+            result,
+            Err(super::EditError::Op(WriteOperationError::DestinationExists { .. }))
+        ),
+        "the edit is refused with the taken-name refusal"
+    );
+    assert!(
+        !pulled.load(Ordering::SeqCst),
+        "it never pulled the archive, let alone edited it"
+    );
+    let back = read_remote_zip(parent.as_ref(), &archive_path).await;
+    assert_eq!(back.len(), 1, "the original is untouched: {:?}", back.keys());
+    assert_eq!(
+        sibling_names(parent.as_ref(), &archive_path).await,
+        vec!["bundle.zip".to_string()],
+        "nothing was uploaded beside it"
+    );
+}
+
 /// [`add_edit_on`] on a running state of its own.
 async fn add_edit(parent: Arc<dyn Volume>, archive_path: PathBuf) -> Result<(), super::EditError> {
     add_edit_on(parent, archive_path, running_state()).await

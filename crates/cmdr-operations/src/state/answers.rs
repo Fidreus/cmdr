@@ -33,3 +33,19 @@ impl WriteOperationState {
         self
     }
 }
+
+impl WriteOperationState {
+    /// Whether a folder meeting a same-named folder on a move is skipped as a clash instead of
+    /// merged. True for an operation started with answers (an agent's), ❌ never for a person's,
+    /// whose move merges as it always has: a merge's one row names a folder that also holds
+    /// files the move never touched, so it voids the undo (`DirectoryMerge`).
+    pub(crate) fn skips_folder_merges(&self) -> bool {
+        self.answers.is_some()
+    }
+
+    /// Whether this operation was told it's fully rollbackable, so every act that would end
+    /// that is refused BEFORE it's made (`StartAnswers::requires_rollbackable`).
+    pub(crate) fn requires_rollbackable(&self) -> bool {
+        self.answers.is_some_and(|answers| answers.requires_rollbackable)
+    }
+}

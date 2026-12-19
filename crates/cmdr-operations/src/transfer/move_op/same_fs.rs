@@ -18,7 +18,7 @@ use std::sync::Arc;
 use super::super::super::ledger::WrittenFile;
 use super::{MoveSource, MoveTransaction, merge_move_directory, move_resolved_into_place, rename_onto_free_name};
 
-use crate::conflict::{ApplyToAll, IncomingItem, resolve_conflict};
+use crate::conflict::{ApplyToAll, IncomingItem, note_clash_skip, resolve_conflict};
 use crate::durability::flush_touched_directories;
 use crate::error_classification::IoResultExt;
 use crate::event_sinks::OperationEventSink;
@@ -224,7 +224,16 @@ pub(super) fn move_with_rename(
             // instead of replacing (which would destroy dest-only files). A
             // symlink on either side is a leaf and takes the conflict branch.
             // `source_is_dir` is this item's fresh `lstat`, the one the ledger keeps.
-            if clashed && source_is_dir && is_real_directory(&dest_path) {
+            if clashed && source_is_dir && is_real_directory(&dest_path) && state.skips_folder_merges() {
+                // An agent's move leaves the folder where it is: a merge would end the undo
+                // (`DirectoryMerge`), and nothing has moved yet to take back. Skipped as the
+                // clash it is, so the outcome names it with the folder that stayed.
+                note_clash_skip(state, source, &dest_path);
+                tree.skip_whole(tree.native_source(source));
+                files_skipped += 1;
+                top_level_skipped.folders += 1;
+                continue;
+            } else if clashed && source_is_dir && is_real_directory(&dest_path) {
                 // Same-FS merge operates on the original tree directly, so a
                 // skipped child just leaves the source non-empty; no skip-set
                 // bookkeeping is needed (there's no later source-delete phase).
