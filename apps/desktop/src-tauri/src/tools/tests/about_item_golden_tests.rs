@@ -38,6 +38,15 @@ async fn a_local_file_answers_location_then_about_then_how_cmdr_knows() {
     let answer = about(ON_A_USER_TURN, path_of(&file)).await.expect("it answers");
 
     assert_eq!(keys(&answer), ["location", "about", "howCmdrKnows"], "{answer:#}");
+    let mut rows: Vec<&str> = keys(&answer["about"])
+        .into_iter()
+        .filter(|key| !["target", "path", "removal"].contains(key))
+        .collect();
+    let mut known: Vec<&str> = keys(&answer["howCmdrKnows"]);
+    rows.sort_unstable();
+    known.sort_unstable();
+    assert_eq!(rows, known, "{answer:#}");
+    assert!(known.contains(&"identity") && known.contains(&"realType"), "{answer:#}");
     assert_eq!(keys(&answer["location"]), ["volumeId", "path"]);
     assert_eq!(answer["location"]["volumeId"], "root");
     assert_eq!(
@@ -190,8 +199,7 @@ async fn a_call_without_a_path_is_stopped_by_the_schema_gate() {
 }
 
 /// An empty `path` passes the schema gate (it's a string) and the tool refuses it, naming the
-/// field. Before 2026-12-19 (the move into `cmdr-agent-tools`) this answered `Missing 'path'
-/// parameter` with no `data`.
+/// field.
 #[tokio::test]
 async fn an_empty_path_is_refused_naming_the_field() {
     let error = about(ON_A_USER_TURN, json!({ "path": "" })).await.expect_err("refused");
@@ -205,7 +213,7 @@ async fn an_empty_path_is_refused_naming_the_field() {
 }
 
 /// A `path` that isn't text passes the schema gate's required check and the tool refuses it,
-/// naming the field and what it got. Before the move it answered `Missing 'path' parameter`.
+/// naming the field and what it got.
 #[tokio::test]
 async fn a_path_that_isnt_text_is_refused_naming_the_field() {
     let error = about(ON_A_USER_TURN, json!({ "path": 5 })).await.expect_err("refused");
@@ -218,7 +226,7 @@ async fn a_path_that_isnt_text_is_refused_naming_the_field() {
     );
 }
 
-/// A `volumeId` that isn't text is refused too; before the move it was read as absent.
+/// A `volumeId` that isn't text is refused too.
 #[tokio::test]
 async fn a_volume_id_that_isnt_text_is_refused_naming_the_field() {
     let error = about(ON_A_USER_TURN, json!({ "path": "/x", "volumeId": 5 }))

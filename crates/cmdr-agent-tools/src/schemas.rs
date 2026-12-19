@@ -40,11 +40,11 @@ pub fn operation_status() -> Value {
     json::schema_of::<OperationStatusRequest>()
 }
 
-#[cfg(test)]
-mod tests;
-
 /// `about_item`: what one file or folder is, where it came from, what owns it, what removing it
 /// costs.
 pub fn about_item() -> Value {
     json::schema_of::<AboutItemRequest>()
 }
+
+#[cfg(test)]
+mod tests;
