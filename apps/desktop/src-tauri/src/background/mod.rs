@@ -97,7 +97,8 @@ pub(crate) fn is_enabled() -> bool {
 }
 
 /// Whether Cmdr runs with no window that can act: none at all, or a rebuilt one whose frontend
-/// isn't ready yet. Always `false` with background mode off.
+/// isn't ready yet. With background mode off, only a launch `cmdr` woke for an agent sets it
+/// (`launch.rs`).
 pub(crate) fn is_windowless() -> bool {
     WINDOWLESS.load(Ordering::Acquire)
 }
@@ -116,18 +117,30 @@ pub(crate) fn status() -> BackgroundStatus {
     }
 }
 
-/// Setup's part: read the settings, put the menu bar item up when the mode is on, and start
-/// with no window when this launch asked for none (`launch.rs`). Runs at the end of `setup`,
+/// Whether the menu bar item shows: while the mode is on, and while there's no window, which is
+/// how a Cmdr that `cmdr` woke with the mode off gets a way back in and out.
+fn shows_item(enabled: bool, windowless: bool) -> bool {
+    enabled || windowless
+}
+
+/// Setup's part: read the settings, start with no window when this launch asked for none and
+/// may (`launch.rs`), and put the menu bar item up when the mode is on or there's no window.
+/// `agents_reach` says whether the MCP server starts this launch. Runs at the end of `setup`,
 /// after the main window's per-window steps and the settings watcher.
-pub(crate) fn init(app: &AppHandle<Wry>) {
+pub(crate) fn init(app: &AppHandle<Wry>, agents_reach: bool) {
     let settings = read_settings(app);
     ENABLED.store(settings.enabled, Ordering::Release);
     CLOSE_SHEET_SHOWN.store(settings.close_sheet_shown, Ordering::Release);
-    tray::follow(app, settings.enabled);
-    if settings.enabled && launch::wants_no_window() {
-        log::info!(target: LOG_TARGET, "this launch asked for no window; Cmdr starts in the background");
+    let ask = launch::this_launch();
+    if launch::starts_windowless(ask, settings.enabled, agents_reach) {
+        log::info!(target: LOG_TARGET, "this launch asked for no window ({ask:?}); Cmdr starts in the background");
+        // Out of the Dock now, before the destroy comes back, so no tile shows up in between.
+        platform::leave_dock(app);
         go_windowless(app);
+    } else if ask != launch::LaunchAsk::default() {
+        log::info!(target: LOG_TARGET, "this launch asked for no window ({ask:?}), but nothing could use Cmdr without one; opening it");
     }
+    tray::follow(app, shows_item(settings.enabled, is_windowless()));
 }
 
 /// `settings.json` holds a new value for one of the two settings (`settings::store_watch`).
@@ -141,7 +154,7 @@ pub(crate) fn follow_settings(app: &AppHandle<Wry>) {
         return;
     }
     log::info!(target: LOG_TARGET, "background mode {}", if settings.enabled { "on" } else { "off" });
-    tray::follow(app, settings.enabled);
+    tray::follow(app, shows_item(settings.enabled, is_windowless()));
     if !settings.enabled
         && let Err(e) = login_item::set_enabled(false)
     {
@@ -303,6 +316,9 @@ fn main_ready(app: &AppHandle<Wry>) {
         return;
     }
     log::info!(target: LOG_TARGET, "the main window is back");
+    // A Cmdr `cmdr` woke with the mode off drops its item once the window is back: from here on
+    // it's an ordinary Cmdr, and closing the window quits.
+    tray::follow(app, shows_item(is_enabled(), false));
     let pending = std::mem::take(&mut *PENDING.lock_ignore_poison());
     for action in pending {
         run(app, action);

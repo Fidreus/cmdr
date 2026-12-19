@@ -41,13 +41,12 @@ request with JSON-RPC `-32603`, a sentence, and `data.reason` (`noDataDir`, `add
 `cmdrDidNotStart`, `notAcceptingAgents`, `cmdrNotRunning`, `couldNotConnect`), the same shape a tool refusal has. Most
 clients show a bare exit as "the server crashed"; an answer to `initialize` reaches the agent and its person.
 
-### What background mode (#1991) must provide
+### What the app does with the argument
 
-- On a launch whose arguments hold `cmdr_cli::launch_mode::BACKGROUND_ARG` (read with `asks_for_background`), come up
-  with no window and keep running.
-- Start the MCP server (so the socket) on such a launch whenever the setting allows it, without waiting for a window or
-  the frontend. Today `lib.rs`'s `setup` starts it from saved settings, which already holds.
-- Until #1991 lands, a cold start through `cmdr mcp` opens Cmdr normally, window and all.
+A launch carrying `BACKGROUND_ARG` (read with `asks_for_background`) comes up with no window, its menu bar item showing,
+whenever agents can reach it, background mode on or off, and keeps running until Quit; the MCP server, so the socket,
+starts at setup without waiting for a window. The rules and their why:
+`apps/desktop/src-tauri/src/background/DETAILS.md` § "A launch with no window".
 
 ## The byte pump (`platform/`)
 

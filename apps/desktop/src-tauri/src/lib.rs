@@ -803,6 +803,8 @@ pub fn run() {
                 saved_settings.developer_mcp_enabled,
                 saved_settings.developer_mcp_port,
             );
+            // Whether agents can reach this Cmdr, for background mode's windowless launch below.
+            let agents_reach = mcp_config.enabled;
             mcp::start_mcp_server_background(app.handle().clone(), mcp_config);
 
             // Initialize AI manager (starts llama-server if model is installed)
@@ -929,8 +931,9 @@ pub fn run() {
             }
 
             // Background mode, last: its menu bar item, and a launch that asked for no window
-            // destroys the one just placed (`background/`).
-            background::init(app.handle());
+            // (`cmdr mcp` waking Cmdr, a login launch) destroys the one just placed
+            // (`background/launch.rs`).
+            background::init(app.handle(), agents_reach);
 
             Ok(())
         })
