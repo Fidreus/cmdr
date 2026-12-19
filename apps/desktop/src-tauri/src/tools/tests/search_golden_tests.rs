@@ -260,3 +260,23 @@ async fn a_volume_that_does_not_exist_is_a_typed_miss_not_a_search() {
         r##"{"ok":{"miss":"unknownVolume","location":{"volumeId":"no-such-volume-test","path":"/"},"detail":"No volume has the id `no-such-volume-test`. Call list_volumes for the ids, or send the path alone."}}"##,
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_regex() {
+    let fixture = a_walkable_folder();
+    let server = a_connected_sftp_server("test_user_1-search-golden-spans");
+    let spanning = call(json!({ "pattern": "a", "scope": format!("{}, {}", server.root, fixture.root) })).await;
+    pin(
+        "spans_volumes",
+        &spanning.replace(&server.root, "<server>"),
+        r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":null}"##,
+    );
+    let regex =
+        call(json!({ "pattern": "(", "patternType": "regex", "scope": fixture.root.clone(), "maxWaitSeconds": 10 }))
+            .await;
+    pin(
+        "bad_regex",
+        &fixture.masked(&regex),
+        r##"{"code":-32602,"message":"Invalid pattern: regex parse error:\n    (\n    ^\nerror: unclosed group","data":null}"##,
+    );
+}
