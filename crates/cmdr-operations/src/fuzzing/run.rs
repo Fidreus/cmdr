@@ -244,6 +244,7 @@ async fn run(
             log: &log,
             sinks: &mut sinks,
             before: &before,
+            agent: program.world.agent,
         };
         let first_call = trace.len();
         let held_before = held_by_a_person(&sides);
@@ -344,6 +345,8 @@ struct StepContext<'a> {
     sinks: &'a mut Vec<Arc<StepSink>>,
     /// Both sides as the step finds them.
     before: &'a Snapshot,
+    /// Whether copies and moves run as an agent's (`World::agent`).
+    agent: bool,
 }
 
 impl StepContext<'_> {
@@ -368,10 +371,13 @@ impl StepContext<'_> {
         }
         let sink = self.sink(step);
         let held = self.sides.get(from).store.held_entries();
+        let answers = step.answers_for(self.agent);
+        let policy = answers.map_or(step.policy, |answers| answers.on_clash.policy());
         let config = VolumeCopyConfig {
             progress_interval_ms: 0,
-            conflict_resolution: step.policy,
+            conflict_resolution: policy,
             preview_id: seed_preview(self.engine, &held, &sources, step.preview, at),
+            answers,
             ..VolumeCopyConfig::default()
         };
         let events = Arc::clone(&sink) as Arc<dyn OperationEventSink>;
@@ -393,7 +399,7 @@ impl StepContext<'_> {
             sources: sources.iter().map(|path| path.wire().into_owned()).collect(),
             dest_volume: self.sides.id(to).to_owned(),
             dest_folder: dest_folder.clone(),
-            policy: step.policy,
+            policy,
             answer: step.answer,
             rewrites: None,
         });

@@ -4,10 +4,21 @@
 
 use std::path::PathBuf;
 
+use std::sync::Arc;
+
 use super::journal_tests::MoveLoop;
-use crate::types::{ConflictResolution, DestinationEntry, SkipCause, WriteOperationConfig};
+use crate::event_sinks::CollectorEventSink;
+use crate::journal;
+use crate::testing::TestOperations;
+use crate::types::{ConflictResolution, DestinationEntry, SkipCause, StartAnswers, WriteOperationConfig};
+use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_operation_log::OperationLog;
+use cmdr_operation_log::capture::{CapturingJournal, FinalizeInputs, OperationJournal};
 use cmdr_operation_log::rollback::RollbackRefusal;
-use cmdr_operation_log::types::{NotRollbackableReason, RollbackState};
+use cmdr_operation_log::types::{
+    Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, SearchCoverage, SearchCoverageReason,
+};
+use cmdr_operation_log::writer::{FinalizeOutcome, JournalItem, OpenOperation};
 
 fn config(resolution: ConflictResolution) -> WriteOperationConfig {
     WriteOperationConfig {
@@ -214,4 +225,84 @@ async fn a_cross_fs_clash_under_keep_both_without_the_flag_is_renamed_aside_as_b
 
     assert_eq!(fixture.names_in("dst").len(), 2, "kept both");
     assert_eq!(fixture.op_row().rollback_state, RollbackState::NotRollbackable);
+}
+
+/// A log that takes every row but can't say a retraction went through (a writer that fell over
+/// between the staged row and its retraction).
+struct Unconfirmed(Arc<CapturingJournal>);
+
+impl OperationJournal for Unconfirmed {
+    fn open(&self, open: OpenOperation) {
+        self.0.open(open);
+    }
+    fn record_items(&self, op_id: &OperationId, items: Vec<JournalItem>) {
+        self.0.record_items(op_id, items);
+    }
+    fn note_search_coverage(
+        &self,
+        op_id: &OperationId,
+        coverage: SearchCoverage,
+        reason: Option<SearchCoverageReason>,
+    ) {
+        self.0.note_search_coverage(op_id, coverage, reason);
+    }
+    fn note_not_rollbackable(&self, op_id: &OperationId, reason: NotRollbackableReason) {
+        self.0.note_not_rollbackable(op_id, reason);
+    }
+    fn retract_source(&self, _: &OperationId, _: &str, _: &str, _: &str) -> bool {
+        false
+    }
+    fn finalize(&self, op_id: &OperationId, inputs: FinalizeInputs) -> FinalizeOutcome {
+        self.0.finalize(op_id, inputs)
+    }
+}
+
+/// The rule behind the retraction: a journal that never claims rollbackable wrongly. When the log
+/// can't confirm the staged rows are gone, the op is voided exactly as a person's Skip always was,
+/// so an undo never reads a row that names the stranger's file.
+#[test]
+fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
+    let captured = Arc::new(CapturingJournal::new());
+    let log = OperationLog::detached();
+    log.set_journal(Some(Arc::new(Unconfirmed(Arc::clone(&captured)))));
+    let engine = TestOperations::with(|builder| builder.operation_log(log));
+    let state = Arc::new(
+        engine
+            .new_operation_state(std::time::Duration::from_millis(0))
+            .answering(Some(StartAnswers {
+                requires_rollbackable: true,
+                ..StartAnswers::skipping_clashes()
+            })),
+    );
+    let work = tempfile::tempdir().expect("work dir");
+    let src = work.path().join("src");
+    let dst = work.path().join("dst");
+    std::fs::create_dir_all(&src).expect("mk src");
+    std::fs::create_dir_all(&dst).expect("mk dst");
+    std::fs::write(src.join("notes.txt"), b"SRC").expect("write source");
+    std::fs::write(dst.join("notes.txt"), b"DEST").expect("write the clash");
+    let op = OperationId::from_wire("op-unconfirmed");
+    journal::open_local_op(state.scope(), &op, OpKind::Move, Initiator::Agent, 1, Some("root"));
+
+    super::cross_fs::move_with_staging(
+        &CollectorEventSink::new(),
+        op.as_str(),
+        &state,
+        &[src.join("notes.txt")],
+        &dst,
+        &config(ConflictResolution::Skip),
+        0,
+    )
+    .expect("the move runs");
+
+    assert_eq!(
+        std::fs::read(dst.join("notes.txt")).expect("read"),
+        b"DEST",
+        "the clash was skipped"
+    );
+    assert_eq!(
+        *captured.not_rollbackable_notes.lock_ignore_poison(),
+        vec![(op.to_string(), NotRollbackableReason::StagedConflictResolved)],
+        "unconfirmed rows void the undo"
+    );
 }
