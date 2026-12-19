@@ -11,7 +11,7 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1 and 2 folded in; nothing built. Four calls are pending David (§ Pending
+**Status**: planned 2026-12-19; review rounds 1–3 folded in; nothing built. Four calls are pending David (§ Pending
 David): the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
 
 ## Loud rules (every milestone, every agent)
@@ -96,10 +96,10 @@ David): the plan proceeds on the provisional picks, and each names the milestone
   calls the model. `search/zone.rs` imports `cmdr_search` (`LocalDays`, `SearchQuery`).
 - **Shared helpers the moving handlers use**: `fit_to_result_budget` (`tools/actions/mod.rs`);
   `tools::read::{is_false, is_zero, holds_escape, shown, shown_opt, shown_location}`;
-  `pluralize::{pluralize, pluralize_grouped, grouped}`; `tools::params::string_list_param`;
-  `app_text::{parse, of_native}` (134 app uses); `status_token` / `format_number` (`tools/resources/indexing.rs`); the
-  date formatters in `search/zone.rs`; the Full Disk Access fact (`fda_gate`, in the listing gate and
-  `search/result.rs`); `cmdr_fs::byte_size::format_size` (already a crate).
+  `tools::params::string_list_param`; (`pluralize`, `pluralize_grouped`, and `grouped` are already
+  `cmdr_fs::pluralize`); `app_text::{parse, of_native}` (134 app uses); `status_token` / `format_number`
+  (`tools/resources/indexing.rs`); the date formatters in `search/zone.rs`; the Full Disk Access fact (`fda_gate`, in
+  the listing gate and `search/result.rs`); `cmdr_fs::byte_size::format_size` (already a crate).
 
 ## What this plan settles
 
@@ -120,24 +120,36 @@ David): the plan proceeds on the provisional picks, and each names the milestone
 
 ### 2. The host seam
 
-**The host is a value** (`cmdr-operations`' `EngineHost` pattern): a `Host` struct of `Arc<dyn Seam>` fields plus a
-tokio runtime `Handle`, built by a builder, one trait per file under `src/host/`. **M0 declares every seam trait with
-its full signature and every `Host` field**, each defaulting to an implementation that answers a typed "unavailable", so
-a later milestone replaces one default with the app's answer and never adds a field or a builder call another milestone
-is also adding. The app answers seams in `apps/desktop/src-tauri/src/tools/hosted/` (inside `tools/`: the answers reach
-`sensitive.rs`, `location/facts.rs`, and `ui_state`, and a module outside `tools/` importing those would cycle with the
-dispatch that calls it). The app holds the `Host` as managed Tauri state (`Arc<Host>`, built lazily on first use), so
-`mock_app` tests get one the same way.
+**The host is a value** (`cmdr-operations`' `EngineHost` pattern): a concrete `Host` built by a builder. Plain values
+stay plain fields; only what the app must answer is a trait (`Arc<dyn Seam>`, one trait per file under `src/host/`,
+every seam reporting facts). M0 holds only what `queue` needs; each later milestone adds its own seam.
 
-The seams (all declared in M0; the milestone that answers each):
+- **The engine is a value, not a seam**: `Option<Operations>` (it's `Clone`, Tauri-free; `None` before the app installs
+  it, where `queue` answers as an engine with nothing running does today). Tests build one with
+  `cmdr_operations::testing`.
+- **Operation sinks**: reuse the engine's own factory, `EngineHost::operation_sink()`, so an agent's op shows in the
+  window's queue like a person's. ❌ No second sink seam.
+- **The runtime**: `cmdr_fs::rt::Runtime` (the `VolumeHost`'s), and the crate's `clippy.toml` refuses ambient spawns and
+  direct clock reads like its siblings, so M2's waits and M3's deadlines run on the host's runtime and clock.
+- **The result budget**: `max_result_tokens: usize`, a field.
+- **`Host` in the app**: built in `tools/hosted/mod.rs::build_host` and managed as `OnceLock<Arc<Host>>`
+  (`app.manage(...)` in setup, and in the `mock_app` builder), filled on first use, so a `mock_app` test gets one the
+  same way the app does. The app's answers live in `apps/desktop/src-tauri/src/tools/hosted/` (inside `tools/`: they
+  reach `sensitive.rs`, `location/facts.rs`, and `ui_state`, and a module outside `tools/` would cycle with the dispatch
+  that calls it). `tools-module-boundary` pins `tools/`'s imports of `agent`, and `tools/hosted/` adds none.
 
-- **`Operations` / `OperationEvents`**: the engine handle, and the per-op sink so an agent's op shows in the window's
-  queue like a person's. M0.
+**Adding a seam** (the append-only lines, so parallel milestones never edit the same line): one field at the end of
+`Host`'s seam block, one builder method at the end of `impl HostBuilder`, one `mod` line at the end of
+`src/host/mod.rs`, the trait in its own new file, and one call at the end of `build_host`. A milestone answers its seam
+in its own new file under `tools/hosted/`. A seam a host doesn't supply answers a typed "unavailable", never a panic.
+
+The seams, by milestone:
+
 - **`OperationLogReads`**: a read-only connection on demand, `None` when the DB doesn't exist ("no history"). M2.
-- **`ResultBudget`**: `{ max_tokens }`. M0.
-- **`DiskAccess`**: the Full Disk Access fact (pending, granted, refused) for a place. M3 (the listing gate) and M4.
-- **`VolumeFacts`**: an in-memory snapshot for the resolver, ❌ never a `statfs`. M1.
 - **`SettledOps`**: a finished op's outcome (the ring) plus one subscription that fires when an op settles OR parks. M2.
+- **`DiskAccess`**: the Full Disk Access fact for a place. M3 adds it; M4 uses it (M4 rebases on M3 for it, or whoever
+  lands second takes the first's file).
+- **`VolumeFacts`**: an in-memory snapshot for the resolver, ❌ never a `statfs`. M1.
 - **`IndexReads`**, **`LiveListing`** (archive route, provider readdir), **`Space`**: M3. **`LiveSearch`**: M4.
   **`About`**: M6. **`Tags`** (read and write a file's tags, journaled): M7.
 - **`ContentGate`**: over `sensitive.rs`, for every write's places: `write_source(&AppPath)` (a source the rules name,
@@ -147,13 +159,37 @@ The seams (all declared in M0; the milestone that answers each):
 
 ### 3. Registering into the one table
 
+The M0 types, as code (names are the plan's; an agent may refine a name, not the shape):
+
+```rust
+pub struct CallCtx {
+    pub initiator: cmdr_operation_log::types::Initiator,
+    pub cancel: tokio_util::sync::CancellationToken,
+    /// The turn was user-started; an outside client counts as user-started.
+    pub started: bool,
+    /// What a person agreed to, when the tool's ask plan asked (M8b fills it).
+    pub agreed: Option<WriteIntent>,
+}
+
+/// The JSON-RPC shape `ToolError` has today: `code`, `message`, typed `data`.
+pub struct ToolFailure { pub code: i32, pub message: String, pub data: Option<serde_json::Value> }
+
+/// What `ToolResult` carries today: a JSON value. A text answer is `Value::String`, as `queue`'s are.
+pub type ToolAnswer = Result<serde_json::Value, ToolFailure>;
+
+// Every crate handler:
+pub async fn handler(host: &Host, ctx: &CallCtx, params: &serde_json::Value) -> ToolAnswer;
+```
+
+- **`WriteIntent` is declared in M0** as an empty struct with its doc (M7 fills it), so `CallCtx` doesn't change shape
+  later. It's also what #1994's `admit` will be handed as "what this call does".
+- **Grants scope later**: #1994 adds `scope` to `CallCtx` (listings and search return only in-grant places). That's one
+  new field, by design not reserved now: what a grant holds isn't designed yet.
 - **A new run shape, `host_params`**: the macro arm calls `tools::hosted::run(app, ctx, params, handler)`, which takes
-  the managed `Host`, converts `ToolCtx` to `CallCtx`, runs `handler(&host, &call_ctx, params)`, and maps the crate's
-  `ToolFailure` (code, message, typed `data`) onto `ToolError` with a plain function (no `From`: § The six traps).
-- **`CallCtx`, complete from M0**: `{ initiator, cancel, started, agreed }`. `started` says whether the turn was
-  user-started (an outside client counts as user-started), for `about_item`'s background rule.
-  `agreed: Option<WriteIntent>` is filled in `tools/hosted/` from `ToolCtx.asked` (`AskFacts::PathWrite` carries the
-  intent), so the start and its `ExpectedSources` come from what the person said yes to.
+  the managed `Host`, converts `ToolCtx` to `CallCtx`, runs the handler, and maps `ToolFailure` onto `ToolError` with a
+  plain function (no `From`: `scripts/check/checks/DETAILS.md` § "The six traps").
+- **`agreed`** is filled in `tools/hosted/` from `ToolCtx.asked` (`AskFacts::PathWrite` carries the intent), so the
+  start and its `ExpectedSources` come from what the person said yes to.
 - **The destination is held too.** The path door runs once, before the ask, so a destination swapped for a link during
   the five-minute ask would land elsewhere. `WriteIntent` carries the destination's `place_identity`; the plan's second
   read and the start each re-read it and refuse `changedWhileAsking` / `destinationChanged` on a mismatch. Direct mode
@@ -162,8 +198,8 @@ The seams (all declared in M0; the milestone that answers each):
 - **The `ask:` plan stays app-side** (`ask_plans::plan_path_write`): it calls the crate's `intent(host, params)` and
   wraps the `WriteIntent` in `AskFacts::PathWrite`. The gate's two reads compare intents, so a change between them
   refuses `changedWhileAsking`.
-- **Why this shape**: the crate never sees `ToolCtx`, `ToolError`, `AskFacts`, or `Caller`, so a core-only binary
-  supplies its own `Host` and table. Moving the table is #1997's job.
+- **Why this shape**: the crate can't name `ToolCtx`, `ToolError`, `AskFacts`, or `Caller` (it doesn't depend on the
+  app), so a core-only binary supplies its own `Host` and table. Moving the table is #1997's job.
 
 ### 4. The place and address shape
 
@@ -188,9 +224,9 @@ Built on the engine's own ids and the existing ring, with no second registry:
 - **An id at once**: a long write answers `{ operationId, state, sources, reversibility }` as soon as the engine accepts
   it; an instant write answers its outcome inline with its id.
 - **`dryRun: true`** on every write answers the intent alone (placed sources, top-level clashes, `reversibility`)
-  without starting, so an agent learns up front what a call will do (and, once grants exist, whether it runs or queues).
-  A dry run's ask plan answers `NoAsk`, and it starts nothing: no operation, no journal row, no queue entry, no change
-  on disk.
+  without starting, so an agent learns up front what a call will do. Once grants exist, those are the facts `admit` is
+  handed; only `admit` says whether a call runs or queues, ❌ never a handler. A dry run's ask plan answers `NoAsk`, and
+  it starts nothing: no operation, no journal row, no queue entry, no change on disk.
 - **`operation_status`** (new, M2): per id, `state` (`queued`, `running`, `paused`, `settled`, `unknown`), progress with
   spoken twins, `outcome` once settled (counts, the skip list with reasons from M8a, anything stopped before an
   irreversible act from M10a), `rollbackable` with its reason, `startedBy`. `waitSeconds` (0–55) returns on settle or on
@@ -278,38 +314,45 @@ branches one at a time, each rebased on the last.
 `tools/agent_path.rs` (`fields`), `tools/tests/tool_registry_tests/mod.rs` and `access.rs`,
 `tools/tests/fixtures/tools_list_snapshot.json` (`UPDATE_SNAPSHOT=1`, then read the diff),
 `apps/desktop/src/lib/ask-cmdr/ask-cmdr-tool-label-keys.ts`, `apps/desktop/src/lib/intl/messages/en/askCmdr.json`,
-`tools/hosted/mod.rs` (one line per seam answer), and `crates/cmdr-operations/src/types.rs` (M8a and M10a).
+`crates/cmdr-operations/src/types.rs` (M8a and M10a), and the seam lines in § 2 ("Adding a seam"): every milestone that
+adds a seam appends exactly one field, one builder method, one `mod` line, and one `build_host` call, each at the end of
+its block. M1 adds `volume_facts`; M2 `log_reads`, `settled_ops`; M3 `index_reads`, `live_listing`, `space`; M4
+`live_search`; M6 `about`; M7 `tags`; M8b `content_gate`.
 
-### M0: the crate, the host, the shared helpers, and the first moved tool
+### M0: the crate, the host, and the first moved tool
 
 - **Scope**:
-  - The crate per `docs/guides/adding-a-crate.md` (all eight steps), with documented module stubs (`place/`, `jobs/`,
-    `read/`, `write/`, `schemas/`).
-  - `src/host/`: every seam trait and `Host` field from § 2 with typed-unavailable defaults; `CallCtx` complete (§ 3);
-    `ToolFailure`, `ToolAnswer`.
-  - Shared helpers moved once, re-exported where the app uses them: `fit_to_result_budget` / `FittedItems` (the app's
-    becomes a wrapper over its constant); `is_false`, `is_zero`, `holds_escape`, `shown*`; `pluralize`,
-    `pluralize_grouped`, `grouped`; `string_list_param`; `status_token`, `format_number`; `app_text::{parse, of_native}`
-    into `cmdr-fs` beside `app_path` (confirm its wasm build). `format_local_date` / `format_local_datetime` into
-    `cmdr-search` beside `LocalDays`, taking the zone as a value; the system-zone impl stays in the app's
-    `search/zone.rs`. ❌ Not into `cmdr-fs`: `zone.rs` imports `cmdr-search`, which depends on `cmdr-fs`.
-  - `tools/hosted/` with `run`, the `ToolCtx` → `CallCtx` and `ToolFailure` → `ToolError` maps, the managed `Host`.
+  - The crate per `docs/guides/adding-a-crate.md`: steps 1–4, 6, and 8. Step 5 (browser demo) doesn't apply: `cmdr-demo`
+    doesn't link it. Step 7 (fuzz lockfile) doesn't apply: no fuzz target reaches it (it sits above every engine).
+    Re-check both if that changes. Step 3's `surfaceGuardedCrates` entry: `HandleType: ""` (`Host` is a plain struct,
+    not a handle with methods), ceilings measured by the check at the end of M0 and set to exactly that, with no
+    headroom (the house rule; numbers can't precede the code), rationale in the crate's `DETAILS.md`.
+  - `src/host/`: `Host` and `HostBuilder` with the fields in § 2 (engine, runtime, result budget); the M0 types in § 3.
+  - Shared helpers that two parallel Wave-2 milestones both need, moved once and re-exported where the app uses them:
+    `fit_to_result_budget` / `FittedItems` (the app's becomes a wrapper over `MAX_TOOL_RESULT_TOKENS`); `is_false`,
+    `is_zero`, `holds_escape`, `shown*`; `string_list_param` (queue uses it); `status_token`, `format_number`; and
+    `format_local_date` / `format_local_datetime` into `cmdr-search` beside `LocalDays`, taking the zone as a value (M3
+    and M4 both format dates), the system-zone impl staying in `search/zone.rs`. ❌ Not into `cmdr-fs`: `zone.rs`
+    imports `cmdr-search`, which depends on `cmdr-fs`. Everything else moves with its first user (`app_text` with M3).
+  - `tools/hosted/` with `run`, `build_host`, the `ToolCtx` → `CallCtx` and `ToolFailure` → `ToolError` maps; the
+    managed `OnceLock<Arc<Host>>` in setup and in the `mock_app` builder.
   - The `host_params` macro arm. Move `queue` and `queue_move_locked` into `src/jobs/queue.rs`.
-- **Files**: new crate; root `Cargo.toml`; `scripts/check/checks/index-crate-isolation.go`, `-ceilings.go`;
-  `apps/desktop/src-tauri/Cargo.toml`; `tools/registry.rs`; `tools/table.rs` (two `run:` lines); `tools/hosted/` (new);
-  `tools/actions/queue.rs` (moved), `tools/actions/mod.rs`, `tools/read/mod.rs`, `tools/params.rs`, the `pluralize`
-  module, `app_text.rs`, `search/zone.rs`, `tools/resources/indexing.rs`; `crates/cmdr-fs/`, `crates/cmdr-search/`; the
-  app setup that manages the `Host`; docs (`AGENTS.md`, `docs/architecture.md`, the crate's `CLAUDE.md` + `DETAILS.md`,
-  `tools/CLAUDE.md`, `tools/DETAILS.md` § "Decision: a module, not a crate" and the run shapes).
-- **Intentions**: prove the whole path on a pinned tool, and land every shared move and every seam declaration here so
-  later waves only fill their own files.
+- **Files**: new crate (`Cargo.toml`, `clippy.toml`, `src/lib.rs`, `src/host/mod.rs`, `src/ctx.rs`, `src/budget.rs`,
+  `src/shown.rs`, `src/jobs/queue.rs`, `CLAUDE.md`, `DETAILS.md`); root `Cargo.toml`;
+  `scripts/check/checks/index-crate-isolation.go`, `-ceilings.go`; `apps/desktop/src-tauri/Cargo.toml`;
+  `tools/registry.rs`; `tools/table.rs` (two `run:` lines); `tools/hosted/mod.rs` (new); `tools/actions/queue.rs`
+  (moved), `tools/actions/mod.rs`, `tools/read/mod.rs`, `tools/params.rs`, `search/zone.rs`,
+  `tools/resources/indexing.rs`; `crates/cmdr-search/`; the app setup and the `mock_app` builder; docs (`AGENTS.md`,
+  `docs/architecture.md`, `tools/CLAUDE.md`, `tools/DETAILS.md` § "Decision: a module, not a crate" and the run shapes).
+- **Intentions**: prove the whole path on a pinned tool. Keep M0 small enough to land in a day; later milestones bring
+  their own seams.
 - **Landmines**: `queue`'s message texts must not move a byte. `queue.rs`'s tests that use `operations_host::app_engine`
   (the `QueuedOperationFixture` cells) stay in the app as integration tests through `execute_tool`; the pure cells move.
-  `module-cycles` isn't in `--fast`: run it.
+  `module-cycles` and `tools-module-boundary` aren't all in `--fast`: run both.
 - **Test plan**: first commit: golden results for `queue`'s actions (pause, resume, cancel, the two answers, unknown
-  ids) through `execute_tool` on `mock_app`. Then: those goldens unchanged after the move; crate cells over a fake
-  `Host` on `cmdr_operations::testing`; fixture byte-identical; `index-crate-isolation`, `module-cycles`,
-  `workspace-member-coverage`.
+  ids, the engine not installed) through `execute_tool` on `mock_app`. Then: those goldens unchanged after the move;
+  crate cells over a `Host` built on `cmdr_operations::testing`; fixture byte-identical; `index-crate-isolation`,
+  `module-cycles`, `tools-module-boundary`, `workspace-member-coverage`.
 - **DONE**: `queue` runs from the crate in the dev app (pause and resume a real copy over MCP), goldens green, docs name
   the crate and the run shape.
 
@@ -328,7 +371,7 @@ branches one at a time, each rebased on the last.
   `ServerGuid` stay; pure cells move with no assertion changed. `transcript_179_tests.rs` stays untouched and green. A
   Samba `NameDerived` GUID still never groups.
 - **Test plan**: moved cells and the app-side cells green, unchanged; fixture unchanged.
-- **DONE**: outside `location/`, `tools/resources/volumes.rs`, and `tools/hosted/`, no app file changed, and the
+- **DONE**: outside `location/`, `tools/resources/volumes.rs`, `tools/hosted/`, and docs, no app file changed, and the
   resolver compiles with no app dependency.
 
 ### M2: the job reads
@@ -349,9 +392,13 @@ branches one at a time, each rebased on the last.
 ### M3: `list_dir` moves
 
 - **Scope**: move `tools/read/listing.rs` and `tools/read/listing/` into `src/read/listing/` over `IndexReads`,
-  `LiveListing`, `Space`, `DiskAccess`. Switch `tauri::async_runtime::spawn` / `spawn_blocking` to the `Host`'s tokio
-  `Handle` (the app passes its shared runtime: an abandoned read must still finish after the turn's runtime ends).
-- **Files**: those app files, crate `src/read/listing/`, `tools/hosted/`, `table.rs` (one `run:`), `tools/DETAILS.md`.
+  `LiveListing`, `Space`, `DiskAccess` (each added per § 2, "Adding a seam"). Switch `tauri::async_runtime::spawn` /
+  `spawn_blocking` to the `Host`'s `cmdr_fs::rt::Runtime` (the app's shared runtime: an abandoned read must still finish
+  after the turn's runtime ends). Move `app_text::{parse, of_native}` into `cmdr-fs` beside `app_path`, re-exported for
+  the app's other uses (confirm the `cmdr-fs` wasm build).
+- **Files**: those app files, crate `src/read/listing/`, the four seam files and their append-only lines,
+  `tools/hosted/{index_reads,live_listing,space,disk_access}.rs`, `app_text.rs`, `crates/cmdr-fs/`, `table.rs` (one
+  `run:`), `tools/DETAILS.md`.
 - **Landmines**: the disk-access check runs BEFORE `lstat` touches a place, ❌ never `canonicalize` first. The
   one-read-per-volume slot and the abandon-at-deadline behavior must survive the runtime switch: re-pin them.
   `sizeIsUpdating` reads walked ground from the same instant as the rest of `VolumeView`. Live tests that need
@@ -532,7 +579,8 @@ branches one at a time, each rebased on the last.
 
 ## Invariants (the close-out review checks each)
 
-1. No `tauri`, `AppHandle`, `ToolCtx`, `ToolError`, `AskFacts`, or `Caller` in `crates/cmdr-agent-tools/`.
+1. No `tauri` in `crates/cmdr-agent-tools/`, held by `index-crate-isolation` (the crate can't name an app type at all,
+   so `ToolCtx`, `ToolError`, `AskFacts`, and `Caller` stay out by construction).
 2. Every path-addressed tool has one table entry and one `access`; no per-caller list.
 3. No pane-driven tool changed; every moved tool's goldens match their pre-move commit.
 4. Every write starts with the caller's initiator; a person-agreed write starts from `agreed`.
