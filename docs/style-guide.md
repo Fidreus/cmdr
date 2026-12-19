@@ -57,6 +57,10 @@ Writing, code, and design styles.
   - **"Filename" is one word, on every OS**, in UI copy, `@key` descriptions, docs, and code comments ("filenames",
     "Copy filename"). Apple writes "filename" and Microsoft "file name"; Cmdr picks one word everywhere so the docs and
     the UI read the same on all three OSes. `i18n-platform-vocabulary.test.ts` guards the `en` catalog.
+  - **Call the actor "an agent", never "Ask Cmdr"**: "An agent started this." Say "the built-in agent" only where
+    outside agents (Claude Code, other MCP clients) share the context and the reader needs them told apart. "Ask Cmdr"
+    is only the sidebar's title, which may change, so copy that credits or describes what the agent did doesn't lean on
+    it (David, 2026-12-19).
   - **The file list's two layouts are "Full view" and "Brief view"**, the View menu's own names, never "view modes".
   - **Folder vs directory**: We know these mean the same. We allow both. Use whichever feels better in each situation.
     Like, on the backend, listing "folders" with `readdir` feels wrong, but also, "folder" comes more natural on the
