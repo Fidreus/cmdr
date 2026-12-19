@@ -56,8 +56,10 @@ pub mod agent;
 mod ai;
 mod analytics;
 mod app_lifecycle;
+// Keep running with no window: the menu bar item, the window's rebuild, start at login.
 /// App-path text (a row, a stored path) read typed and crossed to its native file.
 mod app_text;
+mod background;
 // Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader.
 /// Test-only: invariants over the `capabilities/` manifests, which no other
 /// code references (Tauri reads them at build time).
@@ -326,6 +328,8 @@ pub fn run() {
             // `cmdr_operations::host`.
             // The OS shell's progress bar, before the engine whose facts feed it.
             shell_progress::install(app.handle());
+            // The menu bar item's transfer rows are fed the same facts (`background/tray.rs`).
+            background::tray::install(app.handle());
 
             operations_host::install(app.handle(), operation_log.clone());
 
@@ -901,6 +905,7 @@ pub fn run() {
                     data_dir.join("settings.json"),
                     |app, moved| match moved {
                         settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
+                        settings::store_watch::FreshKeyMove::Background => background::follow_settings(app),
                         _ => agent::follow_settings_move(app, moved),
                     },
                 ),
@@ -923,6 +928,10 @@ pub fn run() {
                 window_state::restore(&window);
                 main_window_show::arm_fallback(window);
             }
+
+            // Background mode, last: its menu bar item, and a launch that asked for no window
+            // destroys the one just placed (`background/`).
+            background::init(app.handle());
 
             Ok(())
         })

@@ -427,11 +427,19 @@ var surfaceGuardedCrates = []struct {
 		// Services push as a range and its exceptions, not 200k indices. ❌ Not a fold
 		// into `PaneMarks` (that's a resort's cursor and indices), nor a predicate on
 		// `stats` (the app would then own the range walk the engine already does).
+		//
+		// 50th method, 2026-12-19: `end_all`, for a frontend that went away whole
+		// (background mode destroys the main window and keeps the process, #1991). It
+		// cancels every read in flight, then ends every cached listing the way a
+		// pane's close does. ❌ Not the app looping `summaries()` into `end` (a read in
+		// flight isn't in the cache yet, so it would land a listing and a watcher
+		// nobody ends until the 6 h reaper), nor a fold into `end` (one listing's close
+		// and "the whole frontend is gone" are different promises).
 		Name:       "cmdr-listing",
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
 			RootPromises:   43,
-			HandleMethods:  49,
+			HandleMethods:  50,
 			PublicModules:  1,
 			SubsystemItems: 20,
 		},

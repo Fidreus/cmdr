@@ -82,8 +82,9 @@ pub fn follow_settings_move(app: &AppHandle, moved: crate::settings::store_watch
         }
         FreshKeyMove::WakeCadence => wake::send_control(wake::WakeControl::SettingsChanged),
         FreshKeyMove::AgentModel => wake::send_control(wake::WakeControl::ProviderChanged),
-        // Not the agent's: `lib.rs` routes the theme to `themes::follow_selection`.
-        FreshKeyMove::ReadAtUse | FreshKeyMove::ActiveTheme => {}
+        // Not the agent's: `lib.rs` routes the theme to `themes::follow_selection` and background
+        // mode to `background::follow_settings`.
+        FreshKeyMove::ReadAtUse | FreshKeyMove::ActiveTheme | FreshKeyMove::Background => {}
     }
 }
 
