@@ -628,13 +628,19 @@ var surfaceGuardedCrates = []struct {
 		// (search matches source names), and the rule that makes the answer honest,
 		// a row speaks only for the node it recorded, belongs beside the schema that
 		// stores the node rather than re-derived by a host from raw rows.
+		//
+		// Raised 97 -> 98 on 2026-12-19 for the activity view (#198): in `query`,
+		// `operations_started_by`, a keyset-paged feed of the operations several
+		// initiators started. `recent_operations` pages by offset (a page shifts when
+		// an op lands) and `search_operations` takes one initiator and orders by end
+		// time; the keyset over the table's own columns belongs beside the schema.
 		Name:       "cmdr-operation-log",
 		HandleType: "OperationLog",
 		Ceilings: surfaceCeilings{
 			RootPromises:   11,
 			HandleMethods:  7,
 			PublicModules:  7,
-			SubsystemItems: 97,
+			SubsystemItems: 98,
 		},
 	},
 	{

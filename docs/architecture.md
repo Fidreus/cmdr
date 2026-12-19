@@ -343,7 +343,8 @@ All under `apps/desktop/src-tauri/src/`.
   `agent/outcomes.rs` closes the loop, recording what the user did with each proposal on the two channels that reach
   them and the agent. Its `agent/tool_gate.rs` dispatches the top-level `tools/` toolset, where `tools::policy::admit`
   alone decides (`apps/desktop/src-tauri/src/tools/DETAILS.md` § The rule), and `agent/line/` says what the rail shows
-  of each call. The promise is in `apps/desktop/src-tauri/src/agent/DETAILS.md` § The promise. See its
+  of each call. Its `agent/activity/` is the activity view's merged history over the agent's stores, the operation log,
+  and the security log. The promise is in `apps/desktop/src-tauri/src/agent/DETAILS.md` § The promise. See its
   `apps/desktop/src-tauri/src/agent/CLAUDE.md`
 - `downloads/`: `notify`-based `~/Downloads` watcher, FDA-gated, browser-rename-aware filter, Cmdr-own-write ignore set
 - `search/`: In-memory search index (lazy load, rayon parallel scan, glob/regex) + the host of AI query translation
