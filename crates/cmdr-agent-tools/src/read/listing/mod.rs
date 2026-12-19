@@ -41,6 +41,7 @@
 //! is the pipeline that fills them.
 
 use cmdr_fs::byte_size::format_size;
+use cmdr_sort::DirectorySortMode;
 use std::sync::Arc;
 
 use cmdr_collation::{NameCollator, NameKey};
@@ -89,6 +90,8 @@ pub(crate) struct Shaping<'a> {
     pub days: &'a (dyn LocalDays + Send + Sync),
     /// How the panes rank names, in the language the person reads now.
     pub names: Arc<NameCollator>,
+    /// Folders lead under `sortBy: "name"`, unless the person turned "folders first" off.
+    pub folders_first: bool,
 }
 
 impl<'a> Shaping<'a> {
@@ -97,6 +100,7 @@ impl<'a> Shaping<'a> {
             budget: host.max_result_tokens(),
             days: host.days(),
             names: host.name_collator(),
+            folders_first: host.directory_sort_mode() != DirectorySortMode::MixedWithFiles,
         }
     }
 }
@@ -334,11 +338,18 @@ pub(crate) struct Page {
 /// **Names rank the way the panes rank them** (`cmdr-collation`, so `img_9` precedes `img_10`
 /// and `é` sits beside `e`), and `sortBy: "name"` puts folders first in both directions, each
 /// group in the asked order, as a pane's Name column does (#2107): "the third file" is the same
-/// file to the agent and to the person looking at the folder. Ties on size or date break on the
-/// collated name, and the collator ends in a raw-bytes tie-break, so a page is stable and
-/// `offset` paging can't skip or repeat a row. `size` and `modified` rank folders and files
+/// file to the agent and to the person looking at the folder. A person who turned "folders first"
+/// off (`MixedWithFiles`) gets names ranked across folders and files alike, as their pane shows.
+/// Ties on size or date break on the collated name, ascending in BOTH directions (a pane keeps a
+/// tied row where its name-ordered listing put it, so it reads the same); the collator ends in a
+/// raw-bytes tie-break, so a page is stable and `offset` paging can't skip or repeat a row. `size` and `modified` rank folders and files
 /// together, which is the question they answer.
-pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions, names: &NameCollator) -> Page {
+pub(crate) fn sort_and_page(
+    mut children: Vec<ChildEntry>,
+    opts: &ListOptions,
+    names: &NameCollator,
+    folders_first: bool,
+) -> Page {
     if let Some(filter) = opts.type_filter {
         children.retain(|c| match filter {
             TypeFilter::Files => !c.is_directory,
@@ -359,7 +370,14 @@ pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions, n
                 .then_with(|| a.name.as_bytes().cmp(b.name.as_bytes()))
         };
         match opts.sort_by {
-            SortBy::Name => b.is_directory.cmp(&a.is_directory).then_with(|| match opts.order {
+            SortBy::Name => {
+                if folders_first {
+                    b.is_directory.cmp(&a.is_directory)
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            }
+            .then_with(|| match opts.order {
                 Order::Asc => by_name(),
                 Order::Desc => by_name().reverse(),
             }),
@@ -528,7 +546,14 @@ fn answer_from_index(
         index_id,
         path: &location.path,
     };
-    let page = page_with_folder_sizes(&folder, children, opts, &volume.walked_roots, &shaping.names)?;
+    let page = page_with_folder_sizes(
+        &folder,
+        children,
+        opts,
+        &volume.walked_roots,
+        &shaping.names,
+        shaping.folders_first,
+    )?;
     Ok(Reading::Listed(Box::new(build_list_dir(
         location,
         Some(page),
@@ -562,12 +587,13 @@ fn page_with_folder_sizes(
     opts: &ListOptions,
     walked_roots: &[String],
     names: &NameCollator,
+    folders_first: bool,
 ) -> Result<Page, Failure<ListDirRefusal>> {
     if opts.sort_by == SortBy::Size {
         let children = with_folder_sizes(folder, children, walked_roots)?;
-        return Ok(sort_and_page(children, opts, names));
+        return Ok(sort_and_page(children, opts, names, folders_first));
     }
-    let page = sort_and_page(children, opts, names);
+    let page = sort_and_page(children, opts, names, folders_first);
     Ok(Page {
         rows: with_folder_sizes(folder, page.rows, walked_roots)?,
         total: page.total,

@@ -50,6 +50,7 @@ pub(crate) fn shaping() -> Shaping<'static> {
         budget: TEST_RESULT_TOKENS,
         days: &DAYS,
         names: names(),
+        folders_first: true,
     }
 }
 

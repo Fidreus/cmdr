@@ -63,6 +63,9 @@ none, which the caller answers as "unavailable"):
 - **The name order** is a value too: `HostBuilder::name_order` takes the write engine's `NameOrder` (the panes' collator
   for the language the person reads now; the app hands in its `AppNameOrder`), and `Host::name_collator()` answers it
   per call (English when a host supplies none). Asked once per call, never per name.
+- **Folder placement** is a value: `HostBuilder::directory_sort_mode` takes a fn read per call (the app reads the
+  person's `listing.directorySortMode` from the stored settings), so `sortBy: "name"` puts folders first unless they
+  turned "folders first" off.
 - **The calendar** is a value, not a seam: `HostBuilder::days` takes a `cmdr_search::translate::LocalDays`, and
   `Host::days()` speaks it (UTC when a host supplies none). Every date a tool speaks (`modifiedHuman`, `asOf`) is in the
   user's days; the app hands in `SystemZone`.

@@ -1,6 +1,8 @@
 //! `list_dir`'s name order against the panes' (#2107): the same collator, folders first, and the
 //! tie-break, held to `cmdr-listing`'s own sort.
 
+use cmdr_sort::{DirectorySortMode, SortOrder};
+
 use super::*;
 use crate::test_support::{DAYS, names};
 
@@ -43,34 +45,29 @@ fn mixed_rows() -> Vec<ChildEntry> {
 
 /// What the pane would show for `MIXED_NAMES`: its own comparator over the same names, in the
 /// asked direction, folders first (the pane's default).
-fn pane_order(order: cmdr_sort::SortOrder) -> Vec<String> {
+fn pane_order(order: SortOrder, mode: DirectorySortMode) -> Vec<String> {
     use cmdr_fs::entry::FileEntry;
     use cmdr_fs::volume::SupportedDates;
     use cmdr_listing::{EffectiveSort, sort_entries};
-    use cmdr_sort::{DirectorySortMode, SortColumn};
+    use cmdr_sort::SortColumn;
 
     let mut entries: Vec<FileEntry> = MIXED_NAMES
         .iter()
         .map(|(name, is_dir)| FileEntry::test_row(name, format!("/x/{name}"), *is_dir, false))
         .collect();
-    let sort = EffectiveSort::resolve(
-        SortColumn::Name,
-        order,
-        DirectorySortMode::AlwaysByName,
-        SupportedDates::default(),
-    );
+    let sort = EffectiveSort::resolve(SortColumn::Name, order, mode, SupportedDates::default());
     sort_entries(&names(), &mut entries, sort);
     entries.iter().map(|e| e.listed_name().into_owned()).collect()
 }
 
-fn listed(order: Order) -> Vec<String> {
+fn listed(order: Order, folders_first: bool) -> Vec<String> {
     let opts = ListOptions {
         sort_by: SortBy::Name,
         order,
         limit: MAX_LIMIT,
         ..ListOptions::default()
     };
-    sort_and_page(mixed_rows(), &opts, &names())
+    sort_and_page(mixed_rows(), &opts, &names(), folders_first)
         .rows
         .into_iter()
         .map(|row| row.name)
@@ -79,15 +76,31 @@ fn listed(order: Order) -> Vec<String> {
 
 #[test]
 fn list_dir_orders_names_the_way_the_panes_do_in_both_directions() {
-    assert_eq!(listed(Order::Asc), pane_order(cmdr_sort::SortOrder::Ascending));
-    assert_eq!(listed(Order::Desc), pane_order(cmdr_sort::SortOrder::Descending));
+    for mode in [DirectorySortMode::LikeFiles, DirectorySortMode::AlwaysByName] {
+        assert_eq!(listed(Order::Asc, true), pane_order(SortOrder::Ascending, mode));
+        assert_eq!(listed(Order::Desc, true), pane_order(SortOrder::Descending, mode));
+    }
+}
+
+/// A person who turned "folders first" off sees names ranked across folders and files, and so
+/// does the agent (the host reports the setting).
+#[test]
+fn with_folders_first_off_names_rank_across_folders_and_files_like_the_pane() {
+    let mixed = DirectorySortMode::MixedWithFiles;
+    assert_eq!(listed(Order::Asc, false), pane_order(SortOrder::Ascending, mixed));
+    assert_eq!(listed(Order::Desc, false), pane_order(SortOrder::Descending, mixed));
+    assert_ne!(
+        listed(Order::Asc, false),
+        listed(Order::Asc, true),
+        "the setting changes the order"
+    );
 }
 
 /// The same fact, spelled out: byte order put `Alpha` and `Ärlig` after every lowercase name and
 /// `img_10` before `img_9`, and mixed folders in with the files.
 #[test]
 fn the_order_holds_folders_first_numbers_by_value_and_accents_beside_their_letters() {
-    let asc = listed(Order::Asc);
+    let asc = listed(Order::Asc, true);
     let at = |name: &str| {
         asc.iter()
             .position(|n| n == name)
@@ -120,7 +133,7 @@ fn the_order_holds_folders_first_numbers_by_value_and_accents_beside_their_lette
         "{asc:?}"
     );
     // Descending keeps the folders in front and flips each group.
-    let desc = listed(Order::Desc);
+    let desc = listed(Order::Desc, true);
     assert_eq!(desc[0], "Ωmega", "{desc:?}");
     assert_eq!(desc[desc.len() - 1], ".hidden", "{desc:?}");
 }
@@ -150,7 +163,7 @@ fn ties_on_size_and_date_break_on_the_collated_name() {
                 order,
                 ..ListOptions::default()
             };
-            let rows: Vec<String> = sort_and_page(tied(), &opts, &names())
+            let rows: Vec<String> = sort_and_page(tied(), &opts, &names(), true)
                 .rows
                 .into_iter()
                 .map(|r| r.name)

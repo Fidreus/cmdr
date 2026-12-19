@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
+mod directory_sort_mode;
 mod disk_access;
 pub(crate) mod index_reads;
 mod live_listing;
@@ -63,6 +64,7 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
     builder = builder.days(Arc::new(crate::search::zone::SystemZone));
     builder = builder.name_order(Arc::new(crate::operations_host::name_order::AppNameOrder));
+    builder = builder.directory_sort_mode(Arc::new(directory_sort_mode::read));
     builder = builder.index_reads(Arc::new(index_reads::AppIndexReads));
     builder = builder.live_listing(Arc::new(live_listing::AppLiveListing));
     builder = builder.space(Arc::new(space::AppSpace));

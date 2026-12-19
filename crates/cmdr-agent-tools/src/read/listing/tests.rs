@@ -149,7 +149,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
         ..Default::default()
     };
     let children: Vec<ChildEntry> = (0..20_000).map(child).collect();
-    let page = sort_and_page(children, &opts, &names());
+    let page = sort_and_page(children, &opts, &names(), true);
     let result = build_list_dir(&at("/downloads"), Some(page), None, &fresh_volume(), &opts, &shaping());
 
     let rows = result.children.as_ref().expect("an indexed listing");
@@ -167,7 +167,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
 #[test]
 fn a_normal_folder_listing_is_returned_whole() {
     let opts = ListOptions::default();
-    let page = sort_and_page((0..30).map(child).collect(), &opts, &names());
+    let page = sort_and_page((0..30).map(child).collect(), &opts, &names(), true);
     let result = build_list_dir(&at("/photos"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(30));
     assert_eq!(result.returned, Some(30));
@@ -548,6 +548,7 @@ fn five_child_page(limit: usize, folder_stats: &DirStats) -> ListDirResult {
         ],
         &opts,
         &names(),
+        true,
     );
     build_list_dir(
         &at("/p"),
@@ -599,6 +600,7 @@ fn the_remainder_is_omitted_when_a_returned_child_size_is_unknown() {
         ],
         &opts,
         &names(),
+        true,
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
@@ -619,6 +621,7 @@ fn the_remainder_is_omitted_without_a_folder_total_to_subtract_from() {
         ],
         &opts,
         &names(),
+        true,
     );
     let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert!(result.remainder.is_none());
@@ -652,6 +655,7 @@ fn the_remainder_is_approximate_when_a_returned_child_is_a_lower_bound() {
         vec![lower_bound_row("a-archive", 100), row("b", RowKind::File, Some(200))],
         &opts,
         &names(),
+        true,
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     let rem = result.remainder.expect("one child wasn't shown");
@@ -688,6 +692,7 @@ fn a_filtered_listing_has_no_remainder_at_all() {
         ],
         &opts,
         &names(),
+        true,
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(2));
@@ -713,6 +718,7 @@ fn the_wire_shape_carries_every_spoken_field_in_camel_case() {
         ],
         &opts,
         &names(),
+        true,
     );
     let result = build_list_dir(
         &at("/Users/x/Media"),
@@ -777,6 +783,7 @@ fn size_order_ranks_files_and_folders_together() {
         ],
         &opts,
         &names(),
+        true,
     );
     let names: Vec<&str> = page.rows.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(names, ["huge-disk-image.raw", "big-folder", "small-folder"]);
@@ -798,7 +805,7 @@ fn an_unknown_size_never_leads_a_ranking_in_either_direction() {
             order,
             ..Default::default()
         };
-        let page = sort_and_page(rows.clone(), &opts, &names());
+        let page = sort_and_page(rows.clone(), &opts, &names(), true);
         assert_eq!(
             page.rows.last().map(|r| r.name.as_str()),
             Some("unknown"),
@@ -824,7 +831,7 @@ fn offset_paging_covers_every_row_exactly_once() {
             offset,
             ..Default::default()
         };
-        let page = sort_and_page(all.clone(), &opts, &names());
+        let page = sort_and_page(all.clone(), &opts, &names(), true);
         if page.rows.is_empty() {
             break;
         }
@@ -854,6 +861,7 @@ fn a_type_filter_narrows_the_denominator_too() {
         ],
         &opts,
         &names(),
+        true,
     );
     assert_eq!(page.total, 2);
     assert!(page.rows.iter().all(|r| r.is_directory));
@@ -868,7 +876,7 @@ fn a_last_page_is_not_flagged_truncated() {
         offset: 8,
         ..Default::default()
     };
-    let page = sort_and_page((0..10).map(child).collect(), &opts, &names());
+    let page = sort_and_page((0..10).map(child).collect(), &opts, &names(), true);
     let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
     assert_eq!(result.offset, 8);

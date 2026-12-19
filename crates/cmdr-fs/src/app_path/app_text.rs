@@ -7,7 +7,7 @@
 //! Unicode text, which `to_native` decodes back. [`parse`] is [`AppPathBuf::from_text`], whose
 //! pair `AppPath::to_text` is the text a value is written back as.
 
-use super::{AppPathBuf, NotAnAppPath};
+use super::{AppPathBuf, NotAnAppPath, PathFlavor};
 
 /// `text` as an app path, with this host's flavor, normalized (a trailing `/` and `.` names
 /// dropped).
@@ -17,6 +17,27 @@ use super::{AppPathBuf, NotAnAppPath};
 /// [`NotAnAppPath`]: relative or empty text, a `..` name, the other OS's shape.
 pub fn parse(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
     AppPathBuf::from_text(text)
+}
+
+/// Whether one of `text`'s names is `..` (`/`-separated, and `\` too on Windows). `..x` and `x..`
+/// are ordinary names.
+pub fn has_dot_dot_name(text: &str) -> bool {
+    let windows = PathFlavor::HOST == PathFlavor::Windows;
+    text.split(|c| c == '/' || (windows && c == '\\'))
+        .any(|name| name == "..")
+}
+
+/// `text` as the app path a `Volume` method takes, normalized: this host's flavor, else POSIX (a
+/// volume-relative `/x` on a phone or a share, read on Windows too).
+///
+/// # Errors
+///
+/// [`NotAnAppPath`]: a `..` name, relative or empty text.
+pub fn read_on_volume(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
+    if has_dot_dot_name(text) {
+        return Err(NotAnAppPath::DotName);
+    }
+    parse(text).or_else(|_| AppPathBuf::parse(text, PathFlavor::Posix))
 }
 
 /// The app text for a path the OS reported (a `realpath`, a resolved link), through

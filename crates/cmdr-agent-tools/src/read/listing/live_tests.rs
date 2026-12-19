@@ -250,7 +250,7 @@ impl Stuck {
         }
     }
 
-    fn read(&self) -> impl FnOnce(CancellationToken) -> BoxedRead {
+    fn read(&self) -> impl FnOnce(CancellationToken) -> BoxedRead + 'static {
         let (release, returned) = (self.release.clone(), self.returned.clone());
         move |_stop| {
             Box::pin(async move {
@@ -268,14 +268,15 @@ type BoxedRead = Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, LiveMiss>> +
 async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_returns() {
     let volume_id = unique_test_id("live-deadline");
     let stuck = Stuck::new();
-    let answer = run_bounded(
-        &Runtime::current(),
-        &volume_id,
-        FAST,
-        &CancellationToken::new(),
-        stuck.read(),
+    let runtime = Runtime::current();
+    let turn = CancellationToken::new();
+    // A bound of its own: a regression here would hang the suite, not fail it.
+    let answer = tokio::time::timeout(
+        Duration::from_secs(5),
+        run_bounded(&runtime, &volume_id, FAST, &turn, stuck.read()),
     )
-    .await;
+    .await
+    .expect("the deadline answers within five seconds");
     assert_eq!(answer.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
     assert!(!stuck.returned.load(Ordering::SeqCst), "abandoned, not stopped");
 
@@ -286,6 +287,44 @@ async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_retur
         !IN_FLIGHT.lock_ignore_poison().contains(&volume_id)
     })
     .await;
+}
+
+/// The turn's runtime is single-threaded and ends with the turn; the read runs on the host's
+/// runtime, so dropping the turn's runtime with a read abandoned (or still stuck) must not strand
+/// the slot: it frees when the read returns.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slot_frees_after_the_turns_current_thread_runtime_is_dropped() {
+    let volume_id = unique_test_id("live-turn-dropped");
+    let stuck = Stuck::new();
+    let host = Runtime::current();
+    let read = stuck.read();
+    let id = volume_id.clone();
+    let answer = std::thread::spawn(move || {
+        let turn = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("a turn's runtime");
+        let answer = turn.block_on(run_bounded(&host, &id, FAST, &CancellationToken::new(), read));
+        drop(turn);
+        answer
+    })
+    .join()
+    .expect("the turn's thread finishes");
+    assert_eq!(answer.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
+    assert!(
+        IN_FLIGHT.lock_ignore_poison().contains(&volume_id),
+        "the read still holds it"
+    );
+
+    stuck.release.notify_one();
+    wait_until_async(Duration::from_secs(5), "the slot to free after the turn ended", || {
+        !IN_FLIGHT.lock_ignore_poison().contains(&volume_id)
+    })
+    .await;
+    assert!(
+        stuck.returned.load(Ordering::SeqCst),
+        "the read finished on the host's runtime"
+    );
 }
 
 #[tokio::test]

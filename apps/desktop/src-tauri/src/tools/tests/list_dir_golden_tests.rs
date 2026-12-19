@@ -275,6 +275,46 @@ async fn bad_params_are_refused_with_the_field_what_it_got_and_what_it_takes() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_negative_or_fractional_limit_and_an_empty_path_are_refused_with_their_field() {
+    let (_dir, path) = scratch("list-dir-golden-numbers");
+    let refused = |field: &str, got: Value, takes: &str, message: String| {
+        json!({
+            "code": INVALID_PARAMS,
+            "message": message,
+            "data": { "refusal": "invalidParams", "field": field, "got": got, "takes": takes },
+        })
+        .to_string()
+    };
+    assert_eq!(
+        whole(call(json!({ "path": path, "limit": -1 })).await),
+        refused(
+            "limit",
+            json!(-1),
+            "a non-negative whole number",
+            "'limit' takes a non-negative whole number; got -1.".to_string()
+        )
+    );
+    assert_eq!(
+        whole(call(json!({ "path": path, "limit": 1.5 })).await),
+        refused(
+            "limit",
+            json!(1.5),
+            "a non-negative whole number",
+            "'limit' takes a non-negative whole number; got 1.5.".to_string()
+        )
+    );
+    assert_eq!(
+        whole(call(json!({ "path": "" })).await),
+        refused(
+            "path",
+            json!(""),
+            "a folder path",
+            "'path' takes a folder path; got \"\".".to_string()
+        )
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_offset_past_the_live_cap_is_refused_with_its_own_token() {
     let (_dir, path) = scratch("list-dir-golden-cap");
     assert_eq!(

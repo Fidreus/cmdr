@@ -19,6 +19,8 @@ cmdr-fs = { path = "../cmdr-fs" }
 cmdr-index = { path = "../cmdr-index" }
 # The collator the panes sort names with, so `list_dir` orders a folder the way a pane shows it.
 cmdr-collation = { path = "../cmdr-collation" }
+# The pane's folder-placement setting (`DirectorySortMode`), which `list_dir`'s name order follows.
+cmdr-sort = { path = "../cmdr-sort" }
 # The file listing a live read goes through (`entries_as_stored`, the pane's own open).
 cmdr-listing = { path = "../cmdr-listing" }
 # `LocalDays`, the calendar a host hands in, so every date a tool speaks is on the user's days.
@@ -65,8 +67,6 @@ tempfile = "3"
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation
 # fixture the job cells park.
 cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }
-# The pane's own sort vocabulary, so a cell holds `list_dir`'s name order against the pane's.
-cmdr-sort = { path = "../cmdr-sort" }
 # A fixed-zone calendar for the shaping cells, and `date!` to name its day.
 cmdr-search = { path = "../cmdr-search", features = ["testing"] }
 time = { version = "0.3", features = ["macros"] }

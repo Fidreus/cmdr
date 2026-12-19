@@ -15,6 +15,7 @@ use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 use cmdr_operations::host::NameOrder;
 use cmdr_search::translate::LocalDays;
+use cmdr_sort::DirectorySortMode;
 
 mod disk_access;
 mod index_reads;
@@ -39,6 +40,7 @@ pub struct Host {
     max_result_tokens: usize,
     days: Arc<dyn LocalDays + Send + Sync>,
     name_order: Option<Arc<dyn NameOrder>>,
+    directory_sort_mode: Option<Arc<dyn Fn() -> DirectorySortMode + Send + Sync>>,
     english: OnceLock<Arc<NameCollator>>,
     // ── Seams (append new ones at the end) ──
     volume_facts: Option<Arc<dyn VolumeFactsSource>>,
@@ -61,6 +63,7 @@ impl Host {
                 max_result_tokens,
                 days: Arc::new(UtcDays),
                 name_order: None,
+                directory_sort_mode: None,
                 english: OnceLock::new(),
                 volume_facts: None,
                 disk_access: None,
@@ -105,6 +108,15 @@ impl Host {
             Some(order) => order.collator(),
             None => Arc::clone(self.english.get_or_init(|| Arc::new(NameCollator::new("en")))),
         }
+    }
+
+    /// Where the panes put folders (the user's "folders first" setting), read per call so a change
+    /// applies at once. A host that supplied none places them like files, the setting's default;
+    /// under `name` that's the same folders-first order.
+    pub fn directory_sort_mode(&self) -> DirectorySortMode {
+        self.directory_sort_mode
+            .as_ref()
+            .map_or_else(DirectorySortMode::default, |read| read())
     }
 
     /// Every volume the host knows right now, for [`resolve`](crate::place::resolve), or
@@ -191,6 +203,12 @@ impl HostBuilder {
     /// collates in English.
     pub fn name_order(mut self, name_order: Arc<dyn NameOrder>) -> Self {
         self.host.name_order = Some(name_order);
+        self
+    }
+
+    /// How the host reads the panes' folder-placement setting, asked per call.
+    pub fn directory_sort_mode(mut self, read: Arc<dyn Fn() -> DirectorySortMode + Send + Sync>) -> Self {
+        self.host.directory_sort_mode = Some(read);
         self
     }
 

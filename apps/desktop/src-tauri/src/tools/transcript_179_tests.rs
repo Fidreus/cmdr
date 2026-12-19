@@ -300,6 +300,12 @@ fn asked_on_the_disconnected_lan_share_the_tailscale_index_answers_via() {
     assert_eq!(wire["location"]["volumeId"], TAILSCALE);
     assert_eq!(wire["via"], json!({ "volumeId": LAN }));
     assert_eq!(child_names(&wire), ["2025", "invoice-2026-09.pdf"]);
+    // The stamp is the last key of the answer, as the wire has always carried it.
+    assert!(
+        wire.to_string()
+            .ends_with(&format!(r#","via":{{"volumeId":"{LAN}"}}}}"#)),
+        "{wire}"
+    );
 }
 
 /// Had the Tailscale row's GUID only come from the background probe (whatever

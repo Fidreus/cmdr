@@ -188,10 +188,7 @@ pub(crate) fn on_volume(text: &str) -> Result<AppPathBuf, WirePathRefused> {
 /// [`on_volume`] without the bug report, for text an AGENT wrote (a stored proposal's
 /// destination), where a `..` or a relative path is the agent's, not a sender bug.
 pub(crate) fn read_on_volume(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
-    if has_dot_dot_name(text) {
-        return Err(NotAnAppPath::DotName);
-    }
-    parsed(text).or_else(|_| parsed_posix(text))
+    cmdr_fs::app_path::app_text::read_on_volume(text)
 }
 
 /// A destination box's text (VOLUME-RELATIVE or absolute, typed by a person) anchored on the
@@ -394,19 +391,10 @@ fn parsed(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
     crate::app_text::parse(text)
 }
 
-/// [`parsed`] for the POSIX flavor, whatever the host: a volume-relative `/x` on Windows.
-/// Text holding an escape-range code point has no literal POSIX spelling to read here, so
-/// it's refused as one this door doesn't read.
-fn parsed_posix(text: &str) -> Result<AppPathBuf, NotAnAppPath> {
-    crate::app_text::parse_posix(text)
-}
-
 /// Whether one of `text`'s names is `..` (`/`-separated, and `\` too on Windows). `..x`
 /// and `x..` are ordinary names.
 pub(crate) fn has_dot_dot_name(text: &str) -> bool {
-    let windows = PathFlavor::HOST == PathFlavor::Windows;
-    text.split(|c| c == '/' || (windows && c == '\\'))
-        .any(|name| name == "..")
+    cmdr_fs::app_path::app_text::has_dot_dot_name(text)
 }
 
 /// The refusal, logged as the bug it is: every sender of these paths builds them from rows

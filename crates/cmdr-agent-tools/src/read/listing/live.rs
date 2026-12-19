@@ -20,7 +20,7 @@ use std::future::Future;
 use std::path::Path;
 use std::sync::{Arc, LazyLock, Mutex};
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::archive_format::archive_boundary_candidate_at;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -177,22 +177,6 @@ fn finished<T>(done: Result<Result<T, LiveMiss>, JoinError>, stopped_by_deadline
 
 // ── The production read ───────────────────────────────────────────────────────
 
-/// `text` as the app path a `Volume` method takes, normalized: this host's flavor, else POSIX (a
-/// volume-relative `/x` on a phone or a share, read on Windows too). Refused for a `..` name and
-/// for text that names no place (relative, empty).
-fn read_on_volume(text: &str) -> Option<AppPathBuf> {
-    let windows = cmdr_fs::app_path::PathFlavor::HOST == cmdr_fs::app_path::PathFlavor::Windows;
-    if text
-        .split(|c| c == '/' || (windows && c == '\\'))
-        .any(|name| name == "..")
-    {
-        return None;
-    }
-    cmdr_fs::app_path::app_text::parse(text)
-        .or_else(|_| AppPathBuf::parse(text, cmdr_fs::app_path::PathFlavor::Posix))
-        .ok()
-}
-
 /// What a live read found: the entries, and whether an archive served them.
 pub(crate) struct LiveRows {
     pub entries: Vec<FileEntry>,
@@ -218,14 +202,15 @@ pub(crate) async fn read_live(
     stop: CancellationToken,
 ) -> Result<LiveRows, LiveMiss> {
     let local_fs = volume.supports_local_fs_access();
-    let asked = read_on_volume(&target.path);
+    let asked = cmdr_fs::app_path::app_text::read_on_volume(&target.path).ok();
     if let Some((archive, inner)) = asked.as_deref().and_then(archive_boundary_candidate_at) {
         let gated = gate(&runtime, &target, &archive.wire(), local_fs, Arc::clone(&policy)).await?;
         if stop.is_cancelled() {
             return Err(LiveMiss::Cancelled);
         }
         // The archive as the gate placed it (its links resolved), the inner path under it.
-        let path = read_on_volume(&gated)
+        let path = cmdr_fs::app_path::app_text::read_on_volume(&gated)
+            .ok()
             .and_then(|archive| archive.join_relative(&inner).ok())
             .ok_or(LiveMiss::NotFound)?;
         let resolved = listing.resolve_for_listing(&volume_id, &path).await;
@@ -249,7 +234,7 @@ pub(crate) async fn read_live(
     }
     // The folder as the volume takes it, read typed; text that names no place is
     // no folder to list.
-    let Some(folder) = read_on_volume(&path) else {
+    let Some(folder) = cmdr_fs::app_path::app_text::read_on_volume(&path).ok() else {
         return Err(LiveMiss::NotFound);
     };
     let entries = list_folder(&runtime, volume.as_ref(), &folder, &policy, &stop, false).await?;
@@ -452,7 +437,7 @@ pub(crate) fn build_live_list_dir(
         .into_iter()
         .map(|entry| child_from_entry(entry, shaping.days))
         .collect();
-    let page = sort_and_page(children, opts, &shaping.names);
+    let page = sort_and_page(children, opts, &shaping.names, shaping.folders_first);
     let total = page.total;
     let fitted = fit_to_result_budget(page.rows, shaping.budget);
     let returned = fitted.items.len();
