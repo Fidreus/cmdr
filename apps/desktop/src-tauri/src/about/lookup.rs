@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use cmdr_about::card::AboutCard;
 use cmdr_about::fact::FactKind;
-use cmdr_about::model::ModelCard;
+use cmdr_agent_tools::AboutLookup;
 use tokio_util::sync::CancellationToken;
 
 use super::event::{AboutRequest, AboutUpdate};
@@ -20,26 +20,12 @@ use super::registry::REGISTRY;
 use super::route::{Asking, NoCard, Placed, Started, gather_for};
 use super::session::{AboutSink, PROBE_BUDGET, Submit, Timing, run};
 use crate::ignore_poison::IgnorePoison;
-use crate::location::Location;
 use crate::location::miss::{LocationMissResult, MissToken};
 
 /// How long the lookup waits for the whole card. Past every card budget (the
 /// probe's, then a row's or a volume's), so a row still out then is one whose
-/// job never came back: it's named in [`LookedUp::still_out`], ❌ never dropped.
+/// job never came back: it's named in [`AboutLookup::still_out`], ❌ never dropped.
 pub(crate) const LOOKUP_DEADLINE: Duration = Duration::from_secs(5);
-
-/// The card as the agent reads it.
-#[derive(Debug)]
-pub(crate) struct LookedUp {
-    pub(crate) location: Location,
-    pub(crate) card: ModelCard,
-    /// Every row the card has, in display order.
-    pub(crate) rows: Vec<FactKind>,
-    /// Rows that hadn't answered when the lookup stopped waiting.
-    pub(crate) still_out: Vec<FactKind>,
-    /// Cmdr started this, so the rows that read the item's volume weren't asked.
-    pub(crate) refused_in_background: bool,
-}
 
 /// Looks up the item at `path` (on `volume_id`, else wherever the resolver
 /// places it) until its card settles, [`LOOKUP_DEADLINE`] passes, or `cancel`
@@ -49,7 +35,7 @@ pub(crate) async fn look_up(
     volume_id: Option<String>,
     started: Started,
     cancel: &CancellationToken,
-) -> Result<LookedUp, Box<LocationMissResult>> {
+) -> Result<AboutLookup, Box<LocationMissResult>> {
     let submit: Submit = Arc::new(super::pool::submit);
     look_up_with(path, volume_id, started, cancel, submit, LOOKUP_DEADLINE).await
 }
@@ -61,7 +47,7 @@ async fn look_up_with(
     cancel: &CancellationToken,
     submit: Submit,
     deadline: Duration,
-) -> Result<LookedUp, Box<LocationMissResult>> {
+) -> Result<AboutLookup, Box<LocationMissResult>> {
     // Registered like a card, so quitting stops it too.
     let id = format!("about-item-{}", uuid::Uuid::new_v4());
     let request = AboutRequest {
@@ -114,7 +100,7 @@ async fn look_up_with(
                             "lookup settled with {} row(s) still out",
                             still_out.len()
                         );
-                        Ok(LookedUp {
+                        Ok(AboutLookup {
                             card: for_model(&card, &location.path, gated),
                             rows: kept.rows(),
                             still_out,

@@ -31,6 +31,7 @@ pub mod jobs;
 mod json;
 mod params;
 pub mod place;
+pub mod read;
 pub mod schemas;
 mod shown;
 mod tool;
@@ -40,8 +41,8 @@ pub use budget::{
 };
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 pub use host::{
-    DiskAccess, DiskAccessFact, Host, HostBuilder, OperationLogReads, SettledEnding, SettledOp, SettledOps,
-    VolumeFactsSource,
+    About, AboutLookup, DiskAccess, DiskAccessFact, Host, HostBuilder, OperationLogReads, SettledEnding, SettledOp,
+    SettledOps, VolumeFactsSource,
 };
 pub use index_status::{freshness_token, status_token};
 pub use json::refusal_tokens;

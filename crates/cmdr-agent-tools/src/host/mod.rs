@@ -13,11 +13,13 @@ use std::sync::Arc;
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
+mod about;
 mod disk_access;
 mod log_reads;
 mod settled_ops;
 mod volume_facts;
 
+pub use about::{About, AboutLookup};
 pub use disk_access::{DiskAccess, DiskAccessFact};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
@@ -33,6 +35,7 @@ pub struct Host {
     disk_access: Option<Arc<dyn DiskAccess>>,
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
+    about: Option<Arc<dyn About>>,
 }
 
 impl Host {
@@ -48,6 +51,7 @@ impl Host {
                 disk_access: None,
                 log_reads: None,
                 settled_ops: None,
+                about: None,
             },
         }
     }
@@ -94,6 +98,11 @@ impl Host {
     pub fn settled_ops(&self) -> Option<&Arc<dyn SettledOps>> {
         self.settled_ops.as_ref()
     }
+
+    /// The card lookup `about_item` reads, or `None` when this host didn't supply one.
+    pub fn about(&self) -> Option<&Arc<dyn About>> {
+        self.about.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -137,6 +146,12 @@ impl HostBuilder {
     /// The record of settled operations `operation_status` reads, and waits on.
     pub fn settled_ops(mut self, settled_ops: Arc<dyn SettledOps>) -> Self {
         self.host.settled_ops = Some(settled_ops);
+        self
+    }
+
+    /// The card lookup `about_item` reads ([`About`]).
+    pub fn about(mut self, about: Arc<dyn About>) -> Self {
+        self.host.about = Some(about);
         self
     }
 }

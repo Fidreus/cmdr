@@ -15,6 +15,11 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
+// The crate's biggest-card cell (`about_item`'s `the_biggest_card_fits_one_tool_result`) measures against
+// its `TEST_RESULT_TOKENS` (8,000, `test_support.rs`), so lowering the app's budget under it fails the build.
+const _: () = assert!(MAX_TOOL_RESULT_TOKENS >= 8_000);
+
+mod about;
 mod disk_access;
 pub(crate) mod log_reads;
 mod settled_ops;
@@ -56,6 +61,7 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
     builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
+    builder = builder.about(Arc::new(about::AppAbout));
     builder.build()
 }
 
