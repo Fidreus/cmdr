@@ -353,8 +353,8 @@ impl Operations {
     }
 
     /// Starts a local move in the background, its leaves already validated by
-    /// the start that reached it ([`Self::move_files_start`], or the routed
-    /// start through the both-local facade).
+    /// the start that reached it (`start_volume_move`'s both-local branch in
+    /// `move_between_volumes`, or the engine's cells through the test-only entry).
     ///
     /// Uses instant rename() for same-filesystem moves.
     /// Uses atomic staging pattern for cross-filesystem moves.

@@ -111,10 +111,10 @@ leaves macOS looking for the account in the wrong place, and a move onto another
 door, not a frontend check, because every caller (a person, MCP, an AI suggestion) funnels through these starts and a
 frontend-only rule would let MCP through.
 
-- **Where it's asked** (`home_folder.rs`, crate root): `delete_files_start`, `trash_files_start`, and `move_files_start`
-  (`write_start.rs`); `route_volume_move` (every volume move, the retry's too) and `start_rename_by_move`
-  (`routing.rs`); `rename_managed` (`rename.rs`) and its pre-flight `check_rename_permission_for_volume`
-  (`rename/preflight.rs`); `start_renames` (`rename/bulk/by_move.rs`); and `start_scan_preview` for a `Delete` purpose
+- **Where it's asked** (`home_folder.rs`, crate root): `delete_files_start` and `trash_files_start` (`write_start.rs`);
+  `route_volume_move` (every move, a local one too, and the retry's) and `start_rename_by_move` (`routing.rs`);
+  `rename_managed` (`rename.rs`) and its pre-flight `check_rename_permission_for_volume` (`rename/preflight.rs`);
+  `start_renames` (`rename/bulk/by_move.rs`); and `start_scan_preview` for a `Delete` purpose
   (`ScanPreviewRefusal::HomeFolder`, a backstop the delete dialog renders). The guard takes app paths: on the local disk
   each crosses `to_native` once for the lexical and identity checks; with no disk (the demo) it compares app paths. The
   scan preview takes app paths too, and crosses them to its local walk after the guard (`start_natives`).

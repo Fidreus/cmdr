@@ -59,7 +59,6 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   scanVolumeForConflicts: vi.fn(() => Promise.resolve(stubs.conflictResult)),
   copyBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   moveBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
-  moveFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   deleteFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   trashFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   onWriteProgress: vi.fn(() => Promise.resolve(() => {})),

@@ -33,6 +33,9 @@ use super::types::{
     WriteSourceItemDoneEvent,
 };
 
+/// One run's start wall time and the `StartClock` lap that ends the start (when the door has one).
+type Run = (Duration, Option<Duration>);
+
 fn env_number(name: &str, default: usize) -> usize {
     std::env::var(name).ok().and_then(|n| n.parse().ok()).unwrap_or(default)
 }
@@ -116,7 +119,7 @@ enum Door {
 
 /// One run: `count` empty files in a fresh folder, moved to `landing` through `door`.
 /// Answers the start's wall time and its last lap's "since the start".
-async fn one_run(door: Door, count: usize, landing: &std::path::Path) -> (Duration, Option<Duration>) {
+async fn one_run(door: Door, count: usize, landing: &std::path::Path) -> Run {
     let dir = TestDir::new("move_door_bench");
     let big = dir.join("big");
     std::fs::create_dir_all(&big).expect("source folder");
@@ -186,7 +189,7 @@ fn median(mut values: Vec<Duration>) -> Option<Duration> {
     values.get(values.len() / 2).copied()
 }
 
-fn report(label: &str, door: Door, runs: &[(Duration, Option<Duration>)]) {
+fn report(label: &str, door: Door, runs: &[Run]) {
     let ms = |d: Option<Duration>| d.map_or("-".to_owned(), |d| format!("{:.1} ms", d.as_secs_f64() * 1000.0));
     let walls = median(runs.iter().map(|run| run.0).collect());
     let laps = median(runs.iter().filter_map(|run| run.1).collect());
@@ -214,8 +217,7 @@ async fn move_door_bench_same_filesystem() {
         env_number("CMDR_BENCH_SAME_FS_FILES", 10_000),
     );
     // Interleaved, so drift in the machine's load lands on both doors alike.
-    let mut results: Vec<(Door, Vec<(Duration, Option<Duration>)>)> =
-        doors().into_iter().map(|d| (d, Vec::new())).collect();
+    let mut results: Vec<(Door, Vec<Run>)> = doors().into_iter().map(|d| (d, Vec::new())).collect();
     for run in 0..=runs {
         for (door, collected) in &mut results {
             let landing = TestDir::new("move_door_bench_landing");
@@ -241,8 +243,7 @@ async fn move_door_bench_cross_filesystem() {
     let session = DiskImageSession::acquire();
     let image = DiskImage::attach(&session, ImageSpec::Hfs).expect("attach an HFS+ image");
     let mount = image.volumes()[0].mount_point.clone();
-    let mut results: Vec<(Door, Vec<(Duration, Option<Duration>)>)> =
-        doors().into_iter().map(|d| (d, Vec::new())).collect();
+    let mut results: Vec<(Door, Vec<Run>)> = doors().into_iter().map(|d| (d, Vec::new())).collect();
     for run in 0..=runs {
         for (door, collected) in &mut results {
             let landing = mount.join(format!("run-{door:?}-{run}"));

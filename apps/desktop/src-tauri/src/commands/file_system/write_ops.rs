@@ -238,34 +238,13 @@ fn expand_parent(volume_id: Option<&str>, parent_path: &str) -> String {
 // Write operations (copy, move, delete)
 // ============================================================================
 
-/// Turns a same-`root` move request into backend arguments: tilde-expanded
-/// paths read at the edge (`wire_path`: a `..` source refuses the move), the
-/// destination anchored on the boot volume, and the default config. A transfer
-/// that touches a routed namespace on either end doesn't belong on the local
-/// fast path (a copy out of a zip or a snapshot routes through
-/// `copy_between_volumes`; writing INTO either is read-only), so it is refused
-/// here.
-fn local_transfer_request(
-    sources: &[String],
-    destination: &str,
-    config: Option<WriteOperationConfig>,
-) -> Result<(Vec<AppPathBuf>, AppPathBuf, WriteOperationConfig), WriteOperationError> {
-    let sources = tilde_expanded_checked(sources)?;
-    let destination = same_root_destination(destination)?;
-    // Twice, so the refusal names the half that actually refused rather than
-    // whichever path the loop happened to reach first.
-    reject_if_routed_over_a_parent(sources.iter(), ReadOnlySide::Source)?;
-    reject_if_routed_over_a_parent(std::iter::once(&destination), ReadOnlySide::Destination)?;
-    Ok((sources, destination, config.unwrap_or_default()))
-}
-
 /// Sources a local start takes: each tilde expanded, then read at the command edge.
 fn tilde_expanded_checked(sources: &[String]) -> Result<Vec<AppPathBuf>, WriteOperationError> {
     let expanded: Vec<String> = sources.iter().map(|s| expand_tilde(s)).collect();
     Ok(wire_path::start_paths(expanded.iter().map(String::as_str))?)
 }
 
-/// A same-`root` move's destination, the Move dialog's VOLUME-RELATIVE box text, as the app
+/// A same-`root` destination, the Move dialog's VOLUME-RELATIVE box text, as the app
 /// path the start takes, anchored on the boot volume's root (`wire_path::start_destination`):
 /// on Windows that root is `C:/`, so `/Users/x` is `C:/Users/x`; on macOS and Linux it's `/`,
 /// and the path is the one sent. With no boot volume registered (a test), the text as sent,
@@ -288,61 +267,7 @@ fn same_root_destination_on(root: Option<Arc<dyn Volume>>, text: &str) -> Result
     Ok(wire_path::start_destination(root.root(), &expanded)?)
 }
 
-/// Uses rename() for same-filesystem (instant), copy+delete for cross-filesystem.
-/// Emits write-progress, write-complete, write-error, write-cancelled.
-#[tauri::command]
-#[specta::specta]
-pub async fn move_files(
-    app: tauri::AppHandle,
-    sources: Vec<String>,
-    destination: String,
-    config: Option<WriteOperationConfig>,
-    initiator: Initiator,
-) -> Result<WriteOperationStartResult, WriteOperationError> {
-    let events: Arc<dyn OperationEventSink> = Arc::new(TauriEventSink::new(app));
-    move_files_with(events, sources, destination, config, initiator).await
-}
-
-/// [`move_files`] with the sink passed in.
-async fn move_files_with(
-    events: Arc<dyn OperationEventSink>,
-    sources: Vec<String>,
-    destination: String,
-    config: Option<WriteOperationConfig>,
-    initiator: Initiator,
-) -> Result<WriteOperationStartResult, WriteOperationError> {
-    // From the frontend's "Starting move operation" line to this one is the IPC hop (#1952).
-    let (received, count) = (std::time::Instant::now(), sources.len());
-    log::debug!("move command: received, paths: {count}");
-    // Before `install` there is no engine to start on: refuse, never write.
-    let engine = operations().map_err(refuse_not_installed)?;
-    // The Move dialog's box: a typed `..` resolves where its probes resolve it.
-    let destination = wire_path::transfer_destination(cmdr_fs::volume::DEFAULT_VOLUME_ID, destination).await?;
-    let (sources, destination, config) = local_transfer_request(&sources, &destination, config)?;
-    log::debug!("move command: paths read in {:.1?}", received.elapsed());
-    // Same-`root` local move (the FE uses `move_between_volumes` whenever the
-    // source and destination volumes differ), so no ejectable volume here.
-    let started = engine
-        .move_files_start(
-            events,
-            sources.clone(),
-            destination,
-            config,
-            vec![],
-            None,
-            initiator,
-            // No source binding: the user picked these in the pane they are looking at.
-            None,
-            // No typed sides: this is the same-`root` path, where both ends are the
-            // boot volume and no drive can leave under it.
-            None,
-        )
-        .await;
-    log::debug!("move command: started {:.1?} after receipt", received.elapsed());
-    crate::clipboard::cut_paste::claimed_by_start(started, &sources)
-}
-
-/// Recursively deletes files and directories. Same events as `move_files`.
+/// Recursively deletes files and directories. Same events as `move_between_volumes`.
 /// When `volume_id` is provided and is not "root", routes through the Volume trait.
 #[tauri::command]
 #[specta::specta]
@@ -385,7 +310,7 @@ async fn delete_files_with(
         .await
 }
 
-/// Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
+/// Moves files to macOS Trash. Same events as `move_between_volumes` but with `operationType: trash`.
 #[tauri::command]
 #[specta::specta]
 pub async fn trash_files(

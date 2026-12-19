@@ -1,9 +1,8 @@
-//! The local write fast path's restic guard: the view of a confirmed repo is
-//! refused on both sides of a transfer, and a real folder that merely shares
-//! the row's name (or a real folder named like an archive) still takes an
-//! ordinary local copy.
+//! The local write fast path's restic guard (trash's, now that moves take the router): the view
+//! of a confirmed repo is refused on both sides of a transfer, and a real folder that merely
+//! shares the row's name (or a real folder named like an archive) still takes an ordinary local
+//! write.
 
-use super::local_transfer_request;
 use cmdr_operations::{ReadOnlySide, WriteOperationError};
 
 #[test]
@@ -30,10 +29,8 @@ fn a_restic_view_is_refused_but_a_lookalike_folder_is_not() {
     let zip_named = dir.path().join("photos.zip");
     std::fs::create_dir_all(&zip_named).expect("a real folder named like an archive");
     for destination in [&lookalike, &zip_named] {
-        // The box's text as the app sends it: app spelling (`C:/…` on Windows).
-        let sent = cmdr_operations::testing::app_path_of(destination).wire().into_owned();
         assert!(
-            local_transfer_request(&[], &sent, None).is_ok(),
+            super::tests::routed_refusal(destination, ReadOnlySide::Destination).is_ok(),
             "a copy into {} stays on the fast path",
             destination.display()
         );

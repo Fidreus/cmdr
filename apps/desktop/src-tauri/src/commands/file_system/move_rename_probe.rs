@@ -20,7 +20,7 @@ static RENAME_PROBES: BlockingBudget = BlockingBudget::new(4);
 
 /// Whether a same-`root` move from `source_folders` (the distinct folders HOLDING the
 /// sources, so a 200,000-file selection sends one path) into `destination` (the Move
-/// dialog's box, as `move_files` takes it) renames in place: every folder on the
+/// dialog's box, as `move_between_volumes` takes it) renames in place: every folder on the
 /// filesystem of the destination's nearest existing folder. A hint: the move still picks
 /// its engine per source. `false` on any doubt (an unreadable path, a timeout, a spent
 /// budget), which keeps the scan.

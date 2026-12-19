@@ -248,11 +248,9 @@ test.describe('Archive editing', () => {
 
   test('MOVING a file into the archive root lands it inside and removes the original', async ({ tauriPage }) => {
     // F6, not F5, and that single keypress is the whole point of this test.
-    // Copy always routes cross-volume, so it can't tell a correct archive-root
-    // destination from a broken one. Move has the local `moveFiles` fast path, and
-    // the destination pane sitting AT `sample.zip` is the one shape that regresses
-    // when the destination is asked the NARROW archive question: the fast path
-    // runs and the backend refuses with "Destination must be a directory".
+    // The destination pane sitting AT `sample.zip` is the one shape that regresses
+    // when the backend's router asks the destination the NARROW archive question: the
+    // local engine runs and refuses with "Destination must be a directory".
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
     const fixtureRoot = getFixtureRoot()
