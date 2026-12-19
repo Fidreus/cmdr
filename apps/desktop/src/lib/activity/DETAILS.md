@@ -5,10 +5,10 @@ gaps, in its own window like the transfer queue, reachable from the rail, the co
 
 ## The window
 
-- **Opener** (`activity-window.ts`): `openQueueWindow`'s shape call for call: singleton by label `activity`, raised with
-  `raiseChildWindow`, created hidden with `scheduleShowFallback`, glass with the queue's `UnderWindowBackground`
-  material, overlay title bar. Wider than tall (880 × 600 at scale 1): a row carries a title, who, tags, the time, and
-  full paths or a reason under it.
+- **Opener** (`activity-window.ts`): the queue's shared opener (`#lib/utility-panel-window`) with its own label, route,
+  and sizes: singleton by label `activity`, raised with `raiseChildWindow`, created hidden with `scheduleShowFallback`,
+  glass with the queue's `UnderWindowBackground` material, overlay title bar. Wider than tall (880 × 600 at scale 1): a
+  row carries a title, who, tags, the time, and full paths or a reason under it.
 - **Capability** (`capabilities/activity.json`): the queue's chrome and `core:event:default`, nothing else. Its read is
   a typed app command, which the capability ACL doesn't gate.
 - **Settings**: `'/activity': 'restricted'` in `WINDOW_SETTINGS_ACCESS`, so the backend's snapshot seeds language, text
