@@ -13,7 +13,7 @@
 //!
 //! Fed like `shell_progress`: `operations_host` hands every snapshot and tick to `note_*`, which
 //! fold into `rows::Transfers`, and a worker thread redraws at most every [`MIN_UPDATE_GAP`],
-//! woken only when the rows changed. No polling. While the mode is off there's no item, and the
+//! woken only when the rows changed. No polling. With no item up (the mode off and a window open), the
 //! fold is all a tick costs.
 //!
 //! macOS shows the menu on any click. Windows follows the tray's own convention: a left click
@@ -164,16 +164,17 @@ fn run_worker(app: &AppHandle<Wry>, woken: &Receiver<()>) {
     }
 }
 
-/// Puts the item up or takes it down to match the setting.
-pub(crate) fn follow(app: &AppHandle<Wry>, enabled: bool) {
+/// Puts the item up or takes it down (`super::shows_item` decides).
+pub(crate) fn follow(app: &AppHandle<Wry>, shown: bool) {
     let present = app.tray_by_id(TRAY_ID).is_some();
-    if enabled && !present {
+    if shown && !present {
         if let Err(e) = put_up(app) {
             log::warn!(target: LOG_TARGET, "couldn't put the menu bar item up: {e}");
         }
-    } else if !enabled && present {
+    } else if !shown && present {
         let _ = app.remove_tray_by_id(TRAY_ID);
         *DRAWN.lock_ignore_poison() = None;
+        log::info!(target: LOG_TARGET, "the menu bar item is down");
     }
 }
 

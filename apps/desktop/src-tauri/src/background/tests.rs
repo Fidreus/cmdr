@@ -41,3 +41,13 @@ fn only_the_last_window_going_away_is_refused_and_only_while_windowless() {
 
     WINDOWLESS.store(false, Ordering::Release);
 }
+
+/// A windowless Cmdr always has its menu bar item, the mode on or not: an agent's wake with the
+/// mode off still needs a way back in, and a way out.
+#[test]
+fn the_menu_bar_item_shows_with_the_mode_on_or_no_window() {
+    assert!(!shows_item(false, false));
+    assert!(shows_item(true, false));
+    assert!(shows_item(false, true));
+    assert!(shows_item(true, true));
+}

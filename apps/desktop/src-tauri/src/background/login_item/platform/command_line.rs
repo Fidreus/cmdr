@@ -1,7 +1,7 @@
 //! The command line a Windows Run value or a Linux `Exec=` starts: the program, quoted, then
-//! `--background` (`crate::background::launch::BACKGROUND_ARG`).
+//! `--background` (`cmdr_cli::launch_mode::BACKGROUND_ARG`).
 
-use crate::background::launch::BACKGROUND_ARG;
+use cmdr_cli::launch_mode::BACKGROUND_ARG;
 
 /// The program, double-quoted, then [`BACKGROUND_ARG`]. Quoting follows the desktop entry spec:
 /// `"`, `` ` ``, `$`, and `\` escaped with a backslash. Windows takes a backslash literally, so

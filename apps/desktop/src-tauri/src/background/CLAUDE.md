@@ -22,6 +22,9 @@ transfers, the index, MCP, and agents carry on, and a menu bar item (a tray icon
   questions, reveal parking. A rebuilt window opens fresh listings, so skipping this leaks two per cycle.
 - **`is_windowless()` stays true until the rebuilt window calls `background_main_ready`**. Tools that need the window
   refuse with the typed `noWindow` meanwhile (`wait_for_ack`, the round trips), and `cmdr://state` says `window: none`.
+- **A windowless launch doesn't need the mode on**: `--background` (`cmdr mcp` waking Cmdr) comes up windowless when
+  the mode is on OR agents can reach it, a macOS login launch only with the mode on (`launch.rs`). The item shows
+  whenever there's no window; with the mode off it goes once the window is back, and Cmdr then quits on close as ever.
 - **The only exit refused is the codeless one** (the last window going away). ⌘Q, the item's Quit, and every
   `AppHandle::exit` carry a code.
 - **Rust reads both settings fresh** (`store_watch`'s `Background` move) and never writes them; the frontend spends the

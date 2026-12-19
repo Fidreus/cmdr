@@ -73,8 +73,47 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
   is told apart by the open-application Apple event's `keyAELaunchedAsLogInItem` (`launch.rs`).
 - Windows: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `Cmdr`, `"<exe>" --background`.
 - Linux: `$XDG_CONFIG_HOME/autostart/com.veszelovszki.cmdr.desktop`, `Exec="<exe or $APPIMAGE>" --background`.
-- `--background` on any OS asks for a windowless launch, honored only while the mode is on (the future `cmdr` wake
-  uses it too). Turning the mode off unregisters the login item.
+- `--background` (`cmdr_cli::launch_mode::BACKGROUND_ARG`, shared with `cmdr`) on any OS asks for a windowless launch.
+  Turning the mode off unregisters the login item. When it's honored: § "A launch with no window".
+
+## A launch with no window
+
+`launch::starts_windowless` decides, from what the launch asked for, the mode, and whether the MCP server starts this
+launch (`agents_reach`, `McpConfig.enabled`):
+
+- `--background` with the mode on: windowless (the Windows and Linux login entries, and `cmdr mcp` with the mode on).
+- `--background` with the mode off and agents on: windowless. This is `cmdr mcp` waking a Cmdr nobody ran (#1992).
+- `--background` with the mode off and agents off: the window opens. Nothing could use a windowless Cmdr (the socket
+  never comes up and `cmdr mcp` answers `notAcceptingAgents`), and agent access off means no background process
+  (`docs/specs/agent-access-plan.md` § Running and installing).
+- A macOS login launch: windowless only with the mode on, so a Cmdr added to Login Items by hand still opens its window.
+
+A windowless launch takes Cmdr out of the Dock before the destroy (no tile flashes up), then destroys the window the
+config built hidden, before the frontend could show it, so no window flashes either. The menu bar item shows whenever
+there's no window (`shows_item`), the mode on or off.
+
+- **Decision: an agent's wake with the mode off still comes up windowless, and keeps running until Quit.** Why: a
+  window popping up because an agent connected is the flash `cmdr` exists to avoid, and agents start `cmdr mcp` per
+  session, so quitting when the last one disconnects would cold-start Cmdr again and again (about 2 s each). Quitting
+  on disconnect would also be a second exit path, which #1991 rules out: the menu bar item says Cmdr runs and offers
+  Quit through the gate. Once the person opens the window, the mode's rules apply again: with it off the item goes,
+  and closing the window quits as it always did.
+- **Decision: `agents_reach`, not "an agent is connected", gates the mode-off case.** Why: at setup no agent has
+  connected yet; the MCP server starting this launch is what makes the wake useful.
+- **A Cmdr that's already running never sees the argument.** `cmdr mcp` connects to its socket, or, with the socket
+  down, finds its executable running and answers `notAcceptingAgents` without starting anything
+  (`crates/cmdr-cli/DETAILS.md` § Reaching Cmdr). So no second instance and no focus change.
+- **Gotcha: `open -g -a` aimed at a running windowless Cmdr opens its window** (unfocused: it arrives as `Reopen`, the
+  Dock click's road), and the arguments are dropped. Only a race reaches it: two `cmdr mcp` cold-starting together can
+  both pass the running check before either Cmdr exists. (Verified on a dev build in a hand-made bundle, macOS 27.2,
+  2026-12-19.)
+
+Verified end to end on that build (2026-12-19): with the mode off and the MCP server on, `cmdr mcp` cold-started Cmdr
+windowless (Accessory, not frontmost, menu bar item up) and answered `tools/list` (75 tools) in about 0.5 s; a `Reopen`
+rebuilt the window, the item went down, and closing the window quit. With the mode on, the item stayed and the close
+went windowless. With both off, the window opened unfocused and `cmdr mcp` answered `notAcceptingAgents` after its
+20 s wait. The menu bar item's own rows weren't clicked (a menu bar manager hid the item); its Open Cmdr row takes
+the same `when_frontend_ready(Show)` as `Reopen`.
 
 ## Idle cost with no window
 
