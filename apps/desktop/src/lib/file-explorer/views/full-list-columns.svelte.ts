@@ -89,11 +89,13 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
   const resizeHandles = $derived.by((): ColumnResizeHandle[] | undefined => {
     if (!resizable) return undefined
     const min = deps.minWidths()
-    const widths = new Map(layout.tracks.map((t) => [t.column, t.width]))
+    const widths: Partial<Record<ResizableColumn, number>> = Object.fromEntries(
+      layout.tracks.map((t) => [t.column, t.width]),
+    )
     return columnBorders(layout, deps.iconWidth()).map(({ column, x }) => ({
       column,
       x,
-      width: widths.get(column) ?? 0,
+      width: widths[column] ?? 0,
       min: min[column],
     }))
   })

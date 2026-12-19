@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { ColumnWidthsState } from '../views/full-list-column-widths'
+    import { autoColumnWidthsOf } from './column-widths-menu-sync.svelte'
     import { compareDirectories as runCompareDirectories } from '../selection/compare-directories'
     import { compareByContent as runCompareByContent } from '../selection/compare-by-content'
     import type { CompareDirectoriesMode, MenuAnchor } from '#lib/tauri-commands/index.js'
@@ -313,6 +314,7 @@
         setPaneSort,
         getShowHiddenFiles: () => showHiddenFiles,
         getFocusedPane: () => focusedPane,
+        getAutoColumnWidths: (pane: 'left' | 'right') => autoColumnWidthsOf(getActiveTab(getTabMgr(pane))),
     })
     const swapper = createSwapPanes({
         getPaneRef,
@@ -444,6 +446,7 @@
         getPaneViewMode,
         getPaneSortBy: (pane) => getPaneSort(pane).sortBy,
         getPaneSortOrder: (pane) => getPaneSort(pane).sortOrder,
+        getPaneColumnWidthsKey: (pane) => JSON.stringify(getActiveTab(getTabMgr(pane)).columnWidths),
         saveTabsForPaneSide,
     })
 
@@ -1001,12 +1004,11 @@
      * focused (an inactive-pane menu click).
      */
     /**
-     * Makes `next` the active tab's column widths on `pane` and saves the pane's tabs. The
-     * FullList's border drags, double-clicks, and the "Auto set column widths" toggle land here.
+     * Makes `next` the active tab's column widths on `pane`; the persistence subscriber saves the
+     * pane's tabs. The FullList's border drags, double-clicks, and the toggle land here.
      */
     function setPaneColumnWidths(pane: 'left' | 'right', next: ColumnWidthsState) {
         getActiveTab(getTabMgr(pane)).columnWidths = next
-        saveTabsForPaneSide(pane)
     }
 
     /**
@@ -1018,11 +1020,6 @@
         const targetPane = pane ?? focusedPane
         const isAuto = getActiveTab(getTabMgr(targetPane)).columnWidths.mode === 'auto'
         paneRefs[targetPane]?.setAutoColumnWidths(!isAuto)
-    }
-
-    /** Sets "Auto set column widths" for a pane's active tab: the header popup's checkbox. */
-    export function setAutoColumnWidths(pane: 'left' | 'right', auto: boolean) {
-        paneRefs[pane]?.setAutoColumnWidths(auto)
     }
 
     export function setViewModeFromMenu(pane: 'left' | 'right', mode: ViewMode) {

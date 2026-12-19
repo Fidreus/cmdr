@@ -53,7 +53,11 @@ export interface ColumnResize {
 
 export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
   const requestFrame = deps.requestFrame ?? ((cb: () => void) => requestAnimationFrame(cb))
-  const cancelFrame = deps.cancelFrame ?? ((handle: number) => cancelAnimationFrame(handle))
+  const cancelFrame =
+    deps.cancelFrame ??
+    ((handle: number) => {
+      cancelAnimationFrame(handle)
+    })
   let override = $state<ManualColumnWidths | null>(null)
   let dragging = $state<ResizableColumn | null>(null)
 
@@ -71,7 +75,7 @@ export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
     event.preventDefault()
     event.stopPropagation()
     const target = event.currentTarget instanceof Element ? event.currentTarget : null
-    target?.setPointerCapture?.(event.pointerId)
+    target?.setPointerCapture(event.pointerId)
     const base = currentWidths()
     const startWidth = renderedWidth(column)
     const startX = event.clientX
@@ -97,7 +101,7 @@ export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
       window.removeEventListener('pointercancel', onCancel)
       window.removeEventListener('keydown', onKey, true)
       if (pending !== null) cancelFrame(pending)
-      if (target?.hasPointerCapture?.(event.pointerId) === true) target.releasePointerCapture(event.pointerId)
+      if (target?.hasPointerCapture(event.pointerId) === true) target.releasePointerCapture(event.pointerId)
       if (commitIt && latest !== null) deps.commit(latest)
       override = null
       dragging = null

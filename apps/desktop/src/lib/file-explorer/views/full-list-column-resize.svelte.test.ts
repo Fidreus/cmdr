@@ -39,7 +39,13 @@ function setup(manual?: ManualColumnWidths, overrides: Partial<ColumnResizeDeps>
 }
 
 function press(resize: ReturnType<typeof setup>['resize'], handle: HTMLElement, column: 'name' | 'size', x: number) {
-  handle.addEventListener('pointerdown', (e) => resize.start(column, e), { once: true })
+  handle.addEventListener(
+    'pointerdown',
+    (e) => {
+      resize.start(column, e)
+    },
+    { once: true },
+  )
   handle.dispatchEvent(
     new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: x, pointerId: 1 }),
   )
@@ -118,7 +124,13 @@ describe('createColumnResize', () => {
 
   it('ignores a non-primary button', () => {
     const { resize, handle } = setup()
-    handle.addEventListener('pointerdown', (e) => resize.start('size', e), { once: true })
+    handle.addEventListener(
+      'pointerdown',
+      (e) => {
+        resize.start('size', e)
+      },
+      { once: true },
+    )
     handle.dispatchEvent(new PointerEvent('pointerdown', { button: 2, clientX: 0 }))
     expect(resize.dragging).toBeNull()
   })

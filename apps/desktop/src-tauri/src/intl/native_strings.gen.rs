@@ -647,6 +647,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.tag.rowLabel", All("Tags")),
             ("menu.tag.yellow", All("Yellow")),
             ("menu.view.askCmdr", All("Ask Cmdr")),
+            ("menu.view.autoColumnWidths", All("Auto set column widths")),
             ("menu.view.briefView", All("Brief view")),
             ("menu.view.calculateFolderSizes", All("Calculate folder sizes")),
             ("menu.view.clonePane", All("Clone pane")),
