@@ -4281,5 +4281,57 @@
   "settings.servers.smbLinkConsents.confirm": "Коли посилання на {server} наступного разу поведе на {target}, Cmdr запитає знову.",
   "@settings.servers.smbLinkConsents.confirm": {
     "sourceHash": "0218465"
+  },
+  "settings.section.background": "Background",
+  "@settings.section.background": {
+    "sourceHash": "ea2b8a8"
+  },
+  "settings.summary.background": "Keep Cmdr running with its window closed, and open it at login.",
+  "@settings.summary.background": {
+    "sourceHash": "934f7dc"
+  },
+  "settings.behavior.keepRunningInBackground.label": "Keep Cmdr running when you close the window",
+  "@settings.behavior.keepRunningInBackground.label": {
+    "sourceHash": "19e5dce"
+  },
+  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Transfers and indexing keep going, and Cmdr stays in the menu bar. To stop it, choose Quit there or press ⌘Q.} windows {Transfers and indexing keep going, and Cmdr stays in the notification area. To stop it, choose Exit there or press Ctrl+Q.} other {Transfers and indexing keep going, and Cmdr stays in the system tray. To stop it, choose Quit there or press Ctrl+Q.}}",
+  "@settings.behavior.keepRunningInBackground.description": {
+    "sourceHash": "125ce42"
+  },
+  "settings.behavior.keepRunningInBackground.keywords": "background, menu bar, tray, notification area, close window, keep running, stay open, quit",
+  "@settings.behavior.keepRunningInBackground.keywords": {
+    "sourceHash": "f06296e"
+  },
+  "settings.behavior.openAtLogin.label": "Open Cmdr at login",
+  "@settings.behavior.openAtLogin.label": {
+    "sourceHash": "b1b0006"
+  },
+  "settings.behavior.openAtLogin.description": "{platform, select, macos {Cmdr starts in the menu bar, with no window.} windows {Cmdr starts in the notification area, with no window.} other {Cmdr starts in the system tray, with no window.}}",
+  "@settings.behavior.openAtLogin.description": {
+    "sourceHash": "476bfcf"
+  },
+  "settings.behavior.openAtLogin.keywords": "login, startup, start automatically, launch at login, boot, sign in",
+  "@settings.behavior.openAtLogin.keywords": {
+    "sourceHash": "71cabd3"
+  },
+  "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {To finish, allow Cmdr in System Settings > General > Login Items.} other {To finish, allow Cmdr to start at login in your system settings.}}",
+  "@settings.behavior.openAtLogin.needsApproval": {
+    "sourceHash": "ca79325"
+  },
+  "settings.behavior.openAtLogin.unavailable": "Only the installed app can open at login.",
+  "@settings.behavior.openAtLogin.unavailable": {
+    "sourceHash": "1d2a5fe"
+  },
+  "settings.behavior.backgroundCloseSheetShown.label": "Suppress the “keeps running” note",
+  "@settings.behavior.backgroundCloseSheetShown.label": {
+    "sourceHash": "9b4c266"
+  },
+  "settings.behavior.backgroundCloseSheetShown.description": "The first time you close the window while Cmdr keeps running in the background, Cmdr says where it went. Turn this off to see that note once more.",
+  "@settings.behavior.backgroundCloseSheetShown.description": {
+    "sourceHash": "0316693"
+  },
+  "settings.behavior.backgroundCloseSheetShown.keywords": "background, close window, menu bar, tray, note, hint",
+  "@settings.behavior.backgroundCloseSheetShown.keywords": {
+    "sourceHash": "1bfc47c"
   }
 }
