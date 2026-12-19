@@ -79,6 +79,11 @@ fn validate_leaves_for_route(
     dest_path: &AppPath,
     into_zip: bool,
 ) -> Result<(), WriteOperationError> {
+    // Sources that keep their own names have nothing to check, and a both-local route would
+    // convert every path to native text for it first (4.7 ms of a 10,000-file start).
+    if leaves.names_nothing() {
+        return Ok(());
+    }
     let local_roots = native_roots(source_volume.as_ref(), dest_volume.as_ref());
     let (Some((src_root, _)), false) = (local_roots, into_zip) else {
         return validate_transfer_leaves_at(leaves, source_paths, dest_path);

@@ -460,16 +460,18 @@ async fn the_home_folder_is_refused_through_both_doors() {
 }
 
 /// A move that failed, with a way to start again: `a.txt` in `src/` and `c.txt` in a folder
-/// the rename can't leave until it's unlocked, named so it sorts `locked_first` or last.
-/// Returns the fixture, the engine, the sink, and the failed operation's id, with the folder
-/// unlocked again and the failure retained as the app's terminal side effects do.
+/// the rename can't leave until it's unlocked, in the order `locked_first` says (the engine
+/// moves in the order it's given). Returns the fixture, the engine, the sink, and the failed
+/// operation's id, with the folder unlocked again and the failure retained as the app's
+/// terminal side effects do.
 async fn failed_router_move(locked_first: bool) -> (Fixture, TestOperations, Arc<TraceSink>, String) {
     use std::os::unix::fs::PermissionsExt;
     let fixture = Fixture::new("one_door_retry");
-    let locked = fixture.dir.join(if locked_first { "alocked" } else { "zlocked" });
+    let locked = fixture.dir.join("locked");
     std::fs::create_dir_all(&locked).expect("locked folder");
     std::fs::write(locked.join("c.txt"), b"ccc").expect("c");
-    let sources = vec![fixture.dir.join("src/a.txt"), locked.join("c.txt")];
+    let (a, c) = (fixture.dir.join("src/a.txt"), locked.join("c.txt"));
+    let sources = if locked_first { vec![c, a] } else { vec![a, c] };
     // A source's folder that refuses the rename: that item fails.
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o500)).expect("lock");
     let (engine, _log) = engine();
@@ -552,7 +554,7 @@ async fn a_failed_router_move_that_moved_some_fails_its_retry_typed_and_loses_no
     );
     assert_eq!(std::fs::read(fixture.dest().join("a.txt")).expect("a stays"), b"aaa");
     assert_eq!(
-        std::fs::read(fixture.dir.join("zlocked/c.txt")).expect("c is still at its source"),
+        std::fs::read(fixture.dir.join("locked/c.txt")).expect("c is still at its source"),
         b"ccc"
     );
 }

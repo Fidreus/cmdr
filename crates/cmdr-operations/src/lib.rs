@@ -510,6 +510,9 @@ mod scan_bridge_tests;
 // How long a 200,000-file move takes to start and to cancel (#1952); ignored, run by hand.
 #[cfg(test)]
 mod move_start_scale_tests;
+// How long each move start takes to start, door against door (typed-core TC2a's bound); ignored, run by hand.
+#[cfg(test)]
+mod move_door_bench_tests;
 // A local move that renames in place frees the scan preview it never reads (#1949).
 #[cfg(test)]
 mod rename_preview_tests;

@@ -1,10 +1,15 @@
 //! Volume move operations: the DISPATCHER, and the managed-op lifecycle around
 //! whichever engine it picks.
 //!
-//! Three strategies, decided by the volume relationship:
+//! Three strategies, asked in this order:
+//! - Both local, no new names: delegates to `local_move_start`, which splits same-filesystem
+//!   renames from staged copies. Asked FIRST, so a move between two folders of one local
+//!   volume (or two local volumes) can cross a filesystem boundary and still copy: the
+//!   same-volume path below has no cross-device fallback (`LocalPosixVolume::rename` answers
+//!   `EXDEV`). Every door reaches this through `start_volume_move`
 //! - Same volume (same Arc): `volume.rename()` per file (instant for MTP MoveObject) — `move_same`,
-//!   which copies then deletes instead where the volume's renames copy (S3)
-//! - Both local: delegates to `local_move_start` (handles same-fs rename optimization)
+//!   which copies then deletes instead where the volume's renames copy (S3). A rename that runs
+//!   as a move (new names) keeps this path on a local volume too
 //! - Cross-volume: copy to destination then delete sources — `move_cross`
 //!
 //! ❗ The dependency runs ONE way: this module names both engines, and neither
@@ -43,9 +48,10 @@ use cmdr_operation_log::types::OpKind;
 impl crate::Operations {
     /// Unified move across volume types.
     ///
-    /// Determines the best strategy based on volume relationship:
+    /// Picks the engine from the volume relationship, local first:
+    /// - Both local, no new names: delegates to `local_move_start` (same-fs rename, or a staged
+    ///   copy across a filesystem boundary)
     /// - Same volume (same Arc): `volume.rename()` per file (instant for MTP MoveObject)
-    /// - Both local: delegates to `local_move_start` (handles same-fs rename optimization)
     /// - Cross-volume: copy to destination then delete sources
     ///
     /// Emits the standard write events (`write-progress`, `write-complete`, `write-error`).
@@ -69,44 +75,14 @@ impl crate::Operations {
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Idempotent; the routed start already held it (`held_to_its_answers`).
         let config = config.held_to_its_answers();
-        let items = volume_items_at(
-            &*source_volume,
-            &source_paths,
-            config.source_kinds,
-            Some((&*dest_volume, &dest_path)),
-        );
-        // Same volume: use native rename/move (instant for MTP), or copy then
-        // delete where the volume's renames copy (`move_same.rs`). Its paths as the
-        // start trims them (`x/` names `x`, `wire_paths::start_key`).
-        if Arc::ptr_eq(&source_volume, &dest_volume) {
-            return self
-                .move_within_same_volume(
-                    events,
-                    source_volume_id,
-                    source_volume,
-                    source_paths.iter().map(|path| start_key(path)).collect(),
-                    start_key(&dest_path),
-                    items,
-                    config,
-                    target_names,
-                    initiator,
-                    expected_sources,
-                )
-                .await;
-        }
-
-        // A rename runs within one volume: the local and cross-volume engines
-        // below have no use for a new name, and would silently drop it.
-        if !target_names.is_empty() {
-            return Err(WriteOperationError::IoError {
-                path: failed_path_text(&dest_path),
-                message: "a rename that runs as a move stays on one volume".into(),
-            });
-        }
-
-        // Both local: delegate to the battle-tested move implementation
+        // Both local, and no new names (the local engine has no use for one and would
+        // silently drop it): delegate to the battle-tested move implementation, which
+        // asks the disk whether the move crosses a filesystem. Before the same-volume
+        // path, whose per-entry rename can't.
         #[cfg(not(target_family = "wasm"))]
-        if let Some((src_root, dest_root)) = super::native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
+        if target_names.is_empty()
+            && let Some((src_root, dest_root)) = super::native_roots(source_volume.as_ref(), dest_volume.as_ref())
+        {
             log::debug!(
                 "move_between_volumes: both volumes are local, delegating to native move (src={}, dest={})",
                 LogPrivate::dir_path(&src_root),
@@ -146,8 +122,18 @@ impl crate::Operations {
 
             // Pass both volume IDs so a local→USB / DMG move still marks the
             // ejectable destination busy while it runs, plus the real
-            // `Volume::lane_key()`s so the manager serializes against the mount.
-            let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
+            // `Volume::lane_key()`s so the manager serializes against the mount. A move
+            // inside one volume names it once.
+            let same_volume = source_volume_id == dest_volume_id;
+            let mut lanes = vec![source_volume.lane_key()];
+            if !same_volume {
+                lanes.push(dest_volume.lane_key());
+            }
+            let volume_ids = if same_volume {
+                vec![source_volume_id.clone()]
+            } else {
+                vec![source_volume_id.clone(), dest_volume_id.clone()]
+            };
             // Both volumes, captured HERE. The destination-listed gate that guards
             // the source delete asks the mount table about `dest_root`, and a drive
             // that leaves can't be named afterwards
@@ -172,13 +158,48 @@ impl crate::Operations {
                     absolute_sources,
                     absolute_dest,
                     write_config,
-                    vec![source_volume_id, dest_volume_id],
+                    volume_ids,
                     Some(lanes),
                     initiator,
                     expected_sources,
                     Some(sides),
                 )
                 .await;
+        }
+
+        let items = volume_items_at(
+            &*source_volume,
+            &source_paths,
+            config.source_kinds,
+            Some((&*dest_volume, &dest_path)),
+        );
+        // Same volume: use native rename/move (instant for MTP), or copy then
+        // delete where the volume's renames copy (`move_same.rs`). Its paths as the
+        // start trims them (`x/` names `x`, `wire_paths::start_key`).
+        if Arc::ptr_eq(&source_volume, &dest_volume) {
+            return self
+                .move_within_same_volume(
+                    events,
+                    source_volume_id,
+                    source_volume,
+                    source_paths.iter().map(|path| start_key(path)).collect(),
+                    start_key(&dest_path),
+                    items,
+                    config,
+                    target_names,
+                    initiator,
+                    expected_sources,
+                )
+                .await;
+        }
+
+        // A rename runs within one volume: the local and cross-volume engines
+        // below have no use for a new name, and would silently drop it.
+        if !target_names.is_empty() {
+            return Err(WriteOperationError::IoError {
+                path: failed_path_text(&dest_path),
+                message: "a rename that runs as a move stays on one volume".into(),
+            });
         }
 
         // Cross-volume: copy each file to destination, then delete source
