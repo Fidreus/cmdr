@@ -117,7 +117,8 @@ fn is_about_the_params(error: &ToolError) -> bool {
 }
 
 /// A `ToolError` as the model reads it. `data` rides along, since it's the contract and the message
-/// only the human half: `blockingDialog` names what's in the way, and `refusal` says a person said no.
+/// only the human half: `refusal` is the one key for every refusal's token (a person's no included), and
+/// `blockingDialog` names what's in the way.
 ///
 /// Two errors don't read as problems. [`ToolError::outcome_unknown`] means the action went out and may
 /// still run, so it can't say `problem`: the repeat breaker would stop the retry a model needs to
@@ -353,6 +354,7 @@ mod tests {
     use crate::agent::llm::AgentLlm;
     use crate::agent::llm::fake::{FakeAgentLlm, ScriptedTurn};
     use crate::agent::llm::types::AgentDelta;
+    use crate::tools::refusal_tokens;
     use futures_util::StreamExt;
     use tokio_util::sync::CancellationToken;
 
@@ -466,19 +468,23 @@ mod tests {
     /// a tool's own refusal (an operation that isn't running, say) doesn't, since the params were fine.
     #[test]
     fn only_a_decode_failure_or_an_untyped_params_refusal_hands_the_schema_back() {
-        let decode = ToolError::invalid_params("'limit' takes a whole number; got \"x\".").with_data(json!({
-            "refusal": "invalidParams", "field": "limit", "got": "x", "takes": "a whole number",
-        }));
+        let decode = ToolError::refused(
+            refusal_tokens::INVALID_PARAMS,
+            "'limit' takes a whole number; got \"x\".",
+        )
+        .fact("field", "limit")
+        .fact("got", "x")
+        .fact("takes", "a whole number");
         assert!(is_about_the_params(&decode));
         assert!(
             is_about_the_params(&ToolError::invalid_params("Missing 'x'")),
             "an untyped handler's refusal"
         );
-        let own = ToolError::invalid_params("Not running.")
-            .with_data(json!({ "refusal": "notRunning", "operationId": "op-1" }));
+        let own = ToolError::refused(refusal_tokens::NOT_RUNNING, "Not running.").fact("operationId", "op-1");
         assert!(!is_about_the_params(&own));
-        let unavailable =
-            ToolError::internal("No journal.").with_data(json!({ "refusal": "unavailable", "seam": "x" }));
+        let unavailable = ToolError::refused(refusal_tokens::UNAVAILABLE, "No journal.")
+            .with_internal_code()
+            .fact("seam", "x");
         assert!(!is_about_the_params(&unavailable), "-32603 is never about the params");
     }
 
@@ -508,7 +514,7 @@ mod tests {
     /// A question Stop took down ends in the words of any call Stop ended.
     #[test]
     fn a_cancelled_question_reads_as_a_stopped_call() {
-        let error = ToolError::invalid_params("Stopped.").with_data(json!({ "refusal": "cancelled" }));
+        let error = ToolError::refused(refusal_tokens::CANCELLED, "Stopped.");
         assert_eq!(
             error_content(&error),
             json!({ "miss": "cancelled", "detail": "Stopped." })
@@ -518,7 +524,7 @@ mod tests {
     /// `outcome_of` and the breaker read a decline at `data.refusal`.
     #[test]
     fn a_decline_stays_a_typed_problem() {
-        let error = ToolError::invalid_params("No.").with_data(json!({ "refusal": "declined" }));
+        let error = ToolError::refused(refusal_tokens::DECLINED, "No.");
         let content = error_content(&error);
         assert_eq!(content["data"]["refusal"], "declined");
         assert!(result(content).reports_a_problem());

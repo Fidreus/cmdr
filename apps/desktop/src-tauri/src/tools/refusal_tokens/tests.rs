@@ -1,4 +1,5 @@
 use super::*;
+use crate::tools::ToolError;
 use crate::tools::agent_path::Refusal as PathRefusal;
 use crate::tools::ask::{AskAnswer, refusal_for};
 use crate::tools::policy::Refusal as PolicyRefusal;
@@ -91,4 +92,31 @@ fn the_typed_tools_refusals_are_listed() {
     for token in cmdr_agent_tools::refusal_tokens() {
         assert!(listed(&token), "`{token}` isn't in the token list");
     }
+}
+
+/// A token has one key: `refused` writes it, and nothing else may put one on `refusal` or `reason`.
+#[test]
+fn a_refusal_is_built_only_through_refused_and_carries_its_token_on_one_key() {
+    let error = ToolError::refused(ALREADY_EDITING, "Open.").fact("path", "/x");
+    let data = error.data.expect("a refusal carries data");
+    assert_eq!(data, serde_json::json!({ "refusal": "alreadyEditing", "path": "/x" }));
+    assert!(data.get("reason").is_none() && data.get("outcome").is_none());
+}
+
+#[test]
+#[should_panic(expected = "rides `ToolError::refused`")]
+fn with_data_refuses_a_token_on_refusal() {
+    let _ = ToolError::invalid_params("No.").with_data(serde_json::json!({ "refusal": "declined" }));
+}
+
+#[test]
+#[should_panic(expected = "rides `ToolError::refused`")]
+fn with_data_refuses_a_token_on_reason() {
+    let _ = ToolError::invalid_params("No.").with_data(serde_json::json!({ "reason": "declined" }));
+}
+
+#[test]
+#[should_panic(expected = "is not a fact")]
+fn a_fact_never_takes_the_token_keys() {
+    let _ = ToolError::refused(DECLINED, "No.").fact("reason", "because");
 }

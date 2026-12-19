@@ -224,7 +224,8 @@ fn call_verdict(error: &ToolError) -> (log::Level, &'static str) {
     }
 }
 
-/// `data`'s typed token, the part a caller branches on, or `none`. Only an identifier gets through,
+/// `data`'s typed token (`refusal`, and `outcome` for its `unknown` marker alone), the part a caller
+/// branches on, or `none`. Only an identifier gets through,
 /// since `data` holds free values beside it.
 fn error_token(data: Option<&Value>) -> &str {
     let is_token = |text: &&str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
@@ -289,6 +290,7 @@ fn show_strings(value: &mut Value) {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::tools::refusal_tokens;
     use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -349,8 +351,8 @@ pub(super) mod tests {
     /// in an argument would travel intact. A refusal's sentence echoes arguments.
     #[test]
     fn a_failed_call_logs_its_code_and_token_and_no_words_from_the_call() {
-        let refused = ToolError::invalid_params("unknown value 'my-private-words'")
-            .with_data(json!({"refusal": "invalidValue", "path": "/my-private-words"}));
+        let refused = ToolError::refused(refusal_tokens::INVALID_VALUE, "unknown value 'my-private-words'")
+            .fact("path", "/my-private-words");
         let ((), records) = crate::test_support::capture_logs(|| {
             log_failed_call("no_such_my-private-words", &refused);
             log_failed_call("search", &ToolError::outcome_unknown("my-private-words"));
@@ -366,9 +368,9 @@ pub(super) mod tests {
 
     #[test]
     fn a_persons_no_is_quiet_and_anything_else_stays_a_warning() {
-        let declined = ToolError::invalid_params("No.").with_data(json!({ "refusal": "declined" }));
+        let declined = ToolError::refused(refusal_tokens::DECLINED, "No.");
         assert_eq!(call_verdict(&declined), (log::Level::Debug, "declined"));
-        let refused = ToolError::invalid_params("No.").with_data(json!({ "refusal": "directModeOff" }));
+        let refused = ToolError::refused(refusal_tokens::DIRECT_MODE_OFF, "No.");
         assert_eq!(call_verdict(&refused), (log::Level::Warn, "failed"));
         let outcome_only = ToolError::invalid_params("No.").with_data(json!({ "outcome": "declined" }));
         assert_eq!(call_verdict(&outcome_only), (log::Level::Warn, "failed"));

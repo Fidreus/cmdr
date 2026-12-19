@@ -545,7 +545,7 @@ that imports a symbol newer than the floor now.
 
 **Both answers are typed, because an agent reads them.** The MCP `eject` tool reaches this same pipeline, and
 `no-error-string-match` applies to an agent parsing us too, so success answers `EjectOutcome` (which teardown ran) and
-every refusal carries its variant's tag in the tool's `data.outcome` (`tools/actions/eject.rs`). The two vocabularies are
+every refusal carries its variant's tag in the tool's `data.refusal` (`tools/actions/eject.rs`). The two vocabularies are
 pinned to each other by a test rather than by discipline: the tool's tag for a variant must equal that variant's own
 serde name.
 

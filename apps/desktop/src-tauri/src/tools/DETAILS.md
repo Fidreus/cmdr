@@ -248,12 +248,15 @@ token's one meaning and names the key it rides) plus a sorted `ALL`. A token mea
   through `ToolError::refused(RefusalToken)`, adding facts with `.fact(key, value)` (never under `refusal` or `reason`;
   `with_internal_code()` re-codes the few that report a fault on Cmdr's side). A token the window relays (a round trip's
   answer, a dialog's refusal) comes in through `RefusalToken::from_wire`, an unknown one as `somethingElse`.
+- **`with_data` refuses a token key** (debug assertion: `refusal` or `reason` in its data panics), so `refused` is the
+  only door; a cell trips it. `outcome` stays only for answers and `ToolError::outcome_unknown`'s `unknown`.
 - **The cell** (`refusal_tokens/tests.rs`) checks `ALL` is sorted and unique, and that every token `policy::Refusal`, the
   path door, the ask gate, and `cmdr_agent_tools::refusal_tokens()` can produce is listed. Adding a token means adding its
   constant here; the cell fails until you do.
 - **What isn't a refusal token**: `outcome: "unknown"` (`ToolError::outcome_unknown`'s marker, read by
   `outcome_is_unknown`), the answer rows' sentence `reason`, memory's `refused` (stored rail rows read it back), and
-  `dialog_confirm`'s frontend `reason` (internal IPC).
+  `dialog_confirm`'s frontend `reason` (internal IPC). `cmdr mcp`'s `Unreachable` tokens (`crates/cmdr-cli`) ride
+  `data.refusal` too but live in that crate, which the app doesn't depend on.
 
 ## The schema gate (`params.rs`)
 
@@ -295,7 +298,7 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
   `crates/cmdr-fs/DETAILS.md` § "Typed `..`: the volume answers it"): `~` expands, names are literal, `.` names and a trailing
   `/` drop (so `x/link/` names the link), and each `..` after a name asks the volume holding it, so `x/link/../y` is
   the link target's sibling on POSIX and `x/y` on Windows, where `ls` and Explorer put it. A path with no `..` asks no
-  volume. Refusals are typed tool errors with `data: { reason, field, path }`: `pathRelative` (no pane to read it
+  volume. Refusals are typed tool errors with `data: { refusal, field, path }`: `pathRelative` (no pane to read it
   from), `pathOffRoot` (a `..` above a root), `pathUnanswered` (the volume didn't answer within the 2 s deadline, a
   hung mount), `pathNotAPath`, and `pathLeadsOffVolume` (below). ❌ Never a silent re-anchor, ❌ never a lexical guess.
 - **Two textual exceptions while `ESCAPES_LIVE` is false**: text holding an escape-range code point stays as sent (the

@@ -189,8 +189,9 @@ fn a_move_that_never_opened_the_folder_says_so() {
 #[test]
 fn a_folder_that_stopped_answering_reads_as_not_answering() {
     let stalled = GoToFailure::NotOpened(
-        crate::tools::ToolError::internal("stalled")
-            .with_data(serde_json::json!({ "refusal": "folderStalled", "path": "/Volumes/nas" })),
+        crate::tools::ToolError::refused(crate::tools::refusal_tokens::FOLDER_STALLED, "stalled")
+            .with_internal_code()
+            .fact("path", "/Volumes/nas"),
     );
     assert_eq!(
         not_shown_for_plan(&plan("/Volumes/nas", &["a.txt"]), &stalled).reason,

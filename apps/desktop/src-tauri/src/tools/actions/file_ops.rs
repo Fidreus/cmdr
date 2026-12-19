@@ -267,15 +267,15 @@ pub async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, param
 
 /// A second rename while the editor is up gets its own typed refusal beside the usual
 /// `blockingDialog`: the first one is still waiting, and starting another would silently end it.
-fn already_editing(mut refusal: ToolError) -> ToolError {
+fn already_editing(refusal: ToolError) -> ToolError {
     let editing = refusal
         .data
         .as_ref()
         .and_then(|data| data.get("blockingDialog"))
         .is_some_and(|blocking| blocking == RENAME_EDITOR);
     if editing {
-        refusal.data =
-            Some(json!({ "blockingDialog": RENAME_EDITOR, "refusal": refusal_tokens::ALREADY_EDITING.as_str() }));
+        return ToolError::refused(refusal_tokens::ALREADY_EDITING, refusal.message)
+            .fact("blockingDialog", RENAME_EDITOR);
     }
     refusal
 }

@@ -1,11 +1,12 @@
 //! Every refusal token the agent door speaks, once: [`ALL`] is the list, and each constant's doc is
-//! the token's one meaning, wherever it rides.
+//! the token's one meaning.
 //!
 //! A token means one thing across every door and every tool (`docs/specs/typed-core-plan.md`
-//! § 1). Where it rides today is in its doc: most are `data.refusal`; the rest are `data.reason`
-//! or `data.outcome` and move to `data.refusal` in TC1b. The cell below checks that [`ALL`] is
-//! sorted and unique, and that every token a typed set produces is listed: [`policy::Refusal`],
-//! the path door's, the ask gate's, and the crate's own typed tools'.
+//! § 1), and rides `data.refusal` alone: the app builds a refusal only through
+//! `ToolError::refused(RefusalToken)`, and `ToolError::with_data` refuses a `refusal` or `reason`
+//! key. The cells next to this file check that [`ALL`] is sorted and unique, that every token a
+//! typed set produces is listed ([`policy::Refusal`], the path door's, the ask gate's, and the
+//! crate's own typed tools'), and that nothing else writes the key.
 
 /// One refusal token, as it rides the wire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -74,7 +75,7 @@ pub(crate) const ALREADY_ROLLING_BACK: RefusalToken = RefusalToken("alreadyRolli
 /// `ambiguousName`: A name shown with U+FFFD placeholders matches more than one real name, so the text can't say which is meant.
 pub(crate) const AMBIGUOUS_NAME: RefusalToken = RefusalToken("ambiguousName");
 
-/// `busy` (rides `data.outcome` today): An eject was refused because the volume is in use.
+/// `busy`: An eject was refused because the volume is in use.
 pub(crate) const BUSY: RefusalToken = RefusalToken("busy");
 
 /// `cancelled`: Stop took the question or the call down before a person answered.
@@ -95,10 +96,10 @@ pub(crate) const DECLINED: RefusalToken = RefusalToken("declined");
 /// `devOnly`: The tool never runs for the agent: a person answers it in Cmdr.
 pub(crate) const DEV_ONLY: RefusalToken = RefusalToken("devOnly");
 
-/// `deviceDisconnectRefused` (rides `data.outcome` today): An eject: the device wouldn't disconnect.
+/// `deviceDisconnectRefused`: An eject: the device wouldn't disconnect.
 pub(crate) const DEVICE_DISCONNECT_REFUSED: RefusalToken = RefusalToken("deviceDisconnectRefused");
 
-/// `different_container` (rides `data.outcome` today): `unlock`: the password prompt that's up asks about another archive than the one named.
+/// `different_container`: `unlock`: the password prompt that's up asks about another archive than the one named.
 pub(crate) const DIFFERENT_CONTAINER: RefusalToken = RefusalToken("different_container");
 
 /// `directModeOff`: An outside client needs direct mode for this tool.
@@ -110,7 +111,7 @@ pub(crate) const EXPIRED: RefusalToken = RefusalToken("expired");
 /// `folderStalled`: A pane's folder stopped answering mid-read.
 pub(crate) const FOLDER_STALLED: RefusalToken = RefusalToken("folderStalled");
 
-/// `heldBeforeEject` (rides `data.outcome` today): An eject: something holds the volume open.
+/// `heldBeforeEject`: An eject: something holds the volume open.
 pub(crate) const HELD_BEFORE_EJECT: RefusalToken = RefusalToken("heldBeforeEject");
 
 /// `invalidParams` (from the typed job tools): A typed tool's request didn't decode, or a check past decoding failed. `field`, `got` (absent when the field was), and `takes` say which and what it takes; the model gets the tool's schema back.
@@ -131,7 +132,7 @@ pub(crate) const NAME_NOT_JOINABLE: RefusalToken = RefusalToken("nameNotJoinable
 /// `nameRefused`: A dialog took the confirm but refused the name, and stays open.
 pub(crate) const NAME_REFUSED: RefusalToken = RefusalToken("nameRefused");
 
-/// `needsAdministrator` (rides `data.outcome` today): An eject needs an administrator's password.
+/// `needsAdministrator`: An eject needs an administrator's password.
 pub(crate) const NEEDS_ADMINISTRATOR: RefusalToken = RefusalToken("needsAdministrator");
 
 /// `needsMoveDialog`: The rename copies too much to start unasked, so it moved on to the Move dialog.
@@ -143,16 +144,16 @@ pub(crate) const NO_SELECTION: RefusalToken = RefusalToken("noSelection");
 /// `noWindow`: Cmdr has no window to ask in or act on right now.
 pub(crate) const NO_WINDOW: RefusalToken = RefusalToken("noWindow");
 
-/// `no_password_prompt` (rides `data.outcome` today): `unlock`: no password prompt is up.
+/// `no_password_prompt`: `unlock`: no password prompt is up.
 pub(crate) const NO_PASSWORD_PROMPT: RefusalToken = RefusalToken("no_password_prompt");
 
-/// `no_pending_conflict` (rides `data.outcome` today): `resolve_conflict`: the operation isn't waiting on a name clash.
+/// `no_pending_conflict`: `resolve_conflict`: the operation isn't waiting on a name clash.
 pub(crate) const NO_PENDING_CONFLICT: RefusalToken = RefusalToken("no_pending_conflict");
 
-/// `no_quit_pending` (rides `data.outcome` today): `quit`: no quit is waiting to be confirmed.
+/// `no_quit_pending`: `quit`: no quit is waiting to be confirmed.
 pub(crate) const NO_QUIT_PENDING: RefusalToken = RefusalToken("no_quit_pending");
 
-/// `notAnSmbVolume` (rides `data.outcome` today): An eject: the volume isn't an SMB share.
+/// `notAnSmbVolume`: An eject: the volume isn't an SMB share.
 pub(crate) const NOT_AN_SMB_VOLUME: RefusalToken = RefusalToken("notAnSmbVolume");
 
 /// `notAsking` (from `queue` and `queue_move_locked`): An answer to a question the operation isn't asking; `question` is `sourcesGone` or `lockedSources`.
@@ -161,13 +162,13 @@ pub(crate) const NOT_ASKING: RefusalToken = RefusalToken("notAsking");
 /// `notControllable` (from `queue` and `queue_move_locked`): The id isn't a queued, running, or paused operation (it may be journaled or a retained failure).
 pub(crate) const NOT_CONTROLLABLE: RefusalToken = RefusalToken("notControllable");
 
-/// `notEjectable` (rides `data.outcome` today): An eject: the volume can't be ejected.
+/// `notEjectable`: An eject: the volume can't be ejected.
 pub(crate) const NOT_EJECTABLE: RefusalToken = RefusalToken("notEjectable");
 
 /// `notPaused` (from `queue`): `resume` found an operation that isn't paused (queued, or already over).
 pub(crate) const NOT_PAUSED: RefusalToken = RefusalToken("notPaused");
 
-/// `notResponding` (rides `data.outcome` today): An eject: the volume stopped responding.
+/// `notResponding`: An eject: the volume stopped responding.
 pub(crate) const NOT_RESPONDING: RefusalToken = RefusalToken("notResponding");
 
 /// `notRollbackable`: The operation can't be rolled back (its detail says why).
@@ -182,7 +183,7 @@ pub(crate) const NOT_SETTABLE_OVER_MCP: RefusalToken = RefusalToken("notSettable
 /// `notStarted`: A dialog took the confirm but started nothing, and stays open.
 pub(crate) const NOT_STARTED: RefusalToken = RefusalToken("notStarted");
 
-/// `not_locked` (rides `data.outcome` today): `unlock`: the archive isn't locked.
+/// `not_locked`: `unlock`: the archive isn't locked.
 pub(crate) const NOT_LOCKED: RefusalToken = RefusalToken("not_locked");
 
 /// `nothingReady`: A proposal has no rename that's ready.
@@ -197,7 +198,7 @@ pub(crate) const ONLY_OFF_OVER_MCP: RefusalToken = RefusalToken("onlyOffOverMcp"
 /// `onlyTab`: `tab move`: the pane's only tab stays.
 pub(crate) const ONLY_TAB: RefusalToken = RefusalToken("onlyTab");
 
-/// `osDeclined` (rides `data.outcome` today): An eject: the OS declined.
+/// `osDeclined`: An eject: the OS declined.
 pub(crate) const OS_DECLINED: RefusalToken = RefusalToken("osDeclined");
 
 /// `pathEmpty`: A path field was empty.
@@ -227,7 +228,7 @@ pub(crate) const PROTECTED: RefusalToken = RefusalToken("protected");
 /// `refusedInBackground`: The tool runs only when a person asked for the turn, and Cmdr started this one.
 pub(crate) const REFUSED_IN_BACKGROUND: RefusalToken = RefusalToken("refusedInBackground");
 
-/// `remoteNotConnected` (rides `data.outcome` today): An eject: the remote isn't connected.
+/// `remoteNotConnected`: An eject: the remote isn't connected.
 pub(crate) const REMOTE_NOT_CONNECTED: RefusalToken = RefusalToken("remoteNotConnected");
 
 /// `selection`: A rollback's item selection can't run (its detail says why).
@@ -239,7 +240,7 @@ pub(crate) const SET_BY_THEME: RefusalToken = RefusalToken("setByTheme");
 /// `settledMeanwhile` (from `queue` and `queue_move_locked`): The operation settled before the answer arrived.
 pub(crate) const SETTLED_MEANWHILE: RefusalToken = RefusalToken("settledMeanwhile");
 
-/// `stale_answer` (rides `data.outcome` today): `resolve_conflict`: the operation moved past that clash.
+/// `stale_answer`: `resolve_conflict`: the operation moved past that clash.
 pub(crate) const STALE_ANSWER: RefusalToken = RefusalToken("stale_answer");
 
 /// `tabLimitReached`: `tab move`: the target pane is at its tab limit.
@@ -251,10 +252,10 @@ pub(crate) const TAB_NOT_FOUND: RefusalToken = RefusalToken("tabNotFound");
 /// `tabPinned`: `tab move`: a pinned tab doesn't move.
 pub(crate) const TAB_PINNED: RefusalToken = RefusalToken("tabPinned");
 
-/// `timedOut` (rides `data.outcome` today): An eject: the volume didn't answer in time.
+/// `timedOut`: An eject: the volume didn't answer in time.
 pub(crate) const TIMED_OUT_EJECT: RefusalToken = RefusalToken("timedOut");
 
-/// `timed_out` (rides `data.outcome` today): `unlock`: the password check ran out of time.
+/// `timed_out`: `unlock`: the password check ran out of time.
 pub(crate) const TIMED_OUT: RefusalToken = RefusalToken("timed_out");
 
 /// `tooMany`: A proposal has more renames than the cap.
@@ -263,7 +264,7 @@ pub(crate) const TOO_MANY: RefusalToken = RefusalToken("tooMany");
 /// `unavailable` (from the typed job tools): This host didn't supply what the tool reads; `seam` names it.
 pub(crate) const UNAVAILABLE: RefusalToken = RefusalToken("unavailable");
 
-/// `unexpected` (rides `data.outcome` today): An eject: something the OS didn't explain.
+/// `unexpected`: An eject: something the OS didn't explain.
 pub(crate) const UNEXPECTED: RefusalToken = RefusalToken("unexpected");
 
 /// `unknownOperation`: No operation with this id in the journal (rollback's engine spelling, which `operations_get` shares, riding `data.refusal` from both). `resolve_conflict`'s snake_case twin means "not live".
@@ -275,16 +276,16 @@ pub(crate) const UNKNOWN_RESOURCE: RefusalToken = RefusalToken("unknownResource"
 /// `unknownSetting`: No setting has this id.
 pub(crate) const UNKNOWN_SETTING: RefusalToken = RefusalToken("unknownSetting");
 
-/// `unknown_operation` (rides `data.outcome` today): `resolve_conflict`: the id isn't a queued, running, or paused operation.
+/// `unknown_operation`: `resolve_conflict`: the id isn't a queued, running, or paused operation.
 pub(crate) const UNKNOWN_OPERATION_NOT_LIVE: RefusalToken = RefusalToken("unknown_operation");
 
-/// `unmountRefused` (rides `data.outcome` today): An eject: the unmount was refused.
+/// `unmountRefused`: An eject: the unmount was refused.
 pub(crate) const UNMOUNT_REFUSED: RefusalToken = RefusalToken("unmountRefused");
 
-/// `unreachable` (rides `data.outcome` today): `unlock`: the archive couldn't be reached.
+/// `unreachable`: `unlock`: the archive couldn't be reached.
 pub(crate) const UNREACHABLE: RefusalToken = RefusalToken("unreachable");
 
-/// `volumeNotFound` (rides `data.outcome` today): An eject: no such volume.
+/// `volumeNotFound`: An eject: no such volume.
 pub(crate) const VOLUME_NOT_FOUND: RefusalToken = RefusalToken("volumeNotFound");
 
 /// `volumeUnavailable`: A volume the rollback needs isn't connected.

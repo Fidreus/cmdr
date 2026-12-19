@@ -90,8 +90,13 @@ impl ToolError {
         self
     }
 
-    /// Attaches structured detail to an error the caller is expected to act on.
+    /// Attaches structured detail to an error the caller is expected to act on. ❌ Never a token:
+    /// `refusal` and `reason` are written by [`refused`](Self::refused) alone, so a token has one key.
     pub fn with_data(mut self, data: Value) -> Self {
+        debug_assert!(
+            data.get("refusal").is_none() && data.get("reason").is_none(),
+            "a refusal token rides `ToolError::refused`, never `with_data`: {data}"
+        );
         self.data = Some(data);
         self
     }
