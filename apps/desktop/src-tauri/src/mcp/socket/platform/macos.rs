@@ -23,7 +23,8 @@ use security_framework::os::macos::code_signing::{Flags, GuestAttributes, SecCod
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin, SigningFacts, level_from};
+use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin};
+use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
 
 pub(crate) use super::unix::{Bound, bind, socket_file};
 

@@ -20,6 +20,10 @@ pub(crate) enum IdentityLevel {
     /// A signed app the OS vouches for: on macOS Apple-anchored with a Team ID, hardened runtime,
     /// none of the entitlements that let same-user code inside it, and launched by LaunchServices;
     /// on Windows a trusted Authenticode signer that isn't a shell or an interpreter.
+    #[allow(
+        dead_code,
+        reason = "only the arms that read a code signature (`platform/signing.rs`, macOS and Windows) prove one; Linux has none"
+    )]
     App,
     /// A shell, an interpreter, a terminal, or a weakly hardened CLI: anything run there counts as
     /// this agent. Every Linux peer is at most this: Linux has no code signatures.
@@ -103,71 +107,9 @@ pub(crate) trait PeerPin: Send + Sync {
     fn still_the_same(&self) -> bool;
 }
 
-/// The facts the level is decided from, so the rule is one pure function every OS shares.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct SigningFacts {
-    /// The signature is valid and chains to an authority the OS trusts (Apple's, or a trusted
-    /// Authenticode root).
-    pub(crate) trusted_signature: bool,
-    /// A named publisher: a Team ID on macOS, a signer name on Windows.
-    pub(crate) named_publisher: bool,
-    /// macOS: hardened runtime, and none of `get-task-allow`, `allow-dyld-environment-variables`,
-    /// `disable-library-validation`. Windows: not a shell or an interpreter.
-    pub(crate) resists_injection: bool,
-    /// macOS: started by launchd (LaunchServices), not from a shell. Windows: always `true`.
-    pub(crate) launched_as_an_app: bool,
-}
-
-pub(crate) fn level_from(facts: SigningFacts) -> IdentityLevel {
-    if !facts.trusted_signature {
-        return IdentityLevel::Unknown;
-    }
-    if facts.named_publisher && facts.resists_injection && facts.launched_as_an_app {
-        IdentityLevel::App
-    } else {
-        IdentityLevel::CommandLine
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const APP: SigningFacts = SigningFacts {
-        trusted_signature: true,
-        named_publisher: true,
-        resists_injection: true,
-        launched_as_an_app: true,
-    };
-
-    #[test]
-    fn only_a_hardened_named_app_launched_as_one_is_an_app() {
-        assert_eq!(level_from(APP), IdentityLevel::App);
-        let from_a_shell = SigningFacts {
-            launched_as_an_app: false,
-            ..APP
-        };
-        assert_eq!(level_from(from_a_shell), IdentityLevel::CommandLine);
-        let node_like = SigningFacts {
-            resists_injection: false,
-            ..APP
-        };
-        assert_eq!(level_from(node_like), IdentityLevel::CommandLine);
-        let platform_binary = SigningFacts {
-            named_publisher: false,
-            ..APP
-        };
-        assert_eq!(level_from(platform_binary), IdentityLevel::CommandLine);
-    }
-
-    #[test]
-    fn no_trusted_signature_is_unknown_whatever_else_holds() {
-        let ad_hoc = SigningFacts {
-            trusted_signature: false,
-            ..APP
-        };
-        assert_eq!(level_from(ad_hoc), IdentityLevel::Unknown);
-    }
 
     #[test]
     fn the_summary_carries_the_level_and_the_signer() {

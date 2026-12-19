@@ -27,7 +27,8 @@ use windows_sys::Win32::System::Threading::{
     QueryFullProcessImageNameW, WaitForSingleObject,
 };
 
-use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin, SigningFacts, level_from};
+use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin};
+use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
 
 /// Programs whose signature says nothing about the script they run.
 const INTERPRETERS: [&str; 8] = [

@@ -26,7 +26,7 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
   pipe: an owner-only DACL, remote clients refused, `first_pipe_instance` so a squatted name fails the start.
 - **Who did connect** (`peer/`): worked out once at accept into a `PeerIdentity` (is the peer our signed `cmdr`; the
   agent's path, signing identifier, and signer; an `IdentityLevel` of `app`, `commandLine`, or `unknown` from one pure
-  rule, `level_from`), and logged at INFO with the path through `LogPrivate`. A peer the kernel can't name is dropped.
+  rule, `socket/platform/signing.rs`'s `level_from`, which only the macOS and Windows arms reach), and logged at INFO with the path through `LogPrivate`. A peer the kernel can't name is dropped.
   Grants (#1994) will decide by the level; until then it's a record.
 - **The pin** (`pinned.rs`): after every read that brought bytes, `PeerPin::still_the_same`; when it says no, those
   bytes are taken back, the read fails, and the session ends. macOS compares the audit token pinned at accept (an

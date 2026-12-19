@@ -14,6 +14,8 @@ use super::SocketError;
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod signing;
 #[cfg(unix)]
 mod unix;
 

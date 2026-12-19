@@ -1,7 +1,8 @@
 //! The agent socket: what `cmdr mcp` forwards to. A Unix domain socket in an owner-only folder of
 //! the data dir (a named pipe on Windows), carrying the same `rmcp` handler as the HTTP door, one
 //! MCP session per connection. No port, no token: who may connect is the folder's mode (the
-//! pipe's DACL), and who did is [`peer::identify`]'s answer, pinned for the connection's life.
+//! pipe's DACL), and who did is a [`peer::PeerIdentity`], read once at accept by the OS arm's
+//! `identify` and pinned for the connection's life.
 //!
 //! The address is `cmdr_cli::address`'s, the one place the app and the `cmdr` binary name it.
 
