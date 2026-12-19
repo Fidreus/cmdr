@@ -11,8 +11,8 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review round 1 folded in; nothing built. Four calls are pending David (§ Pending David):
-the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
+**Status**: planned 2026-12-19; review rounds 1 and 2 folded in; nothing built. Four calls are pending David (§ Pending
+David): the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
 
 ## Loud rules (every milestone, every agent)
 
@@ -140,8 +140,10 @@ The seams (all declared in M0; the milestone that answers each):
 - **`SettledOps`**: a finished op's outcome (the ring) plus one subscription that fires when an op settles OR parks. M2.
 - **`IndexReads`**, **`LiveListing`** (archive route, provider readdir), **`Space`**: M3. **`LiveSearch`**: M4.
   **`About`**: M6. **`Tags`** (read and write a file's tags, journaled): M7.
-- **`ContentGate`**: `transfer_source(&AppPath) -> Result<(), Protected>` and the leave-out check over `sensitive.rs`.
-  M8b.
+- **`ContentGate`**: over `sensitive.rs`, for every write's places: `write_source(&AppPath)` (a source the rules name,
+  `CmdrData` included, refuses as `protected`: a rename, trash, move, copy, or compress of `~/.aws` or Cmdr's own data
+  is refused), `write_target(&AppPath)` (a destination, or a rename's new path, under a credential rule or `CmdrData`
+  refuses), the leave-out check, and `place_identity(&AppPath)` (the physical place: realpath, device, inode). M8b.
 
 ### 3. Registering into the one table
 
@@ -152,6 +154,10 @@ The seams (all declared in M0; the milestone that answers each):
   user-started (an outside client counts as user-started), for `about_item`'s background rule.
   `agreed: Option<WriteIntent>` is filled in `tools/hosted/` from `ToolCtx.asked` (`AskFacts::PathWrite` carries the
   intent), so the start and its `ExpectedSources` come from what the person said yes to.
+- **The destination is held too.** The path door runs once, before the ask, so a destination swapped for a link during
+  the five-minute ask would land elsewhere. `WriteIntent` carries the destination's `place_identity`; the plan's second
+  read and the start each re-read it and refuse `changedWhileAsking` / `destinationChanged` on a mismatch. Direct mode
+  has no ask, so the start's check is the one that holds there.
 - **Entries stay authored in `table.rs`**, with `schema: cmdr_agent_tools::schemas::<tool>()`.
 - **The `ask:` plan stays app-side** (`ask_plans::plan_path_write`): it calls the crate's `intent(host, params)` and
   wraps the `WriteIntent` in `AskFacts::PathWrite`. The gate's two reads compare intents, so a change between them
@@ -183,12 +189,17 @@ Built on the engine's own ids and the existing ring, with no second registry:
   it; an instant write answers its outcome inline with its id.
 - **`dryRun: true`** on every write answers the intent alone (placed sources, top-level clashes, `reversibility`)
   without starting, so an agent learns up front what a call will do (and, once grants exist, whether it runs or queues).
+  A dry run's ask plan answers `NoAsk`, and it starts nothing: no operation, no journal row, no queue entry, no change
+  on disk.
 - **`operation_status`** (new, M2): per id, `state` (`queued`, `running`, `paused`, `settled`, `unknown`), progress with
   spoken twins, `outcome` once settled (counts, the skip list with reasons from M8a, anything stopped before an
   irreversible act from M10a), `rollbackable` with its reason, `startedBy`. `waitSeconds` (0–55) returns on settle or on
   timeout (`waited: "timedOut"`, an answer), through `SettledOps`, ❌ never a poll loop.
 - **Pause, resume, cancel**: `queue`, moved (M0). **List**: `operations_list` / `operations_get`, moved (M2).
 - **Rollback**: one tool (M10b).
+- **Whose operations**: `operation_status` and `operations_get` show every op's paths, the person's too. That's today's
+  rule (an outside client already reads names). Once grants exist, #1994 filters these reads by `startedBy` or by the
+  grant's places, or they leak names outside the grant.
 
 ### 6. Result coverage
 
@@ -244,8 +255,11 @@ Moved tools keep their names. #1995 generates `cmdr <verb>` from these.
   to with `Not(reason)` showing runs without the flag. Queueing the remainder on the proposal spine is #1994's. A
   journal write failure is known only at finalize: the outcome flags it (`JournalIncomplete`), and #1994 decides the
   grant consequence.
-- **Engine bug found by the note**: a forced rename over an existing file journals `rollbackable` (`rename.rs`, the
-  `force` branch, `overwrote: false`). This family never forces; M8a files it as its own `bug` issue for a design call.
+- **Linux trash can't stop before the act**: the XDG trash reports where an item landed only after it's trashed. So on
+  Linux `plan_reversibility` answers `Unknown(trashLocationUnreported)` for a trash, never `FullyRollbackable`, and the
+  ask shows it; it runs only where a person agreed or in direct mode.
+- **Engine bug found by the note**: a forced rename over an existing file journals `rollbackable`, filed as
+  [#2100](https://github.com/getcmdr/cmdr/issues/2100). This family never forces.
 
 ## Milestones
 
@@ -256,8 +270,9 @@ branches one at a time, each rebased on the last.
 - **Wave 1**: M1 ∥ M2 ∥ M8a (M8a is engine-only).
 - **Wave 2** (after M1; M7 also after M2): M3 ∥ M4 ∥ M6 ∥ M7.
 - **Wave 3**: M5 (after M3) ∥ M8b (after M7 and M8a).
-- **Wave 4** (after M8b): M8c ∥ M9a ∥ M9b ∥ M10a (M10a is engine-only; M9a's move tests take its result when it lands).
-- **Wave 5**: M10b (after M9a, M9b, M10a), then M11.
+- **Wave 4** (after M8b): M8c ∥ M9b ∥ M10a (M10a is engine-only).
+- **Wave 5**: M9a (after M10a: `move_items` never ships without the halfway rule, or a race-born folder merges silently
+  under a `FullyRollbackable` verdict), then M10b, then M11.
 
 **Hotspot files** (append-only; on a rebase conflict keep both sides and regenerate): `tools/table.rs`,
 `tools/agent_path.rs` (`fields`), `tools/tests/tool_registry_tests/mod.rs` and `access.rs`,
@@ -387,7 +402,8 @@ branches one at a time, each rebased on the last.
   `parent` is `Use::WriteTarget`; sources are `Use::WriteSource`. Until M8a, `reversibility` comes from a crate-side
   table for these three kinds only.
 - **Test plan**: intent cells (each miss, each side, spanning volumes); create over a temp dir and an `InMemoryVolume`;
-  tag over a fake `Tags`; journal rows credit `agent` / `aiClient`.
+  a create onto a taken name refuses `AlreadyExists`, typed; tag over a fake `Tags`; journal rows credit `agent` /
+  `aiClient`; a `dryRun` starts nothing (no op, no journal row, no change on disk).
 - **DONE**: an outside client creates and tags by path in the dev app, and `operations_list` credits `aiClient`.
 
 ### M8a: the engine answers at start (engine-only)
@@ -399,31 +415,39 @@ branches one at a time, each rebased on the last.
     `Conflict` reason naming the destination's kind and size, carried on the settled outcome.
   - **`plan_reversibility`** (§ Rollbackability).
   - **The leave-out hook** beside `os_junk_files`: a host-supplied check, per folder and per landed file, whose hits are
-    left out and counted with reason `protected` (pending David, decision 1).
-  - File the forced-rename bug as an issue.
+    left out and counted with reason `protected` (pending David, decision 1). It runs in the transfer walk AND in fresh
+    compression's plan walk (`archive_edit/fresh_plan.rs`), or `compress_items ~` makes an archive holding `.ssh` that
+    the gate can't see inside.
+  - **Declare `requires_rollbackable`** on the start config, with no effect yet (M10a gives it one), so M8b compiles.
 - **Files**: `crates/cmdr-operations/` (`src/types.rs`, `src/conflict*.rs`, `src/conflict_preflight.rs`,
-  `src/locked_sources.rs`, `src/queued_sources.rs`, `src/free_space.rs`, the per-source outcome path, a new
-  `src/reversibility.rs`, their docs).
+  `src/locked_sources.rs`, `src/queued_sources.rs`, `src/free_space.rs`, the per-source outcome path,
+  `src/archive_edit/fresh_plan.rs`, a new `src/reversibility.rs`, their docs).
 - **Landmines**: answer in the config, ❌ never from inside a sink callback (re-entry). The leave-out check is ❌ never
   per chunk. A symlink copies as a link: don't follow it to judge it. The pre-flight is top-level only by design: the
   verdict for a cross-FS move is "any top-level collision ⇒ `Not`".
 - **Test plan**: TDD each answer (no question event reaches a recording sink); skip lists with reasons on copy and move;
-  `plan_reversibility` cells per kind and volume pair from the note's table; leave-out cells.
+  `plan_reversibility` cells per kind and volume pair from the note's table (Linux trash `Unknown`); leave-out cells in
+  a copy and in a fresh compress.
 - **DONE**: engine tests green; the person's window behavior unchanged when no answers are passed.
 
 ### M8b: transfer safety, the ask, and `copy_items`
 
-- **Scope**: answer `ContentGate` (a protected source refuses as `protected`; the leave-out check feeds M8a's hook);
-  `AskFacts::PathWrite` carrying the `WriteIntent`, its tool-ask copy, `ask_plans::plan_path_write`; `CallCtx.agreed`
-  filled from it; `ExpectedSources` built from the agreed intent; `requires_rollbackable` set when the verdict was
-  `FullyRollbackable` (the flag's effect lands in M10a); the tool `copy_items`.
+- **Scope**: answer `ContentGate` (all four checks, § 2; the leave-out check feeds M8a's hook); the destination's
+  `place_identity` in the intent, rechecked at the second read and at start; `AskFacts::PathWrite` carrying the
+  `WriteIntent`, its tool-ask copy, `ask_plans::plan_path_write`; `CallCtx.agreed` filled from it; `ExpectedSources`
+  built from the agreed intent; `requires_rollbackable` set when the verdict was `FullyRollbackable` (the flag's effect
+  lands in M10a); the tool `copy_items`.
 - **Files**: crate `src/write/{transfer,copy}.rs`, `tools/sensitive.rs` (transfer-source entry point), `tools/ask.rs`,
   `tools/ask_plans.rs`, `tools/hosted/`, `apps/desktop/src/lib/tool-ask/`, hotspots.
 - **Landmines**: the start must use `agreed`, never re-run `intent`, when a person was asked; direct mode has no
   `agreed` and runs from the intent.
 - **Test plan**: gate cells (a source under `.ssh`, a folder holding `.ssh`, a `.env` inside, a symlink to `.ssh`); the
   ask reads twice and refuses `changedWhileAsking`; a source changed after the yes is refused at admission; copy
-  local→local and local→`InMemoryVolume` with both policies, journal rows, reversibility.
+  local→local and local→`InMemoryVolume` with both policies, journal rows, reversibility. A destination swapped for a
+  symlink between the two reads refuses, and so does one swapped between the yes and the start; a destination under
+  `~/.ssh` or Cmdr's data dir refuses. A `dryRun` starts nothing (no op, no journal row, no queue entry, folder
+  unchanged). Cancel mid-copy keeps what's written and journals it (`docs/testing.md` § the write-side rule: cancel and
+  a conflict policy).
 - **DONE**: with a window open and nothing selected, an outside client copies by path across two volume kinds after a
   tool-ask yes (none in direct mode), and `operation_status` follows it to the end.
 
@@ -433,17 +457,20 @@ branches one at a time, each rebased on the last.
 - **Files**: crate `src/write/extract.rs`, hotspots.
 - **Landmines**: an encrypted entry has no password path: refuse typed. Extract is a copy in the journal, so
   rollbackable on a copy's terms.
-- **Test plan**: zip and 7z, a nested folder, an encrypted entry, rollback.
+- **Test plan**: zip and 7z, a nested folder, an encrypted entry, rollback; a member named with `../` and a symlink
+  member, end to end through the tool, land nowhere outside the destination (`cmdr-archive` cleans them; this pins it);
+  cancel mid-extract.
 - **DONE**: extract by path in the dev app.
 
 ### M9a: `move_items` and `trash_items`
 
 - **Scope**: both over M8b's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
 - **Files**: crate `src/write/{move_items,trash}.rs`, hotspots.
-- **Landmines**: until M10a lands, a cross-FS move with a top-level collision and a same-volume folder collision report
-  `Not(...)` up front, and the ask shows it.
+- **Landmines**: a trash or move source passes `write_source`, so Cmdr's own data (the journal) can't be trashed or
+  moved by an agent, which would destroy rollback history.
 - **Test plan**: same-volume, cross-FS, cross-volume moves with each policy; trash on local, refusal on a remote fake;
-  rollback of each.
+  rollback of each; `ContentGate` refuses moving or trashing `~/.aws` and Cmdr's data dir; cancel mid-move; a cross-FS
+  move failing partway keeps its source; a race-born folder stops before the merge (M10a's rule, end to end).
 - **DONE**: move and trash by path in the dev app, rolled back from the window.
 
 ### M9b: `rename_items` and `compress_items`
@@ -452,7 +479,12 @@ branches one at a time, each rebased on the last.
   `rename_managed_as`, several through `start_renames`, ❌ never `force`. `compress_items`: `paths`, `destination`,
   optional `format`; an existing archive refuses `destinationExists` (the note couldn't confirm what `Skip` does there).
 - **Files**: crate `src/write/{rename,compress}.rs`, hotspots, `agent_path::fields` (`/renames/*/path`).
-- **Test plan**: single and batch rename, a swap, a taken name refused; compress to zip and 7z; rollback of each.
+- **Landmines**: every rename source passes `write_source` AND its new path passes `write_target` (renaming `~/.aws` to
+  `~/aws` would put credentials where `inspect_file` reads them). Every compress source passes `write_source`, and each
+  entry passes M8a's leave-out hook, so an archive never re-labels protected contents.
+- **Test plan**: single and batch rename, a swap, a taken name refused; `.aws` renamed out and a file renamed into
+  `.ssh` both refused; compress to zip and 7z; compressing a folder holding `.ssh` and `.env` yields an archive without
+  them, counted; cancel mid-compress; rollback of each.
 - **DONE**: both work by path in the dev app.
 
 ### M10a: the halfway behavior and the move fixes (engine-only)
@@ -470,7 +502,9 @@ branches one at a time, each rebased on the last.
 - **Landmines**: a person's move keeps merging as today. A retraction must move the tree summary in its rows' own
   transaction (op-log must-knows).
 - **Test plan**: a race-born folder (created after the pre-flight) stops before the merge; a cross-FS Skip stays
-  rollbackable; without the flag, behavior is today's.
+  rollbackable; without the flag, behavior is today's. The retraction gets a fault seed in the `write_sequences` fuzz
+  target (`docs/testing.md`, "an ordering of write operations nobody wrote"): a fault between the staged row and its
+  retraction leaves a journal that never claims rollbackable wrongly.
 - **DONE**: engine tests green; `plan_reversibility` stops answering `Not` for those collision shapes.
 
 ### M10b: rollback
@@ -491,8 +525,9 @@ branches one at a time, each rebased on the last.
 
 - **Scope**: the done-when as an E2E (`apps/desktop/test/e2e-playwright/CLAUDE.md` first): window open, nothing
   selected, copy, move, trash, rename, compress, and extract by path across a local disk and the Docker SMB fixture,
-  watch a long transfer by id, roll one back, in direct mode. Then the conformance review against the invariants and the
-  docs audit (`docs/guides/multi-agent-refactors.md` § The loop, step 5). Tick #1213 and update its status.
+  watch a long transfer by id, cancel one mid-transfer, roll one back, in direct mode. Then the conformance review
+  against the invariants and the docs audit (`docs/guides/multi-agent-refactors.md` § The loop, step 5). Tick #1213 and
+  update its status.
 - **DONE**: E2E green on Linux and macOS, nothing open, durable decisions in the crate's `DETAILS.md`.
 
 ## Invariants (the close-out review checks each)
@@ -502,7 +537,8 @@ branches one at a time, each rebased on the last.
 3. No pane-driven tool changed; every moved tool's goldens match their pre-move commit.
 4. Every write starts with the caller's initiator; a person-agreed write starts from `agreed`.
 5. Every path field is in `agent_path::fields`; `PATH_SHAPED` knows every path-shaped name in use.
-6. No transfer reads a protected source; a protected entry inside one is left out and counted.
+6. No write takes a protected source (credentials or Cmdr's data) or lands under one; a protected entry inside a copied
+   or compressed folder is left out and counted; a destination is held to its physical identity from plan to start.
 7. No agent-started op parks on a person; none takes an Overwrite policy, `Stop`, or `force`.
 8. No permanent delete is reachable; trash refuses where `has_trash()` is false.
 9. Every result's `reversibility` / `rollbackable` comes from `plan_reversibility` or the journal, ❌ never a guess; an
