@@ -648,6 +648,10 @@
     ],
     "ru": [
       {
+        "source": "Background",
+        "reason": "Two senses: the transfer buttons (`fileOperations.backgroundStart.background`, `fileOperations.transferProgress.background`) are a verb, sending the operation out of sight (В фоне, per the background ruling); `settings.section.background` names a Settings section about running with the window closed, which needs a noun phrase (Фоновый режим), since the bare noun Фон reads as a picture or color."
+      },
+      {
         "source": "System",
         "reason": "`settings.theme.mode.opt.system` is the theme that follows the system (Системная, agreeing with тема); the notification options `settings.behavior.fileSystemWatching.*Notifications.opt.macos` (Linux branch) name where the notice shows, next to their siblings `В приложении` and `Оба варианта` (В системе). `fileOperations.attributes.system` is the Windows System file attribute checkbox, an adjective agreeing with атрибут (Системный, as Double Commander's attribute dialog writes it)."
       },
