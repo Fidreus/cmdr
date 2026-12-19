@@ -64,6 +64,7 @@ export const silentCommands = [
   'recordSettingsDefaults',
   'updateFileWatcherDebounce',
   'trackEvent',
+  'recordCommandUse',
   'updateServiceResolveTimeout',
   'setErrorReportsEnabled',
   'setSecurityLogEnabled',
