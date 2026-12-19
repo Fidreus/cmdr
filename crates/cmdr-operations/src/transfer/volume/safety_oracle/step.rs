@@ -560,7 +560,7 @@ fn assert_rollback_left_nothing_new(
     ctx: &Ctx<'_>,
 ) -> usize {
     let volume = &transfer.dest_volume;
-    let kept = |path: &str| name_class(path) == NameClass::Scratch || accounts.paths.contains(path);
+    let kept = |path: &str| name_class(path) == NameClass::Scratch || accounts.names(path);
     let created: Vec<(&str, &Node)> = after
         .entries(volume)
         .filter(|(path, _)| before.get(volume, path).is_none() && !kept(path))
@@ -647,9 +647,9 @@ fn assert_no_user_bytes_lost(
         if at_user_name {
             continue;
         }
-        // An entry of an archive the outcome names (an original kept at its
-        // aside) is accounted with it.
-        if now.iter().any(|(_, path)| accounts.paths.contains(outer_file(path))) {
+        // A file inside a folder or archive the outcome names (an original
+        // kept at its aside) is accounted with it.
+        if now.iter().any(|(_, path)| accounts.names(path)) {
             accounted.push(bytes.to_vec());
             continue;
         }
@@ -694,7 +694,7 @@ fn assert_temps_reported(
         if name_class(path) == NameClass::Scratch
             && outer_file(path) == path
             && before.get(volume, path).is_none()
-            && !accounts.paths.contains(path)
+            && !accounts.names(path)
             && !carried.contains(&(volume.to_owned(), bytes))
             && !leniency.keeps_scratch(volume, path)
         {

@@ -7,7 +7,9 @@
 //! move out that left its original at an aside, the move in whose dest-only
 //! entries rode that aside, the cross-type Overwrite whose folder aside the
 //! share couldn't classify, the move out whose skipped entries rode an
-//! archive's aside, and the entry headed onto its own archive, now refused),
+//! archive's aside, the entry headed onto its own archive, now refused, and
+//! the folder an Overwrite from a zip kept at its aside, whose files clauses
+//! 1 and 8 read as unreported),
 //! as `judge_tests.rs` pins them, and the Change attributes programs, whose
 //! bodies live in `seeds_attributes.rs`.
 
@@ -630,6 +632,16 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::StagedWrite, Route::CrossVolumeSweep],
+        refused_at: None,
+    },
+    Seed {
+        name: "an overwrite of a folder from a zip whose session blips names the folder at its aside",
+        program: || {
+            Program::decode(&[
+                0x01, 0x41, 0x00, 0x00, 0x00, 0x03, 0x00, 0x1d, 0x84, 0x50, 0x00, 0x01, 0x06, 0x1f,
+            ])
+        },
+        routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
         refused_at: None,
     },
     Seed {

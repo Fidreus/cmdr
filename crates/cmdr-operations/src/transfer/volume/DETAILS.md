@@ -264,7 +264,10 @@ when the operation ends (`displaced_destination.rs`), which is the consent the r
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
 `SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clauses 2 and 5 read), and by
 group (`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on
-its volume).
+its volume). A path accounts for everything at or under it (`Accounts::names`): a folder kept at its aside holds the
+original's files, and an archive's entries ride its file. Regression anchor: the nightly `write_sequences` finding of
+run 50467807171, an Overwrite of a folder from a zip whose session blipped, where an exact-path match read the files
+inside the named folder aside as an unreported temp.
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `messages.rs`, reached as `step::messages`, each a mutant record's `expect`):

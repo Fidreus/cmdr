@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::super::snapshot::is_at_or_under;
 use super::Outcome;
 use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError};
 
@@ -12,7 +13,7 @@ use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError};
 // DEFAULT-OK: an outcome that reports nothing accounts for nothing.
 #[derive(Default)]
 pub(super) struct Accounts {
-    pub(super) paths: BTreeSet<String>,
+    paths: BTreeSet<String>,
     /// Per original path: the asides the outcome names it kept at (a
     /// `RecoveredOriginal`), so clauses 2 and 5 find an archive's entries there.
     kept_aside: BTreeMap<String, BTreeSet<String>>,
@@ -42,6 +43,13 @@ impl Accounts {
             .entry(original.path.clone())
             .or_default()
             .insert(original.kept_at.clone());
+    }
+
+    /// Whether the outcome names `path`: it sits at or under a path the
+    /// outcome reports (a folder kept at its aside holds the original's files,
+    /// and an archive's entries ride its file).
+    pub(super) fn names(&self, path: &str) -> bool {
+        self.paths.iter().any(|reported| is_at_or_under(path, reported))
     }
 
     /// Where the outcome says the original at `path` is kept, if it names any.
