@@ -92,9 +92,9 @@ pub(crate) fn delegate(args: &[OsString]) -> ExitCode {
 }
 
 pub(crate) fn os_data_dir() -> Option<PathBuf> {
-    // allowed-native-text: `HOME` is a native path the OS hands over
     let home = std::env::var_os("HOME")
         .filter(|home| !home.is_empty())
+        // allowed-native-text: `HOME` is a native path the OS hands over
         .map(PathBuf::from)?;
     Some(home.join("Library/Application Support"))
 }

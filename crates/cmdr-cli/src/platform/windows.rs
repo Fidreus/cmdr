@@ -186,8 +186,8 @@ pub(crate) fn delegate(_args: &[OsString]) -> ExitCode {
 
 /// `%APPDATA%` (Roaming), as `dirs::data_dir()` reads it.
 pub(crate) fn os_data_dir() -> Option<PathBuf> {
-    // allowed-native-text: APPDATA is a native path the OS hands over
     std::env::var_os("APPDATA")
         .filter(|value| !value.is_empty())
+        // allowed-native-text: APPDATA is a native path the OS hands over
         .map(PathBuf::from)
 }
