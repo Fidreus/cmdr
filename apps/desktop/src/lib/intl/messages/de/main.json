@@ -283,19 +283,19 @@
   "@main.cliCommand.adminPromptUninstall": {
     "sourceHash": "df420ea"
   },
-  "main.backgroundClose.title": "{platform, select, macos {Cmdr keeps running in the menu bar} windows {Cmdr keeps running in the notification area} other {Cmdr keeps running in the system tray}}",
+  "main.backgroundClose.title": "{platform, select, macos {Cmdr läuft in der Menüleiste weiter} windows {Cmdr läuft im Infobereich weiter} other {Cmdr läuft im Systemabschnitt der Kontrollleiste weiter}}",
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Your transfers and indexing keep going. To open Cmdr again, click its icon in the menu bar. To stop it, choose Quit there or press ⌘Q.} windows {Your transfers and indexing keep going. To open Cmdr again, click its icon in the notification area. To stop it, choose Exit there or press Ctrl+Q.} other {Your transfers and indexing keep going. To open Cmdr again, click its icon in the system tray. To stop it, choose Quit there or press Ctrl+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.} other {Deine Übertragungen und die Indizierung laufen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.}}",
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
-  "main.backgroundClose.gotIt": "Got it",
+  "main.backgroundClose.gotIt": "Alles klar",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"
   },
-  "main.backgroundClose.quit": "{platform, select, windows {Exit Cmdr} other {Quit Cmdr}}",
+  "main.backgroundClose.quit": "{platform, select, windows {Cmdr beenden} other {Cmdr beenden}}",
   "@main.backgroundClose.quit": {
     "sourceHash": "af7cf85"
   }
