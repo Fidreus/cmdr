@@ -176,6 +176,11 @@ fn call_agreed_to(facts: Option<AskFacts>) -> CallCtx {
     })
 }
 
+/// What each caution is, without the item it names.
+fn whys(cautions: &[super::ask::PathWriteCautionNote]) -> Vec<PathWriteCaution> {
+    cautions.iter().map(|note| note.why).collect()
+}
+
 fn is_refusal(error: &super::ToolError, token: &str) -> bool {
     error.data.as_ref().and_then(|data| data["refusal"].as_str()) == Some(token)
 }
@@ -466,7 +471,10 @@ async fn moving_the_parent_of_private_data_is_a_question_with_words_and_a_refusa
         panic!("a path write")
     };
     // (A folder named `Containers` also lands above podman's `containers/auth.json`: a true second note.)
-    assert!(cautions.contains(&PathWriteCaution::HoldsPrivateData), "{cautions:?}");
+    assert!(
+        whys(cautions).contains(&PathWriteCaution::HoldsPrivateData),
+        "{cautions:?}"
+    );
 
     // Nobody asked (direct mode): refused, and nothing moved.
     let failure = start_transfer(&rig.host, &call_agreed_to(None), TransferKind::Move, &params)
@@ -485,7 +493,7 @@ async fn moving_the_parent_of_private_data_is_a_question_with_words_and_a_refusa
         .expect("a yes")
         .expect("it asked");
     assert!(
-        matches!(&copy, AskFacts::PathWrite { cautions, .. } if !cautions.contains(&PathWriteCaution::HoldsPrivateData))
+        matches!(&copy, AskFacts::PathWrite { cautions, .. } if !whys(cautions).contains(&PathWriteCaution::HoldsPrivateData))
     );
 }
 
@@ -505,7 +513,7 @@ async fn a_move_on_one_disk_of_a_folder_holding_a_secret_asks_and_moves_whole_on
         .expect("a yes")
         .expect("it asked");
     assert!(
-        matches!(&facts, AskFacts::PathWrite { cautions, .. } if cautions.contains(&PathWriteCaution::HoldsPrivateData)),
+        matches!(&facts, AskFacts::PathWrite { cautions, .. } if whys(cautions).contains(&PathWriteCaution::HoldsPrivateData)),
         "{facts:?}"
     );
     let unasked = start_transfer(&rig.host, &call_agreed_to(None), TransferKind::Move, &params)
@@ -519,6 +527,44 @@ async fn a_move_on_one_disk_of_a_folder_holding_a_secret_asks_and_moves_whole_on
         .expect("a yes covers it");
     rig.settled().await;
     assert!(rig.root.join("out/proj/deploy/.env").exists(), "moved whole, as agreed");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_question_names_the_item_a_caution_is_about_and_lists_it_first() {
+    // Four sources, the cautioned one last: it must not hide in "and 1 more".
+    let rig = rig("names-cautioned");
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        rig.make(&format!("docs/{name}"), "plain");
+    }
+    rig.make("Users/someone/Library/Containers/com.example.mail/Data/inbox", "mail");
+    rig.dir("out");
+    let params = rig.params(
+        &[
+            "docs/a.txt",
+            "docs/b.txt",
+            "docs/c.txt",
+            "Users/someone/Library/Containers",
+        ],
+        "out",
+    );
+    let app = app_with_window();
+    person_saying_yes_after(&app, || {});
+
+    let facts = asked(&app, &rig, TransferKind::Move, &params)
+        .await
+        .expect("a yes")
+        .expect("it asked");
+    let AskFacts::PathWrite { items, cautions, .. } = &facts else {
+        panic!("a path write")
+    };
+    assert_eq!(items[0].name, "Containers", "{items:?}");
+    let containers = rig.path("Users/someone/Library/Containers");
+    assert!(
+        cautions
+            .iter()
+            .any(|note| note.why == PathWriteCaution::HoldsPrivateData && note.path == containers),
+        "{cautions:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -543,7 +589,8 @@ async fn a_folder_that_merges_into_autostart_ground_asks_at_any_depth_and_lands_
     rig.make("dl/Library/LaunchAgents/com.example.plist", "runs later");
     rig.make("dl/.git/hooks/pre-commit", "runs on commit");
     rig.dir("Users/someone/Library");
-    rig.dir("repo");
+    // A repo that's there: a landing nothing is at merges into nothing, so it's no question.
+    rig.dir("repo/.git");
     let app = app_with_window();
     person_saying_yes_after(&app, || {});
 
@@ -554,13 +601,13 @@ async fn a_folder_that_merges_into_autostart_ground_asks_at_any_depth_and_lands_
         .expect("a yes")
         .expect("it asked");
     assert!(
-        matches!(&facts, AskFacts::PathWrite { cautions, .. } if cautions == &[PathWriteCaution::LandsInPrivateData])
+        matches!(&facts, AskFacts::PathWrite { cautions, .. } if whys(cautions) == [PathWriteCaution::LandsInPrivateData])
     );
     let unasked = start_transfer(&rig.host, &call_agreed_to(None), TransferKind::Copy, &nested)
         .await
         .expect_err("nobody was asked");
     assert_eq!(unasked.data.expect("data")["refusal"], "needsPerson");
-    assert!(!rig.root.join("repo/.git").exists(), "nothing landed unasked");
+    assert!(!rig.root.join("repo/.git/hooks").exists(), "nothing landed unasked");
 
     start_transfer(&rig.host, &call_agreed_to(Some(facts)), TransferKind::Copy, &nested)
         .await

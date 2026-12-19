@@ -40,6 +40,14 @@ export interface TrapFocusOptions {
    * does. For a passive popover that follows a field outside it (`Popover`'s `passive`). Default true.
    */
   enabled?: boolean
+  /**
+   * `true`: a first Tab from outside the controls (the parked scrim) lands on the first control in
+   * DOM order, not reading order. Rows are written in macOS order, so where the platform shows the
+   * affirmative button first (Windows, KDE) the DOM's first footer button is still the dismissing
+   * one: a guarded dialog (`ModalDialog`, an agent's question) never hands a Tab-then-Return its
+   * yes. Default false.
+   */
+  entersInDomOrder?: boolean
 }
 
 /**
@@ -89,13 +97,16 @@ export const REVERSED_FOCUS_ORDER_ATTRIBUTE = 'data-focus-order'
 const REVERSED_ROW_SELECTOR = `[${REVERSED_FOCUS_ORDER_ATTRIBUTE}="reverse"]`
 
 function getTabbables(node: HTMLElement): HTMLElement[] {
+  return inReadingOrder(tabbablesInDomOrder(node), node)
+}
+
+function tabbablesInDomOrder(node: HTMLElement): HTMLElement[] {
   // `[hidden]` is checked on ancestors too: a closed Ark dropdown hides the wrapper,
   // not always the tabbable inside it. A `.focus()` on any of them is a silent no-op in
   // a real browser, which would strand the wrap on an element the user can't see.
-  const inDomOrder = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+  return Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     (el) => el.closest('[hidden]') === null,
   )
-  return inReadingOrder(inDomOrder, node)
 }
 
 /**
@@ -198,7 +209,7 @@ function handleKeyDown(e: KeyboardEvent): void {
       return
     }
     // `inside` narrows `target` to a non-null HTMLElement (aliased-condition narrowing).
-    wrapTab(e, top.node, target)
+    wrapTab(e, top.node, target, top.options.entersInDomOrder === true)
     return
   }
 
@@ -227,7 +238,7 @@ function isTabStop(el: HTMLElement): boolean {
 }
 
 /** Wraps Tab at the boundaries of the container's tabbable cycle. */
-function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement): void {
+function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement, entersInDomOrder: boolean): void {
   const tabbables = getTabbables(node)
   if (tabbables.length === 0) {
     e.preventDefault()
@@ -242,6 +253,11 @@ function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement): void
     const stops = tabbables.filter((el) => el === target || isTabStop(el))
     if (stops.length === 0) return
     const at = stops.indexOf(target)
+    const firstInDom = tabbablesInDomOrder(node).find(isTabStop)
+    if (at === -1 && goingForward && entersInDomOrder && firstInDom) {
+      firstInDom.focus()
+      return
+    }
     const next = goingForward
       ? at === -1 || at === stops.length - 1
         ? 0

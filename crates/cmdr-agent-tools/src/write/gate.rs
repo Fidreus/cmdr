@@ -55,6 +55,20 @@ pub(super) async fn check_sources(gate: &dyn ContentGate, sources: &[Location]) 
     Ok(())
 }
 
+/// The gate for sources that LEAVE their place (a move, a trash, a rename): every source passes
+/// [`check_sources`], and what protected ground rides along under each is a caution
+/// ([`cautions_under`] on the source side), with Cmdr's own data refused outright. ❌ Never
+/// `check_sources` alone for these: `~/Library/Application Support` passes the name rules, and
+/// trashing it takes Cmdr's journal and every browser profile with it. A copy and a compress read
+/// their sources in place, so the engine's leave-out (judged where each entry sits) covers them.
+pub(super) async fn check_leaving_sources(
+    gate: &dyn ContentGate,
+    sources: &[Location],
+) -> Result<Vec<Caution>, TransferRefusal> {
+    check_sources(gate, sources).await?;
+    cautions_under(gate, Side::Source, sources.iter().map(|place| place.path.as_str())).await
+}
+
 /// A new path (a rename's new name, an archive file a compress writes) passes the host's rules
 /// for a place that takes a new entry.
 pub(super) async fn check_new_path(gate: &dyn ContentGate, path: &str) -> Result<(), TransferRefusal> {
@@ -102,8 +116,14 @@ pub(super) async fn cautions_under(
             (Some(WriteTargetRefusal::CmdrData), Side::Source) => {
                 return Err(TransferRefusal::HoldsCmdrData { path: path.to_string() });
             }
-            (Some(kind), Side::Source) => Caution::HoldsProtected { kind },
-            (Some(kind), Side::Destination) => Caution::LandsInProtected { kind },
+            (Some(kind), Side::Source) => Caution::HoldsProtected {
+                kind,
+                path: path.to_string(),
+            },
+            (Some(kind), Side::Destination) => Caution::LandsInProtected {
+                kind,
+                path: path.to_string(),
+            },
         };
         if !cautions.contains(&caution) {
             cautions.push(caution);

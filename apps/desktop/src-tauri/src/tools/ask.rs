@@ -105,8 +105,9 @@ pub enum AskFacts {
         destination_volume: Option<String>,
         /// What a file whose name is already taken there gets (folders of the same name merge).
         on_clash: PathWriteClash,
-        /// What the person must know before agreeing: ground that rides along or is merged into.
-        cautions: Vec<PathWriteCaution>,
+        /// What the person must know before agreeing: ground that rides along or is merged into,
+        /// each with the item it's about.
+        cautions: Vec<PathWriteCautionNote>,
         /// Whether undo can reverse all of it, as the engine says before it starts.
         undo: PathWriteUndo,
         /// What the person agrees to: the call RUNS from this (`CallCtx::agreed`), and its
@@ -151,6 +152,16 @@ pub enum PathWriteCaution {
     LandsInPrivateData,
     /// A folder lands where it merges into a place programs start from by themselves.
     LandsInAutostart,
+}
+
+/// One caution, and the item it's about, so the question can say WHICH.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PathWriteCautionNote {
+    pub why: PathWriteCaution,
+    /// The item, as a person reads the path: the source holding the ground, the protected entry
+    /// a move would carry, or the place a folder lands in.
+    pub path: String,
 }
 
 /// What a file whose name is already taken at the destination gets. Folders of the same name

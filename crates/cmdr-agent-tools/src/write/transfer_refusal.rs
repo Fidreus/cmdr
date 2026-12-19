@@ -114,9 +114,11 @@ impl WireRefusal for TransferRefusal {
                 cautions: vec![
                     Caution::HoldsProtected {
                         kind: WriteTargetRefusal::BrowserData,
+                        path: String::new(),
                     },
                     Caution::LandsInProtected {
                         kind: WriteTargetRefusal::Autostart,
+                        path: String::new(),
                     },
                 ],
             },

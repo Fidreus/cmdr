@@ -600,7 +600,13 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
   A landing caution the person agreed to (`Library` into `~`) lets them land (`StartAnswers::lands_protected`). (4) The
   TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening by path, a server's
   `Named` identity) are one line each in the threat model. (5) The question lists the first three items with their
-  folders and the count of the rest, says folders merge, and shows where the destination really is.
+  folders and the count of the rest, cautioned items first, each caution naming its item (`Caution`'s `path`); says
+  folders merge; shows where the destination really is; and, with a caution showing, says undo can't take back what a
+  synced or shared folder already sent. A landing caution needs a landing that's there (a fresh one merges into
+  nothing). The first Tab lands on Decline on every desktop (`trapFocus`'s `entersInDomOrder`); the buttons look as
+  David approved. (6) **Known strictness**: an agent's move skips a folder meeting a folder (M10a), but the rename walk
+  judges that folder's entries at their landing first, so it can refuse a move whose merging folder would have been
+  skipped. Accepted for now.
 - The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
 
 ### M8b2: `copy_items`
@@ -628,8 +634,10 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 
 - **Scope**: both over M8b1's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
 - **Files**: crate `src/write/{move_items,trash}.rs`, hotspots.
-- **Landmines**: a trash or move source passes `write_source`, so Cmdr's own data (the journal) can't be trashed or
-  moved by an agent, which would destroy rollback history.
+- **Landmines**: a trash or move source goes through `gate::check_leaving_sources` (❌ never `check_sources` alone):
+  `write_source` plus the ground under it, so Cmdr's own data (the journal) can't be trashed or moved by an agent, which
+  would destroy rollback history, and an ancestor of a profile is a caution. A trash is a source leaving its place
+  whole, like a rename: it walks with `Operations::protected_a_move_carries`'s rule or asks.
 - **Test plan**: same-volume, cross-FS, cross-volume moves with each policy; trash on local, refusal on a remote fake;
   rollback of each; `ContentGate` refuses moving or trashing `~/.aws` and Cmdr's data dir; cancel mid-move; a cross-FS
   move failing partway keeps its source; a race-born folder stops before the merge (M10a's rule, end to end).
@@ -641,9 +649,11 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
   `rename_managed_as`, several through `start_renames`, ❌ never `force`. `compress_items`: `paths`, `destination`,
   optional `format`; an existing archive refuses `destinationExists` (the note couldn't confirm what `Skip` does there).
 - **Files**: crate `src/write/{rename,compress}.rs`, hotspots, `agent_path::fields` (`/renames/*/path`).
-- **Landmines**: every rename source passes `write_source` AND its new path passes `write_target` (renaming `~/.aws` to
-  `~/aws` would put credentials where `inspect_file` reads them). Every compress source passes `write_source`, and each
-  entry passes M8a's leave-out hook, so an archive never re-labels protected contents.
+- **Landmines**: every rename source passes `gate::check_leaving_sources` (`write_source` plus the ground under it) AND
+  its new path passes `write_target` (renaming `~/.aws` to `~/aws` would put credentials where `inspect_file` reads
+  them). A compress reads its sources in place, so the leave-out (judged where each entry sits) covers it. Every
+  compress source passes `write_source`, and each entry passes M8a's leave-out hook, so an archive never re-labels
+  protected contents.
 - **Test plan**: single and batch rename, a swap, a taken name refused; `.aws` renamed out and a file renamed into
   `.ssh` both refused; compress to zip and 7z; compressing a folder holding `.ssh` and `.env` yields an archive without
   them, counted; cancel mid-compress; rollback of each.

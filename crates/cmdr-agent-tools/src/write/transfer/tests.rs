@@ -712,8 +712,10 @@ async fn a_move_of_the_parent_of_protected_ground_needs_a_yes_and_a_copy_does_no
     assert_eq!(
         moving.cautions,
         [Caution::HoldsProtected {
-            kind: WriteTargetRefusal::BrowserData
-        }]
+            kind: WriteTargetRefusal::BrowserData,
+            path: rig.path("u/Library/Application Support"),
+        }],
+        "the caution names the item it's about"
     );
 
     // Nobody asked: refused, nothing moved.
@@ -757,13 +759,19 @@ async fn a_folder_that_merges_into_autostart_ground_needs_a_yes_at_every_depth()
     let rig = rig();
     rig.make("dl/Library/LaunchAgents/com.example.plist", "runs later");
     rig.make("dl/.git/hooks/pre-commit", "runs on commit");
+    rig.dir("fresh");
+    let params = rig.params(&["dl/Library"], "fresh");
+    // A landing nothing is at merges into nothing: no question (the engine still judges each
+    // entry where it lands, and the start's recompute catches one that appears later).
+    assert!(planned(&rig, TransferKind::Copy, &params).await.cautions.is_empty());
     rig.dir("home/Library");
     let params = rig.params(&["dl/Library"], "home");
     let intent = planned(&rig, TransferKind::Copy, &params).await;
     assert_eq!(
         intent.cautions,
         [Caution::LandsInProtected {
-            kind: WriteTargetRefusal::Autostart
+            kind: WriteTargetRefusal::Autostart,
+            path: rig.path("home/Library"),
         }]
     );
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Copy, &params).await);
@@ -771,7 +779,7 @@ async fn a_folder_that_merges_into_autostart_ground_needs_a_yes_at_every_depth()
     assert!(!rig.root.join("home/Library/LaunchAgents").exists(), "nothing landed");
 
     // The same through a `.git` folder into a repo.
-    rig.dir("repo");
+    rig.dir("repo/.git");
     let git = rig.params(&["dl/.git"], "repo");
     assert_eq!(planned(&rig, TransferKind::Copy, &git).await.cautions.len(), 1);
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Copy, &git).await);
@@ -822,7 +830,8 @@ async fn a_move_that_renames_a_folder_holding_a_secret_needs_a_yes_and_a_copy_do
     assert_eq!(
         moving.cautions,
         [Caution::HoldsProtected {
-            kind: WriteTargetRefusal::Credentials
+            kind: WriteTargetRefusal::Credentials,
+            path: rig.path("proj/deploy/.env"),
         }]
     );
     assert_eq!(moving.carried, [CarriedProtected::Holds(rig.path("proj/deploy/.env"))]);
@@ -899,11 +908,39 @@ async fn a_folder_merging_into_a_repo_never_lands_its_hooks() {
     assert_eq!(
         moving.cautions,
         [Caution::LandsInProtected {
-            kind: WriteTargetRefusal::Autostart
+            kind: WriteTargetRefusal::Autostart,
+            path: rig.path("code/app/.git/hooks"),
         }]
     );
     let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Move, &params).await);
     assert_eq!(token, "needsPerson");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_that_leaves_its_place_is_judged_for_the_ground_under_it_too() {
+    // What M9's trash and rename call: the name rules alone pass both of these.
+    let rig = rig();
+    rig.make("u/holdscmdr/app/journal.db", "history");
+    rig.make("u/Library/Application Support/Chrome/Cookies", "private");
+    let place = |rel: &str| Location {
+        volume_id: "root".into(),
+        path: rig.path(rel),
+    };
+    assert!(check_sources(&*rig.gate, &[place("u/holdscmdr")]).await.is_ok());
+    assert!(matches!(
+        check_leaving_sources(&*rig.gate, &[place("u/holdscmdr")]).await,
+        Err(TransferRefusal::HoldsCmdrData { .. })
+    ));
+    let cautions = check_leaving_sources(&*rig.gate, &[place("u/Library/Application Support")])
+        .await
+        .expect("a caution, not a refusal");
+    assert_eq!(
+        cautions,
+        [Caution::HoldsProtected {
+            kind: WriteTargetRefusal::BrowserData,
+            path: rig.path("u/Library/Application Support"),
+        }]
+    );
 }
 
 // ============================================================================
@@ -965,6 +1002,7 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
     let mut landing = intent(Reversibility::FullyRollbackable, Vec::new());
     landing.cautions = vec![Caution::LandsInProtected {
         kind: WriteTargetRefusal::Autostart,
+        path: "/home/test_user_1/Library".into(),
     }];
     assert!(answers_for(ClashAnswer::Skip, &landing, true).lands_protected);
     assert!(!answers_for(ClashAnswer::Skip, &landing, true).carries_protected);

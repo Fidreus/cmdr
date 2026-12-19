@@ -437,8 +437,11 @@ const AUTOSTART: &[Rule<()>] = &[
         ],
         (),
     ),
-    // A repository's hooks run on the person's own git commands.
+    // A repository's hooks run on the person's own git commands, and so do Husky's, which
+    // `husky` points `core.hooksPath` at. (Direnv's `.envrc` isn't here: direnv runs one only
+    // after a person's `direnv allow` of that exact content, so a changed one waits.)
     rule(&[Anywhere], &[".git", "hooks"], ()),
+    rule(&[Anywhere], &[".husky"], ()),
 ];
 
 /// Whether a path of these folded components is an autostart place ([`AUTOSTART`]).

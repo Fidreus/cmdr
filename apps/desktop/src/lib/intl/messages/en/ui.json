@@ -547,6 +547,10 @@
   "@ui.toolAsk.pathWrite.undoYes": {
     "description": "A smaller line in a file-operation question: Cmdr can reverse everything the operation does. Undo is Cmdr’s feature of putting files back the way they were."
   },
+  "ui.toolAsk.pathWrite.undoYesButSent": "You can undo this afterward, but not what a synced or shared folder already sent somewhere else.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "description": "A smaller line in a file-operation question that also warns about private data or a place programs start from: Cmdr can put the files back afterward (undo), but if the destination is a synced or shared folder (Dropbox, iCloud, a network share), whatever it already uploaded or shared can't be taken back."
+  },
   "ui.toolAsk.pathWrite.undoNo": "Part of this can’t be undone.",
   "@ui.toolAsk.pathWrite.undoNo": {
     "description": "A smaller line in a file-operation question: at least one thing the operation does can’t be reversed by Cmdr’s undo, so the person should think twice."
@@ -581,20 +585,40 @@
       "path": "the folder the destination really is, as a path"
     }
   },
-  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "One of these holds private data, like a browser’s saved logins, mail, or keys. Moving it takes all of that along.",
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} holds private data, like a browser’s saved logins, mail, or keys. Moving it takes all of that along.",
   "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
-    "description": "A warning line in a file-operation question: one of the items contains folders with private data inside (browser profiles, saved logins, mail, keys). Moving, trashing, or renaming it moves all of that too, and the private data then loses the protection its location gave it."
+    "description": "A warning line in a file-operation question an AI agent asked: the item at {path} holds private data (browser profiles, saved logins, mail, keys), or is that data itself. Moving, trashing, or renaming it moves all of that too, and the private data then loses the protection its location gave it.",
+    "placeholders": {
+      "path": {
+        "description": "The item the warning is about. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      }
+    }
   },
-  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "One of these holds a place where programs start by themselves. Moving it takes that along.",
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} holds a place where programs start by themselves. Moving it takes that along.",
   "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
-    "description": "A warning line in a file-operation question: one of the items contains a place that programs start from by themselves (launch agents, startup folders, git hooks)."
+    "description": "A warning line in a file-operation question an AI agent asked: the item at {path} holds a place that programs start from by themselves (launch agents, startup folders, git hooks).",
+    "placeholders": {
+      "path": {
+        "description": "The item the warning is about. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      }
+    }
   },
-  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "These land where they merge into folders with private data, like a browser’s saved logins, mail, or keys.",
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Something would land in {path}, among private data like a browser’s saved logins, mail, or keys.",
   "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
-    "description": "A warning line in a file-operation question: a folder being copied or moved would merge into an existing folder that holds private data (browser profiles, saved logins, mail, keys)."
+    "description": "A warning line in a file-operation question an AI agent asked: copying or moving would put something into {path}, a place that holds private data (browser profiles, saved logins, mail, keys).",
+    "placeholders": {
+      "path": {
+        "description": "Where something would land. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      }
+    }
   },
-  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "These land where they merge into a place that programs start from by themselves. Something here could run the next time you sign in.",
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Something would land in {path}, where programs start by themselves, so it could run later.",
   "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
-    "description": "A warning line in a file-operation question: a folder being copied or moved would merge into a place that programs start from by themselves (launch agents, startup folders, git hooks), so something in it could run later."
+    "description": "A warning line in a file-operation question an AI agent asked: copying or moving would put something into {path}, a place programs start from by themselves (launch agents, startup folders, git hooks), so it could run later without anyone opening it.",
+    "placeholders": {
+      "path": {
+        "description": "Where something would land. A path, inserted verbatim in this OS's spelling. Do not translate or reformat it."
+      }
+    }
   }
 }

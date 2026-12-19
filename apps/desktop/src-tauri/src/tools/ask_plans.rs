@@ -16,8 +16,8 @@ use super::ToolCtx;
 use super::actions::async_tools::managed_write_refusal;
 use super::actions::{ROUND_TRIP_TIMEOUT_SECS, ToolError, mcp_round_trip_parsed};
 use super::ask::{
-    AskFacts, AskPlan, IndexingAction, PathWriteAction, PathWriteCaution, PathWriteClash, PathWriteItem, PathWriteUndo,
-    SettingValueFact, SettingValueName, fact_text,
+    AskFacts, AskPlan, IndexingAction, PathWriteAction, PathWriteCaution, PathWriteCautionNote, PathWriteClash,
+    PathWriteItem, PathWriteUndo, SettingValueFact, SettingValueName, fact_text,
 };
 use super::refusal_tokens;
 use crate::file_system::text_editor::SYSTEM_DEFAULT_CHOICE;
@@ -406,14 +406,34 @@ fn folder_of(path: &str) -> &str {
     }
 }
 
-fn caution_of(caution: &Caution) -> PathWriteCaution {
+fn caution_of(caution: &Caution) -> PathWriteCautionNote {
     use cmdr_agent_tools::WriteTargetRefusal::Autostart;
-    match caution {
-        Caution::HoldsProtected { kind: Autostart } => PathWriteCaution::HoldsAutostart,
-        Caution::HoldsProtected { .. } => PathWriteCaution::HoldsPrivateData,
-        Caution::LandsInProtected { kind: Autostart } => PathWriteCaution::LandsInAutostart,
-        Caution::LandsInProtected { .. } => PathWriteCaution::LandsInPrivateData,
+    let (why, path) = match caution {
+        Caution::HoldsProtected { kind: Autostart, path } => (PathWriteCaution::HoldsAutostart, path),
+        Caution::HoldsProtected { path, .. } => (PathWriteCaution::HoldsPrivateData, path),
+        Caution::LandsInProtected { kind: Autostart, path } => (PathWriteCaution::LandsInAutostart, path),
+        Caution::LandsInProtected { path, .. } => (PathWriteCaution::LandsInPrivateData, path),
+    };
+    PathWriteCautionNote {
+        why,
+        path: fact_text(path),
     }
+}
+
+/// Whether a caution is about `source`: the caution's place is the source, sits under it, or is
+/// where it lands (`landing`), or sits under that. Case as given: both sides come from one plan.
+fn cautioned(intent: &WriteIntent, source: &str, landing: Option<&str>) -> bool {
+    let at_or_under = |path: &str, place: &str| {
+        let place = place.trim_end_matches(['/', '\\']);
+        path == place
+            || path
+                .strip_prefix(place)
+                .is_some_and(|rest| rest.starts_with(['/', '\\']))
+    };
+    intent.cautions.iter().any(|caution| {
+        let (Caution::HoldsProtected { path, .. } | Caution::LandsInProtected { path, .. }) = caution;
+        at_or_under(path, source) || landing.is_some_and(|landing| at_or_under(path, landing))
+    })
 }
 
 /// A path write's question from the intent the crate planned, or `None` for a kind that never asks
@@ -446,15 +466,27 @@ pub(super) fn path_write_facts(intent: &WriteIntent, destination_volume: Option<
     Some(AskFacts::PathWrite {
         action,
         item_count: u32::try_from(intent.sources.len()).unwrap_or(u32::MAX),
-        items: intent
-            .sources
-            .iter()
-            .take(NAMES_SHOWN)
-            .map(|source| PathWriteItem {
-                name: fact_text(leaf_of(&source.path)),
-                folder: fact_text(folder_of(&source.path)),
-            })
-            .collect(),
+        // The items a caution is about come first, so one can't hide in "and N more".
+        items: {
+            let landing_of = |source: &str| {
+                shown_destination
+                    .as_deref()
+                    .map(|folder| format!("{}/{}", folder.trim_end_matches(['/', '\\']), leaf_of(source)))
+            };
+            let (mut first, rest): (Vec<_>, Vec<_>) = intent
+                .sources
+                .iter()
+                .partition(|source| cautioned(intent, &source.path, landing_of(&source.path).as_deref()));
+            first.extend(rest);
+            first
+        }
+        .into_iter()
+        .take(NAMES_SHOWN)
+        .map(|source| PathWriteItem {
+            name: fact_text(leaf_of(&source.path)),
+            folder: fact_text(folder_of(&source.path)),
+        })
+        .collect(),
         shown_destination: shown_destination.as_deref().map(fact_text),
         resolved_destination,
         destination_volume,

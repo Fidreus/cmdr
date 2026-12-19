@@ -383,7 +383,9 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
   `ToastActions` row follows the same rule (§ Toast system). The flip is per direct child of the row, so ❌ don't wrap
   several buttons in one element (it flips as one, and Tab with it). Win32 and Qt order the extra buttons the same way
   reversed, so no per-dialog branch is needed. Screen readers' browse mode still reads DOM order; Chromium's
-  `reading-flow` could align it later (WebView2 only, unverified).
+  `reading-flow` could align it later (WebView2 only, unverified). A guarded dialog (an agent's) passes
+  `entersInDomOrder`: its first Tab from the parked scrim lands on the first control in DOM order, the dismissing
+  button, so Tab then Return never answers yes on an affirmative-first desktop.
 - **Alignment**: trailing (right) on every desktop: the Win32 guide, Qt's `KdeLayout`, and GNOME all right-align
   (sources and read dates for this and the button order: `docs/notes/windows-port/platform-conventions.md`).
 - **Cancel keys** (`cancelKeys`): Escape on every row; on the Mac (`escapeOrCommandPeriod`) ⌘. too. `ModalDialog`

@@ -264,8 +264,9 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   question was up. The start doesn't walk a third time.
 - **Ground under a place is a caution, not a name** (`holds_under`, `gate::cautions_under`): a source that MOVES holds
   protected ground when it sits above an anchored rule; a folder LANDING (the destination plus each top-level name)
-  merges into protected or autostart ground when its path sits above one. Both become `WriteIntent::cautions`: the
-  question says so, and a start with nobody asked refuses `needsPerson`. A source holding Cmdr's own data refuses
+  merges into protected or autostart ground when its path sits above one and something is already there (a fresh landing
+  merges into nothing). Both become `WriteIntent::cautions`, each naming its place (`Caution`'s `path`): the question
+  says which item, and a start with nobody asked refuses `needsPerson`. A source holding Cmdr's own data refuses
   `holdsCmdrData` whoever agrees. The start recomputes them and refuses `needsPerson` when they differ from what was
   agreed. A copy's sources are no caution: the leave-out takes the protected entries out. The start refuses
   `needsPerson` for ground that wasn't on the question (a caution not among the agreed ones); one that went away since
@@ -291,7 +292,8 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   asked per entry (`crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start"). A person's transfer
   follows as before. What stays open (pre-4.23 Samba, a selected remote link, hard links) is in `docs/threat-model.md` §
   "8. Cloud AI providers and prompt injection".
-- **Not covered here**: trash, compress, and rename starts (M9). The gate fns they need (`check_sources`,
+- **Not covered here**: trash, compress, and rename starts (M9). The gate fns they need (`check_leaving_sources` for a
+  trash's and a rename's sources, ❌ never `check_sources` alone; `check_sources` for a compress, which reads in place;
   `check_new_path`) and their cells are built; compress takes no `ExpectedSources` in the engine today.
 
 ## The card read (`about_item`)

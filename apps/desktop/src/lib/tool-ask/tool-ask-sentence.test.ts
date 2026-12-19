@@ -140,12 +140,40 @@ describe('askSentence', () => {
       ])
     })
 
-    it('each caution is said before anything else, in its own words', () => {
-      const sentence = askSentence(pathWrite({ cautions: ['holdsPrivateData', 'landsInAutostart'] }))
-      expect(sentence.notes?.[0]).toContain('private data')
-      expect(sentence.notes?.[1]).toContain('start from by themselves')
-      expect(askSentence(pathWrite({ cautions: ['holdsAutostart'] })).notes?.[0]).toContain('start by themselves')
-      expect(askSentence(pathWrite({ cautions: ['landsInPrivateData'] })).notes?.[0]).toContain('merge into folders')
+    it('each caution names the item it is about, before anything else, in its own words', () => {
+      const sentence = askSentence(
+        pathWrite({
+          action: 'move',
+          cautions: [
+            { why: 'holdsPrivateData', path: '/Users/me/code/proj/.env' },
+            { why: 'landsInAutostart', path: '/Users/me/code/app/.git/hooks' },
+          ],
+        }),
+      )
+      expect(sentence.notes?.[0]).toBe(
+        '/Users/me/code/proj/.env holds private data, like a browser’s saved logins, mail, or keys. Moving it takes all of that along.',
+      )
+      expect(sentence.notes?.[1]).toBe(
+        'Something would land in /Users/me/code/app/.git/hooks, where programs start by themselves, so it could run later.',
+      )
+      const one = (why: 'holdsAutostart' | 'landsInPrivateData'): string | undefined =>
+        askSentence(pathWrite({ cautions: [{ why, path: '/x/Library' }] })).notes?.[0]
+      expect(one('holdsAutostart')).toBe(
+        '/x/Library holds a place where programs start by themselves. Moving it takes that along.',
+      )
+      expect(one('landsInPrivateData')).toBe(
+        'Something would land in /x/Library, among private data like a browser’s saved logins, mail, or keys.',
+      )
+    })
+
+    it('with a caution showing, the undo line says undo can’t take back what already went elsewhere', () => {
+      const notes = askSentence(
+        pathWrite({ action: 'move', cautions: [{ why: 'holdsPrivateData', path: '/Users/me/proj/.env' }] }),
+      ).notes
+      expect(notes).toContain(
+        'You can undo this afterward, but not what a synced or shared folder already sent somewhere else.',
+      )
+      expect(notes).not.toContain('You can undo all of this afterward.')
     })
 
     it('a destination that is really somewhere else says where', () => {

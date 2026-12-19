@@ -88,12 +88,22 @@ pub(crate) enum GateStop {
 /// read the prod `mcp.token`. A custom `CMDR_DATA_DIR` is [`path_gate`]'s job.
 const CMDR_COMPONENT_PREFIX: &str = "com.veszelovszki.cmdr";
 
-/// One component the way every OS's filesystem could mean it: NFC, lowercased, and in the
+/// One component the way every OS's filesystem could mean it: NFC, case-folded, and in the
 /// spellings Win32 opens as the same name. `AppData.` and `AppData ` open `AppData`, and
 /// `id_rsa::$DATA` or `id_rsa:x` reads a stream of `id_rsa`. Folding them on every OS only
 /// over-refuses, and a Windows share reached from a Mac needs it.
+///
+/// `to_lowercase` isn't case folding: the long s (`ſ`, U+017F) stays `ſ`, while Unicode case
+/// folding maps it to `s` (`CaseFolding.txt`), so a filesystem that folds case that way opens
+/// `~/.ssh` for `~/.ſsh` (unverified on APFS and NTFS; folding it here only over-refuses). It's the
+/// one character whose fold lands on an ASCII letter that lowercasing misses (the Kelvin sign
+/// already lowercases to `k`).
 fn fold(component: &str) -> String {
-    let folded = component.nfc().collect::<String>().to_lowercase();
+    let folded = component
+        .nfc()
+        .collect::<String>()
+        .to_lowercase()
+        .replace('\u{17F}', "s");
     let name = folded.split(':').next().unwrap_or_default();
     let name = name.trim_end_matches(['.', ' ']);
     match name.is_empty() {

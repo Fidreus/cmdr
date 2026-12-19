@@ -36,7 +36,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::gate::{cautions_under, check_landing, check_sources, hold_destination, identity_of};
+use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use super::tag::SourceGroup;
@@ -222,7 +222,7 @@ pub(crate) async fn plan(
         .await
         .map_err(Failure::Tool)?;
     let identity = identity_of(&**gate, &destination).await.map_err(Failure::Tool)?;
-    let mut cautions = cautions_of(&**gate, kind, &sources, &destination, &leaves).await?;
+    let mut cautions = cautions_of(engine, &**gate, kind, &sources, &destination, &leaves).await?;
     // A move that renames carries every folder whole: the engine walks it, and what it finds is
     // a question for a person, ❌ never a silent carry.
     let carried = match kind {
@@ -281,9 +281,11 @@ async fn carried_caution(
         // stays protected, as the gentlest reading of each side.
         (CarriedProtected::Holds(_), kind) => Ok(Caution::HoldsProtected {
             kind: kind.unwrap_or(WriteTargetRefusal::Credentials),
+            path: path.to_string(),
         }),
         (CarriedProtected::LandsIn(_), kind) => Ok(Caution::LandsInProtected {
             kind: kind.unwrap_or(WriteTargetRefusal::Autostart),
+            path: path.to_string(),
         }),
     }
 }
@@ -291,8 +293,11 @@ async fn carried_caution(
 /// What a person must agree to knowingly: a source that MOVES takes the protected ground under it
 /// along (its protection is where it sits), and any folder that lands where it merges into
 /// protected or autostart ground (`Library` into `~` merges into `~/Library/LaunchAgents`).
-/// A copy carries nothing along: the engine leaves protected entries out of it.
+/// A copy carries nothing along: the engine leaves protected entries out of it. A landing nothing
+/// is at yet merges into nothing, so it's no caution: the engine still judges each entry where it
+/// lands, and a start that finds one there since recomputes and refuses `needsPerson`.
 async fn cautions_of(
+    engine: &cmdr_operations::Operations,
     gate: &dyn crate::host::ContentGate,
     kind: TransferKind,
     sources: &[Location],
@@ -301,12 +306,16 @@ async fn cautions_of(
 ) -> Result<Vec<Caution>, Failure<TransferRefusal>> {
     let mut cautions = Vec::new();
     if kind == TransferKind::Move {
-        cautions = cautions_under(gate, Side::Source, sources.iter().map(|place| place.path.as_str()))
-            .await
-            .map_err(Failure::Tool)?;
+        cautions = check_leaving_sources(gate, sources).await.map_err(Failure::Tool)?;
     }
     let folder = destination.path.trim_end_matches('/');
-    let landings: Vec<String> = leaves.iter().map(|leaf| format!("{folder}/{leaf}")).collect();
+    let mut landings: Vec<String> = Vec::with_capacity(leaves.len());
+    for leaf in leaves {
+        let landing = format!("{folder}/{leaf}");
+        if landing_exists(engine, &destination.volume_id, &landing).await {
+            landings.push(landing);
+        }
+    }
     for caution in cautions_under(gate, Side::Destination, landings.iter().map(String::as_str))
         .await
         .map_err(Failure::Tool)?
@@ -316,6 +325,18 @@ async fn cautions_of(
         }
     }
     Ok(cautions)
+}
+
+/// Whether something is at `landing` (app text) on the destination's volume now. A place that
+/// can't be read counts as there: the stricter answer, since it can only add a question.
+async fn landing_exists(engine: &cmdr_operations::Operations, volume_id: &str, landing: &str) -> bool {
+    let Ok(path) = app_path::<TransferRefusal>(landing, "destination") else {
+        return true;
+    };
+    match engine.resolve_source_volume(volume_id, Some(&path)).await {
+        Some((volume, _)) => volume.exists(&path).await,
+        None => true,
+    }
 }
 
 /// Each top-level item's own name: what lands in the destination.
@@ -446,13 +467,13 @@ pub(crate) async fn start(
     // link swapped in above a profile) is a new question, and with nobody asked there is no yes.
     // What a rename would carry isn't walked again here: the engine walks after admission and
     // refuses anything the yes didn't cover (`StartAnswers::carries_protected`).
-    let cautions = cautions_of(&**gate, kind, &intent.sources, &destination, &leaves).await?;
+    let cautions = cautions_of(engine, &**gate, kind, &intent.sources, &destination, &leaves).await?;
     let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
     if new_ground || (!intent.cautions.is_empty() && call.agreed.is_none()) {
         let mut cautions = cautions;
         for caution in &intent.cautions {
             if !cautions.contains(caution) {
-                cautions.push(*caution);
+                cautions.push(caution.clone());
             }
         }
         return Err(Failure::Tool(TransferRefusal::NeedsPerson { cautions }));

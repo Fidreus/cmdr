@@ -882,3 +882,10 @@ fn a_symlink_into_a_mail_or_browser_folder_is_refused_by_the_gate() {
         assert_eq!(gate_on(link, None, &[]), Err(GateStop::Protected(*reason)), "{rest}");
     }
 }
+
+#[test]
+fn a_long_s_spells_an_s_as_a_case_insensitive_volume_opens_it() {
+    // Unicode case folding maps `ſ` (U+017F) to `s`, so a case-folding lookup opens `~/.ssh` for `~/.ſsh`.
+    assert_eq!(classify_plain("/Users/someone/.ſsh/id_rsa"), Some(Credentials));
+    assert_eq!(classify_plain("/Users/someone/.aws/credentialſ"), Some(Credentials));
+}

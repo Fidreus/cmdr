@@ -12,7 +12,7 @@ import type {
   SettingValueFact,
 } from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import { tString } from '#lib/intl/messages.svelte.js'
+import { pathParam, tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 
 export interface AskSentence {
@@ -108,13 +108,18 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
   const words = PATH_WRITE_WORDS[action]
   const count = { count: itemCount, countText: formatInteger(itemCount) }
   // Every item the facts carry, each with where it sits, then how many more there are.
-  const list = items.map((item) => tString('ui.toolAsk.pathWrite.item', { name: item.name, folder: item.folder }))
+  const list = items.map((item) =>
+    tString('ui.toolAsk.pathWrite.item', { name: item.name, folder: pathParam(item.folder) }),
+  )
   if (itemCount > items.length) {
     list.push(tString('ui.toolAsk.pathWrite.moreItems', { restText: formatInteger(itemCount - items.length) }))
   }
-  const notes: string[] = cautions.map((caution) => tString(CAUTION_WORDS[caution]))
+  // Each caution names the item it's about; the facts list those items first.
+  const notes: string[] = cautions.map((caution) =>
+    tString(CAUTION_WORDS[caution.why], { path: pathParam(caution.path) }),
+  )
   if (resolvedDestination !== null) {
-    notes.push(tString('ui.toolAsk.pathWrite.resolvesTo', { path: resolvedDestination }))
+    notes.push(tString('ui.toolAsk.pathWrite.resolvesTo', { path: pathParam(resolvedDestination) }))
   }
   if (destinationVolume !== null) notes.push(tString('ui.toolAsk.pathWrite.onVolume', { volume: destinationVolume }))
   if (ACTIONS_WITH_CLASHES.has(action)) {
@@ -125,7 +130,10 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
   notes.push(
     tString(
       undo === 'yes'
-        ? 'ui.toolAsk.pathWrite.undoYes'
+        ? // Undo puts files back; it can't take back what a synced or shared place already sent on.
+          cautions.length > 0
+          ? 'ui.toolAsk.pathWrite.undoYesButSent'
+          : 'ui.toolAsk.pathWrite.undoYes'
         : undo === 'no'
           ? 'ui.toolAsk.pathWrite.undoNo'
           : 'ui.toolAsk.pathWrite.undoUnknown',
@@ -133,7 +141,7 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
   )
   return {
     title: tString(words.title, { count: itemCount }),
-    body: tString(words.body, { ...count, destination: shownDestination ?? '' }),
+    body: tString(words.body, { ...count, destination: shownDestination === null ? '' : pathParam(shownDestination) }),
     list,
     notes,
   }

@@ -6915,6 +6915,7 @@ export type MessageKey =
   | 'ui.toolAsk.pathWrite.undoNo'
   | 'ui.toolAsk.pathWrite.undoUnknown'
   | 'ui.toolAsk.pathWrite.undoYes'
+  | 'ui.toolAsk.pathWrite.undoYesButSent'
   | 'ui.toolAsk.quit.body'
   | 'ui.toolAsk.quit.title'
   | 'ui.toolAsk.removeServer.body'

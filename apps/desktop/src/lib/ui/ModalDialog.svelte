@@ -769,7 +769,7 @@
     tabindex="-1"
     onkeydown={handleOverlayKeydown}
     onclick={handleOverlayClick}
-    use:trapFocus={{ onEscape: escapeAction }}
+    use:trapFocus={{ onEscape: escapeAction, entersInDomOrder: guarded }}
 >
     <div
         bind:this={dialogElement}

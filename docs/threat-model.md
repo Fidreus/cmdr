@@ -380,9 +380,10 @@ risk.
       it points at, as for a person; only links INSIDE a tree are left out.
     - **A hard link** to a protected file elsewhere passes every name rule, for the read gate and the write gate alike;
       an agent can't create one, so it's a residual of what's already on disk.
-    - **Code that runs on the person's own commands outside the rules' names** (`.husky/` or another `core.hooksPath`,
-      direnv's `.envrc`), and a place an autostart link points INTO (Mackup's `~/Library/LaunchAgents` link into
-      Dropbox), aren't recognized as autostart ground.
+    - **Code that runs on the person's own commands outside the rules' names** (a custom `core.hooksPath` other than
+      Husky's `.husky/`, which is covered), and a place an autostart link points INTO (Mackup's `~/Library/LaunchAgents`
+      link into Dropbox), aren't recognized as autostart ground. Direnv's `.envrc` runs only after a `direnv allow` of
+      that exact content.
   - **What reaches the provider is governed by the provider's terms**, not Cmdr's. An organization can turn AI off,
     allow only on-device AI, or allow only listed cloud hosts through managed preferences, enforced in the backend at
     every request and redirect hop (`apps/desktop/src-tauri/src/managed_policy/DETAILS.md`).

@@ -151,7 +151,10 @@ export const toolAskFixtures: Record<string, ToolAskFixture | undefined> = {
       resolvedDestination: null,
       destinationVolume: 'Macintosh HD',
       onClash: 'skip',
-      cautions: ['holdsPrivateData', 'landsInAutostart'],
+      cautions: [
+        { why: 'holdsPrivateData', path: '/Users/you/Library/Containers' },
+        { why: 'landsInAutostart', path: '/Users/you/Desktop/Stuff/Archive/.git/hooks' },
+      ],
       undo: 'yes',
     },
   },

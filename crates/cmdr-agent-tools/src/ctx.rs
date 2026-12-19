@@ -81,7 +81,7 @@ pub struct WriteIntent {
 
 /// Something about a write a person must agree to knowingly, because it can't be undone by name
 /// alone: the protection of what it touches rides on where that sits.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(tag = "why", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Caution {
     /// A source that moves, goes to the trash, or is renamed holds protected ground (a browser
@@ -89,11 +89,17 @@ pub enum Caution {
     HoldsProtected {
         /// What kind of ground.
         kind: WriteTargetRefusal,
+        /// What it's about, as app text: the source above an anchored rule, or the protected
+        /// entry a rename would carry. The question names it, so a person sees WHICH item.
+        path: String,
     },
     /// A folder lands where it would merge into protected ground, or one a program starts from.
     LandsInProtected {
         /// What kind of ground.
         kind: WriteTargetRefusal,
+        /// Where, as app text: the existing landing it merges into, or the entry a rename would
+        /// land there.
+        path: String,
     },
 }
 
