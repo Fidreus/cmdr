@@ -241,7 +241,9 @@ export function validateRows(rows: Readonly<Record<ArchiveFormatKey, readonly Pa
  * The three rows' edits as the backend takes them. ❗ Rust's loader seed
  * (`apps/desktop/src-tauri/src/settings/archive_extensions.rs`) folds the same way, entry reading
  * included, so the startup seed and every live push agree; a test on each side pins the cases.
- * - `added`: the `+x` across the two archive rows whose `x` isn't built-in.
+ * - `addedArchives` / `addedDocuments`: the `+x` in the Archives / Documents row whose `x` isn't
+ *   built-in. The row matters: a zip with a Documents name registers as a document, with a
+ *   document's guards. One in both rows (a hand edit; `validateRows` refuses it) is a document.
  * - `removed`: the built-ins with a `-x` in their own archive row (where `x` is one of that row's
  *   defaults) and no `+x` in either archive row, so moving `.cbz` from Documents to Archives is
  *   neither.
@@ -250,18 +252,21 @@ export function validateRows(rows: Readonly<Record<ArchiveFormatKey, readonly Pa
  * a file browsable, so it's removed for the backend like any other.
  */
 export function toOverrides(deltas: DeltasByRow): ArchiveExtensionOverrides {
-  const plusInArchiveRows = new Set<string>()
+  const plus: Record<'zip' | 'ooxml', Set<string>> = { zip: new Set(), ooxml: new Set() }
   const minus = new Set<string>()
   for (const row of ARCHIVE_ROWS) {
     for (const entry of deltas[row]) {
       const read = readDeltaEntry(entry)
       if (read === null) continue
-      if (read.sign === '+') plusInArchiveRows.add(read.extension)
+      if (read.sign === '+') plus[row as 'zip' | 'ooxml'].add(read.extension)
       else if (DEFAULTS[row].includes(read.extension)) minus.add(read.extension)
     }
   }
+  const added = (extensions: Set<string>, unless: ReadonlySet<string>): string[] =>
+    [...extensions].filter((extension) => !BUILT_IN_ARCHIVE_EXTENSIONS.has(extension) && !unless.has(extension)).sort()
   return {
-    added: [...plusInArchiveRows].filter((extension) => !BUILT_IN_ARCHIVE_EXTENSIONS.has(extension)).sort(),
-    removed: [...minus].filter((extension) => !plusInArchiveRows.has(extension)).sort(),
+    addedArchives: added(plus.zip, plus.ooxml),
+    addedDocuments: added(plus.ooxml, new Set()),
+    removed: [...minus].filter((extension) => !plus.zip.has(extension) && !plus.ooxml.has(extension)).sort(),
   }
 }

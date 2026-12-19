@@ -7,13 +7,18 @@
  * them. Set from the settings (`settings/archive-extensions-sync.ts`), never computed here.
  */
 import type { ArchiveExtensionOverrides } from '#lib/tauri-commands/index.js'
+import { forgetArchiveWritabilities } from './confirmed-writable-archives.svelte'
 
-const NO_OVERRIDES: ArchiveExtensionOverrides = Object.freeze({ added: [], removed: [] })
+const NO_OVERRIDES: ArchiveExtensionOverrides = Object.freeze({ addedArchives: [], addedDocuments: [], removed: [] })
 
 let overrides = $state.raw<ArchiveExtensionOverrides>(NO_OVERRIDES)
 
-/** Replaces the overrides. Each list is lowercase, with no leading dot. */
+/**
+ * Replaces the overrides. Each list is lowercase, with no leading dot. A change forgets what the
+ * backend said about writing into added-name archives: a name may mean another format, or none.
+ */
 export function setArchiveExtensionOverrides(next: ArchiveExtensionOverrides): void {
+  if (overrides !== next) forgetArchiveWritabilities()
   overrides = next
 }
 

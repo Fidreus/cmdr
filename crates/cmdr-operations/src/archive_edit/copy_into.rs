@@ -422,6 +422,9 @@ impl crate::Operations {
             WriteOperationType::ArchiveEdit
         };
         let state = Arc::new(self.new_operation_state(Duration::from_millis(progress_interval_ms)));
+        // A document gets only the person's own entries (no `__MACOSX` sidecar), by the
+        // format the host registered it with: an added Docs & packs name included.
+        let document = super::routing::is_document_container(self.host(), &parent_volume_id, &archive_path).await;
 
         let lane = state
             .scope()
@@ -496,7 +499,6 @@ impl crate::Operations {
                 // archive. One `Result<skipped_count, EditError>` funnels into a single
                 // terminal emit below. A cancel/fault in the PULL returns before
                 // `run_managed_edit` ever opens the zip, so the archive stays untouched.
-                let document = super::routing::is_document_container(&archive_path);
                 let outcome: Result<(usize, LeftInSource), EditError> = async {
                     let materialized =
                         materialize_sources(&source_volume, &source_paths, src_local_root, is_move, &state).await?;

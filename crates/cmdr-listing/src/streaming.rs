@@ -210,6 +210,11 @@ impl Inner {
         let (include_hidden, sort_by, sort_order, dir_sort_mode) =
             (*include_hidden, *sort_by, *sort_order, *dir_sort_mode);
 
+        // Which archive-name table the rows' `is_archive` and this read's route are
+        // decided by. A Settings edit that lands while this listing streams can't reach
+        // it (it isn't in the cache yet, so the host's re-read of every listing misses
+        // it); a changed number at the end re-reads it once, under the new table.
+        let names_generation = cmdr_fs::archive_format::archive_extensions_generation();
         benchmark::log_event("read_directory_with_progress START");
         log::debug!(
             "read_directory_with_progress: listing_id={}, volume_id={}, path={}",
@@ -437,6 +442,9 @@ impl Inner {
             },
         );
         let to_complete_emit_ms = crate::rt::since(emit_t).as_millis();
+        if cmdr_fs::archive_format::archive_extensions_generation() != names_generation {
+            self.spawn_full_refresh(volume_id.to_string(), cached_path.clone(), vec![listing_id.to_string()]);
+        }
         let total_ms = crate::rt::since(total_start).as_millis();
 
         // Consolidated log for the listing pipeline: INFO, or WARN when the read was

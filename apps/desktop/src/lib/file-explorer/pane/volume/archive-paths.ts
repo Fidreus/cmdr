@@ -11,7 +11,6 @@
 import type { ArchiveExtensionOverrides } from '#lib/tauri-commands/index.js'
 import { archiveExtensionOverrides } from './archive-extension-overrides.svelte'
 import { isConfirmedSfxArchive } from './confirmed-sfx-archives.svelte'
-import { isConfirmedWritableArchive } from './confirmed-writable-archives.svelte'
 
 /**
  * The BUILT-IN archive-name SUFFIXES, MIRRORING the backend's `format_for_name`
@@ -131,16 +130,14 @@ export function unconfirmedSfxArchiveOf(path: string): string | null {
 
 /**
  * The archive `path` is at or inside when its name is one the person ADDED (Settings › Opening
- * files) and the backend hasn't yet confirmed it as a writable zip this session, else `null`. Such
- * a name says no format, so the write gate waits on the backend's word
+ * files), else `null`. Such a name says no format, so the write gate waits on the backend's word
  * (`confirmed-writable-archives.svelte.ts`). Pure, no I/O.
  */
-export function unconfirmedAddedArchiveOf(path: string): string | null {
+export function addedArchiveOf(path: string): string | null {
   const segments = path.split('/')
   const boundary = archiveBoundaryIndex(segments)
   if (boundary === -1 || !isUserAddedArchiveName(segments[boundary])) return null
-  const archive = segments.slice(0, boundary + 1).join('/')
-  return isConfirmedWritableArchive(archive) ? null : archive
+  return segments.slice(0, boundary + 1).join('/')
 }
 
 /**
@@ -162,7 +159,7 @@ function effectiveFor(overrides: ArchiveExtensionOverrides): NonNullable<typeof 
   effective = {
     from: overrides,
     removed: new Set(overrides.removed.map((extension) => `.${extension}`)),
-    added: overrides.added.map((extension) => `.${extension}`),
+    added: [...overrides.addedArchives, ...overrides.addedDocuments].map((extension) => `.${extension}`),
   }
   return effective
 }

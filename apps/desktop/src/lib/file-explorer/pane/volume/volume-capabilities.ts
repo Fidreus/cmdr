@@ -709,11 +709,11 @@ export function capabilitiesForPane(volumeId: string, path: string | undefined):
     return isShareListLocation(volumeId, path) ? CAPABILITY_TABLE['share-list'] : capabilitiesFor(volumeId)
   }
   // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- routed boundaries are folder NAMES; a drive or share root splits to a first component no boundary names
-  return routedCapabilities(path.split('/')) ?? capabilitiesFor(volumeId)
+  return routedCapabilities(volumeId, path.split('/')) ?? capabilitiesFor(volumeId)
 }
 
 /** The row of the leftmost routed boundary in a pane path's components, or `null` when none crosses one. */
-function routedCapabilities(components: readonly string[]): VolumeCapabilities | null {
+function routedCapabilities(volumeId: string, components: readonly string[]): VolumeCapabilities | null {
   // The same boundary every pure archive check uses, so a confirmed self-extracting `.exe` counts too.
   const archiveAt = archiveBoundaryIndex(components)
   const gitAt = getShowVirtualGitPortal() ? virtualGitBoundaryIndex(components) : -1
@@ -722,7 +722,9 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
   if (found.length === 0) return null
   const first = Math.min(...found)
   if (first === archiveAt) {
-    return archiveReadOnlyReasonAt(components, archiveAt) === null ? CAPABILITY_TABLE.archive : READ_ONLY_ARCHIVE
+    return archiveReadOnlyReasonAt(volumeId, components, archiveAt) === null
+      ? CAPABILITY_TABLE.archive
+      : READ_ONLY_ARCHIVE
   }
   return first === gitAt ? CAPABILITY_TABLE['git-portal'] : CAPABILITY_TABLE.restic
 }
@@ -737,26 +739,42 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
 export type ArchiveReadOnlyReason = 'nested' | 'format'
 
 /**
- * The reason a path inside an archive is read-only, or `null` when it's writable or crosses no
- * archive. The ONE rule behind `READ_ONLY_ARCHIVE`, so a refusal's wording can't drift from the
- * gate. Meaningful where `capabilitiesForPane` answered the `archive` kind (an archive is the
- * leftmost routed boundary).
+ * The reason a path inside an archive on `volumeId` is read-only, or `null` when it's writable or
+ * crosses no archive. The ONE rule behind `READ_ONLY_ARCHIVE`, so a refusal's wording can't drift
+ * from the gate. Meaningful where `capabilitiesForPane` answered the `archive` kind (an archive is
+ * the leftmost routed boundary).
  */
-export function archiveReadOnlyReason(path: string): ArchiveReadOnlyReason | null {
+export function archiveReadOnlyReason(volumeId: string, path: string): ArchiveReadOnlyReason | null {
   // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- routed boundaries are folder NAMES, as in `capabilitiesForPane`
   const components = path.split('/')
   const archiveAt = archiveBoundaryIndex(components)
-  return archiveAt === -1 ? null : archiveReadOnlyReasonAt(components, archiveAt)
+  return archiveAt === -1 ? null : archiveReadOnlyReasonAt(volumeId, components, archiveAt)
 }
 
-function archiveReadOnlyReasonAt(components: readonly string[], archiveAt: number): ArchiveReadOnlyReason | null {
-  if (components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)) return 'nested'
+/**
+ * Whether `path` is inside an archive that sits inside another archive (`archiveReadOnlyReason`'s
+ * `nested`): by its names alone, so a refusal can word it without knowing the volume.
+ */
+export function isInsideANestedArchive(path: string): boolean {
+  // eslint-disable-next-line cmdr/no-raw-path-arithmetic -- routed boundaries are folder NAMES, as in `capabilitiesForPane`
+  const components = path.split('/')
+  const archiveAt = archiveBoundaryIndex(components)
+  return archiveAt !== -1 && components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)
+}
+
+function archiveReadOnlyReasonAt(
+  volumeId: string,
+  components: readonly string[],
+  archiveAt: number,
+): ArchiveReadOnlyReason | null {
+  if (isInsideANestedArchive(components.join('/'))) return 'nested'
   const name = components[archiveAt]
-  if (isWritableArchiveName(name)) return null
-  // An extension the person added names no format: only the bytes the backend read do.
-  const confirmedZip =
-    isUserAddedArchiveName(name) && isConfirmedWritableArchive(components.slice(0, archiveAt + 1).join('/'))
-  return confirmedZip ? null : 'format'
+  // An extension the person added names no format: only the bytes the backend read do (a zip,
+  // or a document in the Documents row). Checked first: a longer added suffix can end in `.zip`.
+  if (isUserAddedArchiveName(name)) {
+    return isConfirmedWritableArchive(volumeId, components.slice(0, archiveAt + 1).join('/')) ? null : 'format'
+  }
+  return isWritableArchiveName(name) ? null : 'format'
 }
 
 /**

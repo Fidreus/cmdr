@@ -14,7 +14,8 @@
 //! format it found; a name with no confirmed format stays a plain file.
 //! `crates/cmdr-fs/DETAILS.md` § "Archive extensions the person edits".
 
-use std::sync::{PoisonError, RwLock};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use serde::{Deserialize, Serialize};
 
@@ -25,11 +26,46 @@ use crate::archive_format::{ArchiveFormat, SNIFFED_SUFFIXES, SUFFIXES};
 #[derive(Clone, Debug, Default, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveExtensionOverrides {
-    /// Extensions NOT in the built-in table that the person added to the Archives or Docs & packs row:
-    /// listed as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
-    pub added: Vec<String>,
+    /// Extensions NOT in the built-in table that the person added to the Archives row: listed
+    /// as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
+    pub added_archives: Vec<String>,
+    /// Extensions NOT in the built-in table that the person added to the Docs & packs row: the
+    /// same, and a zip among them is a DOCUMENT (`ArchiveFormat::Ooxml`), with a document's
+    /// guards when it's edited.
+    pub added_documents: Vec<String>,
     /// Built-in archive/document extensions that are in NEITHER row any more: plain files everywhere.
     pub removed: Vec<String>,
+}
+
+/// Which row a person added an extension to, which decides what a zip with that name is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AddedKind {
+    /// The Archives row: a zip with the name is an archive the person assembled.
+    Archive,
+    /// The Docs & packs row: a zip with the name is a document or app package.
+    Document,
+}
+
+impl AddedKind {
+    /// The format a file with an added name registers as, given the format its bytes
+    /// were `detected` as: a zip in the Docs & packs row is a document
+    /// ([`ArchiveFormat::Ooxml`]), and everything else is what the bytes say.
+    pub fn registered_format(self, detected: ArchiveFormat) -> ArchiveFormat {
+        match (self, detected) {
+            (AddedKind::Document, ArchiveFormat::Zip) => ArchiveFormat::Ooxml,
+            _ => detected,
+        }
+    }
+
+    /// Whether `registered` is a format a name of this kind can be registered as: what a
+    /// route re-checks before it registers, so a confirm that ran on an older table
+    /// can't leave a stale route behind.
+    pub fn admits(self, registered: ArchiveFormat) -> bool {
+        !matches!(
+            (self, registered),
+            (AddedKind::Archive, ArchiveFormat::Ooxml) | (AddedKind::Document, ArchiveFormat::Zip)
+        )
+    }
 }
 
 /// What a file NAME says about being a browsable archive, before any byte is read.
@@ -38,10 +74,22 @@ pub enum NameVerdict {
     /// A built-in suffix: the name says which format, and the confirm checks that
     /// format's magic.
     Known(ArchiveFormat),
-    /// A suffix the person added: an archive candidate whose format ONLY its bytes
-    /// can say. ❌ Never default it to a format (a `Zip` guess would make any file
-    /// with the name writable through the archive-edit flow).
-    Added,
+    /// A suffix the person added, in the row `AddedKind` names: an archive candidate
+    /// whose format ONLY its bytes can say. ❌ Never default it to a format (a `Zip`
+    /// guess would make any file with the name writable through the archive-edit flow).
+    Added(AddedKind),
+}
+
+impl NameVerdict {
+    /// Whether a file whose name gave this verdict can be registered as `format`:
+    /// a built-in name only as its own format, an added one as any format its row admits
+    /// ([`AddedKind::admits`]).
+    pub fn admits(self, format: ArchiveFormat) -> bool {
+        match self {
+            NameVerdict::Known(known) => known == format,
+            NameVerdict::Added(kind) => kind.admits(format),
+        }
+    }
 }
 
 /// The suffix table in force: the built-in one, less what the person removed, plus
@@ -50,8 +98,8 @@ pub enum NameVerdict {
 // DEFAULT-OK: the empty table is `BUILT_IN`, the built-in suffixes with nothing added or removed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ArchiveExtensions {
-    /// Added suffixes with their dot, none built-in, longest first.
-    added: Vec<String>,
+    /// Added suffixes with their dot and row, none built-in, longest first.
+    added: Vec<(String, AddedKind)>,
     /// Built-in suffixes (exactly as the built-in table spells them) the person removed.
     removed: Vec<&'static str>,
 }
@@ -66,21 +114,30 @@ impl ArchiveExtensions {
     /// The table `overrides` describe. Quietly drops what can't be a suffix: an empty
     /// or path-like entry, one with whitespace or a control character, an `.exe` (the
     /// sniff-confirmed self-extracting tier owns it), and an "added" entry that is
-    /// built-in already. A built-in that's both added and removed stays an archive.
+    /// built-in already. A built-in that's both added and removed stays an archive. An
+    /// extension in both added lists (a hand edit; the frontend refuses it) is a
+    /// document, the kind with the guards.
     pub fn from_overrides(overrides: &ArchiveExtensionOverrides) -> Self {
-        let added_norm: Vec<String> = overrides.added.iter().filter_map(|x| normalized(x)).collect();
-        let mut added: Vec<String> = added_norm
+        let documents: Vec<String> = overrides.added_documents.iter().filter_map(|x| normalized(x)).collect();
+        let archives: Vec<String> = overrides.added_archives.iter().filter_map(|x| normalized(x)).collect();
+        let mut added: Vec<(String, AddedKind)> = documents
             .iter()
-            .filter(|suffix| built_in_suffix(suffix).is_none())
-            .cloned()
+            .map(|suffix| (suffix.clone(), AddedKind::Document))
+            .chain(
+                archives
+                    .iter()
+                    .filter(|suffix| !documents.contains(suffix))
+                    .map(|suffix| (suffix.clone(), AddedKind::Archive)),
+            )
+            .filter(|(suffix, _)| built_in_suffix(suffix).is_none())
             .collect();
-        added.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
-        added.dedup();
+        added.sort_by(|(a, _), (b, _)| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+        added.dedup_by(|(a, _), (b, _)| a == b);
         let mut removed: Vec<&'static str> = overrides
             .removed
             .iter()
             .filter_map(|x| normalized(x))
-            .filter(|suffix| !added_norm.contains(suffix))
+            .filter(|suffix| !documents.contains(suffix) && !archives.contains(suffix))
             .filter_map(|suffix| built_in_suffix(&suffix))
             .collect();
         removed.sort_unstable();
@@ -103,7 +160,7 @@ impl ArchiveExtensions {
     pub fn format_for_name(&self, name: &str) -> Option<ArchiveFormat> {
         match self.verdict(name)? {
             NameVerdict::Known(format) => Some(format),
-            NameVerdict::Added => None,
+            NameVerdict::Added(_) => None,
         }
     }
 
@@ -113,8 +170,8 @@ impl ArchiveExtensions {
         self.verdict(name).is_some()
     }
 
-    /// The added suffixes, dot included, longest first.
-    pub(crate) fn added(&self) -> &[String] {
+    /// The added suffixes, dot included, with their rows, longest first.
+    pub(crate) fn added(&self) -> &[(String, AddedKind)] {
         &self.added
     }
 
@@ -151,9 +208,17 @@ fn built_in_suffix(suffix: &str) -> Option<&'static str> {
     SUFFIXES.iter().map(|(row, _)| *row).find(|row| *row == suffix)
 }
 
-/// The one table every name question reads. Starts as the built-in table, so a host
+/// The one table every name question reads, behind an `Arc` so a reader can take a
+/// snapshot and hold it across a whole route. Starts as the built-in table, so a host
 /// that never sets it (the browser demo, a test, a tool) keeps today's names.
-static TABLE: RwLock<ArchiveExtensions> = RwLock::new(ArchiveExtensions::BUILT_IN);
+static TABLE: RwLock<Option<Arc<ArchiveExtensions>>> = RwLock::new(None);
+
+/// The built-in table, for a reader of [`TABLE`] while it holds no edits.
+static BUILT_IN: ArchiveExtensions = ArchiveExtensions::BUILT_IN;
+
+/// Bumped on every change to [`TABLE`]: what a listing read compares to tell that the
+/// names it decided on changed under it.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Puts the table `overrides` describe in force for every later name question:
 /// `is_archive` on the next listing, every boundary split, every confirm. Answers
@@ -161,16 +226,37 @@ static TABLE: RwLock<ArchiveExtensions> = RwLock::new(ArchiveExtensions::BUILT_I
 pub fn set_archive_extensions(overrides: &ArchiveExtensionOverrides) -> bool {
     let next = ArchiveExtensions::from_overrides(overrides);
     let mut table = TABLE.write().unwrap_or_else(PoisonError::into_inner);
-    if *table == next {
+    let current = table.as_deref().unwrap_or(&BUILT_IN);
+    if *current == next {
         return false;
     }
-    *table = next;
+    *table = (!next.is_built_in()).then(|| Arc::new(next));
+    GENERATION.fetch_add(1, Ordering::AcqRel);
     true
 }
 
-/// Runs `question` against the table in force. The one reader of the global.
+/// A snapshot of the table in force, for a caller that asks several questions and
+/// needs them to agree (a route, a confirm), or hands the table on.
+pub fn archive_extensions() -> Arc<ArchiveExtensions> {
+    TABLE
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+        .unwrap_or_else(|| Arc::new(ArchiveExtensions::BUILT_IN))
+}
+
+/// How many times the table in force changed this session: a reader that started
+/// before a change sees a different number after it.
+pub fn archive_extensions_generation() -> u64 {
+    GENERATION.load(Ordering::Acquire)
+}
+
+/// Runs `question` against the table in force. The one reader of the global on the
+/// hot path (`is_archive` per listing row): no clone, and no allocation while the
+/// table is the built-in one.
 pub(crate) fn with_table<R>(question: impl FnOnce(&ArchiveExtensions) -> R) -> R {
-    question(&TABLE.read().unwrap_or_else(PoisonError::into_inner))
+    let table = TABLE.read().unwrap_or_else(PoisonError::into_inner);
+    question(table.as_deref().unwrap_or(&BUILT_IN))
 }
 
 #[cfg(test)]

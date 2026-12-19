@@ -2076,12 +2076,18 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   own: `crates/cmdr-archive/DETAILS.md` § "Document containers are zips you can edit".
 - **The person's edits to the table (Settings › Opening files) apply on top of it, never in it.**
   `SUPPORTED_ARCHIVE_SUFFIXES` stays the built-ins (so the Rust parity test compares like with like), and every check
-  reads `effectiveArchiveSuffixes()`: the built-ins minus `removed`, plus `added`, from the backend-shaped
-  `ArchiveExtensionOverrides` in `volume/archive-extension-overrides.svelte.ts` (reactive, so a pane's capabilities
-  redraw on an edit). The same overrides reach the backend (`setArchiveExtensions`), so its `isArchive` and boundary
-  resolution agree. An ADDED name has no format until the backend reads its bytes, so the write gate
-  (`archiveReadOnlyReason`) treats it as read-only unless `volume/confirmed-writable-archives.svelte.ts` holds its path
-  (a backend-confirmed zip, per session, like `confirmed-sfx-archives`); a built-in name keeps its suffix's rule.
+  reads `nameVerdict`, the backend's rule: the LONGEST matching suffix decides, built-in or added, and a removed
+  built-in there makes a plain file (`crates/cmdr-fs/DETAILS.md` § "Archive extensions the person edits"). The edits are
+  the backend-shaped `ArchiveExtensionOverrides` in `volume/archive-extension-overrides.svelte.ts` (reactive, so a
+  pane's capabilities redraw on an edit). The same overrides reach the backend (`setArchiveExtensions`, pushed one at a
+  time with the final fold, `settings/archive-extensions-sync.ts`), so its `isArchive` and boundary resolution agree.
+- **An ADDED name has no format until the backend reads its bytes**, so the write gate (`archiveReadOnlyReason`) asks
+  `volume/confirmed-writable-archives.svelte.ts`: the backend's last `archiveWritability` answer per volume and path
+  (`writable`, `writableDocument`, `readOnly`, `notAnArchive`, `undecided`), read-only until one says writable. The
+  listing loader asks on every load inside such an archive (a refresh included, so a file replaced under its name is
+  answered afresh; the backend reads its bytes once per file identity), and Enter asks before it browses one: a
+  `notAnArchive` answer (bytes no archive, or unreadable: a cloud-only file) opens it as the plain file it is. An edit
+  to the lists forgets every answer. A built-in name keeps its suffix's rule.
 - **Why `VolumeInfo.mountIsReadOnly` still matters**: the archive pane's `volumeId` is the parent drive. A writable zip
   runs the real managed archive-edit flow, but a zip that lives on a read-only `VolumeInfo` (a locked disk image) can't
   be rewritten in place — the write guards (`file-operation-commands.ts` `readOnlyRefusal`, `transfer-entry.ts`
@@ -2311,10 +2317,11 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   the pure parse, fix, check, diff, and fold. The stored value is a DELTA per row (`behavior.archiveExtensions.<row>`:
   `+ktmod`, `-cbr`), so a built-in a later release adds still reaches someone who edited their list. The live lists sit
   in `opening/archive-extension-state.svelte.ts`, fed in every window by `settings/archive-extensions-sync.ts`, which
-  also hands `toOverrides` to the boundary checks above. The documents matcher picks the row holding the LONGEST
-  extension a file name ends with, so `x.tar.gz` follows `tar.gz` even when someone moved `gz` to the documents row. A
-  removed built-in is a plain file (the backend stops flagging it `isArchive`); moving one between the two archive rows
-  is a `-` in one and a `+` in the other, which the backend fold treats as neither added nor removed. The bundle row is
+  also hands `toOverrides` to the boundary checks above. The documents matcher takes only a file the backend flags
+  `isArchive` (a name in the row it doesn't browse is a plain file), and picks the row holding the LONGEST extension a
+  file name ends with, so `x.tar.gz` follows `tar.gz` even when someone moved `gz` to the documents row. A removed
+  built-in is a plain file (the backend stops flagging it `isArchive`); moving one between the two archive rows is a `-`
+  in one and a `+` in the other, which the backend fold treats as neither added nor removed. The bundle row is
   frontend-only.
 - **A format IS its setting.** Each descriptor carries a `settingId` (`behavior.archiveEnter.zip` / `.ooxml` /
   `.bundle`), which is the whole answer to "can the user configure this format?" — there is no second `configurable`

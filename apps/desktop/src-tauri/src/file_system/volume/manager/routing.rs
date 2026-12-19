@@ -80,7 +80,7 @@ enum Boundary {
 /// counts one set of names. The git portal's (`cmdr_git::portal_route`, the routing
 /// seam's one lexical question to the crate) and the archive's split are typed
 /// (Decision: `crates/cmdr-git/DETAILS.md`).
-fn boundaries(path: &AppPath) -> Vec<Boundary> {
+fn boundaries(table: &cmdr_fs::archive_format::ArchiveExtensions, path: &AppPath) -> Vec<Boundary> {
     let mut found: Vec<(usize, Boundary)> = Vec::new();
     if let Some(worktree_root) = cmdr_git::portal_route(path) {
         found.push((worktree_root.names().count(), Boundary::GitPortal(worktree_root)));
@@ -90,7 +90,7 @@ fn boundaries(path: &AppPath) -> Vec<Boundary> {
     }
     // The sfx-inclusive split: an `.exe` may hold a RAR. `resolve_archive` decides, without
     // I/O unless the path is genuinely inside one.
-    if let Some((archive, _inner)) = cmdr_fs::archive_format::sfx_boundary_candidate_at(path) {
+    if let Some((archive, _inner)) = cmdr_fs::archive_format::sfx_boundary_candidate_at_in(table, path) {
         found.push((archive.names().count().saturating_sub(1), Boundary::Archive));
     }
     // Two boundaries can't share a component: each is a different name.
@@ -148,7 +148,7 @@ impl VolumeManager {
     async fn resolve_as(&self, volume_id: &str, path: &AppPath, archive_root: ArchiveRoot) -> ResolvedVolume {
         // The leftmost route that couldn't decide, for when none confirms.
         let mut undecided: Option<RoutedKind> = None;
-        for boundary in boundaries(path) {
+        for boundary in boundaries(&self.archive_extensions_now(), path) {
             let routed = match boundary {
                 Boundary::GitPortal(worktree_root) => self.resolve_git_portal(volume_id, worktree_root, path).await,
                 Boundary::Restic(repo_root) => match self.resolve_restic(volume_id, &repo_root, path).await {
@@ -232,7 +232,7 @@ impl VolumeManager {
     /// under a `Browse snapshots` component on its own, so a passthrough here
     /// only costs a re-read.
     pub fn resolve_local_only(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
-        for boundary in boundaries(path) {
+        for boundary in boundaries(&self.archive_extensions_now(), path) {
             let routed = match boundary {
                 Boundary::GitPortal(worktree_root) => self.resolve_git_portal_inline(volume_id, worktree_root, path),
                 Boundary::Restic(repo_root) => self.resolve_restic_from_memo(volume_id, &repo_root, path),

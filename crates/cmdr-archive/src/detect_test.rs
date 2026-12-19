@@ -209,11 +209,17 @@ async fn detection_through_a_volume_reads_by_position_or_from_a_stream() {
         .create_file(path, &build_zip(&[stored("a.txt", "fake")]))
         .await
         .expect("seed");
-    assert_eq!(detect_format_on(&parent, path).await, Some(ArchiveFormat::Zip));
+    assert_eq!(
+        detect_format_on(&parent, path, &tokio::runtime::Handle::current()).await,
+        Some(ArchiveFormat::Zip)
+    );
 
     let text = app_path!("/device/notes.bin");
     parent.create_file(text, b"plain fake notes").await.expect("seed");
-    assert_eq!(detect_format_on(&parent, text).await, None);
+    assert_eq!(
+        detect_format_on(&parent, text, &tokio::runtime::Handle::current()).await,
+        None
+    );
 
     // An entry of another archive has no positioned reads: the stream's start decides.
     let outer_bytes = build_zip(&[stored("inner.bin", tar_of("a.txt", b"fake"))]);
@@ -227,7 +233,7 @@ async fn detection_through_a_volume_reads_by_position_or_from_a_stream() {
     );
     let inner = crate::testing::at(outer_path, "inner.bin");
     assert_eq!(
-        detect_format_on(&outer, &inner).await,
+        detect_format_on(&outer, &inner, &tokio::runtime::Handle::current()).await,
         Some(ArchiveFormat::Tar(TarCodec::Plain))
     );
 }

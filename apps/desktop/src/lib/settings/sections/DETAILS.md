@@ -718,13 +718,17 @@ boundary checks, and the backend: `file-explorer/pane/DETAILS.md` § "Enter-beha
   row without a problem. A row with one saves nothing and keeps its last saved list. Saving on blur, not per keystroke
   like `SettingTextInput`, because each save relists every pane (`.k`, `.kt`, `.ktm`…). The section's `onDestroy`
   flushes a field typed in but never left.
-- **Once a problem shows, typing re-checks**, so the line goes the moment it's fixed (the save still waits for the
-  blur). A clash fixed in the other row saves both on that blur.
+- **Once a problem shows, typing re-checks, but only to CLEAR it** the moment it's fixed (the save still waits for the
+  blur): the line is an alert, and one that changed per keystroke would be read out per keystroke. A new or different
+  problem waits for the next commit. A clash fixed in the other row saves both on that blur.
+- **The bundle row is checked only where the OS has app bundles** (`appBundles`): elsewhere it isn't shown, so a clash
+  with it (`.bundle` added to Archives) would be an error nobody can fix.
 - **Back to the built-ins clears the stored edits** (`resetSetting`), never a stored `[]`: `isModified` compares by
   reference, so a stored empty list would keep the ↺ up for a list that IS the default.
 - **A stored change from elsewhere** (the ↺, another window, MCP) replaces that row's draft.
-- **The problem line** is always mounted, empty while there's nothing to say (`role="alert"`: one inserted with its text
-  may go unannounced); while a problem shows, the field is `aria-invalid` and `aria-describedby` it.
+- **The problem line** is always mounted and in the accessibility tree, empty and visually hidden while there's nothing
+  to say (`role="alert"`: one inserted with its text, or shown from `display: none`, may go unannounced); while a
+  problem shows, the field is `aria-invalid` and `aria-describedby` it.
 - **The bundle list hides with its Enter row** where the OS has no app bundles: the setting's `needsCapability`, through
   `shouldShow`.
 

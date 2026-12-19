@@ -32,10 +32,12 @@ import { getSetting } from '#lib/settings/index.js'
 import { basenameOf, type CanonicalPath } from '#lib/path/canonical.js'
 import {
   isArchiveContinuationName,
+  isUserAddedArchiveName,
   mayHoldSfxArchive,
   pathCrossesArchiveBoundary,
   pathInsideArchive,
 } from '../volume/archive-paths'
+import { rememberArchiveWritability } from '../volume/confirmed-writable-archives.svelte'
 import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
 import { resolveEnterPolicy, enterBehaviorFromSettings, type EnterBehaviorByFormat } from './archive-enter-policy'
 import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
@@ -44,7 +46,7 @@ import type { LoadDirectoryArgs } from '../types'
 import { openWithDefaultAppOrExplain } from './default-app-open'
 import { announceProbing, OPENING_TOAST_ID } from './opening-toast'
 import { dismissToast } from '#lib/ui/toast/index.js'
-import type { SfxProbeAnswer } from '#lib/ipc/bindings.js'
+import type { ArchiveWritability, SfxProbeAnswer } from '#lib/ipc/bindings.js'
 
 /**
  * What opening an entry does: the decision chain above, with no side effects. `launch` and `choose`
@@ -125,6 +127,12 @@ export interface EntryActivationDeps {
   probeSfxArchive: (args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>
   /** Stops the probe `probeId` names (Esc). */
   cancelSfxProbe: (probeId: string) => void
+  /**
+   * How writes go into the archive at `path` (`archiveWritability`), which also says whether it IS
+   * one: what Enter asks before it browses a file whose extension the person added, since only the
+   * backend's read of its bytes can say. Called with the pane's drive volume id.
+   */
+  archiveWritability: (args: { path: string }) => Promise<ArchiveWritability>
 }
 
 /**
@@ -308,8 +316,28 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     } else if (entry.redirectToPath) {
       deps.setCurrentPath(entry.redirectToPath)
       await deps.loadDirectory({ path: entry.redirectToPath })
+    } else if ((await addedArchiveAnswer(entry)) === 'notAnArchive') {
+      // Its bytes are no archive (or couldn't be read: a cloud-only file, a read that failed),
+      // so it's the plain file its name hid: it opens like one, ❌ never a broken listing.
+      await openEntryExternally(entry)
     } else {
       await browseIntoEntry(entry)
+    }
+  }
+
+  /**
+   * For a FILE whose extension the person added (Settings › Opening files), the backend's word on
+   * whether its bytes are an archive, remembered for the pane's write gate; `null` for every other
+   * entry (a folder named like one asks nothing) and when the ask fails, which browses as before.
+   */
+  async function addedArchiveAnswer(entry: FileEntry): Promise<ArchiveWritability | null> {
+    if (entry.isDirectory || entry.isArchive !== true || !isUserAddedArchiveName(entry.name)) return null
+    try {
+      const answer = await deps.archiveWritability({ path: entry.path })
+      rememberArchiveWritability(deps.getVolumeId(), entry.path, answer)
+      return answer
+    } catch {
+      return null
     }
   }
 

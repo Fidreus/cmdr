@@ -93,7 +93,9 @@ export const ARCHIVE_ENTER_FORMATS: readonly FormatDescriptor[] = [
   {
     key: 'ooxml',
     settingId: 'behavior.archiveEnter.ooxml',
-    matches: (entry) => !entry.isDirectory && archiveRowOf(entry.name) === 'ooxml',
+    // The backend's `isArchive` too: a name in the row the backend doesn't browse (a built-in
+    // taken off both rows, a folder named like one) is a plain file, ❌ never a document.
+    matches: (entry) => entry.isArchive === true && archiveRowOf(entry.name) === 'ooxml',
     defaultAction: 'open',
   },
   {

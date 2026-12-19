@@ -71,6 +71,8 @@ vi.mock('../volume/archive-paths', async (importActual) => ({
   isArchiveContinuationName: (await importActual<typeof import('../volume/archive-paths')>()).isArchiveContinuationName,
   // The real name rule for which rows are worth one probe, and a spy for what a hit records.
   mayHoldSfxArchive: (await importActual<typeof import('../volume/archive-paths')>()).mayHoldSfxArchive,
+  // The real rule for which names the person added (the overrides store says).
+  isUserAddedArchiveName: (await importActual<typeof import('../volume/archive-paths')>()).isUserAddedArchiveName,
 }))
 vi.mock('../volume/confirmed-sfx-archives.svelte', () => ({ rememberSfxArchive: policy.rememberSfxArchive }))
 vi.mock('./opening-toast', () => ({
@@ -87,7 +89,12 @@ import {
   resolveActivation,
   type EntryActivationDeps,
 } from './entry-activation'
-import type { SfxProbeAnswer } from '#lib/ipc/bindings.js'
+import type { ArchiveWritability, SfxProbeAnswer } from '#lib/ipc/bindings.js'
+import {
+  resetArchiveExtensionOverridesForTests,
+  setArchiveExtensionOverrides,
+} from '../volume/archive-extension-overrides.svelte'
+import { archiveWritabilityOf, resetWritableArchivesForTests } from '../volume/confirmed-writable-archives.svelte'
 
 function entryOf(over: Partial<FileEntry> = {}): FileEntry {
   return {
@@ -115,6 +122,7 @@ describe('createEntryActivation', () => {
     findArchiveSetFirstPart: Mock<(name: string) => Promise<FileEntry | null>>
     probeSfxArchive: Mock<(args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>>
     cancelSfxProbe: Mock<(probeId: string) => void>
+    archiveWritability: Mock<(args: { path: string }) => Promise<ArchiveWritability>>
   }
   let paneState: { currentPath: string; isSearchResultsView: boolean }
 
@@ -137,6 +145,7 @@ describe('createEntryActivation', () => {
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
       probeSfxArchive: vi.fn().mockResolvedValue('program'),
       cancelSfxProbe: vi.fn(),
+      archiveWritability: vi.fn().mockResolvedValue('writable'),
     }
     deps = {
       getCurrentPath: () => paneState.currentPath,
@@ -150,7 +159,50 @@ describe('createEntryActivation', () => {
       findArchiveSetFirstPart: calls.findArchiveSetFirstPart,
       probeSfxArchive: calls.probeSfxArchive,
       cancelSfxProbe: calls.cancelSfxProbe,
+      archiveWritability: calls.archiveWritability,
     }
+  })
+
+  describe('a file whose extension the person added', () => {
+    const ktmod = entryOf({ name: 'pack.ktmod', path: '/dir/pack.ktmod', isArchive: true })
+
+    beforeEach(() => {
+      resetWritableArchivesForTests()
+      setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+      return resetArchiveExtensionOverridesForTests
+    })
+
+    it('browses it once the backend confirms an archive, and remembers how writes go', async () => {
+      calls.archiveWritability.mockResolvedValue('readOnly')
+      await createEntryActivation(deps).handleNavigate(ktmod)
+      expect(calls.archiveWritability).toHaveBeenCalledWith({ path: '/dir/pack.ktmod' })
+      expect(calls.loadDirectory).toHaveBeenCalledWith({ path: '/dir/pack.ktmod', selectName: undefined })
+      expect(archiveWritabilityOf('root', '/dir/pack.ktmod')).toBe('readOnly')
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
+    it('opens it as the plain file it is when its bytes are no archive, or can’t be read', async () => {
+      calls.archiveWritability.mockResolvedValue('notAnArchive')
+      await createEntryActivation(deps).handleNavigate(ktmod)
+      expect(launcher.open).toHaveBeenCalledWith('/dir/pack.ktmod')
+      expect(calls.loadDirectory).not.toHaveBeenCalled()
+    })
+
+    it('browses on an undecided answer, so the listing shows the drive’s own wait', async () => {
+      calls.archiveWritability.mockResolvedValue('undecided')
+      await createEntryActivation(deps).handleNavigate(ktmod)
+      expect(calls.loadDirectory).toHaveBeenCalledTimes(1)
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
+    it('asks nothing for a folder named like one, or a built-in name', async () => {
+      await createEntryActivation(deps).handleNavigate(
+        entryOf({ name: 'mods.ktmod', path: '/dir/mods.ktmod', isDirectory: true }),
+      )
+      await createEntryActivation(deps).handleNavigate(entryOf({ name: 'a.zip', path: '/dir/a.zip', isArchive: true }))
+      expect(calls.archiveWritability).not.toHaveBeenCalled()
+      expect(calls.loadDirectory).toHaveBeenCalledTimes(2)
+    })
   })
 
   describe('an `.exe` that may hold a self-extracting RAR', () => {
@@ -521,6 +573,7 @@ describe('what a tool has to ask about', () => {
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
       probeSfxArchive: vi.fn().mockResolvedValue('program'),
       cancelSfxProbe: vi.fn(),
+      archiveWritability: vi.fn().mockResolvedValue('writable'),
     }
     return { deps, activation: createEntryActivation(deps) }
   }

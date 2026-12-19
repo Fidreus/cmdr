@@ -467,9 +467,6 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
     })
 }
 
-/// Parse a JSON array of strings at `key` into a `Vec<String>` (non-string elements
-/// dropped). A missing key or a non-array value yields an empty vec, so an absent
-/// setting reads as "none opted in / no overrides" (the sparse-store default).
 /// The `behavior.archiveExtensions.*` rows in `json`, folded for the backend.
 fn parse_archive_extensions(json: &serde_json::Value) -> cmdr_fs::archive_format::ArchiveExtensionOverrides {
     use super::archive_extensions::{ArchiveExtensionRows, OOXML_ROW_KEY, ZIP_ROW_KEY, fold_archive_extension_rows};
@@ -483,6 +480,9 @@ fn parse_archive_extensions(json: &serde_json::Value) -> cmdr_fs::archive_format
     })
 }
 
+/// Parse a JSON array of strings at `key` into a `Vec<String>` (non-string elements
+/// dropped). A missing key or a non-array value yields an empty vec, so an absent
+/// setting reads as "none opted in / no overrides" (the sparse-store default).
 fn parse_string_array(json: &serde_json::Value, key: &str) -> Vec<String> {
     json.get(key)
         .and_then(|v| v.as_array())

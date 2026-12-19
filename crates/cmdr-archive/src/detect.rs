@@ -15,7 +15,8 @@
 //! extensions the person added".
 
 use cmdr_fs::app_path::AppPath;
-use cmdr_fs::volume::{Volume, VolumeError};
+use cmdr_fs::rt::Runtime;
+use cmdr_fs::volume::{Volume, VolumeError, VolumeReadStream};
 
 use super::boundary::{
     ARCHIVE_MAGIC_PREFIX_LEN, RAR4_SIGNATURE, RAR5_SIGNATURE, bytes_match_compression_magic,
@@ -139,19 +140,80 @@ pub(crate) fn detect_format_with(
 }
 
 /// [`detect_format_with`] for a file on `volume`, read through the volume's own I/O:
-/// a positioned read where it has one, else the start of a read stream (an entry of
-/// another archive, which has no positioned reads).
-pub(crate) async fn detect_format_on(volume: &dyn Volume, path: &AppPath) -> Option<ArchiveFormat> {
+/// a positioned read where it has one, else the start of ONE read stream (an entry of
+/// another archive, which has no positioned reads), grown in place.
+///
+/// A remote read costs a round trip, so this takes two steps, not three: the first
+/// block, then, only when that can't decide, one read at the cap. The sniff decodes
+/// (up to a bzip2 block's worth), so it runs on `runtime`'s blocking pool, ❌ never on
+/// the async executor.
+pub(crate) async fn detect_format_on(volume: &dyn Volume, path: &AppPath, runtime: &Runtime) -> Option<ArchiveFormat> {
+    let mut source = PrefixSource::Ranged;
     let mut ladder = Ladder::default();
-    for step in DETECT_PREFIX_STEPS {
-        if let Some(answer) = ladder.decide(&read_prefix_on(volume, path, step).await.ok()?, step) {
+    for step in [
+        ARCHIVE_MAGIC_PREFIX_LEN,
+        DETECT_PREFIX_STEPS[DETECT_PREFIX_STEPS.len() - 1],
+    ] {
+        let prefix = source.up_to(volume, path, step).await.ok()?;
+        let (answer, back) = runtime
+            .spawn_blocking(move || {
+                let mut ladder = ladder;
+                let answer = ladder.decide(&prefix, step);
+                (answer, ladder)
+            })
+            .await
+            .ok()?;
+        if let Some(answer) = answer {
             return answer;
         }
+        ladder = back;
     }
     ladder.fallback
 }
 
+/// Where [`detect_format_on`] reads a file's first bytes from.
+enum PrefixSource {
+    /// By position (`Volume::read_range`): each step reads from offset 0 again.
+    Ranged,
+    /// One read stream, for a volume with no positioned reads: what it has read so
+    /// far, and whether it ended.
+    Stream {
+        stream: Box<dyn VolumeReadStream>,
+        read: Vec<u8>,
+        ended: bool,
+    },
+}
+
+impl PrefixSource {
+    /// Up to `len` bytes from the start of `path` on `volume`, fewer only at its end.
+    async fn up_to(&mut self, volume: &dyn Volume, path: &AppPath, len: usize) -> Result<Vec<u8>, VolumeError> {
+        if let PrefixSource::Ranged = self {
+            match volume.read_range(path, 0, len).await {
+                Err(VolumeError::NotSupported) => {
+                    *self = PrefixSource::Stream {
+                        stream: volume.open_read_stream(path).await?,
+                        read: Vec::new(),
+                        ended: false,
+                    };
+                }
+                read => return read,
+            }
+        }
+        let PrefixSource::Stream { stream, read, ended } = self else {
+            return Ok(Vec::new());
+        };
+        while read.len() < len && !*ended {
+            match stream.next_chunk().await {
+                Some(chunk) => read.extend(chunk?),
+                None => *ended = true,
+            }
+        }
+        Ok(read[..read.len().min(len)].to_vec())
+    }
+}
+
 /// One climb up [`DETECT_PREFIX_STEPS`]: what the last step left undecided.
+// DEFAULT-OK: nothing undecided yet before the first step.
 #[derive(Default)]
 struct Ladder {
     fallback: Option<ArchiveFormat>,
@@ -172,24 +234,6 @@ impl Ladder {
             }
         }
     }
-}
-
-/// Up to `len` bytes from the start of `path` on `volume`.
-async fn read_prefix_on(volume: &dyn Volume, path: &AppPath, len: usize) -> Result<Vec<u8>, VolumeError> {
-    match volume.read_range(path, 0, len).await {
-        Err(VolumeError::NotSupported) => {}
-        read => return read,
-    }
-    let mut stream = volume.open_read_stream(path).await?;
-    let mut prefix = Vec::new();
-    while prefix.len() < len {
-        match stream.next_chunk().await {
-            Some(chunk) => prefix.extend(chunk?),
-            None => break,
-        }
-    }
-    prefix.truncate(len);
-    Ok(prefix)
 }
 
 #[cfg(test)]

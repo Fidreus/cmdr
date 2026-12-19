@@ -15,6 +15,33 @@ fn on_disk(name: &str, bytes: &[u8]) -> (AppTestDir, AppPathBuf) {
     (dir, path)
 }
 
+/// The local confirm over the built-in table, as a host's route asks it.
+fn confirm_archive_boundary_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
+    crate::ArchiveConfirmer::new(
+        std::sync::Arc::new(cmdr_fs::archive_format::ArchiveExtensions::BUILT_IN),
+        std::sync::Arc::default(),
+    )
+    .confirm_on_disk(path)
+}
+
+/// Whether `path` crosses into a confirmed archive: the archive itself or a path inside it.
+fn path_crosses_archive_boundary_at(path: &AppPath) -> bool {
+    confirm_archive_boundary_at(path).is_some()
+}
+
+/// Whether `path` is strictly INSIDE a confirmed archive.
+fn path_is_inside_archive_at(path: &AppPath) -> bool {
+    confirm_archive_boundary_at(path).is_some_and(|(_archive, inner, _format)| !inner.is_empty())
+}
+
+/// Whether the archive `path` names is a real file, magic unchecked.
+fn path_targets_archive_file_at(path: &AppPath) -> bool {
+    let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate_at(path) else {
+        return false;
+    };
+    native_of(&archive).is_ok_and(|native| std::fs::metadata(native).is_ok_and(|meta| meta.is_file()))
+}
+
 fn relative(text: &str) -> RelativeAppPathBuf {
     RelativeAppPath::new(text).expect("a relative path").to_owned()
 }

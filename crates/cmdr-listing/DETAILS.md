@@ -1225,6 +1225,14 @@ answering".
 subfolder: the "still waiting" screen appears after 8 s. `docker unpause` and the pane lands, or walks up if the kernel
 dropped the mount. Don't pause the shared fixture containers: other sessions' E2E runs use them.
 
+## A Settings edit landing under a streaming read
+
+Every row's `is_archive` and a read's route follow `cmdr_fs`'s archive-name table, which a Settings edit swaps
+(`crates/cmdr-fs/DETAILS.md` § "Archive extensions the person edits"). The host re-reads every CACHED listing on an
+edit, but a listing still streaming isn't in the cache until it lands, so it would keep the old table's rows.
+`read_in_session` notes `archive_extensions_generation()` before it reads and, if the number moved by the time the
+listing lands, queues one full refresh of it (`spawn_full_refresh`), under the new table.
+
 ## Serializing full refreshes
 
 A `FullRefresh` re-reads the directory through the Volume trait, diffs the result against the cached listing, and then
@@ -1260,12 +1268,13 @@ duration evidence pinned it.
 
 **The re-read API** (`reread.rs`, the watcher's and ⌘R's half): `refresh(id)` re-reads through the volume and returns
 only once its read landed or was superseded, which E2E's `flush_file_watcher` and ⌘R's 2 s `TimedOut` wait both rely on.
-It answers a `RefreshOutcome`: `Landed`, `Superseded`, `DirectoryGone` (the host emits `directory-deleted` and stops the
-watch), `NoVolume` (nothing serves the listing's volume id: the host's cue to `begin_read`, read the directory itself,
-and hand the entries over with `refresh_from_entries`), `ListingGone`, or `Skipped` (`PermissionDenied` silently, any
-other read error logged at warn). `observe_children(id, children)` is the incremental path: the engine classifies each
-stat'd child as add, remove, or modify, enriches them in one call, carries tags forward, and publishes removes, then
-adds, then modifies.
+It answers a `RefreshOutcome`: `Landed`, `Superseded`, `DirectoryGone` (deleted, or a file now where the folder was,
+`ENOTDIR`: an archive whose extension the person took off the list is a plain file again; the host emits
+`directory-deleted` and stops the watch), `NoVolume` (nothing serves the listing's volume id: the host's cue to
+`begin_read`, read the directory itself, and hand the entries over with `refresh_from_entries`), `ListingGone`, or
+`Skipped` (`PermissionDenied` silently, any other read error logged at warn). `observe_children(id, children)` is the
+incremental path: the engine classifies each stat'd child as add, remove, or modify, enriches them in one call, carries
+tags forward, and publishes removes, then adds, then modifies.
 
 The turnstile orders `FullRefresh`es of one directory, and nothing else: ⌘R and the watcher's re-read
 (`Listings::refresh`), the `std::fs` hand-over (`begin_read` + `refresh_from_entries`), a respell, and a backend's

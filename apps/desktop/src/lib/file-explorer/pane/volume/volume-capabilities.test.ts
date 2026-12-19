@@ -54,7 +54,7 @@ import {
   resetArchiveExtensionOverridesForTests,
   setArchiveExtensionOverrides,
 } from './archive-extension-overrides.svelte'
-import { rememberWritableArchive, resetWritableArchivesForTests } from './confirmed-writable-archives.svelte'
+import { rememberArchiveWritability, resetWritableArchivesForTests } from './confirmed-writable-archives.svelte'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {
@@ -806,29 +806,37 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
 
   it('names why an archive pane is read-only: nesting wins over the format', () => {
     for (const path of ['/x/outer.zip/inner.zip', '/x/outer.zip/d/inner.tar.gz/logs', '/x/outer.tar/inner.zip/a']) {
-      expect(archiveReadOnlyReason(path), path).toBe('nested')
+      expect(archiveReadOnlyReason('root', path), path).toBe('nested')
     }
     for (const path of ['/x/foo.tar/inner', '/x/foo.7z', '/x/foo.tar.gz/d/f.txt']) {
-      expect(archiveReadOnlyReason(path), path).toBe('format')
+      expect(archiveReadOnlyReason('root', path), path).toBe('format')
     }
     for (const path of ['/x/foo.zip/inner', '/x/outer.zip', '/x/plain/folder']) {
-      expect(archiveReadOnlyReason(path), path).toBeNull()
+      expect(archiveReadOnlyReason('root', path), path).toBeNull()
     }
   })
 
   it('keeps an archive with an added extension read-only until the backend confirms its bytes as zip', () => {
     volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
-    setArchiveExtensionOverrides({ added: ['ktmod'], removed: [] })
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
     try {
       expect(capabilitiesForPane('root', '/x/pack.ktmod/d').kind).toBe('archive')
-      expect(archiveReadOnlyReason('/x/pack.ktmod/d')).toBe('format')
-      rememberWritableArchive('/x/pack.ktmod')
-      expect(archiveReadOnlyReason('/x/pack.ktmod/d')).toBeNull()
+      expect(archiveReadOnlyReason('root', '/x/pack.ktmod/d')).toBe('format')
+      rememberArchiveWritability('root', '/x/pack.ktmod', 'writable')
+      expect(archiveReadOnlyReason('root', '/x/pack.ktmod/d')).toBeNull()
       expect(capabilitiesForPane('root', '/x/pack.ktmod/d').canWrite).toBe(true)
       // A confirmation is per archive, and a built-in name still follows its suffix alone.
-      expect(archiveReadOnlyReason('/x/other.ktmod')).toBe('format')
-      rememberWritableArchive('/x/foo.tar')
-      expect(archiveReadOnlyReason('/x/foo.tar/d')).toBe('format')
+      expect(archiveReadOnlyReason('root', '/x/other.ktmod')).toBe('format')
+      rememberArchiveWritability('root', '/x/foo.tar', 'writable')
+      expect(archiveReadOnlyReason('root', '/x/foo.tar/d')).toBe('format')
+      // The answer is per volume: the same path on another volume is another file.
+      expect(archiveReadOnlyReason('usb', '/x/pack.ktmod/d')).toBe('format')
+      // A document added to the Documents row is writable too, with a document's guards (backend).
+      setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: ['odt'], removed: [] })
+      rememberArchiveWritability('root', '/x/letter.odt', 'writableDocument')
+      expect(archiveReadOnlyReason('root', '/x/letter.odt/d')).toBeNull()
+      rememberArchiveWritability('root', '/x/scan.odt', 'readOnly')
+      expect(archiveReadOnlyReason('root', '/x/scan.odt/d')).toBe('format')
     } finally {
       resetArchiveExtensionOverridesForTests()
       resetWritableArchivesForTests()

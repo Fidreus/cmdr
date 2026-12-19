@@ -86,8 +86,10 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
 ///
 /// It stays a document for the copy-in (`is_document_container`, which turns the
 /// sidecars off) and for Compress, which makes archives and never a fresh `.docx`.
-#[test]
-fn ensure_zip_writable_admits_every_document_container() {
+#[tokio::test]
+async fn ensure_zip_writable_admits_every_document_container() {
+    // No route registered: the document question falls back to the built-in name.
+    let engine = TestOperations::new();
     for name in [
         "report.docx",
         "sheet.xlsx",
@@ -105,14 +107,17 @@ fn ensure_zip_writable_admits_every_document_container() {
         for side in [ReadOnlySide::Destination, ReadOnlySide::Source] {
             assert!(ensure_zip_writable(&path, side).is_ok(), "{name} ({side:?})");
         }
-        assert!(routing::is_document_container(&path), "{name}");
+        assert!(
+            routing::is_document_container(engine.host(), "root", &path).await,
+            "{name}"
+        );
         assert!(creatable_format(&path).is_err(), "Compress makes no fresh {name}");
     }
     // The control: a plain zip and a comic book aren't documents, so their edits
     // keep the sidecars worth keeping.
     for name in ["/x/real.zip", "/x/issue_1.cbz"] {
         assert!(
-            !routing::is_document_container(&crate::testing::app_path_buf(name)),
+            !routing::is_document_container(engine.host(), "root", &crate::testing::app_path_buf(name)).await,
             "{name}"
         );
     }
@@ -181,23 +186,28 @@ fn an_inner_path_with_no_text_names_no_entry() {
     assert_eq!(join_inner_path(empty, "new.txt").as_deref(), Some("new.txt"));
 }
 
-/// A name the person added in Settings (`.ktmod`) has no format by name: the guard
-/// answers from the format the host REGISTERED it with, the one its bytes were
-/// confirmed as. A zip is writable, a 7z read-only, and a name nothing routes is
-/// refused, ❌ never defaulted to a zip. The name-only guard refuses it outright.
+/// A name the person added in Settings (`.ktmod`, `.odt`) has no format by name: the
+/// guard answers from the format the host REGISTERED it with, the one its bytes were
+/// confirmed as (and, for the Docs & packs row, a zip as a document). A zip or a
+/// document is writable, a 7z read-only, and a name nothing routes is refused, ❌ never
+/// defaulted to a zip. The name-only guard refuses it outright. The routes stand in for
+/// the host's confirm, so the test needs no table edit.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_added_name_is_writable_only_when_its_registered_format_is_zip() {
+async fn an_added_name_is_writable_only_when_its_registered_format_is_a_zip() {
     use cmdr_archive::{ArchiveFormat, ArchiveVolume};
-    use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
     use cmdr_fs::volume::RoutedKind;
     use cmdr_fs::volume::host::VolumeHost;
 
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
     let engine = TestOperations::new();
     let (id, parent) = register_remote_zip(&engine, Path::new("/share/zipped.ktmod"), &[("a.txt", b"x")]).await;
     let zipped = cmdr_fs::app_path!("/share/zipped.ktmod");
     let packed = cmdr_fs::app_path!("/share/packed.ktmod");
-    for (path, format) in [(zipped, ArchiveFormat::Zip), (packed, ArchiveFormat::SevenZ)] {
+    let letter = cmdr_fs::app_path!("/share/letter.odt");
+    for (path, format) in [
+        (zipped, ArchiveFormat::Zip),
+        (packed, ArchiveFormat::SevenZ),
+        (letter, ArchiveFormat::Ooxml),
+    ] {
         let archive = ArchiveVolume::new_at(
             Arc::clone(&parent) as Arc<dyn Volume>,
             path.to_owned(),
@@ -211,6 +221,7 @@ async fn an_added_name_is_writable_only_when_its_registered_format_is_zip() {
 
     let side = ReadOnlySide::Destination;
     assert!(ensure_archive_writable(engine.host(), &id, zipped, side).await.is_ok());
+    assert!(ensure_archive_writable(engine.host(), &id, letter, side).await.is_ok());
     for path in [packed, cmdr_fs::app_path!("/share/unrouted.ktmod")] {
         let err = ensure_archive_writable(engine.host(), &id, path, side)
             .await
@@ -221,7 +232,11 @@ async fn an_added_name_is_writable_only_when_its_registered_format_is_zip() {
         ensure_zip_writable(zipped, side).is_err(),
         "the name alone says no format, so it never says writable"
     );
-    // A built-in name still answers by its suffix, whatever is routed.
+    // The document question reads the same registered format: an added Docs & packs
+    // name registered as a document keeps a document's guards, an added zip doesn't.
+    assert!(routing::is_document_container(engine.host(), &id, letter).await);
+    assert!(!routing::is_document_container(engine.host(), &id, zipped).await);
+    // A built-in name with nothing routed still answers by its suffix.
     assert!(
         ensure_archive_writable(engine.host(), &id, cmdr_fs::app_path!("/share/real.zip"), side)
             .await
@@ -229,12 +244,11 @@ async fn an_added_name_is_writable_only_when_its_registered_format_is_zip() {
     );
 }
 
-/// Compress writes the format the BUILT-IN table names, whatever the person removed:
-/// taking `.zip` off the browsable list doesn't stop a compress to `x.zip`.
+/// Compress writes the format the BUILT-IN table names (`builtin_format_for_name`,
+/// which never reads the person's edits): a zip or a 7z, and nothing for a name the
+/// built-in table doesn't know.
 #[test]
 fn a_fresh_compress_names_its_format_by_the_built_in_table() {
-    use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &["zip", "7z"]);
     assert!(matches!(
         creatable_format(cmdr_fs::app_path!("/x/new.zip")),
         Ok(CompressFormat::Zip)

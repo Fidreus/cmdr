@@ -335,6 +335,8 @@ mod probe_test_support;
 #[cfg(test)]
 mod read_generation_test;
 #[cfg(test)]
+mod reread_gone_test;
+#[cfg(test)]
 mod reread_patch_race_test;
 #[cfg(test)]
 mod row_beside_test;

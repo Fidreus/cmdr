@@ -41,6 +41,13 @@ use super::read_generation::ReadGeneration;
 use super::settle::Settled;
 use super::sorting::sort_entries;
 
+/// Whether a re-read's failure says the folder itself isn't there any more: deleted
+/// (`NotFound`), or a file now where the folder was (`ENOTDIR`, typed or by errno).
+fn is_gone(error: &VolumeError) -> bool {
+    matches!(error, VolumeError::NotFound(_) | VolumeError::NotADirectory(_))
+        || error.os_class() == Some(cmdr_fs::os_error::OsErrorClass::NotADirectory)
+}
+
 /// How a full re-read of one listing ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RefreshOutcome {
@@ -49,7 +56,7 @@ pub enum RefreshOutcome {
     /// A re-read that started later already published, so this one's older
     /// answer was dropped.
     Superseded,
-    /// The directory itself is gone (`NotFound`). The host tells the pane and
+    /// The directory itself is gone (`NotFound`, or a file where it was). The host tells the pane and
     /// stops whatever watches it. Carries the listing's path.
     DirectoryGone(AppPathBuf),
     /// Nothing serves the listing's volume id any more. The host may read the
@@ -185,7 +192,10 @@ impl Inner {
         // (`Volume::list_directory_for_refresh`).
         let entries = match volume.list_directory_for_refresh(&path).await {
             Ok(entries) => entries,
-            Err(VolumeError::NotFound(_)) => return RefreshOutcome::DirectoryGone(path),
+            // A path that runs through a FILE now (a folder replaced by a file, an
+            // archive whose extension the person took off the list) is as gone as a
+            // deleted one: the pane lands on the nearest folder that's there.
+            Err(e) if is_gone(&e) => return RefreshOutcome::DirectoryGone(path),
             Err(VolumeError::PermissionDenied { .. }) => return RefreshOutcome::Skipped,
             Err(e) => {
                 log::warn!("Watcher: Failed to re-read directory: {}", LogError(&e));

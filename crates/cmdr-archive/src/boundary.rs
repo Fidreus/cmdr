@@ -27,7 +27,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic, Rela
 use cmdr_fs::archive_format::Compression;
 use cmdr_fs::log_private::LogPrivate;
 
-use cmdr_fs::archive_format::{NameVerdict, archive_name_verdict};
+use cmdr_fs::archive_format::archive_name_verdict;
 
 use super::read::{ArchiveFormat, TarCodec};
 
@@ -42,8 +42,8 @@ pub(crate) const ARCHIVE_MAGIC_PREFIX_LEN: usize = 512;
 // listing engine asks the split without depending on this crate. The predicate is
 // re-exported so this module stays its import site; the split is named at
 // `cmdr_fs::archive_format` everywhere.
+use cmdr_fs::archive_format::archive_boundary_candidate;
 pub use cmdr_fs::archive_format::has_supported_archive_extension;
-use cmdr_fs::archive_format::{archive_boundary_candidate, archive_boundary_candidate_at};
 
 /// The RAR 5 signature (technote § "RAR 5.0 signature").
 pub(crate) const RAR5_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00];
@@ -168,7 +168,7 @@ pub(crate) fn confirm_archive_boundary(path: &Path) -> Option<(PathBuf, PathBuf)
         .file_name()
         .and_then(|name| name.to_str())
         .and_then(archive_name_verdict)?;
-    file_archive_format(&archive_path, verdict)?;
+    crate::confirmer::local_file_format(&archive_path, &metadata, verdict, None)?;
     Some((archive_path, inner_path))
 }
 
@@ -212,54 +212,6 @@ pub fn path_targets_archive_file(path: &Path) -> bool {
     std::fs::metadata(&archive_path).is_ok_and(|meta| meta.is_file())
 }
 
-/// What `path`'s last name says about being an archive, read as its native text
-/// (`cmdr_fs::archive_format::archive_name_verdict`).
-pub(crate) fn verdict_at(path: &AppPath) -> Option<NameVerdict> {
-    archive_name_verdict(&path.file_name()?.native_text()?)
-}
-
-/// [`confirm_archive_boundary`] for an app path: the split when `path` crosses
-/// into a confirmed archive on this machine's disk, with the format it was
-/// confirmed as (the name's for a built-in suffix, the bytes' for an added one).
-/// The archive file crosses to the OS at [`AppPath::to_native`]; a path the OS
-/// can't open (a scheme path) is no archive here.
-pub fn confirm_archive_boundary_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
-    let (archive, inner) = archive_boundary_candidate_at(path)?;
-    let format = confirmed_format_on_disk(&archive)?;
-    Some((archive, inner, format))
-}
-
-/// The format the archive at `archive` is confirmed as, when it's a real file on
-/// this machine's disk whose bytes say so ([`file_archive_format`]).
-pub(crate) fn confirmed_format_on_disk(archive: &AppPath) -> Option<ArchiveFormat> {
-    let native = native_of(archive).ok()?;
-    if !std::fs::metadata(&native).is_ok_and(|meta| meta.is_file()) {
-        return None;
-    }
-    file_archive_format(&native, verdict_at(archive)?)
-}
-
-/// The format of the local FILE at `path` whose name gave `verdict`, or `None`
-/// when its bytes don't confirm one.
-///
-/// - **A built-in suffix** is confirmed by its format's magic, by [`sniff_verdict`]'s
-///   rules (a cloud-only file and a failed read go by the name).
-/// - **An added suffix** has no format by name, so its bytes are the only answer
-///   (`crate::detect`): every format is tried, and a cloud-only file, a failed
-///   read, and bytes no format reads are all "not an archive". It stays a plain
-///   file and opens as one.
-pub(crate) fn file_archive_format(path: &Path, verdict: NameVerdict) -> Option<ArchiveFormat> {
-    match verdict {
-        NameVerdict::Known(format) => file_matches_archive_magic(path, format).then_some(format),
-        NameVerdict::Added => {
-            if cmdr_fs::cloud_files::is_online_only_at(path) {
-                return None;
-            }
-            crate::detect::detect_format_with(|len| read_prefix(path, len))
-        }
-    }
-}
-
 /// Where the local backing file of an archive at `path` lives on this machine:
 /// [`AppPath::to_native`], the one crossing. A browser build has no local files,
 /// so every path there is `NotLocal`.
@@ -273,48 +225,9 @@ pub(crate) fn native_of(path: &AppPath) -> Result<PathBuf, NativeRefusal> {
     }
 }
 
-/// [`path_crosses_archive_boundary`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_crosses_archive_boundary_at(path: &AppPath) -> bool {
-    confirm_archive_boundary_at(path).is_some()
-}
-
-/// [`path_is_inside_archive`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_is_inside_archive_at(path: &AppPath) -> bool {
-    confirm_archive_boundary_at(path).is_some_and(|(_archive, inner, _format)| !inner.is_empty())
-}
-
-/// [`path_targets_archive_file`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_targets_archive_file_at(path: &AppPath) -> bool {
-    let Some((archive, _inner)) = archive_boundary_candidate_at(path) else {
-        return false;
-    };
-    native_of(&archive).is_ok_and(|native| std::fs::metadata(native).is_ok_and(|meta| meta.is_file()))
-}
-
 /// Whether the local file at `path` is a `format` archive by its first bytes
 /// ([`bytes_match_archive_magic`]), as [`sniff_verdict`] rules.
-fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
+pub(crate) fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
     let online_only = cmdr_fs::cloud_files::is_online_only_at(path);
     sniff_verdict(
         format,
@@ -326,7 +239,7 @@ fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
 
 /// Reads up to `len` bytes from the start of `path`. A file shorter than that (a
 /// tiny zip) yields fewer bytes, which the magic checks tolerate.
-fn read_prefix(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
+pub(crate) fn read_prefix(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let mut file = std::fs::File::open(path)?;
     let mut buf = vec![0u8; len];

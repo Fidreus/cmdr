@@ -21,7 +21,8 @@ use std::path::{Path, PathBuf};
 
 use crate::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf, native_text_of};
 pub use crate::archive_extensions::{
-    ArchiveExtensionOverrides, ArchiveExtensions, NameVerdict, is_built_in_archive_extension, set_archive_extensions,
+    AddedKind, ArchiveExtensionOverrides, ArchiveExtensions, NameVerdict, archive_extensions,
+    archive_extensions_generation, is_built_in_archive_extension, set_archive_extensions,
 };
 
 /// The archive formats Cmdr browses as folders.
@@ -292,7 +293,7 @@ pub fn decompressed_name(name: &str) -> Option<&str> {
 fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
     crate::archive_extensions::with_table(|table| match matching_suffix_in(table, name)? {
         (len, NameVerdict::Known(format)) => Some((len, format)),
-        (_, NameVerdict::Added) => None,
+        (_, NameVerdict::Added(_)) => None,
     })
 }
 
@@ -324,13 +325,13 @@ pub(crate) fn matching_suffix_in(table: &ArchiveExtensions, name: &str) -> Optio
         table
             .added()
             .iter()
-            .find(|suffix| lower.ends_with(suffix.as_str()) && lower.len() > suffix.len())
-            .map(String::len)
+            .find(|(suffix, _)| lower.ends_with(suffix.as_str()) && lower.len() > suffix.len())
+            .map(|(suffix, kind)| (suffix.len(), *kind))
     };
-    if let Some(added) = added
+    if let Some((added, kind)) = added
         && built_in.is_none_or(|(suffix, _)| added > suffix.len())
     {
-        return Some((added, NameVerdict::Added));
+        return Some((added, NameVerdict::Added(kind)));
     }
     let (suffix, format) = built_in?;
     (!table.removes(suffix)).then_some((suffix.len(), NameVerdict::Known(*format)))
@@ -573,7 +574,27 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// names no file the split is `None`. A name is read as its native text
 /// ([`AppName::native_text`](crate::app_path::AppName::native_text)), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    boundary_candidate_at(path, has_supported_archive_extension)
+    crate::archive_extensions::with_table(|table| archive_boundary_candidate_at_in(table, path))
+}
+
+/// [`archive_boundary_candidate_at`] under `table` rather than the table in force:
+/// for a route that took one snapshot of the table and asks all its questions of it.
+pub fn archive_boundary_candidate_at_in(
+    table: &ArchiveExtensions,
+    path: &AppPath,
+) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    boundary_candidates_at(path, |name| table.names_archive(name)).next()
+}
+
+/// EVERY archive-named name in `path` under `table`, left to right, each split as
+/// [`archive_boundary_candidate_at`] splits the first. For a confirm that finds the
+/// leftmost one is a FOLDER (a real folder named `mods.ktmod`): the archive, if any,
+/// is a later one. No I/O.
+pub fn archive_boundary_candidates_at_in<'a>(
+    table: &'a ArchiveExtensions,
+    path: &AppPath,
+) -> impl Iterator<Item = (AppPathBuf, RelativeAppPathBuf)> + 'a {
+    boundary_candidates_at(path, move |name| table.names_archive(name))
 }
 
 /// [`archive_boundary_candidate_at`] that ALSO splits at a sniff-confirmed
@@ -583,37 +604,50 @@ pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, Rela
 /// the probe says so. Every other caller keeps the direct split, so a path that
 /// merely passes through an `.exe` costs nothing there.
 pub fn sfx_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    boundary_candidate_at(path, |name| {
-        has_supported_archive_extension(name) || sniffed_format_for_name(name).is_some()
-    })
+    crate::archive_extensions::with_table(|table| sfx_boundary_candidate_at_in(table, path))
 }
 
-fn boundary_candidate_at(
+/// [`sfx_boundary_candidate_at`] under `table` (see [`archive_boundary_candidate_at_in`]).
+pub fn sfx_boundary_candidate_at_in(
+    table: &ArchiveExtensions,
     path: &AppPath,
-    names_archive: impl Fn(&str) -> bool,
 ) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    let path = path.to_canonical().ok()?;
-    let text = path.spelling();
-    let root_len = path.root().spelling().len();
-    let mut start = 0;
-    let end = loop {
-        let end = text[start..].find('/').map_or(text.len(), |offset| start + offset);
-        let name = &text[start..end];
-        if native_text_of(name).is_some_and(|name| names_archive(&name)) {
-            break end;
+    boundary_candidates_at(path, |name| {
+        table.names_archive(name) || sniffed_format_for_name(name).is_some()
+    })
+    .next()
+}
+
+/// Every split of `path` at a name `names_archive` accepts, left to right. A first
+/// match inside the root (a scheme authority named like an archive) names no file,
+/// so it ends the scan with nothing, as the `std::path` form reads it.
+fn boundary_candidates_at<'a>(
+    path: &AppPath,
+    names_archive: impl Fn(&str) -> bool + 'a,
+) -> impl Iterator<Item = (AppPathBuf, RelativeAppPathBuf)> + 'a {
+    let path = path.to_canonical().ok().map(std::borrow::Cow::into_owned);
+    let root_len = path.as_ref().map_or(0, |path| path.root().spelling().len());
+    let mut start = Some(0);
+    std::iter::from_fn(move || {
+        let path = path.as_ref()?;
+        let text = path.spelling();
+        loop {
+            let from = start?;
+            let end = text[from..].find('/').map_or(text.len(), |offset| from + offset);
+            start = (end < text.len()).then_some(end + 1);
+            if !native_text_of(&text[from..end]).is_some_and(|name| names_archive(&name)) {
+                continue;
+            }
+            if end <= root_len {
+                start = None;
+                return None;
+            }
+            let archive = std::iter::successors(Some(&**path), |ancestor| ancestor.parent())
+                .find(|ancestor| ancestor.spelling().len() == end)?;
+            let inner = path.strip_prefix(archive)?.into_owned();
+            return Some((archive.to_owned(), inner));
         }
-        if end == text.len() {
-            return None;
-        }
-        start = end + 1;
-    };
-    if end <= root_len {
-        return None;
-    }
-    let archive = std::iter::successors(Some(&*path), |ancestor| ancestor.parent())
-        .find(|ancestor| ancestor.spelling().len() == end)?;
-    let inner = path.strip_prefix(archive)?.into_owned();
-    Some((archive.to_owned(), inner))
+    })
 }
 
 #[cfg(test)]

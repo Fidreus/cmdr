@@ -184,9 +184,9 @@ impl GoToHost for AppHost {
         // Split as an app path, crossing to the OS only for the archive file: the
         // `std::path` form splits at `/` only, so a Windows native path never entered.
         let path = path.to_owned();
+        let confirmer = get_volume_manager().archive_confirmer();
         let check = self.within(async move {
-            let crosses =
-                tokio::task::spawn_blocking(move || cmdr_archive::confirm_archive_boundary_at(&path).is_some());
+            let crosses = tokio::task::spawn_blocking(move || confirmer.confirm_on_disk(&path).is_some());
             Ok(crosses.await.unwrap_or(false))
         });
         matches!(check.await, Ok(true))

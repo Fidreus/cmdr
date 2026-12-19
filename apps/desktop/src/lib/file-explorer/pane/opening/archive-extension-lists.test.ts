@@ -169,37 +169,45 @@ describe('validateRows', () => {
 })
 
 describe('toOverrides', () => {
+  const none = { addedArchives: [], addedDocuments: [], removed: [] }
+
   it('is empty with no edits', () => {
-    expect(toOverrides(NO_DELTAS)).toEqual({ added: [], removed: [] })
+    expect(toOverrides(NO_DELTAS)).toEqual(none)
   })
 
-  it('collects additions outside the built-in table from both archive rows', () => {
+  it('collects additions outside the built-in table by row: a Documents addition is a document', () => {
     expect(toOverrides({ zip: ['+war'], ooxml: ['+ktmod'], bundle: [] })).toEqual({
-      added: ['ktmod', 'war'],
+      addedArchives: ['war'],
+      addedDocuments: ['ktmod'],
+      removed: [],
+    })
+  })
+
+  it('makes an extension in both rows a document, the kind with the guards', () => {
+    expect(toOverrides({ zip: ['+odt', '+war'], ooxml: ['+odt'], bundle: [] })).toEqual({
+      addedArchives: ['war'],
+      addedDocuments: ['odt'],
       removed: [],
     })
   })
 
   it('removes a built-in taken out of its own row', () => {
-    expect(toOverrides({ zip: [], ooxml: ['-cbr'], bundle: [] })).toEqual({ added: [], removed: ['cbr'] })
+    expect(toOverrides({ zip: [], ooxml: ['-cbr'], bundle: [] })).toEqual({ ...none, removed: ['cbr'] })
   })
 
   it('treats a built-in moved between archive rows as neither added nor removed', () => {
-    expect(toOverrides({ zip: ['+cbz'], ooxml: ['-cbz'], bundle: [] })).toEqual({ added: [], removed: [] })
+    expect(toOverrides({ zip: ['+cbz'], ooxml: ['-cbz'], bundle: [] })).toEqual(none)
   })
 
   it('adds nothing from the bundle row, and removes a built-in moved there: a bundle is no archive', () => {
     expect(toOverrides({ zip: [], ooxml: ['-cbz'], bundle: ['+cbz', '+plugin'] })).toEqual({
-      added: [],
+      ...none,
       removed: ['cbz'],
     })
   })
 
   it('ignores a `-x` for an extension the row doesn’t have by default, and broken entries', () => {
-    expect(toOverrides({ zip: ['-docx', 'war', '+exe', '+a b'], ooxml: [], bundle: [] })).toEqual({
-      added: [],
-      removed: [],
-    })
+    expect(toOverrides({ zip: ['-docx', 'war', '+exe', '+a b'], ooxml: [], bundle: [] })).toEqual(none)
   })
 })
 
@@ -213,7 +221,8 @@ describe('toOverrides ↔ the Rust loader seed’s fold', () => {
     zip: string[]
     ooxml: string[]
     bundle: string[]
-    added: string[]
+    addedArchives: string[]
+    addedDocuments: string[]
     removed: string[]
   }
   const file = readFileSync(resolve(process.cwd(), 'src-tauri/src/settings/archive_extension_fold_cases.json'), 'utf8')
@@ -223,8 +232,8 @@ describe('toOverrides ↔ the Rust loader seed’s fold', () => {
     expect(cases.length).toBeGreaterThan(5)
   })
 
-  it.each(cases)('$name', ({ zip, ooxml, bundle, added, removed }) => {
-    expect(toOverrides({ zip, ooxml, bundle })).toEqual({ added, removed })
+  it.each(cases)('$name', ({ zip, ooxml, bundle, addedArchives, addedDocuments, removed }) => {
+    expect(toOverrides({ zip, ooxml, bundle })).toEqual({ addedArchives, addedDocuments, removed })
   })
 
   it('knows the same Documents row defaults as the Rust fold', () => {

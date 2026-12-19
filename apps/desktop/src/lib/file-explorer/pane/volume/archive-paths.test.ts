@@ -286,7 +286,7 @@ describe('the suffix table with the person’s added and removed extensions', ()
 
   it('makes an added extension an archive boundary, case-insensitively', () => {
     expect(hasSupportedArchiveExtension('pack.ktmod')).toBe(false)
-    setArchiveExtensionOverrides({ added: ['ktmod'], removed: [] })
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
     expect(hasSupportedArchiveExtension('pack.KTMOD')).toBe(true)
     expect(pathCrossesArchiveBoundary('/a/pack.ktmod')).toBe(true)
     expect(pathInsideArchive('/a/pack.ktmod/inner')).toBe(true)
@@ -294,40 +294,40 @@ describe('the suffix table with the person’s added and removed extensions', ()
   })
 
   it('makes a removed built-in a plain name, leaving the rest alone', () => {
-    setArchiveExtensionOverrides({ added: [], removed: ['cbr'] })
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['cbr'] })
     expect(hasSupportedArchiveExtension('issue.cbr')).toBe(false)
     expect(pathCrossesArchiveBoundary('/a/issue.cbr/page.jpg')).toBe(false)
     expect(hasSupportedArchiveExtension('issue.cbz')).toBe(true)
   })
 
   it('lets the longest suffix decide, so a removed compound makes a plain file, as the backend does', () => {
-    setArchiveExtensionOverrides({ added: [], removed: ['tar.gz'] })
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['tar.gz'] })
     // `x.tar.gz` ends in `.gz` too, but its longest suffix is the removed one: a plain file, never a `.gz`.
     expect(hasSupportedArchiveExtension('x.tar.gz')).toBe(false)
     expect(hasSupportedArchiveExtension('x.gz')).toBe(true)
     expect(hasSupportedArchiveExtension('x.tgz')).toBe(true)
     // The other way round: removing `.gz` leaves `.tar.gz` a tar.
-    setArchiveExtensionOverrides({ added: [], removed: ['gz'] })
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['gz'] })
     expect(hasSupportedArchiveExtension('x.tar.gz')).toBe(true)
     expect(hasSupportedArchiveExtension('x.gz')).toBe(false)
   })
 
   it('lets a longer added suffix win over the built-in it ends in, and a shorter one lose', () => {
-    setArchiveExtensionOverrides({ added: ['backup.zip'], removed: ['zip'] })
+    setArchiveExtensionOverrides({ addedArchives: ['backup.zip'], addedDocuments: [], removed: ['zip'] })
     expect(isUserAddedArchiveName('a.backup.zip')).toBe(true)
     expect(hasSupportedArchiveExtension('a.backup.zip')).toBe(true)
     expect(hasSupportedArchiveExtension('a.zip')).toBe(false)
   })
 
   it('tells an added name from a built-in one, for the write gate', () => {
-    setArchiveExtensionOverrides({ added: ['ktmod'], removed: [] })
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
     expect(isUserAddedArchiveName('pack.ktmod')).toBe(true)
     expect(isUserAddedArchiveName('pack.zip')).toBe(false)
     expect(isUserAddedArchiveName('.ktmod')).toBe(false)
   })
 
   it('leaves the built-in table itself alone, so the backend parity test compares built-ins only', () => {
-    setArchiveExtensionOverrides({ added: ['ktmod'], removed: ['zip'] })
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: ['zip'] })
     expect(SUPPORTED_ARCHIVE_SUFFIXES).toContain('.zip')
     expect(SUPPORTED_ARCHIVE_SUFFIXES).not.toContain('.ktmod')
   })

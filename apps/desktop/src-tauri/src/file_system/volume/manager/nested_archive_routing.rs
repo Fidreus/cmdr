@@ -11,9 +11,9 @@ use super::VolumeManager;
 use super::archive_routing::{ArchiveFile, archive_below};
 use super::routing::ArchiveRoot;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
-use cmdr_archive::ArchiveFormat;
+use cmdr_archive::{ArchiveConfirmer, ArchiveFormat};
 use cmdr_fs::app_path::{AppName, AppPath, PathArithmetic};
-use cmdr_fs::archive_format::{MAX_ARCHIVE_NESTING, NameVerdict, archive_name_verdict};
+use cmdr_fs::archive_format::{MAX_ARCHIVE_NESTING, NameVerdict};
 use std::sync::Arc;
 
 impl VolumeManager {
@@ -27,9 +27,11 @@ impl VolumeManager {
     /// a listing is entering it (`archive_root`), the way an archive inside a
     /// snapshot does: copy, view, and drag act on the file.
     ///
-    /// The confirm is a stat through the archive around it (a cached index
-    /// lookup): an archive's entries can't be sniffed without unpacking them, so
-    /// the unpack is the magic check, and a mislabeled one lists as unreadable.
+    /// The confirm of a built-in name is a stat through the archive around it (a
+    /// cached index lookup): sniffing an entry means decoding the start of it, so the
+    /// unpack is the magic check, and a mislabeled one lists as unreadable. A name the
+    /// person ADDED has no format to unpack as, so its first bytes are decoded from the
+    /// entry's stream ([`nested_archive_format`]).
     /// Past the cap the deepest routed archive answers, and listing into the next
     /// one answers `VolumeError::NestedArchive`.
     pub(super) async fn resolve_nested_archives(
@@ -40,11 +42,12 @@ impl VolumeManager {
         archive_root: ArchiveRoot,
     ) -> ResolvedVolume {
         let mut routed = routed;
+        let confirmer = self.archive_confirmer();
         for _level in 1..MAX_ARCHIVE_NESTING {
             let Some(around) = routed.volume.clone() else {
                 break;
             };
-            let Some((zip_path, inner)) = archive_below(around.root(), path) else {
+            let Some((zip_path, inner)) = archive_below(confirmer.table(), around.root(), path) else {
                 break;
             };
             if inner.is_empty() && archive_root == ArchiveRoot::File {
@@ -53,7 +56,7 @@ impl VolumeManager {
             // A folder named like an archive, a locked outer archive, no such entry,
             // or an added name whose bytes say no format: the archive around it
             // answers for the path.
-            let Some(format) = nested_archive_format(around.as_ref(), &zip_path).await else {
+            let Some(format) = nested_archive_format(&confirmer, around.as_ref(), &zip_path).await else {
                 break;
             };
             let archive_id = nested_archive_volume_id(&around, &zip_path);
@@ -82,7 +85,7 @@ impl VolumeManager {
         path: &AppPath,
         archive_root: ArchiveRoot,
     ) -> bool {
-        if archive_below(zip, path).is_none() {
+        if archive_below(&self.archive_extensions_now(), zip, path).is_none() {
             return false;
         }
         let resolved = match archive_root {
@@ -98,15 +101,22 @@ impl VolumeManager {
 /// alone (the unpack is its magic check). A name the person ADDED has none by name,
 /// so its first bytes, read from the start of the entry's stream, decide
 /// (`cmdr_archive::confirm_remote_archive_boundary`); nothing found leaves it a file.
-async fn nested_archive_format(around: &dyn Volume, zip_path: &AppPath) -> Option<ArchiveFormat> {
+async fn nested_archive_format(
+    confirmer: &ArchiveConfirmer,
+    around: &dyn Volume,
+    zip_path: &AppPath,
+) -> Option<ArchiveFormat> {
     let name = zip_path.file_name().and_then(AppName::native_text)?;
-    match archive_name_verdict(&name)? {
+    match confirmer.table().verdict(&name)? {
         NameVerdict::Known(format) => around
             .get_metadata(zip_path)
             .await
             .is_ok_and(|entry| !entry.is_directory)
             .then_some(format),
-        NameVerdict::Added => cmdr_archive::confirm_remote_archive_boundary(around, zip_path).await,
+        NameVerdict::Added(_) => {
+            let runtime = crate::volume_host::host().runtime();
+            confirmer.confirm_remote(around, zip_path, &runtime).await
+        }
     }
 }
 

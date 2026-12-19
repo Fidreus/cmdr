@@ -669,6 +669,19 @@ pub async fn handle_directory_change(listing_id: &str) {
     }
 }
 
+/// Re-reads every open listing, each through [`handle_directory_change`], so one
+/// that's gone (a pane inside an archive whose extension was just taken off the list,
+/// now a plain file) tells its pane to land on the nearest folder that's there, the
+/// way a deleted folder does. Concurrent; returns once every re-read landed.
+pub async fn reread_every_listing() {
+    let ids: Vec<ListingId> = crate::listing_host::listings()
+        .summaries()
+        .into_iter()
+        .map(|summary| summary.listing_id)
+        .collect();
+    futures_util::future::join_all(ids.iter().map(|id| handle_directory_change(id.as_str()))).await;
+}
+
 /// The re-read for a listing whose volume nothing serves any more: `std::fs`,
 /// handed to the engine. The engine answers `NoVolume` again when more patches
 /// landed during the read than it checks one by one (`cmdr-listing`'s

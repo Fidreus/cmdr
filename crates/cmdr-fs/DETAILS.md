@@ -876,20 +876,26 @@ that could collide with another node's.
 Settings › Opening files lets a person add archive extensions (`.ktmod`) and remove built-ins (`.cbr`)
 (getcmdr/cmdr#1736). The built-in `SUFFIXES` table in `archive_format.rs` stays fixed (two parity tests parse its text:
 the frontend's `archive-paths.test.ts` and `cmdr-about`'s `sniff.rs`); the edits arrive as an
-`ArchiveExtensionOverrides { added, removed }` (the frontend's fold of its three rows, or the app's loader seed) and
-compile into one `ArchiveExtensions` table.
+`ArchiveExtensionOverrides { added_archives, added_documents, removed }` (the frontend's fold of its rows, or the app's
+loader seed) and compile into one `ArchiveExtensions` table.
 
 - **One global, read by thin wrappers; a pure core that takes the table.** `format_for_name`,
   `has_supported_archive_extension` (so `is_archive` per listing row), `archive_name_verdict`, `decompressed_name`, and
-  every boundary split read the process-wide table (`set_archive_extensions` swaps it; a read lock per name). The core,
-  `matching_suffix_in(table, name)` and `ArchiveExtensions`' methods, takes it as a parameter, so a table test never
-  touches the global; a route or guard test that must uses `testing::archive_extensions::ScopedArchiveExtensions`. A
-  host that never sets it (the browser demo, tools) keeps the built-in table.
+  the boundary splits read the process-wide table (`set_archive_extensions` swaps it; a read lock per name, no
+  allocation while it's the built-in one). The core (`matching_suffix_in`, `ArchiveExtensions`' methods, the `*_in`
+  splits) takes the table as a parameter. A route takes ONE snapshot (`archive_extensions()`, an `Arc`) so all its
+  questions agree, and a test hands its own table to the code it tests (the app's
+  `VolumeManager::with_archive_extensions`), ❌ never edits the global (`docs/testing.md` § "Calling a walk-everything
+  global mutator from a test"). `archive_extensions_generation()` counts changes, for a listing read that must notice
+  one landing under it. A host that never sets it (the browser demo, tools) keeps the built-in table.
 - **The longest matching suffix decides**, built-in and added alike; when it's a removed built-in the name is a plain
   file, so removing `.tar.gz` doesn't turn `x.tar.gz` into a `.gz`. The frontend's `archive-paths.ts` (`nameVerdict`)
   decides the same way.
-- **An added suffix has no format by name** (`NameVerdict::Added`; `format_for_name` is `None`): `cmdr-archive`'s
-  confirm finds it in the bytes (`crates/cmdr-archive/DETAILS.md` § "Archive extensions the person added").
+- **An added suffix has no format by name** (`NameVerdict::Added(kind)`; `format_for_name` is `None`): `cmdr-archive`'s
+  confirm finds it in the bytes (`crates/cmdr-archive/DETAILS.md` § "Archive extensions the person added"). The KIND is
+  the row it was added to: a zip with a Docs & packs name registers as `Ooxml` (`AddedKind::registered_format`), so it
+  keeps a document's guards. `NameVerdict::admits(format)` is the one rule for whether a registered route still fits its
+  name under a table.
 - **Compress names its format by the built-in table** (`builtin_format_for_name`): what a fresh `x.zip` is doesn't
   depend on whether Cmdr browses `.zip` names.
 - **What can't be added:** an `.exe` or anything ending in one (the sniffed self-extracting tier owns it), and an entry
@@ -1466,10 +1472,11 @@ Every one is a pure name and path predicate with no I/O, a hard requirement sinc
   `file_extension::has_own_icon`, whose list sits in `file_extension/platform/`) by its path, and names the type icon
   that stands in when the app may not read the place. The read itself and that decision stay app-side
   (`apps/desktop/src-tauri/src/icons/DETAILS.md` § Asking Windows for the pixels).
-- `has_supported_archive_extension` delegates to `format_for_name`, so the whole name → format vocabulary is here
-  (`ArchiveFormat`, `TarCodec`, `format_for_name`, `format_for_path`, `is_sequential`). The decoders that unwrap a tar's
-  outer compression stay with the archive reading core. The split line is "naming vs machinery", and it keeps
-  `format_for_name` the single source of truth rather than forking a second suffix table.
+- `has_supported_archive_extension` and `format_for_name` read one suffix table (§ "Archive extensions the person
+  edits"), so the whole name → format vocabulary is here (`ArchiveFormat`, `TarCodec`, `format_for_name`,
+  `format_for_path`, `is_sequential`). The decoders that unwrap a tar's outer compression stay with the archive reading
+  core. The split line is "naming vs machinery", and it keeps `format_for_name` the single source of truth rather than
+  forking a second suffix table.
 - `is_hidden_by_name` needs no file of its own (a one-line dot check), but it's the same shape: local POSIX later ORs in
   two I/O-cheap macOS mechanisms (`UF_HIDDEN`, root `/.hidden`) app-side, in `reading.rs`, where the `stat` and the
   volume-root context already are. See `FileEntry::is_hidden`'s doc for the full split.

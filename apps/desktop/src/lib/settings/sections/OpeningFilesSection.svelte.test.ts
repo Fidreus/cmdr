@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, tick } from 'svelte'
+import { flushSync, mount, tick } from 'svelte'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 
 const { getSettingMock, setSettingMock } = vi.hoisted(() => ({
@@ -29,6 +29,9 @@ vi.mock('#lib/settings/settings-store.js', () => ({
 }))
 
 import OpeningFilesSection from './OpeningFilesSection.svelte'
+import { NO_DELTAS } from '#lib/file-explorer/pane/opening/archive-extension-lists.js'
+import { applyArchiveExtensionDeltas } from '#lib/file-explorer/pane/opening/archive-extension-state.svelte.js'
+import { clearSearchIndex } from '#lib/settings/settings-search.js'
 
 function setDefaultSettings(_level = 6, enter: Partial<Record<'zip' | 'ooxml' | 'bundle', string>> = {}): void {
   getSettingMock.mockImplementation((key: string): unknown => {
@@ -169,6 +172,17 @@ describe('OpeningFilesSection Enter behavior rows', () => {
     clickOption(target, 'Archives', 'Browse')
 
     expect(setSettingMock).toHaveBeenCalledExactlyOnceWith('behavior.archiveEnter.zip', 'browse')
+    target.remove()
+  })
+
+  it('re-filters a search in progress when an extension list changes', async () => {
+    const target = await mountSection('ktmod')
+    expect(target.querySelector('.section-card-label')).toBeNull()
+    applyArchiveExtensionDeltas({ zip: ['+ktmod'], ooxml: [], bundle: [] })
+    clearSearchIndex()
+    flushSync()
+    expect(rowLabelsInCard(target, 'What Enter does')).toContain('Archive extensions')
+    applyArchiveExtensionDeltas(NO_DELTAS)
     target.remove()
   })
 
